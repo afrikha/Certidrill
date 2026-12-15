@@ -1,0 +1,45 @@
+id: scor-6a-cwa-http-server
+objective: "6.1.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Guests on SW1 use central web authentication with Cisco ISE. On a guest port, `show authentication sessions interface` reports MAB with Authz Success and lists both the URL Redirect ACL and the URL Redirect returned by ISE. The downloadable ACL permits DNS and traffic to ISE. However, guest browsers never display the portal: their web requests simply time out. The relevant part of the SW1 configuration is shown in the exhibit.
+
+    What should the engineer add to SW1?
+exhibits:
+  - id: cfg
+    title: { en: "SW1 configuration (excerpt)" }
+    body: |
+      ```text
+      aaa new-model
+      aaa authentication dot1x default group radius
+      aaa authorization network default group radius
+      aaa server radius dynamic-author
+       client 10.10.1.20 server-key Rad1usK3y
+      radius-server vsa send authentication
+      radius-server vsa send accounting
+      !
+      ip access-list extended REDIRECT
+       deny ip any host 10.10.1.20
+       permit tcp any any eq www
+       permit tcp any any eq 443
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The `ip http server` and `ip http secure-server` global commands" } }
+    - { id: b, text: { en: "The `aaa accounting dot1x default start-stop group radius` global command" } }
+    - { id: c, text: { en: "The `authentication open` interface command on the guest ports" } }
+    - { id: d, text: { en: "A `permit ip any host 10.10.1.20` entry at the top of the REDIRECT ACL" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "The session output shows that ISE returned the redirect attributes, so the RADIUS side works; the switch must now intercept the guest's web requests and answer them with a redirect. Cisco's CWA example states that `ip http server` is required for the switch to redirect HTTP traffic and `ip http secure-server` to redirect HTTPS traffic."
+  options:
+    b: { en: "Accounting helps session tracking and profiling, but the redirect attributes were already applied; accounting does not make the switch redirect web traffic." }
+    c: { en: "Open access lets traffic through before authentication; the session is already authorized with a redirect, and open mode does not provide the HTTP interception that is missing." }
+    d: { en: "A permit entry for ISE would make the switch redirect traffic destined to ISE itself, creating a redirect loop; the deny entry is the correct one." }
+references:
+  - title: "Central Web Authentication with a Switch and Identity Services Engine Configuration Example - Cisco"
+    url: https://www.cisco.com/c/en/us/support/docs/security/identity-services-engine/113362-config-web-auth-ise-00.html

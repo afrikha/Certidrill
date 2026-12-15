@@ -1,0 +1,42 @@
+id: enarsi-2a-acl-tcp-646
+objective: "2.1.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    R2 (LDP router ID 10.0.0.2, Loopback0) and R3 (LDP router ID 10.0.0.3, Loopback0) are connected only through R2's GigabitEthernet0/0/1. Both routers use the default LDP transport address, and both loopbacks are advertised in OSPF. R3 has no ACL. After an engineer applies the ACL in the exhibit on R2, `show mpls ldp discovery` on R2 still lists LDP Id 10.0.0.3:0 on GigabitEthernet0/0/1 as xmit/recv, but R3 no longer appears in `show mpls ldp neighbor`.
+
+    Which entry, added before the deny entry, restores the LDP session?
+exhibits:
+  - id: cfg
+    title: { en: "R2 configuration" }
+    body: |
+      ```text
+      R2(config)# ip access-list extended CORE-IN
+      R2(config-ext-nacl)# permit ospf any any
+      R2(config-ext-nacl)# permit udp any any eq 646
+      R2(config-ext-nacl)# deny ip any any log
+      R2(config-ext-nacl)# exit
+      R2(config)# interface GigabitEthernet0/0/1
+      R2(config-if)# ip access-group CORE-IN in
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`permit tcp any eq 646 any`" } }
+    - { id: b, text: { en: "`permit udp any eq 646 any`" } }
+    - { id: c, text: { en: "`permit tcp any any eq 179`" } }
+    - { id: d, text: { en: "`permit tcp any any eq 646`" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "Discovery hellos use UDP 646 and are permitted, which is why the neighbor is still discovered. The session runs over TCP 646, and the LSR with the higher transport address takes the active role: R3 (10.0.0.3) opens the connection from an ephemeral port to port 646 on 10.0.0.2. Every segment R3 sends to R2 therefore has destination port 646, which `permit tcp any any eq 646` matches."
+  options:
+    a: { en: "This entry matches segments whose source port is 646. R3 is the active side and sends from an ephemeral port to destination port 646, so its segments still hit the deny entry." }
+    b: { en: "UDP 646 carries the hellos, which are already permitted by the destination-port entry; the session itself uses TCP." }
+    c: { en: "TCP 179 is BGP. LDP sessions use TCP port 646." }
+references:
+  - title: "RFC 5036: LDP Specification"
+    url: https://www.rfc-editor.org/rfc/rfc5036.html
+  - title: "MPLS Configuration Guide, Cisco IOS XE 17.x - MPLS Label Distribution Protocol [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/mpls/b-mpls/m_mp-ldp-overview.html

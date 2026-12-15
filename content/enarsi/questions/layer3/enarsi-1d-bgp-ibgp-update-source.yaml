@@ -1,0 +1,41 @@
+id: enarsi-1d-bgp-ibgp-update-source
+objective: "1.11.2"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    R1 and R2 in AS 65001 must run iBGP between their loopbacks, 10.255.0.1 and 10.255.0.2, which OSPF advertises; each router can ping the other's loopback from its own loopback. The session never reaches Established. The exhibit shows the BGP configurations.
+
+    Which change establishes the session?
+exhibits:
+  - id: cfg
+    title: { en: "R1 and R2 BGP configuration" }
+    body: |
+      ```text
+      ! R1
+      router bgp 65001
+       bgp router-id 10.255.0.1
+       neighbor 10.255.0.2 remote-as 65001
+      ! R2
+      router bgp 65001
+       bgp router-id 10.255.0.2
+       neighbor 10.255.0.1 remote-as 65001
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add `neighbor 10.255.0.2 ebgp-multihop 2` on R1 and `neighbor 10.255.0.1 ebgp-multihop 2` on R2." } }
+    - { id: b, text: { en: "Add `neighbor 10.255.0.2 next-hop-self` on R1 and `neighbor 10.255.0.1 next-hop-self` on R2." } }
+    - { id: c, text: { en: "Add `neighbor 10.255.0.2 update-source Loopback0` on R1 and `neighbor 10.255.0.1 update-source Loopback0` on R2." } }
+    - { id: d, text: { en: "Add `neighbor 10.255.0.2 disable-connected-check` on R1 and `neighbor 10.255.0.1 disable-connected-check` on R2." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "Without `update-source`, each router sources its TCP connection from the outgoing physical interface. The peer receives a connection from an address that is not a configured neighbor and rejects it. `update-source Loopback0` makes both routers use their loopback addresses, which match the neighbor statements on the other side."
+  options:
+    a: { en: "`ebgp-multihop` raises the TTL for eBGP sessions; iBGP sessions are not limited to directly connected peers, and the source address would still be wrong." }
+    b: { en: "`next-hop-self` changes the next hop of the routes advertised to the peer; it has no effect on how the TCP session is built." }
+    d: { en: "`disable-connected-check` is used for eBGP between loopbacks of directly connected routers. It does not change the source address of the TCP connection." }
+references:
+  - title: "Cisco IOS IP Routing: BGP Command Reference - BGP Commands: M through N [Support]"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_bgp/command/irg-cr-book/bgp-m1.html

@@ -1,0 +1,59 @@
+id: enarsi-2b-nat-overlap-shared
+objective: "2.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A provider offers a backup service from VRF SHARED on PE3. The exhibit shows the VRF definitions used on the PEs. CUST-A and CUST-B both use 10.1.0.0/16 for their servers, and both must reach the backup server 192.0.2.10 in SHARED. Only one customer's servers get replies from the backup server.
+
+    What does the design need so that both customers can use the service?
+exhibits:
+  - id: cfg
+    title: { en: "VRF definitions" }
+    body: |
+      ```text
+      vrf definition CUST-A
+       rd 65000:1
+       route-target export 65000:1
+       route-target import 65000:1
+       route-target import 65000:100
+       !
+       address-family ipv4
+       exit-address-family
+      vrf definition CUST-B
+       rd 65000:2
+       route-target export 65000:2
+       route-target import 65000:2
+       route-target import 65000:100
+       !
+       address-family ipv4
+       exit-address-family
+      vrf definition SHARED
+       rd 65000:100
+       route-target export 65000:100
+       route-target import 65000:1
+       route-target import 65000:2
+       !
+       address-family ipv4
+       exit-address-family
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Translate the customer addresses into unique addresses with NAT before the traffic reaches VRF SHARED." } }
+    - { id: b, text: { en: "Give VRF SHARED a second RD, so that it can install one 10.1.0.0/16 route per customer." } }
+    - { id: c, text: { en: "Add a second `route-target import` statement for each customer to VRF SHARED." } }
+    - { id: d, text: { en: "Change the RD of CUST-B so that its VPNv4 prefix for 10.1.0.0/16 differs from CUST-A's." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "Different RDs keep the two 10.1.0.0/16 routes distinct in MP-BGP, but VRF SHARED has a single routing table, which can hold only one best route to 10.1.0.0/16, so replies go to one customer only. MPLS VPNs let customers keep private, overlapping addresses without NAT, except when two VPNs with overlapping address spaces must communicate with the same destination: then NAT must make the addresses unique."
+  options:
+    b: { en: "A VRF has one RD, and the RD does not change the fact that the VRF's routing table holds one route per prefix." }
+    c: { en: "SHARED already imports both customers' route targets; importing them again changes nothing." }
+    d: { en: "The RDs already differ (65000:1 and 65000:2), so the VPNv4 prefixes are already distinct; the conflict is in the SHARED routing table." }
+references:
+  - title: "MPLS: Layer 3 VPNs Configuration Guide, Cisco IOS XE 17 - MPLS Virtual Private Networks [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/mp_l3_vpns/configuration/xe-17/mp-l3-vpns-xe-17-book/mpls-virtual-private-networks.html
+  - title: "RFC 4364: BGP/MPLS IP Virtual Private Networks (VPNs)"
+    url: https://www.rfc-editor.org/rfc/rfc4364.html

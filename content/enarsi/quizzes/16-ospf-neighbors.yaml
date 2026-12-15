@@ -1,0 +1,419 @@
+chapter: 16-ospf-neighbors
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: enarsi-qz-16-01
+    objective: "1.10.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 and R2 share an Ethernet segment in OSPF area 0. On R1, `show ip ospf neighbor` lists R2 in the INIT state, and the entry never moves to a later state.
+
+        What does the INIT state tell the engineer?
+    body:
+      options:
+        - { id: a, text: { en: "R1 receives hellos from R2, but R2's hellos do not list R1's router ID, so communication is one-way." } }
+        - { id: b, text: { en: "R1 and R2 see each other in their hellos, but neither is the DR or BDR, so they do not exchange databases." } }
+        - { id: c, text: { en: "R1 and R2 started the database description exchange, but it fails, usually because of an MTU mismatch." } }
+        - { id: d, text: { en: "R2 is a neighbor configured with the `neighbor` command, and no hello arrived from it within the dead interval." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          INIT means that R1 has received hellos from R2, but two-way communication is not established yet. A router lists the router IDs of the neighbors it hears in its own hellos, and the state moves to 2WAY only when R1 finds its own router ID in R2's hellos. A stuck INIT therefore points to R2 not receiving R1's hellos.
+      options:
+        b: { en: "This describes the 2WAY state, which is normal between two DROTHER routers on a broadcast segment." }
+        c: { en: "This describes a neighbor stuck in EXSTART or EXCHANGE, which comes after 2WAY." }
+        d: { en: "This describes the DOWN state, normally seen only for manually configured neighbors on NBMA or point-to-multipoint non-broadcast networks." }
+    references:
+      - title: "Troubleshoot OSPF Neighbor Problems"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/open-shortest-path-first-ospf/13699-29.html
+
+  # ------------------------------------------------------------------ 2
+  - id: enarsi-qz-16-02
+    objective: "1.10.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        R4 runs IOS XE. An engineer must use the OSPFv3 address-family feature to carry the IPv4 routes of interface GigabitEthernet0/0/1, which has an IPv4 address and IPv6 enabled, in area 0.
+
+        Which configuration meets the requirement?
+    body:
+      options:
+        - { id: a, text: { en: "`router ospfv3 1` with `address-family ipv4 unicast`, and `ospfv3 1 area 0 ipv4` on GigabitEthernet0/0/1" } }
+        - { id: b, text: { en: "`router ospfv3 1` with `address-family ipv6 unicast`, and `ospfv3 1 area 0 ipv6` on GigabitEthernet0/0/1" } }
+        - { id: c, text: { en: "`ipv6 router ospf 1`, and `ipv6 ospf 1 area 0` on GigabitEthernet0/0/1" } }
+        - { id: d, text: { en: "`router ospf 1`, and `ip ospf 1 area 0` on GigabitEthernet0/0/1" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          On IOS XE, one OSPFv3 process carries IPv4 unicast routes when the IPv4 address family is configured under `router ospfv3`, and the interface joins that address family with `ospfv3 1 area 0 ipv4`. The IPv4 address family needs an IPv4 address on the interface and IPv6 enabled, which GigabitEthernet0/0/1 has.
+      options:
+        b: { en: "This enables only the IPv6 address family, which carries IPv6 prefixes, not the interface's IPv4 routes." }
+        c: { en: "`ipv6 router ospf` and `ipv6 ospf area` are the legacy OSPFv3 commands for IPv6 only; they do not use the address-family feature." }
+        d: { en: "This is OSPFv2, which carries IPv4 routes but is not OSPFv3 and has no address families." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - OSPFv3 Address Families [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_ip6-route-ospfv3-add-fam-xe.html
+
+  # ------------------------------------------------------------------ 3
+  - id: enarsi-qz-16-03
+    objective: "1.10.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company adds router R5 to an Ethernet segment in area 0 where R4 already runs OSPF. R5 was configured by copying R4's OSPF configuration, including the line `router-id 10.255.0.4`; only the interface addresses were changed. The link works, both interfaces are in area 0 with matching timers, mask and authentication, and both routers use OSPF process 1. Neither router lists the other in `show ip ospf neighbor`.
+
+        What is the cause?
+    body:
+      options:
+        - { id: a, text: { en: "R4 and R5 use the same OSPF process ID, and neighbors must run different process IDs." } }
+        - { id: b, text: { en: "R4 and R5 use the same router ID, so each router ignores the other's hellos." } }
+        - { id: c, text: { en: "The router ID 10.255.0.4 is not reachable from R5, so R5 cannot reply to R4's hellos." } }
+        - { id: d, text: { en: "Both routers have the default priority, so they stay DROTHERs and do not list each other." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Router IDs identify each router in OSPF and must be unique. Routers that share a router ID ignore each other's hellos and never become neighbors, which is why neither table shows an entry. Changing R5's `router-id` to a unique value fixes the problem.
+      options:
+        a: { en: "The OSPF process ID is local to the router and is not compared between neighbors; the same or different values both work." }
+        c: { en: "The router ID is a 32-bit identifier carried in OSPF packets; the address it looks like does not need to be reachable." }
+        d: { en: "Two DROTHERs still list each other, in the 2WAY state. Here there is no entry at all, and the default priority does not prevent the DR and BDR election." }
+    references:
+      - title: "Troubleshoot OSPF Neighbor Problems"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/open-shortest-path-first-ospf/13699-29.html
+      - title: "Understand Show IP OSPF Neighbor Command Output"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/open-shortest-path-first-ospf/13688-16.html
+
+  # ------------------------------------------------------------------ 4
+  - id: enarsi-qz-16-04
+    objective: "1.10.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 has `area 0 authentication message-digest` under `router ospf 1` and an MD5 key on each of its area 0 interfaces. A new interface, GigabitEthernet0/0/3, also in area 0, connects R1 to a test router that sends OSPF packets without authentication and cannot be changed. R1 must form an adjacency on GigabitEthernet0/0/3 while every other area 0 interface keeps MD5 authentication.
+
+        Which command should the engineer configure?
+    body:
+      options:
+        - { id: a, text: { en: "`no area 0 authentication message-digest` under `router ospf 1`" } }
+        - { id: b, text: { en: "`no ip ospf message-digest-key 1` on GigabitEthernet0/0/3" } }
+        - { id: c, text: { en: "`ip ospf authentication null` on GigabitEthernet0/0/3" } }
+        - { id: d, text: { en: "`passive-interface GigabitEthernet0/0/3` under `router ospf 1`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          An authentication type set on an interface overrides the type configured for the area, and the `null` keyword sets no authentication on that interface only. GigabitEthernet0/0/3 then matches the test router's type 0 packets, while the other area 0 interfaces keep using MD5 from the area setting.
+      options:
+        a: { en: "Removing area authentication disables MD5 on every area 0 interface of R1, which breaks the requirement and the adjacencies with the other MD5 neighbors." }
+        b: { en: "Removing the key does not change the authentication type: the interface still inherits MD5 (type 2) from the area, which the test router does not use." }
+        d: { en: "A passive interface sends no hellos, so no adjacency can form on GigabitEthernet0/0/3." }
+    references:
+      - title: "Cisco IOS IP Routing: OSPF Command Reference - OSPF Commands: A through ip ospf demand-circuit [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_ospf/command/iro-cr-book/ospf-a1.html
+      - title: "Configure Authentication in Open Shortest Path First"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/open-shortest-path-first-ospf/13697-25.html
+
+  # ------------------------------------------------------------------ 5
+  - id: enarsi-qz-16-05
+    objective: "1.10.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 and R2 run the OSPFv3 IPv6 address family on a shared Ethernet link. While preparing to separate two groups of routers on another segment, an engineer edited the interface commands shown in the exhibit. Since then, neither router lists the other in `show ospfv3 neighbor`. Timers and network types match.
+
+        What prevents the adjacency?
+    exhibits:
+      - id: cfg
+        title: { en: "R1 and R2 interface configuration (extract)" }
+        body: |
+          ```text
+          ! R1
+          interface GigabitEthernet0/0/0
+           ipv6 address 2001:db8:12::1/64
+           ospfv3 1 area 0 ipv6 instance 1
+
+          ! R2
+          interface GigabitEthernet0/0/0
+           ipv6 address 2001:db8:12::2/64
+           ospfv3 10 area 0 ipv6 instance 2
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The OSPFv3 process numbers differ, 1 on R1 and 10 on R2." } }
+        - { id: b, text: { en: "The instance IDs differ, so each router discards the other's packets." } }
+        - { id: c, text: { en: "Instance IDs 1 and 2 belong to the IPv4 address-family range, so the IPv6 address family ignores them." } }
+        - { id: d, text: { en: "Each router runs a single instance, so neither can use an instance ID other than 0." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          OSPFv3 carries an Instance ID in its packet header, and a received packet is processed only if its Area ID and Instance ID match the receiving interface. R1 sends instance 1 and R2 sends instance 2, so each drops the other's hellos. Using the same instance ID on both interfaces restores the adjacency.
+      options:
+        a: { en: "The process number is local to each router and is not carried in OSPFv3 packets, so different numbers do not prevent an adjacency." }
+        c: { en: "RFC 5838 gives the IPv6 unicast address family instance IDs 0 to 31 (0 by default) and the IPv4 unicast address family 64 to 95, so 1 and 2 are valid IPv6 values." }
+        d: { en: "Any instance ID of the address family's range can be used on a link; what matters is that both ends use the same value." }
+    references:
+      - title: "RFC 5340: OSPF for IPv6"
+        url: https://www.rfc-editor.org/rfc/rfc5340.html
+      - title: "RFC 5838: Support of Address Families in OSPFv3"
+        url: https://www.rfc-editor.org/rfc/rfc5838.html
+
+  # ------------------------------------------------------------------ 6
+  - id: enarsi-qz-16-06
+    objective: "1.10.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        R1 and R2 are connected by a point-to-point Ethernet link in area 0. The two routers were configured by different teams, and they never become OSPF neighbors. The exhibit shows `show ip ospf interface` on both routers.
+
+        Which two differences prevent the adjacency? (Choose two.)
+    exhibits:
+      - id: intf
+        title: { en: "R1 and R2 show ip ospf interface (extracts)" }
+        body: |
+          ```text
+          R1# show ip ospf interface GigabitEthernet0/0/0
+          GigabitEthernet0/0/0 is up, line protocol is up
+            Internet Address 10.0.12.1/30, Area 0
+            Process ID 1, Router ID 10.255.0.1, Network Type POINT_TO_POINT, Cost: 1
+            Timer intervals configured, Hello 10, Dead 40, Wait 40, Retransmit 5
+            Neighbor Count is 0, Adjacent neighbor count is 0
+            Message digest authentication enabled
+              Youngest key id is 1
+
+          R2# show ip ospf interface GigabitEthernet0/0/0
+          GigabitEthernet0/0/0 is up, line protocol is up
+            Internet Address 10.0.12.2/30, Area 0
+            Process ID 20, Router ID 10.255.0.2, Network Type POINT_TO_POINT, Cost: 10
+            Timer intervals configured, Hello 10, Dead 30, Wait 30, Retransmit 3
+            Neighbor Count is 0, Adjacent neighbor count is 0
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The OSPF process IDs differ (1 on R1, 20 on R2)." } }
+        - { id: b, text: { en: "The interface costs differ (1 on R1, 10 on R2)." } }
+        - { id: c, text: { en: "The dead intervals differ (40 seconds on R1, 30 seconds on R2)." } }
+        - { id: d, text: { en: "The retransmit intervals differ (5 seconds on R1, 3 seconds on R2)." } }
+        - { id: e, text: { en: "R1 uses MD5 authentication and R2 uses no authentication." } }
+    answer: { optionIds: [c, e] }
+    explanation:
+      correct:
+        en: |
+          A received hello is dropped when its hello interval or dead interval differs from the receiving interface's values, even if the hello intervals match: R2's dead interval of 30 seconds mismatches R1's 40. R1's output ends with `Message digest authentication enabled`, while R2's shows no authentication line, so R1 uses type 2 and R2 type 0, and each router rejects the other's packets.
+      options:
+        a: { en: "The process ID is local to each router; neighbors can run different process IDs." }
+        b: { en: "The cost is not carried in hellos and is not compared between neighbors; it only affects path selection." }
+        d: { en: "The retransmit interval is not carried in hellos; it only controls local LSA and DBD retransmissions and may differ between neighbors." }
+    references:
+      - title: "Configure Authentication in Open Shortest Path First"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/open-shortest-path-first-ospf/13697-25.html
+      - title: "RFC 2328: OSPF Version 2"
+        url: https://www.rfc-editor.org/rfc/rfc2328.html
+
+  # ------------------------------------------------------------------ 7
+  - id: enarsi-qz-16-07
+    objective: "1.10.2"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        R1 and R2 use OSPF MD5 authentication with key 1 on their shared link (`area 0 authentication message-digest` on both). The security team requires a move to key 2 with a new key string, and the adjacency must stay up during the whole change. R2 belongs to another team, which can change R2 only once, in a single maintenance window. At the end, both routers must hold key 2 only.
+
+        Which three actions should the engineer perform in sequence? To answer, move the appropriate actions from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 3
+      actions:
+        - { id: r1add, text: { en: "On R1, add `ip ospf message-digest-key 2 md5 N3w-K3y-02` to the link interface." } }
+        - { id: r2swap, text: { en: "On R2, in the maintenance window, add `ip ospf message-digest-key 2 md5 N3w-K3y-02` and enter `no ip ospf message-digest-key 1`." } }
+        - { id: r1del, text: { en: "On R1, enter `no ip ospf message-digest-key 1` on the link interface." } }
+        - { id: r1clear, text: { en: "On R1, enter `clear ip ospf process` so that OSPF starts using key 2." } }
+        - { id: r1null, text: { en: "On R1, enter `ip ospf authentication null` on the link interface until R2 has been changed." } }
+        - { id: r1plain, text: { en: "On R1, enter `ip ospf authentication-key N3w-K3y-02` on the link interface." } }
+    answer:
+      sequence: [r1add, r2swap, r1del]
+    explanation:
+      correct:
+        en: |
+          With keys 1 and 2, R1 starts a rollover: it sends each packet twice, once with each key, so R2 still accepts R1's packets whatever key R2 holds. When R2 moves to key 2 only, it keeps accepting R1's key 2 copies, and R1 accepts R2's key 2 packets; R1 then sees that its neighbor knows the new key and stops sending with key 1. Only then can R1 remove key 1 without losing the adjacency. Changing R2 first would leave R2 with key 2 only while R1 still had key 1 only, and the adjacency would drop.
+      options:
+        r1clear: { en: "No reset is needed: the rollover uses the new key at once, and a process reset would tear down every adjacency of R1." }
+        r1null: { en: "Null authentication on R1 makes it send type 0 packets while R2 expects type 2, so the adjacency drops." }
+        r1plain: { en: "`ip ospf authentication-key` sets a plain-text password, which MD5 authentication does not use." }
+    references:
+      - title: "Cisco IOS IP Routing: OSPF Command Reference - OSPF Commands: ip ospf fast-reroute per-prefix through R [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_ospf/command/iro-cr-book/ospf-i1.html
+      - title: "Configure Authentication in Open Shortest Path First"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/open-shortest-path-first-ospf/13697-25.html
+
+  # ------------------------------------------------------------------ 8
+  - id: enarsi-qz-16-08
+    objective: "1.10.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 and R2 run both OSPFv3 address families of process 1 on their shared link, GigabitEthernet0/0/1. `ipv6 unicast-routing` is enabled on both routers. In `show ospfv3 neighbor` on R1, the IPv6 address-family section lists R2 (10.255.0.2) as FULL, but the IPv4 address-family section lists no neighbor. The exhibit shows the interface configurations.
+
+        Why does the IPv4 address-family adjacency not form?
+    exhibits:
+      - id: cfg
+        title: { en: "R1 and R2 interface configuration (extract)" }
+        body: |
+          ```text
+          ! R1
+          interface GigabitEthernet0/0/1
+           ip address 10.0.12.1 255.255.255.252
+           ipv6 address 2001:db8:12::1/64
+           ospfv3 1 area 0 ipv6
+           ospfv3 1 area 0 ipv4
+
+          ! R2
+          interface GigabitEthernet0/0/1
+           ip address 10.0.12.2 255.255.255.252
+           ipv6 enable
+           ospfv3 1 area 1 ipv4
+           ospfv3 1 area 0 ipv6
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "R2's interface has no global IPv6 address, which the IPv4 address family needs as the source of its packets." } }
+        - { id: b, text: { en: "R2 places the interface in area 1 for the IPv4 address family, while R1 uses area 0 for that address family." } }
+        - { id: c, text: { en: "An interface can join only one OSPFv3 address family, so the IPv6 adjacency keeps the IPv4 one from forming." } }
+        - { id: d, text: { en: "Both routers also need `ip ospf 1 area 0` on the interface, because the IPv4 address family relies on OSPFv2 neighbors." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Each OSPFv3 address family forms its own adjacencies with its own interface parameters, and a received packet is accepted only if its Area ID matches the receiving interface. R2's IPv4 address family uses area 1 on the link while R1's uses area 0, so only the IPv6 address family, which uses area 0 on both sides, reaches FULL.
+      options:
+        a: { en: "OSPFv3 sends its packets from the IPv6 link-local address, which `ipv6 enable` provides; the IPv6 address family is FULL over the same link-local address, so no global address is needed." }
+        c: { en: "Cisco documents two OSPFv3 address families on one interface, one per address family; they form independent adjacencies." }
+        d: { en: "The IPv4 address family is part of OSPFv3 and does not use OSPFv2; `ip ospf 1 area 0` would start a separate OSPFv2 process." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - OSPFv3 Address Families [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_ip6-route-ospfv3-add-fam-xe.html
+      - title: "RFC 5340: OSPF for IPv6"
+        url: https://www.rfc-editor.org/rfc/rfc5340.html
+
+  # ------------------------------------------------------------------ 9
+  - id: enarsi-qz-16-09
+    objective: "1.10.2"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        R1, R2, R3 and R4 share the Ethernet segment 10.0.100.0/24 in area 0 with the broadcast network type. Their router IDs are 10.255.0.1 to 10.255.0.4, and their interface addresses 10.0.100.1 to 10.0.100.4. The DR and BDR were elected by priority and router ID, and every adjacency that OSPF builds on this segment is complete. The exhibit shows R1's neighbor table.
+
+        Which state does each neighbor table show for the given neighbor? To answer, drag the appropriate state to each entry. Each state may be used once, more than once, or not at all.
+    exhibits:
+      - id: nbr
+        title: { en: "R1 neighbor table" }
+        body: |
+          ```text
+          R1# show ip ospf neighbor
+          Neighbor ID     Pri   State           Dead Time   Address         Interface
+          10.255.0.3       50   FULL/DR         00:00:35    10.0.100.3      GigabitEthernet0/0/0
+          10.255.0.4        1   FULL/BDR        00:00:38    10.0.100.4      GigabitEthernet0/0/0
+          10.255.0.2        0   2WAY/DROTHER    00:00:31    10.0.100.2      GigabitEthernet0/0/0
+          ```
+    body:
+      reuse: true
+      items:
+        - { id: fdr, text: "FULL/DR" }
+        - { id: fbdr, text: "FULL/BDR" }
+        - { id: fdro, text: "FULL/DROTHER" }
+        - { id: twdro, text: "2WAY/DROTHER" }
+        - { id: fp2p, text: "FULL/  -" }
+      targets:
+        - { id: t1, text: { en: "In R2's table, the entry for 10.255.0.1" } }
+        - { id: t2, text: { en: "In R2's table, the entry for 10.255.0.4" } }
+        - { id: t3, text: { en: "In R4's table, the entry for 10.255.0.1" } }
+        - { id: t4, text: { en: "In R4's table, the entry for 10.255.0.3" } }
+        - { id: t5, text: { en: "In R3's table, the entry for 10.255.0.2" } }
+    answer:
+      mapping: { t1: twdro, t2: fbdr, t3: fdro, t4: fdr, t5: fdro }
+    explanation:
+      correct:
+        en: |
+          R1's table shows R3 as DR and R4 as BDR, so R1 is a DROTHER (priority 1 and a lower router ID than R4); R2, with priority 0, can never be DR or BDR. DROTHERs become FULL only with the DR and BDR, so R1 and R2 stay in 2WAY with each other, which is normal, and R2 is FULL with R4 (BDR). The DR and BDR are FULL with every router: R4 sees R1 as FULL/DROTHER and R3 as FULL/DR, and R3 sees R2 as FULL/DROTHER.
+      options:
+        fp2p: { en: "A dash in place of a role is shown on point-to-point links, where no DR or BDR is elected; this segment is broadcast." }
+    references:
+      - title: "Why Does the show ip ospf neighbor Command Reveal Neighbors Stuck in Two-Way State?"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/open-shortest-path-first-ospf/13683-11.html
+      - title: "Understand Show IP OSPF Neighbor Command Output"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/open-shortest-path-first-ospf/13688-16.html
+
+  # ------------------------------------------------------------------ 10
+  - id: enarsi-qz-16-10
+    objective: "1.10.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        R1 is an ABR between area 0 and area 1. R3 connects area 2 and has no interface in area 0; it reaches the backbone through a virtual link across area 1, which was up without authentication. To meet a new policy, an engineer enabled MD5 authentication for area 0 on R1 and its area 0 neighbors, as shown in the exhibit. R3 has not been changed yet, and `show ip ospf virtual-links` on R3 still shows `Adjacency State FULL (Hello suppressed)`.
+
+        Which three actions complete the change so that the virtual link runs with MD5 authentication? (Choose three.)
+    exhibits:
+      - id: cfg
+        title: { en: "R1 and R3 OSPF configuration (extract)" }
+        body: |
+          ```text
+          ! R1
+          router ospf 1
+           router-id 10.255.0.1
+           area 0 authentication message-digest
+           area 1 virtual-link 10.255.0.3 message-digest-key 1 md5 Vl-K3y-01
+           network 10.0.0.0 0.0.255.255 area 0
+           network 10.1.0.0 0.0.255.255 area 1
+
+          ! R3
+          router ospf 1
+           router-id 10.255.0.3
+           area 1 virtual-link 10.255.0.1
+           network 10.1.0.0 0.0.255.255 area 1
+           network 10.2.0.0 0.0.255.255 area 2
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "On R3, configure `area 0 authentication message-digest` under `router ospf 1`." } }
+        - { id: b, text: { en: "On R3, configure `area 1 authentication message-digest` under `router ospf 1`." } }
+        - { id: c, text: { en: "On R3, configure `area 1 virtual-link 10.255.0.1 message-digest-key 1 md5 Vl-K3y-01` under `router ospf 1`." } }
+        - { id: d, text: { en: "On R3, configure `ip ospf message-digest-key 1 md5 Vl-K3y-01` on its area 1 interface toward the transit area." } }
+        - { id: e, text: { en: "Once both ends are configured, reset OSPF with `clear ip ospf process`." } }
+        - { id: f, text: { en: "On the area 1 router between R1 and R3, configure `area 0 authentication message-digest` under `router ospf 1`." } }
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: |
+          A virtual link belongs to area 0, so R3, a virtual ABR with no area 0 interface, must still enable MD5 for area 0, and the MD5 key goes on the virtual link itself with the same key ID and key as R1. Because OSPF treats a virtual link as a demand circuit and suppresses its hellos, an authentication change takes effect only after the OSPF process is cleared; until then the link stays FULL with the old settings.
+      options:
+        b: { en: "Area 1 is only the transit area: its authentication applies to the physical area 1 links, not to the virtual link, and enabling it on R3 alone would break R3's area 1 adjacencies." }
+        d: { en: "A key on the physical area 1 interface is used by that interface's adjacency, not by the virtual link, which takes its key from the `area virtual-link` command." }
+        f: { en: "The transit router is not an endpoint of the virtual link and does not process its OSPF packets as a neighbor, so its configuration does not change the virtual link's authentication." }
+    references:
+      - title: "Configuring OSPF Authentication on a Virtual Link"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/open-shortest-path-first-ospf/8313-27.html
+      - title: "Cisco IOS IP Routing: OSPF Command Reference - OSPF Commands: A through ip ospf demand-circuit [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_ospf/command/iro-cr-book/ospf-a1.html

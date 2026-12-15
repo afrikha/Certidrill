@@ -1,0 +1,43 @@
+id: enarsi-4b-dhcp-pool-giaddr-mismatch
+objective: "4.4.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Clients on the user LAN of R1 (GigabitEthernet0/0/1) receive no IP address. R1 relays their requests to the DHCP server R2. On R2, `debug ip dhcp server packet` shows Discover messages relayed by 10.1.10.1, but R2 sends no Offer. The exhibit shows the relevant configuration of both routers.
+
+    Why does R2 not answer?
+exhibits:
+  - id: cfg
+    title: { en: "R1 and R2 configuration extracts" }
+    body: |
+      ```text
+      ! R1
+      interface GigabitEthernet0/0/1
+       ip address 10.1.10.1 255.255.255.0
+       ip helper-address 10.1.99.2
+      ! R2
+      ip dhcp excluded-address 10.1.20.1 10.1.20.20
+      ip dhcp pool USERS
+       network 10.1.20.0 255.255.255.0
+       default-router 10.1.10.1
+       dns-server 10.1.99.53
+      ```
+body:
+  options:
+    - { id: a, text: { en: "R1 must insert option 82 with `ip dhcp relay information option` before R2 can select a pool" } }
+    - { id: b, text: { en: "R2 has no pool whose subnet contains the relay address 10.1.10.1" } }
+    - { id: c, text: { en: "The pool has no `lease` command, so R2 has no lease time to offer" } }
+    - { id: d, text: { en: "R2 needs an `ip helper-address` command on its interface toward R1" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "For a relayed request, giaddr is non-zero, and the server uses the pool whose subnet contains giaddr (10.1.10.1). The USERS pool covers 10.1.20.0/24, so no pool matches and R2 sends no Offer; the `network` command must be `network 10.1.10.0 255.255.255.0`."
+  options:
+    a: { en: "Option 82 insertion is disabled by default and is not needed for pool selection, which relies on giaddr." }
+    c: { en: "Without a `lease` command, the default lease of one day applies." }
+    d: { en: "The helper address belongs on the relay, on the interface that receives the client broadcasts; R2 is the server." }
+references:
+  - title: "IP Addressing: DHCP Configuration Guide, Cisco IOS XE Release 3S - Configuring the Cisco IOS XE DHCP Server [Support]"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipaddr_dhcp/configuration/xe-3s/dhcp-xe-3s-book/config-dhcp-server-xe.html

@@ -1,0 +1,47 @@
+id: enarsi-2b-vpnv4-activate-missing
+objective: "2.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    PE1 and PE2 (Loopback0 10.0.0.3) are the PEs of a new MPLS Layer 3 VPN in AS 65000. PE2 is configured correctly. CE1's routes are in PE1's BGP table for VRF CUST-A, but `show bgp vpnv4 unicast all summary` on PE1 does not list 10.0.0.3. The exhibit shows the BGP configuration of PE1.
+
+    Which change makes PE1 exchange VPNv4 routes with PE2?
+exhibits:
+  - id: cfg
+    title: { en: "PE1 configuration" }
+    body: |
+      ```text
+      router bgp 65000
+       no bgp default ipv4-unicast
+       neighbor 10.0.0.3 remote-as 65000
+       neighbor 10.0.0.3 update-source Loopback0
+       !
+       address-family vpnv4
+       exit-address-family
+       !
+       address-family ipv4 vrf CUST-A
+        neighbor 172.16.11.2 remote-as 65101
+        neighbor 172.16.11.2 activate
+       exit-address-family
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Under `address-family ipv4 vrf CUST-A`, add `neighbor 10.0.0.3 remote-as 65000` and `neighbor 10.0.0.3 activate`." } }
+    - { id: b, text: { en: "Under `address-family vpnv4`, add `neighbor 10.0.0.3 activate` and `neighbor 10.0.0.3 send-community extended`." } }
+    - { id: c, text: { en: "Replace `no bgp default ipv4-unicast` with `bgp default ipv4-unicast`, so that 10.0.0.3 is activated in every family." } }
+    - { id: d, text: { en: "Under `address-family vpnv4`, add `neighbor 10.0.0.3 next-hop-self` and `neighbor 10.0.0.3 update-source Loopback0`." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "A BGP neighbor exchanges prefixes of an address family only after `neighbor activate` in that family. PE1 defines 10.0.0.3 but never activates it under `address-family vpnv4`, so no VPNv4 session exists. Cisco's L3VPN configuration activates the remote PE under `address-family vpnv4` and adds `send-community extended` so that the route targets are sent."
+  options:
+    a: { en: "`address-family ipv4 vrf` is used only for routing exchanges between a PE and its CEs. The remote PE is a VPNv4 peer in the global BGP process, not a neighbor inside the VRF." }
+    c: { en: "`bgp default ipv4-unicast` activates neighbors for IPv4 unicast only. It never activates the VPNv4 address family." }
+    d: { en: "Without `neighbor activate` under VPNv4, the neighbor is not a VPNv4 peer, and `next-hop-self` changes nothing between iBGP PEs that already use their loopbacks." }
+references:
+  - title: "MPLS Configuration Guide - MPLS Layer 3 VPN [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/c9000/mpls/mpls-configuration-guide/mpls-layer-3-vpn.html
+  - title: "Cisco IOS IP Routing: BGP Command Reference - BGP Commands: A through B [Support]"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_bgp/command/irg-cr-book/bgp-a1.html

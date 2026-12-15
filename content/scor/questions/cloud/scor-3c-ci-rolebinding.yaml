@@ -1,0 +1,45 @@
+id: scor-3c-ci-rolebinding
+objective: "3.7.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A CI/CD pipeline deploys the storefront application to the storefront namespace of a shared Kubernetes cluster. Its service account is currently bound as shown in the exhibit. The security team wants to apply least privilege without breaking the deployments.
+
+    What should the team configure?
+exhibits:
+  - id: ex1
+    title: { en: "Current binding" }
+    body: |
+      ```yaml
+      apiVersion: rbac.authorization.k8s.io/v1
+      kind: ClusterRoleBinding
+      metadata:
+        name: ci-deployer
+      subjects:
+      - kind: ServiceAccount
+        name: ci-deployer
+        namespace: storefront
+      roleRef:
+        kind: ClusterRole
+        name: cluster-admin
+        apiGroup: rbac.authorization.k8s.io
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Keep cluster-admin, but add the service account to the system:masters group so that its actions are audited." } }
+    - { id: b, text: { en: "A namespaced Role with only the needed verbs and resources, bound by a RoleBinding in storefront." } }
+    - { id: c, text: { en: "A ClusterRole that grants all verbs on all resources with a wildcard, bound through a ClusterRoleBinding." } }
+    - { id: d, text: { en: "Set automountServiceAccountToken to false on the pipeline's service account." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "Kubernetes RBAC good practices assign permissions at the namespace level where possible, with RoleBindings instead of ClusterRoleBindings, avoid wildcard permissions and keep cluster-admin for cases that require it. A namespaced Role limited to what the deployment needs fits the pipeline."
+  options:
+    a: { en: "Members of system:masters bypass all RBAC checks, and their superuser access cannot be revoked by removing bindings; this increases the privilege." }
+    c: { en: "Wildcards grant rights to all object types, including those created in the future, cluster-wide: the opposite of least privilege." }
+    d: { en: "This stops token auto-mounting in pods; the pipeline authenticates as the service account to deploy, so it does not reduce what the binding allows." }
+references:
+  - title: "Role Based Access Control Good Practices | Kubernetes"
+    url: https://kubernetes.io/docs/concepts/security/rbac-good-practices/

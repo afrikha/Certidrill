@@ -1,0 +1,47 @@
+id: enarsi-1d-bgp-ipv6-not-activated
+objective: "1.11.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    R1 (AS 65001) must advertise its IPv6 block 2001:db8:10::/48 to R4 (AS 65002) over their link 2001:db8:12::/64. R4 is configured correctly, but it receives no IPv6 prefix from R1, and `show bgp ipv6 unicast summary` on R1 does not list R4. The exhibit shows R1's BGP configuration.
+
+    Which change fixes the problem?
+exhibits:
+  - id: cfg
+    title: { en: "R1 BGP configuration" }
+    body: |
+      ```text
+      router bgp 65001
+       bgp router-id 10.255.0.1
+       no bgp default ipv4-unicast
+       neighbor 192.0.2.2 remote-as 65002
+       neighbor 2001:db8:12::2 remote-as 65002
+       !
+       address-family ipv4 unicast
+        neighbor 192.0.2.2 activate
+        network 10.10.0.0 mask 255.255.255.0
+       exit-address-family
+       !
+       address-family ipv6 unicast
+        network 2001:db8:10::/48
+       exit-address-family
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add `neighbor 2001:db8:12::2 activate` under `address-family ipv4 unicast`." } }
+    - { id: b, text: { en: "Remove `no bgp default ipv4-unicast` from the BGP configuration." } }
+    - { id: c, text: { en: "Add `neighbor 2001:db8:12::2 activate` under `address-family ipv6 unicast`." } }
+    - { id: d, text: { en: "Replace `bgp router-id 10.255.0.1` with an IPv6 address." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "A neighbor defined with `neighbor remote-as` exchanges IPv4 unicast prefixes by default only; for any other address family it must be activated with `neighbor activate` inside that address family. Until 2001:db8:12::2 is activated under `address-family ipv6 unicast`, R1 exchanges no IPv6 prefix with R4."
+  options:
+    a: { en: "Activating the IPv6 neighbor in the IPv4 address family would let it carry IPv4 prefixes; the IPv6 address family would still not be enabled for it." }
+    b: { en: "This command only controls whether IPv4 unicast is enabled automatically for new neighbors. It never activates the IPv6 address family." }
+    d: { en: "The BGP router ID is always a 32-bit value, even in an IPv6 design, so an IPv6 address cannot be used." }
+references:
+  - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - Configuring a Basic BGP Network [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_irg-basic-net-0.html

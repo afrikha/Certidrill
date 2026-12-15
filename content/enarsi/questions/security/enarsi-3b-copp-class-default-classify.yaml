@@ -1,0 +1,46 @@
+id: enarsi-3b-copp-class-default-classify
+objective: "3.3.1"
+type: multi
+difficulty: 3
+status: draft
+stem:
+  en: |
+    R1 runs OSPF and EIGRP with its neighbors, an eBGP session with 198.51.100.7 that R1 itself initiates, and is managed from 10.10.10.0/24. Its CoPP input policy contains the two classes in the exhibit, followed by class-default.
+
+    Which two packets received by R1 are placed in class-default? (Choose two.)
+exhibits:
+  - id: cfg
+    title: { en: "R1 configuration" }
+    body: |
+      ```text
+      R1(config)# access-list 110 permit ospf any any
+      R1(config)# access-list 110 permit tcp host 198.51.100.7 any eq 179
+      R1(config)# access-list 120 permit tcp 10.10.10.0 0.0.0.255 any eq 22
+      R1(config)# access-list 120 permit udp 10.10.10.0 0.0.0.255 any eq 161
+      R1(config)# class-map match-all COPP-ROUTING
+      R1(config-cmap)# match access-group 110
+      R1(config-cmap)# exit
+      R1(config)# class-map match-all COPP-MGMT
+      R1(config-cmap)# match access-group 120
+      ```
+body:
+  choose: 2
+  options:
+    - { id: a, text: { en: "An SSH segment from 10.10.10.25 to R1's loopback" } }
+    - { id: b, text: { en: "An EIGRP hello from a neighbor to 224.0.0.10" } }
+    - { id: c, text: { en: "An OSPF link-state update from a neighbor" } }
+    - { id: d, text: { en: "A BGP update from 198.51.100.7 on the session that R1 opened" } }
+    - { id: e, text: { en: "An SNMP get request from 10.10.10.40" } }
+answer: { optionIds: [b, d] }
+explanation:
+  correct:
+    en: "Access list 110 permits OSPF but has no EIGRP entry, so EIGRP packets match no class. On the session that R1 initiated, R1 connected to the peer's port 179, so the peer's segments arrive from source port 179 to an ephemeral destination port and do not match `eq 179` as a destination. Both end in class-default."
+  options:
+    a: { en: "SSH from the management subnet to destination port 22 matches access list 120 and is placed in COPP-MGMT." }
+    c: { en: "The `permit ospf any any` entry places every OSPF packet in COPP-ROUTING." }
+    e: { en: "An SNMP get from the management subnet to UDP port 161 matches access list 120." }
+references:
+  - title: "Quality of Service Configuration Guide, Cisco IOS XE 17.x - Applying QoS Features Using the MQC [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/qos/b-quality-of-service/m_qos-apply.html
+  - title: "RFC 4271: A Border Gateway Protocol 4 (BGP-4)"
+    url: https://www.rfc-editor.org/rfc/rfc4271.html

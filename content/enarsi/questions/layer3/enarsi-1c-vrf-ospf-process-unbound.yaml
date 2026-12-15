@@ -1,0 +1,41 @@
+id: enarsi-1c-vrf-ospf-process-unbound
+objective: "1.7.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    R1 and R2 extend VRF RED over subinterface GigabitEthernet0/0/1.101. R2 is configured correctly with `router ospf 101 vrf RED`. The exhibit shows R1's configuration. The subinterfaces ping each other with `ping vrf RED`, but R1 never forms an OSPF adjacency with R2.
+
+    Which change on R1 brings up the adjacency?
+exhibits:
+  - id: cfg
+    title: { en: "R1 configuration (extract)" }
+    body: |
+      ```text
+      interface GigabitEthernet0/0/1.101
+       encapsulation dot1Q 101
+       vrf forwarding RED
+       ip address 10.0.101.1 255.255.255.252
+      !
+      router ospf 1
+       router-id 10.255.0.1
+       network 10.0.101.0 0.0.0.3 area 0
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Change the process ID of `router ospf 1` to 101 so that it matches R2" } }
+    - { id: b, text: { en: "Add `capability vrf-lite` under `router ospf 1`" } }
+    - { id: c, text: { en: "Configure `router ospf 101 vrf RED` with `network 10.0.101.0 0.0.0.3 area 0`" } }
+    - { id: d, text: { en: "Add `area 0 authentication` under `router ospf 1` to match R2" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "Every routing process belongs to one table: `router ospf 1` without the `vrf` keyword is a global-table process, so it never runs on an interface of VRF RED even when its `network` statement matches the address. R1 needs an OSPF process bound to the VRF with `router ospf <process-id> vrf RED` and a matching `network` statement."
+  options:
+    a: { en: "OSPF process IDs are locally significant and need not match between neighbors; the problem is that process 1 is not bound to VRF RED." }
+    b: { en: "`capability vrf-lite` suppresses the provider edge checks of an OSPF process that runs in a VRF; it does not move a global process into a VRF." }
+    d: { en: "Nothing in the stem indicates that R2 uses OSPF authentication, and a global process would still not run on the VRF subinterface." }
+references:
+  - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - Multi-VRF Support [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_mp-multi-vrf-vrf-lite.html

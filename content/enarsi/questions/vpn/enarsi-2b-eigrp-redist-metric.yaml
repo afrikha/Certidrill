@@ -1,0 +1,40 @@
+id: enarsi-2b-eigrp-redist-metric
+objective: "2.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Customer CUST-E has three sites. Sites 1 and 3 run EIGRP AS 1000 with PE1 and PE3. Site 2 runs no routing protocol: PE2 reaches it with a VRF static route that it redistributes into BGP. All PEs exchange VPNv4 routes with extended communities. CE1 learns the routes of site 3 but not 172.16.12.0/24 of site 2, although PE1 has that prefix in VRF CUST-E as a BGP route. The exhibit shows the EIGRP configuration of PE1.
+
+    Which change on PE1 makes CE1 learn 172.16.12.0/24?
+exhibits:
+  - id: cfg
+    title: { en: "PE1 configuration" }
+    body: |
+      ```text
+      router eigrp 1
+       !
+       address-family ipv4 vrf CUST-E
+        redistribute bgp 65000
+        network 172.16.31.0 0.0.0.3
+        autonomous-system 1000
+       exit-address-family
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add `redistribute static` under `address-family ipv4 vrf CUST-E` in the BGP configuration of PE1." } }
+    - { id: b, text: { en: "Change `autonomous-system 1000` to `autonomous-system 1` so that it matches the EIGRP process number." } }
+    - { id: c, text: { en: "Add `neighbor 10.0.0.2 send-community extended` under `address-family vpnv4` on PE1." } }
+    - { id: d, text: { en: "Add a metric to the redistribution, for example `redistribute bgp 65000 metric 10000 100 255 1 1500`." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "Routes that came from EIGRP at site 3 carry EIGRP extended communities in BGP, so PE1 can rebuild their EIGRP metric. A route from a non-EIGRP source, such as site 2's static route, has no such information: without a configured metric, PE1 does not advertise it to the CE. Cisco's procedure specifies a metric on `redistribute bgp` for this reason."
+  options:
+    a: { en: "The static route is on PE2, which already redistributes it; PE1 has the BGP route. Redistributing PE1's own static routes changes nothing." }
+    b: { en: "`autonomous-system` must match the customer's EIGRP AS, 1000, which it does, since site 3's routes reach CE1. The process number 1 is local." }
+    c: { en: "Site 3's routes are imported and the stem says extended communities are sent, so the route targets are not the issue." }
+references:
+  - title: "MPLS: Layer 3 VPNs Configuration Guide, Cisco IOS XE 17 - MPLS VPN Support for EIGRP Between PE and CE [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/mp_l3_vpns/configuration/xe-17/mp-l3-vpns-xe-17-book/mpls-vpn-support-for-eigrp-between-pe-and-ce.html

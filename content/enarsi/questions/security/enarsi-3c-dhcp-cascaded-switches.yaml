@@ -1,0 +1,45 @@
+id: enarsi-3c-dhcp-cascaded-switches
+objective: "3.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Access switch SW1 connects to distribution switch SW2 through GigabitEthernet1/0/48; the exhibit shows SW1's DHCPv6 guard configuration. SW2 runs no DHCPv6 guard. A rogue DHCPv6 server is plugged into an access port of SW2, and clients on SW1 receive its replies.
+
+    Why does SW1 not drop the rogue server's replies?
+exhibits:
+  - id: cfg
+    title: { en: "SW1 configuration" }
+    body: |
+      ```text
+      SW1(config)# ipv6 dhcp guard policy CLIENTS
+      SW1(config-dhcp-guard)# exit
+      SW1(config)# ipv6 dhcp guard policy UPLINK
+      SW1(config-dhcp-guard)# device-role server
+      SW1(config-dhcp-guard)# exit
+      SW1(config)# interface range GigabitEthernet1/0/1 - 47
+      SW1(config-if-range)# ipv6 dhcp guard attach-policy CLIENTS
+      SW1(config-if-range)# exit
+      SW1(config)# interface GigabitEthernet1/0/48
+      SW1(config-if)# ipv6 dhcp guard attach-policy UPLINK
+      ```
+body:
+  options:
+    - { id: a, text: { en: "DHCPv6 guard on SW1 inspects only the messages of servers that are in its binding table" } }
+    - { id: b, text: { en: "The rogue replies enter SW1 on its server-role uplink, which has no server address check" } }
+    - { id: c, text: { en: "The server role on GigabitEthernet1/0/48 must be combined with trusted-port to check the server address" } }
+    - { id: d, text: { en: "DHCPv6 guard drops rogue replies only after an RA guard policy has learned the legitimate servers" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "DHCPv6 guard decides from the port a server message enters on. Every reply from upstream, legitimate or rogue, enters SW1 on its server-role uplink, which has no server address check, so SW1 forwards it. RFC 7610 notes that in cascaded switches the filter must run on all Layer 2 switches, so that each one drops server messages on its own client ports."
+  options:
+    a: { en: "DHCPv6 guard decides from the port role and its optional checks; it does not limit inspection to servers in the binding table." }
+    c: { en: "trusted-port disables all further policing on the port; it would not add a server address check." }
+    d: { en: "DHCPv6 guard does not depend on RA guard or on any learning phase." }
+references:
+  - title: "RFC 7610: DHCPv6-Shield: Protecting against Rogue DHCPv6 Servers"
+    url: https://www.rfc-editor.org/rfc/rfc7610.html
+  - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring IPv6 First Hop Security [Cisco Catalyst 9300 Series Switches]"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/configuring_ipv6_first_hop_security.html

@@ -1,0 +1,38 @@
+id: scor-6c-spl-spl-nxdomain
+objective: "6.8.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A threat hunter runs the search in the exhibit over DNS data that is normalized to the Common Information Model Network Resolution (DNS) data model and stored in an index named dns.
+
+    What does the search return?
+exhibits:
+  - id: spl
+    title: { en: "Search" }
+    body: |
+      ```text
+      index=dns reply_code="Non-Existent Domain"
+      | stats count AS nx_count dc(query) AS nx_names BY src
+      | where nx_count > 200
+      ```
+body:
+  options:
+    - { id: a, text: { en: "One row per queried domain that more than 200 different sources failed to resolve" } }
+    - { id: b, text: { en: "The first 200 failed DNS events of each source, sorted by domain name" } }
+    - { id: c, text: { en: "One row per source with more than 200 non-existent domain replies, with the count of distinct names" } }
+    - { id: d, text: { en: "One row per source whose queries returned more than 200 distinct answers" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "Non-Existent Domain is a prescribed reply_code value of the CIM Network Resolution data model. stats with a BY clause returns one row for each distinct src, with count giving the number of such events (nx_count) and dc() the number of distinct query values (nx_names); where then keeps only sources above 200. Many failed lookups of many different names from one host is a typical sign of malware using a domain generation algorithm."
+  options:
+    a: { en: "The rows are grouped BY src, not by query, and the threshold applies to the number of events per source." }
+    b: { en: "Nothing limits or sorts the events; stats aggregates them and where filters the aggregated rows." }
+    d: { en: "The search counts events with a Non-Existent Domain reply and distinct query values; it does not use the answer field." }
+references:
+  - title: "Network Resolution (DNS)"
+    url: https://help.splunk.com/en/data-management/common-information-model/6.1/data-models/network-resolution-dns
+  - title: "stats"
+    url: https://help.splunk.com/en/splunk-enterprise/spl-search-reference/9.3/search-commands/stats

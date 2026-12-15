@@ -1,0 +1,44 @@
+id: enarsi-2c-ipsec-psk-hub-only
+objective: "2.3.3"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    In a phase 2 DMVPN with IKEv1 and pre-shared keys, every spoke registers with hub R1 (NBMA 203.0.113.1) and forms an EIGRP adjacency with it. Spoke-to-spoke traffic between R2 and R3 keeps crossing R1, and `show dmvpn` on R2 shows R3's dynamic entry stuck in state IKE. Every spoke uses the crypto configuration in the exhibit. The company does not use certificates.
+
+    Which change on every spoke allows spoke-to-spoke tunnels?
+exhibits:
+  - id: cfg
+    title: { en: "R2 crypto configuration (extract)" }
+    body: |
+      ```text
+      crypto isakmp policy 10
+       encryption aes 256
+       authentication pre-share
+       group 14
+      crypto isakmp key Dmvpn-Sh4red-K3y address 203.0.113.1
+      !
+      crypto ipsec transform-set DMVPN-TS esp-aes 256 esp-sha-hmac
+       mode transport
+      !
+      crypto ipsec profile DMVPN-PROF
+       set transform-set DMVPN-TS
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add a static `ip nhrp map` entry for each other spoke on Tunnel0" } }
+    - { id: b, text: { en: "Change the transform set from `mode transport` to `mode tunnel`" } }
+    - { id: c, text: { en: "Use the key with `address 0.0.0.0 0.0.0.0` instead of `address 203.0.113.1`" } }
+    - { id: d, text: { en: "Add `ip nhrp redirect` to Tunnel0 to trigger resolution" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "Spokes negotiate IKE with each other, not only with the hub, and their addresses are not known in advance. A key bound to 203.0.113.1 only covers the hub, so IKE from R3 to R2 finds no key and the spoke-to-spoke entry never leaves state IKE. Cisco requires IKE certificates or wildcard pre-shared keys for DMVPN spoke-to-spoke tunnels, while warning that a wildcard key gives an attacker access if one spoke is compromised."
+  options:
+    a: { en: "NHRP already resolved R3 (the dynamic entry exists); static mappings do not give IKE a key for the peer." }
+    b: { en: "Cisco recommends transport mode for DMVPN, and the mode does not explain a missing key for spoke peers." }
+    d: { en: "`ip nhrp redirect` is a phase 3 hub command; here NHRP resolution already happened and IKE is what fails." }
+references:
+  - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - Dynamic Multipoint VPN [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-conn-dmvpn-dmvpn-0.html

@@ -1,0 +1,44 @@
+id: enarsi-2c-mgre-p2p-spoke-phase1
+objective: "2.3.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A single-hub DMVPN uses hub R1 (tunnel 10.0.0.1, NBMA 203.0.113.1) and spokes R2, R3 and R4. Spokes R2 and R3 build direct spoke-to-spoke tunnels as expected. Traffic between the LANs of R2 and R4 always crosses R1, and R4 never shows a dynamic entry for another spoke in `show dmvpn`. The exhibit shows the Tunnel0 configuration of R4.
+
+    What is the cause?
+exhibits:
+  - id: cfg
+    title: { en: "R4 Tunnel0 configuration (extract)" }
+    body: |
+      ```text
+      interface Tunnel0
+       ip address 10.0.0.4 255.255.255.0
+       ip nhrp authentication DMVPNkey
+       ip nhrp map 10.0.0.1 203.0.113.1
+       ip nhrp map multicast 203.0.113.1
+       ip nhrp network-id 100
+       ip nhrp nhs 10.0.0.1
+       tunnel source GigabitEthernet0/0/0
+       tunnel destination 203.0.113.1
+       tunnel key 100
+       tunnel protection ipsec profile DMVPN-PROF
+      ```
+body:
+  options:
+    - { id: a, text: { en: "R4 has no `ip nhrp redirect` command on Tunnel0" } }
+    - { id: b, text: { en: "R4 uses a point-to-point GRE tunnel to R1 instead of an mGRE tunnel" } }
+    - { id: c, text: { en: "R4 uses a different NHRP network ID from the other routers" } }
+    - { id: d, text: { en: "R4 maps multicast to the NBMA address of R1 instead of its tunnel address" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "With `tunnel destination 203.0.113.1` and no `tunnel mode gre multipoint`, Tunnel0 on R4 is a point-to-point GRE tunnel that can only reach R1: Cisco uses this form when traffic may stay hub-and-spoke. To build dynamic spoke-to-spoke tunnels, R4 needs `tunnel mode gre multipoint` without a tunnel destination, so that NHRP supplies the NBMA address of each peer."
+  options:
+    a: { en: "`ip nhrp redirect` is a hub command for phase 3; R2 and R3 already build spoke-to-spoke tunnels, so the hub side works." }
+    c: { en: "Nothing shows a different network ID, and R4 already registers with R1 and sends its traffic through it; the fixed tunnel destination, not an NHRP setting, keeps R4 from reaching other spokes directly." }
+    d: { en: "`ip nhrp map multicast` takes the NBMA address of the hub, which is what R4 has configured." }
+references:
+  - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - Dynamic Multipoint VPN [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-conn-dmvpn-dmvpn-0.html

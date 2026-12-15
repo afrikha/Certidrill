@@ -1,0 +1,48 @@
+id: enarsi-3b-copp-deny-trusted-hosts
+objective: "3.3.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    R1 has the CoPP configuration in the exhibit, and the policy has no other class. An auditor reads access list 140 and reports that Telnet sessions from 10.1.1.1 to R1 are blocked by CoPP.
+
+    How does COPP-IN actually treat Telnet packets from 10.1.1.1 to R1?
+exhibits:
+  - id: cfg
+    title: { en: "R1 configuration" }
+    body: |
+      ```text
+      R1(config)# access-list 140 deny tcp host 10.1.1.1 any eq 23
+      R1(config)# access-list 140 deny tcp host 10.1.1.2 any eq 23
+      R1(config)# access-list 140 permit tcp any any eq 23
+      R1(config)# class-map TELNET-CLASS
+      R1(config-cmap)# match access-group 140
+      R1(config-cmap)# exit
+      R1(config)# policy-map COPP-IN
+      R1(config-pmap)# class TELNET-CLASS
+      R1(config-pmap-c)# police 80000 conform-action transmit exceed-action drop
+      R1(config-pmap-c)# exit
+      R1(config-pmap)# exit
+      R1(config)# control-plane
+      R1(config-cp)# service-policy input COPP-IN
+      ```
+body:
+  options:
+    - { id: a, text: { en: "They are dropped by the deny entry for 10.1.1.1 in access list 140" } }
+    - { id: b, text: { en: "They are policed at 80,000 bps together with all other Telnet packets" } }
+    - { id: c, text: { en: "They are dropped by the implicit deny at the end of access list 140" } }
+    - { id: d, text: { en: "They skip TELNET-CLASS and reach the route processor through class-default, unpoliced" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "In a class map, an access list only decides membership: a permit puts the packet in the class, a deny keeps it out of the class without dropping it. Packets from the trusted hosts 10.1.1.1 and 10.1.1.2 therefore skip TELNET-CLASS and land in class-default, which has no action here, so they are not rate-limited at all. This is the pattern of Cisco's own CoPP Telnet example."
+  options:
+    a: { en: "A deny entry in a class-map access list means \"not in this class\"; it never drops the packet." }
+    b: { en: "Only packets permitted by the list enter TELNET-CLASS and meet its policer; these are denied, so they skip it." }
+    c: { en: "The implicit deny also means \"not in this class\", and these packets match an explicit deny before it anyway." }
+references:
+  - title: "Quality of Service Configuration Guide, Cisco IOS XE 17.x - Control Plane Policing [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/qos/b-quality-of-service/m_qos-plcshp-ctrl-pln-plc-0.html
+  - title: "Harden IOS Devices"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/access-lists/13608-21.html

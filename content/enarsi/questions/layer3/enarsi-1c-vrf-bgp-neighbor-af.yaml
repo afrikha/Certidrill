@@ -1,0 +1,42 @@
+id: enarsi-1c-vrf-bgp-neighbor-af
+objective: "1.7.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    R1 (AS 65010) must run eBGP with R2 (AS 65020) inside VRF BLUE. Subinterface GigabitEthernet0/0/1.201 (10.0.201.1/30) is in BLUE, and VRF BLUE has a route distinguisher and the IPv4 address family. `ping vrf BLUE 10.0.201.2` succeeds, and R2 is configured correctly. The exhibit shows R1's BGP configuration. The session with 10.0.201.2 never reaches the Established state.
+
+    Which change establishes the session?
+exhibits:
+  - id: cfg
+    title: { en: "R1 configuration (extract)" }
+    body: |
+      ```text
+      router bgp 65010
+       bgp log-neighbor-changes
+       neighbor 10.0.201.2 remote-as 65020
+       !
+       address-family ipv4 vrf BLUE
+        network 10.60.0.0 mask 255.255.255.0
+       exit-address-family
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add `neighbor 10.0.201.2 update-source GigabitEthernet0/0/1.201` in the global section of `router bgp 65010`" } }
+    - { id: b, text: { en: "Add `neighbor 10.0.201.2 ebgp-multihop 2` in the global section of `router bgp 65010`" } }
+    - { id: c, text: { en: "Add `route-target both 65010:201` under `vrf definition BLUE`" } }
+    - { id: d, text: { en: "Define the neighbor with `remote-as 65020` and `activate` inside `address-family ipv4 vrf BLUE` instead" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "A neighbor defined in the global section of `router bgp` is a global-table session: R1 tries to reach 10.0.201.2 through its global routing table, where that address does not exist. A PE-CE or VRF-Lite session is defined inside `address-family ipv4 vrf BLUE` with `neighbor ... remote-as` and `neighbor ... activate`, so that BGP uses the BLUE table."
+  options:
+    a: { en: "`update-source` only selects the source address; the session would still be looked up in the global table, where the BLUE subinterface does not belong." }
+    b: { en: "The peer is directly connected inside BLUE; multihop does not move a global-table session into the VRF." }
+    c: { en: "Route targets control which VPN routes are imported and exported; they do not create or move a BGP session." }
+references:
+  - title: "IP Routing Configuration Guide, Cisco IOS XE 17.18.x (Catalyst 9500 Switches) - Configuring VRF-lite [Cisco Catalyst 9500 Series Switches]"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9500/software/release/17-18/configuration_guide/rtng/b_1718_rtng_9500_cg/configuring_vrf_lite.html
+  - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - Multi-VRF Support [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_mp-multi-vrf-vrf-lite.html

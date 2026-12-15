@@ -1,0 +1,45 @@
+id: enarsi-1a-ad-bgp-rib-failure
+objective: "1.1.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    R2 (AS 65010) has an eBGP session with its provider (AS 64500) over the link 203.0.113.0/30, where R2 is 203.0.113.2 and the provider is 203.0.113.1. The provider advertises the link prefix along with its other routes. The exhibit shows the BGP table of R2.
+
+    Why is 203.0.113.0/30 marked with the r status code?
+exhibits:
+  - id: out
+    title: { en: "R2 output" }
+    body: |
+      ```text
+      R2# show ip bgp
+      BGP table version is 7, local router ID is 10.255.0.2
+      Status codes: s suppressed, d damped, h history, * valid, > best, i - internal,
+                    r RIB-failure, S Stale
+      Origin codes: i - IGP, e - EGP, ? - incomplete
+
+         Network          Next Hop            Metric LocPrf Weight Path
+      *> 10.255.0.2/32    0.0.0.0                  0         32768 i
+      *> 198.51.100.0/24  203.0.113.1              0             0 64500 i
+      r> 203.0.113.0/30   203.0.113.1              0             0 64500 i
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The next hop 203.0.113.1 is unreachable, so the route cannot be used for forwarding" } }
+    - { id: b, text: { en: "The route failed the AS_PATH loop check, because AS 64500 is the neighbor's own AS" } }
+    - { id: c, text: { en: "The routing table already has a route to that prefix with a lower distance, the connected route, so the BGP route is not installed" } }
+    - { id: d, text: { en: "The route was received from an iBGP peer without next-hop-self, so it cannot be installed" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "The r code (RIB-failure) means that BGP selected the path as best (>) but could not install it in the routing table. 203.0.113.0/30 is directly connected to R2, and a connected route has a distance of 0, lower than eBGP (20), so the routing table keeps the connected route."
+  options:
+    a: { en: "The next hop is on R2's connected link and the path is valid and best (*>); an unreachable next hop would not be selected as best." }
+    b: { en: "A route that fails the loop check because it contains R2's own AS (65010) is discarded; 64500 is the neighbor's AS and is expected in the path." }
+    d: { en: "The path has no i code and comes from the eBGP neighbor 203.0.113.1, so iBGP next-hop rules do not apply." }
+references:
+  - title: "Configure Allowas-in Feature in BGP"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/112236-allowas-in-bgp-config-example.html
+  - title: "Understand Administrative Distance"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/15986-admin-distance.html

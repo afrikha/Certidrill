@@ -1,0 +1,47 @@
+id: scor-1a-verify-false-mitm
+objective: "1.1.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An engineer reviews a Python script that collects the device inventory from a management platform over HTTPS. The script runs at branch offices, and its traffic crosses networks that the engineer does not control.
+
+    What is the main security risk of the code in the exhibit?
+exhibits:
+  - id: code
+    title: { en: "inventory.py (extract)" }
+    body: |
+      ```text
+      import getpass
+      import requests
+
+      user = input("Username: ")
+      password = getpass.getpass("Password: ")
+      resp = requests.get(
+          "https://mgmt.example.com/api/v1/devices",
+          auth=(user, password),
+          verify=False,
+          timeout=10,
+      )
+      print(resp.status_code)
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The credentials cross the network in cleartext, because verify=False turns off TLS encryption." } }
+    - { id: b, text: { en: "The script stops with an SSLError whenever the server presents a self-signed certificate." } }
+    - { id: c, text: { en: "A device in the path can present its own certificate, pose as the server and capture the credentials." } }
+    - { id: d, text: { en: "The password is stored in the script, so anyone who reads the file can sign in to the platform." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "With verify set to False, Requests accepts any TLS certificate and ignores hostname mismatches and expired certificates, which the Requests documentation says makes the application vulnerable to man-in-the-middle attacks. A device in the path can terminate the TLS session with its own certificate, read the credentials and relay the traffic to the real server. Encryption protects only when the client authenticates the server; the fix is to keep verification on, with a CA bundle that contains the platform's issuing CA if needed."
+  options:
+    a: { en: "The session is still encrypted with TLS; what is lost is the authentication of the server, so the encrypted session may lead to an attacker." }
+    b: { en: "verify=False suppresses certificate checks, so the script connects to servers with self-signed certificates instead of raising an SSLError." }
+    d: { en: "The script prompts for the username and reads the password with getpass at run time; nothing is stored in the file." }
+references:
+  - title: "Advanced Usage — Requests 2.34.2 documentation"
+    url: https://requests.readthedocs.io/en/latest/user/advanced/
+  - title: "Adversary-in-the-Middle, Technique T1557 - Enterprise"
+    url: https://attack.mitre.org/techniques/T1557/

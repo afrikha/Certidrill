@@ -1,0 +1,43 @@
+id: enarsi-2b-ospf-routes-inter-area
+objective: "2.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Customer CUST-B uses OSPF as the PE-CE protocol at its two sites, both in area 0: site 1 behind PE1 and site 2 behind PE2. There is no sham-link, no backdoor link and no `domain-id` command. The exhibit shows the relevant configuration, which is the same on both PEs apart from the network statement. 172.16.1.0/24 is an internal network of site 1.
+
+    How does CE2 at site 2 see 172.16.1.0/24?
+exhibits:
+  - id: cfg
+    title: { en: "PE1 configuration (PE2 is similar)" }
+    body: |
+      ```text
+      router ospf 1 vrf CUST-B
+       redistribute bgp 65000 subnets
+       network 172.16.11.0 0.0.0.3 area 0
+      !
+      router bgp 65000
+       address-family ipv4 vrf CUST-B
+        redistribute ospf 1
+       exit-address-family
+      ```
+body:
+  options:
+    - { id: a, text: { en: "As an intra-area route (O), because both sites are in area 0" } }
+    - { id: b, text: { en: "As an external type 2 route (O E2), because PE2 redistributes it from BGP" } }
+    - { id: c, text: { en: "As an external type 1 route (O E1), because PE2 keeps the original OSPF cost" } }
+    - { id: d, text: { en: "As an inter-area route (O IA), because PE2 advertises it in a type 3 summary LSA" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "No `domain-id` is configured and both PEs use process ID 1; the default domain ID equals the process ID, so the domain IDs match. A route that was intra-area or inter-area at site 1 is then advertised by PE2 as a type 3 summary LSA, so CE2 sees an inter-area route. The PE acts as an area border router, and the MPLS VPN backbone works as a level above area 0."
+  options:
+    a: { en: "Only a sham-link makes the VPN path intra-area. Without it, the PE originates a type 3 LSA, even between two area 0 sites." }
+    b: { en: "Routes become external only when the domain IDs differ or when they were external at the originating site." }
+    c: { en: "E1 is an external route type, used only for routes that the PE treats as external." }
+references:
+  - title: "RFC 4577: OSPF as the Provider/Customer Edge Protocol for BGP/MPLS IP Virtual Private Networks (VPNs)"
+    url: https://www.rfc-editor.org/rfc/rfc4577.html
+  - title: "Cisco IOS IP Routing: OSPF Command Reference - OSPF Commands: A through ip ospf demand-circuit [Support]"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_ospf/command/iro-cr-book/ospf-a1.html

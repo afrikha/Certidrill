@@ -1,0 +1,45 @@
+id: enarsi-4c-sla-hsrp-track-preempt
+objective: "4.5.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    R1 and R2 share HSRP group 1 on their LAN interfaces. Track 1 on R1 follows an IP SLA probe toward the primary ISP. The probe fails, `show track 1` reports the track as down, and `show standby` on R1 shows a priority of 90. R1 remains the active router, so traffic still goes to the failed ISP.
+
+    What is the cause?
+exhibits:
+  - id: cfg
+    title: { en: "R1 and R2 configuration (extracts)" }
+    body: |
+      ```text
+      R1# show running-config interface GigabitEthernet0/0/2
+      interface GigabitEthernet0/0/2
+       ip address 10.10.10.2 255.255.255.0
+       standby 1 ip 10.10.10.1
+       standby 1 priority 110
+       standby 1 preempt
+       standby 1 track 1 decrement 20
+      R2# show running-config interface GigabitEthernet0/0/2
+      interface GigabitEthernet0/0/2
+       ip address 10.10.10.3 255.255.255.0
+       standby 1 ip 10.10.10.1
+       standby 1 priority 100
+      ```
+body:
+  options:
+    - { id: a, text: { en: "R2 does not have `standby 1 preempt`, so its higher priority does not make it take over" } }
+    - { id: b, text: { en: "The decrement of 20 is too small to bring R1 below the priority of R2" } }
+    - { id: c, text: { en: "HSRP ignores the decrement of a track that follows an IP SLA operation and applies the default of 10" } }
+    - { id: d, text: { en: "R1 must use `standby 1 track 1 shutdown` because an active router never gives up its role on a priority change" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "The track lowers R1's priority from 110 to 90, below R2's 100, as `show standby` confirms. A router with a higher priority becomes active only if it has `standby preempt` configured; R2 does not, so R1 stays active. Adding `standby 1 preempt` on R2 completes the design."
+  options:
+    b: { en: "110 minus 20 gives 90, which is already lower than R2's priority of 100." }
+    c: { en: "The decrement configured with `standby track` applies whatever the tracked object follows; the default of 10 is used only when no decrement is given, and the output shows 90." }
+    d: { en: "`shutdown` is an alternative that disables the group on R1; with preemption on R2, a lower priority is enough for R2 to take over." }
+references:
+  - title: "Network Services Configuration Guide, Cisco IOS XE 17.x - Configuring HSRP [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ntw-servs/b-network-services/m_fhp-hsrp-0.html

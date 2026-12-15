@@ -1,0 +1,46 @@
+id: enarsi-1b-redist-tag-wrong-match
+objective: "1.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    R1 and R2 both perform mutual redistribution between OSPF 1 and EIGRP 100, with the configuration in the exhibit. The design uses tags so that a route never returns to the protocol it came from. After the change, routes that originate in the OSPF domain come back into OSPF from R2 as O E2 routes, and some traffic loops between R1 and R2.
+
+    Which change on both routers fixes the problem?
+exhibits:
+  - id: cfg
+    title: { en: "R1 and R2 configuration (extract)" }
+    body: |
+      ```text
+      route-map ospf_to_eigrp deny 10
+       match tag 88
+      route-map ospf_to_eigrp permit 20
+       set tag 77
+      route-map eigrp_to_ospf deny 10
+       match tag 88
+      route-map eigrp_to_ospf permit 20
+       set tag 88
+      !
+      router eigrp 100
+       redistribute ospf 1 metric 10000 100 255 1 1500 route-map ospf_to_eigrp
+      router ospf 1
+       redistribute eigrp 100 subnets route-map eigrp_to_ospf
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Remove sequence 10 from the `ospf_to_eigrp` route map." } }
+    - { id: b, text: { en: "Change `match tag 88` to `match tag 77` in sequence 10 of the `eigrp_to_ospf` route map." } }
+    - { id: c, text: { en: "Change sequence 20 of the `eigrp_to_ospf` route map from `permit` to `deny`." } }
+    - { id: d, text: { en: "Add `metric-type 1` to the `redistribute eigrp 100` command." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "Routes that enter EIGRP from OSPF receive tag 77 from `ospf_to_eigrp`. To stop them from going back into OSPF, `eigrp_to_ospf` must deny the routes tagged 77. As configured, it denies tag 88, a value that EIGRP routes never carry here, so the OSPF routes return into OSPF through the other router. Matching tag 77 in the deny entry restores the intended filter, as in the Cisco tag-based example."
+  options:
+    a: { en: "Sequence 10 of `ospf_to_eigrp` is correct: it blocks the EIGRP routes that were tagged 88 when they entered OSPF. Removing it adds a second loop path." }
+    c: { en: "Denying sequence 20 stops every EIGRP route from entering OSPF, which breaks the mutual redistribution instead of filtering the returning routes." }
+    d: { en: "The external metric type changes how OSPF computes the cost of the routes. It does not stop OSPF-originated routes from being redistributed back into OSPF." }
+references:
+  - title: "Configure Routing Protocol Redistribution"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/8606-redist.html

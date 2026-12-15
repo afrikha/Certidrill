@@ -1,0 +1,43 @@
+id: enarsi-2c-ipsec-transform-mismatch
+objective: "2.3.3"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Spoke R3 has an IKEv1 SA in state `QM_IDLE` with hub R1, but no IPsec SA, and does not register with R1. The other spokes work. The exhibit shows output collected on R1 and R3.
+
+    Which change fixes the problem?
+exhibits:
+  - id: out
+    title: { en: "R1 and R3 output" }
+    body: |
+      ```text
+      R1# debug crypto ipsec
+      IPSEC(ipsec_process_proposal): transform not supported: {esp-aes esp-sha512-hmac }
+
+      R1# show crypto ipsec transform-set
+      Transform set DMVPN-TS: { esp-aes esp-sha-hmac }
+         will negotiate = { Transport,  },
+
+      R3# show crypto ipsec transform-set
+      Transform set DMVPN-TS: { esp-aes esp-sha512-hmac }
+         will negotiate = { Tunnel,  },
+      ```
+body:
+  options:
+    - { id: a, text: { en: "On R3, change the ISAKMP policy hash to SHA-512 so that it matches the proposal" } }
+    - { id: b, text: { en: "On R3, change DMVPN-TS to `esp-aes esp-sha-hmac` with `mode transport`" } }
+    - { id: c, text: { en: "On R3, configure the same IKE pre-shared key as the one on R1" } }
+    - { id: d, text: { en: "On R1, add `ip nhrp map multicast dynamic` to the Tunnel0 interface" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "IKE phase 1 succeeded (`QM_IDLE`), but R1 rejects R3's phase 2 proposal: `transform not supported` names R3's transform, and `show crypto ipsec transform-set` shows a different integrity algorithm and tunnel instead of transport mode. Without an IPsec SA, R3's GRE and NHRP traffic is not protected and cannot reach R1, so aligning the transform set restores registration."
+  options:
+    a: { en: "The ISAKMP policy belongs to phase 1, which already completed; the failing proposal is the IPsec transform." }
+    c: { en: "A key mismatch would stop phase 1; an IKE SA in `QM_IDLE` proves that the keys match." }
+    d: { en: "The multicast mapping affects routing protocol hellos after registration; it does not fix an IPsec negotiation failure." }
+references:
+  - title: "Troubleshoot DMVPN Issues"
+    url: https://www.cisco.com/c/en/us/support/docs/security/dynamic-multipoint-vpn-dmvpn/111976-dmvpn-troubleshoot-00.html

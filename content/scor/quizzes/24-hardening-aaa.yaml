@@ -1,0 +1,364 @@
+chapter: 24-hardening-aaa
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: scor-qz-24-01
+    objective: "2.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retail chain will harden its 600 branch routers with the CIS benchmark for Cisco IOS XE 17.x. For the first phase, management wants recommendations that the team can apply fairly quickly, that keep the routers usable and that do not hinder business functions. Settings meant for environments where security is paramount are planned for a later phase.
+
+        Which benchmark profile should the team select for the first phase?
+    body:
+      options:
+        - { id: a, text: { en: "Level 2" } }
+        - { id: b, text: { en: "STIG" } }
+        - { id: c, text: { en: "Level 1" } }
+        - { id: d, text: { en: "Level 3" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "CIS describes the Level 1 profile as base recommendations that can be implemented fairly promptly, with no extensive performance impact. Its intent is to lower the attack surface while keeping systems usable and not hindering business functions, which matches the first phase."
+      options:
+        a: { en: "Level 2 is the defense-in-depth profile for environments where security is paramount, and its settings can have an adverse effect if applied without due care. It is the profile for the later phase." }
+        b: { en: "The STIG profile contains the recommendations that are specific to the DISA STIGs. Nothing in the scenario asks for STIG alignment." }
+        d: { en: "Level 3 no longer exists: CIS says that the STIG profile replaces the previous Level 3." }
+    references:
+      - title: "CIS Benchmarks® FAQ"
+        url: https://www.cisecurity.org/cis-benchmarks/cis-benchmarks-faq
+
+  # ------------------------------------------------------------------ 2
+  - id: scor-qz-24-02
+    objective: "2.6.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        SW1 has `aaa new-model`, an `aaa authentication dot1x default group radius` list and `dot1x system-auth-control`. The exhibit shows the configuration of GigabitEthernet1/0/12. A visitor plugs a laptop that has no 802.1X supplicant into this port and gets full access to VLAN 10. The ISE RADIUS live logs show no request from SW1 for this laptop.
+
+        Which interface command must be added so that endpoints on this port are authenticated?
+    exhibits:
+      - id: cfg
+        title: { en: "SW1 interface configuration" }
+        body: |
+          ```text
+          interface GigabitEthernet1/0/12
+           switchport access vlan 10
+           switchport mode access
+           dot1x pae authenticator
+           mab
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "`authentication port-control auto`" } }
+        - { id: b, text: { en: "`authentication order dot1x mab`" } }
+        - { id: c, text: { en: "`authentication port-control force-authorized`" } }
+        - { id: d, text: { en: "`dot1x pae supplicant`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "The default port state is force-authorized: the port sends and receives normal traffic without any 802.1X authentication, so neither 802.1X nor MAB ever starts and SW1 sends nothing to ISE. The `auto` keyword enables authentication and starts the port in the unauthorized state until the endpoint is authenticated."
+      options:
+        b: { en: "A method order matters only once authentication is enabled on the port. The port is still force-authorized, so neither method runs." }
+        c: { en: "Force-authorized is the default state that causes the problem: it disables 802.1X and authorizes the port without any authentication exchange." }
+        d: { en: "The supplicant role is for a switch that authenticates itself to an upstream authenticator. SW1 must act as the authenticator on an access port." }
+    references:
+      - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring IEEE 802.1x Port-Based Authentication [Cisco Catalyst 9300 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/configuring_ieee_802_1x_port_based_authentication.html
+
+  # ------------------------------------------------------------------ 3
+  - id: scor-qz-24-03
+    objective: "2.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        During floods of packets addressed to R1 itself from many internet sources, the route processor of R1 runs at high CPU. The traffic that reaches the CPU also includes the OSPF and eBGP packets of R1's neighbors and the SSH sessions of the administrators, which must keep working. The hardening plan asks the team to classify the traffic that is sent to the CPU and to limit the rate of each class.
+
+        Which control should the team deploy?
+    body:
+      options:
+        - { id: a, text: { en: "Management Plane Protection, with `management-interface` naming the interface used by the administrators under `control-plane host`" } }
+        - { id: b, text: { en: "An `access-class` on the VTY lines that permits only the subnet used by the administrators" } }
+        - { id: c, text: { en: "Unicast RPF in loose mode, with `ip verify unicast source reachable-via any` on the internet-facing interface" } }
+        - { id: d, text: { en: "Control plane policing, with a policy map applied by `service-policy input` under `control-plane`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "Control plane policing classifies the traffic that reaches the control plane and acts on each class with a policy map applied inbound under `control-plane`. It protects the CPU while letting the routing protocol and SSH classes through at acceptable rates. Cisco's hardening guide places it with infrastructure ACLs among the controls that protect the control plane."
+      options:
+        a: { en: "MPP only designates the interfaces on which management protocols are accepted. It does not classify or rate-limit traffic, and it does not cover routing protocol packets." }
+        b: { en: "An access-class filters only VTY sessions by source address. It does nothing for floods of other packets sent to the CPU." }
+        c: { en: "Unicast RPF drops packets whose source address fails the reverse path check. It does not classify traffic sent to the CPU, and in loose mode it accepts any source with a route." }
+    references:
+      - title: "Harden IOS Devices - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/access-lists/13608-21.html
+
+  # ------------------------------------------------------------------ 4
+  - id: scor-qz-24-04
+    objective: "2.6.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 authenticates every login with `aaa authentication login default group ADMIN-TAC local`, where ADMIN-TAC contains ISE. No line has a `login authentication` command. A new rule says that console logins must always be checked against the local database of R1 only, even when ISE is reachable. VTY logins must keep their current behavior.
+
+        Which change meets the requirement?
+    body:
+      options:
+        - { id: a, text: { en: "Change the default list to `aaa authentication login default local group ADMIN-TAC`" } }
+        - { id: b, text: { en: "Create `aaa authentication login CON-LOCAL local` and apply `login authentication CON-LOCAL` under `line con 0`" } }
+        - { id: c, text: { en: "Configure `aaa authorization console` in global configuration mode" } }
+        - { id: d, text: { en: "Keep the default list and create a local account on R1 for each administrator" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The default method list applies to every line that has no named list, and a named list applied to a line overrides it. A list that contains only the local method, applied to the console line, makes console logins use the local database alone, while the VTY lines keep the default list."
+      options:
+        a: { en: "The VTY lines also use the default list, so their behavior would change: local accounts would be accepted on them even while ISE answers. The console would still have ISE in its list." }
+        c: { en: "This command enables authorization on the console, which is disabled by default. It does not change which method authenticates console logins." }
+        d: { en: "The default list still queries ISE first. While ISE answers, it accepts or rejects the user and the local method is never consulted." }
+    references:
+      - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring TACACS+ [Cisco Catalyst 9300 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/configuring_tacacs_.html
+      - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - Configuring Authorization [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/sec_usr_aaa/configuration/xe-17/sec-usr-aaa-xe-17-book/sec-cfg-authorizatn.html
+
+  # ------------------------------------------------------------------ 5
+  - id: scor-qz-24-05
+    objective: "2.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 is a dual-stack router. The hardening baseline requires that SSH sessions to R1, over IPv4 and over IPv6, be accepted only when they arrive on GigabitEthernet0/0/1, the out-of-band management interface. The engineer adds the configuration in the exhibit.
+
+        Which statement describes the result?
+    exhibits:
+      - id: cfg
+        title: { en: "R1 configuration (extract)" }
+        body: |
+          ```text
+          control-plane host
+           management-interface GigabitEthernet0/0/1 allow ssh
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "SSH to R1 is accepted only on GigabitEthernet0/0/1 for IPv4, and IPv6 SSH is dropped on every interface, because MPP does not support IPv6." } }
+        - { id: b, text: { en: "SSH to R1 is accepted only on GigabitEthernet0/0/1 for IPv4 and for IPv6, so the requirement is met." } }
+        - { id: c, text: { en: "SSH to R1 is accepted only on GigabitEthernet0/0/1 for IPv4, but MPP does not filter IPv6, so IPv6 SSH needs another control such as CoPP." } }
+        - { id: d, text: { en: "SSH to R1 is accepted only on GigabitEthernet0/0/1, and SSH sessions that pass through R1 are also dropped unless they enter on that interface." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "After MPP is enabled, only the designated management interfaces accept management traffic destined to the device, here SSH on GigabitEthernet0/0/1. MPP is restricted to the IPv4 input path and does not filter IPv6, so Cisco recommends CoPP in mixed IPv4 and IPv6 environments."
+      options:
+        a: { en: "MPP does not drop IPv6: it does not see it at all. IPv6 SSH is still accepted on every interface that the VTY lines and other controls allow." }
+        b: { en: "MPP does not support IPv6, so the IPv6 half of the requirement is not met by this configuration." }
+        d: { en: "MPP applies to management traffic destined to the device itself. SSH sessions between other hosts that only pass through R1 are not affected." }
+    references:
+      - title: "Harden IOS Devices - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/access-lists/13608-21.html
+
+  # ------------------------------------------------------------------ 6
+  - id: scor-qz-24-06
+    objective: "2.6.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        An engineer troubleshoots AAA on two IOS XE devices. SW1 authenticates endpoints with 802.1X and MAB against ISE. R1 sends TACACS+ requests for administrator logins to ISE at 10.9.9.10. The engineer must collect the right evidence for four open questions.
+
+        Match each question with the command that answers it. To answer, drag the appropriate command to each question. Each command may be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: sess, text: { en: "`show authentication sessions interface GigabitEthernet1/0/10 details`" } }
+        - { id: srv, text: { en: "`show aaa servers`" } }
+        - { id: tel, text: { en: "`telnet 10.9.9.10 49`" } }
+        - { id: dbg, text: { en: "`debug aaa authentication` with `debug tacacs`" } }
+        - { id: ping, text: { en: "`ping 10.9.9.10 source Loopback0`" } }
+        - { id: stats, text: { en: "`show dot1x all statistics`" } }
+      targets:
+        - { id: t1, text: { en: "A printer on GigabitEthernet1/0/10 of SW1 receives limited access. Was it authorized by 802.1X or by MAB, and what is the state of each method?" } }
+        - { id: t2, text: { en: "802.1X logins on SW1 time out. Does SW1 consider its RADIUS server up, and how many of its requests have timed out?" } }
+        - { id: t3, text: { en: "ISE shows no TACACS+ live log for R1, although R1 can ping ISE. Can R1 open a TCP connection to ISE on the TACACS+ port?" } }
+        - { id: t4, text: { en: "R1 reaches ISE on the TACACS+ port, but administrators are refused. What happens in the exchange, and which authentication status does ISE return?" } }
+    answer:
+      mapping: { t1: sess, t2: srv, t3: tel, t4: dbg }
+    explanation:
+      correct:
+        en: "The details form of `show authentication sessions interface` lists the session status and a method status list with the state of each method, such as dot1x or mab Authc Success. `show aaa servers` gives the current state of each server with its request, timeout and response counters. Cisco's TACACS+ troubleshooting starts with a Telnet to port 49, which tests the TCP path that a firewall or ACL could block. The AAA and TACACS+ debugs show the server used and the status of each response, such as PASS, or an invalid packet that points to the keys."
+      options:
+        ping: { en: "A ping tests ICMP reachability only. It cannot show that TCP port 49 is open, and t3 states that ping already works." }
+        stats: { en: "This command shows 802.1X counters for all ports. It does not say which method authorized a session or whether MAB took over." }
+    references:
+      - title: "Troubleshoot Dot1x on Catalyst 9000 Series Switches - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/lan-switching/8021x/220919-troubleshoot-dot1x-on-catalyst-9000-seri.html
+      - title: "Troubleshoot TACACS on Catalyst 9000 Series Switches - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/security-vpn/terminal-access-controller-access-control-system-tacacs-/200467-Troubleshoot-TACACS-Authentication-Issue.html
+
+  # ------------------------------------------------------------------ 7
+  - id: scor-qz-24-07
+    objective: "2.5.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        FTD1, a Cisco Secure Firewall device running Firewall Threat Defense, is managed by a management center running release 7.6. The hardening baseline requires that FTD1 send its syslog messages over an encrypted connection to the IPv4 server 10.20.0.50, which is reachable through the inside data interface. User traffic must keep flowing through FTD1 if that server becomes unreachable. The certificate needed to communicate with the syslog server is already uploaded on the Devices > Certificates page.
+
+        Which two settings in the threat defense platform settings meet these requirements? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Add the server with protocol UDP and port 514, and check Enable Secure Syslog." } }
+        - { id: b, text: { en: "Add the server with protocol TCP and port 6514, check Enable Secure Syslog, and select the inside interface." } }
+        - { id: c, text: { en: "Add the server with protocol TCP and port 6514, check Enable Secure Syslog, and select Device Management Interface." } }
+        - { id: d, text: { en: "Give FTD1 an identity certificate for syslog, so that the server authenticates FTD1 with mutual TLS." } }
+        - { id: e, text: { en: "Keep the Allow user traffic to pass when TCP syslog server is down check box checked." } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: "Enable Secure Syslog encrypts the connection with TLS over TCP, so the server must use TCP with a port between 1025 and 65535, and it must be reached through a named interface or security zone. With TCP syslog, FTD1 can deny new connections when no TCP syslog server is reachable; the Allow user traffic to pass option, enabled by default, prevents that."
+      options:
+        a: { en: "Secure syslog requires TCP as the protocol. It cannot be enabled on a UDP server entry." }
+        c: { en: "The Device Management Interface option does not support Enable Secure Syslog, and secure syslog is not supported on the Management interface." }
+        d: { en: "FTD syslog supports one-way TLS only. It does not support client certificate authentication, trustpoint configuration for syslog or mutual TLS." }
+    references:
+      - title: "Cisco Secure Firewall Management Center Device Configuration Guide, 7.6 - Platform Settings [Cisco Secure Firewall Management Center] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/management-center/device-config/760/management-center-device-config-76/interfaces-settings-platform.html
+
+  # ------------------------------------------------------------------ 8
+  - id: scor-qz-24-08
+    objective: "2.5.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        R1 is the internet edge router of Example Corp, whose public address block is 198.51.100.0/24. Router loopbacks and links use the infrastructure range 198.51.100.0/26, which includes R1's eBGP peering address. R1 peers with its ISP over eBGP. Management of R1 from the internet is not allowed, and transit traffic to the company's servers must not be affected. The engineer writes an infrastructure ACL for the ISP-facing interface, inbound, with the four sections that Cisco's iACL guidance describes.
+
+        Which four entries should the ACL contain, in order? To answer, move the appropriate entries from the list of entries to the answer area and arrange them in the correct order.
+    body:
+      count: 4
+      actions:
+        - { id: infra, text: { en: "Deny all other packets destined to 198.51.100.0/26." } }
+        - { id: ssh, text: { en: "Permit SSH from any source to 198.51.100.0/26." } }
+        - { id: transit, text: { en: "Permit all other IP traffic." } }
+        - { id: spoof, text: { en: "Deny packets whose source address is in 198.51.100.0/24." } }
+        - { id: peer, text: { en: "Deny all IP traffic from the ISP's peering address." } }
+        - { id: bgp, text: { en: "Permit TCP port 179 from the ISP's peering address to R1's peering address." } }
+        - { id: denyall, text: { en: "Deny all remaining IP traffic." } }
+    answer:
+      sequence: [spoof, bgp, infra, transit]
+    explanation:
+      correct:
+        en: "Cisco's iACL has four sections: anti-spoofing entries that deny illegitimate sources, such as the company's own space arriving from outside; permits for the externally sourced traffic that the infrastructure needs, such as eBGP from the peer; a deny of all other external traffic to infrastructure addresses; and a final permit for transit traffic. The BGP permit must come before the infrastructure deny, because R1's peering address is in that range, and the transit permit must be last, or nothing would be filtered."
+      options:
+        ssh: { en: "Management from the internet is not allowed. Externally sourced traffic to infrastructure addresses is permitted only when it is required, as eBGP is here." }
+        peer: { en: "Denying all traffic from the peer drops the eBGP session that the ACL must keep." }
+        denyall: { en: "A final deny drops all transit traffic. The guidance ends the iACL with an explicit permit for transit traffic." }
+    references:
+      - title: "Protecting Your Core: Infrastructure Protection Access Control Lists - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/access-lists/43920-iacl.html
+
+  # ------------------------------------------------------------------ 9
+  - id: scor-qz-24-09
+    objective: "2.6.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Administrators cannot log in to R1 over SSH with their ISE accounts. R1 sends its TACACS+ requests to ISE at 10.9.9.10. The engineer enables `debug aaa authentication` and `debug tacacs`, then reproduces a login of netops1. The exhibit shows the TACACS+ lines of the output.
+
+        Which two conclusions does the output support? Choose two.
+    exhibits:
+      - id: dbg
+        title: { en: "R1 debug output (extract)" }
+        body: |
+          ```text
+          *Dec 15 09:12:41.102: TPLUS: Using server 10.9.9.10
+          *Dec 15 09:12:41.161: TPLUS: received bad AUTHEN packet: length = 6, expected 43974
+          *Dec 15 09:12:41.161: TPLUS: Invalid AUTHEN packet (check keys).
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "ISE received the request and rejected the password of netops1, which must be reset in the identity store." } }
+        - { id: b, text: { en: "R1 received a reply from 10.9.9.10, so the TCP path to ISE on the TACACS+ port is open." } }
+        - { id: c, text: { en: "Authentication succeeded, and the login fails later because ISE denies EXEC authorization." } }
+        - { id: d, text: { en: "The key configured for the server on R1 differs from the shared secret of R1's network device entry in ISE." } }
+        - { id: e, text: { en: "The VTY lines do not reference the administrators' method list, so R1 uses the default list." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: "R1 picked 10.9.9.10 and received a packet back, so the TCP connection to the TACACS+ server works. The reply cannot be read: its decoded length does not match, and R1 flags an invalid AUTHEN packet and asks to check the keys. Cisco gives exactly this output when the TACACS+ pre-shared key does not match between the device and the server."
+      options:
+        a: { en: "A rejected password is a valid reply with the authentication status FAIL. Here R1 cannot even read the reply." }
+        c: { en: "The failing packet is an AUTHEN packet, so authentication never completed. A working login shows the status PASS before any authorization response." }
+        e: { en: "The output says nothing about the list that the line uses: the default list could also send the request to this server. The output points to the key." }
+    references:
+      - title: "Troubleshoot TACACS on Catalyst 9000 Series Switches - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/security-vpn/terminal-access-controller-access-control-system-tacacs-/200467-Troubleshoot-TACACS-Authentication-Issue.html
+
+  # ------------------------------------------------------------------ 10
+  - id: scor-qz-24-10
+    objective: "2.6.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The exhibit shows the AAA configuration of R1; keys and secrets are omitted. Loopback0 is 10.255.0.1, and GigabitEthernet0/0/0, the interface that R1 uses to reach ISE-1, is 10.1.1.1. In ISE, R1 is a network device with the address 10.255.0.1 and the right shared secret. The administrator netops1 has an account in ISE only. The emergency account breakglass exists only in the local database of R1, with privilege level 15.
+
+        Which three statements about SSH logins to R1 are true? Choose three.
+    exhibits:
+      - id: cfg
+        title: { en: "R1 configuration (extract)" }
+        body: |
+          ```text
+          aaa new-model
+          aaa group server tacacs+ ADMIN-TAC
+           server name ISE-1
+           ip tacacs source-interface Loopback0
+          aaa authentication login VTY-AUTH group ADMIN-TAC local
+          aaa authorization exec VTY-AUTH group ADMIN-TAC local
+          ip tacacs source-interface GigabitEthernet0/0/0
+          tacacs server ISE-1
+           address ipv4 10.9.9.10
+          line vty 0 4
+           login authentication VTY-AUTH
+           authorization exec VTY-AUTH
+           transport input ssh
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "While ISE-1 answers, breakglass is refused, because ISE-1 rejects the unknown user and R1 does not try the local method." } }
+        - { id: b, text: { en: "While ISE-1 answers, R1 sends its requests from 10.1.1.1, because the global source-interface command overrides the server group, so ISE-1 does not recognize R1." } }
+        - { id: c, text: { en: "While ISE-1 does not respond, breakglass is authenticated by the local database and gets an EXEC session, because the authorization list also ends with local." } }
+        - { id: d, text: { en: "While ISE-1 does not respond, netops1 is refused, because netops1 has no account in the local database of R1." } }
+        - { id: e, text: { en: "While ISE-1 answers, a mistyped password for netops1 makes R1 check the local database before it refuses the login." } }
+        - { id: f, text: { en: "While ISE-1 does not respond, breakglass is authenticated locally, but R1 ends the session because EXEC authorization is attempted only on ISE-1." } }
+    answer: { optionIds: [a, c, d] }
+    explanation:
+      correct:
+        en: "A method list moves to the next method only when the previous one returns an error, such as no response; a reject from ISE-1 is a FAIL that ends the list, so a local-only account is refused while ISE-1 answers. When ISE-1 does not respond, both lists fall back to local: breakglass authenticates against the local database and gets EXEC from local authorization, while netops1, absent from that database, is refused. The source interface set under the server group takes priority over the global one, so requests come from 10.255.0.1, which ISE knows."
+      options:
+        b: { en: "Cisco gives priority to the source interface configured under the server group when both are configured. R1 sources its requests from Loopback0, the address that ISE has for R1." }
+        e: { en: "A wrong password is a reject (FAIL) from a server that answered. The authentication stops there, and the local method is not tried." }
+        f: { en: "The authorization list also ends with local, so when ISE-1 does not respond, R1 authorizes the EXEC session from its local database." }
+    references:
+      - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring TACACS+ [Cisco Catalyst 9300 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/configuring_tacacs_.html
+      - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - Configuring Authorization [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/sec_usr_aaa/configuration/xe-17/sec-usr-aaa-xe-17-book/sec-cfg-authorizatn.html

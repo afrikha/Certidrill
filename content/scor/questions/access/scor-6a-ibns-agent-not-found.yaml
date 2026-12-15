@@ -1,0 +1,45 @@
+id: scor-6a-ibns-agent-not-found
+objective: "6.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    GigabitEthernet3/0/10 on SW1 uses the IBNS 2.0 control policy shown in the exhibit. A label printer without an 802.1X supplicant is connected to the port. Its MAC address is known in Cisco ISE, which authorizes it.
+
+    How does SW1 authenticate the printer?
+exhibits:
+  - id: pol
+    title: { en: "SW1 control policy (excerpt)" }
+    body: |
+      ```text
+      class-map type control subscriber match-all DOT1X_NO_RESP
+       match method dot1x
+       match result-type method dot1x agent-not-found
+      !
+      policy-map type control subscriber POLICY_Gi3/0/10
+       event session-started match-all
+        10 class always do-until-failure
+         10 authenticate using dot1x priority 10
+       event authentication-failure match-first
+        10 class DOT1X_NO_RESP do-until-failure
+         10 terminate dot1x
+         20 authenticate using mab priority 20
+      ```
+body:
+  options:
+    - { id: a, text: { en: "SW1 runs 802.1X and MAB at the same time and keeps the method that succeeds first." } }
+    - { id: b, text: { en: "SW1 starts web authentication because the printer cannot answer EAP." } }
+    - { id: c, text: { en: "SW1 starts 802.1X; when no supplicant answers, it stops 802.1X and authenticates the printer with MAB." } }
+    - { id: d, text: { en: "SW1 starts MAB first because MAB has the higher priority number." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "When the session starts, the policy authenticates with 802.1X. The printer sends no EAPOL, so 802.1X fails with the agent-not-found result, which matches the DOT1X_NO_RESP class in the authentication-failure event: the switch terminates 802.1X and authenticates using MAB, which ISE accepts."
+  options:
+    a: { en: "The session-started event runs only 802.1X; MAB is started by the authentication-failure event, so the methods run in sequence." }
+    b: { en: "Web authentication does not appear in this policy excerpt, and MAB is tried when 802.1X finds no agent." }
+    d: { en: "MAB is not started at session start at all; it is an action of the authentication-failure event that follows the 802.1X failure." }
+references:
+  - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring Identity Control Policies [Cisco Catalyst 9300 Series Switches] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/configuring_identity_control_policies.html

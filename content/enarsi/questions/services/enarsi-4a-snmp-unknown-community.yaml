@@ -1,0 +1,47 @@
+id: enarsi-4a-snmp-unknown-community
+objective: "4.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    R1 is configured with `snmp-server community N0c-R3ad RO`, without an access list. A newly installed NMS is configured to poll R1 with SNMPv2c, and every poll times out. The exhibit shows the SNMP statistics of R1 after several polling attempts; the nonzero counters increase with each new attempt.
+
+    What is the cause?
+exhibits:
+  - id: out
+    title: { en: "R1 output" }
+    body: |
+      ```text
+      R1# show snmp
+      Chassis: FCW2233L0QR
+      48 SNMP packets input
+          0 Bad SNMP version errors
+          48 Unknown community name
+          0 Illegal operation for community name supplied
+          0 Encoding errors
+          0 Number of requested variables
+          0 Number of altered variables
+          0 Get-request PDUs
+          0 Get-next PDUs
+          0 Set-request PDUs
+          0 Input queue packet drops (Maximum queue size 1000)
+      0 SNMP packets output
+      ```
+body:
+  options:
+    - { id: a, text: { en: "A firewall drops the UDP 161 packets from the NMS before they reach R1" } }
+    - { id: b, text: { en: "The NMS sends SNMPv3 requests, which R1 cannot process with a community" } }
+    - { id: c, text: { en: "The NMS sends a community string that does not match N0c-R3ad" } }
+    - { id: d, text: { en: "The NMS sends set requests, which the RO community does not allow" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "The requests reach R1 (48 packets input) but each one increments Unknown community name, and none is counted as a get, get-next or set PDU, so no response is sent. The NMS uses a community string that R1 does not have; correcting it on the NMS (or adding the community on R1) fixes the polls."
+  options:
+    a: { en: "The packets are counted as SNMP input on R1, so they are not dropped before reaching it." }
+    b: { en: "The Bad SNMP version errors counter stays at 0; the counter that increases is the one for community names, which concerns community-based requests." }
+    d: { en: "No set-request PDU is counted, and the requests fail before any operation is checked." }
+references:
+  - title: "Secure Simple Network Management Protocol"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/simple-network-management-protocol-snmp/20370-snmpsecurity-20370.html

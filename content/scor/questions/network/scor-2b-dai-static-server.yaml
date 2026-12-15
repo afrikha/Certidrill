@@ -1,0 +1,36 @@
+id: scor-2b-dai-static-server
+objective: "2.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    SW1 runs DHCP snooping and dynamic ARP inspection in VLAN 10, where most hosts are DHCP clients. A file server on Gi1/0/20 has a static address, 10.10.10.5, and MAC address 0011.2233.4455. Since DAI was enabled, the file server is unreachable, while DHCP clients work. The security policy requires the ARP packets of every host-facing port, including Gi1/0/20, to remain inspected. An engineer has created the ARP ACL in the exhibit.
+
+    Which command completes the solution?
+exhibits:
+  - id: acl
+    title: { en: "ARP ACL created on SW1" }
+    body: |
+      ```text
+      SW1(config)# arp access-list STATIC-HOSTS
+      SW1(config-arp-nacl)# permit ip host 10.10.10.5 mac host 0011.2233.4455
+      SW1(config-arp-nacl)# exit
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`ip arp inspection trust` on interface Gi1/0/20" } }
+    - { id: b, text: { en: "`ip arp inspection filter STATIC-HOSTS vlan 10 static`" } }
+    - { id: c, text: { en: "`ip dhcp snooping trust` on interface Gi1/0/20" } }
+    - { id: d, text: { en: "`ip arp inspection filter STATIC-HOSTS vlan 10`" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "DAI validates ARP packets against the DHCP snooping bindings, and a statically addressed host has no binding, so its ARP packets are dropped. Applying the ARP ACL to the VLAN with `ip arp inspection filter STATIC-HOSTS vlan 10` permits the server's IP-to-MAC pair; ARP ACLs are checked first, and packets that match no ACL entry are still validated against the DHCP bindings, so DHCP clients keep working and every port stays inspected."
+  options:
+    a: { en: "Trusting Gi1/0/20 would restore the server, but its ARP packets would no longer be inspected, which the policy forbids; Cisco warns that trusting an untrusted interface leaves a security hole." }
+    b: { en: "With the `static` keyword, the implicit deny of the ACL becomes explicit and the DHCP bindings are not used, so the ARP packets of all DHCP clients in VLAN 10 would be dropped." }
+    c: { en: "DHCP snooping trust lets a port send DHCP server messages; it creates no binding for a static host and does not affect DAI." }
+references:
+  - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring Dynamic ARP Inspection [Cisco Catalyst 9300 Series Switches]"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/configuring_dynamic_arp_inspection.html

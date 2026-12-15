@@ -1,0 +1,411 @@
+chapter: 15-eigrp-path-selection
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: enarsi-qz-15-01
+    objective: "1.9.6"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 runs EIGRP AS 100 in classic mode and keeps the default K values. It learns a remote prefix through a path that crosses three routers.
+
+        Which values does R1 combine to compute its composite metric for that prefix?
+    body:
+      options:
+        - { id: a, text: { en: "The sum of the interface bandwidths along the path and the highest interface delay on the path" } }
+        - { id: b, text: { en: "The lowest interface bandwidth along the path and the sum of the interface delays on the path" } }
+        - { id: c, text: { en: "The lowest interface bandwidth, the sum of the delays and the current load of the outgoing interface" } }
+        - { id: d, text: { en: "The number of hops along the path and the lowest interface bandwidth on the path" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          With the default K values (K1 = 1, K3 = 1, the others 0), the classic formula reduces to 256 x (Bw + Delay). Bw is 10^7 divided by the lowest bandwidth on the path in kbps, and Delay is the total of the interface delays in tens of microseconds. Bandwidth is not cumulative; delay is.
+      options:
+        a: { en: "Bandwidths are never added: EIGRP takes the minimum bandwidth. Delays are added, not reduced to the highest one." }
+        c: { en: "Load is a K2 component; with K2 = 0 by default it is measured but not used in the metric." }
+        d: { en: "Hop count is carried in the update but is not part of the composite metric." }
+    references:
+      - title: "Understand and Use the Enhanced Interior Gateway Routing Protocol"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/16406-eigrp-toc.html
+      - title: "Troubleshoot EIGRP Common Issues"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/118974-technote-eigrp-00.html
+
+  # ------------------------------------------------------------------ 2
+  - id: enarsi-qz-15-02
+    objective: "1.9.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The LAN 172.18.4.0/24 behind R1 has just failed. R1 has no other path to it and has sent queries to its two EIGRP neighbors. The engineer runs the command in the exhibit.
+
+        What does the lowercase `r` on the line for 10.1.13.3 indicate?
+    exhibits:
+      - id: out
+        title: { en: "R1 output" }
+        body: |
+          ```text
+          R1# show ip eigrp topology active
+          EIGRP-IPv4 Topology Table for AS(100)/ID(10.255.0.1)
+          Codes: P - Passive, A - Active, U - Update, Q - Query, R - Reply,
+                 r - reply Status, s - sia Status
+          A 172.18.4.0/24, 1 successors, FD is Inaccessible
+              1 replies, active 00:00:42, query-origin: Local origin
+                  via 10.1.12.2 (Infinity/Infinity), GigabitEthernet0/0/0
+                  via 10.1.13.3 (Infinity/Infinity), r, GigabitEthernet0/0/1, serno 88
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "10.1.13.3 has already replied, and R1 is using that reply to select a new successor" } }
+        - { id: b, text: { en: "R1 has sent an SIA-query to 10.1.13.3 and has received an SIA-reply from it" } }
+        - { id: c, text: { en: "R1 has queried 10.1.13.3 for the prefix and is still waiting for its reply" } }
+        - { id: d, text: { en: "10.1.13.3 is a feasible successor that R1 installs when the route returns to passive" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The `r` (reply status) marks a neighbor that R1 has queried and that still owes a reply. Following the `r` from router to router with `show ip eigrp topology active` leads to the router that is not answering, which is how a stuck-in-active problem is located.
+      options:
+        a: { en: "A neighbor that has already replied is no longer marked with the lowercase `r`, as 10.1.12.2 shows here." }
+        b: { en: "SIA status is marked with `s`, which appears when an SIA-query has been sent and no SIA-reply has come back." }
+        d: { en: "The route is active because no feasible successor exists; both paths show Infinity, so neither is a feasible successor." }
+    references:
+      - title: "Troubleshoot EIGRP Common Issues"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/118974-technote-eigrp-00.html
+      - title: "What Does the EIGRP DUAL-3-SIA Error Message Mean?"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/13676-18.html
+
+  # ------------------------------------------------------------------ 3
+  - id: enarsi-qz-15-03
+    objective: "1.9.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A distribution router, R1, runs classic EIGRP AS 100 with no load-balancing command in its configuration. For 10.30.0.0/16, six neighbors advertise paths with exactly the same total metric, and a seventh neighbor offers a feasible successor whose metric is 1.5 times higher.
+
+        How many next hops for 10.30.0.0/16 does R1 install in its routing table?
+    body:
+      options:
+        - { id: a, text: "4" }
+        - { id: b, text: "6" }
+        - { id: c, text: "7" }
+        - { id: d, text: "1" }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          By default, EIGRP puts up to four equal-cost routes in the routing table (Cisco's EIGRP tech note; `show eigrp protocols` reports `Maximum path: 4`), so only four of the six equal-cost successors reach the routing table. The default variance is 1, which allows equal-cost paths only, so the feasible successor with a higher metric is not installed at all.
+      options:
+        b: { en: "Installing all six equal-cost paths requires raising `maximum-paths`; the default limit is four." }
+        c: { en: "The seventh path is a feasible successor but has a higher metric; with the default variance of 1 it stays a backup in the topology table." }
+        d: { en: "EIGRP load-shares over equal-cost paths by default; one path only would need `maximum-paths 1`." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - EIGRP [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_ire-enhanced-igrp.html
+      - title: "Understand and Use the Enhanced Interior Gateway Routing Protocol"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/16406-eigrp-toc.html
+
+  # ------------------------------------------------------------------ 4
+  - id: enarsi-qz-15-04
+    objective: "1.9.6"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 and R2 run classic EIGRP AS 100 and are connected by two parallel links: a 40-Gbps link and a 100-Gbps link. Both interfaces on each router show their real bandwidth and `DLY 10 usec`. R1 load-shares traffic to R2's 10-Gbps server LAN equally over both links. The network team wants EIGRP to prefer the 100-Gbps link based on the link speeds, without configuring `delay` or `bandwidth` on any interface.
+
+        What should the team do?
+    body:
+      options:
+        - { id: a, text: { en: "Configure `metric rib-scale 255` on R1 so that the routing table keeps more metric precision" } }
+        - { id: b, text: { en: "Configure `metric weights 0 1 0 0 0 0` on R1 so that only bandwidth is used in the metric" } }
+        - { id: c, text: { en: "Configure `variance 2` on R1 so that the faster link receives a larger traffic share" } }
+        - { id: d, text: { en: "Migrate R1 and R2 to EIGRP named mode so that they compute 64-bit wide metrics" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The classic 32-bit metric uses the minimum bandwidth on the path (here the 10-Gbps LAN for both paths) and the delays, and the lowest configurable delay is 10 microseconds, so both links produce the same metric. Named mode uses wide metrics: 64-bit values, and for bandwidths above 1 Gbps the latency is computed from the bandwidth, so the 100-Gbps link gets a lower metric and becomes the only successor.
+      options:
+        a: { en: "`metric rib-scale` exists only under a named-mode address family and only divides the wide metric to fit the RIB; it does not change which path DUAL selects." }
+        b: { en: "K values must match between neighbors, so changing them on R1 drops its adjacencies with a K-value mismatch; the bandwidth term would still be the same for both paths." }
+        c: { en: "The two paths already have equal metrics and are both installed; variance adds unequal-cost paths and does not make EIGRP prefer one equal-cost path." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - EIGRP Wide Metrics [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_ire-wid-met.html
+      - title: "Cisco IOS IP Routing: EIGRP Command Reference - I through R [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_eigrp/command/ire-cr-book/ire-i1.html
+
+  # ------------------------------------------------------------------ 5
+  - id: enarsi-qz-15-05
+    objective: "1.9.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A hub router, R1, runs classic EIGRP AS 100 with 240 branch routers over interface Tunnel0. The branches are paired by backup links, and every branch receives all data-center prefixes, which fall within 10.20.0.0/16. When a data-center prefix flaps, R1 logs `%DUAL-3-SIA` messages. Interface bandwidths are correct and the WAN links are not congested. The branch routers must not be reconfigured.
+
+        Which change on R1 limits how far the queries for data-center prefixes travel?
+    body:
+      options:
+        - { id: a, text: { en: "Configure `timers active-time 6` under `router eigrp 100`" } }
+        - { id: b, text: { en: "Configure `ip bandwidth-percent eigrp 100 90` on Tunnel0" } }
+        - { id: c, text: { en: "Configure `ip summary-address eigrp 100 10.20.0.0 255.255.0.0` on Tunnel0" } }
+        - { id: d, text: { en: "Configure `variance 2` under `router eigrp 100`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          With the summary on Tunnel0, the branches receive only 10.20.0.0/16 and have no entry for the failed data-center subnet. When R1 queries them, each branch replies "unreachable" at once instead of querying its backup neighbor, so the query stops one hop from R1. Cisco lists summarization, distribute lists and stub routing as the ways to reduce the query range.
+      options:
+        a: { en: "A longer active timer gives the queries more time but does not shorten their path; it hides the cause of the SIA events instead of fixing it." }
+        b: { en: "This raises the share of interface bandwidth EIGRP may use for its packets; the links are not congested, and it does not reduce the number of routers a query reaches." }
+        d: { en: "Variance only adds unequal-cost feasible successors to the routing table; it has no effect on queries." }
+    references:
+      - title: "Troubleshoot EIGRP Common Issues"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/118974-technote-eigrp-00.html
+      - title: "Understand and Use the Enhanced Interior Gateway Routing Protocol"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/16406-eigrp-toc.html
+
+  # ------------------------------------------------------------------ 6
+  - id: enarsi-qz-15-06
+    objective: "1.9.6"
+    difficulty: 3
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        R1 runs classic EIGRP AS 100 with the default K values and reaches the LAN 10.80.0.0/24 on R4 through R2 or R3. `show eigrp protocols` on R1 reports `Maximum path: 4` and `Maximum metric variance 1`. The outgoing interfaces toward the LAN are:
+
+        - Path through R2: R1 Gi0/0/0 (BW 1000000 Kbit, DLY 10 usec), R2 Gi0/0/1 (BW 200000 Kbit, DLY 10 usec), R4 Gi0/0/2, the LAN (BW 1000000 Kbit, DLY 10 usec)
+        - Path through R3: R1 Gi0/0/1 (BW 1000000 Kbit, DLY 1000 usec, from an earlier `delay 100`), R3 Gi0/0/1 (BW 1000000 Kbit, DLY 10 usec), R4 Gi0/0/2
+
+        The engineer must make R1 install both paths as equal-cost routes by changing only the delay on R1 Gi0/0/1.
+
+        Which command should the engineer enter on R1 Gi0/0/1?
+    body:
+      options:
+        - { id: a, text: "delay 40" }
+        - { id: b, text: "delay 41" }
+        - { id: c, text: "delay 43" }
+        - { id: d, text: "delay 410" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Through R2, the lowest bandwidth is 200000 kbps, so Bw = 10^7 / 200000 = 50, and the delay is 1 + 1 + 1 = 3 tens of microseconds: 256 x 53 = 13568. Through R3, Bw = 10 and the delay is d + 1 + 1, so the metrics are equal when 10 + d + 2 = 53, that is d = 41 (410 microseconds), giving 13568 on both paths. R3's reported distance (256 x 12 = 3072) is lower than the FD, so both are successors and both are installed.
+      options:
+        a: { en: "With `delay 40`, the path through R3 is 256 x 52 = 13312, lower than 13568: R3 becomes the only successor. This value only offsets the bandwidth terms (50 - 10) and ignores the extra hop delay on the R2 path." }
+        c: { en: "`delay 43` forgets the delays of R3 Gi0/0/1 and of the LAN interface, which are also on the path: the R3 path becomes 256 x 55 = 14080, higher than the R2 path." }
+        d: { en: "The `delay` command is in tens of microseconds: `delay 410` means 4100 microseconds, which makes the R3 path far worse." }
+    references:
+      - title: "Understand and Use the Enhanced Interior Gateway Routing Protocol"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/16406-eigrp-toc.html
+      - title: "Cisco IOS Interface and Hardware Component Command Reference - D through E [Cisco 4000 Series Integrated Services Routers]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/interface/command/ir-cr-book/ir-d1.html
+
+  # ------------------------------------------------------------------ 7
+  - id: enarsi-qz-15-07
+    objective: "1.9.3"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        R1 runs classic EIGRP AS 100 with three neighbors: R2 (10.1.12.2), R3 (10.1.13.3) and R5 (10.1.15.5). The exhibit shows R1's complete topology table for four prefixes. The link between R1 and R2 then fails.
+
+        Drag and drop the outcomes from the left onto the prefixes on the right to show how R1 handles each prefix. Not all outcomes are used.
+    exhibits:
+      - id: topo
+        title: { en: "R1 output before the failure (extract)" }
+        body: |
+          ```text
+          R1# show ip eigrp topology all-links
+          EIGRP-IPv4 Topology Table for AS(100)/ID(10.255.0.1)
+          Codes: P - Passive, A - Active, U - Update, Q - Query, R - Reply,
+                 r - reply Status, s - sia Status
+          P 172.20.1.0/24, 1 successors, FD is 3328, serno 61
+                  via 10.1.12.2 (3328/3072), GigabitEthernet0/0/0
+                  via 10.1.13.3 (28672/3072), GigabitEthernet0/0/1, serno 64
+          P 172.20.2.0/24, 1 successors, FD is 3328, serno 62
+                  via 10.1.12.2 (3328/3072), GigabitEthernet0/0/0
+                  via 10.1.15.5 (3584/3328), GigabitEthernet0/0/2, serno 66
+          P 172.20.3.0/24, 2 successors, FD is 3328, serno 63
+                  via 10.1.12.2 (3328/3072), GigabitEthernet0/0/0
+                  via 10.1.15.5 (3328/3072), GigabitEthernet0/0/2
+          P 172.20.4.0/24, 1 successors, FD is 3072, serno 67
+                  via 10.1.15.5 (3072/2816), GigabitEthernet0/0/2
+                  via 10.1.12.2 (3584/3328), GigabitEthernet0/0/0, serno 69
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: fs, text: { en: "Stays passive and switches at once to a path through another neighbor that was already a backup" } }
+        - { id: active, text: { en: "Goes active and queries its remaining neighbors before it selects a new path" } }
+        - { id: keep, text: { en: "Stays passive and forwards over the other successor that was already installed" } }
+        - { id: same, text: { en: "Keeps the same successor; only an alternate path is removed from the topology table" } }
+        - { id: best, text: { en: "Stays passive and installs the lowest remaining metric, whatever its reported distance" } }
+        - { id: flush, text: { en: "Removes the route at once without sending any query" } }
+      targets:
+        - { id: t1, text: "172.20.1.0/24" }
+        - { id: t2, text: "172.20.2.0/24" }
+        - { id: t3, text: "172.20.3.0/24" }
+        - { id: t4, text: "172.20.4.0/24" }
+    answer:
+      mapping: { t1: fs, t2: active, t3: keep, t4: same }
+    explanation:
+      correct:
+        en: |
+          172.20.1.0/24: R3's reported distance (3072) is lower than the FD (3328), so R3 is a feasible successor even though its metric (28672) is much worse; R1 switches to it locally and stays passive. 172.20.2.0/24: R5's reported distance equals the FD; the feasibility condition requires strictly lower, so there is no feasible successor and R1 goes active and queries R3 and R5. 172.20.3.0/24 has two equal-cost successors; R1 keeps forwarding through R5. 172.20.4.0/24 uses R5 as successor; the path through R2 was not feasible and simply disappears.
+      options:
+        best: { en: "DUAL never adopts a path that fails the feasibility condition without a diffusing computation: 172.20.2.0/24 must go active even though R5's metric (3584) is close to the old one." }
+        flush: { en: "A router that loses its last feasible path queries its neighbors; it does not drop the route without asking while other neighbors may have a path." }
+    references:
+      - title: "Understand and Use the Enhanced Interior Gateway Routing Protocol"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/16406-eigrp-toc.html
+      - title: "RFC 7868: Cisco's Enhanced Interior Gateway Routing Protocol (EIGRP)"
+        url: https://www.rfc-editor.org/rfc/rfc7868.html
+
+  # ------------------------------------------------------------------ 8
+  - id: enarsi-qz-15-08
+    objective: "1.9.3"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        R1, R2, R3 and R4 run EIGRP AS 100 in a chain (R1-R2-R3-R4) on current IOS XE software; `show eigrp protocols` reports `Active Timer: 3 min` on every router. The LAN 10.50.7.0/24 is attached only to R1, and no router has a feasible successor for it. R4 is overloaded: its adjacency with R3 stays up, but it answers neither queries nor SIA-queries. The LAN on R1 fails.
+
+        Which five events follow, in order? To answer, move the appropriate events from the list of events to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: s3, text: { en: "R3 marks 10.50.7.0/24 active and queries R4, which does not reply" } }
+        - { id: x1, text: { en: "R1 sends an SIA-query to R2, receives no SIA-reply and resets its adjacency with R2" } }
+        - { id: s1, text: { en: "R1 marks 10.50.7.0/24 active and sends a query to R2" } }
+        - { id: s5, text: { en: "R3 logs DUAL-3-SIA, resets its adjacency with R4 and replies to R2 that the prefix is unreachable" } }
+        - { id: x2, text: { en: "R2 declares R3 stuck in active after 3 minutes without a reply and resets its adjacency with R3" } }
+        - { id: s2, text: { en: "R2 finds no feasible successor, marks the prefix active and queries R3" } }
+        - { id: s4, text: { en: "Half of the active time after its query, R3 sends an SIA-query to R4 and receives no SIA-reply" } }
+    answer:
+      sequence: [ s1, s2, s3, s4, s5 ]
+    explanation:
+      correct:
+        en: |
+          Each router without a feasible successor goes active and queries further, so the query travels R1, R2, R3, R4. After half of the active time, every router still waiting sends an SIA-query: R3 answers R2's SIA-query with an SIA-reply because it is still working, and R2 does the same for R1. R4 answers nothing, so R3, the router next to the problem, declares it stuck in active, resets that adjacency and can then reply to R2.
+      options:
+        x1: { en: "R2 is still active and answers R1's SIA-query with an SIA-reply, so R1 keeps its adjacency with R2." }
+        x2: { en: "That is how older code behaved. With SIA-queries, R3 keeps answering R2's SIA-queries, and the reset happens between R3 and R4." }
+    references:
+      - title: "Troubleshoot EIGRP Common Issues"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/118974-technote-eigrp-00.html
+      - title: "RFC 7868: Cisco's Enhanced Interior Gateway Routing Protocol (EIGRP)"
+        url: https://www.rfc-editor.org/rfc/rfc7868.html
+
+  # ------------------------------------------------------------------ 9
+  - id: enarsi-qz-15-09
+    objective: "1.9.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        R1 runs classic EIGRP AS 100 and reaches the LAN 10.60.0.0/24 on R4 through R2 (Gi0/0/0) or R3 (Gi0/0/1). All links are Gigabit Ethernet with the default delay of 10 microseconds, except R1 Gi0/0/1, configured with `delay 22`, and R3's interface toward R4, configured with `delay 2`. R1 must use both paths for 10.60.0.0/24, and the path through R2 must stay preferred and carry more traffic than the path through R3.
+
+        Which two changes must the engineer make? (Choose two.)
+    exhibits:
+      - id: out
+        title: { en: "R1 outputs (extract)" }
+        body: |
+          ```text
+          R1# show eigrp protocols
+          EIGRP-IPv4 Protocol for AS(100)
+          Metric weight K1=1, K2=0, K3=1, K4=0, K5=0
+          NSF-aware route hold timer is 240
+          Router-ID: 10.255.0.1
+          Topology : 0 (base)
+          Active Timer: 3 min
+          Distance: internal 90 external 170
+          Maximum path: 4
+          Maximum hopcount 100
+          Maximum metric variance 1
+
+          R1# show ip eigrp topology all-links
+          EIGRP-IPv4 Topology Table for AS(100)/ID(10.255.0.1)
+          Codes: P - Passive, A - Active, U - Update, Q - Query, R - Reply,
+                 r - reply Status, s - sia Status
+          P 10.60.0.0/24, 1 successors, FD is 3328, serno 31
+                  via 10.0.12.2 (3328/3072), GigabitEthernet0/0/0
+                  via 10.0.13.3 (8960/3328), GigabitEthernet0/0/1, serno 34
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "On R1, configure `variance 2` under `router eigrp 100`." } }
+        - { id: b, text: { en: "On R3, restore the default delay of its interface toward R4 with `no delay`." } }
+        - { id: c, text: { en: "On R1, configure `delay 2` on GigabitEthernet0/0/1." } }
+        - { id: d, text: { en: "On R1, configure `variance 3` under `router eigrp 100`." } }
+        - { id: e, text: { en: "On R1, configure `traffic-share balanced` under `router eigrp 100`." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          R3's reported distance (3328) equals R1's FD (3328), so R3 fails the feasibility condition and no variance can install it. Removing `delay 2` on R3 lowers its reported distance to 256 x (10 + 1 + 1) = 3072, below the FD, so R3 becomes a feasible successor; R1's metric through R3 becomes 256 x (10 + 22 + 1 + 1) = 8704. Since 8704 / 3328 is about 2.6, `variance 3` (3328 x 3 = 9984) installs it, and with the default traffic sharing the path through R2 carries more traffic.
+      options:
+        a: { en: "3328 x 2 = 6656 is lower than 8704, so even once R3 is a feasible successor, `variance 2` does not install it." }
+        c: { en: "Changing R1's own interface changes R1's metric through R3, not R3's reported distance, which stays equal to the FD: R3 still fails the feasibility condition. Once R3's reported distance is lowered, this change is not needed." }
+        e: { en: "Proportional sharing is already the default, and it applies only to paths that are installed; it installs nothing." }
+    references:
+      - title: "Troubleshoot EIGRP Common Issues"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/118974-technote-eigrp-00.html
+      - title: "Cisco IOS IP Routing: EIGRP Command Reference - S through V [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_eigrp/command/ire-cr-book/ire-s1.html
+
+  # ------------------------------------------------------------------ 10
+  - id: enarsi-qz-15-10
+    objective: "1.9.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 runs classic EIGRP AS 100 with the default K values and has three neighbors, R2, R3 and R5, which all reach the LAN 10.90.0.0/24 on R4. `show eigrp protocols` on R1 reports `Maximum path: 4` and `Maximum metric variance 5`. `show interfaces` gives these values:
+
+        - R1 Gi0/0/0 (to R2): BW 1000000 Kbit, DLY 10 usec
+        - R1 Gi0/0/1 (to R3): BW 1000000 Kbit, DLY 10 usec
+        - R1 Gi0/0/2 (to R5): BW 100000 Kbit, DLY 100 usec
+        - R2 Gi0/0/1 (to R4): BW 500000 Kbit, DLY 10 usec
+        - R3 Gi0/0/1 (to R4): BW 1000000 Kbit, DLY 200 usec
+        - R5 Gi0/0/1 (to R4): BW 1000000 Kbit, DLY 10 usec
+        - R4 Gi0/0/0 (to R2): BW 100000 Kbit, DLY 10 usec
+        - R4 Gi0/0/3 (LAN 10.90.0.0/24): BW 1000000 Kbit, DLY 10 usec
+
+        Which next hops does R1 install for 10.90.0.0/24?
+    body:
+      options:
+        - { id: a, text: { en: "R2 and R3" } }
+        - { id: b, text: { en: "R3 and R5" } }
+        - { id: c, text: { en: "R2, R3 and R5" } }
+        - { id: d, text: { en: "R2 and R5" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Only interfaces toward the destination count, so R4 Gi0/0/0 is ignored. Through R2: Bw = 10^7 / 500000 = 20, delay 1 + 1 + 1 = 3, metric 256 x 23 = 5888 (the FD), RD 256 x 22 = 5632. Through R3: 256 x (10 + 22) = 8192, RD 256 x 31 = 7936. Through R5: 256 x (100 + 12) = 28672, RD 256 x 12 = 3072. R3 fails the feasibility condition (7936 is not lower than 5888); R5 meets it and 28672 is lower than 5888 x 5 = 29440, so R1 installs R2 and R5.
+      options:
+        a: { en: "R3's metric (8192) is within the variance, but its reported distance (7936) is higher than the FD (5888): it is not a feasible successor, so variance cannot install it." }
+        b: { en: "This results from counting R4 Gi0/0/0 (100000 kbps) on the R2 path. R4 uses that interface to reach R2, not to forward toward its LAN, so R1's path through R2 has a minimum bandwidth of 500000 kbps and R2 stays the successor." }
+        c: { en: "Both conditions must hold: R3 passes the variance test but fails the feasibility condition." }
+    references:
+      - title: "Cisco IOS IP Routing: EIGRP Command Reference - S through V [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_eigrp/command/ire-cr-book/ire-s1.html
+      - title: "Understand and Use the Enhanced Interior Gateway Routing Protocol"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/16406-eigrp-toc.html

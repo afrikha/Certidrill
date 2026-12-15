@@ -1,0 +1,51 @@
+id: enarsi-1b-redist-eigrp-to-eigrp-metric
+objective: "1.4.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    R2 redistributes EIGRP AS 1000 into EIGRP AS 2000 with a route map that sets tag 1000. Neither `default-metric` nor a `metric` option is configured under AS 2000. The link between R1 and R2 is 1 Gbit/s. The exhibit shows output from R1, in AS 2000.
+
+    What explains the minimum bandwidth of 10000 Kbit in this entry?
+exhibits:
+  - id: out
+    title: { en: "R1 output" }
+    body: |
+      ```text
+      R1# show ip eigrp topology 10.1.2.0 255.255.255.0
+      IP-EIGRP topology entry for 10.1.2.0/24
+        State is Passive, Query origin flag is 1, 1 Successor(s), FD is 282112
+        Routing Descriptor Blocks:
+        10.12.1.2 (GigabitEthernet0/0/0), from 10.12.1.2, Send flag is 0x0
+            Composite metric is (282112/281856), Route is External
+            Vector metric:
+              Minimum bandwidth is 10000 Kbit
+              Total delay is 1020 microseconds
+              Reliability is 255/255
+              Load is 1/255
+              Minimum MTU is 1500
+              Hop count is 2
+            External data:
+              Originating router is 10.12.1.2
+              AS number of route is 1000
+              External protocol is EIGRP, external metric is 281856
+              Administrator tag is 1000 (0x000003E8)
+      ```
+body:
+  options:
+    - { id: a, text: { en: "EIGRP applies a built-in seed bandwidth of 10000 Kbit when no metric is configured for redistribution." } }
+    - { id: b, text: { en: "Redistribution between two EIGRP autonomous systems keeps the metric components of the route in AS 1000, including the lower bandwidth of a link in that AS." } }
+    - { id: c, text: { en: "R2 summarized 10.1.2.0/24, and a summary takes the lowest bandwidth of all its components." } }
+    - { id: d, text: { en: "Tag 1000 makes R1 read the bandwidth from the original autonomous system; without the tag, R1 would use the bandwidth of its own link." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "When EIGRP redistributes routes from another EIGRP autonomous system, no seed metric is needed: the metric of the route is copied. The entry shows that 10.1.2.0/24 came from AS 1000 (`AS number of route is 1000`, `External protocol is EIGRP`) and kept the 10000 Kbit minimum bandwidth of its path in AS 1000, although every link between R1 and R2 is faster."
+  options:
+    a: { en: "EIGRP has no built-in seed metric for routes from other protocols; the redistributed routes would not be advertised without one. Only routes from another EIGRP instance (and connected or interface static routes) carry their own metric." }
+    c: { en: "The entry is an external route with tag and AS information, not a summary. A summary advertised by R2 would be an internal route in AS 2000." }
+    d: { en: "The tag is an administrative value for filtering. It has no effect on how EIGRP computes or carries the metric." }
+references:
+  - title: "Understand and Use the Enhanced Interior Gateway Routing Protocol"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/16406-eigrp-toc.html

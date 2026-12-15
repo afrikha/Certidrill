@@ -1,0 +1,45 @@
+id: enarsi-3b-v6-ospfv3-link-local
+objective: "3.2.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    R1 and R2 run OSPFv3 on their shared link 2001:db8:12::/64. An engineer applies the filter in the exhibit inbound on R1's GigabitEthernet0/0/1. Afterward, pings between the global addresses of R1 and R2 succeed, and SSH from R2 to R1 works, but the OSPFv3 adjacency does not come back.
+
+    Why is the adjacency down?
+exhibits:
+  - id: cfg
+    title: { en: "R1 configuration" }
+    body: |
+      ```text
+      R1(config)# ipv6 access-list WAN6-IN
+      R1(config-ipv6-acl)# permit 89 2001:DB8:12::/64 any
+      R1(config-ipv6-acl)# permit icmp any any nd-ns
+      R1(config-ipv6-acl)# permit icmp any any nd-na
+      R1(config-ipv6-acl)# permit icmp 2001:DB8:12::/64 any
+      R1(config-ipv6-acl)# permit tcp 2001:DB8:12::/64 any eq 22
+      R1(config-ipv6-acl)# deny ipv6 any any log
+      R1(config-ipv6-acl)# exit
+      R1(config)# interface GigabitEthernet0/0/1
+      R1(config-if)# ipv6 traffic-filter WAN6-IN in
+      ```
+body:
+  options:
+    - { id: a, text: { en: "OSPFv3 packets are carried over UDP, so the entry for protocol 89 never matches them" } }
+    - { id: b, text: { en: "The destination `any` does not include the multicast group to which the hellos are sent" } }
+    - { id: c, text: { en: "OSPFv3 packets are sourced from link-local addresses, which the first entry does not match" } }
+    - { id: d, text: { en: "The implicit neighbor discovery permits are evaluated after the explicit deny, so hellos are dropped" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "On every interface except virtual links, OSPFv3 sends its packets from the interface's link-local address (FE80::/10), not from the global address. The first entry only permits protocol 89 from 2001:db8:12::/64, so R2's hellos fall through to the logged deny. Permitting protocol 89 from FE80::/10 (or from any source) restores the adjacency; pings and SSH use global addresses, which is why they still work."
+  options:
+    a: { en: "OSPFv3 runs directly over IPv6 with Next Header 89, so a protocol 89 entry does match OSPFv3 packets." }
+    b: { en: "`any` as a destination matches every IPv6 address, multicast groups included; the source address is what fails." }
+    d: { en: "Hellos are OSPFv3 packets, not neighbor discovery messages, and ND is permitted explicitly here anyway." }
+references:
+  - title: "RFC 5340: OSPF for IPv6"
+    url: https://www.rfc-editor.org/rfc/rfc5340.html
+  - title: "Cisco IOS IPv6 Command Reference - IPv6 Commands: n to re [Support]"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipv6/command/ipv6-cr-book/ipv6-m1.html

@@ -1,0 +1,41 @@
+id: enarsi-2b-static-pe-ce-redistribute
+objective: "2.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Site 5 of customer CUST-B runs no routing protocol: CE5 uses a default route towards PE1, and PE1 reaches the site LAN 172.16.5.0/24 with a static route. The other CUST-B routes are exchanged correctly between PE1 and PE2, but PE2 has no route to 172.16.5.0/24 in VRF CUST-B. The exhibit shows the relevant configuration of PE1.
+
+    Which change on PE1 makes PE2 learn 172.16.5.0/24?
+exhibits:
+  - id: cfg
+    title: { en: "PE1 configuration" }
+    body: |
+      ```text
+      ip route vrf CUST-B 172.16.5.0 255.255.255.0 GigabitEthernet0/0/3 172.16.15.2
+      !
+      router bgp 65000
+       address-family ipv4 vrf CUST-B
+        redistribute connected
+       exit-address-family
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add `redistribute static` under `router bgp 65000`, outside any address family." } }
+    - { id: b, text: { en: "Add `route-target export 65000:5` to VRF CUST-B so that the static route is exported." } }
+    - { id: c, text: { en: "Add `redistribute static` under `address-family ipv4 vrf CUST-B`." } }
+    - { id: d, text: { en: "Replace the static route with `ip route 172.16.5.0 255.255.255.0 172.16.15.2`." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "A VRF static route is in the VRF routing table only. To export it to the other PEs, it must enter BGP in the VRF's address family, with `redistribute static` under `address-family ipv4 vrf CUST-B`, as Cisco's static PE-CE procedure shows. PE1 then advertises it as a VPNv4 route with the VRF's RD and export route targets."
+  options:
+    a: { en: "Outside the VRF address families, `redistribute static` applies to the global routing table, not to VRF CUST-B." }
+    b: { en: "Route targets are attached to routes that are already in BGP for the VRF. The static route has not entered BGP, so there is nothing to export." }
+    d: { en: "A global static route puts the customer prefix in the provider's global table, and the next hop is in the VRF; it does not reach VRF CUST-B on PE2." }
+references:
+  - title: "MPLS: Layer 3 VPNs Configuration Guide, Cisco IOS XE 17 - MPLS Virtual Private Networks [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/mp_l3_vpns/configuration/xe-17/mp-l3-vpns-xe-17-book/mpls-virtual-private-networks.html
+  - title: "MPLS Configuration Guide - MPLS Layer 3 VPN [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/c9000/mpls/mpls-configuration-guide/mpls-layer-3-vpn.html

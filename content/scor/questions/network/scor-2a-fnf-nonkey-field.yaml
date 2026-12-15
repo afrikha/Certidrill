@@ -1,0 +1,44 @@
+id: scor-2a-fnf-nonkey-field
+objective: "2.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The exhibit shows the flow record used by SW1. A long file transfer from 10.1.10.25 to 198.51.100.40 (TCP, ports 50514 to 443) is in progress when a routing change moves its egress from interface Gi1/0/1 to Gi1/0/2. The packets keep entering SW1 on the same interface.
+
+    How does the flow cache of SW1 treat the packets after the routing change?
+exhibits:
+  - id: cfg
+    title: { en: "SW1 configuration (extract)" }
+    body: |
+      ```text
+      flow record SEC-RECORD
+       match ipv4 source address
+       match ipv4 destination address
+       match ipv4 protocol
+       match transport source-port
+       match transport destination-port
+       collect interface output
+       collect counter bytes long
+       collect counter packets long
+       collect timestamp absolute first
+       collect timestamp absolute last
+      ```
+body:
+  options:
+    - { id: a, text: { en: "They create a new flow, because the output interface changed." } }
+    - { id: b, text: { en: "They are dropped from the cache until the inactive timeout of the first flow expires." } }
+    - { id: c, text: { en: "They create two flows, one per output interface, with the same counters." } }
+    - { id: d, text: { en: "They are counted in the same flow, because the output interface is a non-key field." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "In Flexible NetFlow, `match` lines define key fields: packets belong to the same flow only if all key values match. `collect` lines define non-key fields, whose values add information to the flow; a change in a non-key value does not create a new flow. The 5-tuple is unchanged, so the packets stay in the same flow and its counters keep growing."
+  options:
+    a: { en: "Only key fields, configured with `match`, create new flows; `collect interface output` is non-key." }
+    b: { en: "Flow monitoring does not drop traffic or block cache entries; it only records metadata about forwarded packets." }
+    c: { en: "A flow is identified by its key fields only; the record has no key field for the output interface." }
+references:
+  - title: "Network Management Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring Flexible NetFlow [Cisco Catalyst 9300 Series Switches]"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/nmgmt/b_1715_nmgmt_9300_cg/configuring_flexible_netflow.html

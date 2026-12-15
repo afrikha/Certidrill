@@ -1,0 +1,45 @@
+id: enarsi-1d-bgp-vrf-lite-neighbor
+objective: "1.11.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    R1 uses VRF-lite to keep a customer's traffic separate. Its GigabitEthernet0/0/2 is in VRF CUST-A, which has a route distinguisher, and connects to the customer's router 172.16.10.2 in AS 65010. The BGP session with 172.16.10.2 never establishes. The exhibit shows R1's configuration.
+
+    Which change establishes the session inside VRF CUST-A?
+exhibits:
+  - id: cfg
+    title: { en: "R1 configuration (extract)" }
+    body: |
+      ```text
+      vrf definition CUST-A
+       rd 65001:10
+       address-family ipv4
+       exit-address-family
+      !
+      interface GigabitEthernet0/0/2
+       vrf forwarding CUST-A
+       ip address 172.16.10.1 255.255.255.252
+      !
+      router bgp 65001
+       bgp router-id 10.255.0.1
+       neighbor 172.16.10.2 remote-as 65010
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Move the neighbor, with `remote-as` and `activate`, under `address-family ipv4 vrf CUST-A`." } }
+    - { id: b, text: { en: "Add `neighbor 172.16.10.2 update-source GigabitEthernet0/0/2` in router configuration mode." } }
+    - { id: c, text: { en: "Add `neighbor 172.16.10.2 activate` under `address-family vpnv4`." } }
+    - { id: d, text: { en: "Add `neighbor 172.16.10.2 ebgp-multihop 2` in router configuration mode." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "A neighbor configured in router configuration mode belongs to the global routing table, but 172.16.10.2 is reachable only in VRF CUST-A. With VRF-lite, BGP runs one IPv4 address family per VRF (`address-family ipv4 vrf CUST-A`), and the neighbor must be defined and activated there."
+  options:
+    b: { en: "The neighbor would still be looked up in the global table, where 172.16.10.0/30 does not exist; the session must be defined in the VRF." }
+    c: { en: "The VPNv4 address family carries labeled VPN routes between MPLS PE routers. It does not create an IPv4 session with a customer router inside a VRF." }
+    d: { en: "The routers are directly connected; the problem is the routing table in which the neighbor is defined, not the TTL." }
+references:
+  - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - Configuring a Basic BGP Network [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_irg-basic-net-0.html

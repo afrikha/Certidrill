@@ -1,0 +1,46 @@
+id: enarsi-1a-lp-tag-not-set-earlier-entry
+objective: "1.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    R2 and R3 both redistribute between OSPF process 1 and EIGRP AS 100. Routes entering EIGRP from OSPF must carry tag 200, and R3 denies tag 200 when it redistributes EIGRP into OSPF. Most OSPF prefixes stay in OSPF correctly, but the data center prefixes in prefix list DC, after R2 redistributes them into EIGRP, come back into OSPF as external routes originated by R3. R3 is configured correctly. The exhibit shows the route map of R2.
+
+    Which change on R2 stops the feedback and keeps the specific EIGRP metric for the DC prefixes?
+exhibits:
+  - id: cfg
+    title: { en: "R2 configuration" }
+    body: |
+      ```text
+      route-map OSPF-TO-EIGRP deny 10
+       match tag 100
+      route-map OSPF-TO-EIGRP permit 20
+       match ip address prefix-list DC
+       set metric 1000000 10 255 1 1500
+      route-map OSPF-TO-EIGRP permit 30
+       set tag 200
+      !
+      router eigrp 100
+       redistribute ospf 1 route-map OSPF-TO-EIGRP
+       default-metric 100000 100 255 1 1500
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add `set tag 200` to sequence 20" } }
+    - { id: b, text: { en: "Renumber sequence 30 as sequence 15" } }
+    - { id: c, text: { en: "Change `match tag 100` to `match tag 200` in sequence 10" } }
+    - { id: d, text: { en: "Add `match tag 200` to sequence 30" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "Evaluation stops at the first matching entry, and only that entry's set commands are applied. The DC prefixes match sequence 20, which sets their metric but no tag, so they enter EIGRP untagged and R3's deny on tag 200 does not catch them. Adding `set tag 200` to sequence 20 tags them while they keep their metric."
+  options:
+    b: { en: "An empty entry at sequence 15 would match every remaining route, so the DC prefixes would get tag 200 but lose the metric of sequence 20." }
+    c: { en: "Sequence 10 correctly stops EIGRP-origin routes (tag 100) from returning to EIGRP; denying tag 200 there does nothing for routes that enter EIGRP." }
+    d: { en: "OSPF routes do not carry tag 200 before R2 redistributes them, so this entry would match nothing and the other OSPF routes would be dropped." }
+references:
+  - title: "Configure Routing Protocol Redistribution"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/8606-redist.html
+  - title: "Configure Route Maps Applied with Redistribution Command"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/49111-route-map-bestp.html

@@ -1,0 +1,46 @@
+id: enarsi-1a-rm-prefix-deny-fallthrough
+objective: "1.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    R1 redistributes EIGRP AS 100 into OSPF with the configuration in the exhibit. No default metric is configured under router ospf 1.
+
+    How does R1 handle the EIGRP route 10.1.1.0/24?
+exhibits:
+  - id: cfg
+    title: { en: "R1 configuration" }
+    body: |
+      ```text
+      ip prefix-list CORE seq 5 deny 10.1.1.0/24
+      ip prefix-list CORE seq 10 permit 10.0.0.0/8 le 32
+      !
+      route-map EIGRP-TO-OSPF permit 10
+       match ip address prefix-list CORE
+       set metric 50
+      route-map EIGRP-TO-OSPF permit 20
+       set tag 99
+      !
+      router ospf 1
+       redistribute eigrp 100 subnets route-map EIGRP-TO-OSPF
+      ```
+body:
+  options:
+    - { id: a, text: { en: "It is not redistributed, because prefix list CORE denies it" } }
+    - { id: b, text: { en: "It is redistributed with metric 50 and no tag" } }
+    - { id: c, text: { en: "It is redistributed with metric 50 and tag 99" } }
+    - { id: d, text: { en: "It is redistributed with tag 99 and the default metric of 20" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "When the prefix list referenced by a permit entry denies a route, the entry simply does not match and the next entry is evaluated; the route is not dropped. 10.1.1.0/24 skips sequence 10 and matches sequence 20, which has no match command, so it is redistributed with tag 99. Without a metric, OSPF gives redistributed EIGRP routes a metric of 20."
+  options:
+    a: { en: "A deny in a prefix list only makes the route-map entry fail to match; the route is denied only by a deny entry or by reaching the end of the route map." }
+    b: { en: "Sequence 10 does not match this route, so its `set metric 50` is not applied, and sequence 20 adds tag 99." }
+    c: { en: "Evaluation stops at the first matching entry, sequence 20; the set command of sequence 10 is never applied to this route." }
+references:
+  - title: "Configure Route Maps Applied with Redistribution Command"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/49111-route-map-bestp.html
+  - title: "Configure Routing Protocol Redistribution"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/8606-redist.html

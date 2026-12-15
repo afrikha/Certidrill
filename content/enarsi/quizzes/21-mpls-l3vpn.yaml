@@ -1,0 +1,414 @@
+chapter: 21-mpls-l3vpn
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: enarsi-qz-21-01
+    objective: "2.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1, R2, R3 and R4 run OSPF and LDP with default settings. Traffic from R1 to R4's loopback 10.0.0.4/32 follows an LSP through R2 and R3. R4 sends its replies to R1's loopback 10.0.0.1/32 along the same routers in the opposite direction.
+
+        Which statement about the reply traffic is true?
+    body:
+      options:
+        - { id: a, text: { en: "It uses the LSP of 10.0.0.4/32 in reverse, with the same labels applied in the opposite order" } }
+        - { id: b, text: { en: "It uses a separate LSP for 10.0.0.1/32, built from the labels the LSRs advertised for that prefix" } }
+        - { id: c, text: { en: "It travels as unlabeled IP, because LDP builds an LSP only from the router that sent the first packet" } }
+        - { id: d, text: { en: "It reuses the labels of the forward LSP, which R4 learns from the labeled packets it receives" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          An LSP is unidirectional. A label is bound to a FEC by the downstream LSR for packets that the upstream LSR sends to it, so the path to 10.0.0.4/32 says nothing about the reverse direction. The replies follow the LSP of FEC 10.0.0.1/32, built from the bindings each LSR advertised for R1's loopback.
+      options:
+        a: { en: "The labels of the forward LSP were bound by the downstream routers for 10.0.0.4/32 only. They have no meaning for packets going toward R1." }
+        c: { en: "LDP binds and advertises a label for every IGP prefix on every LSR, without waiting for traffic, so an LSP toward 10.0.0.1/32 already exists." }
+        d: { en: "An LSR never learns bindings from data packets. Label bindings come from LDP messages, and each one is valid only for its own FEC." }
+    references:
+      - title: "RFC 3031: Multiprotocol Label Switching Architecture"
+        url: https://www.rfc-editor.org/rfc/rfc3031.html
+      - title: "MPLS Configuration Guide, Cisco IOS XE 17.x - MPLS Label Distribution Protocol [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/mpls/b-mpls/m_mp-ldp-overview.html
+
+  # ------------------------------------------------------------------ 2
+  - id: enarsi-qz-21-02
+    objective: "2.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        VRF CUST-A on PE1 uses `rd 65000:1` and `route-target export 65000:1`. In the VPNv4 table of PE1, the LAN of CE1 appears as `BGP routing table entry for 65000:1:172.16.1.0/24`.
+
+        What is the VPNv4 prefix `65000:1:172.16.1.0/24` made of?
+    body:
+      options:
+        - { id: a, text: { en: "The 8-byte route distinguisher followed by the 4-byte IPv4 prefix, 12 bytes in total" } }
+        - { id: b, text: { en: "The route target followed by the 4-byte IPv4 prefix, because the export value is also 65000:1" } }
+        - { id: c, text: { en: "A 4-byte route distinguisher followed by the 4-byte IPv4 prefix, 8 bytes in total" } }
+        - { id: d, text: { en: "The 4-byte IPv4 prefix followed by the VPN label and the route distinguisher" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A VPN-IPv4 (VPNv4) address is a 12-byte value: an 8-byte route distinguisher followed by the 4-byte IPv4 address. The RD only makes the customer prefix unique in MP-BGP; here it happens to share the value 65000:1 with the route target.
+      options:
+        b: { en: "The route target is a BGP extended community attached to the route as an attribute. It is not part of the prefix, even when its value equals the RD." }
+        c: { en: "The route distinguisher is 8 bytes long (type plus value), so the VPNv4 prefix is 12 bytes, not 8." }
+        d: { en: "The VPN label travels in the same MP-BGP update but is not part of the prefix, and the RD comes before the IPv4 prefix, not after it." }
+    references:
+      - title: "RFC 4364: BGP/MPLS IP Virtual Private Networks (VPNs)"
+        url: https://www.rfc-editor.org/rfc/rfc4364.html
+      - title: "Verify MPLS Layer 3 VPN Forwarding"
+        url: https://www.cisco.com/c/en/us/support/docs/multiprotocol-label-switching-mpls/mpls/220921-verify-mpls-layer-3-vpn-forwarding.html
+
+  # ------------------------------------------------------------------ 3
+  - id: enarsi-qz-21-03
+    objective: "2.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1, R2, R3 and R4 run OSPF and LDP with default settings, and all LDP sessions are up. An engineer adds Loopback1 with address 10.0.0.44/32 on R4 for a new service; the OSPF network statements of R4 do not cover this address. On R1, `show mpls forwarding-table 10.0.0.44 32` returns no entry, while the entries for the other loopbacks of the core, which OSPF advertises, are present with labels.
+
+        Why does R1 have no LFIB entry for 10.0.0.44/32?
+    body:
+      options:
+        - { id: a, text: { en: "Loopback1 needs `mpls ip` before R4 advertises any label binding for its address" } }
+        - { id: b, text: { en: "R4 advertises implicit null for its connected prefixes, so 10.0.0.44/32 never gets a label" } }
+        - { id: c, text: { en: "The other routers have no route to 10.0.0.44/32, and LDP binds labels only to routes in the routing table" } }
+        - { id: d, text: { en: "LDP advertises a label only for the loopback that R4 uses as its LDP router ID" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          LDP assigns labels to the routes chosen by the IGP: each LSR binds a label to the prefixes in its own routing table and advertises the bindings to its peers. Because 10.0.0.44/32 is not in OSPF, R1, R2 and R3 have no route to it, so they create no local binding, and R1 has no LFIB entry. Adding Loopback1 to OSPF fixes it.
+      options:
+        a: { en: "`mpls ip` enables LDP discovery on an interface toward neighbors. The other loopbacks, configured the same way, already have labels, so the loopback interface itself does not need it." }
+        b: { en: "Implicit null only makes the penultimate router pop the label. R1 would still have an LFIB entry for a remote loopback that is in the routing table, as it has for the other loopbacks." }
+        d: { en: "LDP binds a label to every prefix in the routing table, not only to the router ID; the other loopbacks of the core have entries on R1 for that reason." }
+    references:
+      - title: "MPLS Configuration Guide, Cisco IOS XE 17.x - MPLS Label Distribution Protocol [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/mpls/b-mpls/m_mp-ldp-overview.html
+      - title: "Troubleshooting LSP Failure in MPLS VPN"
+        url: https://www.cisco.com/c/en/us/support/docs/multiprotocol-label-switching-mpls/mpls/23565-troubleshoot-mpls-vpn.html
+
+  # ------------------------------------------------------------------ 4
+  - id: enarsi-qz-21-04
+    objective: "2.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        On PE1, `show bgp vpnv4 unicast all` lists 172.16.2.0/24, with next hop 10.0.0.3 (PE2), under `Route Distinguisher: 65000:1 (default for vrf CUST-A)`. CE1 reaches the hosts of 172.16.2.0/24 without problems. To check the route, an engineer runs `show ip route 172.16.2.0` on PE1 and gets `% Network not in table`.
+
+        What explains the output?
+    body:
+      options:
+        - { id: a, text: { en: "The route is in the routing table of VRF CUST-A, which is separate from the global routing table" } }
+        - { id: b, text: { en: "VRF CUST-A on PE1 does not import the route target that PE2 attaches to the route" } }
+        - { id: c, text: { en: "PE1 has no LDP label for 10.0.0.3/32, so it keeps the route in BGP only" } }
+        - { id: d, text: { en: "VPNv4 routes stay in the BGP table, and PE1 forwards on them without a routing table entry" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Each VRF has its own IP routing table and CEF table, separate from the global table. The route sits under the RD of VRF CUST-A and CE1 traffic works, so it is installed in the VRF table. `show ip route vrf CUST-A 172.16.2.0` shows it; the global table never holds customer routes.
+      options:
+        b: { en: "A missing import would keep the route out of VRF CUST-A, but it is listed under the RD that is the default for VRF CUST-A and CE1 reaches the prefix, so it was imported." }
+        c: { en: "Without an LSP to PE2, VPN traffic would fail, but CE1 reaches the prefix. Labels do not decide which routing table the route is installed in." }
+        d: { en: "Imported VPNv4 routes are installed in the VRF routing table and CEF table, which is what the PE forwards on; they are not only kept in BGP." }
+    references:
+      - title: "MPLS: Layer 3 VPNs Configuration Guide, Cisco IOS XE 17 - MPLS Virtual Private Networks [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/mp_l3_vpns/configuration/xe-17/mp-l3-vpns-xe-17-book/mpls-virtual-private-networks.html
+
+  # ------------------------------------------------------------------ 5
+  - id: enarsi-qz-21-05
+    objective: "2.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R2 has Loopback0 (10.0.0.2/32), which OSPF advertises, and Loopback99 (10.99.0.2/32), a management address that must stay out of OSPF. No `mpls ldp` command is configured on R2. R1 and R2 are directly connected, and `mpls ip` is enabled on both ends of the link. The exhibit shows the LDP state on R1; `show mpls ldp neighbor` on R1 shows no session with R2.
+
+        Which change restores the LDP session while keeping Loopback99 out of OSPF?
+    exhibits:
+      - id: out
+        title: { en: "R1 output" }
+        body: |
+          ```text
+          R1# show mpls ldp discovery
+          Local LDP Identifier:
+              10.0.0.1:0
+          Discovery Sources:
+              Interfaces:
+                  GigabitEthernet0/0/0 (ldp): xmit/recv
+                      LDP Id: 10.99.0.2:0
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "On R1, configure `mpls ldp router-id Loopback0 force`" } }
+        - { id: b, text: { en: "On R2, configure `mpls ip` on Loopback0" } }
+        - { id: c, text: { en: "On R1, configure `mpls ldp neighbor 10.99.0.2 targeted ldp`" } }
+        - { id: d, text: { en: "On R2, configure `mpls ldp router-id Loopback0 force`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Without `mpls ldp router-id`, an LSR takes its highest loopback address as LDP router ID, so R2 picked 10.99.0.2, which is also its default transport address. Hellos still work, but R1 cannot open the TCP session to an address that OSPF does not advertise. Forcing Loopback0 as router ID on R2 makes it use the reachable 10.0.0.2 at once.
+      options:
+        a: { en: "R1's own identifier, 10.0.0.1, is not the problem: the session fails because R2's transport address, 10.99.0.2, is unreachable." }
+        b: { en: "`mpls ip` enables LDP discovery toward neighbors on an interface. It does not change how R2 selects its LDP router ID." }
+        c: { en: "A targeted session to 10.99.0.2 would need the same unreachable address, and R2 would still advertise 10.99.0.2 as its transport address." }
+    references:
+      - title: "MPLS Configuration Guide, Cisco IOS XE 17.x - MPLS Label Distribution Protocol [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/mpls/b-mpls/m_mp-ldp-overview.html
+      - title: "Cisco IOS Multiprotocol Label Switching Command Reference - show ip traffic-engineering routes through show mpls memory [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/mpls/command/mp-cr-book/mp-s2.html
+
+  # ------------------------------------------------------------------ 6
+  - id: enarsi-qz-21-06
+    objective: "2.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 and R2 are connected by two parallel links, GigabitEthernet0/0/0 and GigabitEthernet0/0/1. Both links run OSPF with equal costs and have `mpls ip` on both ends. Both routers use default LDP settings, and their Loopback0 addresses, advertised in OSPF, are the LDP router IDs. Session protection and targeted hellos are not configured. On R1, `show mpls ldp neighbor` lists R2 once, with both interfaces as LDP discovery sources. A fiber cut then takes GigabitEthernet0/0/0 down on both routers.
+
+        What happens to LDP between R1 and R2?
+    body:
+      options:
+        - { id: a, text: { en: "The session stays up because a hello adjacency remains on Gi0/0/1, and the labels learned from R2 are kept" } }
+        - { id: b, text: { en: "The session over Gi0/0/0 goes down, and the separate session over Gi0/0/1 keeps its own bindings" } }
+        - { id: c, text: { en: "The session stays up only if `mpls ldp session protection` is configured on both routers" } }
+        - { id: d, text: { en: "The session drops when the 15-second hello hold time on Gi0/0/0 expires, then forms again over Gi0/0/1" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A pair of LSRs that share a label space keeps a single LDP session, maintained by a hello adjacency on each link; the TCP session runs between the loopback transport addresses. When the hold timer of the Gi0/0/0 adjacency expires, only that adjacency is deleted. The session ends only when its last adjacency is deleted, so it stays up and R1 keeps R2's bindings.
+      options:
+        b: { en: "R2 advertises the same LDP ID on both links, so there is one session with two discovery sources, as `show mpls ldp neighbor` shows, not one session per link." }
+        c: { en: "Session protection adds a targeted adjacency to survive the loss of every direct link. Here the Gi0/0/1 adjacency already keeps the session up." }
+        d: { en: "The expiry deletes only the Gi0/0/0 hello adjacency. The session is torn down when no adjacency remains, which is not the case while Gi0/0/1 is up." }
+    references:
+      - title: "RFC 5036: LDP Specification"
+        url: https://www.rfc-editor.org/rfc/rfc5036.html
+      - title: "MPLS Configuration Guide, Cisco IOS XE 17.x - MPLS Label Distribution Protocol [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/mpls/b-mpls/m_mp-ldp-overview.html
+
+  # ------------------------------------------------------------------ 7
+  - id: enarsi-qz-21-07
+    objective: "2.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        R1 has LDP sessions with R2, R3 and R5, and all of them use the platform-wide label space. R1 reaches R4's loopback 10.0.0.4/32 through R2 (10.1.12.2) and through R3 (10.1.13.2) with equal OSPF costs. R5 sends labeled traffic for 10.0.0.4 to R1. The exhibit shows the LFIB entry of R1 for this prefix.
+
+        Which two statements are true? (Choose two.)
+    exhibits:
+      - id: out
+        title: { en: "R1 output" }
+        body: |
+          ```text
+          R1# show mpls forwarding-table 10.0.0.4 32
+          Local      Outgoing   Prefix           Bytes Label   Outgoing   Next Hop
+          Label      Label      or Tunnel Id     Switched      interface
+          21         17         10.0.0.4/32      48310         Gi0/0/1    10.1.12.2
+                     24         10.0.0.4/32      47995         Gi0/0/2    10.1.13.2
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Packets that R5 sends to R1 for 10.0.0.4 carry label 17 or label 24." } }
+        - { id: b, text: { en: "R1 advertised label 21 for 10.0.0.4/32 to R2, R3 and R5." } }
+        - { id: c, text: { en: "R2 and R3 bound their own labels for 10.0.0.4/32, and R1 uses 17 only toward R2 and 24 only toward R3." } }
+        - { id: d, text: { en: "R1 sends all the traffic through R2, because an LFIB entry uses one outgoing label at a time." } }
+        - { id: e, text: { en: "R2 and R3 advertised different labels for one FEC, so LDP on R1 treats one binding as invalid." } }
+    answer: { optionIds: [b, c] }
+    explanation:
+      correct:
+        en: |
+          With the platform-wide label space, R1 binds one local label to the prefix, 21, and advertises it to every LDP peer. Labels are significant only between two neighbors: R2 and R3 each chose their own value, and R1 uses the label learned from each IGP next hop on the path through that neighbor. The two outgoing lines show load sharing over both equal-cost paths.
+      options:
+        a: { en: "R5 must use the label that R1 advertised for the prefix, 21. Labels 17 and 24 are valid only on the links from R1 to R2 and to R3." }
+        d: { en: "The LFIB keeps one outgoing line per equal-cost next hop, and both lines are switching traffic, as their byte counters show." }
+        e: { en: "Labels are local to each LSR, so two neighbors that bind different values to the same FEC is the normal case, not a conflict." }
+    references:
+      - title: "Cisco IOS Multiprotocol Label Switching Command Reference - show ip traffic-engineering routes through show mpls memory [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/mpls/command/mp-cr-book/mp-s2.html
+      - title: "RFC 3031: Multiprotocol Label Switching Architecture"
+        url: https://www.rfc-editor.org/rfc/rfc3031.html
+
+  # ------------------------------------------------------------------ 8
+  - id: enarsi-qz-21-08
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A provider (AS 65000) serves two customers that both use 10.20.0.0/16: CUST-A at a site behind PE1 (10.0.0.1) and CUST-B at a site behind PE2 (10.0.0.3). PE3 (10.0.0.5) has VRFs CUST-A and CUST-B. Every CUST-A VRF exports and imports route target 65000:1, and every CUST-B VRF exports and imports route target 65000:20. The exhibit shows the VPNv4 table of PE3 (legend lines omitted).
+
+        Which two statements are true? (Choose two.)
+    exhibits:
+      - id: out
+        title: { en: "PE3 output" }
+        body: |
+          ```text
+          PE3# show bgp vpnv4 unicast all
+          BGP table version is 41, local router ID is 10.0.0.5
+               Network          Next Hop            Metric LocPrf Weight Path
+          Route Distinguisher: 65000:1
+           *>i  10.20.0.0/16     10.0.0.1                 0    100      0 65101 i
+          Route Distinguisher: 65000:3 (default for vrf CUST-A)
+           *>i  10.20.0.0/16     10.0.0.1                 0    100      0 65101 i
+           *>   172.16.3.0/24    172.16.33.2              0             0 65103 i
+          Route Distinguisher: 65000:20
+           *>i  10.20.0.0/16     10.0.0.3                 0    100      0 65202 i
+          Route Distinguisher: 65000:30 (default for vrf CUST-B)
+           *>i  10.20.0.0/16     10.0.0.3                 0    100      0 65202 i
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "PE3 has a VRF that is configured with RD 65000:20." } }
+        - { id: b, text: { en: "Packets from CUST-A's site behind PE3 to 10.20.1.1 are sent toward PE1." } }
+        - { id: c, text: { en: "VRF CUST-A on PE3 has two paths to 10.20.0.0/16, one through PE1 and one through PE2." } }
+        - { id: d, text: { en: "PE1 advertised its 10.20.0.0/16 route with RD 65000:1." } }
+        - { id: e, text: { en: "PE3 imported PE1's route into CUST-A because the route's RD is in the VRF's import list." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          The sections marked `default for vrf` belong to PE3's own VRFs (RDs 65000:3 and 65000:30). The other sections hold the routes as received: PE1's route, next hop 10.0.0.1, arrived with RD 65000:1 and PE2's with 65000:20. Each copy imported into a VRF is listed again under that VRF's RD, so CUST-A's 10.20.0.0/16 points to PE1 and CUST-B's to PE2.
+      options:
+        a: { en: "No section marked `default for vrf` uses 65000:20. That RD belongs to the route as PE2 advertised it." }
+        c: { en: "The CUST-A section holds only the path through 10.0.0.1. PE2's route carries 65000:20, which CUST-A does not import, so it lands only in CUST-B." }
+        e: { en: "Import depends only on route targets: the route carries 65000:1, which CUST-A imports. Its RD, 65000:1, differs from CUST-A's own RD on PE3, 65000:3." }
+    references:
+      - title: "Verify MPLS Layer 3 VPN Forwarding"
+        url: https://www.cisco.com/c/en/us/support/docs/multiprotocol-label-switching-mpls/mpls/220921-verify-mpls-layer-3-vpn-forwarding.html
+      - title: "RFC 4364: BGP/MPLS IP Virtual Private Networks (VPNs)"
+        url: https://www.rfc-editor.org/rfc/rfc4364.html
+
+  # ------------------------------------------------------------------ 9
+  - id: enarsi-qz-21-09
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        The path between the sites of VRF CUST-A is CE1 - PE1 - P1 - P2 - PE2 - CE2, and LDP runs with default settings in the core. On PE1, the VPNv4 route to 172.16.2.0/24 has BGP next hop 10.0.0.3 (PE2's Loopback0), and `show bgp vpnv4 unicast vrf CUST-A 172.16.2.0` shows `mpls labels in/out nolabel/24`. The exhibit shows the LFIB entries for 10.0.0.3/32 along the path. CE1 sends an IP packet to 172.16.2.10.
+
+        Drag the label stack on the left to the link on the right on which the packet carries it, top label first. Each label stack can be used once or not at all.
+    exhibits:
+      - id: out
+        title: { en: "PE1, P1 and P2 output" }
+        body: |
+          ```text
+          PE1# show mpls forwarding-table 10.0.0.3 32
+          Local      Outgoing   Prefix           Bytes Label   Outgoing   Next Hop
+          Label      Label      or Tunnel Id     Switched      interface
+          17         22         10.0.0.3/32      0             Gi0/0/1    10.1.12.2
+          P1# show mpls forwarding-table 10.0.0.3 32
+          Local      Outgoing   Prefix           Bytes Label   Outgoing   Next Hop
+          Label      Label      or Tunnel Id     Switched      interface
+          22         31         10.0.0.3/32      52710         Gi0/0/2    10.1.23.2
+          P2# show mpls forwarding-table 10.0.0.3 32
+          Local      Outgoing   Prefix           Bytes Label   Outgoing   Next Hop
+          Label      Label      or Tunnel Id     Switched      interface
+          31         Pop Label  10.0.0.3/32      52710         Gi0/0/2    10.1.34.2
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: s17, text: { en: "Label 17 on top of label 24" } }
+        - { id: s22, text: { en: "Label 22 on top of label 24" } }
+        - { id: s31, text: { en: "Label 31 on top of label 24" } }
+        - { id: s3, text: { en: "Label 3 on top of label 24" } }
+        - { id: s24, text: { en: "Label 24 only" } }
+        - { id: none, text: { en: "No label: a plain IPv4 packet" } }
+      targets:
+        - { id: t1, text: { en: "PE1 to P1" } }
+        - { id: t2, text: { en: "P1 to P2" } }
+        - { id: t3, text: { en: "P2 to PE2" } }
+        - { id: t4, text: { en: "PE2 to CE2" } }
+    answer:
+      mapping: { t1: s22, t2: s31, t3: s24, t4: none }
+    explanation:
+      correct:
+        en: |
+          PE1 pushes the VPN label learned from PE2 (24) and, on top, the outgoing label that P1 bound to PE2's loopback (22). P1 swaps 22 for 31, the label P2 bound to 10.0.0.3/32. PE2 advertised implicit null, so P2 pops the top label and PE2 receives only label 24. PE2 uses it to pick VRF CUST-A and the route to CE2, removes it and sends a plain IP packet to CE2.
+      options:
+        s17: { en: "17 is PE1's own local label for 10.0.0.3/32, the label that PE1 expects from its upstream neighbors, not the one it pushes toward P1." }
+        s3: { en: "Implicit null (3) is only advertised in LDP; it never appears in a packet. `Pop Label` means that P2 removes the top label instead." }
+    references:
+      - title: "Cisco IOS Multiprotocol Label Switching Command Reference - show ip traffic-engineering routes through show mpls memory [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/mpls/command/mp-cr-book/mp-s2.html
+      - title: "Verify MPLS Layer 3 VPN Forwarding"
+        url: https://www.cisco.com/c/en/us/support/docs/multiprotocol-label-switching-mpls/mpls/220921-verify-mpls-layer-3-vpn-forwarding.html
+
+  # ------------------------------------------------------------------ 10
+  - id: enarsi-qz-21-10
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The path between the sites of VRF CUST-A is CE1 - PE1 - P1 - PE2 - CE2. The loopbacks are PE1 10.255.1.1, P1 10.255.2.2 and PE2 10.255.3.3. The core runs OSPF and LDP, and all LDP sessions and the VPNv4 session are up. On PE1, 172.16.2.0/24 is in VRF CUST-A with next hop 10.255.3.3, and PE1 can ping 10.255.3.3. CE1 cannot reach any host on 172.16.2.0/24. P1's routing table holds 10.255.3.3/32, learned through OSPF from PE2. PE2's LIB holds a local binding (imp-null) for 10.255.3.0/24 and none for 10.255.3.3/32. The exhibits show the loopback configuration of PE2 and outputs of P1.
+
+        Which two statements are true? (Choose two.)
+    exhibits:
+      - id: cfg
+        title: { en: "PE2 configuration (extract)" }
+        body: |
+          ```text
+          interface Loopback0
+           ip address 10.255.3.3 255.255.255.0
+          ```
+      - id: out
+        title: { en: "P1 output" }
+        body: |
+          ```text
+          P1# show mpls forwarding-table 10.255.3.3 32
+          Local      Outgoing   Prefix           Bytes Label   Outgoing   Next Hop
+          Label      Label      or Tunnel Id     Switched      interface
+          18         No Label   10.255.3.3/32    48120         Gi0/0/2    10.1.23.2
+          P1# show mpls ldp bindings 10.255.3.3 32
+            lib entry: 10.255.3.3/32, rev 12
+                  local binding:  label: 18
+                  remote binding: lsr: 10.255.1.1:0, label: 17
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "P1 removes only the top label, and PE2 drops the packets because it does not know the VPN label." } }
+        - { id: b, text: { en: "PE1 sends the VPN packets with the VPN label only, because P1 advertised no label for 10.255.3.3/32." } }
+        - { id: c, text: { en: "Configuring PE2's Loopback0 with a /32 mask restores label switching of the VPN traffic to PE2." } }
+        - { id: d, text: { en: "P1 sends the VPN packets to PE2 without any label, so PE2 cannot tell which VRF they belong to." } }
+        - { id: e, text: { en: "Configuring `mpls ldp explicit-null` on PE2 makes P1 swap to label 0 and keep the VPN label." } }
+    answer: { optionIds: [c, d] }
+    explanation:
+      correct:
+        en: |
+          PE2 binds a label to the prefix of its routing table, the connected 10.255.3.0/24, while OSPF advertises the loopback as 10.255.3.3/32. P1 has no binding from its next hop for that /32, so its entry is `No Label`: it sends the packets without any label, the VPN label is lost and PE2 cannot forward them in the VRF. A /32 mask aligns PE2's binding with the route, and P1 then pops only the top label.
+      options:
+        a: { en: "Removing only the top label is what P1 would do with `Pop Label`. With `No Label`, the whole label stack is removed, including the VPN label." }
+        b: { en: "P1 allocated local label 18 for 10.255.3.3/32 and advertised it to PE1, so PE1 pushes 18 on top of the VPN label; the label is lost at P1." }
+        e: { en: "Explicit null would still be bound only to 10.255.3.0/24, the prefix in PE2's routing table, so P1 would still have no label for 10.255.3.3/32." }
+    references:
+      - title: "Troubleshooting LSP Failure in MPLS VPN"
+        url: https://www.cisco.com/c/en/us/support/docs/multiprotocol-label-switching-mpls/mpls/23565-troubleshoot-mpls-vpn.html
+      - title: "Cisco IOS Multiprotocol Label Switching Command Reference - show ip traffic-engineering routes through show mpls memory [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/mpls/command/mp-cr-book/mp-s2.html

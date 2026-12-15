@@ -1,0 +1,38 @@
+id: enarsi-1b-sum-eigrp-null0-drop
+objective: "1.5.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    R1 advertises the summary 172.16.0.0/22 to the core with `ip summary-address eigrp 100`. R1 also learns a default route from the core. Subnet 172.16.3.0/24 is not used yet. The exhibit shows part of R1's routing table.
+
+    What does R1 do with a packet from the core destined to 172.16.3.10?
+exhibits:
+  - id: out
+    title: { en: "R1 output (extract)" }
+    body: |
+      ```text
+      R1# show ip route eigrp
+            172.16.0.0/16 is variably subnetted, 3 subnets, 2 masks
+      D        172.16.0.0/22 is a summary, 00:12:38, Null0
+      D        172.16.1.0/24 [90/3072] via 10.1.12.2, 00:12:40, GigabitEthernet0/0/2
+      D        172.16.2.0/24 [90/3072] via 10.1.12.2, 00:12:40, GigabitEthernet0/0/2
+      ```
+body:
+  options:
+    - { id: a, text: { en: "It forwards the packet back to the core through its default route." } }
+    - { id: b, text: { en: "It forwards the packet to 10.1.12.2, the next hop of the other 172.16.0.0/22 components." } }
+    - { id: c, text: { en: "It sends the packet to the process level and queries its EIGRP neighbors for 172.16.3.0/24." } }
+    - { id: d, text: { en: "It drops the packet, because the most specific match is the summary route to Null0." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "When EIGRP creates a manual summary, the router installs the summary in its own routing table with Null0 as the next hop and an administrative distance of 5. 172.16.3.10 matches no /24 entry, so the longest match is 172.16.0.0/22 to Null0 and R1 discards the packet. This is what prevents the packet from looping between R1 and the core through the default route."
+  options:
+    a: { en: "The /22 summary is a longer match than the default route, so the default route is not used for this destination." }
+    b: { en: "Forwarding uses the longest match. No route to 172.16.3.0/24 points to 10.1.12.2." }
+    c: { en: "EIGRP queries are sent when a route in the topology table loses its successor, not when a data packet matches no specific route." }
+references:
+  - title: "Understand and Use the Enhanced Interior Gateway Routing Protocol"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/16406-eigrp-toc.html

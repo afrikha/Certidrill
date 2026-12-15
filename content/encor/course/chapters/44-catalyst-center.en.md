@@ -102,7 +102,7 @@ AI Network Analytics changes how issues are raised: instead of fixed thresholds,
 | Compare the client experience of one building with the others | AI-driven network comparisons |
 | Enforce one software version per device family | SWIM with a standard image (traditional) |
 
-> **Exam trap.** AI output is a recommendation to verify, not a fact. The AI Assistant builds its answers from models tuned for networking, product documentation and live system data, and Cisco states that customer data is not used to train it; AI Network Analytics sends only de-identified event data to the cloud.
+> **Exam trap.** AI output is a recommendation to verify, not a fact. The AI Assistant builds its answers from models tuned for networking, product documentation and live system data, and Cisco states that customer data is not used to train it; AI Network Analytics sends only de-identified event data to the cloud. The AI Assistant article also says that customer content and system information are processed and stored mainly in the United States, whatever the customer's location: a data-residency point to check before enabling it.
 
 <!-- section: key-points -->
 ## Key points

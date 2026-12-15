@@ -1,0 +1,43 @@
+id: enarsi-1c-bfd-acl-blocks-echo
+objective: "1.8.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    R1 and R2 run OSPF with BFD on their shared link, with default echo settings. After an engineer applies the access list in the exhibit inbound on R2's GigabitEthernet0/0/1, R1 logs the message shown, and the OSPF adjacency goes down with the BFD session. Echo mode must stay enabled.
+
+    Which change on R2 restores the session?
+exhibits:
+  - id: cfg
+    title: { en: "R2 configuration and R1 log" }
+    body: |
+      ```text
+      R2# show running-config | section ip access-list extended WAN-IN
+      ip access-list extended WAN-IN
+       10 permit ospf any any
+       20 permit udp any any eq 3784
+       30 deny ip any any
+
+      R1# show logging | include BFD_SESS_DOWN
+      *Dec 15 09:12:31.402: %BFDFSM-6-BFD_SESS_DOWN: BFD-SYSLOG: BFD session ld:4097 handle:1,is going Down Reason: ECHO FAILURE
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add `25 permit udp any any eq 4784` to WAN-IN" } }
+    - { id: b, text: { en: "Add `25 permit udp any eq 3784 any` to WAN-IN" } }
+    - { id: c, text: { en: "Enter `no ip redirects` on R2's GigabitEthernet0/0/1" } }
+    - { id: d, text: { en: "Add `25 permit udp any any eq 3785` to WAN-IN" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "R1 sends echo packets to UDP destination port 3785 with its own address as source and destination, and R2 must route them back. Line 30 of WAN-IN drops them as they enter R2, so R1 stops receiving its echoes and brings the session down with the reason ECHO FAILURE. Permitting UDP port 3785 before line 30 lets the echo packets through while control packets already pass on line 20."
+  options:
+    a: { en: "UDP 4784 is the multihop BFD control port; the echo packets of this single-hop session use port 3785." }
+    b: { en: "BFD control packets use a source port from 49152 to 65535, and echo packets go to port 3785; a source port 3784 entry matches neither." }
+    c: { en: "Disabling ICMP redirects is a prerequisite for echo mode, but the access list would still drop the echo packets." }
+references:
+  - title: "Troubleshoot Bidirectional Forwarding Detection in Cisco IOS XE"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/ip-routing/220364-troubleshoot-bidirectional-forwarding-de.html
+  - title: "RFC 5881: Bidirectional Forwarding Detection (BFD) for IPv4 and IPv6 (Single Hop)"
+    url: https://www.rfc-editor.org/rfc/rfc5881.html

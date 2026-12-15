@@ -1,0 +1,360 @@
+chapter: 32-cloud-workload-security
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: scor-qz-32-01
+    objective: "3.6.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A platform team looks for an open-source project from the eBPF applications landscape that gives it both security observability and runtime enforcement on its Linux container hosts.
+
+        Which project should the team evaluate?
+    body:
+      options:
+        - { id: a, text: { en: "Katran" } }
+        - { id: b, text: { en: "bpftrace" } }
+        - { id: c, text: { en: "Tetragon" } }
+        - { id: d, text: { en: "Pixie" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Tetragon is listed on ebpf.io as eBPF-based security observability and runtime enforcement: it collects process, file and network events in the kernel and can apply preventive policy where the event happens. Falco and Tracee are other runtime security projects of the same landscape.
+      options:
+        a: { en: "Katran is a high-performance Layer 4 load balancer built on eBPF; it does not provide security observability or runtime enforcement." }
+        b: { en: "bpftrace is a high-level tracing language for Linux eBPF, used for ad hoc tracing and troubleshooting, not a runtime enforcement tool." }
+        d: { en: "Pixie provides scriptable observability for Kubernetes applications; it is not described as a runtime security or enforcement project." }
+    references:
+      - title: "eBPF Applications Landscape"
+        url: https://ebpf.io/applications/
+
+  # ------------------------------------------------------------------ 2
+  - id: scor-qz-32-02
+    objective: "3.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Linux VMs in an Azure virtual network must be allowed to open outbound HTTPS connections only to `updates.example.com`. The IP addresses behind this name change without notice.
+
+        Which solution meets the requirement?
+    body:
+      options:
+        - { id: a, text: { en: "A network security group outbound rule that allows TCP 443 to the current addresses of updates.example.com" } }
+        - { id: b, text: { en: "A Multicloud Defense egress gateway with an FQDN filtering rule that allows only updates.example.com" } }
+        - { id: c, text: { en: "A Multicloud Defense ingress gateway with a WAF profile that allows only updates.example.com" } }
+        - { id: d, text: { en: "A network security group outbound rule that allows TCP 443 to any destination on the internet" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Network security groups and security groups filter on addresses, ports and protocols; they cannot filter on a destination name. A Multicloud Defense egress gateway protects outbound traffic and applies FQDN filtering (even in forwarding mode, without decryption), so the rule follows the name whatever addresses it resolves to.
+      options:
+        a: { en: "A rule written with today's addresses breaks or allows the wrong hosts as soon as the addresses behind the name change; the NSG never sees the name." }
+        c: { en: "An ingress gateway protects inbound traffic to the company's own applications as a reverse proxy; it does not control the VMs' outbound connections." }
+        d: { en: "Allowing TCP 443 to any destination lets the VMs reach every HTTPS site, which is exactly what the requirement forbids." }
+    references:
+      - title: "Multicloud Defense Egress Gateways"
+        url: https://docs.manage.security.cisco.com/multicloud/c-egress.html
+
+  # ------------------------------------------------------------------ 3
+  - id: scor-qz-32-03
+    objective: "3.6.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A reporting application on Kubernetes only reads one ConfigMap in its own namespace, `reports`. Its service account is bound to the `cluster-admin` ClusterRole through a ClusterRoleBinding. An audit notes that an attacker who compromises the pod could modify any object in the cluster.
+
+        Which change removes this exposure while keeping the application working?
+    body:
+      options:
+        - { id: a, text: { en: "Bind the service account, with a RoleBinding in reports, to a Role that only allows reading ConfigMaps" } }
+        - { id: b, text: { en: "Bind the service account, with a ClusterRoleBinding, to a ClusterRole that allows all verbs on ConfigMaps" } }
+        - { id: c, text: { en: "Rebuild the application image from a minimal base image that contains no shell or package manager" } }
+        - { id: d, text: { en: "Apply a network policy that lets the pod reach only the Kubernetes API server and nothing else" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          This is least privilege applied to the workload's identity: only the permissions the application needs, granted at the namespace level with a RoleBinding rather than cluster-wide with a ClusterRoleBinding, and no cluster-admin. A stolen token then lets an attacker read ConfigMaps in one namespace, nothing more.
+      options:
+        b: { en: "A ClusterRoleBinding still grants the rights in every namespace, and all verbs include modifying and deleting ConfigMaps, far beyond a read in one namespace." }
+        c: { en: "A minimal image is hardening: it removes tools an attacker could use, but the pod's token still carries cluster-admin rights." }
+        d: { en: "Microsegmentation limits where the pod can connect, but the API server is the very path the attacker would use with the cluster-admin token." }
+    references:
+      - title: "Role Based Access Control Good Practices"
+        url: https://kubernetes.io/docs/concepts/security/rbac-good-practices/
+
+  # ------------------------------------------------------------------ 4
+  - id: scor-qz-32-04
+    objective: "3.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The exhibit shows the Cisco Secure Workload scope tree of a retailer. The backup servers must be allowed to reach every workload of the production applications on TCP 8400, but not the staging workloads. More production applications will be added under Production next quarter, and the team wants to manage as few policies as possible.
+
+        Where should the team create the policy?
+    exhibits:
+      - id: tree
+        title: { en: "Scope tree (extract)" }
+        body: |
+          ```text
+          Retail (root)
+          └── Data Centers
+              ├── Production
+              │   ├── Online Store
+              │   └── Loyalty
+              └── Staging
+                  └── Online Store Test
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "In the root scope, so that a single policy covers every workload of the tree" } }
+        - { id: b, text: { en: "In the Online Store scope, then again in the Loyalty scope and each later scope" } }
+        - { id: c, text: { en: "In the Staging scope, so that the policy is passed up to its parent and sibling scopes" } }
+        - { id: d, text: { en: "In the Production scope, so that it applies to the workloads of its descendant scopes" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Workloads are grouped into scopes by their labels, and a policy created once in a scope can be applied automatically to all workloads in its descendant scopes. Created in Production, it covers Online Store, Loyalty and any production application added later under Production, while Staging, a separate branch, is not affected.
+      options:
+        a: { en: "The root scope is the ancestor of Staging too, so the policy would also open TCP 8400 to the staging workloads." }
+        b: { en: "Policies in sibling leaf scopes have to be duplicated and recreated for every new application, which is the opposite of managing as few policies as possible." }
+        c: { en: "Policies flow down the tree to descendant scopes, not up or sideways; Staging is also the branch that must stay excluded." }
+    references:
+      - title: "Cisco Secure Workload Quick Start Guide for Release 3.7 - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/security/workload_security/secure_workload/onboarding-quick-start/3_7/cisco-secure-workload-quick-start-guide-3_7.html
+
+  # ------------------------------------------------------------------ 5
+  - id: scor-qz-32-05
+    objective: "3.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A payment company runs its workloads in Google Cloud. Files that the workloads upload over HTTPS to external sites must be inspected for card numbers. The compliance team also requires that this traffic and its inspection stay inside the company's own cloud accounts.
+
+        Which solution meets both requirements?
+    body:
+      options:
+        - { id: a, text: { en: "IPsec tunnels from the VPC networks to Cisco Secure Access, with a DLP policy for internet traffic" } }
+        - { id: b, text: { en: "Multicloud Defense egress gateways in forwarding mode, with FQDN filtering of the upload sites" } }
+        - { id: c, text: { en: "Multicloud Defense egress gateways in proxy mode, with a DLP profile, in the company's accounts" } }
+        - { id: d, text: { en: "Secure Workload agents on the workloads, with a process-based policy for the upload tools" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Multicloud Defense gateways are deployed as PaaS into the customer's own cloud accounts, so the traffic stays within the account boundaries. In proxy mode, the egress gateway acts as a transparent forward proxy with full decryption, which DLP needs to read the uploaded files.
+      options:
+        a: { en: "Secure Access is a cloud-delivered SSE service: the tunnels carry the traffic to Cisco's cloud for inspection, outside the company's cloud accounts." }
+        b: { en: "Forwarding mode does not proxy or decrypt traffic: it can block malicious IPs and filter FQDNs, but it cannot inspect file contents for card numbers." }
+        d: { en: "Secure Workload controls which flows and processes may communicate; it does not inspect the content of uploaded files for sensitive data." }
+    references:
+      - title: "Cisco Multicloud Defense White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/products/collateral/security/multicloud-defense/multicloud-defense-wp.html
+      - title: "Cisco Secure Access Data Sheet"
+        url: https://www.cisco.com/c/en/us/products/collateral/security/secure-access/secure-access-ds.html
+
+  # ------------------------------------------------------------------ 6
+  - id: scor-qz-32-06
+    objective: "3.6.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A security vendor's runtime sensor includes an eBPF program that must run each time a monitored system call is made on the company's Linux hosts.
+
+        Which five steps take the program from its source code to running on that event, and in which order? To answer, move the appropriate steps from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: attach, text: { en: "Attach the program to the system call hook, so that it runs each time the event occurs." } }
+        - { id: verify, text: { en: "The verifier checks that the program is safe to run: it terminates and stays within memory bounds." } }
+        - { id: compile, text: { en: "Compile the program from restricted C into eBPF bytecode with LLVM/clang." } }
+        - { id: insmod, text: { en: "Build the program into a loadable kernel module and insert it into the running kernel." } }
+        - { id: jit, text: { en: "The JIT compiler translates the generic bytecode into the machine's instruction set." } }
+        - { id: rebuild, text: { en: "Add the program to the kernel source tree and rebuild the kernel of each host." } }
+        - { id: load, text: { en: "Load the bytecode into the kernel through the bpf system call, usually with an eBPF library." } }
+    answer:
+      sequence: [compile, load, verify, jit, attach]
+    explanation:
+      correct:
+        en: |
+          The kernel expects eBPF programs as bytecode, usually produced by a compiler suite such as LLVM. The bytecode is loaded with the bpf system call, generally through an eBPF library. Before being attached to the requested hook, the program passes through two steps: verification (safety), then JIT compilation into native instructions. Once attached, it runs every time the hook is reached.
+      options:
+        insmod: { en: "A kernel module is the approach eBPF replaces: modules break as kernels change and run with no security boundary; an eBPF program is loaded as bytecode through the bpf system call instead." }
+        rebuild: { en: "eBPF extends the kernel at runtime without changing kernel source code; rebuilding the kernel is the slow upstream path that eBPF avoids." }
+    references:
+      - title: "What is eBPF? An Introduction and Deep Dive into the eBPF Technology"
+        url: https://ebpf.io/what-is-ebpf/
+
+  # ------------------------------------------------------------------ 7
+  - id: scor-qz-32-07
+    objective: "3.4.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A company protects its applications with Cisco Multicloud Defense in AWS and with Cisco Secure Workload on premises and in AWS. The security architect lists four requirements.
+
+        Match each requirement with the solution that meets it. To answer, drag the appropriate solution to each requirement. Each solution can be used once, more than once, or not at all.
+    body:
+      reuse: true
+      items:
+        - { id: ingress, text: { en: "Multicloud Defense ingress gateway" } }
+        - { id: egfwd, text: { en: "Multicloud Defense egress gateway in forwarding mode" } }
+        - { id: egproxy, text: { en: "Multicloud Defense egress gateway in proxy mode" } }
+        - { id: sw, text: { en: "Secure Workload with agents on the servers" } }
+        - { id: sg, text: { en: "AWS security group rules" } }
+      targets:
+        - { id: t1, text: { en: "Decrypt inbound HTTPS requests to a customer API and block SQL injection before they reach the instances" } }
+        - { id: t2, text: { en: "Inspect HTTPS calls between microservices in two application VPCs with intrusion prevention signatures" } }
+        - { id: t3, text: { en: "Block uploads of files that contain customer account numbers from the instances to external websites" } }
+        - { id: t4, text: { en: "Let only the approved billing process on the application servers open connections to the database port" } }
+    answer:
+      mapping: { t1: ingress, t2: egproxy, t3: egproxy, t4: sw }
+    explanation:
+      correct:
+        en: |
+          The ingress gateway acts as a reverse proxy with full decryption and applies WAF, IPS and antimalware to inbound traffic. Egress gateways protect outbound and east-west traffic; intrusion prevention and DLP inspect content, which requires proxy mode (transparent forward proxy with decryption), so the egress gateway in proxy mode answers both the east-west IPS requirement and the upload requirement. Secure Workload agents see the process tree and support process-based policies enforced on the servers, on premises and in the cloud.
+      options:
+        egfwd: { en: "Forwarding mode allows or denies traffic without inspecting its content (malicious IP blocking, FQDN filtering); it cannot run IPS signatures on HTTPS or read uploaded files, although Cisco describes it as typical for east-west access control." }
+        sg: { en: "Security groups filter on addresses, ports and protocols: they neither decrypt nor inspect payloads, and they cannot tell which process opened a connection." }
+    references:
+      - title: "Cisco Multicloud Defense White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/products/collateral/security/multicloud-defense/multicloud-defense-wp.html
+      - title: "Multicloud Defense Egress Gateways"
+        url: https://docs.manage.security.cisco.com/multicloud/c-egress.html
+
+  # ------------------------------------------------------------------ 8
+  - id: scor-qz-32-08
+    objective: "3.4.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A logistics company has approved a Cisco Secure Workload policy for its tracking application and must now enforce it on every tier. Two tiers cannot run an agent:
+
+        - On premises, vendor-sealed appliances, protected by a Cisco Secure Firewall, accept no software installation.
+        - In Azure, VMs built from a marketplace image whose support terms forbid any agent.
+
+        Which two actions should the company take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Send ERSPAN copies of the appliances' traffic to a Secure Workload ingest appliance" } }
+        - { id: b, text: { en: "Have Secure Workload push the policy to the network security groups of the Azure VMs" } }
+        - { id: c, text: { en: "Add a Cisco ISE connector so that the appliances receive user and asset labels" } }
+        - { id: d, text: { en: "Have Secure Workload enforce the policy through its Cisco firewall integration" } }
+        - { id: e, text: { en: "Ingest the Azure network flow logs of the VMs into Secure Workload" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          Without agents, Secure Workload enforces policy through external enforcement points: cloud-native security groups and network security groups for cloud workloads, and Cisco firewall integration (or load balancer integrations) on premises. The Azure tier is therefore enforced through its NSGs and the sealed appliances through the Secure Firewall in front of them.
+      options:
+        a: { en: "ERSPAN through an ingest appliance is agentless telemetry: it shows the appliances' flows to Secure Workload but enforces nothing." }
+        c: { en: "Connectors such as Cisco ISE add context (users, labels) used to write policy; they do not enforce it." }
+        e: { en: "Cloud flow logs give Secure Workload visibility of cloud workload flows; they are a telemetry source, not an enforcement point." }
+    references:
+      - title: "Cisco Secure Workload Platform Datasheet"
+        url: https://www.cisco.com/c/en/us/products/collateral/data-center-analytics/tetration-analytics/cisco-secure-workload-dsv3a.html
+
+  # ------------------------------------------------------------------ 9
+  - id: scor-qz-32-09
+    objective: "3.6.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company deploys an eBPF-based runtime security sensor on its Kubernetes nodes. An application team asks for CAP_BPF in its own containers so that each container can load its own eBPF programs. The security review requires that only the sensor can load eBPF programs into the nodes' kernels, so that a compromised application container cannot load one, while the sensor still sees the activity of every container.
+
+        Which two measures meet the requirement? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Grant CAP_BPF to the application containers, because the verifier rejects any program that has a harmful purpose." } }
+        - { id: b, text: { en: "Keep unprivileged eBPF disabled on every node, so that processes without privileges cannot load eBPF programs." } }
+        - { id: c, text: { en: "Rely on read-only program memory and constant blinding to stop programs loaded from application containers." } }
+        - { id: d, text: { en: "Package the sensor as a kernel module instead, so that no process on the node needs CAP_BPF at all." } }
+        - { id: e, text: { en: "Run one sensor per node as the only privileged component, which observes all containers through the shared kernel." } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          Unless unprivileged eBPF is enabled, only privileged processes (root or CAP_BPF) can load eBPF programs, so keeping it disabled and granting the privilege to the sensor alone leaves application containers unable to load programs. Because containers share the host kernel, one sensor per node sees the process, file and network activity of every container without any program inside them.
+      options:
+        a: { en: "The verifier is a safety tool: it checks that a program cannot crash the kernel and terminates, not that its purpose is benign. Granting CAP_BPF to applications is what the review forbids." }
+        c: { en: "Hardening protects a program after it has been verified and loaded (against tampering and JIT spraying); it does not decide who may load programs." }
+        d: { en: "Loading a kernel module needs its own privilege (CAP_SYS_MODULE), and a module runs with no security boundary; it removes eBPF's safety without restricting anyone." }
+    references:
+      - title: "What is eBPF? An Introduction and Deep Dive into the eBPF Technology"
+        url: https://ebpf.io/what-is-ebpf/
+      - title: "capabilities(7) - Linux manual page"
+        url: https://man7.org/linux/man-pages/man7/capabilities.7.html
+
+  # ------------------------------------------------------------------ 10
+  - id: scor-qz-32-10
+    objective: "3.4.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The exhibit shows the review notes of an incident in a company's AWS environment. The company wants one control at each of the three stages so that the same attack would be stopped, using Cisco Multicloud Defense gateways placed in the path of the traffic and its existing Cisco Secure Workload deployment.
+
+        Which three controls should the company implement? Choose three.
+    exhibits:
+      - id: notes
+        title: { en: "Incident review notes (extract)" }
+        body: |
+          ```text
+          Stage 1  Inbound HTTPS to the web tier carried a SQL injection
+                   in a search parameter. The web tier security group
+                   allows TCP 443 from 0.0.0.0/0.
+          Stage 2  A web server opened TCP 445 connections to a file
+                   server in another VPC. No business flow uses this path.
+          Stage 3  The file server sent 2 GB over HTTPS to a domain that
+                   was registered two days earlier.
+          Context  Servers need outbound HTTPS only to updates.example.com.
+                   Secure Workload agents run on every server; a policy
+                   discovered from two months of flows was reviewed and
+                   approved, but it is not enforced.
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "An ingress gateway acting as a reverse proxy, with decryption and a WAF, in front of the web tier" } }
+        - { id: b, text: { en: "A network ACL on the web subnet that allows only TCP 443 inbound, in addition to the security group" } }
+        - { id: c, text: { en: "Enforcement of the approved Secure Workload policy, which contains no web-to-file-server flow" } }
+        - { id: d, text: { en: "A new Secure Workload policy discovery on the web tier, with the result kept in the workspace" } }
+        - { id: e, text: { en: "An egress gateway in forwarding mode, with FQDN filtering that allows only updates.example.com" } }
+        - { id: f, text: { en: "An egress gateway in forwarding mode, with a DLP profile that blocks large uploads of company data" } }
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: |
+          Stage 1 is an application-layer attack inside allowed HTTPS: only an ingress gateway that decrypts as a reverse proxy and applies a WAF can block it. Stage 2 is lateral movement: Secure Workload's approved allow-list policy has no web-to-file-server flow, so enforcing it denies the connections; agents enforce nothing until told to. Stage 3 is exfiltration to an unapproved destination: an egress gateway with an FQDN allow list blocks it, and forwarding mode is enough because FQDN filtering does not need decryption.
+      options:
+        b: { en: "Network ACLs, like security groups, filter on addresses and ports; the SQL injection travels on the allowed TCP 443 and is not inspected." }
+        d: { en: "Policy discovery only suggests a policy for review; kept in the workspace and not enforced, it blocks nothing, which is the situation that let stage 2 happen." }
+        f: { en: "DLP inspects content and needs the gateway to proxy and decrypt; in forwarding mode the gateway does not decrypt, so the profile cannot be applied as described." }
+    references:
+      - title: "Cisco Multicloud Defense White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/products/collateral/security/multicloud-defense/multicloud-defense-wp.html
+      - title: "Cisco Secure Workload Quick Start Guide for Release 3.7 - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/security/workload_security/secure_workload/onboarding-quick-start/3_7/cisco-secure-workload-quick-start-guide-3_7.html

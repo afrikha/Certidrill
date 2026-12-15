@@ -1,0 +1,363 @@
+chapter: 22-layer2-security
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: scor-qz-22-01
+    objective: "2.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A tool connected to an access port of SW1 in VLAN 10 sends frames from thousands of forged source MAC addresses until the MAC address table of SW1 is full. Port security is not configured.
+
+        Which switch behavior lets the attacker then receive traffic exchanged by other hosts?
+    body:
+      options:
+        - { id: a, text: { en: "SW1 floods frames whose destination it cannot learn out every port of VLAN 10, including the attacker's port." } }
+        - { id: b, text: { en: "SW1 floods frames whose destination it cannot learn out every port of every VLAN, including the attacker's port." } }
+        - { id: c, text: { en: "SW1 negotiates a trunk on the attacker's port and forwards the traffic of all allowed VLANs to it." } }
+        - { id: d, text: { en: "SW1 updates the ARP caches of the hosts so that the gateway address points to the attacker's MAC address." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          MAC flooding fills the MAC address table with forged entries. The switch can then no longer learn the real hosts' addresses, so it treats their frames as unknown unicast and floods them out every port of the VLAN, where the attacker's port receives them. Port security stops the attack by limiting how many source MAC addresses a port accepts.
+      options:
+        b: { en: "Flooding stays inside the VLAN of the frame: a full MAC table does not break the VLAN boundary." }
+        c: { en: "Negotiating a trunk with DTP is switch spoofing, a different attack; a full MAC table does not change the port's mode." }
+        d: { en: "Poisoning ARP caches is ARP spoofing, done by a host sending forged ARP replies; a switch does not rewrite the hosts' ARP caches." }
+    references:
+      - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Port Security [Cisco Catalyst 9300 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/port_security.html
+
+  # ------------------------------------------------------------------ 2
+  - id: scor-qz-22-02
+    objective: "2.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The only storm control command on interface Gi1/0/5 of SW1 is `storm-control broadcast level 20.00`. A faulty host on Gi1/0/5 starts sending broadcasts at 30 percent of the port bandwidth.
+
+        How does SW1 react?
+    body:
+      options:
+        - { id: a, text: { en: "It error-disables Gi1/0/5 until the port is recovered." } }
+        - { id: b, text: { en: "It sends an SNMP trap and keeps forwarding every broadcast." } }
+        - { id: c, text: { en: "It blocks broadcasts on Gi1/0/5, sends no trap, and keeps the port up." } }
+        - { id: d, text: { en: "It blocks all traffic on Gi1/0/5, sends no trap, and keeps the port up." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          When the broadcast rate measured over a 1-second interval reaches the rising threshold, the port blocks broadcast traffic; with no falling threshold configured, blocking lasts until the rate drops below the rising level. Without a `storm-control action` command, the switch only filters the excess: it sends no SNMP trap and does not shut the port down.
+      options:
+        a: { en: "Error-disabling the port requires `storm-control action shutdown`; it is not the default action." }
+        b: { en: "A trap requires `storm-control action trap`, and even then the excess broadcasts are not forwarded." }
+        d: { en: "Storm control blocks only the traffic type whose threshold was reached; unicast and multicast traffic keep flowing." }
+    references:
+      - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Port-Based Traffic Control [Cisco Catalyst 9300 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/configuring_port_based_traffic_control.html
+
+  # ------------------------------------------------------------------ 3
+  - id: scor-qz-22-03
+    objective: "2.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The access ports of SW1 run port security with the default violation mode. Several times a week, the help desk enters `shutdown` and `no shutdown` on ports that went down after a visitor plugged in a laptop. The security team wants a violating port to keep going down at once, but to return to service by itself after a timer, with no help desk action.
+
+        Which command meets the requirement?
+    body:
+      options:
+        - { id: a, text: { en: "`switchport port-security aging time 10` on the access ports" } }
+        - { id: b, text: { en: "`errdisable recovery cause bpduguard` in global configuration" } }
+        - { id: c, text: { en: "`errdisable recovery cause arp-inspection` in global configuration" } }
+        - { id: d, text: { en: "`errdisable recovery cause psecure-violation` in global configuration" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The default violation mode is `shutdown`, which error-disables the port. Keeping that mode meets the first requirement, and `errdisable recovery cause psecure-violation` makes the switch bring ports error-disabled by a port security violation back up automatically when the recovery timer expires, instead of a manual `shutdown` / `no shutdown`.
+      options:
+        a: { en: "Aging removes secure MAC addresses after a time; it does not bring an error-disabled port back up." }
+        b: { en: "This cause recovers ports error-disabled by BPDU guard, not by a port security violation." }
+        c: { en: "This cause recovers ports error-disabled by the DAI rate limit, not by a port security violation." }
+    references:
+      - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Port Security [Cisco Catalyst 9300 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/port_security.html
+
+  # ------------------------------------------------------------------ 4
+  - id: scor-qz-22-04
+    objective: "2.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        SW1 serves DHCP clients in VLAN 10 and VLAN 20; both VLANs reach the DHCP server and the gateway through the uplink Gi1/0/48. After the configuration in the exhibit was applied, the clients of VLAN 10 work normally, but the clients of VLAN 20 lose all IPv4 connectivity although they hold valid leases.
+
+        Which command should the engineer add so that the VLAN 20 clients work again once they renew their leases, while their ARP packets stay inspected?
+    exhibits:
+      - id: config
+        title: { en: "Configuration applied to SW1" }
+        body: |
+          ```text
+          SW1(config)# ip dhcp snooping
+          SW1(config)# ip dhcp snooping vlan 10
+          SW1(config)# ip arp inspection vlan 10,20
+          SW1(config)# interface GigabitEthernet1/0/48
+          SW1(config-if)# ip dhcp snooping trust
+          SW1(config-if)# ip arp inspection trust
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "`ip dhcp snooping vlan 10,20` in global configuration" } }
+        - { id: b, text: { en: "`ip arp inspection trust` on the VLAN 20 access ports" } }
+        - { id: c, text: { en: "`ip dhcp snooping trust` on the VLAN 20 access ports" } }
+        - { id: d, text: { en: "`ip arp inspection validate src-mac` in global configuration" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          DAI checks the ARP packets of untrusted ports against the DHCP snooping binding database, and that database is built only for VLANs where DHCP snooping is enabled. DAI inspects VLAN 20 but snooping covers only VLAN 10, so the VLAN 20 clients have no bindings and all their ARP packets are dropped. Enabling snooping on VLAN 20 creates a binding at each lease renewal, and DAI then accepts their ARP packets.
+      options:
+        b: { en: "Trusting the access ports would restore connectivity but stop inspecting their ARP packets, which the requirement forbids." }
+        c: { en: "Snooping trust lets a port send DHCP server messages; on client ports it opens the door to rogue servers and still builds no binding in VLAN 20, where snooping is off." }
+        d: { en: "An extra validation check drops more packets, not fewer; the missing bindings would still make DAI drop every ARP packet of VLAN 20." }
+    references:
+      - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring Dynamic ARP Inspection [Cisco Catalyst 9300 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/configuring_dynamic_arp_inspection.html
+
+  # ------------------------------------------------------------------ 5
+  - id: scor-qz-22-05
+    objective: "2.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Interface Gi1/0/48 of SW1 connects to SW2, whose port is statically configured as a trunk. Gi1/0/48 still has its default Layer 2 mode. To reduce the attack surface, the security team requires Gi1/0/48 to operate as a trunk without sending any DTP frames.
+
+        Which configuration should the engineer apply on Gi1/0/48?
+    body:
+      options:
+        - { id: a, text: { en: "`switchport nonegotiate` alone, keeping the default mode" } }
+        - { id: b, text: { en: "`switchport mode trunk`, then `switchport nonegotiate`" } }
+        - { id: c, text: { en: "`switchport mode dynamic desirable`, then `switchport nonegotiate`" } }
+        - { id: d, text: { en: "`switchport mode trunk` alone, keeping DTP negotiation" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `switchport nonegotiate` stops the interface from generating DTP frames, but it can be used only when the port mode is access or trunk. Setting the mode to trunk first and then disabling negotiation gives a trunk without DTP; SW2 is statically configured as a trunk, which a non-negotiating link requires.
+      options:
+        a: { en: "The default mode of a Catalyst 9300 port is dynamic auto, a DTP mode in which `switchport nonegotiate` cannot be used." }
+        c: { en: "Dynamic desirable actively negotiates with DTP; `switchport nonegotiate` is limited to access and trunk modes." }
+        d: { en: "A trunk port still generates DTP frames until `switchport nonegotiate` is configured, so the requirement is not met." }
+    references:
+      - title: "VLAN Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring VLAN Trunks [Cisco Catalyst 9300 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/vlan/b_1715_vlan_9300_cg/configuring_vlan_trunks.html
+
+  # ------------------------------------------------------------------ 6
+  - id: scor-qz-22-06
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A hospital uses Cisco TrustSec. A nurse workstation connects to access switch SW1 with 802.1X, and the medical records server, in security group 20, connects to SW2. SW1 has SGT tagging hardware, and the SW1-SW2 link uses inline tagging. SGACL enforcement is enabled on SW2, and the matrix holds a policy from SGT 10 to SGT 20.
+
+        Which four events occur when the workstation sends its first packet to the server, and in which order? To answer, move the appropriate events from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 4
+      actions:
+        - { id: auth, text: { en: "The workstation authenticates, and Cisco ISE assigns SGT 10 to its session on SW1." } }
+        - { id: tag, text: { en: "SW1 adds a Cisco metadata field that carries SGT 10 to the frame it sends to SW2." } }
+        - { id: read, text: { en: "SW2 receives the frame and reads the source SGT 10 from the Cisco metadata field." } }
+        - { id: enforce, text: { en: "SW2 applies the SGACLs of the 10-to-20 matrix cell as the packet leaves toward the server." } }
+        - { id: ingress, text: { en: "SW1 applies the SGACLs of the 10-to-20 matrix cell as the packet enters from the workstation." } }
+        - { id: sxp, text: { en: "SW1 sends the workstation's IP-to-SGT binding to SW2 as an SXP listener." } }
+    answer:
+      sequence: [auth, tag, read, enforce]
+    explanation:
+      correct:
+        en: |
+          TrustSec works in three phases. Classification: after authentication, ISE assigns the endpoint its SGT. Propagation: on a link with inline tagging, the switch inserts the SGT in a Cisco metadata (CMD) field of the frame, and the next device reads it. Enforcement: the SGACLs of the source-by-destination matrix cell are applied on egress, where the packet leaves toward the destination, here on SW2.
+      options:
+        ingress: { en: "SGACLs are enforced on egress, not where traffic enters the TrustSec domain; enforcement is enabled on SW2, not on SW1." }
+        sxp: { en: "SXP replaces inline tagging on devices without tagging hardware, which is not the case here; and a device that sends bindings is the speaker, not the listener." }
+    references:
+      - title: "Cisco TrustSec Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Cisco TrustSec Overview [Cisco Catalyst 9300 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/cts/b_1715_cts_9300_cg/cisco_trustsec_overview.html
+      - title: "Cisco TrustSec Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring Security Group ACL Policies [Cisco Catalyst 9300 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/cts/b_1715_cts_9300_cg/configuring_security_group_acl_policies.html
+
+  # ------------------------------------------------------------------ 7
+  - id: scor-qz-22-07
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        DHCP snooping is enabled on VLAN 10 of SW1, the uplink toward the DHCP server is trusted, and `show ip dhcp snooping` reports that verification of the hardware address field is enabled. Access port Gi1/0/9 is untrusted and runs port security with a maximum of one secure MAC address and violation mode `restrict`. A starvation tool, the only device on Gi1/0/9, sends thousands of DHCPDISCOVER messages, each with a different forged client hardware address in the DHCP payload, but every frame carries the tool's own Ethernet source MAC address.
+
+        Which two statements describe how SW1 handles these messages? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "DHCP snooping drops the messages whose client hardware address differs from the frame's source MAC address." } }
+        - { id: b, text: { en: "Port security drops the messages and increments the violation counter, because each one carries a new client hardware address." } }
+        - { id: c, text: { en: "DHCP snooping forwards the messages, because it inspects only server messages on untrusted ports." } }
+        - { id: d, text: { en: "Port security records no violation, because every frame carries the same source MAC address." } }
+        - { id: e, text: { en: "Dynamic ARP inspection drops the messages, because their client hardware addresses have no DHCP snooping binding." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          On an untrusted port, DHCP snooping drops client packets whose source MAC address does not match the client hardware address in the DHCP payload, which is exactly what this tool sends. Port security, on the other hand, counts Ethernet source MAC addresses: the tool uses a single one, so the limit of one is never exceeded and no violation occurs. Against this variant of starvation, the snooping MAC check does the work; port security would help only if the tool also randomized the source MAC.
+      options:
+        b: { en: "Port security looks at the source MAC address of the frame, not at fields inside the DHCP payload." }
+        c: { en: "Snooping also checks client messages on untrusted ports: MAC mismatch, and RELEASE or DECLINE from the wrong interface." }
+        e: { en: "DAI inspects ARP packets only, and the stem does not enable it; DHCP messages are not ARP packets." }
+    references:
+      - title: "Operate and Troubleshoot DHCP Snooping on Catalyst 9000 Switches - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/dynamic-host-configuration-protocol-dhcp-dhcpv6/217055-operate-and-troubleshoot-dhcp-snooping.html
+      - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Port Security [Cisco Catalyst 9300 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/port_security.html
+
+  # ------------------------------------------------------------------ 8
+  - id: scor-qz-22-08
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        An auditor reviews four access switches. On each one, a user port and the 802.1Q trunk toward the next switch are configured as described below, and no other VLAN hopping defense is in place. The attacker always connects to the user port.
+
+        Match each configuration with the VLAN hopping attack that it still allows. Each attack can be used once, more than once, or not at all.
+    body:
+      reuse: true
+      items:
+        - { id: spoof, text: { en: "Switch spoofing" } }
+        - { id: dtag, text: { en: "Double tagging" } }
+        - { id: none, text: { en: "Neither attack" } }
+      targets:
+        - { id: t1, text: { en: "User port left in its default mode, access VLAN 10; trunk native VLAN 999, used by no port" } }
+        - { id: t2, text: { en: "User port with `switchport mode access`, access VLAN 1; trunk native VLAN 1; native VLAN frames sent untagged" } }
+        - { id: t3, text: { en: "User port with `switchport mode access`, access VLAN 1; trunk native VLAN 1; `vlan dot1q tag native` configured" } }
+        - { id: t4, text: { en: "User port with `switchport mode access`, access VLAN 10; trunk native VLAN 999, used by no port" } }
+    answer:
+      mapping: { t1: spoof, t2: dtag, t3: none, t4: none }
+    explanation:
+      correct:
+        en: |
+          Switch spoofing needs DTP: a Catalyst 9300 port in its default dynamic auto mode becomes a trunk when the attacker's device negotiates as desirable, so only the port left in its default mode is exposed (its VLAN differs from the native VLAN, so double tagging does not apply). Double tagging needs the attacker in the trunk's native VLAN and the native VLAN sent untagged, which is the case only for the second switch. `vlan dot1q tag native` makes the trunk tag native VLAN frames, so the outer tag is no longer stripped; a native VLAN that no user port uses has the same effect for the fourth switch.
+      options:
+        spoof: { en: "`switchport mode access` hard-codes the port as an access port, so DTP negotiation cannot turn it into a trunk on the second, third or fourth switch." }
+        dtag: { en: "On the first and fourth switches the attacker's VLAN 10 is not the native VLAN, and on the third the native VLAN is tagged, so the outer tag is not removed." }
+    references:
+      - title: "VLAN Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring VLAN Trunks [Cisco Catalyst 9300 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/vlan/b_1715_vlan_9300_cg/configuring_vlan_trunks.html
+      - title: "Layer 2 Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring IEEE 802.1Q Tunneling [Cisco Catalyst 9300 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/lyr2/b_1715_lyr2_9300_cg/configuring_ieee_802_1q_tunneling.html
+
+  # ------------------------------------------------------------------ 9
+  - id: scor-qz-22-09
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The exhibit shows the relevant configuration of SW1. Hosts in VLAN 10 are DHCP clients. Gi1/0/48 is a trunk to a distribution switch that does not run DAI and routes VLAN 10; the gateway address 10.10.10.1 is statically configured on that switch. No ARP ACL is configured on SW1.
+
+        Which two statements describe the behavior of SW1? Choose two.
+    exhibits:
+      - id: config
+        title: { en: "SW1 configuration (excerpt)" }
+        body: |
+          ```text
+          ip dhcp snooping
+          ip dhcp snooping vlan 10
+          ip arp inspection vlan 10
+          !
+          interface GigabitEthernet1/0/5
+           switchport access vlan 10
+           switchport mode access
+           switchport port-security maximum 2
+           switchport port-security violation protect
+           switchport port-security
+           storm-control broadcast level 10.00
+          !
+          interface GigabitEthernet1/0/48
+           switchport mode trunk
+           ip dhcp snooping trust
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "ARP replies from the gateway 10.10.10.1 that arrive on Gi1/0/48 are dropped." } }
+        - { id: b, text: { en: "When a third source MAC address appears on Gi1/0/5, the port is error-disabled." } }
+        - { id: c, text: { en: "When broadcasts on Gi1/0/5 exceed 10 percent of the bandwidth, the port is error-disabled." } }
+        - { id: d, text: { en: "A DHCPOFFER sent by a device on Gi1/0/5 reaches the DHCP clients of VLAN 10." } }
+        - { id: e, text: { en: "A gratuitous ARP reply from a client on Gi1/0/5 that maps 10.10.10.1 to the client's MAC address is dropped." } }
+    answer: { optionIds: [a, e] }
+    explanation:
+      correct:
+        en: |
+          Every interface is untrusted for DAI until `ip arp inspection trust` is configured, and `ip dhcp snooping trust` does not change that. ARP packets arriving on Gi1/0/48 are therefore checked against the DHCP snooping bindings; the gateway has a static address and no binding, and no ARP ACL permits it, so its ARP replies are dropped. The spoofed reply from Gi1/0/5 claims 10.10.10.1 for a MAC address whose binding holds another IP address, so it is dropped too, which is the purpose of DAI.
+      options:
+        b: { en: "In `protect` mode, frames from the extra address are dropped silently and the port stays up; only `shutdown` error-disables it." }
+        c: { en: "With no `storm-control action` command, the switch only filters the excess broadcasts; error-disabling the port needs `storm-control action shutdown`." }
+        d: { en: "Gi1/0/5 is untrusted for DHCP snooping, so server messages such as DHCPOFFER received on it are dropped." }
+    references:
+      - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring Dynamic ARP Inspection [Cisco Catalyst 9300 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/configuring_dynamic_arp_inspection.html
+      - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Port Security [Cisco Catalyst 9300 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/port_security.html
+
+  # ------------------------------------------------------------------ 10
+  - id: scor-qz-22-10
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Access switch ASW1 has one uplink to DSW1, the root bridge for all VLANs, and one uplink to DSW2, the secondary root; DSW1 and DSW2 are also directly connected, and the uplink of ASW1 to DSW2 is its alternate port. The user ports of ASW1 are access ports with PortFast enabled. The security team sets three requirements:
+
+        - A switch connected to any user port of ASW1 must cause that port to be shut down immediately.
+        - No switch connected through ASW1 may become root; the distribution port facing ASW1 must stop forwarding only while superior BPDUs arrive and recover by itself.
+        - If a unidirectional link failure stops BPDUs on the alternate uplink of ASW1, that port must not move to forwarding.
+
+        Which three configurations meet all requirements without blocking legitimate traffic? Choose three.
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "`spanning-tree portfast bpduguard default` on ASW1" } }
+        - { id: b, text: { en: "`spanning-tree guard root` on the ASW1 uplinks toward DSW1 and DSW2" } }
+        - { id: c, text: { en: "`spanning-tree guard root` on the DSW1 and DSW2 downlinks toward ASW1" } }
+        - { id: d, text: { en: "`spanning-tree bpdufilter enable` on the user ports of ASW1" } }
+        - { id: e, text: { en: "`spanning-tree loopguard default` on ASW1" } }
+        - { id: f, text: { en: "`spanning-tree bpduguard enable` on the DSW1 and DSW2 downlinks toward ASW1" } }
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: |
+          The global `spanning-tree portfast bpduguard default` error-disables any PortFast port that receives a BPDU, which covers the user ports. Root guard belongs on the distribution ports where the root must never appear: a superior BPDU puts the port in the root-inconsistent state, and it recovers automatically when those BPDUs stop. `spanning-tree loopguard default` on ASW1 keeps its root and alternate ports from becoming designated after a unidirectional failure; it does not conflict with root guard, which is configured on the distribution switches.
+      options:
+        b: { en: "The ASW1 uplinks must receive the superior BPDUs of the legitimate root; root guard would put them in the root-inconsistent state and cut ASW1 off. Root guard and loop guard also cannot be enabled together." }
+        d: { en: "Interface BPDU filter stops sending and receiving BPDUs, which is like disabling STP on the port: the user port is not shut down, the rogue switch is hidden rather than stopped, and loops become possible." }
+        f: { en: "ASW1 sends BPDUs on its uplinks, so BPDU guard would error-disable the distribution downlinks at once, and an error-disabled port needs recovery instead of recovering by itself." }
+    references:
+      - title: "Layer 2 Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring Optional Spanning-Tree Features [Cisco Catalyst 9300 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/lyr2/b_1715_lyr2_9300_cg/configuring_optional_spanning_tree_features.html
+      - title: "Enhance STP with Root Guard - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/lan-switching/spanning-tree-protocol/10588-74.html

@@ -1,0 +1,47 @@
+id: enarsi-2b-label-stack-from-outputs
+objective: "2.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The path between the sites of VRF CUST-A is CE1 - PE1 - P1 - PE2 - CE2. PE2's Loopback0 is 10.0.0.3, and P1 is 10.1.12.2. The exhibit shows two outputs of PE1. CE1 sends a packet to 172.16.2.10.
+
+    Which labels does PE1 push on the packet, listed from the top of the stack?
+exhibits:
+  - id: out
+    title: { en: "PE1 output" }
+    body: |
+      ```text
+      PE1# show ip bgp vpnv4 all labels
+         Network          Next Hop      In label/Out label
+      Route Distinguisher: 65000:1 (CUST-A)
+         172.16.1.0/24    172.16.11.2     19/nolabel
+         172.16.2.0/24    10.0.0.3        nolabel/24
+
+      PE1# show mpls forwarding-table
+      Local      Outgoing   Prefix           Bytes Label   Outgoing   Next Hop
+      Label      Label      or Tunnel Id     Switched      interface
+      16         Pop Label  10.0.0.2/32      0             Gi0/0/1    10.1.12.2
+      17         18         10.0.0.3/32      0             Gi0/0/1    10.1.12.2
+      19         No Label   172.16.1.0/24[V] 12938         Gi0/0/2    172.16.11.2
+      ```
+body:
+  options:
+    - { id: a, text: { en: "17, then 24" } }
+    - { id: b, text: { en: "18, then 19" } }
+    - { id: c, text: { en: "24, then 18" } }
+    - { id: d, text: { en: "18, then 24" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "The route to 172.16.2.0/24 has BGP next hop 10.0.0.3 and out label 24: that is the VPN label PE2 advertised in MP-BGP, pushed first as the inner label. On top, PE1 pushes the transport label for 10.0.0.3/32, which is the outgoing label 18 learned from P1. Label 17 is the local label PE1 itself advertised for that prefix."
+  options:
+    a: { en: "17 is PE1's local (incoming) label for 10.0.0.3/32. PE1 sends packets with the outgoing label that P1 advertised, 18." }
+    b: { en: "19 is the VPN label PE1 allocated for its own CE's prefix 172.16.1.0/24. Traffic to PE2's site needs PE2's VPN label, 24." }
+    c: { en: "The VPN label is the bottom label and the transport label the top label, not the reverse: the core switches on the top label." }
+references:
+  - title: "Verify MPLS Layer 3 VPN Forwarding"
+    url: https://www.cisco.com/c/en/us/support/docs/multiprotocol-label-switching-mpls/mpls/220921-verify-mpls-layer-3-vpn-forwarding.html
+  - title: "MPLS: Layer 3 VPNs Configuration Guide, Cisco IOS Release 15M&T - MPLS VPN Per VRF Label [Support]"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/mp_l3_vpns/configuration/15-mt/mp-l3-vpns-15-mt-book/mp-vpn-vrf-label.html

@@ -1,0 +1,395 @@
+chapter: 45-netflow
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: enarsi-qz-45-01
+    objective: "4.6.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer configures Flexible NetFlow on R1.
+
+        Which object links a flow record to one or more exporters and holds the flow cache with its active and inactive timeouts?
+    body:
+      options:
+        - { id: a, text: { en: "The flow record" } }
+        - { id: b, text: { en: "The flow exporter" } }
+        - { id: c, text: { en: "The flow monitor" } }
+        - { id: d, text: { en: "The sampler" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The flow monitor ties the objects together: it names one record and lists its exporters, and it holds the cache, whose `cache timeout active` and `cache timeout inactive` settings decide when entries age out and are exported. The monitor is then applied to interfaces with `ip flow monitor`.
+      options:
+        a: { en: "The record only defines the key fields (`match`) and non-key fields (`collect`) of a flow. It holds no cache and no timeout." }
+        b: { en: "The exporter describes one destination: address, VRF, source, port, format and template resend interval. It has no cache." }
+        d: { en: "A sampler only selects some of the packets that a monitor analyzes. It is optional and holds no cache." }
+    references:
+      - title: "Network Services Configuration Guide, Cisco IOS XE 17.x - Flexible Netflow Overview [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ntw-servs/b-network-services/m_fnf-fnetflow.html
+
+  # ------------------------------------------------------------------ 2
+  - id: enarsi-qz-45-02
+    objective: "4.6.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 must reproduce the Egress NetFlow Accounting feature of original NetFlow for the IPv4 traffic transmitted on GigabitEthernet0/0/0. The engineer wants a predefined record, not a user-defined one.
+
+        Which predefined record should the flow monitor use?
+    body:
+      options:
+        - { id: a, text: { en: "NetFlow original" } }
+        - { id: b, text: { en: "NetFlow IPv4 original input" } }
+        - { id: c, text: { en: "NetFlow IPv4 original output" } }
+        - { id: d, text: { en: "NetFlow IPv6 original input" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The NetFlow IPv4 original output record emulates the Egress NetFlow Accounting feature: it uses the fields of the original record, with the output interface as a key field, for traffic as it is transmitted. The monitor that uses it is applied in the `output` direction on GigabitEthernet0/0/0.
+      options:
+        a: { en: "NetFlow original has the same key and non-key fields as NetFlow IPv4 original input: it emulates ingress NetFlow, not egress accounting." }
+        b: { en: "The original input record emulates original (ingress) NetFlow, with the input interface as a key field." }
+        d: { en: "This record is for IPv6 traffic received on an interface; the requirement is IPv4 traffic that is transmitted." }
+    references:
+      - title: "Network Services Configuration Guide, Cisco IOS XE 17.x - Flexible Netflow Overview [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ntw-servs/b-network-services/m_fnf-fnetflow.html
+
+  # ------------------------------------------------------------------ 3
+  - id: enarsi-qz-45-03
+    objective: "4.6.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer created flow monitor MON-GUEST on R1 to analyze the guest LAN traffic and attached exporter EXP-COLLECTOR, which already exports another monitor's flows to the collector without problems. The collector shows no guest flow. The exhibit shows the monitor.
+
+        What should the engineer do?
+    exhibits:
+      - id: out
+        title: { en: "R1 output" }
+        body: |
+          ```text
+          R1# show flow monitor MON-GUEST
+          Flow Monitor MON-GUEST:
+            Description:       Guest LAN traffic
+            Flow Record:       REC-GUEST
+            Flow Exporter:     EXP-COLLECTOR
+            Cache:
+              Type:              normal
+              Status:            not allocated
+              Inactive Timeout:  15 secs
+              Active Timeout:    1800 secs
+              Update Timeout:    1800 secs
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Apply MON-GUEST to the guest LAN interface with `ip flow monitor MON-GUEST` in the required directions" } }
+        - { id: b, text: { en: "Add `export-protocol ipfix` to EXP-COLLECTOR so that R1 can allocate the cache of MON-GUEST" } }
+        - { id: c, text: { en: "Lower `cache timeout inactive` in MON-GUEST so that the guest flows are exported sooner" } }
+        - { id: d, text: { en: "Attach a sampler to MON-GUEST so that R1 can allocate the cache with less memory" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A flow monitor is activated only when it is applied to at least one interface, and `show flow monitor` reports its cache status as allocated or not allocated. "Not allocated" means that MON-GUEST analyzes nothing yet, so there is nothing to export. Applying it with `ip flow monitor MON-GUEST input` and `output` on the guest interface allocates the cache.
+      options:
+        b: { en: "The export format has nothing to do with cache allocation, and EXP-COLLECTOR already exports another monitor's flows without problems." }
+        c: { en: "Timeouts only decide when entries leave the cache. A cache that is not allocated holds no entry to age out." }
+        d: { en: "A sampler is attached where the monitor is applied on an interface. The cache is missing because the monitor is applied nowhere, not for lack of a sampler." }
+    references:
+      - title: "Network Services Configuration Guide, Cisco IOS XE 17.x - Flexible Netflow Overview [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ntw-servs/b-network-services/m_fnf-fnetflow.html
+
+  # ------------------------------------------------------------------ 4
+  - id: enarsi-qz-45-04
+    objective: "4.6.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A regional office keeps an older collector that decodes NetFlow Version 9 only. Its log reports that every packet from R1 carries an unsupported version number, 10. Monitor MON-BRANCH uses the user-defined record REC-BRANCH and the exporter in the exhibit.
+
+        Which change lets the collector decode R1's flows?
+    exhibits:
+      - id: cfg
+        title: { en: "R1 configuration (extract)" }
+        body: |
+          ```text
+          R1# show running-config | section flow exporter
+          flow exporter EXP-OFFICE
+           destination 192.0.2.30
+           source Loopback0
+           transport udp 9996
+           export-protocol ipfix
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Replace the export protocol with `export-protocol netflow-v5`" } }
+        - { id: b, text: { en: "Replace the export protocol with `export-protocol netflow-v9`" } }
+        - { id: c, text: { en: "Change the collector port with `transport udp 4739`" } }
+        - { id: d, text: { en: "Resend the templates more often with `template data timeout 10`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Version 10 in the message header identifies IPFIX, which R1 sends because of `export-protocol ipfix`. A collector that decodes only Version 9 needs `export-protocol netflow-v9`, the format IOS XE also uses when no export protocol is configured. Both formats are template-based, so the user-defined record can be exported either way.
+      options:
+        a: { en: "IOS XE supports Version 5 export only for monitors that use the predefined original records (netflow-original, original input, original output), not the user-defined REC-BRANCH." }
+        c: { en: "4739 is the default IPFIX collector port. R1's packets already reach the collector, which reads their header; a port change cannot alter the version number." }
+        d: { en: "More frequent IPFIX templates are still IPFIX messages with version 10, which this collector rejects." }
+    references:
+      - title: "Network Services Configuration Guide, Cisco IOS XE 17.x - Flexible NetFlow NetFlow V5 Export Protocol [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ntw-servs/b-network-services/m_fnf-v5-export.html
+      - title: "RFC 7011: Specification of the IP Flow Information Export (IPFIX) Protocol for the Exchange of Flow Information"
+        url: https://www.rfc-editor.org/rfc/rfc7011
+
+  # ------------------------------------------------------------------ 5
+  - id: enarsi-qz-45-05
+    objective: "4.6.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The service provider that carries R1's export packets to the NetFlow collector classifies traffic by DSCP. It requires network management traffic to arrive marked AF21 (DSCP 18). R1's flow exporter EXP-COLLECTOR has no marking command, and monitor MON-BRANCH uses record REC-BRANCH.
+
+        Which change meets the requirement?
+    body:
+      options:
+        - { id: a, text: { en: "Add `dscp 18` to flow exporter EXP-COLLECTOR" } }
+        - { id: b, text: { en: "Add `ttl 18` to flow exporter EXP-COLLECTOR" } }
+        - { id: c, text: { en: "Add `output-features` to flow exporter EXP-COLLECTOR" } }
+        - { id: d, text: { en: "Add `match ipv4 tos` to flow record REC-BRANCH" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The exporter's `dscp` command sets the DSCP value of the datagrams that the exporter sends, from 0 to 63, with a default of 0. `dscp 18` marks every export packet AF21, which is what the provider classifies.
+      options:
+        b: { en: "`ttl` sets the time to live of the export packets, from 1 to 255. It does not mark them." }
+        c: { en: "`output-features` sends export packets through output features such as QoS and encryption; it sets no DSCP value by itself." }
+        d: { en: "A record field describes the monitored traffic: `match ipv4 tos` creates flows per ToS value but does not mark the export packets." }
+    references:
+      - title: "Network Services Configuration Guide, Cisco IOS XE 17.x - Flexible NetFlow v9 Export Format [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ntw-servs/b-network-services/m_fnf-v9-export.html
+      - title: "Network Services Configuration Guide, Cisco IOS XE 17.x - Flexible NetFlow IPFIX Export Format [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ntw-servs/b-network-services/m_fnf-ipfix-export.html
+
+  # ------------------------------------------------------------------ 6
+  - id: enarsi-qz-45-06
+    objective: "4.6.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A network team must decide between NetFlow Version 9 and IPFIX for the exporters of its branch routers and checks each format against its RFC (RFC 3954 for Version 9, RFC 7011 for IPFIX).
+
+        Drag the format on the left to each statement on the right that it matches. Each format can be used once, more than once, or not at all.
+    body:
+      reuse: true
+      items:
+        - { id: v9, text: { en: "NetFlow Version 9 only" } }
+        - { id: ipfix, text: { en: "IPFIX only" } }
+        - { id: both, text: { en: "Both formats" } }
+      targets:
+        - { id: t1, text: { en: "Its specification is an Informational RFC, not a candidate for any level of Internet Standard" } }
+        - { id: t2, text: { en: "Every compliant implementation must support SCTP as a transport" } }
+        - { id: t3, text: { en: "Its RFC defines no default port on which the collector listens" } }
+        - { id: t4, text: { en: "The exporter must send its templates again at regular intervals" } }
+        - { id: t5, text: { en: "Templates travel in sets whose ID is 2, and options templates in sets whose ID is 3" } }
+    answer:
+      mapping: { t1: v9, t2: ipfix, t3: v9, t4: both, t5: ipfix }
+    explanation:
+      correct:
+        en: |
+          RFC 3954 (Version 9) is an Informational document from Cisco, carried over UDP or a protocol such as SCTP, and gives no default port. RFC 7011 (IPFIX, Internet Standard STD 77) makes SCTP mandatory to implement, UDP and TCP optional, and names port 4739 for the collector. In both formats the exporter refreshes its templates on a regular basis, and over UDP this is what lets a collector recover them. Version 9 uses FlowSet ID 0 for templates and 1 for options templates; IPFIX uses Set IDs 2 and 3.
+      options:
+        both: { en: "Only template refresh is common to the two formats; the status of the RFC, the transport rules, the default port and the set IDs differ." }
+    references:
+      - title: "RFC 3954: Cisco Systems NetFlow Services Export Version 9"
+        url: https://www.rfc-editor.org/rfc/rfc3954
+      - title: "RFC 7011: Specification of the IP Flow Information Export (IPFIX) Protocol for the Exchange of Flow Information"
+        url: https://www.rfc-editor.org/rfc/rfc7011
+
+  # ------------------------------------------------------------------ 7
+  - id: enarsi-qz-45-07
+    objective: "4.6.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        R1 exports IPFIX over UDP to a collector, with `template data timeout 300` on its exporter, and sends data records every few seconds. The collector application restarts and is back 10 seconds after R1 last sent its templates. The collector does not keep templates across a restart. R1's data records use template ID 256.
+
+        Which four events occur, in order, until the collector displays R1's flows again? To answer, move the appropriate events from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 4
+      actions:
+        - { id: store, text: { en: "The collector stores template 256 for R1" } }
+        - { id: set0, text: { en: "R1 sends a Template FlowSet with FlowSet ID 0 that defines template 256" } }
+        - { id: data, text: { en: "Data Sets with Set ID 256 arrive from R1, and the collector cannot decode them yet" } }
+        - { id: decode, text: { en: "The collector decodes the Data Sets that R1 sends from then on and displays the flows" } }
+        - { id: other, text: { en: "The collector decodes R1's Data Sets with a template 256 received from another router" } }
+        - { id: set2, text: { en: "R1's template resend interval expires, and R1 sends a Template Set with Set ID 2 that defines template 256" } }
+    answer:
+      sequence: [data, set2, store, decode]
+    explanation:
+      correct:
+        en: |
+          After the restart the collector holds no template for R1, so the Data Sets that keep arriving every few seconds cannot be interpreted. Over UDP the exporter must retransmit its templates periodically: about 290 seconds later R1's 300-second interval expires and R1 sends a Template Set (Set ID 2 in IPFIX). The collector stores template 256 and can decode R1's Data Sets from then on. Lowering `template data timeout` shortens this gap.
+      options:
+        set0: { en: "FlowSet ID 0 is the Version 9 template FlowSet. R1 exports IPFIX, whose templates travel in sets with ID 2." }
+        other: { en: "A template ID is meaningful only for the exporter that defined it: another router's template 256 can describe different fields, and the collector must not use it for R1's records." }
+    references:
+      - title: "RFC 7011: Specification of the IP Flow Information Export (IPFIX) Protocol for the Exchange of Flow Information"
+        url: https://www.rfc-editor.org/rfc/rfc7011
+      - title: "Network Services Configuration Guide, Cisco IOS XE 17.x - Flexible NetFlow IPFIX Export Format [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ntw-servs/b-network-services/m_fnf-ipfix-export.html
+
+  # ------------------------------------------------------------------ 8
+  - id: enarsi-qz-45-08
+    objective: "4.6.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Monitor MON-HOSTS on R1 uses the record in the exhibit, a normal cache with default timeouts, and is applied only with `ip flow monitor MON-HOSTS input` on the LAN interface GigabitEthernet0/0/1. Within five seconds, LAN host 10.1.10.25 opens two HTTPS sessions (TCP port 443) to server 198.51.100.50 and sends one DNS query (UDP port 53) to the same server. The server answers all of them.
+
+        Which two statements describe the cache entries that this traffic creates? (Choose two.)
+    exhibits:
+      - id: cfg
+        title: { en: "R1 configuration (extract)" }
+        body: |
+          ```text
+          R1# show running-config | section flow record
+          flow record REC-HOSTS
+           match ipv4 protocol
+           match ipv4 source address
+           match ipv4 destination address
+           collect counter bytes long
+           collect counter packets long
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The packets of both HTTPS sessions are counted in a single flow entry." } }
+        - { id: b, text: { en: "Each HTTPS session gets its own flow entry, because the two sessions use different source ports." } }
+        - { id: c, text: { en: "The DNS query and the HTTPS packets share one flow entry, because they have the same addresses." } }
+        - { id: d, text: { en: "The DNS query is counted in a flow entry separate from the HTTPS packets." } }
+        - { id: e, text: { en: "The server's replies are added to the same flow entries as the packets of host 10.1.10.25." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          Only key fields (`match`) define a flow: here the protocol and the two addresses. The packets of both HTTPS sessions share protocol 6, source 10.1.10.25 and destination 198.51.100.50, so they update one entry, and the counters add up. The DNS query has protocol 17, a different key value, so it creates its own entry.
+      options:
+        b: { en: "Ports are not key fields in REC-HOSTS, so a different source port does not create a new flow." }
+        c: { en: "The protocol is a key field: UDP and TCP packets between the same addresses fall into different flows." }
+        e: { en: "The replies leave GigabitEthernet0/0/1 toward the host, and the monitor analyzes only input traffic there. Their swapped addresses would create other entries anyway." }
+    references:
+      - title: "Network Services Configuration Guide, Cisco IOS XE 17.x - Flexible Netflow Overview [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ntw-servs/b-network-services/m_fnf-fnetflow.html
+
+  # ------------------------------------------------------------------ 9
+  - id: enarsi-qz-45-09
+    objective: "4.6.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        R1 is supposed to export flows to collector 192.0.2.10 on UDP port 9996. R1 has a default route toward its WAN provider. The cache of the monitor is populated, and the `Successfully sent` counter of `show flow exporter statistics` increases every minute. A packet capture taken on the collector server's own network interface shows no packet at all from R1 over several minutes.
+
+        Which two conditions could cause this? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The collector application listens on UDP port 2055 instead of 9996." } }
+        - { id: b, text: { en: "A firewall between R1 and the collector drops UDP port 9996." } }
+        - { id: c, text: { en: "The collector has expired the template that describes R1's records." } }
+        - { id: d, text: { en: "The exporter's destination is a mistyped address that R1 reaches through its default route." } }
+        - { id: e, text: { en: "R1 has no route to the collector in the table that the exporter uses." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          A rising `Successfully sent` counter proves that R1 builds export packets and routes them, so the fault lies after R1. If a capture on the collector's own interface sees nothing, the packets never reach the server: something on the path drops them, such as a firewall filtering the port, or they go to another address, which R1 still forwards through its default route. Checking the exporter destination in the running configuration and a capture on R1's egress interface separate the two cases.
+      options:
+        a: { en: "A port mismatch makes the application ignore the packets, but they still reach the server's interface and would appear in the capture." }
+        c: { en: "Without a template the collector cannot decode the data records, but the packets still arrive and would appear in the capture." }
+        e: { en: "Without a route R1 cannot send the export packets, and `Successfully sent` stays at 0 instead of increasing." }
+    references:
+      - title: "Troubleshoot Netflow on IOS XE"
+        url: https://www.cisco.com/c/en/us/support/docs/quality-of-service-qos/netflow/226065-troubleshoot-netflow-on-ios-xe.html
+
+  # ------------------------------------------------------------------ 10
+  - id: enarsi-qz-45-10
+    objective: "4.6.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        R1 must send the flows of monitor MON-BRANCH to two collectors. The security collector 192.0.2.10 is reachable only in VRF MGMT through GigabitEthernet0/0/2, and it already receives R1's flows. The capacity-planning collector 198.51.100.20 is in the data center, reached through the WAN in R1's global routing table, where Loopback0 also resides; `show ip route vrf MGMT 198.51.100.20` finds no route. It listens for IPFIX on UDP port 4739 and has never received a packet from R1. The engineer created EXP-CAP by copying EXP-SEC. The exhibit shows R1's current state.
+
+        Which two changes are required so that the capacity-planning collector receives the flows? (Choose two.)
+    exhibits:
+      - id: out
+        title: { en: "R1 output" }
+        body: |
+          ```text
+          R1# show flow monitor MON-BRANCH
+          Flow Monitor MON-BRANCH:
+            Description:       Branch traffic
+            Flow Record:       REC-BRANCH
+            Flow Exporter:     EXP-SEC
+            Cache:
+              Type:              normal
+              Status:            allocated
+              Inactive Timeout:  15 secs
+              Active Timeout:    60 secs
+              Update Timeout:    1800 secs
+          R1# show running-config | section flow exporter
+          flow exporter EXP-SEC
+           destination 192.0.2.10 vrf MGMT
+           source GigabitEthernet0/0/2
+           transport udp 9996
+           export-protocol ipfix
+          flow exporter EXP-CAP
+           destination 198.51.100.20 vrf MGMT
+           source Loopback0
+           transport udp 4739
+           export-protocol ipfix
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Add `exporter EXP-CAP` to flow monitor MON-BRANCH." } }
+        - { id: b, text: { en: "Change EXP-CAP to `source GigabitEthernet0/0/2`, the source that works for EXP-SEC." } }
+        - { id: c, text: { en: "Change EXP-CAP to `destination 198.51.100.20` without the VRF keyword." } }
+        - { id: d, text: { en: "Add `output-features` to EXP-CAP so that its packets reach the WAN." } }
+        - { id: e, text: { en: "Change EXP-CAP to `transport udp 9996`, the port that works for EXP-SEC." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          Two faults block the export. MON-BRANCH lists only EXP-SEC, so no flow is handed to EXP-CAP: a second collector needs its own exporter, listed in the same monitor (up to ten per monitor). And the copied `vrf MGMT` makes EXP-CAP look up 198.51.100.20 in VRF MGMT, which has no route to it, while the collector is reached through the global table. Fixing only one of the two leaves the collector empty.
+      options:
+        b: { en: "The source sets the address of the export packets; it does not choose the routing table. GigabitEthernet0/0/2 is in VRF MGMT, which still has no route to 198.51.100.20." }
+        d: { en: "`output-features` sends export packets through output features such as QoS and encryption, for example over an IPsec VPN that R1 terminates. It does not fix a missing route or a missing exporter." }
+        e: { en: "The capacity-planning collector listens on UDP 4739, which EXP-CAP already uses. 9996 is the security collector's port." }
+    references:
+      - title: "Troubleshoot Netflow on IOS XE"
+        url: https://www.cisco.com/c/en/us/support/docs/quality-of-service-qos/netflow/226065-troubleshoot-netflow-on-ios-xe.html
+      - title: "Network Services Configuration Guide, Cisco IOS XE 17.x - Flexible NetFlow v9 Export Format [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ntw-servs/b-network-services/m_fnf-v9-export.html

@@ -1,0 +1,57 @@
+id: enarsi-2c-mgre-tunnel-key-mismatch
+objective: "2.3.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    New spoke R4 does not register with hub R1. The underlay works: an extended ping from R4 to 203.0.113.1, sourced from GigabitEthernet0/0/0, succeeds. IPsec is not yet enabled on Tunnel0. The exhibit shows the tunnel configuration of both routers.
+
+    Which change on R4 allows it to register?
+exhibits:
+  - id: cfg
+    title: { en: "Tunnel0 configuration of R1 and R4 (extracts)" }
+    body: |
+      ```text
+      R1:
+      interface Tunnel0
+       ip address 10.0.0.1 255.255.255.0
+       ip nhrp authentication DMVPNkey
+       ip nhrp network-id 1
+       ip nhrp holdtime 300
+       tunnel source GigabitEthernet0/0/0
+       tunnel mode gre multipoint
+       tunnel key 100
+
+      R4:
+      interface Tunnel0
+       ip address 10.0.0.4 255.255.255.0
+       ip nhrp authentication DMVPNkey
+       ip nhrp map 10.0.0.1 203.0.113.1
+       ip nhrp map multicast 203.0.113.1
+       ip nhrp network-id 1
+       ip nhrp nhs 10.0.0.1
+       ip nhrp holdtime 600
+       tunnel source GigabitEthernet0/0/0
+       tunnel mode gre multipoint
+       tunnel key 101
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add `ip nhrp registration no-unique`" } }
+    - { id: b, text: { en: "Change the NHRP holdtime to 300" } }
+    - { id: c, text: { en: "Change the tunnel key to 100" } }
+    - { id: d, text: { en: "Change the NHS to 203.0.113.1" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "The tunnel key is carried in every GRE header, and Cisco requires the same key on all hubs and spokes of a DMVPN. R4 sends its NHRP registrations in GRE packets with key 101, which R1's Tunnel0 (key 100) does not accept, so the registration never reaches NHRP on the hub."
+  options:
+    a: { en: "`no-unique` only stops R4 from setting the unique flag, so that the hub can later overwrite its mapping when its NBMA address changes; it does not help a registration that never reaches NHRP on R1." }
+    b: { en: "Each router advertises its own holdtime in its NHRP replies; different values do not block registration." }
+    d: { en: "`ip nhrp nhs` must name the hub's tunnel address (10.0.0.1), which R4 already uses; the NBMA address belongs in `ip nhrp map`." }
+references:
+  - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - Dynamic Multipoint VPN [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-conn-dmvpn-dmvpn-0.html
+  - title: "IP Addressing Configuration Guide, Cisco IOS XE 17.x - Configuring NHRP [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_config-nhrp-0.html

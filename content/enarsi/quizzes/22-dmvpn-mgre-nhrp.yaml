@@ -1,0 +1,453 @@
+chapter: 22-dmvpn-mgre-nhrp
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: enarsi-qz-22-01
+    objective: "2.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        R1 and R2 are joined by a point-to-point GRE tunnel over an IPv4 path whose MTU is 1500 bytes end to end. The tunnel has no tunnel key and no IPsec protection, and nobody changed its IP MTU.
+
+        What is the largest IPv4 packet that the tunnel can carry without fragmentation?
+    body:
+      options:
+        - { id: a, text: { en: "1400 bytes" } }
+        - { id: b, text: { en: "1476 bytes" } }
+        - { id: c, text: { en: "1480 bytes" } }
+        - { id: d, text: { en: "1500 bytes" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          GRE adds 24 bytes to every packet: a new 20-byte IPv4 header plus a 4-byte GRE header. On a 1500-byte path the default GRE tunnel IP MTU is therefore 1500 - 24 = 1476 bytes.
+      options:
+        a: { en: "1400 bytes is the IP MTU Cisco recommends configuring once IPsec is added on top of GRE, not the default value of a plain GRE tunnel." }
+        c: { en: "1480 bytes counts only the new 20-byte IPv4 header and forgets the 4-byte GRE header." }
+        d: { en: "The encapsulated packet must still fit in 1500 bytes after GRE adds its 24 bytes, so the tunnel cannot carry 1500-byte packets unfragmented." }
+    references:
+      - title: "Resolve IPv4 Fragmentation, MTU, MSS, and PMTUD Issues with GRE and IPsec"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/generic-routing-encapsulation-gre/25885-pmtud-ipfrag.html
+
+  # ------------------------------------------------------------------ 2
+  - id: enarsi-qz-22-02
+    objective: "2.3.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A junior engineer reads that NHRP is often described as "ARP for a non-broadcast network" and asks what NHRP actually supplies to the routers of a DMVPN.
+
+        What does NHRP supply?
+    body:
+      options:
+        - { id: a, text: { en: "The MAC address of the router that owns a tunnel address" } }
+        - { id: b, text: { en: "The routes to the LAN subnets that sit behind each spoke" } }
+        - { id: c, text: { en: "The keys that protect the GRE packets exchanged between routers" } }
+        - { id: d, text: { en: "The NBMA (underlay) address of the router that owns a tunnel address" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          NHRP is an ARP-like protocol for NBMA networks: it maps a logical tunnel address to the physical NBMA address of the tunnel endpoint. An mGRE interface needs this mapping to know where to send the GRE packet for a given tunnel next hop.
+      options:
+        a: { en: "ARP maps IP addresses to MAC addresses on a broadcast segment; NHRP maps tunnel addresses to NBMA IP addresses." }
+        b: { en: "The LAN routes come from the routing protocol that runs over the tunnel (EIGRP, OSPF, BGP), not from NHRP." }
+        c: { en: "Protection comes from IPsec. NHRP carries no keys, and even its authentication string travels in clear text." }
+    references:
+      - title: "IP Addressing Configuration Guide, Cisco IOS XE 17.x - Configuring NHRP [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_config-nhrp-0.html
+
+  # ------------------------------------------------------------------ 3
+  - id: enarsi-qz-22-03
+    objective: "2.3.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Spoke R2 belongs to a phase 2 DMVPN whose hub R1 has the tunnel address 10.0.0.1 and the NBMA address 192.0.2.1. Spoke R3 uses 10.0.0.3 and 203.0.113.3. A few minutes after users at R2 started a transfer to a server behind R3, an engineer runs the command in the exhibit on R2.
+
+        Which statement describes the two entries?
+    exhibits:
+      - id: out
+        title: { en: "R2 output" }
+        body: |
+          ```text
+          R2# show dmvpn
+          Legend: Attrb --> S - Static, D - Dynamic, I - Incomplete
+                  N - NATed, L - Local, X - No Socket
+                  # Ent --> Number of NHRP entries with same NBMA peer
+          Tunnel0, Type: Spoke, NBMA Peers: 2,
+           # Ent  Peer NBMA Addr Peer Tunnel Add State  UpDn Tm Attrb
+           ----- --------------- --------------- ----- -------- -----
+               1     203.0.113.3        10.0.0.3    UP 00:02:15 D
+               1       192.0.2.1        10.0.0.1    UP 01:42:00 S
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The hub entry comes from R2's `ip nhrp map` command; R2 learned the R3 entry through NHRP for a direct tunnel" } }
+        - { id: b, text: { en: "R2 learned both entries from the hub, through the replies to its NHRP registration requests" } }
+        - { id: c, text: { en: "R3 is a second next hop server of R2, because its entry is UP like the hub entry" } }
+        - { id: d, text: { en: "The R3 entry comes from a static mapping on R2, and the hub entry was learned through NHRP" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          In `show dmvpn`, attribute S marks a static entry and D a dynamic one. A spoke's hub entry is static because it comes from `ip nhrp map 10.0.0.1 192.0.2.1`. The D entry for 10.0.0.3 at 203.0.113.3 is the spoke-to-spoke peer that R2 learned through NHRP when its traffic toward R3's network needed R3's NBMA address.
+      options:
+        b: { en: "A registration reply only confirms the spoke's own registration; it does not hand the spoke the hub mapping, which R2 needs before it can even reach its NHS." }
+        c: { en: "The NHS is the router named by `ip nhrp nhs`, here the hub. A spoke-to-spoke peer in state UP is not a next hop server." }
+        d: { en: "The attributes are the other way round: S is on the hub entry and D on the R3 entry." }
+    references:
+      - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - Dynamic Multipoint VPN [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-conn-dmvpn-dmvpn-0.html
+
+  # ------------------------------------------------------------------ 4
+  - id: enarsi-qz-22-04
+    objective: "2.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Hub R1 terminates a new single-hub DMVPN on its Internet interface GigabitEthernet0/0/0 (192.0.2.1). IPsec will be added next month, so the mGRE tunnels are not protected yet. The inbound access list on GigabitEthernet0/0/0 currently permits only the management traffic of the provider, and the NBMA addresses of the spokes are not known in advance. No spoke registers with R1.
+
+        Which entry must be added to the access list so that the spokes can register and exchange EIGRP routes with R1?
+    body:
+      options:
+        - { id: a, text: "`permit udp any host 192.0.2.1 eq 500`" }
+        - { id: b, text: "`permit 50 any host 192.0.2.1`" }
+        - { id: c, text: "`permit gre any host 192.0.2.1`" }
+        - { id: d, text: "`permit eigrp any host 192.0.2.1`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Everything a spoke sends over the tunnel, NHRP registration requests and EIGRP packets included, is encapsulated in GRE, and GRE over IPv4 uses IP protocol 47. An inbound access list filters all traffic entering the interface, including traffic for the router itself, and ends with an implicit deny, so R1 needs an entry that permits GRE toward 192.0.2.1.
+      options:
+        a: { en: "UDP 500 carries IKE, which is needed only once the tunnels are protected with IPsec." }
+        b: { en: "IP protocol 50 is ESP, which also appears only with IPsec protection." }
+        d: { en: "EIGRP packets travel inside the GRE packets: the outer header that the access list checks carries protocol 47, not EIGRP." }
+    references:
+      - title: "RFC 2784: Generic Routing Encapsulation (GRE)"
+        url: https://www.rfc-editor.org/rfc/rfc2784.html
+      - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - IP Access List Overview [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-access-list-ov-0.html
+
+  # ------------------------------------------------------------------ 5
+  - id: enarsi-qz-22-05
+    objective: "2.3.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Hub R1 has no static NHRP mapping. Spokes R2 and R3 have the tunnel addresses 10.0.0.2/24 and 10.0.0.3/24. The exhibit shows R1's NHRP cache.
+
+        Which statement about this output is true?
+    exhibits:
+      - id: out
+        title: { en: "R1 output" }
+        body: |
+          ```text
+          R1# show ip nhrp
+          10.0.0.2/32 via 10.0.0.2, Tunnel0 created 01:25:18, expire 00:03:51
+            Type: dynamic, Flags: unique registered
+            NBMA address: 198.51.100.2
+          10.0.0.3/32 via 10.0.0.3, Tunnel0 created 01:20:02, expire 00:04:40
+            Type: dynamic, Flags: unique registered
+            NBMA address: 203.0.113.3
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Both entries stay in the cache until an administrator clears them, because they are flagged unique" } }
+        - { id: b, text: { en: "A packet that R1 sends to the tunnel next hop 10.0.0.3 leaves in a GRE packet addressed to 203.0.113.3" } }
+        - { id: c, text: { en: "The /32 masks show that the tunnel interfaces of R2 and R3 are configured with a host mask" } }
+        - { id: d, text: { en: "R1 created both entries when it sent NHRP resolution requests for the spokes" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The NHRP cache maps each tunnel address to an NBMA address, and the mGRE interface uses that mapping to build the outer header: traffic for the next hop 10.0.0.3 is GRE-encapsulated toward 203.0.113.3. The entries are dynamic and flagged registered, so the spokes created them with their registration requests.
+      options:
+        a: { en: "Dynamic entries age out when their expire timer runs down, unless the spoke registers again. The unique flag only stops a different NBMA address from overwriting the entry." }
+        c: { en: "NHRP cache entries always use a /32 mask, because Cisco does not aggregate NBMA information; the spokes use /24 masks." }
+        d: { en: "The registered flag means that the entry was created by a registration request from the spoke; the hub sent no resolution request." }
+    references:
+      - title: "IP Addressing Configuration Guide, Cisco IOS XE 17.x - Configuring NHRP [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_config-nhrp-0.html
+
+  # ------------------------------------------------------------------ 6
+  - id: enarsi-qz-22-06
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        Spoke R2 (NBMA address 198.51.100.2 on GigabitEthernet0/0/0, tunnel address 10.0.0.2) uses an mGRE Tunnel0 with `tunnel key 100` and `ip nhrp map multicast 192.0.2.1`, where 192.0.2.1 is the NBMA address of hub R1 (tunnel address 10.0.0.1). The tunnel is not protected with IPsec yet. EIGRP AS 100 runs on Tunnel0, and R2 sends an EIGRP hello toward R1.
+
+        Which four headers does the packet carry after the Ethernet header, in order from the outermost to the innermost? To answer, move the appropriate headers from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 4
+      actions:
+        - { id: outer, text: { en: "IPv4 header: source 198.51.100.2, destination 192.0.2.1, protocol 47" } }
+        - { id: outerm, text: { en: "IPv4 header: source 198.51.100.2, destination 224.0.0.10, protocol 47" } }
+        - { id: gre, text: { en: "GRE header that carries the key 100" } }
+        - { id: inner, text: { en: "IPv4 header: source 10.0.0.2, destination 224.0.0.10, protocol 88" } }
+        - { id: inneru, text: { en: "IPv4 header: source 10.0.0.2, destination 10.0.0.1, protocol 88" } }
+        - { id: esp, text: { en: "ESP header" } }
+        - { id: hello, text: { en: "EIGRP hello" } }
+    answer:
+      sequence: [outer, gre, inner, hello]
+    explanation:
+      correct:
+        en: |
+          A GRE packet is a delivery header, then the GRE header, then the payload packet, unchanged. EIGRP sends its hello to 224.0.0.10 with IP protocol 88, so the inner header keeps those values. The mGRE interface replicates multicast as unicast to each NBMA address of its multicast mapping, here 192.0.2.1, in an outer IPv4 header with protocol 47. The tunnel key travels in the GRE header of every packet.
+      options:
+        outerm: { en: "The underlay cannot route multicast to the hub: the outer header of the replicated copy is a unicast to the NBMA address listed by `ip nhrp map multicast`." }
+        inneru: { en: "GRE does not rewrite the payload: the hello keeps its multicast destination inside the tunnel." }
+        esp: { en: "There is no ESP header until the tunnel is protected with IPsec." }
+    references:
+      - title: "RFC 2784: Generic Routing Encapsulation (GRE)"
+        url: https://www.rfc-editor.org/rfc/rfc2784.html
+      - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - Dynamic Multipoint VPN [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-conn-dmvpn-dmvpn-0.html
+
+  # ------------------------------------------------------------------ 7
+  - id: enarsi-qz-22-07
+    objective: "2.3.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        New spoke R4 (tunnel 10.0.0.4, NBMA 203.0.113.4) joins the DMVPN of hub R1 (tunnel 10.0.0.1, NBMA 192.0.2.1). R1 has `ip nhrp map multicast dynamic` on Tunnel0, and the other spokes have EIGRP adjacencies with R1. R1 and R4 never form a working EIGRP adjacency, and `show ip nhrp` on R1 has no entry for 10.0.0.4. The company requires that adding a spoke never changes the hub configuration. The exhibit shows Tunnel0 on R4.
+
+        Which change fixes the problem?
+    exhibits:
+      - id: cfg
+        title: { en: "R4 Tunnel0 configuration" }
+        body: |
+          ```text
+          interface Tunnel0
+           ip address 10.0.0.4 255.255.255.0
+           ip mtu 1400
+           ip tcp adjust-mss 1360
+           bandwidth 1000
+           ip nhrp authentication DMVPN1
+           ip nhrp map 10.0.0.1 192.0.2.1
+           ip nhrp map multicast 192.0.2.1
+           ip nhrp network-id 1
+           ip nhrp holdtime 600
+           tunnel source GigabitEthernet0/0/0
+           tunnel mode gre multipoint
+           tunnel key 100
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Add `ip nhrp map multicast dynamic` to Tunnel0 on R4" } }
+        - { id: b, text: { en: "Add `ip nhrp map 10.0.0.4 203.0.113.4` to Tunnel0 on R1" } }
+        - { id: c, text: { en: "Add `ip nhrp nhs 10.0.0.1` to Tunnel0 on R4" } }
+        - { id: d, text: { en: "Add `ip nhrp registration timeout 60` to Tunnel0 on R4" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          R4 knows where the hub is (static mapping) and sends its hellos there (multicast mapping), but it has no next hop server, so it never registers. The hub therefore has no mapping for 10.0.0.4: it cannot answer R4 and does not add R4 to the list that `ip nhrp map multicast dynamic` builds from registering spokes. `ip nhrp nhs 10.0.0.1` makes R4 register, and R1 learns it with no change on the hub.
+      options:
+        a: { en: "`ip nhrp map multicast dynamic` replicates multicast to the spokes that register with this router; it is a hub command and does not make R4 register." }
+        b: { en: "A static mapping per spoke breaks the requirement that the hub configuration never changes, and it would not add R4 to the multicast list that `ip nhrp map multicast dynamic` builds." }
+        d: { en: "The timeout only sets the interval between registration messages; with no NHS configured, R4 has no server to register with." }
+    references:
+      - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - Dynamic Multipoint VPN [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-conn-dmvpn-dmvpn-0.html
+      - title: "Cisco IOS IP Addressing Services Command Reference - ip nat source through iterate-ip-addrs [Cisco 4000 Series Integrated Services Routers]"
+        url: https://cisco.com/en/US/docs/ios-xml/ios/ipaddr/command/ipaddr-i4.html
+
+  # ------------------------------------------------------------------ 8
+  - id: enarsi-qz-22-08
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Hub R1 (tunnel 10.0.0.1, NBMA 192.0.2.1 on GigabitEthernet0/0/0, a 192.0.2.0/24 link) runs `router eigrp 100` with `network 192.0.2.0`, `network 10.0.0.0 0.0.0.255` and `network 10.1.0.0 0.0.255.255`. Spoke R2 is still a phase 1 spoke: its Tunnel0 has `tunnel destination 192.0.2.1`, and its only route toward the Internet is `ip route 0.0.0.0 0.0.0.0 198.51.100.1`. R2's routing table shows 192.0.2.0/24 learned through EIGRP via 10.0.0.1 on Tunnel0, and R2 logs the messages in the exhibit every minute.
+
+        Which two changes stop the problem? (Choose two.)
+    exhibits:
+      - id: log
+        title: { en: "R2 log" }
+        body: |
+          ```text
+          01:11:39: %LINEPROTO-5-UPDOWN:
+                    Line protocol on Interface Tunnel0, changed state to up
+          01:11:48: %TUN-5-RECURDOWN:
+                    Tunnel0 temporarily disabled due to recursive routing
+          01:11:49: %LINEPROTO-5-UPDOWN:
+                    Line protocol on Interface Tunnel0, changed state to down
+          01:12:49: %LINEPROTO-5-UPDOWN:
+                    Line protocol on Interface Tunnel0, changed state to up
+          01:12:58: %TUN-5-RECURDOWN:
+                    Tunnel0 temporarily disabled due to recursive routing
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "On R2, add `ip route 192.0.2.1 255.255.255.255 198.51.100.1`" } }
+        - { id: b, text: { en: "On R2, add `ip route 192.0.2.0 255.255.255.0 198.51.100.1 200`" } }
+        - { id: c, text: { en: "On R2, replace the default route with `ip route 0.0.0.0 0.0.0.0 GigabitEthernet0/0/0 198.51.100.1`" } }
+        - { id: d, text: { en: "On R1, remove `network 192.0.2.0` from `router eigrp 100`" } }
+        - { id: e, text: { en: "On R1 and R2, configure `bandwidth 1000` on Tunnel0" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          The tunnel destination 192.0.2.1 is now reached through the more specific EIGRP route 192.0.2.0/24, whose next hop is the tunnel itself: recursive routing brings Tunnel0 down, the EIGRP route disappears, the default route takes over and the cycle restarts. A /32 static route to 192.0.2.1 through the provider wins by longest match, and removing `network 192.0.2.0` stops R1 from advertising its NBMA subnet over the tunnel. Either change keeps the underlay route off the tunnel.
+      options:
+        b: { en: "A static /24 with distance 200 loses to the EIGRP /24, whose administrative distance is 90, so it never enters the routing table." }
+        c: { en: "Adding an exit interface does not change the prefix length: the /24 EIGRP route still wins over any default route by longest match." }
+        e: { en: "Bandwidth changes the EIGRP metric, not the prefix length or the next hop: the route to 192.0.2.1 still points to Tunnel0." }
+    references:
+      - title: "The \"%TUN-5-RECURDOWN\" Error Message and Flapping EIGRP/OSPF/BGP Neighbors Over a GRE Tunnel"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/22327-gre-flap.html
+      - title: "Determine What Impacts GRE Tunnel Interface States"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/generic-routing-encapsulation-gre/118361-technote-gre-00.html
+
+  # ------------------------------------------------------------------ 9
+  - id: enarsi-qz-22-09
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Hub R1 failed and was replaced. The engineer rebuilt Tunnel0 from memory, as shown in the exhibit, together with the same EIGRP configuration as before. The spokes were not changed: each one uses the configuration of spoke R2 in the exhibit, with its own tunnel address. GigabitEthernet0/0/0 of R1 still has the NBMA address 192.0.2.1. No spoke registers with R1.
+
+        Which three commands must the engineer enter on Tunnel0 of R1 so that every spoke registers and forms an EIGRP adjacency with R1? (Choose three.)
+    exhibits:
+      - id: hub
+        title: { en: "R1 Tunnel0 (rebuilt)" }
+        body: |
+          ```text
+          interface Tunnel0
+           ip address 10.0.0.1 255.255.255.0
+           ip mtu 1400
+           ip tcp adjust-mss 1360
+           bandwidth 1000
+           ip nhrp authentication DMVPN01
+           ip nhrp map multicast dynamic
+           ip nhrp network-id 1
+           tunnel mode gre multipoint
+          ```
+      - id: spoke
+        title: { en: "R2 Tunnel0 (unchanged)" }
+        body: |
+          ```text
+          interface Tunnel0
+           ip address 10.0.0.2 255.255.255.0
+           ip mtu 1400
+           ip tcp adjust-mss 1360
+           bandwidth 1000
+           ip nhrp authentication DMVPN1
+           ip nhrp map 10.0.0.1 192.0.2.1
+           ip nhrp map multicast 192.0.2.1
+           ip nhrp network-id 1
+           ip nhrp nhs 10.0.0.1
+           ip nhrp holdtime 300
+           tunnel source GigabitEthernet0/0/0
+           tunnel mode gre multipoint
+           tunnel key 100
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: "tunnel source GigabitEthernet0/0/0" }
+        - { id: b, text: "ip nhrp nhs 10.0.0.1" }
+        - { id: c, text: "tunnel key 100" }
+        - { id: d, text: "ip nhrp map 10.0.0.2 198.51.100.2" }
+        - { id: e, text: "ip nhrp authentication DMVPN1" }
+        - { id: f, text: "ip nhrp holdtime 300" }
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: |
+          An mGRE interface comes up only with a valid tunnel source, and the source address must be 192.0.2.1, the NBMA address the spokes map the hub to. The tunnel key is carried in every GRE header and must be the same on all hubs and spokes, so R1 needs `tunnel key 100`. All NHRP routers of the DMVPN must share the same authentication string, so R1 needs `ip nhrp authentication DMVPN1` in place of the mistyped DMVPN01: with different strings, the spokes' registrations fail authentication.
+      options:
+        b: { en: "The hub is the next hop server; it has no NHS of its own and learns every spoke from its registration." }
+        d: { en: "The hub needs no static mapping per spoke: each spoke registers its NBMA address, so the hub configuration stays the same as spokes are added." }
+        f: { en: "The holdtime is the value a router advertises for its own mappings; it does not have to match between the hub and the spokes." }
+    references:
+      - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - Dynamic Multipoint VPN [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-conn-dmvpn-dmvpn-0.html
+      - title: "Determine What Impacts GRE Tunnel Interface States"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/generic-routing-encapsulation-gre/118361-technote-gre-00.html
+
+  # ------------------------------------------------------------------ 10
+  - id: enarsi-qz-22-10
+    objective: "2.3.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        In a phase 2 DMVPN, spoke R2 registers with hub R1 and builds spoke-to-spoke tunnels. The exhibits show Tunnel0 on R1 and on new spoke R3. R3 reaches the Internet through GigabitEthernet0/0/1 (203.0.113.3), and an extended ping from that interface to 192.0.2.1 succeeds. R3 does not register with R1. R3 must register and, like R2, build direct spoke-to-spoke tunnels.
+
+        Which two changes on R3 are required? (Choose two.)
+    exhibits:
+      - id: hub
+        title: { en: "R1 Tunnel0" }
+        body: |
+          ```text
+          interface Tunnel0
+           ip address 10.0.0.1 255.255.255.0
+           ip nhrp authentication DMVPN1
+           ip nhrp map multicast dynamic
+           ip nhrp network-id 1
+           ip nhrp holdtime 300
+           tunnel source GigabitEthernet0/0/0
+           tunnel mode gre multipoint
+           tunnel key 100
+          ```
+      - id: r3
+        title: { en: "R3 Tunnel0" }
+        body: |
+          ```text
+          interface Tunnel0
+           ip address 10.0.0.3 255.255.255.0
+           ip nhrp authentication DMVPN1
+           ip nhrp map 192.0.2.1 10.0.0.1
+           ip nhrp map multicast 192.0.2.1
+           ip nhrp network-id 1
+           ip nhrp nhs 10.0.0.1
+           ip nhrp holdtime 600
+           tunnel source GigabitEthernet0/0/1
+           tunnel key 100
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Replace `ip nhrp map 192.0.2.1 10.0.0.1` with `ip nhrp map 10.0.0.1 192.0.2.1`" } }
+        - { id: b, text: { en: "Add `tunnel destination 192.0.2.1`" } }
+        - { id: c, text: { en: "Replace `ip nhrp nhs 10.0.0.1` with `ip nhrp nhs 192.0.2.1`" } }
+        - { id: d, text: { en: "Add `tunnel mode gre multipoint`" } }
+        - { id: e, text: { en: "Replace `tunnel source GigabitEthernet0/0/1` with `tunnel source GigabitEthernet0/0/0`" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          `ip nhrp map` takes the tunnel address first and the NBMA address second: R3's line maps 192.0.2.1 to 10.0.0.1, so R3 has no NBMA address for its NHS 10.0.0.1 and cannot send it a registration. R3 also lacks `tunnel mode gre multipoint`, so Tunnel0 is a point-to-point GRE tunnel, the default mode, with no destination: its line protocol cannot come up, and it could never build spoke-to-spoke tunnels. The different holdtime is not a problem: each router advertises its own.
+      options:
+        b: { en: "A tunnel destination would turn R3 into a phase 1 spoke that can only talk to the hub, which fails the spoke-to-spoke requirement." }
+        c: { en: "`ip nhrp nhs` takes the hub's tunnel address; R3 already has the right value." }
+        e: { en: "The tunnel source is local: it must be R3's own Internet interface, GigabitEthernet0/0/1, whatever interface the hub uses." }
+    references:
+      - title: "Cisco IOS IP Addressing Services Command Reference - ip nat source through iterate-ip-addrs [Cisco 4000 Series Integrated Services Routers]"
+        url: https://cisco.com/en/US/docs/ios-xml/ios/ipaddr/command/ipaddr-i4.html
+      - title: "Determine What Impacts GRE Tunnel Interface States"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/generic-routing-encapsulation-gre/118361-technote-gre-00.html

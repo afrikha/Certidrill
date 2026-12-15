@@ -1,0 +1,39 @@
+id: enarsi-4a-snmp-view-excluded
+objective: "4.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The NMS polls R1 with SNMPv3 at the authPriv level as nocuser, a member of the group NOC, whose read view is NOC-VIEW. Walks of the system and interfaces subtrees from the same NMS with the same user succeed, but the query of the ARP table shown in the exhibit fails.
+
+    What explains the result?
+exhibits:
+  - id: out
+    title: { en: "NMS and R1 output" }
+    body: |
+      ```text
+      nms$ snmpwalk -v3 -l authPriv -u nocuser -a SHA -A '********' -x AES -X '********' 10.1.1.1 ipNetToMediaEntry.2
+      IP-MIB::ipNetToMediaPhysAddress = No Such Object available on this agent at this OID
+
+      R1# show snmp view | include NOC-VIEW
+      NOC-VIEW mib-2 - included nonvolatile active
+      NOC-VIEW ipNetToMediaEntry.2 - excluded nonvolatile active
+      ```
+body:
+  options:
+    - { id: a, text: { en: "nocuser has no privacy protocol, so R1 answers only for unencrypted objects" } }
+    - { id: b, text: { en: "The read view of the group excludes the ipNetToMediaEntry.2 subtree" } }
+    - { id: c, text: { en: "The access list of the group denies the NMS for this subtree" } }
+    - { id: d, text: { en: "R1 needs the engine ID of the NMS before it can answer table queries" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "A view limits which MIB subtrees a group can reach: NOC-VIEW includes mib-2 but explicitly excludes ipNetToMediaEntry.2, so R1 answers that the object does not exist for this user while other mib-2 objects are returned. Including the subtree in the view (or removing the exclusion) would allow the query."
+  options:
+    a: { en: "The other walks succeed at authPriv with the same user, so the user has a working privacy protocol; encryption applies to the whole message, not to some objects." }
+    c: { en: "A group access list filters requests by source address, not by object; the same NMS reaches other subtrees." }
+    d: { en: "A remote engine ID is needed for informs and remote users; polls use R1's own engine ID and other polls work." }
+references:
+  - title: "Secure Simple Network Management Protocol"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/simple-network-management-protocol-snmp/20370-snmpsecurity-20370.html

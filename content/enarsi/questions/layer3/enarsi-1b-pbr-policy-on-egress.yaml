@@ -1,0 +1,42 @@
+id: enarsi-1b-pbr-policy-on-egress
+objective: "1.6.1"
+type: single
+difficulty: 1
+status: draft
+stem:
+  en: |
+    Users on 10.20.0.0/16 connect to R1 through GigabitEthernet0/0/0. Their traffic must leave through the backup provider at 203.0.113.1, reached through GigabitEthernet0/0/2. The exhibit shows the configuration. The users' traffic still follows the routing table.
+
+    What must the engineer change?
+exhibits:
+  - id: cfg
+    title: { en: "R1 configuration (extract)" }
+    body: |
+      ```text
+      access-list 110 permit ip 10.20.0.0 0.0.255.255 any
+      !
+      route-map USERS-ISP2 permit 10
+       match ip address 110
+       set ip next-hop 203.0.113.1
+      !
+      interface GigabitEthernet0/0/2
+       ip address 203.0.113.2 255.255.255.252
+       ip policy route-map USERS-ISP2
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Replace `set ip next-hop` with `set ip default next-hop`." } }
+    - { id: b, text: { en: "Apply the route map with `ip local policy route-map USERS-ISP2` in global configuration mode." } }
+    - { id: c, text: { en: "Change the access list so that 10.20.0.0/16 is the destination." } }
+    - { id: d, text: { en: "Move `ip policy route-map USERS-ISP2` to GigabitEthernet0/0/0." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "`ip policy route-map` applies PBR to the packets that arrive on the interface where it is configured. The users' packets enter R1 on GigabitEthernet0/0/0, so the policy must be applied there. On GigabitEthernet0/0/2 it only examines packets that arrive from the provider."
+  options:
+    a: { en: "With `set ip default next-hop`, R1 uses its routing table first. The policy would still never see the users' packets on the wrong interface." }
+    b: { en: "Local policy routing applies to packets that R1 generates itself, not to transit traffic from the users." }
+    c: { en: "The users are the source of the traffic, so the access list correctly matches 10.20.0.0/16 as the source." }
+references:
+  - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - Policy-Based Routing [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_iri-pbr.html

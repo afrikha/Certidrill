@@ -1,0 +1,44 @@
+id: enarsi-1d-eigrp-rib-scale
+objective: "1.9.6"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    R1 runs EIGRP named mode (virtual instance CAMPUS, AS 100) with default metric settings. A junior engineer notices that the metric of 10.60.0.0/24 in the routing table does not match the feasible distance in the topology table.
+
+    Why does the routing table show 11264?
+exhibits:
+  - id: out
+    title: { en: "R1 outputs (extract)" }
+    body: |
+      ```text
+      R1# show ip eigrp topology 10.60.0.0/24
+      EIGRP-IPv4 VR(CAMPUS) Topology Entry for AS(100)/ID(10.255.0.1) for 10.60.0.0/24
+        State is Passive, Query origin flag is 1, 1 Successor(s), FD is 1441792, RIB is 11264
+        Descriptor Blocks:
+        10.0.12.2 (GigabitEthernet0/0/0), from 10.0.12.2, Send flag is 0x0
+            Composite metric is (1441792/1376256), route is Internal
+
+      R1# show ip route eigrp | include 10.60.0.0
+      D        10.60.0.0/24 [90/11264] via 10.0.12.2, 00:05:12, GigabitEthernet0/0/0
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The routing table shows the reported distance of the successor instead of the feasible distance." } }
+    - { id: b, text: { en: "The routing table shows a classic 32-bit metric that EIGRP computes beside the named-mode metric." } }
+    - { id: c, text: { en: "The 64-bit wide metric is divided by the default RIB scaling factor of 128 before it is installed in the routing table." } }
+    - { id: d, text: { en: "The routing table drops the delay component and keeps only the bandwidth component of the metric." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "Named mode uses 64-bit wide metrics, which do not fit the 4-byte metric the RIB needs. EIGRP divides them by the `metric rib-scale` value, 128 by default: 1441792 / 128 = 11264. DUAL still compares the FD and reported distances from the topology table."
+  options:
+    a: { en: "The reported distance is 1376256, not 11264. The value in the routing table is the FD scaled down, not the neighbor's metric." }
+    b: { en: "Named mode does not run a second classic calculation. The RIB value comes from the wide metric and the RIB scaling factor, as the `RIB is` field shows." }
+    d: { en: "No component is removed. The whole composite wide metric is divided by the scaling factor." }
+references:
+  - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - EIGRP Wide Metrics [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_ire-wid-met.html
+  - title: "Cisco IOS IP Routing: EIGRP Command Reference - I through R [Support]"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_eigrp/command/ire-cr-book/ire-i1.html

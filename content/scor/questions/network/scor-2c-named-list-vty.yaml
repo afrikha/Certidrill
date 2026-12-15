@@ -1,0 +1,44 @@
+id: scor-2c-named-list-vty
+objective: "2.6.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Administrators try to log in to R1 over SSH with their ISE credentials and are refused; only accounts in the local database of R1 work. The ISE TACACS+ live logs show no request at all from R1, and R1 reaches ISE on TCP port 49.
+
+    What is the cause?
+exhibits:
+  - id: cfg
+    title: { en: "Excerpt of R1 running configuration" }
+    body: |
+      ```text
+      aaa new-model
+      aaa authentication login default local
+      aaa authentication login VTY-AUTH group ADMIN-TAC local
+      !
+      line con 0
+       exec-timeout 5 0
+      line vty 0 4
+       exec-timeout 5 0
+       transport input ssh
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The `default` list must be removed before R1 can use a named authentication list" } }
+    - { id: b, text: { en: "A named list is used only on the console; VTY lines always use a list named `default`" } }
+    - { id: c, text: { en: "The VTY lines have no `login authentication VTY-AUTH`, so they use the default list, which checks only the local database" } }
+    - { id: d, text: { en: "R1 sources its requests from an address that ISE does not know, so ISE ignores them" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "A named method list takes effect only on the lines where it is applied with `login authentication <list>`. The VTY lines have no such command, so they fall back to the default list, which contains only the local method; R1 therefore never sends a TACACS+ request, which matches the empty ISE live logs."
+  options:
+    a: { en: "A default list and named lists can coexist; each line uses the named list applied to it, or the default list if none is applied." }
+    b: { en: "Named lists can be applied to any line type, including VTY lines, with `login authentication`." }
+    d: { en: "If R1 sent requests from an unknown address, ISE would log a failure such as 13017 for an unknown network device; here no request is sent at all." }
+references:
+  - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring TACACS+ [Cisco Catalyst 9300 Series Switches] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/configuring_tacacs_.html
+  - title: "Configure TACACS+ Authentication on Arista Switch with ISE - Cisco"
+    url: https://www.cisco.com/c/en/us/support/docs/security/identity-services-engine/224924-configure-tacacs-authentication-on.html

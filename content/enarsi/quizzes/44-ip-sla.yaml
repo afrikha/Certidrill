@@ -1,0 +1,439 @@
+chapter: 44-ip-sla
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: enarsi-qz-44-01
+    objective: "4.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        IP SLA operation 10 on R1 sends ICMP echo requests to the ISP next hop 203.0.113.1. It is configured with `timeout 2000` and `threshold 300`. On its latest run, the echo reply arrived 450 ms after the request was sent.
+
+        Which result does the operation record for this run?
+    body:
+      options:
+        - { id: a, text: { en: "Return code Timeout, because the reply arrived after the threshold" } }
+        - { id: b, text: { en: "Return code OK, because `threshold` only sets the rising value used by `ip sla reaction-configuration`" } }
+        - { id: c, text: { en: "Return code OverThreshold, with a round-trip time of 450 ms" } }
+        - { id: d, text: { en: "No result: the operation discards the late reply and sends a new request at once" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `timeout` is how long the operation waits for a reply, here 2000 ms, so a reply after 450 ms is received and its round-trip time is recorded. `threshold` is the upper limit used for the operation's statistics: a round-trip time above it gives the return code OverThreshold. A `state` track treats that code as down, a `reachability` track as up.
+      options:
+        a: { en: "Timeout means that no reply came back within the `timeout` value (2000 ms); the threshold does not end the wait." }
+        b: { en: "`threshold` belongs to the operation itself; the rising and falling values of a reaction are set separately with `threshold-value` in `ip sla reaction-configuration`." }
+        d: { en: "Nothing is discarded: the reply arrived well within the 2000 ms timeout, and the next run starts at the next frequency interval." }
+    references:
+      - title: "IP Addressing Configuration Guide, Cisco IOS XE 17.x - Configuring IP SLAs ICMP Echo Operations [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_sla_icmp_echo.html
+      - title: "IP Addressing Configuration Guide, Cisco IOS XE 17.x - Configuring Enhanced Object Tracking [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_iap-eot-xe.html
+
+  # ------------------------------------------------------------------ 2
+  - id: enarsi-qz-44-02
+    objective: "4.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Branch router R1 gets its address and its default route from the primary ISP through DHCP on GigabitEthernet0/0/0. A floating static default route through the backup ISP is already configured. Last week the primary ISP's network failed while GigabitEthernet0/0/0 and the DHCP lease stayed up, and Internet traffic was black-holed. Track 1 now follows an IP SLA ICMP echo operation that detects this kind of failure.
+
+        Which command makes the default route learned through DHCP depend on track 1?
+    body:
+      options:
+        - { id: a, text: { en: "`ip dhcp client route track 1` on GigabitEthernet0/0/0" } }
+        - { id: b, text: { en: "`track 1 interface GigabitEthernet0/0/0 line-protocol` in global configuration mode" } }
+        - { id: c, text: { en: "`standby 1 track 1 decrement 20` on GigabitEthernet0/0/0" } }
+        - { id: d, text: { en: "A route map with `set ip next-hop dynamic dhcp`, applied with `ip local policy route-map`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `ip dhcp client route track` on the DHCP client interface associates the routes that the DHCP client installs with a track object. When track 1 goes down, the DHCP-learned default route is withdrawn and the floating static route through the backup ISP takes over.
+      options:
+        b: { en: "This redefines track 1 to follow the line protocol of the interface, which stayed up during the failure; it also binds no route to the track." }
+        c: { en: "`standby track` lowers an HSRP priority when the track goes down; it does not remove a route learned through DHCP." }
+        d: { en: "This local policy steers packets that R1 itself generates, such as the probes, to the next hop learned through DHCP; it binds no route to track 1, so the DHCP default route stays installed." }
+    references:
+      - title: "IP Addressing Services Configuration Guide, Cisco IOS XE 26.x.x (Catalyst 9300 Switches) - Configuring Enhanced Object Tracking [Cisco Catalyst 9300 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/26-x/configuration_guide/ip/b_26x_ip_9300_cg/configuring_enhanced___object_tracking.html
+
+  # ------------------------------------------------------------------ 3
+  - id: enarsi-qz-44-03
+    objective: "4.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 runs UDP jitter operation 20 toward the IP SLA responder on R2. The operation is defined with `udp-jitter 10.255.0.2 5000 source-ip 10.255.0.1 num-packets 50 interval 20`, and R2 has `ip sla responder`. During some runs, the CPU utilization of R2 rises sharply because of the IP SLA responder. A capture shows that in those runs, R1 sent its control packets from UDP source port 1967.
+
+        Which change prevents the problem?
+    body:
+      options:
+        - { id: a, text: { en: "On R2, replace `ip sla responder` with `ip sla responder udp-echo ipaddress 10.255.0.1 port 5000`" } }
+        - { id: b, text: { en: "On R1, recreate operation 20 with `control disable`" } }
+        - { id: c, text: { en: "On R1, recreate operation 20 with the default number of packets" } }
+        - { id: d, text: { en: "On R1, recreate operation 20 with an explicit `source-port`, for example 4000" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          When a UDP jitter operation has no source port, UDP picks a random one for the control packets, and Cisco warns that if it picks the reserved port 1967 the responder can suffer high CPU utilization. Setting `source-port` removes the random choice. The operation is running, so it must be deleted and configured again.
+      options:
+        a: { en: "A permanent responder port for a sender is what Cisco says not to configure: the UDP jitter operation then reports a jitter of zero." }
+        b: { en: "With control messages disabled, the responder no longer opens the test port on request; without a matching permanent port, the operation fails." }
+        c: { en: "The number of packets per run does not choose the source port; runs that pick port 1967 would still load the responder." }
+    references:
+      - title: "Network Management Configuration Guide, Cisco IOS XE 26.x.x (Catalyst 9300 Switches) - Configuring Cisco IOS IP Service Level Agreements [Cisco Catalyst 9300 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/26-x/configuration_guide/nmgmt/b_26x_nmgmt_9300_cg/configuring_service_level_agreements.html
+      - title: "IP Addressing Configuration Guide, Cisco IOS XE 17.x - Configuring IP SLAs UDP Jitter Operations [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_sla_udp_jitter-xe.html
+
+  # ------------------------------------------------------------------ 4
+  - id: enarsi-qz-44-04
+    objective: "4.5.1"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        To compare voice-marked and unmarked traffic, an engineer configured UDP jitter operations 20 and 21 on R1 as shown in the exhibit. R2 (10.255.0.2) runs `ip sla responder`. Each operation gave consistent results while it ran alone, but since both were scheduled, both report erratic loss and jitter values.
+
+        Which two changes, each on its own, fix the problem? (Choose two.)
+    exhibits:
+      - id: cfg
+        title: { en: "R1 configuration (extract)" }
+        body: |
+          ```text
+          ip sla 20
+           udp-jitter 10.255.0.2 5000 source-ip 10.255.0.1 source-port 4000
+           tos 184
+           frequency 30
+          ip sla schedule 20 life forever start-time now
+          ip sla 21
+           udp-jitter 10.255.0.2 5000 source-ip 10.255.0.1 source-port 4000
+           tos 0
+           frequency 30
+          ip sla schedule 21 life forever start-time now
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Recreate operation 21 with a `tos` value other than 0" } }
+        - { id: b, text: { en: "Recreate operation 21 with `source-port 4001`" } }
+        - { id: c, text: { en: "Configure `ip sla responder udp-echo ipaddress 10.255.0.1 port 5000` on R2" } }
+        - { id: d, text: { en: "Recreate operation 21 with `control disable`" } }
+        - { id: e, text: { en: "Recreate operation 21 with destination port 5001" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          Cisco states that several IP SLA probes with the same source and destination addresses and port numbers must not run at the same time. Operations 20 and 21 share all four values and run every 30 seconds from the same start, so their packets are mixed up. A different source port or a different destination port for operation 21 makes the two flows distinct; the responder opens whichever port the control message requests.
+      options:
+        a: { en: "The ToS byte is not part of what distinguishes the probes: the addresses and ports would still be identical." }
+        c: { en: "A permanent responder port for a sender makes the jitter read zero, and both operations would still use the same addresses and ports." }
+        d: { en: "Without control messages, the responder opens no port on request, so operation 21 would fail instead of producing separate results." }
+    references:
+      - title: "IP Addressing Configuration Guide, Cisco IOS XE 17.x - Configuring IP SLAs UDP Jitter Operations [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_sla_udp_jitter-xe.html
+
+  # ------------------------------------------------------------------ 5
+  - id: enarsi-qz-44-05
+    objective: "4.5.1"
+    difficulty: 2
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        Branch router R1 uses the configuration in the exhibit. The primary ISP next hop 203.0.113.1 is on GigabitEthernet0/0/0 and the backup ISP next hop 198.51.100.1 is on GigabitEthernet0/0/1. At 10:00:00, the ISP router 203.0.113.1 stops answering and stays down, while GigabitEthernet0/0/0 stays up.
+
+        Which five events occur on R1, in order? To answer, move the appropriate events from the list to the answer area and arrange them in the correct order.
+    exhibits:
+      - id: cfg
+        title: { en: "R1 configuration (extract)" }
+        body: |
+          ```text
+          ip sla 10
+           icmp-echo 203.0.113.1 source-interface GigabitEthernet0/0/0
+           timeout 2000
+           frequency 10
+          ip sla schedule 10 life forever start-time now
+          track 1 ip sla 10 state
+           delay down 10
+          ip route 0.0.0.0 0.0.0.0 203.0.113.1 track 1
+          ip route 0.0.0.0 0.0.0.0 198.51.100.1 250
+          ```
+    body:
+      count: 5
+      actions:
+        - { id: down, text: { en: "Track 1 changes to the Down state" } }
+        - { id: line, text: { en: "The line protocol of GigabitEthernet0/0/0 goes down" } }
+        - { id: install, text: { en: "R1 installs the default route through 198.51.100.1" } }
+        - { id: timeout, text: { en: "A run of operation 10 gets no reply within 2000 ms and records the return code Timeout" } }
+        - { id: dist, text: { en: "R1 raises the administrative distance of the route through 203.0.113.1 to 250" } }
+        - { id: remove, text: { en: "R1 removes the default route through 203.0.113.1 from the routing table" } }
+        - { id: delay, text: { en: "Track 1 sees a return code other than OK and starts its 10-second down delay" } }
+    answer:
+      sequence: [timeout, delay, down, remove, install]
+    explanation:
+      correct:
+        en: |
+          The failure is first seen by the probe: a run gets no reply within the 2000 ms timeout and returns Timeout. A `state` track is down on any code other than OK, but `delay down 10` postpones reporting the change for 10 seconds. Once track 1 is down, the static route bound to it is no longer installed, and the floating route with distance 250 becomes the best default route.
+      options:
+        line: { en: "The stem says the interface stays up; that is exactly why an IP SLA probe is used instead of interface tracking." }
+        dist: { en: "A tracked static route is withdrawn when its track goes down; its distance is not changed. The distance 250 belongs to the floating route." }
+    references:
+      - title: "IP Addressing Services Configuration Guide, Cisco IOS XE 26.x.x (Catalyst 9300 Switches) - Configuring Enhanced Object Tracking [Cisco Catalyst 9300 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/26-x/configuration_guide/ip/b_26x_ip_9300_cg/configuring_enhanced___object_tracking.html
+      - title: "IP Addressing Configuration Guide, Cisco IOS XE 17.x - Configuring Enhanced Object Tracking [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_iap-eot-xe.html
+
+  # ------------------------------------------------------------------ 6
+  - id: enarsi-qz-44-06
+    objective: "4.5.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        R1 runs ICMP echo operation 10, which track 1 follows; track 1 controls R1's primary static default route and the priority of HSRP group 1. R1 also runs UDP jitter operation 20 toward the IP SLA responder on R2. After a change window, the engineer must answer the questions on the right, each with one command.
+
+        Drag the command on the left to the question on the right that it answers. Each command can be used once or not at all.
+    body:
+      items:
+        - { id: cfg, text: { en: "`show ip sla configuration 20`" } }
+        - { id: stats, text: { en: "`show ip sla statistics 20 details`" } }
+        - { id: track, text: { en: "`show track 1`" } }
+        - { id: rtrack, text: { en: "`show ip route track table`" } }
+        - { id: resp, text: { en: "`show ip sla responder`" } }
+        - { id: hist, text: { en: "`show ip sla history 20`" } }
+        - { id: app, text: { en: "`show ip sla application`" } }
+      targets:
+        - { id: t1, text: { en: "On R1: is operation 20 bound to a VRF, and is it still waiting for a start time?" } }
+        - { id: t2, text: { en: "On R1: how many packets did operation 20 lose in each direction in its latest run?" } }
+        - { id: t3, text: { en: "On R1: which clients, such as HSRP group 1, follow track 1?" } }
+        - { id: t4, text: { en: "On R1: which static routes are bound to track objects?" } }
+        - { id: t5, text: { en: "On R2: is the IP SLA responder enabled?" } }
+    answer:
+      mapping: { t1: cfg, t2: stats, t3: track, t4: rtrack, t5: resp }
+    explanation:
+      correct:
+        en: |
+          `show ip sla configuration` lists every parameter with its defaults, including the VRF name and the schedule ("Pending trigger" for an operation that has not started). `show ip sla statistics ... details` gives the per-direction loss of a UDP jitter run. `show track` shows the state of the track and its clients under "Tracked by". `show ip route track table` displays the IP route track table, that is, the static routes bound to tracks. `show ip sla responder` runs on the target and shows the responder.
+      options:
+        hist: { en: "The UDP jitter operation does not support the IP SLA history feature, so this command returns nothing for operation 20." }
+        app: { en: "This command displays global IP SLA information on the device, not the parameters or results of an operation, nor the state of a responder." }
+    references:
+      - title: "Network Management Configuration Guide, Cisco IOS XE 26.x.x (Catalyst 9300 Switches) - Configuring Cisco IOS IP Service Level Agreements [Cisco Catalyst 9300 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/26-x/configuration_guide/nmgmt/b_26x_nmgmt_9300_cg/configuring_service_level_agreements.html
+      - title: "IP Addressing Services Configuration Guide, Cisco IOS XE 26.x.x (Catalyst 9300 Switches) - Configuring Enhanced Object Tracking [Cisco Catalyst 9300 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/26-x/configuration_guide/ip/b_26x_ip_9300_cg/configuring_enhanced___object_tracking.html
+
+  # ------------------------------------------------------------------ 7
+  - id: enarsi-qz-44-07
+    objective: "4.5.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Branch router R1 runs UDP jitter operation 20 with `num-packets 100` toward the IP SLA responder on headquarters router R2 (10.255.0.2). R1 and R2 do not run NTP. Users report broken audio on calls, and before opening a ticket with the WAN provider, the operations team wants to know in which direction packets are lost and whether the loss values can be trusted. The exhibit shows an extract of the latest results.
+
+        Which conclusion is correct?
+    exhibits:
+      - id: out
+        title: { en: "R1 output (extract)" }
+        body: |
+          ```text
+          R1# show ip sla statistics 20 details
+          IPSLA operation id: 20
+          Type of operation: udp-jitter
+          Latest RTT: 46 milliseconds
+          Latest operation return code: OK
+          RTT Values:
+          Number Of RTT: 82 RTT Min/Avg/Max: 31/46/97 milliseconds
+          Latency one-way time:
+          Source to Destination Latency one way Min/Avg/Max: 0/0/0 milliseconds
+          Destination to Source Latency one way Min/Avg/Max: 0/0/0 milliseconds
+          Packet Loss Values:
+          Loss Source to Destination: 18
+          Loss Destination to Source: 0
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The packets are lost from R2 to R1: R2 answers every probe it receives, so the missing answers are lost on the way back" } }
+        - { id: b, text: { en: "The packets are lost from R1 to R2, and the loss values are valid even though the clocks are not synchronized" } }
+        - { id: c, text: { en: "The loss values cannot be trusted until R1 and R2 synchronize their clocks with NTP; only the round-trip times are valid" } }
+        - { id: d, text: { en: "The responder cannot timestamp the probes without a permanent port; R2 needs `ip sla responder udp-echo ipaddress 10.255.0.1 port 5000` before any value can be used" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          R1 is the source and R2 the destination: "Loss Source to Destination: 18" means that 18 of the 100 probes never reached the responder, which matches the 82 round-trip samples, and nothing was lost on the way back. Cisco states that without time synchronization the operation still returns one-way jitter and packet loss; only the one-way delay values are reported as 0, as the latency lines show. The team should report loss in the branch-to-headquarters direction.
+      options:
+        a: { en: "The operation counts loss per direction, and the destination-to-source counter is 0: the probes were lost before they reached R2." }
+        c: { en: "NTP is needed only for one-way delay. Loss and jitter per direction are computed without synchronized clocks." }
+        d: { en: "The responder opens the test port on request through the control protocol; a permanent port for a sender is what Cisco advises against, because the jitter then reads zero." }
+    references:
+      - title: "IP Addressing Configuration Guide, Cisco IOS XE 17.x - Configuring IP SLAs UDP Jitter Operations [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_sla_udp_jitter-xe.html
+
+  # ------------------------------------------------------------------ 8
+  - id: enarsi-qz-44-08
+    objective: "4.5.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        SW1 is a Catalyst 9300 switch that runs IOS XE 17.15. Its UDP jitter operation 20 is configured as shown in the exhibit and has been running for weeks. The engineer prepares a copy of the running configuration with modified values for operation 20 and applies it with `configure replace`, so as not to delete and recreate the operation by hand.
+
+        Which two changes to operation 20 can be applied this way? (Choose two.)
+    exhibits:
+      - id: cfg
+        title: { en: "SW1 configuration (extract)" }
+        body: |
+          ```text
+          ip sla 20
+           udp-jitter 10.255.0.2 5000 source-ip 10.255.0.1 source-port 4000
+           threshold 150
+           frequency 30
+          ip sla schedule 20 life forever start-time now
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "`frequency 60` instead of `frequency 30`" } }
+        - { id: b, text: { en: "`source-port 4100` instead of `source-port 4000`" } }
+        - { id: c, text: { en: "Destination port 5001 instead of 5000" } }
+        - { id: d, text: { en: "`threshold 100` instead of `threshold 150`" } }
+        - { id: e, text: { en: "An `icmp-jitter` operation toward 10.255.0.2 instead of the `udp-jitter` operation" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          From IOS XE 17.14.1, `configure replace` can change the parameters of a scheduled IP SLA operation: the operation is stopped and restarted with the new values. Frequency and threshold are such parameters. The probe type and the socket parameters (source and destination addresses and ports) cannot be changed this way.
+      options:
+        b: { en: "The source port is a socket parameter; changing it still requires deleting and recreating the operation." }
+        c: { en: "The destination port is a socket parameter, like the source and destination addresses." }
+        e: { en: "The probe type of a scheduled operation cannot be changed with `configure replace`." }
+    references:
+      - title: "Network Management Configuration Guide, Cisco IOS XE 26.x.x (Catalyst 9300 Switches) - Configuring Cisco IOS IP Service Level Agreements [Cisco Catalyst 9300 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/26-x/configuration_guide/nmgmt/b_26x_nmgmt_9300_cg/configuring_service_level_agreements.html
+
+  # ------------------------------------------------------------------ 9
+  - id: enarsi-qz-44-09
+    objective: "4.5.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        R1 measures the path to headquarters with UDP jitter operation 20. When the average jitter of operation 20 rises above 30 ms, path echo operation 30 must start automatically to find the hop that adds the delay. Operation 30 must not run otherwise, and the network team wants no SNMP trap or syslog message for this event. The exhibit shows the operations configured so far.
+
+        Which two commands complete the configuration? (Choose two.)
+    exhibits:
+      - id: cfg
+        title: { en: "R1 configuration (extract)" }
+        body: |
+          ```text
+          ip sla 20
+           udp-jitter 10.255.0.2 5000 source-ip 10.255.0.1 source-port 4000 num-packets 50 interval 20
+           frequency 30
+          ip sla schedule 20 life forever start-time now
+          ip sla 30
+           path-echo 10.255.0.2 source-ip 10.255.0.1
+          ip sla schedule 30 start-time pending
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "`ip sla reaction-trigger 30 20`" } }
+        - { id: b, text: { en: "`ip sla schedule 30 life forever start-time now`" } }
+        - { id: c, text: { en: "`ip sla reaction-configuration 20 react jitterAvg threshold-type immediate threshold-value 30 15 action-type triggerOnly`" } }
+        - { id: d, text: { en: "`ip sla reaction-configuration 20 react jitterAvg threshold-type immediate threshold-value 30 15 action-type trapOnly`" } }
+        - { id: e, text: { en: "`ip sla reaction-trigger 20 30`" } }
+    answer: { optionIds: [c, e] }
+    explanation:
+      correct:
+        en: |
+          The reaction on operation 20 watches `jitterAvg` with a rising value of 30 ms, and `triggerOnly` starts another operation without sending a notification. `ip sla reaction-trigger` takes the monitored operation first and the target operation second, and is required with `triggerOnly`. Operation 30 stays in the pending state, which IP SLA uses for an operation waiting to be triggered.
+      options:
+        a: { en: "The arguments are reversed: this would make a violation on operation 30 start operation 20." }
+        b: { en: "Scheduling operation 30 to start now makes it run all the time, which the requirement forbids; a triggered operation waits in the pending state." }
+        d: { en: "`trapOnly` sends a notification and starts nothing, which is the opposite of the requirement." }
+    references:
+      - title: "IP Addressing Configuration Guide, Cisco IOS XE 17.x - Configuring Proactive Threshold Monitoring for IP SLAs Operations [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_sla_threshold_mon-0.html
+      - title: "IP Addressing Configuration Guide, Cisco IOS XE 17.x - IP SLAs Overview [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_sla_overview.html
+
+  # ------------------------------------------------------------------ 10
+  - id: enarsi-qz-44-10
+    objective: "4.5.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Branch router R1 reaches the partner network 192.0.2.0/24 through the primary ISP next hop 203.0.113.1 on GigabitEthernet0/0/0. The backup ISP next hop 198.51.100.1 is directly connected on GigabitEthernet0/0/1. The exhibits show R1's IP SLA operations, tracks and static routes; no track has a delay, and R1 has no other route to 192.0.2.0/24 or to its subnets.
+
+        For each combination of latest return codes on the right, drag the next hop that R1 uses for a packet to 192.0.2.20. Each next hop can be used once, more than once, or not at all.
+    exhibits:
+      - id: sla
+        title: { en: "R1 IP SLA operations" }
+        body: |
+          ```text
+          ip sla 10
+           icmp-echo 198.51.100.1
+           threshold 100
+          ip sla schedule 10 life forever start-time now
+          ip sla 20
+           icmp-echo 192.0.2.10
+           threshold 250
+          ip sla schedule 20 life forever start-time now
+          ```
+      - id: track
+        title: { en: "R1 tracks and static routes" }
+        body: |
+          ```text
+          track 1 ip sla 10 reachability
+          track 2 ip sla 20 state
+          track 3 list boolean and
+           object 1
+           object 2 not
+          ip route 192.0.2.10 255.255.255.255 203.0.113.1
+          ip route 192.0.2.0 255.255.255.0 203.0.113.1 5
+          ip route 192.0.2.0 255.255.255.0 198.51.100.1 track 3
+          ```
+    body:
+      reuse: true
+      items:
+        - { id: prim, text: { en: "203.0.113.1 (primary ISP)" } }
+        - { id: back, text: { en: "198.51.100.1 (backup ISP)" } }
+        - { id: both, text: { en: "Both next hops, load-shared" } }
+        - { id: none, text: { en: "None: R1 has no route to 192.0.2.20" } }
+      targets:
+        - { id: t1, text: { en: "Operation 10: OK. Operation 20: OverThreshold" } }
+        - { id: t2, text: { en: "Operation 10: OverThreshold. Operation 20: OK" } }
+        - { id: t3, text: { en: "Operation 10: OverThreshold. Operation 20: Timeout" } }
+        - { id: t4, text: { en: "Operation 10: Timeout. Operation 20: OverThreshold" } }
+    answer:
+      mapping: { t1: back, t2: prim, t3: back, t4: prim }
+    explanation:
+      correct:
+        en: |
+          Track 1 follows the reachability of operation 10, so it is up on OK and on OverThreshold. Track 2 follows the state of operation 20, so it is up only on OK. Track 3 is up when track 1 is up and track 2 is down (`object 2 not`): then the route through 198.51.100.1 (distance 1) is installed and beats the route through 203.0.113.1 (distance 5). That is the case in t1 and t3. In t2, track 2 is up; in t4, track 1 is down: track 3 is down, and only the distance 5 route through the primary ISP remains. The host route keeps operation 20 on the primary path whichever /24 route is installed, so the probe never follows the route it controls.
+      options:
+        both: { en: "The two routes have different administrative distances (1 and 5), so R1 never installs both; only equal-cost routes share the load." }
+        none: { en: "The route through 203.0.113.1 with distance 5 is bound to no track, so R1 always has a route to 192.0.2.0/24." }
+    references:
+      - title: "IP Addressing Configuration Guide, Cisco IOS XE 17.x - Configuring Enhanced Object Tracking [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_iap-eot-xe.html
+      - title: "IP Addressing Services Configuration Guide, Cisco IOS XE 26.x.x (Catalyst 9300 Switches) - Configuring Enhanced Object Tracking [Cisco Catalyst 9300 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/26-x/configuration_guide/ip/b_26x_ip_9300_cg/configuring_enhanced___object_tracking.html

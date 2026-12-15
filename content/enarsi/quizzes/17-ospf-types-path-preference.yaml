@@ -1,0 +1,372 @@
+chapter: 17-ospf-types-path-preference
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: enarsi-qz-17-01
+    objective: "1.10.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A hub router, R1, connects to three spoke routers over a hub-and-spoke WAN in one subnet. The spokes have no direct circuits to each other. All four OSPF interfaces use the non-broadcast network type, and R1 has a `neighbor` statement for each spoke.
+
+        Which configuration makes sure that only R1 can become the DR on this subnet?
+    body:
+      options:
+        - { id: a, text: { en: "`ip ospf priority 0` on the WAN interface of R1" } }
+        - { id: b, text: { en: "`ip ospf priority 255` on the WAN interface of each spoke" } }
+        - { id: c, text: { en: "`ip ospf priority 0` on the WAN interface of each spoke" } }
+        - { id: d, text: { en: "A `neighbor` statement for R1 under `router ospf` on each spoke" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The DR must reach every router on the subnet, and only the hub does. A router whose interface priority is 0 can never become DR or BDR, so setting priority 0 on the spokes leaves R1 as the only candidate. Cisco recommends this in hub-and-spoke non-broadcast networks.
+      options:
+        a: { en: "Priority 0 on R1 does the opposite: the hub can no longer become DR, and a spoke that cannot reach the other spokes is elected." }
+        b: { en: "A high priority on the spokes makes a spoke the most likely DR, which is exactly what must be avoided." }
+        d: { en: "The `neighbor` command only tells a router where to send hellos on a non-broadcast network; it does not decide the DR election." }
+    references:
+      - title: "Configure Initial Configurations for OSPF over Non-Broadcast Links"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/open-shortest-path-first-ospf/13690-18.html
+      - title: "Cisco IOS IP Routing: OSPF Command Reference - OSPF Commands: ip ospf fast-reroute per-prefix through R [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_ospf/command/iro-cr-book/ospf-i1.html
+
+  # ------------------------------------------------------------------ 2
+  - id: enarsi-qz-17-02
+    objective: "1.10.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 learns three OSPF paths to 10.20.0.0/24, and none of their distances has been changed: an inter-area path with a total cost of 50, a type 1 external path with a total metric of 12, and a type 2 external path with an external metric of 5.
+
+        Which path does R1 install?
+    body:
+      options:
+        - { id: a, text: { en: "The type 1 external path, because its total metric of 12 is lower than 50" } }
+        - { id: b, text: { en: "The inter-area path, because OSPF compares the path type before the cost" } }
+        - { id: c, text: { en: "The type 2 external path, because its metric of 5 is the lowest of the three" } }
+        - { id: d, text: { en: "All three paths, because they share administrative distance 110" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          OSPF ranks paths by type first: intra-area, then inter-area, then type 1 external, then type 2 external. Cost only breaks ties between paths of the same type, so the inter-area path wins even though its cost of 50 is the highest number.
+      options:
+        a: { en: "A type 1 external path is considered only when no intra-area or inter-area path exists. Its lower metric does not matter here." }
+        c: { en: "Type 2 external paths come last in the order of preference, whatever their metric." }
+        d: { en: "Administrative distance compares routing sources. Inside OSPF, the path type decides, and only equal paths of the same type are installed together." }
+    references:
+      - title: "RFC 2328: OSPF Version 2"
+        url: https://www.rfc-editor.org/rfc/rfc2328.html
+
+  # ------------------------------------------------------------------ 3
+  - id: enarsi-qz-17-03
+    objective: "1.10.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R3 has OSPF interfaces in area 1 and area 2 only. Area 2 has no physical connection to area 0. R2 connects area 0 and area 1. The engineer configures a virtual link between R2 and R3 through area 1, and `show ip ospf virtual-links` on R3 now shows the adjacency as FULL. R3 does not redistribute any routes.
+
+        Which statement describes R3 now?
+    body:
+      options:
+        - { id: a, text: { en: "R3 is an ABR but not a backbone router, because its only connection to area 0 is virtual" } }
+        - { id: b, text: { en: "R3 is an ASBR, because it injects the routes of area 2 into the backbone" } }
+        - { id: c, text: { en: "R3 is an internal router of area 1 that only relays the LSAs of area 2" } }
+        - { id: d, text: { en: "R3 is an ABR and a backbone router, because the virtual link belongs to area 0" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A virtual link belongs to the backbone: OSPF treats it as an unnumbered point-to-point link in area 0. R3 therefore has an area 0 interface, which makes it a backbone router, and with area 1 and area 2 as well it is an ABR that can summarize area 2 into the backbone.
+      options:
+        a: { en: "The virtual link is an area 0 interface for R3. Every ABR is also a backbone router." }
+        b: { en: "An ASBR brings in routes from outside OSPF. Summarizing another OSPF area is the role of an ABR." }
+        c: { en: "An internal router has all of its interfaces in a single area. R3 has interfaces in areas 1 and 2, and now in area 0 through the virtual link." }
+    references:
+      - title: "RFC 2328: OSPF Version 2"
+        url: https://www.rfc-editor.org/rfc/rfc2328.html
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - Configuring OSPF [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_iro-cfg-0.html
+
+  # ------------------------------------------------------------------ 4
+  - id: enarsi-qz-17-04
+    objective: "1.10.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        ASBR1 and ASBR2 both redistribute 203.0.113.0/24 into OSPF as type 1 external routes: ASBR1 with an external metric of 20 and ASBR2 with an external metric of 40. R1, ASBR1 and ASBR2 are in area 0, and the LSAs carry no forwarding address. R1's OSPF cost is 30 to ASBR1 and 5 to ASBR2.
+
+        Which route does R1 install for 203.0.113.0/24?
+    body:
+      options:
+        - { id: a, text: { en: "`O E1 203.0.113.0/24 [110/20]` through ASBR1" } }
+        - { id: b, text: { en: "`O E1 203.0.113.0/24 [110/50]` through ASBR1" } }
+        - { id: c, text: { en: "`O E1 203.0.113.0/24 [110/40]` through ASBR2" } }
+        - { id: d, text: { en: "`O E1 203.0.113.0/24 [110/45]` through ASBR2" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A type 1 external path costs the external metric plus the internal cost to the ASBR. Through ASBR1 that is 20 + 30 = 50; through ASBR2 it is 40 + 5 = 45. R1 installs the path through ASBR2, and the routing table shows the total, 45.
+      options:
+        a: { en: "Comparing the external metrics alone is the type 2 rule. For E1 routes the internal cost is added, which makes ASBR1's path cost 50." }
+        b: { en: "50 is the right total through ASBR1, but it is higher than the 45 through ASBR2." }
+        c: { en: "The next hop is right, but an E1 route shows the sum of the external metric and the cost to the ASBR, not 40 alone." }
+    references:
+      - title: "RFC 2328: OSPF Version 2"
+        url: https://www.rfc-editor.org/rfc/rfc2328.html
+
+  # ------------------------------------------------------------------ 5
+  - id: enarsi-qz-17-05
+    objective: "1.10.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Area 1 is a stub area: ABR R2 and the internal routers of the area all have `area 1 stub`. A new router, R7, is connected to an existing area 1 LAN with the OSPF configuration in the exhibit. R7's neighbor table stays empty. The subnet, mask, area ID, hello and dead intervals, and authentication settings match those of the other routers on the LAN.
+
+        Which change lets R7 form adjacencies on the LAN?
+    exhibits:
+      - id: cfg
+        title: { en: "R7 OSPF configuration" }
+        body: |
+          ```text
+          router ospf 1
+           router-id 10.255.0.7
+           network 10.1.7.0 0.0.0.255 area 1
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Configure `area 1 stub` on R7." } }
+        - { id: b, text: { en: "Configure `area 1 stub no-summary` on R2." } }
+        - { id: c, text: { en: "Configure `area 1 nssa` on R7." } }
+        - { id: d, text: { en: "Configure `ip ospf network point-to-point` on R7's LAN interface." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The stub setting is carried in every hello, through the E-bit of the Options field, and a hello whose setting disagrees with the receiving area is dropped. Every router in a stub area must be configured with the stub option, so R7 needs `area 1 stub` to match its neighbors.
+      options:
+        b: { en: "`no-summary` on the ABR makes the area totally stubby for the routers that already agree on the stub flag. R7 still advertises area 1 as a normal area and is still ignored." }
+        c: { en: "An NSSA and a stub area are different area types. R7 would still disagree with its neighbors, which are configured as a stub area." }
+        d: { en: "The network type does not explain the problem, and point-to-point on a LAN shared with other routers would add a mismatch instead of fixing one." }
+    references:
+      - title: "Cisco IOS IP Routing: OSPF Command Reference - OSPF Commands: A through ip ospf demand-circuit [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_ospf/command/iro-cr-book/ospf-a1.html
+      - title: "RFC 2328: OSPF Version 2"
+        url: https://www.rfc-editor.org/rfc/rfc2328.html
+
+  # ------------------------------------------------------------------ 6
+  - id: enarsi-qz-17-06
+    objective: "1.10.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        R1 and R2 are the only routers on the Ethernet link 10.0.12.0/24 in area 0. They never become neighbors. The exhibit shows R1's OSPF configuration and an extract of `show ip ospf interface` on both routers. Interface MTUs and authentication settings match.
+
+        Which two changes make the routers form an adjacency and install each other's OSPF routes? (Choose two.) Each correct answer presents a complete solution.
+    exhibits:
+      - id: out
+        title: { en: "R1 configuration and interface outputs (extract)" }
+        body: |
+          ```text
+          ! R1 configuration
+          interface GigabitEthernet0/0/0
+           ip address 10.0.12.1 255.255.255.0
+           ip ospf network non-broadcast
+          !
+          router ospf 1
+           router-id 10.255.0.1
+           network 10.0.12.0 0.0.0.255 area 0
+           neighbor 10.0.12.2
+
+          R1# show ip ospf interface GigabitEthernet0/0/0
+          GigabitEthernet0/0/0 is up, line protocol is up
+            Internet Address 10.0.12.1/24, Area 0
+            Process ID 1, Router ID 10.255.0.1, Network Type NON_BROADCAST, Cost: 1
+            Timer intervals configured, Hello 30, Dead 120, Wait 120, Retransmit 5
+
+          R2# show ip ospf interface GigabitEthernet0/0/0
+          GigabitEthernet0/0/0 is up, line protocol is up
+            Internet Address 10.0.12.2/24, Area 0
+            Process ID 1, Router ID 10.255.0.2, Network Type BROADCAST, Cost: 1
+            Timer intervals configured, Hello 10, Dead 40, Wait 40, Retransmit 5
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "On R1, replace the network type with `ip ospf network broadcast`." } }
+        - { id: b, text: { en: "On R1, replace the network type with `ip ospf network point-to-point`." } }
+        - { id: c, text: { en: "On R2, add `neighbor 10.0.12.1` under `router ospf 1`." } }
+        - { id: d, text: { en: "On R2, configure `ip ospf network non-broadcast` on GigabitEthernet0/0/0." } }
+        - { id: e, text: { en: "On both routers, configure `ip ospf mtu-ignore` on GigabitEthernet0/0/0." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          A non-broadcast interface uses hello 30 and dead 120, a broadcast interface 10 and 40, and a hello whose intervals differ from the receiving interface's is dropped, so the routers never become neighbors. Giving both ends the same network type fixes it. With both broadcast, the timers and the description of the link match. With both non-broadcast, the timers match too, and R1's `neighbor` statement is enough, because one end with a `neighbor` statement is sufficient to form the adjacency.
+      options:
+        b: { en: "Point-to-point uses 10 and 40 like R2, so the adjacency can reach FULL. But one router then describes the link as point-to-point and the other as a transit network, and Cisco documents that this mismatch leaves the neighbor not reachable in the database, so the routes are not installed." }
+        c: { en: "R2's interface stays broadcast with hello 10 and dead 40. A `neighbor` statement does not change the intervals, so R1 keeps dropping R2's hellos and R2 keeps dropping R1's." }
+        e: { en: "An MTU mismatch leaves neighbors stuck in EXSTART or EXCHANGE. These routers never get that far, and the stem says the MTUs match." }
+    references:
+      - title: "Configure Initial Configurations for OSPF over Non-Broadcast Links"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/open-shortest-path-first-ospf/13690-18.html
+      - title: "Troubleshoot Open Shortest Path First Route Database Issues"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/open-shortest-path-first-ospf/7112-26.html
+
+  # ------------------------------------------------------------------ 7
+  - id: enarsi-qz-17-07
+    objective: "1.10.3"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A logistics company is standardizing the OSPF network type of four kinds of links. Each link is one IP subnet, and each requirement must be met without changing the topology.
+
+        Drag the network type on the left to the link on the right. Each network type can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: bc, text: "broadcast" }
+        - { id: nb, text: "non-broadcast" }
+        - { id: p2p, text: "point-to-point" }
+        - { id: p2mp, text: "point-to-multipoint" }
+        - { id: p2mpnb, text: "point-to-multipoint non-broadcast" }
+      targets:
+        - { id: t1, text: { en: "Campus VLAN with five routers; multicast works; a DR must limit the number of full adjacencies; no neighbor statements" } }
+        - { id: t2, text: { en: "Full-mesh WAN cloud that cannot carry multicast; the design requires a DR and a BDR" } }
+        - { id: t3, text: { en: "Hub-and-spoke WAN cloud that replicates multicast; spokes cannot reach each other; no DR; neighbors must be found without neighbor statements" } }
+        - { id: t4, text: { en: "Hub-and-spoke WAN cloud that cannot carry multicast; spokes cannot reach each other; no DR or BDR may be elected" } }
+    answer:
+      mapping: { t1: bc, t2: nb, t3: p2mp, t4: p2mpnb }
+    explanation:
+      correct:
+        en: |
+          Broadcast elects a DR and discovers neighbors with multicast hellos, which fits the campus VLAN. Non-broadcast also elects a DR but sends hellos to configured neighbors, and it requires every router to reach every other, as in a full mesh. Point-to-multipoint elects no DR and works on partial meshes; on a cloud that replicates multicast it discovers neighbors by itself. Without multicast, the point-to-multipoint non-broadcast type keeps the no-DR behavior but needs `neighbor` statements.
+      options:
+        p2p: { en: "A point-to-point interface has exactly one neighbor. None of these subnets has only two routers." }
+        p2mpnb: { en: "On the full-mesh cloud it would work without multicast, but it never elects a DR, and the design requires one." }
+        nb: { en: "On the hub-and-spoke clouds it would elect a DR, which the requirements forbid." }
+    references:
+      - title: "Cisco IOS IP Routing: OSPF Command Reference - OSPF Commands: ip ospf fast-reroute per-prefix through R [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_ospf/command/iro-cr-book/ospf-i1.html
+      - title: "RFC 2328: OSPF Version 2"
+        url: https://www.rfc-editor.org/rfc/rfc2328.html
+
+  # ------------------------------------------------------------------ 8
+  - id: enarsi-qz-17-08
+    objective: "1.10.4"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        R1 is an internal router in area 0, and no distance has been changed. Its link-state database describes the seven paths to 10.50.0.0/24 listed below, with their costs as seen from R1. External LSAs carry no forwarding address unless stated.
+
+        Which five paths can R1 use, from the one R1 installs to the one it would use last if each better path disappeared in turn? To answer, move the appropriate paths from the list of paths to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: s3, text: { en: "Type 1 external path from ASBR3: external metric 20, cost 10 to ASBR3" } }
+        - { id: x1, text: { en: "Type 2 external path from ASBR6: external metric 5; ASBR6 has no entry in `show ip ospf border-routers`" } }
+        - { id: s5, text: { en: "Type 2 external path from ASBR5: external metric 20, cost 45 to ASBR5" } }
+        - { id: s1, text: { en: "Intra-area path: total cost 150" } }
+        - { id: x2, text: { en: "Type 1 external path from ASBR7: external metric 1, forwarding address known to R1 only through an O E2 route" } }
+        - { id: s4, text: { en: "Type 2 external path from ASBR4: external metric 20, cost 12 to ASBR4" } }
+        - { id: s2, text: { en: "Inter-area path through ABR R2: total cost 40" } }
+    answer:
+      sequence: [ s1, s2, s3, s4, s5 ]
+    explanation:
+      correct:
+        en: |
+          The path type decides before the cost: intra-area (150) beats inter-area (40), which beats the type 1 external path (20 + 10 = 30), which beats any type 2 path. The two type 2 paths tie on their external metric of 20, so the lower cost to the ASBR breaks the tie: ASBR4 (12) before ASBR5 (45).
+      options:
+        x1: { en: "OSPF ignores an external LSA whose ASBR it cannot reach. The low metric of 5 does not matter, because the path is never computed." }
+        x2: { en: "A non-zero forwarding address must be reachable through an intra-area or inter-area route. Cisco notes that OSPF does not install the route when the forwarding address is known only through an external route." }
+    references:
+      - title: "RFC 2328: OSPF Version 2"
+        url: https://www.rfc-editor.org/rfc/rfc2328.html
+      - title: "Troubleshoot Open Shortest Path First Route Database Issues"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/open-shortest-path-first-ospf/7112-26.html
+
+  # ------------------------------------------------------------------ 9
+  - id: enarsi-qz-17-09
+    objective: "1.10.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Area 2 is an NSSA with two ABRs to area 0: R2 (router ID 10.255.0.2) and R5 (router ID 10.255.0.5). R4, inside area 2, redistributes static routes as type 7 LSAs with the P-bit set. Both ABRs have `area 2 nssa` and no other NSSA option. The operations team wants R2 to be the only router that translates these LSAs into type 5 LSAs for the rest of the domain, so that the translated LSAs can be managed in one place.
+
+        Which change meets the requirement?
+    body:
+      options:
+        - { id: a, text: { en: "On R5, configure `area 2 nssa no-redistribution`." } }
+        - { id: b, text: { en: "On R2, configure `ip ospf priority 255` on its area 2 interfaces." } }
+        - { id: c, text: { en: "On R5, configure `area 2 nssa translate type7 suppress-fa`." } }
+        - { id: d, text: { en: "On R2, configure `area 2 nssa translate type7 always`." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          When several NSSA ABRs are candidates, one is elected to translate, and RFC 3101 elects the one with the highest router ID, here R5. The `always` keyword makes R2 a forced translator that translates unconditionally and advertises that role in its router LSA; a candidate ABR that sees another border router with that role, or with a higher router ID, stops translating, so R5 steps back and only R2 translates.
+      options:
+        a: { en: "`no-redistribution` keeps the routes that R5 itself redistributes out of the NSSA. It does not change which ABR translates R4's type 7 LSAs." }
+        b: { en: "Interface priority affects only the DR election on a multiaccess segment. It plays no part in the translator election." }
+        c: { en: "`suppress-fa` only removes the forwarding address from the type 5 LSAs that R5 originates. R5 stays the elected translator." }
+    references:
+      - title: "RFC 3101: The OSPF Not-So-Stubby Area (NSSA) Option"
+        url: https://www.rfc-editor.org/rfc/rfc3101.html
+      - title: "Cisco IOS IP Routing: OSPF Command Reference - OSPF Commands: A through ip ospf demand-circuit [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_ospf/command/iro-cr-book/ospf-a1.html
+
+  # ------------------------------------------------------------------ 10
+  - id: enarsi-qz-17-10
+    objective: "1.10.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        R1 and R2 are in area 0. R2 is the ABR between area 0 and area 1. Area 1 also contains R3 and R5, and the routers of area 1 (R2, R3 and R5) are configured with `area 1 stub`. R3 also connects area 2, which has no physical link to area 0. R4, in area 2, redistributes partner routes into OSPF. The router IDs are 10.255.0.N for RN.
+
+        R1 has no route to the area 2 subnets or to the partner routes. R1 must learn both, and the cabling cannot change.
+
+        Which three actions together meet the requirements? (Choose three.) Each correct answer presents part of the solution.
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "On R2 only, remove `area 1 stub`." } }
+        - { id: b, text: { en: "On R2, R3 and R5, remove `area 1 stub`." } }
+        - { id: c, text: { en: "On R2, configure `area 1 virtual-link 10.255.0.4`." } }
+        - { id: d, text: { en: "On R2, configure `area 1 virtual-link 10.255.0.3`." } }
+        - { id: e, text: { en: "On R3, configure `area 2 virtual-link 10.255.0.2`." } }
+        - { id: f, text: { en: "On R3, configure `area 1 virtual-link 10.255.0.2`." } }
+    answer: { optionIds: [b, d, f] }
+    explanation:
+      correct:
+        en: |
+          Area 2 must reach the backbone through a virtual link between R2 and R3, configured on both ends with the transit area they share (area 1) and the other end's router ID. A virtual link cannot cross a stub area, so area 1 must become a normal area on all of its routers, which also lets the type 5 LSAs of R4's partner routes cross it.
+      options:
+        a: { en: "The stub flag travels in every hello, so all routers of the area must agree. If only R2 drops it, R2 loses its area 1 adjacencies, and the virtual link through area 1 cannot come up." }
+        c: { en: "Both ends of a virtual link must share the transit area. R4 has no interface in area 1; the far end must be R3." }
+        e: { en: "The area in the command is the transit area the two routers share, area 1. R2 has no interface in area 2." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - Configuring OSPF [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_iro-cfg-0.html
+      - title: "RFC 2328: OSPF Version 2"
+        url: https://www.rfc-editor.org/rfc/rfc2328.html

@@ -1,0 +1,46 @@
+id: enarsi-3b-copp-ssh-scp-exceeded
+objective: "3.3.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Administrators in 10.10.10.0/24 manage R1 over SSH without problems, but SCP copies of software images to R1 stall and time out. The engineer reproduces a copy and then displays the CoPP statistics in the exhibit; access list 120 permits TCP port 22 from 10.10.10.0/24.
+
+    What should the engineer change?
+exhibits:
+  - id: out
+    title: { en: "R1 output" }
+    body: |
+      ```text
+      R1# show policy-map control-plane input class COPP-MGMT
+      Control Plane
+      Service-policy input:COPP-IN
+      Class-map:COPP-MGMT (match-all)
+            86120 packets, 98430210 bytes
+            5 minute offered rate 1640000 bps, drop rate 1590000 bps
+            Match:access-group 120
+            police:
+              64000 bps, 1500 limit, 1500 extended limit
+              conformed 2311 packets, 1910442 bytes; action:transmit
+              exceeded 83809 packets, 96519768 bytes; action:drop
+              violated 0 packets, 0 bytes; action:drop
+              conformed 50000 bps, exceed 1590000 bps, violate 0 bps
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Change access list 120 to match TCP source port 22 instead of destination port 22" } }
+    - { id: b, text: { en: "Raise the police rate and burst of COPP-MGMT, sized from a baseline of management traffic" } }
+    - { id: c, text: { en: "Remove `violate-action drop` from the COPP-MGMT policer so that bursts are transmitted" } }
+    - { id: d, text: { en: "Change `class-map match-all COPP-MGMT` to `class-map match-any COPP-MGMT`" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "The class matches the SCP traffic, as its packet counter and the `Match:access-group 120` line show, but most of it exceeds the 64,000 bps policer and is dropped: 83,809 packets exceeded with the action drop, against a drop rate of 1.59 Mbps. Interactive SSH fits under the rate, the bulk copy does not. Raising the class's rate and burst, sized from a baseline, lets the transfers through while keeping a limit."
+  options:
+    a: { en: "SSH and SCP arrive at R1 on destination port 22, which the class already matches; a source port 22 entry would match nothing sent by the administrators." }
+    c: { en: "The violated counter is zero; all the drops come from the exceed action." }
+    d: { en: "The class has a single match statement, so match-all and match-any behave the same." }
+references:
+  - title: "Quality of Service Configuration Guide, Cisco IOS XE 17.x - Control Plane Policing [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/qos/b-quality-of-service/m_qos-plcshp-ctrl-pln-plc-0.html

@@ -1,0 +1,43 @@
+id: enarsi-3a-aaa-radius-port-mismatch
+objective: "3.1.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    R1 authenticates VTY logins with the configuration shown in the exhibit. The RADIUS server at 10.9.9.11 listens only on UDP 1812 (authentication) and 1813 (accounting). The engineer has checked that the shared key matches the server's entry for R1 and that R1 routes to 10.9.9.11. The server logs no request from R1.
+
+    Administrators who have only a RADIUS account cannot log in, and administrators with a local account log in after a delay. What should the engineer change?
+exhibits:
+  - id: cfg
+    title: { en: "R1 configuration" }
+    body: |
+      ```text
+      R1(config)# radius server ISE-RAD
+      R1(config-radius-server)# address ipv4 10.9.9.11 auth-port 1645 acct-port 1646
+      R1(config-radius-server)# key R4d-Sh4red-K3y
+      R1(config-radius-server)# exit
+      R1(config)# aaa group server radius ADMIN-RAD
+      R1(config-sg-radius)# server name ISE-RAD
+      R1(config-sg-radius)# exit
+      R1(config)# aaa authentication login VTY-AUTH group ADMIN-RAD local
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add `ip radius source-interface Loopback0` to server group ADMIN-RAD" } }
+    - { id: b, text: { en: "Add `radius-server deadtime 5` so that R1 stops waiting for ISE-RAD" } }
+    - { id: c, text: { en: "Reorder the login list to `aaa authentication login VTY-AUTH local group ADMIN-RAD`" } }
+    - { id: d, text: { en: "Change the server entry to `address ipv4 10.9.9.11 auth-port 1812 acct-port 1813`" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "R1 sends its requests to UDP 1645 and 1646, where nothing listens, so the server never answers. No answer is an ERROR, so after the timeout R1 tries `local`: local accounts work after a delay and RADIUS-only accounts fail. Setting the ports the server listens on (1812, the port RFC 2865 assigns to RADIUS authentication, and 1813) restores RADIUS authentication. Never rely on a default port value: set the ports explicitly."
+  options:
+    a: { en: "A wrong source address would make the server log or reject an unknown client; here the requests never reach a listening port." }
+    b: { en: "A deadtime would only skip the silent server faster; RADIUS-only accounts would still fail." }
+    c: { en: "With `local` first, R1 rejects users who are not in the local database (FAIL) and never asks the server; RADIUS-only accounts still fail." }
+references:
+  - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring RADIUS [Cisco Catalyst 9300 Series Switches]"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/configuring_radius.html
+  - title: "RFC 2865: Remote Authentication Dial In User Service (RADIUS)"
+    url: https://www.rfc-editor.org/rfc/rfc2865.html

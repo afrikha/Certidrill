@@ -1,0 +1,41 @@
+id: enarsi-1b-pbr-deny-entry
+objective: "1.6.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    R1 applies the policy in the exhibit to traffic arriving from the campus. Traffic from 10.10.5.0/24 to the internal servers in 10.99.0.0/16 must keep using the normal OSPF path, while all other traffic from 10.10.0.0/16 goes to the WAN optimizer at 10.0.0.9. A host 10.10.5.20 sends traffic to 10.99.1.10.
+
+    How does R1 forward this traffic?
+exhibits:
+  - id: cfg
+    title: { en: "R1 configuration (extract)" }
+    body: |
+      ```text
+      access-list 120 permit ip 10.10.5.0 0.0.0.255 10.99.0.0 0.0.255.255
+      access-list 121 permit ip 10.10.0.0 0.0.255.255 any
+      !
+      route-map CAMPUS deny 10
+       match ip address 120
+      route-map CAMPUS permit 20
+       match ip address 121
+       set ip next-hop 10.0.0.9
+      ```
+body:
+  options:
+    - { id: a, text: { en: "It drops the traffic, because it matches a `deny` entry." } }
+    - { id: b, text: { en: "It sends the traffic to 10.0.0.9, because sequence 20 also matches the source." } }
+    - { id: c, text: { en: "It forwards the traffic according to the routing table." } }
+    - { id: d, text: { en: "It sends the traffic to 10.0.0.9 only if the OSPF route to 10.99.0.0/16 is missing." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "In a PBR route map, a packet that matches a `deny` entry is not policy routed: no further entry of the route map is examined, and the packet is forwarded normally through the routing table. The traffic from 10.10.5.20 to 10.99.1.10 matches sequence 10 and follows the OSPF path."
+  options:
+    a: { en: "`deny` in a PBR route map means \"do not policy route\", not \"drop\"." }
+    b: { en: "Processing stops at the first matching entry; sequence 20 is not examined." }
+    d: { en: "The deny entry does not create a fallback to the next hop; the routing table decides the path." }
+references:
+  - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - Policy-Based Routing [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_iri-pbr.html

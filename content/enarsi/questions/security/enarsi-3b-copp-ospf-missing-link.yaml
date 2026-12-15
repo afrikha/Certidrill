@@ -1,0 +1,50 @@
+id: enarsi-3b-copp-ospf-missing-link
+objective: "3.3.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    R1 runs OSPF with R2 on 10.0.12.0/30, with R3 on 10.0.13.0/30 and with R4 on 10.0.14.0/30. After the CoPP configuration in the exhibit is applied, the adjacency with R4 goes down during every large topology change, while the adjacencies with R2 and R3 stay up.
+
+    What is the cause?
+exhibits:
+  - id: cfg
+    title: { en: "R1 configuration" }
+    body: |
+      ```text
+      R1(config)# access-list 110 permit ospf 10.0.12.0 0.0.0.3 any
+      R1(config)# access-list 110 permit ospf 10.0.13.0 0.0.0.3 any
+      R1(config)# class-map match-all COPP-ROUTING
+      R1(config-cmap)# match access-group 110
+      R1(config-cmap)# exit
+      R1(config)# policy-map COPP-IN
+      R1(config-pmap)# class COPP-ROUTING
+      R1(config-pmap-c)# police rate 1000 pps
+      R1(config-pmap-c-police)# conform-action transmit
+      R1(config-pmap-c-police)# exceed-action drop
+      R1(config-pmap-c-police)# exit
+      R1(config-pmap-c)# exit
+      R1(config-pmap)# class class-default
+      R1(config-pmap-c)# police rate 50 pps
+      R1(config-pmap-c-police)# conform-action transmit
+      R1(config-pmap-c-police)# exceed-action drop
+      R1(config-pmap-c-police)# end
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Access list 110 does not permit R4's OSPF packets, so class-default polices them at 50 pps" } }
+    - { id: b, text: { en: "COPP-ROUTING polices at 1,000 pps, which is too low for three OSPF neighbors" } }
+    - { id: c, text: { en: "Access list 110 matches only unicast OSPF packets, so R4's multicast hellos are dropped" } }
+    - { id: d, text: { en: "The implicit deny of access list 110 drops R4's OSPF packets before they reach the CPU" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "Access list 110 permits OSPF only from the R2 and R3 links. OSPF packets from R4, sourced from 10.0.14.0/30, do not match COPP-ROUTING and fall into class-default, which allows 50 pps for all unclassified traffic. During a large topology change, the update and retransmission bursts exceed that rate and R4's packets are dropped. Adding 10.0.14.0/30 (or permitting OSPF from any source) fixes it."
+  options:
+    b: { en: "The adjacencies with R2 and R3 stay up in the same class during the same events, which points to a classification problem for R4, not to the class rate." }
+    c: { en: "The destination `any` matches multicast groups such as 224.0.0.5 as well as unicast addresses." }
+    d: { en: "A packet not permitted by a class access list is not dropped; it is evaluated against the next class and ends in class-default." }
+references:
+  - title: "Quality of Service Configuration Guide, Cisco IOS XE 17.x - Control Plane Policing [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/qos/b-quality-of-service/m_qos-plcshp-ctrl-pln-plc-0.html

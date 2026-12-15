@@ -1,0 +1,44 @@
+id: scor-2e-ts-decaps-no-encaps
+objective: "2.10.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Hosts behind FTD2 ping servers in 10.1.0.0/24 behind FTD1 over a policy-based tunnel and get no replies. On FTD1, connection events show the decrypted requests allowed by the access control policy, and a capture on the inside interface shows the servers replying. FTD1's NAT policy contains a dynamic PAT rule for 10.1.0.0/24 to the outside interface. The exhibit shows output from FTD1.
+
+    What is the cause?
+exhibits:
+  - id: out
+    title: { en: "FTD1 output (extract)" }
+    body: |
+      ```text
+      > show crypto ipsec sa peer 198.51.100.20
+      interface: outside
+            local ident (addr/mask/prot/port): (10.1.0.0/255.255.255.0/0/0)
+            remote ident (addr/mask/prot/port): (10.2.0.0/255.255.255.0/0/0)
+            current_peer: 198.51.100.20
+            #pkts encaps: 0, #pkts encrypt: 0, #pkts digest: 0
+            #pkts decaps: 954, #pkts decrypt: 954, #pkts verify: 954
+            #send errors: 0, #recv errors: 0
+            local crypto endpt.: 203.0.113.10, remote crypto endpt.: 198.51.100.20
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The PAT rule translates the replies, because VPN traffic is not exempt from NAT on FTD1." } }
+    - { id: b, text: { en: "FTD2 does not send the requests into the tunnel because its route for 10.1.0.0/24 is missing." } }
+    - { id: c, text: { en: "The pre-shared keys of the two peers differ, so FTD1 cannot encrypt the replies." } }
+    - { id: d, text: { en: "The protected networks of the two endpoints do not mirror each other." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "FTD1 has decrypted 954 packets, the access control policy allows them and the servers reply, but no reply is encapsulated. The replies hit the PAT rule and leave with a translated source that no longer matches the protected networks, so they are not sent into the tunnel. Checking Exempt VPN traffic from network address translation on the endpoint fixes it."
+  options:
+    b: { en: "FTD1 receives and decrypts the requests (decaps 954), so FTD2 does send them into the tunnel." }
+    c: { en: "With different keys, IKE authentication fails and no IPsec SA exists; here the SA decrypts traffic." }
+    d: { en: "The SA's local and remote idents mirror the two LANs; non-mirrored selectors would prevent the child SA instead of blocking one direction." }
+references:
+  - title: "Cisco Secure Firewall Threat Defense Command Reference - show c [Cisco Secure Firewall Threat Defense] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/security/firepower/command_ref/b_Command_Reference_for_Firepower_Threat_Defense/s_3.html
+  - title: "Cisco Secure Firewall Management Center Device Configuration Guide, 7.6 - Site-to-Site VPN [Cisco Secure Firewall Management Center] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/management-center/device-config/760/management-center-device-config-76/secure-connections-s2s.html

@@ -1,0 +1,44 @@
+id: enarsi-4a-scp-openssh-sftp
+objective: "4.1.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    R1 runs Cisco IOS XE and is configured as an SCP server: SSH works, `aaa new-model`, `aaa authentication login default local` and `aaa authorization exec default local` are configured, `ip scp server enable` is configured, and the local user netops has privilege level 15. An administrator on a Linux station with a recent OpenSSH release (9.6) can open `ssh netops@10.1.1.1` without problems, but every file copy fails as shown in the exhibit. `debug ip scp` on R1 shows no output during the attempts.
+
+    What is the cause, and how can the administrator copy the file?
+exhibits:
+  - id: client
+    title: { en: "Linux station" }
+    body: |
+      ```text
+      admin@nms:~$ scp image.bin netops@10.1.1.1:image.bin
+      (netops@10.1.1.1) Password:
+      scp: Connection closed
+      ```
+  - id: log
+    title: { en: "R1 log" }
+    body: |
+      ```text
+      *Dec 15 09:12:44.518: %SEC_LOGIN-5-LOGIN_SUCCESS: Login Success [user: netops] [Source: 10.1.99.15] [localport: 22] at 09:12:44 UTC Tue Dec 15 2026
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The user is authenticated but not authorized for SCP; give netops a higher privilege level" } }
+    - { id: b, text: { en: "The client transfers the file with SFTP, which R1 does not serve; run the copy with scp -O" } }
+    - { id: c, text: { en: "SCP needs another transport than SSH on the VTY lines; add transport input all" } }
+    - { id: d, text: { en: "SCP is not available while SSH runs in compatibility mode; add ip ssh version 2" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "From OpenSSH 9.0, the scp command still authenticates over SSH but uses SFTP for the transfer. The login succeeds and is logged, then the session closes when the client requests the sftp subsystem, and the SCP debugs show nothing. The -O option forces the legacy SCP protocol, and the copy succeeds."
+  options:
+    a: { en: "Privilege level 15 is the highest level and the one SCP requires; it is already set, and the AAA authentication and exec authorization that SCP relies on are configured." }
+    c: { en: "SCP runs over SSH, which already reaches R1; allowing Telnet would add a clear-text protocol without changing the SSH session that fails." }
+    d: { en: "The SSH session negotiates and authenticates, and the same user opens SSH shells without problems; the transfer fails afterwards, when the client requests the sftp subsystem." }
+references:
+  - title: "Use the -O Option for Successful SCP from Clients on OpenSSH9.0 to IOS XE Devices"
+    url: https://www.cisco.com/c/en/us/support/docs/troubleshooting/220371-scp-from-clients-on-openssh9-0-to-ios-xe.html
+  - title: "System Management Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9600 Switches) - Secure Copy [Cisco Catalyst 9600 Series Switches]"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9600/software/release/17-15/configuration_guide/sys_mgmt/b_1715_sys_mgmt_9600_cg/secure_copy.html

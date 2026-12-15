@@ -1,0 +1,43 @@
+id: enarsi-4c-nf-exporter-vrf
+objective: "4.6.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The NetFlow collector 192.0.2.20 is reachable from R1 only through GigabitEthernet0/0/2, which is in VRF MGMT: `ping vrf MGMT 192.0.2.20` succeeds, and the global routing table has no route to 192.0.2.0/24. The cache of the monitor that uses EXP-NOC holds several hundred flows, but the collector receives nothing. The exhibit shows the exporter.
+
+    Which change fixes the export?
+exhibits:
+  - id: out
+    title: { en: "R1 output" }
+    body: |
+      ```text
+      R1# show running-config | section flow exporter
+      flow exporter EXP-NOC
+       destination 192.0.2.20
+       source GigabitEthernet0/0/2
+       transport udp 9996
+       template data timeout 60
+      R1# show flow exporter statistics
+      Flow Exporter EXP-NOC:
+        Packet send statistics:
+          Successfully sent: 0 (0 bytes)
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add `output-features` to EXP-NOC" } }
+    - { id: b, text: { en: "Change the destination to `destination 192.0.2.20 vrf MGMT`" } }
+    - { id: c, text: { en: "Add `export-protocol ipfix` to EXP-NOC" } }
+    - { id: d, text: { en: "Lower `template data timeout` to 10 seconds" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "The cache is populated but nothing is sent: the problem is the path to the collector. Without the `vrf` keyword, the exporter looks the collector up in the global table, which has no route to it. Naming VRF MGMT in the destination lets the exporter reach the collector, and `Successfully sent` starts to increase."
+  options:
+    a: { en: "`output-features` sends export packets through output features such as QoS or encryption, for example over an IPsec tunnel; it does not change the routing table used." }
+    c: { en: "The export format changes what the packets contain; no packet leaves the router in either format." }
+    d: { en: "Templates are sent in the same export packets; with no route to the collector, templates are not delivered either." }
+references:
+  - title: "Troubleshoot Netflow on IOS XE"
+    url: https://www.cisco.com/c/en/us/support/docs/quality-of-service-qos/netflow/226065-troubleshoot-netflow-on-ios-xe.html

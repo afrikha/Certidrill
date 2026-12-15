@@ -1,0 +1,44 @@
+id: enarsi-1c-eigrp-auth-lowest-key
+objective: "1.9.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An engineer prepares a key rollover for EIGRP MD5 authentication between R1 and R2 on GigabitEthernet0/0/1. Both routers have `ip authentication mode eigrp 100 md5` and `ip authentication key-chain eigrp 100 WAN-KEYS` on that interface, and no lifetimes are configured. After the key chains in the exhibit are applied, the adjacency goes down.
+
+    Which change restores the adjacency without removing any key from R1?
+exhibits:
+  - id: cfg
+    title: { en: "Key chains" }
+    body: |
+      ```text
+      R1:
+      key chain WAN-KEYS
+       key 1
+        key-string Alpha-2026
+       key 2
+        key-string Bravo-2027
+
+      R2:
+      key chain WAN-KEYS
+       key 2
+        key-string Bravo-2027
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Rename R2's key chain so that it differs from R1's, because each router needs a unique key chain name" } }
+    - { id: b, text: { en: "Add `accept-lifetime` with the keyword `infinite` to key 2 on R1" } }
+    - { id: c, text: { en: "Change the authentication mode to `hmac-sha-256` on both interfaces" } }
+    - { id: d, text: { en: "Add key 1 with key-string `Alpha-2026` to R2's key chain" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "When sending, EIGRP examines the keys from the lowest key ID upward and uses the first valid one: with no lifetimes, R1 signs every packet with key 1. R2 verifies packets only against its own keys, and it has no key 1 with that string, so it drops R1's packets. Adding key 1 to R2 lets R2 accept R1's packets; R2 then also signs with key 1, its lowest valid key, which R1 accepts too."
+  options:
+    a: { en: "The key chain name is local to each router and need not match or differ; the key IDs and strings decide." }
+    b: { en: "Without lifetimes, key 2 is already valid for acceptance; R1 keeps sending with key 1, which R2 cannot verify." }
+    c: { en: "HMAC-SHA-256 is configured only in named mode under `af-interface`; these classic-mode interfaces support MD5." }
+references:
+  - title: "IP Routing Configuration Guide for Cisco Routing Platforms, IOS XE Releases - IP EIGRP Route Authentication [Cisco IOS XE 26]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/ip-routing/b-ip-routing/m_ire-rte-auth.html

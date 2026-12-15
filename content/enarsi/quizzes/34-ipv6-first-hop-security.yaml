@@ -1,0 +1,385 @@
+chapter: 34-ipv6-first-hop-security
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: enarsi-qz-34-01
+    objective: "3.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer enables IPv6 source guard on the access ports of SW1 and IPv6 destination guard on its user VLANs.
+
+        Which data do both features consult to decide whether a source or a destination is legitimate?
+    body:
+      options:
+        - { id: a, text: { en: "The neighbor cache of the default router, which lists the addresses it has resolved" } }
+        - { id: b, text: { en: "The SISF binding table, which lists the addresses learned on the switch ports" } }
+        - { id: c, text: { en: "The lease database of the DHCPv6 server, which SW1 queries for every packet" } }
+        - { id: d, text: { en: "The list of authorized routers built by the RA guard policies of the switch" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Source guard forwards a data packet only if its source address has an entry in the binding table, and destination guard performs address resolution only for destinations found in that table. The binding table is built by SISF device tracking from NDP, ARP and DHCP packets (or static entries), so every FHS feature depends on it.
+      options:
+        a: { en: "The router's neighbor cache is what destination guard protects from being filled by scans; it is not the reference that the switch features consult." }
+        c: { en: "SW1 never queries the DHCPv6 server per packet. It sends a leasequery only to recover lost bindings when data-glean recovery is configured." }
+        d: { en: "RA guard policies decide which ports may carry RAs; they do not hold the host addresses that source guard and destination guard check." }
+    references:
+      - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring IPv6 First Hop Security [Cisco Catalyst 9300 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/configuring_ipv6_first_hop_security.html
+
+  # ------------------------------------------------------------------ 2
+  - id: enarsi-qz-34-02
+    objective: "3.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        On a Catalyst 9300 switch, an engineer creates a device-tracking policy, sets no `security-level` in it, and attaches it to the access ports.
+
+        How does SISF treat the addresses learned on these ports?
+    body:
+      options:
+        - { id: a, text: { en: "It applies glean: it records addresses without verifying them, and only address-count limits reject entries" } }
+        - { id: b, text: { en: "It applies inspect: it verifies addresses, which is the level that Cisco recommends for access ports" } }
+        - { id: c, text: { en: "It applies guard: it verifies addresses and can reject a client or drop a packet that fails" } }
+        - { id: d, text: { en: "It applies no level: the policy only counts addresses until a security level is configured" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `guard` is the default security level of a device-tracking policy. At this level SISF gleans addresses, verifies them, and can reject a client or drop a packet that fails verification, for example an ND or ARP message that claims an address already bound elsewhere.
+      options:
+        a: { en: "glean is a real level, but it must be configured: it learns without verification and is the least secure option." }
+        b: { en: "inspect is not the default, and Cisco recommends not using it." }
+        d: { en: "A device-tracking policy always has a security level; when none is configured, the default guard level applies." }
+    references:
+      - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring Switch Integrated Security Features [Cisco Catalyst 9300 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/configuring_sisf_based_device_tracking.html
+
+  # ------------------------------------------------------------------ 3
+  - id: enarsi-qz-34-03
+    objective: "3.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1, the default gateway of VLAN 10, connects to GigabitEthernet1/0/48 of SW1 and advertises 2001:db8:10::/64 for SLAAC; its RAs have the M flag cleared. The access ports of SW1 already have a host-role RA guard policy. The engineer copies the router-port policy in the exhibit from a site that uses stateful DHCPv6. Some minutes later, the hosts of VLAN 10 no longer have a default router.
+
+        What is the cause?
+    exhibits:
+      - id: cfg
+        title: { en: "SW1 configuration" }
+        body: |
+          ```text
+          SW1(config)# ipv6 nd raguard policy ROUTER-PORT
+          SW1(config-nd-raguard)# device-role router
+          SW1(config-nd-raguard)# managed-config-flag on
+          SW1(config-nd-raguard)# exit
+          SW1(config)# interface GigabitEthernet1/0/48
+          SW1(config-if)# ipv6 nd raguard attach-policy ROUTER-PORT
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The policy forwards only RAs with the M flag set, so it drops R1's RAs, whose M flag is cleared" } }
+        - { id: b, text: { en: "A router-role policy drops every RA until a match ra prefix-list is added to it" } }
+        - { id: c, text: { en: "The policy sets the M flag in R1's RAs, so the hosts wait for a DHCPv6 server that does not exist" } }
+        - { id: d, text: { en: "The host-role policy on the access ports drops the hosts' Router Solicitations" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          With `managed-config-flag on`, RA guard forwards RAs whose M flag is 1 and blocks those whose M flag is 0. R1 uses SLAAC and clears the M flag, so every RA it sends, periodic or solicited, is dropped on GigabitEthernet1/0/48. The hosts keep R1 as default router only until the router lifetime of the last RA they received expires.
+      options:
+        b: { en: "The optional checks of a router-role policy are bypassed when they are not configured; no prefix list is needed for RAs to pass." }
+        c: { en: "RA guard forwards or drops RAs; it does not rewrite their flags." }
+        d: { en: "A host-role policy drops RAs and router redirects, not Router Solicitations, which SISF forwards to the router-role port." }
+    references:
+      - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring IPv6 First Hop Security [Cisco Catalyst 9300 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/configuring_ipv6_first_hop_security.html
+
+  # ------------------------------------------------------------------ 4
+  - id: enarsi-qz-34-04
+    objective: "3.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        SW1 runs SISF device tracking with the default binding lifetimes and polling disabled. Host H1 on GigabitEthernet1/0/12 obtained its IPv6 address from the DHCPv6 server, and SW1 learned the binding from the DHCPv6 exchange. H1 then stops sending traffic without renewing its lease, which expires two hours later. GigabitEthernet1/0/12 stays up.
+
+        When does SW1 remove H1's entry from the binding table?
+    body:
+      options:
+        - { id: a, text: { en: "About 5 minutes after H1's last packet, when the reachable lifetime expires" } }
+        - { id: b, text: { en: "About 24 hours after the entry moves to the STALE state, when the stale lifetime expires" } }
+        - { id: c, text: { en: "Two hours after H1 goes silent, when the DHCPv6 lease of the address expires" } }
+        - { id: d, text: { en: "Only after GigabitEthernet1/0/12 goes down and the down lifetime of the entry expires" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          For an entry learned from DHCP, the lease time decides how long the entry remains valid and overrides the stale and down lifetimes. When the lease expires, SW1 removes the entry without further reachability probes, so H1's entry disappears two hours after H1 went silent.
+      options:
+        a: { en: "The 5-minute reachable lifetime moves a silent entry out of REACHABLE; it does not delete it." }
+        b: { en: "The 24-hour stale lifetime applies to entries learned from NDP or ARP; the DHCP lease overrides it for DHCP-learned entries." }
+        d: { en: "The port stays up, and the down lifetime is overridden by the lease for DHCP-learned entries anyway." }
+    references:
+      - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring Switch Integrated Security Features [Cisco Catalyst 9300 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/configuring_sisf_based_device_tracking.html
+
+  # ------------------------------------------------------------------ 5
+  - id: enarsi-qz-34-05
+    objective: "3.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The DHCPv6 server 2001:db8:10::5 is in VLAN 10 and is reached through GigabitEthernet1/0/48 of SW1. It advertises a server preference of 255 and does not use Rapid Commit. After the engineer applies the configuration in the exhibit, new hosts of VLAN 10 no longer obtain DHCPv6 addresses.
+
+        What is the cause?
+    exhibits:
+      - id: cfg
+        title: { en: "SW1 configuration" }
+        body: |
+          ```text
+          SW1(config)# ipv6 dhcp guard policy SERVER-SIDE
+          SW1(config-dhcp-guard)# device-role server
+          SW1(config-dhcp-guard)# preference max 100
+          SW1(config-dhcp-guard)# exit
+          SW1(config)# interface GigabitEthernet1/0/48
+          SW1(config-if)# ipv6 dhcp guard attach-policy SERVER-SIDE
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Without match server access-list, a server-role policy drops the messages of every server" } }
+        - { id: b, text: { en: "The policy drops advertisements whose preference is above 100, and the server advertises 255" } }
+        - { id: c, text: { en: "preference max checks the Solicit messages of the clients, which carry no preference option" } }
+        - { id: d, text: { en: "A server-role policy forwards server messages only after trusted-port is added to it" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          With the server role, `preference max` verifies that the preference advertised in the server's preference option is below the configured limit. The server advertises 255, so its Advertise messages are dropped on GigabitEthernet1/0/48. Without Rapid Commit, a client that receives no Advertise never sends a Request, so it gets no address.
+      options:
+        a: { en: "When match server access-list is not configured, the server address check is bypassed, not failed." }
+        c: { en: "The preference option is sent by servers in their advertisements; DHCPv6 guard checks server messages, not client messages." }
+        d: { en: "trusted-port turns off all further policing on the port; the server role alone already allows server messages." }
+    references:
+      - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring IPv6 First Hop Security [Cisco Catalyst 9300 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/configuring_ipv6_first_hop_security.html
+
+  # ------------------------------------------------------------------ 6
+  - id: enarsi-qz-34-06
+    objective: "3.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        In a meeting room, a small unmanaged switch connects PC1, PC2 and PC3 to GigabitEthernet1/0/5 of SW1. Every access port of SW1, including GigabitEthernet1/0/5, has an RA guard policy with device-role host, and the default gateway R1 is on a router-role port. A user enables connection sharing on PC3, which starts sending RAs that announce itself as a router.
+
+        Which hosts can receive and accept PC3's RAs?
+    body:
+      options:
+        - { id: a, text: { en: "No host, because the host-role policy on GigabitEthernet1/0/5 drops PC3's RAs before any host receives them" } }
+        - { id: b, text: { en: "The hosts on the other access ports of SW1 only, because RA guard filters the RAs that leave SW1 toward GigabitEthernet1/0/5" } }
+        - { id: c, text: { en: "Every host of the VLAN, because a host-role policy cannot filter a port that learns several MAC addresses" } }
+        - { id: d, text: { en: "PC1 and PC2 only, because the unmanaged switch delivers PC3's RAs to them without going through SW1" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          RA guard filters RAs as they enter an RA-guard-capable switch port. RFC 6105 limits it to networks where all messages between end devices traverse the controlled Layer 2 device; it does not protect devices that communicate directly. PC3's RAs reach PC1 and PC2 through the unmanaged switch, while SW1 drops the copy that enters GigabitEthernet1/0/5, which protects every other host of the VLAN.
+      options:
+        a: { en: "SW1 drops only the copy of the RA that enters GigabitEthernet1/0/5; the unmanaged switch has already delivered it to PC1 and PC2." }
+        c: { en: "The host role drops all RAs and redirects received on the port, whatever the number of devices behind it." }
+        b: { en: "RA guard is an ingress filter. It drops PC3's RAs as they enter SW1, so the other access ports are protected." }
+    references:
+      - title: "RFC 6105: IPv6 Router Advertisement Guard"
+        url: https://www.rfc-editor.org/rfc/rfc6105.html
+      - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring IPv6 First Hop Security [Cisco Catalyst 9300 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/configuring_ipv6_first_hop_security.html
+
+  # ------------------------------------------------------------------ 7
+  - id: enarsi-qz-34-07
+    objective: "3.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Distribution switch DSW1 and access switches SW1 and SW2 are Catalyst 9300 switches that run SISF device tracking. On DSW1, the trunks to SW1 and SW2 have a device-tracking policy with `device-role switch` and `trusted-port`. A lab is added behind GigabitEthernet1/0/3 of DSW1 through a third-party access switch, SW3, that has no equivalent of SISF. The hosts on SW3 must be protected as Cisco recommends for this design.
+
+        Which device-tracking policy should the engineer attach to GigabitEthernet1/0/3 of DSW1?
+    body:
+      options:
+        - { id: a, text: { en: "A policy without device-role switch and trusted-port, so that DSW1 learns and validates the bindings of SW3's hosts" } }
+        - { id: b, text: { en: "The policy of the SW1 and SW2 trunks, so that DSW1 trusts the switch below it as it trusts SW1 and SW2" } }
+        - { id: c, text: { en: "A policy with trusted-port only, so that the bindings learned from SW3 take precedence over the others" } }
+        - { id: d, text: { en: "A policy with device-role switch only, so that DSW1 keeps the bindings of SW3's hosts without validating them" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `device-role switch` with `trusted-port` is recommended only on links to switches that also run SISF, because each host is then validated by its own access switch. When a switch without the feature is in the network, Cisco recommends not configuring these two options toward it and keeping a centralized binding table on the distribution switch. DSW1 then creates and validates the bindings of SW3's hosts.
+      options:
+        b: { en: "SW3 validates nothing, so trusting it and stopping entry creation would leave SW3's hosts with no binding validation anywhere." }
+        c: { en: "trusted-port disables the guard function on the port and gives its bindings precedence, so any host on SW3 could win an address collision." }
+        d: { en: "device-role switch stops the creation of binding entries on the port, so DSW1 would keep no bindings for SW3's hosts at all." }
+    references:
+      - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring Switch Integrated Security Features [Cisco Catalyst 9300 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/configuring_sisf_based_device_tracking.html
+
+  # ------------------------------------------------------------------ 8
+  - id: enarsi-qz-34-08
+    objective: "3.4.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        GigabitEthernet1/0/48 of SW1 connects to a router segment and has the RA guard policy in the exhibit. Four RAs arrive on that port. The advertised hop limit is the Cur Hop Limit field of the RA.
+
+        - RA-A: hop limit 0, preference medium, prefix 2001:db8:10::/64
+        - RA-B: hop limit 64, preference high, prefix 2001:db8:10::/64
+        - RA-C: hop limit 64, preference low, prefix 2001:db8:99::/64
+        - RA-D: hop limit 64, preference medium, prefix 2001:db8:10::/64
+
+        What does SW1 do with each RA? To answer, drag the appropriate result to each RA. Each result may be used once, more than once, or not at all.
+    exhibits:
+      - id: cfg
+        title: { en: "SW1 configuration" }
+        body: |
+          ```text
+          SW1(config)# ipv6 prefix-list LAN10 seq 5 permit 2001:DB8:10::/64
+          SW1(config)# ipv6 nd raguard policy ROUTER-PORT
+          SW1(config-nd-raguard)# device-role router
+          SW1(config-nd-raguard)# hop-limit maximum 100
+          SW1(config-nd-raguard)# router-preference maximum medium
+          SW1(config-nd-raguard)# match ra prefix-list LAN10
+          SW1(config-nd-raguard)# exit
+          SW1(config)# interface GigabitEthernet1/0/48
+          SW1(config-if)# ipv6 nd raguard attach-policy ROUTER-PORT
+          ```
+    body:
+      reuse: true
+      items:
+        - { id: fwd, text: { en: "Forwarded to the hosts" } }
+        - { id: hop, text: { en: "Dropped by the hop-limit check" } }
+        - { id: pref, text: { en: "Dropped by the router-preference check" } }
+        - { id: pfx, text: { en: "Dropped by the prefix-list check" } }
+        - { id: mflag, text: { en: "Dropped by the M flag check" } }
+      targets:
+        - { id: t1, text: { en: "RA-A" } }
+        - { id: t2, text: { en: "RA-B" } }
+        - { id: t3, text: { en: "RA-C" } }
+        - { id: t4, text: { en: "RA-D" } }
+    answer:
+      mapping: { t1: hop, t2: pref, t3: pfx, t4: fwd }
+    explanation:
+      correct:
+        en: |
+          `hop-limit maximum 100` blocks RAs that advertise a hop limit above 100, and RA guard also blocks an RA whose hop limit is unspecified, which is the value 0 in RFC 4861: RA-A is dropped even though 0 is below the maximum. `router-preference maximum medium` blocks only RAs that advertise high preference (RA-B). `match ra prefix-list` verifies the advertised prefixes against LAN10, which does not permit 2001:db8:99::/64 (RA-C). RA-D passes every check and is forwarded.
+      options:
+        mflag: { en: "The policy has no managed-config-flag command, so the M flag is not checked and no RA is dropped for it." }
+    references:
+      - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring IPv6 First Hop Security [Cisco Catalyst 9300 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/configuring_ipv6_first_hop_security.html
+      - title: "RFC 4861: Neighbor Discovery for IP version 6 (IPv6)"
+        url: https://www.rfc-editor.org/rfc/rfc4861.html
+
+  # ------------------------------------------------------------------ 9
+  - id: enarsi-qz-34-09
+    objective: "3.4.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        GigabitEthernet1/0/48 of SW1 connects to a shared segment that holds the default gateway R1 (link-local address FE80::1, global address 2001:db8:10::1) and a lab router R9 (link-local address FE80::9). Both routers advertise 2001:db8:10::/64. The hosts of SW1 must accept only R1's RAs, whatever router preference either router advertises. The engineer has created the access lists and the prefix list in the exhibit and is building RA guard policy UPLINK for GigabitEthernet1/0/48.
+
+        Which two commands must policy UPLINK contain? (Choose two.)
+    exhibits:
+      - id: cfg
+        title: { en: "SW1 configuration" }
+        body: |
+          ```text
+          SW1(config)# ipv6 access-list R1-GLOBAL
+          SW1(config-ipv6-acl)# permit host 2001:DB8:10::1 any
+          SW1(config-ipv6-acl)# exit
+          SW1(config)# ipv6 access-list R1-LINK-LOCAL
+          SW1(config-ipv6-acl)# permit host FE80::1 any
+          SW1(config-ipv6-acl)# exit
+          SW1(config)# ipv6 prefix-list LAN10 seq 5 permit 2001:DB8:10::/64
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "device-role router" } }
+        - { id: b, text: { en: "match ipv6 access-list R1-GLOBAL" } }
+        - { id: c, text: { en: "match ipv6 access-list R1-LINK-LOCAL" } }
+        - { id: d, text: { en: "match ra prefix-list LAN10" } }
+        - { id: e, text: { en: "trusted-port" } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          The default RA guard role is host, which drops every RA on the port, so the policy needs `device-role router`. `match ipv6 access-list` verifies the sender's IPv6 address, and RFC 4861 requires an RA to be sourced from the link-local address of the sending interface: R1's RAs come from FE80::1, so R1-LINK-LOCAL lets them through and drops R9's RAs from FE80::9.
+      options:
+        b: { en: "RAs are never sourced from a global address, so R1-GLOBAL would drop R1's RAs along with R9's." }
+        d: { en: "Both routers advertise 2001:db8:10::/64, so a prefix check cannot tell R1's RAs from R9's." }
+        e: { en: "trusted-port disables all RA guard policing on the port, so R9's RAs would be forwarded as well." }
+    references:
+      - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - IPv6 RA Guard [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_ip6-ra-guard.html
+      - title: "RFC 4861: Neighbor Discovery for IP version 6 (IPv6)"
+        url: https://www.rfc-editor.org/rfc/rfc4861.html
+
+  # ------------------------------------------------------------------ 10
+  - id: enarsi-qz-34-10
+    objective: "3.4.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        GigabitEthernet1/0/10 of SW1 connects to a virtualization host. The port has device-tracking policy VM-HOSTS, which gleans from all protocols at the guard level, and an IPv6 source guard policy with `validate address`. VM-HOSTS had `limit address-count 32`, and the binding table holds 20 entries on GigabitEthernet1/0/10, all REACHABLE. The engineer applies the change in the exhibit, and two new virtual machines then start on the host and configure IPv6 addresses.
+
+        Which two statements describe the result right after these events? (Choose two.)
+    exhibits:
+      - id: cfg
+        title: { en: "SW1 configuration change" }
+        body: |
+          ```text
+          SW1(config)# device-tracking policy VM-HOSTS
+          SW1(config-device-tracking)# limit address-count 8
+          SW1(config-device-tracking)# end
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "SW1 deletes 12 of the existing entries so that the port is within its new limit of 8" } }
+        - { id: b, text: { en: "The 20 existing entries stay in the table, and their virtual machines keep forwarding traffic" } }
+        - { id: c, text: { en: "The new virtual machines' entries replace the oldest entries, whose machines lose connectivity" } }
+        - { id: d, text: { en: "The new virtual machines get no binding entry, and source guard drops their data packets" } }
+        - { id: e, text: { en: "Source guard stops filtering the port until it holds fewer than 8 entries" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          A limit lower than the one already configured applies only to new entries: the 20 existing bindings stay in the table and follow their normal lifecycle, so source guard keeps forwarding their traffic. Because the port already holds more entries than the limit, no new address is added to the binding table, and source guard drops data packets whose source has no binding.
+      options:
+        a: { en: "Lowering the limit does not remove existing entries; it only stops new ones from being added." }
+        c: { en: "When the limit is reached, SW1 adds no further entries; it does not evict existing bindings to make room." }
+        e: { en: "Source guard keeps filtering: it forwards only sources present in the binding table, whatever the number of entries." }
+    references:
+      - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring Switch Integrated Security Features [Cisco Catalyst 9300 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/configuring_sisf_based_device_tracking.html
+      - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring IPv6 First Hop Security [Cisco Catalyst 9300 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/configuring_ipv6_first_hop_security.html

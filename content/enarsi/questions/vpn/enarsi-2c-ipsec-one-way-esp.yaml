@@ -1,0 +1,50 @@
+id: enarsi-2c-ipsec-one-way-esp
+objective: "2.3.3"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Spokes R2 (NBMA 198.51.100.2) and R3 (NBMA 192.0.2.3) built a spoke-to-spoke tunnel, but users behind R2 get no answers from servers behind R3. Both spokes are registered with the hub. The exhibit shows output from both spokes.
+
+    What is the most likely cause?
+exhibits:
+  - id: out
+    title: { en: "R2 and R3 output (extracts)" }
+    body: |
+      ```text
+      R2# show crypto ipsec sa peer 192.0.2.3
+      interface: Tunnel0
+          Crypto map tag: Tunnel0-head-0, local addr 198.51.100.2
+         local  ident (addr/mask/prot/port): (198.51.100.2/255.255.255.255/47/0)
+         remote ident (addr/mask/prot/port): (192.0.2.3/255.255.255.255/47/0)
+         current_peer 192.0.2.3 port 500
+          #pkts encaps: 6, #pkts encrypt: 6, #pkts digest: 6
+          #pkts decaps: 0, #pkts decrypt: 0, #pkts verify: 0
+
+      R3# show crypto ipsec sa peer 198.51.100.2
+      interface: Tunnel0
+          Crypto map tag: Tunnel0-head-0, local addr 192.0.2.3
+         local  ident (addr/mask/prot/port): (192.0.2.3/255.255.255.255/47/0)
+         remote ident (addr/mask/prot/port): (198.51.100.2/255.255.255.255/47/0)
+         current_peer 198.51.100.2 port 500
+          #pkts encaps: 11, #pkts encrypt: 11, #pkts digest: 11
+          #pkts decaps: 6, #pkts decrypt: 6, #pkts verify: 6
+      ```
+body:
+  options:
+    - { id: a, text: { en: "ESP packets from R3 to R2 are dropped in the underlay, for example by a firewall" } }
+    - { id: b, text: { en: "R3 cannot decrypt the packets that R2 sends because the transform sets differ" } }
+    - { id: c, text: { en: "IKE phase 1 between R2 and R3 failed, so no IPsec SA exists between them" } }
+    - { id: d, text: { en: "R3 has no route back to the LAN of R2 in its routing table, so replies are dropped" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "The SAs exist in both directions. R3 decrypts the 6 packets that R2 encrypted and sends 11 encrypted packets back, but R2 decrypts none of them: the return traffic is lost between R3 and R2. Cisco's checklist for this pattern is an ISP, a firewall or an ACL on the return path that does not permit ESP (IP protocol 50)."
+  options:
+    b: { en: "R3's decaps counter equals R2's encaps counter, so R3 decrypts R2's packets; mismatched transforms would also prevent the SAs from forming." }
+    c: { en: "The output shows IPsec SAs with packet counters for this peer, which exist only after IKE succeeded." }
+    d: { en: "R3 encrypts 11 packets toward R2, so it is sending replies into the tunnel; the loss happens after encryption." }
+references:
+  - title: "Troubleshoot DMVPN Issues"
+    url: https://www.cisco.com/c/en/us/support/docs/security/dynamic-multipoint-vpn-dmvpn/111976-dmvpn-troubleshoot-00.html

@@ -1,0 +1,382 @@
+chapter: 23-telemetry-secure-management
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: scor-qz-23-01
+    objective: "2.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A stateful firewall was inserted between the management network and the routers. Since the change, the network management station (NMS) at 10.20.0.10 still receives the SNMPv3 traps that R1 sends, but every poll that the NMS sends to R1 times out.
+
+        Which rule must be added to the firewall?
+    body:
+      options:
+        - { id: a, text: { en: "Permit UDP port 162 from 10.20.0.10 to R1" } }
+        - { id: b, text: { en: "Permit UDP port 161 from 10.20.0.10 to R1" } }
+        - { id: c, text: { en: "Permit TCP port 161 from 10.20.0.10 to R1" } }
+        - { id: d, text: { en: "Permit UDP port 161 from R1 to 10.20.0.10" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "SNMP agents, the command responders, listen on UDP port 161, and the manager starts each poll toward them. The poll therefore goes from the NMS to R1 on UDP 161, and a stateful firewall lets the response return. The traps still arrive because they travel the other way, from R1 to the NMS on UDP 162."
+      options:
+        a: { en: "UDP 162 is the port of the notification receiver, which is the NMS, not R1. Traps already reach the NMS on that port." }
+        c: { en: "The well-known port that RFC 3417 gives command responders is UDP 161; a rule for TCP 161 does not let the UDP polls through." }
+        d: { en: "The direction is reversed: R1 answers polls, it does not send them, so the session starts at the NMS." }
+    references:
+      - title: "RFC 3417: Transport Mappings for the Simple Network Management Protocol (SNMP)"
+        url: https://www.rfc-editor.org/rfc/rfc3417.html
+
+  # ------------------------------------------------------------------ 2
+  - id: scor-qz-23-02
+    objective: "2.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 streams an operational table to the SOC's gRPC receiver with a configured subscription that contains `update-policy periodic 1000`. The receiver gets identical data every 10 seconds, although the table rarely changes. The SOC wants R1 to send an update only when the table changes, with the same YANG-modeled data and the same receiver.
+
+        Which change meets the requirement?
+    body:
+      options:
+        - { id: a, text: { en: "Replace the update policy of the subscription with `update-policy periodic 100`" } }
+        - { id: b, text: { en: "Replace the configured subscription with a dynamic one that the receiver creates over NETCONF" } }
+        - { id: c, text: { en: "Replace the subscription with SNMP traps that R1 sends to the receiver at each change" } }
+        - { id: d, text: { en: "Replace the update policy of the subscription with `update-policy on-change`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "Model-driven telemetry has two update policies: periodic, which pushes the data at a fixed interval, and on-change, which sends an update only when the data changes. `update-policy on-change` therefore stops the identical updates while keeping the configured subscription, its YANG data and its gRPC receiver."
+      options:
+        a: { en: "The period is in centiseconds, so 100 is one second, the minimum. The policy stays periodic and sends identical data even more often." }
+        b: { en: "A dynamic (dial-in) subscription changes who creates the subscription and how long it lives, not when updates are sent; it would still need an update policy, and it would no longer be configured on R1." }
+        c: { en: "SNMP traps are not YANG-modeled telemetry and do not stream an operational table, so the requirement to keep the same data and receiver is not met." }
+    references:
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - Model-driven telemetry [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/model-driven-telemetry.html
+
+  # ------------------------------------------------------------------ 3
+  - id: scor-qz-23-03
+    objective: "2.7.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1, a Catalyst 8000 router on IOS XE 17.15, is polled by the NMS at 10.20.0.10 as nocuser. NOC-GROUP was created with `snmp-server group NOC-GROUP v3 auth read NOC-VIEW access NMS`, and the exhibit shows the user. An auditor's packet capture shows interface names and counters in readable form in the SNMP responses. The security policy requires the SNMP payload to be encrypted, and the NMS must keep read-only access to the same view.
+
+        Which change meets the requirement?
+    exhibits:
+      - id: out
+        title: { en: "R1 SNMP user" }
+        body: |
+          ```text
+          R1# show snmp user
+
+          User name: nocuser
+          Engine ID: 800000090300AA0011223344
+          Authentication Protocol: SHA
+          Privacy Protocol: None
+          Group name: NOC-GROUP
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Re-create nocuser with `auth sha-2 256` instead of `auth sha`, and keep NOC-GROUP at the `auth` level" } }
+        - { id: b, text: { en: "Re-create nocuser with `auth sha` and `priv 3des`, and keep NOC-GROUP at the `auth` level" } }
+        - { id: c, text: { en: "Re-create NOC-GROUP at the `priv` level, and nocuser with `auth sha-2 256` and `priv aes 128`" } }
+        - { id: d, text: { en: "Keep the group and the user, and add `snmp-server host 10.20.0.10 version 3 priv nocuser`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "The output shows an authNoPriv user: messages are authenticated with HMAC-SHA but not encrypted, so the capture can read them. Only the authPriv level, keyword `priv`, adds encryption, and it needs both the group level and a privacy algorithm and password on the user. AES is the choice on IOS XE 17.15, and the NMS must be updated with the new privacy settings."
+      options:
+        a: { en: "A stronger HMAC only improves authentication; the `auth` level still sends the payload in clear text." }
+        b: { en: "From IOS XE 17.11.1a, DES and 3DES are refused for SNMP users by default, and a group left at `auth` would not require encryption anyway." }
+        d: { en: "`snmp-server host` sets where notifications go and at which level; it does not change the responses to polls, and nocuser has no privacy password to encrypt with." }
+    references:
+      - title: "SNMP Configuration Guide, Cisco IOS XE 17 - Configuring SNMP Support [Cisco 1000 Series Integrated Services Routers]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/snmp/configuration/xe-17-x/snmp-xe-17-book/nm-snmp-cfg-snmp-support.html
+      - title: "Field Notice: FN - 72509 - Weak cryptographic algorithms are not allowed for SNMP user configuration after IOS XE 17.11.1a release - Configuration Change Recommended"
+        url: https://www.cisco.com/c/en/us/support/docs/field-notices/725/fn72509.html
+
+  # ------------------------------------------------------------------ 4
+  - id: scor-qz-23-04
+    objective: "2.7.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Branch routers send their logs over TLS, as defined in RFC 5425, to a syslog relay at the regional hub, and both sides authenticate with certificates. The relay forwards every message to the SIEM in the data center over UDP 514 across the WAN. An auditor concludes that the logs are confidential and protected against modification all the way from the routers to the SIEM.
+
+        Which statement about the auditor's conclusion is correct?
+    body:
+      options:
+        - { id: a, text: { en: "It is wrong: TLS protects each hop separately, so the relay-to-SIEM hop over UDP has no confidentiality or integrity" } }
+        - { id: b, text: { en: "It is right: the relay forwards the routers' TLS records unchanged, so the messages reach the SIEM still encrypted" } }
+        - { id: c, text: { en: "It is right: the relay authenticated the routers, so the SIEM rejects any message that was changed on the WAN" } }
+        - { id: d, text: { en: "It is wrong: the SIEM must be the TLS server of every session, so the router-to-relay sessions are not protected" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "RFC 5425 states that TLS secures syslog transport hop by hop. The router-to-relay sessions are protected against masquerade, modification and disclosure, but the relay terminates them and sends the messages again over UDP, which has neither confidentiality nor integrity. The relay must also forward over TLS for the whole path to be protected."
+      options:
+        b: { en: "The relay is the TLS server of the routers' sessions: it decrypts the messages and forwards them in a new transport, here plain UDP." }
+        c: { en: "Authentication protects only the session in which it happens. Nothing in a UDP datagram lets the SIEM detect a change made after the relay." }
+        d: { en: "The transport receiver of each hop is the TLS server; on the first hop that is the relay, so the router-to-relay sessions are protected." }
+    references:
+      - title: "RFC 5425: Transport Layer Security (TLS) Transport Mapping for Syslog"
+        url: https://www.rfc-editor.org/rfc/rfc5425
+
+  # ------------------------------------------------------------------ 5
+  - id: scor-qz-23-05
+    objective: "2.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Every night, a workstation in the finance VLAN copies unusually large amounts of data from dozens of internal file servers, using normal SMB sessions and valid credentials. No IPS signature fires. All switches export NetFlow to Cisco Secure Network Analytics (formerly Stealthwatch).
+
+        How can Secure Network Analytics raise an alarm for this activity?
+    body:
+      options:
+        - { id: a, text: { en: "By rebuilding the copied files from the flow records and scanning them for malware" } }
+        - { id: b, text: { en: "By comparing the host's flow telemetry with the baseline of normal behavior it has learned" } }
+        - { id: c, text: { en: "By decrypting the SMB sessions with encrypted traffic analysis and inspecting their content" } }
+        - { id: d, text: { en: "By polling the switch interface counters with SNMP and comparing them with a fixed threshold" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "Secure Network Analytics analyzes flow telemetry continuously to build a baseline of normal network behavior and alarms on deviations. Cisco lists data hoarding, data exfiltration and suspicious lateral movement among the insider threats it detects, which fits a host that suddenly collects data from many servers without any signature match."
+      options:
+        a: { en: "Flow records describe conversations (addresses, ports, volumes, times) and carry no payload, so no file can be rebuilt from them." }
+        c: { en: "Encrypted traffic analysis works without any decryption; and nothing in the scenario calls for reading the content." }
+        d: { en: "Interface counters show how much traffic crossed a port, not which host talked to which servers, and Secure Network Analytics works from flow telemetry." }
+    references:
+      - title: "Cisco Secure Network Analytics (formerly Stealthwatch) Data Sheet"
+        url: https://www.cisco.com/c/en/us/products/collateral/security/stealthwatch/datasheet-c78-739398.html
+
+  # ------------------------------------------------------------------ 6
+  - id: scor-qz-23-06
+    objective: "2.7.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 must synchronize only with authenticated time sources. The time servers 10.20.0.123 and 10.20.0.124 are both synchronized at stratum 2 and both have key 1 with the same secret as R1. The exhibit shows the commands that the engineer entered on R1. When 10.20.0.123 was shut down for maintenance, R1 lost synchronization, although 10.20.0.124 stayed reachable.
+
+        Which change keeps R1 synchronized to an authenticated source while 10.20.0.123 is down?
+    exhibits:
+      - id: cfg
+        title: { en: "R1 NTP configuration" }
+        body: |
+          ```text
+          R1(config)# ntp authentication-key 1 hmac-sha2-256 N7p-K3y-2026
+          R1(config)# ntp authenticate
+          R1(config)# ntp trusted-key 1
+          R1(config)# ntp server 10.20.0.123 key 1
+          R1(config)# ntp server 10.20.0.124
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "`no ntp authenticate`" } }
+        - { id: b, text: { en: "`ntp peer 10.20.0.124`" } }
+        - { id: c, text: { en: "`ntp access-group peer 30`, with standard ACL 30 permitting 10.20.0.124" } }
+        - { id: d, text: { en: "`ntp server 10.20.0.124 key 1`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "With `ntp authenticate`, R1 synchronizes only with trusted sources, and NTP packets that do not carry a matching authenticator key are ignored. 10.20.0.124 is configured without `key`, so its exchanges with R1 are unauthenticated and it was never a usable source: R1 depended on 10.20.0.123 alone. Tying key 1, already trusted, to 10.20.0.124 makes it a valid authenticated backup."
+      options:
+        a: { en: "Turning authentication off would let R1 use 10.20.0.124, but without authentication, which breaks the requirement." }
+        b: { en: "`ntp peer` sets symmetric active mode instead of client mode, and without `key` the packets still carry no authenticator, so they are still ignored." }
+        c: { en: "An access group controls which systems may use which NTP services; it does not add a key to the exchanges with 10.20.0.124, which stay unauthenticated." }
+    references:
+      - title: "System Management Configuration Guide, Cisco IOS XE 17.x - Network Time Protocol [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/bsm/configuration/xe-17/bsm-xe-17-book/bsm-ntp.html
+
+  # ------------------------------------------------------------------ 7
+  - id: scor-qz-23-07
+    objective: "2.7.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        R1 runs IOS XE 17.9 and must be upgraded to IOS XE 17.15. The NMS at 10.20.0.10 polls R1 and receives its traps with SNMPv3 users that were configured years ago. Polling and traps must not be interrupted by the upgrade, and weak algorithms must not be allowed again on R1 after it.
+
+        Which four steps should the engineer perform in sequence? To answer, move the appropriate steps from the list of steps to the answer area and arrange them in the correct order.
+    body:
+      count: 4
+      actions:
+        - { id: shield, text: { en: "Enter `crypto engine compliance shield disable` and reload R1." } }
+        - { id: ident, text: { en: "Run `show snmp user` and note each user whose authentication protocol is MD5 or whose privacy protocol is DES or 3DES." } }
+        - { id: upgrade, text: { en: "Upgrade R1 to IOS XE 17.15." } }
+        - { id: tdes, text: { en: "For each such user, create a new user in the same group with SHA authentication and 3DES privacy." } }
+        - { id: switch, text: { en: "Move the NMS polling and the `snmp-server host` entry to the new users, and confirm that polls and traps succeed." } }
+        - { id: after, text: { en: "Re-create each affected user with SHA-2 authentication and AES privacy once R1 runs IOS XE 17.15." } }
+        - { id: create, text: { en: "For each such user, create a new user in the same group with SHA or SHA-2 authentication and AES 128 privacy." } }
+    answer:
+      sequence: [ident, create, switch, upgrade]
+    explanation:
+      correct:
+        en: "From IOS XE 17.11.1a, SNMPv3 users that use MD5 authentication or DES or 3DES privacy are disabled by default, which stops polling, traps and informs. Cisco advises checking `show snmp user` before the upgrade and moving those users to SHA or SHA-2 with AES. Creating parallel users and moving the NMS to them while 17.9 still runs the old ones means that nothing depends on a weak user when the upgrade takes place."
+      options:
+        shield: { en: "The compliance shield re-allows the weak algorithms; Cisco calls it a last resort, and the requirement forbids it." }
+        tdes: { en: "3DES is one of the algorithms refused from IOS XE 17.11.1a, so these users would be disabled by the upgrade too." }
+        after: { en: "Fixing the users only after the upgrade leaves SNMP down from the reload until the users and the NMS are changed." }
+    references:
+      - title: "Field Notice: FN - 72509 - Weak cryptographic algorithms are not allowed for SNMP user configuration after IOS XE 17.11.1a release - Configuration Change Recommended"
+        url: https://www.cisco.com/c/en/us/support/docs/field-notices/725/fn72509.html
+      - title: "SNMP Configuration Guide, Cisco IOS XE 17 - Configuring SNMP Support [Cisco 1000 Series Integrated Services Routers]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/snmp/configuration/xe-17-x/snmp-xe-17-book/nm-snmp-cfg-snmp-support.html
+
+  # ------------------------------------------------------------------ 8
+  - id: scor-qz-23-08
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A stateful firewall that allows the return traffic of permitted sessions now separates R1 from the management network 10.20.0.0/24. The four telemetry flows in the answer area must keep working through it. NETCONF and syslog over TLS use their default ports.
+
+        Match each firewall rule to the flow it enables. To answer, drag the appropriate rule to each flow. Each rule may be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: trapx, text: { en: "UDP 162 from 10.20.0.10 to R1" } }
+        - { id: dialin, text: { en: "TCP 830 from 10.20.0.61 to R1" } }
+        - { id: dialoutx, text: { en: "TCP 57500 from 10.20.0.60 to R1" } }
+        - { id: syslog, text: { en: "TCP 6514 from R1 to 10.20.0.50" } }
+        - { id: trap, text: { en: "UDP 162 from R1 to 10.20.0.10" } }
+        - { id: dialinx, text: { en: "TCP 830 from R1 to 10.20.0.61" } }
+        - { id: dialout, text: { en: "TCP 57500 from R1 to 10.20.0.60" } }
+        - { id: syslogx, text: { en: "UDP 514 from R1 to 10.20.0.50" } }
+      targets:
+        - { id: t1, text: { en: "R1 sends SNMPv3 traps to the NMS at 10.20.0.10." } }
+        - { id: t2, text: { en: "The analytics collector at 10.20.0.61 creates a dynamic telemetry subscription on R1 over NETCONF." } }
+        - { id: t3, text: { en: "R1 streams a configured telemetry subscription to the gRPC receiver at 10.20.0.60, port 57500." } }
+        - { id: t4, text: { en: "R1 sends its logs to the collector at 10.20.0.50 over TLS." } }
+    answer:
+      mapping: { t1: trap, t2: dialin, t3: dialout, t4: syslog }
+    explanation:
+      correct:
+        en: "Traps go from the agent to the notification receiver on UDP 162. A dynamic subscription is dial-in: the collector opens the NETCONF session to R1 (SSH, TCP 830) and receives the updates over that session. A configured subscription is dial-out: R1 opens the gRPC connection to the receiver's port. Syslog over TLS is sent by R1, the TLS client, to the collector on TCP 6514."
+      options:
+        trapx: { en: "The NMS is the notification receiver; nothing listens on UDP 162 on R1 for these traps." }
+        dialinx: { en: "In a dial-in subscription the collector initiates the session, so the rule must allow it toward R1." }
+        dialoutx: { en: "In a dial-out subscription R1 initiates the connection; the receiver never connects to R1." }
+        syslogx: { en: "UDP 514 is clear-text syslog; syslog over TLS runs over TCP, port 6514 by default." }
+    references:
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - Model-driven telemetry [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/model-driven-telemetry.html
+      - title: "RFC 3417: Transport Mappings for the Simple Network Management Protocol (SNMP)"
+        url: https://www.rfc-editor.org/rfc/rfc3417.html
+
+  # ------------------------------------------------------------------ 9
+  - id: scor-qz-23-09
+    objective: "2.7.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 must stream memory statistics to the SOC receiver over an encrypted connection on which both sides authenticate. The receiver's certificate was issued by the company CA and identifies it only as collector.example.com, which DNS resolves to 10.20.0.60. The TLS profile SOC-TLS on R1 holds the company CA trustpoint and R1's own certificate. The subscription in the exhibit is valid, but the connection never comes up: captures show that R1 aborts the TLS handshake after it receives the receiver's certificate.
+
+        Which change establishes the stream and keeps the security requirements?
+    exhibits:
+      - id: cfg
+        title: { en: "R1 telemetry configuration" }
+        body: |
+          ```text
+          telemetry receiver protocol SOC-RCV
+           host ip 10.20.0.60 57500
+           protocol grpc-tls profile SOC-TLS
+          telemetry ietf subscription 201
+           encoding encode-kvgpb
+           filter xpath /memory-ios-xe-oper:memory-statistics/memory-statistic
+           stream yang-push
+           update-policy periodic 6000
+           receiver-type protocol
+           receiver name SOC-RCV
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Change the receiver to `protocol grpc-tcp`, keeping the same host and port" } }
+        - { id: b, text: { en: "Remove R1's own certificate from SOC-TLS so that only the receiver is authenticated" } }
+        - { id: c, text: { en: "Change the receiver to `host name collector.example.com 57500`, keeping the profile" } }
+        - { id: d, text: { en: "Change the encoding of subscription 201 to `encoding encode-xml`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "For secure dial-out, Cisco requires the host part of the named receiver to match the distinguished name in the receiver's certificate. The receiver is configured by IP address while its certificate names only collector.example.com, so R1 rejects the certificate. Configuring the receiver by that host name, with the same grpc-tls profile, lets the validation succeed and keeps encryption and mutual authentication."
+      options:
+        a: { en: "grpc-tcp sends the stream in clear text without certificates, which breaks the encryption and authentication requirements." }
+        b: { en: "Mutual authentication for gRPC telemetry cannot be disabled, and the failure is R1's check of the receiver, not the receiver's check of R1." }
+        d: { en: "The encoding does not take part in the TLS handshake, and gRPC transport supports only kvGPB encoding." }
+    references:
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - Model-driven telemetry [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/model-driven-telemetry.html
+
+  # ------------------------------------------------------------------ 10
+  - id: scor-qz-23-10
+    objective: "2.7.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An audit checks R1 against three requirements:
+
+        - Only the NMS at 10.20.0.10 uses SNMP, with read-only access, and both polling and traps are authenticated and encrypted. `show snmp user` shows nocuser in NOC-GROUP with SHA-2 authentication and AES privacy, and the standard ACL NMS permits only 10.20.0.10.
+        - NETCONF and RESTCONF accept clients only from 10.20.0.0/24, where the automation servers 10.20.0.15 and 10.20.0.16 use both. No clear-text web server runs on R1.
+        - Logs reach the collector at 10.20.0.50 encrypted and integrity-protected. The collector implements RFC 5425; R1 already trusts its CA and has a TLS profile named SYSLOG-TLS.
+
+        The exhibit shows the relevant commands entered on R1. Which three changes must the engineer make to meet all the requirements? Choose three.
+    exhibits:
+      - id: cfg
+        title: { en: "R1 management configuration" }
+        body: |
+          ```text
+          R1(config)# ip access-list standard MGMT-HOSTS
+          R1(config-std-nacl)# permit 10.20.0.0 0.0.0.255
+          R1(config-std-nacl)# exit
+          R1(config)# snmp-server view NOC-VIEW 1.3.6.1.2.1 included
+          R1(config)# snmp-server group NOC-GROUP v3 priv read NOC-VIEW notify NOC-VIEW access NMS
+          R1(config)# snmp-server host 10.20.0.10 version 3 auth nocuser
+          R1(config)# snmp-server enable traps
+          R1(config)# netconf-yang
+          R1(config)# netconf-yang ssh ipv4 access-list name MGMT-HOSTS
+          R1(config)# no ip http server
+          R1(config)# ip http secure-server
+          R1(config)# restconf
+          R1(config)# logging host 10.20.0.50
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Add `restconf ipv4 access-list name MGMT-HOSTS`." } }
+        - { id: b, text: { en: "Add `restconf ipv4 access-list name NMS`." } }
+        - { id: c, text: { en: "Replace `ip http secure-server` with `no ip http secure-server`." } }
+        - { id: d, text: { en: "Replace the `snmp-server host` command with `snmp-server host 10.20.0.10 version 3 priv nocuser`." } }
+        - { id: e, text: { en: "Replace `logging host 10.20.0.50` with `logging host 10.20.0.50 transport tls profile SYSLOG-TLS`." } }
+        - { id: f, text: { en: "Replace the `snmp-server group` command with the same group at the `auth` level." } }
+    answer: { optionIds: [a, d, e] }
+    explanation:
+      correct:
+        en: "RESTCONF has no service-level ACL, so any address can reach it; the named ACL MGMT-HOSTS limits it to the management subnet, as NETCONF already is. The `snmp-server host` entry sends traps at the `auth` level, authenticated but not encrypted, while `priv` encrypts them like the polls. A plain `logging host` sends clear-text UDP syslog; `transport tls profile` sends it over TLS, which protects confidentiality and integrity."
+      options:
+        b: { en: "ACL NMS permits only 10.20.0.10, so the automation servers 10.20.0.15 and 10.20.0.16 would lose RESTCONF access." }
+        c: { en: "RESTCONF runs over the HTTPS server; disabling it breaks RESTCONF. The clear-text HTTP server is already disabled by `no ip http server`." }
+        f: { en: "Lowering the group to `auth` would remove encryption from polling as well, the opposite of the requirement." }
+    references:
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.17.x - NETCONF and RESTCONF Service-Level ACLs [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1717/b_1717_programmability_cg/netconf-and-restconf-service-level-acls.html
+      - title: "SDWAN Cisco IOS XE TLS Syslog Configuration on syslog-ng Server"
+        url: https://www.cisco.com/c/en/us/support/docs/routers/xe-sd-wan-routers/222665-sdwan-cisco-ios-xe-tls-syslog-configurat.html

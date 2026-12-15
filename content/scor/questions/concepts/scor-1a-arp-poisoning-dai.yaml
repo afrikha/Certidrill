@@ -1,0 +1,39 @@
+id: scor-1a-arp-poisoning-dai
+objective: "1.1.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Users in VLAN 20 on SW1 report that their sessions to internal servers are intermittently intercepted. A capture shows that a host on access port Gi1/0/14 sends unsolicited ARP replies that announce the default gateway's IPv4 address with the host's own MAC address. All users get their addresses from a DHCP server reached through the uplink Gi1/0/48. The exhibit shows the security configuration that is already on SW1.
+
+    Which command completes the configuration so that SW1 drops these forged ARP replies?
+exhibits:
+  - id: cfg
+    title: { en: "SW1 configuration (extract)" }
+    body: |
+      ```text
+      SW1(config)# ip dhcp snooping
+      SW1(config)# ip dhcp snooping vlan 20
+      SW1(config)# interface gigabitethernet1/0/48
+      SW1(config-if)# ip dhcp snooping trust
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`ip arp inspection trust` on interface Gi1/0/14" } }
+    - { id: b, text: { en: "`ip dhcp snooping trust` on interface Gi1/0/14" } }
+    - { id: c, text: { en: "`ip arp inspection vlan 20` in global configuration mode" } }
+    - { id: d, text: { en: "`ip arp inspection trust` on interface Gi1/0/48 only" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "The host performs ARP cache poisoning, an adversary-in-the-middle technique. Dynamic ARP Inspection, enabled per VLAN with `ip arp inspection vlan 20`, checks ARP packets received on untrusted interfaces against the DHCP snooping binding database, which SW1 already builds for VLAN 20, and discards packets with invalid IP-to-MAC bindings. All interfaces are untrusted for DAI by default, so the forged replies on Gi1/0/14 are dropped."
+  options:
+    a: { en: "Trusting Gi1/0/14 would exempt the attacker's port from inspection, and DAI is still not enabled on any VLAN." }
+    b: { en: "This trusts the attacker's port for DHCP server messages, which would allow DHCP spoofing; it does not inspect ARP at all." }
+    d: { en: "The trust state only exempts an interface from inspection; without `ip arp inspection vlan 20`, no ARP packet in VLAN 20 is inspected." }
+references:
+  - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring Dynamic ARP Inspection [Cisco Catalyst 9300 Series Switches]"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/configuring_dynamic_arp_inspection.html
+  - title: "Adversary-in-the-Middle: ARP Cache Poisoning, Sub-technique T1557.002 - Enterprise"
+    url: https://attack.mitre.org/techniques/T1557/002/
