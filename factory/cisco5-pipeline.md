@@ -89,6 +89,7 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 | FIX-sise-course-1 | done: chapters 11, 12, 21-25 and quizzes 21, 23, 24, 25 corrected (00 and quizzes 11, 12, 22 unchanged); checks 0 problems, all quiz questions draft; quiz 23 Q5 rewritten (human review) |
 | FIX-sise-course-3 | ch 52, 53, 61, 62, 63, 71 + quiz 51 Q10, 62 Q6/Q8/Q10, 71 Q7/Q9; 0 problème |
 | FIX-sise-course-2 | ch 26, 27, 31, 32, 33, 41, 42, 43 + quiz 26, 27; 0 problème; 2 points à relire |
+| Final sise | validate 681 / 0 problème ; cours 23 ch, 36/36 ; quiz 22 / 0 ; simulate 10 examens sans manque (591/681 vues) ; minutes à jour |
 
 ## Review / FIX notes
 - DCCOR hosts: none added. The optional registry.terraform.io renders its docs with JavaScript (not readable by WebFetch) and the Cisco Terraform providers are readable under github.com/ciscodevnet/ (accepted path); www.powershellgallery.com and 1.ieee802.org are also optional, not added. developer.cisco.com doc pages redirect to the DevNet home page (2026-12-15): cite the cisco.com NX-OS Programmability Guide 10.6(x) and the APIC REST API Configuration Guide instead.
