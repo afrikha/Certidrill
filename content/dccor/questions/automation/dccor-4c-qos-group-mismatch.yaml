@@ -1,0 +1,50 @@
+id: dccor-4c-qos-group-mismatch
+objective: "4.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The GPU servers attached to leaf switch N9K-1 send untagged RoCEv2 traffic marked with DSCP 24. The exhibit shows the QoS configuration of N9K-1; the queuing policy is not shown. Under congestion, N9K-1 never sends PFC pause frames for the RoCEv2 traffic, and the RoCEv2 packets are dropped.
+
+    Which change makes the RoCEv2 traffic lossless?
+exhibits:
+  - id: cfg
+    title: { en: "N9K-1 QoS configuration (excerpt)" }
+    body: |
+      ```text
+      class-map type qos match-all ROCE
+        match dscp 24
+      policy-map type qos AI-IN
+        class ROCE
+          set qos-group 2
+      policy-map type network-qos AI-NQ
+        class type network-qos c-8q-nq3
+          mtu 9216
+          pause pfc-cos 3
+      system qos
+        service-policy type network-qos AI-NQ
+      interface Ethernet1/1
+        service-policy type qos input AI-IN
+        priority-flow-control mode on
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Change `priority-flow-control mode on` to `priority-flow-control mode auto` on Ethernet1/1." } }
+    - { id: b, text: { en: "Change `set qos-group 2` to `set qos-group 3` in policy AI-IN." } }
+    - { id: c, text: { en: "Add `random-detect` with the `ecn` keyword to queue q2 of the queuing policy." } }
+    - { id: d, text: { en: "Change `match dscp 24` to `match cos 3` in class-map ROCE." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      The network-qos policy makes the qos-group 3 class (c-8q-nq3) no-drop, but the classification policy puts the RoCEv2 traffic in qos-group 2, a drop class. For untagged traffic, priority comes from the `set qos-group` action of the ingress QoS policy, and the pfc-cos value of the no-drop class must match that qos-group. Setting qos-group 3 places RoCEv2 in the lossless class.
+  options:
+    a: { en: "Auto mode depends on DCBXP negotiation with the host and would not move the traffic into the no-drop class." }
+    c: { en: "ECN marking slows senders down but does not make queue q2 lossless; PFC applies only to the no-drop class." }
+    d: { en: "The traffic is untagged and classified by DSCP; matching CoS would still set qos-group 2 for whatever it matched." }
+references:
+  - title: "Cisco Nexus 9000 Series NX-OS Quality of Service Configuration Guide, Release 10.6(x) - Configuring Priority Flow Control [Cisco Nexus 9000 Series Switches] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/m-configuring-priority-flow-control.html
+  - title: "Cisco Validated Design for Data Center Networking Blueprint for AI/ML Applications - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cvd-for-data-center-networking-blueprint-for-ai.html
