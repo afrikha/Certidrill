@@ -49,6 +49,7 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 | C-dccor-5 | done: 27-ucs-firmware-backup-monitoring, 31-fc-fabric-vsan-port-channels, 32-fc-zoning-device-alias-npv, 33-nfs-iscsi; check-cert 0 problems in these chapters |
 | QZ-sise-21-ad-ldap | done: 10 questions (2.1.1/2.2.1/2.2.2), single 6 / multi 2 / dragdrop 1 / ordering 1, check-quiz 0 problems 0 warnings, all draft |
 | C-dccor-7 | done: 44-poap-nexus-dashboard-intersight-powershell (2203 words), 45-ai-networking (2033), 51-aaa-rbac (2124), 52-aci-contracts-microsegmentation (1845); check-cert dccor: 0 course problems, all 30 chapters written, 62/62 objectives covered |
+| QZ-sise-22-pki-mfa-local-stores | done: 10 questions (2.2.3, 2.2.4, 2.2.5), four formats, check-quiz 0 problems 0 warnings, all draft |
 
 ## Review / FIX notes
 - DCCOR hosts: none added. The optional registry.terraform.io renders its docs with JavaScript (not readable by WebFetch) and the Cisco Terraform providers are readable under github.com/ciscodevnet/ (accepted path); www.powershellgallery.com and 1.ieee802.org are also optional, not added. developer.cisco.com doc pages redirect to the DevNet home page (2026-12-15): cite the cisco.com NX-OS Programmability Guide 10.6(x) and the APIC REST API Configuration Guide instead.
@@ -80,3 +81,4 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 - DCCOR MDS defaults: the MDS configuration guide contradicts itself on the port-channel default mode (chapter 31 teaches Active from 8.4(1)) and the NPIV default (chapter 32 teaches enabled from 8.4(2)); no correct answer may depend on either default.
 - Quiz sise 21 Q9 (ordering of the AD authentication steps): the guide states three steps directly; placing the account lookup before the badPwdCount check is inferred. Check on review.
 - DCCOR AI networking: Cisco pages disagree on the number of no-drop classes on NX-OS 10.6 (three vs two), WRED on a no-drop queue (QoS guide warning vs a CVD that uses it with ECN), and the RoCEv2 DSCP value (24 vs 26); no accepted source confirmed RoCEv2 UDP 4791 (left out). No correct answer may depend on these.
+- For FIX-sise-course: chapter 22's authentication protocol support table omits ODBC identity stores (QZ-sise-22 report).
