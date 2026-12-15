@@ -64,6 +64,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | Q-scor-5c (questions) | 69 questions, validate 0 |
 | Q-scor-6c (questions) | 40 questions, validate 0 |
 | Q-scor-5b (questions) | 48 questions (5.3.1 posture, 5.4.1 endpoint protection and detection; commit message 733d4c10 wrongly says MDM), validate 0; endpoint domain complete (165) |
+| Q-scor-6a (questions) | 63 questions, validate 0 |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
@@ -107,3 +108,4 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 - Q-scor-5c: Secure Endpoint 'Files' conviction-mode default value unconfirmed; no question uses it.
 - Q-scor-6c: the Splunk ES 8 detections page contradicts itself on whether one detection can output both findings and intermediate findings; no answer depends on it. Trust Monitor appears only as retired.
 - FIX-bank endpoint (from Q-scor-5b): scor-5b-grace-period does not state that the last compliant status is cached (unexpired cache), which the ISE grace period requires; add it to the stem.
+- Q-scor-6a: Cisco docs contradict themselves on the 802.1X retransmission timer, the ISE Non_Compliant_Devices definition and MDM polling units; no answer relies on them.
