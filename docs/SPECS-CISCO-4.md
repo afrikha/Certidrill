@@ -22,7 +22,7 @@ Les deux certifications ont été produites en parallèle. Le suivi de la vague 
 | Certification | Dossier | Examen | Langue | Domaines (poids) | Objectifs | Cours | Banque | Quiz |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | CCNP Enterprise Advanced Routing | `content/enarsi/` | 300-410 v1.1 ; 90 min ; 55 à 65 questions | en | `layer3` 35 %, `vpn` 20 %, `security` 20 %, `services` 25 % | 45 | 23 chapitres, 150 sections, ≈ 51 800 mots | 684 | 22 (220 questions) |
-| CCNP Security Core | `content/scor/` | 350-701 v2.0 (en vigueur depuis le 27/08/2026) ; 120 min ; 95 à 105 questions | en | `concepts` 20 %, `network` 25 %, `cloud` 15 %, `sse` 10 %, `endpoint` 15 %, `access` 15 % | 47 | 28 chapitres, 189 sections, ≈ SCOR_WORDS mots | 1 102 | 27 (270 questions) |
+| CCNP Security Core | `content/scor/` | 350-701 v2.0 (en vigueur depuis le 27/08/2026) ; 120 min ; 95 à 105 questions | en | `concepts` 20 %, `network` 25 %, `cloud` 15 %, `sse` 10 %, `endpoint` 15 %, `access` 15 % | 47 | 28 chapitres, 189 sections, ≈ 67 300 mots | 1 102 | 27 (270 questions) |
 
 Répartition des banques :
 
@@ -136,7 +136,11 @@ Faits tranchés pendant la vague. Le détail et les sources sont dans `factory/c
   - **Pages inaccessibles** : certaines pages d'aide Secure Access (503), les sections profiler de la page Asset Visibility d'ISE 3.4 (403 ou page tronquée), les PDF des benchmarks CIS (non lus) et les pages Talos (403). Les faits qui en dépendent sont donnés tels que la documentation lisible les confirme.
 - **Questions proches** à juger par le relecteur : plusieurs quiz SCOR reprennent, en combinaison, une décision d'une question d'examen blanc (signalés dans les rapports `QZ-scor-*`). Deux paires de la banque endpoint sont gardées parce que leurs objectifs diffèrent.
 - **ENARSI, quiz 41** : les questions 7 et 10 s'appuient sur l'attribution des lignes VTY (une session prend n'importe quelle ligne libre qui l'accepte), qu'aucune page Cisco consultée ne décrit.
-- **Longueur** : quelques chapitres dépassent 2 200 mots, code compris (ENARSI 21 et 23 ; SCOR_LONG). Le validateur ne signale rien.
+- **Longueur** : après les ajouts demandés par les corrections, beaucoup de chapitres dépassent la cible de 2 200 mots (comptés avec `wc -w`, balisage et code compris) :
+  - ENARSI : 15 chapitres sur 23, le plus long étant le chapitre 23 (DMVPN et IPsec, 2 740 mots) ;
+  - SCOR : 22 chapitres sur 28, les plus longs étant les chapitres 42 (accès Internet sécurisé, 2 864 mots) et 41 (SSE et accès privé, 2 807 mots).
+
+  Le validateur ne signale rien. À raccourcir si le relecteur le juge utile.
 
 ## 5. Procédure de vérification
 
@@ -156,4 +160,23 @@ Puis, pour l'ensemble :
 
 ## 6. Critères d'acceptation et résultats
 
-RESULTS_PLACEHOLDER
+- `content:validate` : 0 problème et 0 avertissement (banque, cours, quiz) :
+  - ENARSI : 684 fichiers ;
+  - SCOR : 1 102 fichiers.
+- `check-cert` : 0 problème ; ENARSI 45 objectifs sur 45 couverts, SCOR 47 sur 47.
+- `check-quiz` : 0 problème, 0 avertissement :
+  - ENARSI : 22 quiz, 220 questions ;
+  - SCOR : 27 quiz, 270 questions.
+- 10 examens simulés par certification :
+  - aucune question répétée, aucune manquante ;
+  - poids des domaines respectés à chaque tirage ;
+  - questions distinctes vues : 591 sur 684 (ENARSI), 991 sur 1 102 (SCOR).
+- `content:check` : 0 erreur.
+- Tests unitaires : 538 réussis, 52 ignorés.
+- `npm run seed` sur une base de test :
+  - `enarsi` se charge inactif, avec 4 domaines, 45 objectifs, 684 questions, 23 chapitres, 150 sections et 22 quiz ;
+  - `scor` se charge inactif, avec 6 domaines, 47 objectifs, 1 102 questions, 28 chapitres, 189 sections et 27 quiz ;
+  - un second passage ne modifie rien.
+- Aucun identifiant de modèle dans le contenu, les rapports ou les tâches de la vague.
+
+Résultats obtenus le 15/12/2026 : tous les critères ci-dessus sont remplis, sauf l'examen de bout en bout dans l'application, qui n'a pas été lancé.

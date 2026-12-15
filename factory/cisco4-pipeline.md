@@ -370,3 +370,8 @@ Chapitres au-dessus de 2 200 mots : 26, 31, 33, 34, 41 (≈ 2 760), 42 (≈ 2 81
 - ML-KEM : seule la ligne d'exemple `pqc mlkem1024 optional` est citée.
 - Le nombre de PIN SAFE reste ouvert.
 - Chapitres au-dessus de 2 200 mots : 11, 14 et 15 (environ 2 310 à 2 420).
+- Contrôles finaux (orchestrateur, 15/12/2026), tous sans problème :
+- ENARSI : 684 questions, 23 chapitres, 22 quiz, 45 objectifs sur 45, 591 questions distinctes vues en 10 examens simulés.
+- SCOR : 1 102 questions, 28 chapitres, 27 quiz, 47 objectifs sur 47, 991 questions distinctes vues.
+- content:check sans erreur ; vitest : 538 réussis, 52 ignorés.
+- Test du seed sur une base jetable : les deux certifications se chargent inactives ; le second passage ne change rien ; la base a ensuite été supprimée.
