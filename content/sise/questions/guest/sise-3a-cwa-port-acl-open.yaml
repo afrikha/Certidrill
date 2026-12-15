@@ -1,0 +1,48 @@
+id: sise-3a-cwa-port-acl-open
+objective: "3.1.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Visitors on SW1 are authorized by MAB and redirected to the ISE1 guest portal (10.10.1.20) through central web authentication. The ISE1 authorization profile for unknown endpoints returns only the redirect URL and the redirect ACL name. An audit shows that, before logging in on the portal, a visitor could open SSH sessions to internal servers. The relevant SW1 configuration is shown in the exhibit.
+
+    What should the engineer do to restrict visitors before the portal login?
+exhibits:
+  - id: cfg
+    title: { en: "SW1 configuration (excerpt)" }
+    body: |
+      ```text
+      interface GigabitEthernet1/0/12
+       switchport access vlan 100
+       switchport mode access
+       ip access-group webauth in
+       authentication order mab
+       authentication priority mab
+       authentication port-control auto
+       mab
+      !
+      ip access-list extended webauth
+       permit ip any any
+      ip access-list extended redirect
+       deny ip any host 10.10.1.20
+       permit tcp any any eq www
+       permit tcp any any eq 443
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add a `deny tcp any any eq 22` entry at the top of the redirect ACL." } }
+    - { id: b, text: { en: "Change the port to `authentication order dot1x mab` so that 802.1X runs first." } }
+    - { id: c, text: { en: "Add to the redirect profile a downloadable ACL that permits only DNS, HTTP, HTTPS and TCP 8443 to ISE1." } }
+    - { id: d, text: { en: "Remove the `ip access-group webauth in` command from the visitor ports." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "The redirect ACL only decides which traffic the switch redirects; with a port ACL that permits everything, other protocols such as SSH pass freely. Cisco's CWA example adds a downloadable ACL to the redirect profile that allows DNS, HTTP and HTTPS (for the redirection) and TCP 8443 (the guest portal), and denies the rest."
+  options:
+    a: { en: "In a redirect ACL a deny entry means do not redirect; it does not drop the SSH traffic, which the port ACL still permits." }
+    b: { en: "The visitors have no supplicant, so they still end up in MAB with the same unrestricted port ACL." }
+    d: { en: "Without the port ACL nothing restricts the visitors' traffic either; the restriction must come from an ACL applied to the session." }
+references:
+  - title: "Central Web Authentication with a Switch and Identity Services Engine Configuration Example - Cisco"
+    url: https://www.cisco.com/c/en/us/support/docs/security/identity-services-engine/113362-config-web-auth-ise-00.html
