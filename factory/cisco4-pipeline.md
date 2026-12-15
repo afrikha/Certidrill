@@ -114,6 +114,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | QZ-scor-41 (quiz) | 10 questions (4.1.1 ×2, 4.3.1 ×8 ; 6 single, 2 multi, 1 ordering, 1 dragdrop), check-quiz 0/0 |
 | QZ-scor-43 (quiz) | 10 questions (4.4.1 ; 6 single, 2 multi, 1 ordering, 1 dragdrop), check-quiz 0/0 |
 | QZ-scor-42 (quiz) | 10 questions (4.2.1 ×6, 4.5.1 ×4 ; 6 single, 2 multi, 2 dragdrop), check-quiz 0/0 |
+| QZ-scor-51 (quiz) | 10 questions (5.1.1 ×5, 5.2.1 ×5 ; 6 single, 2 multi, 1 ordering, 1 dragdrop), check-quiz 0/0 |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
@@ -253,3 +254,27 @@ Les chapitres 21 (2 293 mots) et 23 (2 740 mots, dont beaucoup de blocs de code)
 
 Pour FIX-scor-bank-sse : la page 119694 dit que Disable Decryption for Specific Sources ne concerne que l'IPS et n'affecte pas le SWG. La question `scor-4a-sia-iot-decryption-sources` s'appuie sur la lecture large ; la page 121155 recommande plutôt un profil de sécurité sans déchiffrement pour les règles dont la source est un IoT ou une imprimante. La revoir.
 - Test du seed (orchestrateur) : il échoue tant que tous les quiz SCOR n'existent pas, car le seed valide tout le contenu (« every chapter with objectives has a quiz »). Il sera lancé pour les deux certifications à la fin des quiz SCOR. Le premier essai a été jugé réussi à tort, à cause d'un filtre grep trop étroit.
+- QZ-scor-51 (pour FIX-scor-course ch51) :
+- L'URL d'enrôlement manuel est fausse : c'est enroll.meraki.com avec l'ID du réseau, pas m.meraki.com.
+- Les libellés « fully, partially automated, manual » ne figurent sur aucune page Meraki.
+- Full Wipe depuis ISE dépend du fournisseur MDM : soit retrait des applications d'entreprise, soit remise à zéro.
+- L'isolation de l'endpoint fait partie d'Essentials, d'après la page produit seulement.
+- La ligne « passcode, encryption, OS version » des politiques de conformité est à sourcer.
+- Ajouts utiles :
+  - SCD et Blocked Applications n'agissent qu'après le TTL du cache (7 j pour un fichier propre, 1 h pour un fichier inconnu ou malveillant) ;
+  - TETRA ne doit pas cohabiter avec un autre antivirus ;
+  - Orbital ne peut pas être activé pendant une isolation ;
+  - File Analysis prend 30 à 60 min.
+- QZ-scor-53 (pour FIX-scor-course ch53), ajouts possibles :
+- Isolation : Allow DNS ajoute automatiquement le DNS du poste. Si Allow DNS ou Allow DHCP est désactivé, ces serveurs doivent être ajoutés à la main. Un proxy figurant dans la liste d'autorisation annule largement l'isolation.
+- Un groupe enfant retiré revient à la politique par défaut de l'organisation.
+- Une exclusion de menace supprime aussi les vrais positifs de ce nom, sans événement.
+- QZ-scor-54 (pour FIX-scor-course ch54 et FIX-scor-bank-endpoint) : le guide Secure Email Threat Defense se contredit sur trois points.
+- Listes d'autorisation Exchange : la page Base Policy dit qu'aucune action n'est appliquée ; la page Allow Lists dit qu'elles ne sont pas respectées pour les verdicts Malicious et Phishing. La question `scor-5c-etd-ms-allow-list-verdicts` repose sur la seconde page : à reprendre pour qu'aucune réponse n'en dépende, ou en citant les deux pages.
+- La case « Apply policy to Microsoft Safe Sender messages » est décrite de façon opposée sur deux pages.
+- En Gateway Mode, Deliver to Quarantine est la valeur par défaut, mais n'est pas listée parmi les options.
+L'ordre de mise en place du Gateway Mode diffère aussi selon les pages.
+Ajouts possibles au chapitre :
+- le changement du serveur de messagerie principal ne vaut que pour les nouveaux messages ;
+- les exceptions copient les actions de la politique de base ;
+- X-CSE-Verdict n'est pas disponible en mode Supplemental.
