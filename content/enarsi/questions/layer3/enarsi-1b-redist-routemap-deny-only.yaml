@@ -1,0 +1,40 @@
+id: enarsi-1b-redist-routemap-deny-only
+objective: "1.4.1"
+type: single
+difficulty: 1
+status: draft
+stem:
+  en: |
+    An engineer wants to redistribute every EIGRP route into OSPF on R1 except the lab network 10.99.0.0/16. After the configuration in the exhibit is applied, no EIGRP route at all appears in the OSPF domain.
+
+    What is the cause?
+exhibits:
+  - id: cfg
+    title: { en: "R1 configuration (extract)" }
+    body: |
+      ```text
+      ip prefix-list LAB seq 5 permit 10.99.0.0/16 le 32
+      !
+      route-map EIGRP-TO-OSPF deny 10
+       match ip address prefix-list LAB
+      !
+      router ospf 1
+       redistribute eigrp 100 subnets route-map EIGRP-TO-OSPF
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The prefix list must use `deny` instead of `permit` for 10.99.0.0/16." } }
+    - { id: b, text: { en: "The route map has no `permit` entry, so every route that is not denied is dropped as well." } }
+    - { id: c, text: { en: "A redistribution route map cannot reference a prefix list; it needs an access list." } }
+    - { id: d, text: { en: "The `subnets` keyword is incompatible with a route map." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "A route map used for redistribution ends with an implicit deny: a route that matches no entry is not redistributed. Here the only entry denies the lab prefixes, so all other routes fall through and are dropped too. Adding `route-map EIGRP-TO-OSPF permit 20` with no match clause redistributes every remaining route, because an entry without a match clause matches all routes."
+  options:
+    a: { en: "The prefix list must permit the lab prefixes so that the `deny 10` entry matches them. With a deny prefix list, the entry would match nothing and the route map would still drop every route." }
+    c: { en: "`match ip address prefix-list` is a supported match clause in redistribution route maps." }
+    d: { en: "`subnets` and `route-map` are used together in the same `redistribute` command." }
+references:
+  - title: "Cisco IOS IP Routing: Protocol-Independent Command Reference - IP Routing Protocol-Independent Commands: A through R [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_pi/command/iri-cr-book/iri-cr-a1.html

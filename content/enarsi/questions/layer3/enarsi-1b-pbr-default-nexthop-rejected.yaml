@@ -1,0 +1,40 @@
+id: enarsi-1b-pbr-default-nexthop-rejected
+objective: "1.6.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    R1 must send traffic from host 10.100.100.3 to host 10.200.200.4 over the link toward 10.10.10.2, even though OSPF has a route to 10.200.200.0/24 through GigabitEthernet0/0/2. The route map `blah` matches the traffic and contains `set ip default next-hop 10.10.10.2`. The exhibit shows the debug output.
+
+    Which change makes R1 policy route this traffic?
+exhibits:
+  - id: dbg
+    title: { en: "R1 debug output (extract)" }
+    body: |
+      ```text
+      R1# debug ip policy
+        Policy routing debugging is on
+      *Dec 4 12:50:57.363: IP: s=10.100.100.3 (GigabitEthernet0/0/0),
+        d=10.200.200.4, len 100, policy match
+      *Dec 4 12:50:57.363: IP: route map blah, item 10, permit
+      *Dec 4 12:50:57.363: IP: s=10.100.100.3 (GigabitEthernet0/0/0),
+        d=10.200.200.4 (GigabitEthernet0/0/2), len 100, policy rejected -- normal forwarding
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add `match length 100 100` to the route map entry." } }
+    - { id: b, text: { en: "Replace `set ip default next-hop 10.10.10.2` with `set ip next-hop 10.10.10.2`." } }
+    - { id: c, text: { en: "Change the route map entry from `permit` to `deny`." } }
+    - { id: d, text: { en: "Add `set default interface null 0` after the default next hop." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "The packet matches the route map (`policy match`, `permit`), but `set ip default next-hop` makes the router use the routing table first: R1 has an explicit OSPF route to the destination, so the policy is rejected and the packet is forwarded normally. `set ip next-hop` uses policy routing first, so R1 sends the packet to 10.10.10.2."
+  options:
+    a: { en: "The packet already matches. Another match clause would not change the default next-hop behavior." }
+    c: { en: "A `deny` entry makes matching packets use normal forwarding explicitly." }
+    d: { en: "`set default interface` is also used only when there is no explicit route. With the OSPF route present, the packet is still forwarded normally." }
+references:
+  - title: "Configure Policy-based Routing with Next-Hop Commands"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/ip-routed-protocols/47121-pbr-cmds-ce.html

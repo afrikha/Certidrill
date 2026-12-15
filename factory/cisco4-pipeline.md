@@ -25,6 +25,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | C-enarsi-2 (course) | done 2026-12-15: chapters 14-17 (English), 0 problems; EIGRP active timer: command reference says 'disabled by default', RFC 7868, a tech note and show eigrp protocols say 3 minutes; chapter teaches 3 minutes. (chapters 41-43 still being written by C-enarsi-5) |
 | C-enarsi-5 (course) | done 2026-12-15: chapters 34, 41, 42, 43 (English), 0 problems; ENARSI course complete (23 chapters, 0 problems); DHCP ping timeout and ip ssh time-out spelling contradictory, two DHCP statements unconfirmed (FIX notes) |
 | C-scor-1 (course) | done 2026-12-15: chapters 00-getting-started 11-threats-social-engineering 12-vulnerabilities-owasp-ai 13-cryptography (English), 0 problems; Secure Access QUIC/MASQUE use rests on one data-sheet sentence (no ports or fallback found); RFC 9846 (TLS 1.3), 9989 (DMARC) and 10024 (hybrid ML-KEM), published in 2026, cited as current |
+| Q-enarsi-1b (questions) | done 2026-12-15: 66 questions on 1.4.1, 1.5.1, 1.6.1 (48 single, 11 multi, 5 dragdrop, 2 ordering), validate 0; EIGRP auto-summary default: IOS XE 17 guide and summary-address reference still say on, disabled since 15.0(1)M / IOS XE 2.5; no question depends on it |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
