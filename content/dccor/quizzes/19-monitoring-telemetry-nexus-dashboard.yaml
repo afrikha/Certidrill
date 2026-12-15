@@ -1,0 +1,351 @@
+chapter: 19-monitoring-telemetry-nexus-dashboard
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dccor-qz-19-01
+    objective: "1.9.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        On N9K-1, SPAN session 3 copies the traffic received on ethernet 1/1-3 to a protocol analyzer on ethernet 1/47. The security team connects a second analyzer to ethernet 1/48, which already has `switchport monitor`. Both analyzers must receive the same copies.
+
+        What should the engineer do?
+    body:
+      options:
+        - { id: a, text: { en: "Add `destination interface ethernet 1/48` to session 3, next to the existing ethernet 1/47 destination." } }
+        - { id: b, text: { en: "Create session 4 with the same three sources and `destination interface ethernet 1/48`, then enter `no shut`." } }
+        - { id: c, text: { en: "Create session 4 with `source interface ethernet 1/47 tx` and `destination interface ethernet 1/48`, then enter `no shut`." } }
+        - { id: d, text: { en: "Add `source interface ethernet 1/48 rx` to session 3 so that the second analyzer port joins the session." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A SPAN session on Nexus 9000 has only one destination port, and the same destination interface cannot be used by several sessions. The second analyzer therefore needs its own session with the same sources. Without filters, the same source can be used in several sessions, and a new session must be enabled with `no shut` because it is created in the shut state.
+      options:
+        a: { en: "Only one destination port can be configured in a SPAN session, so session 3 cannot feed both analyzer ports." }
+        c: { en: "Ethernet 1/47 is already a SPAN destination, and a port configured as a destination cannot also be configured as a source." }
+        d: { en: "A source port supplies traffic to the session; it does not receive copies. A port also cannot be both a source and a destination." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS System Management Configuration Guide, Release 10.6(x) - Switched Port Analyzer [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/datacenter/nexus9000/sw/106x/config-guides/sys-mgmt/cisco-nexus-9000-series-nx-os-system-management-configuration-guide-release-106x/m-configuring-span-10x.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dccor-qz-19-02
+    objective: "1.10.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer prepares dial-out streaming telemetry on N9K-1. Destination group 1 already names the collector, and sensor group 1 already contains the path `sys/intf`. The collector team wants to receive this data every 30 seconds.
+
+        In which telemetry object does the engineer set this interval?
+    body:
+      options:
+        - { id: a, text: { en: "In the destination group, next to the receiver address, port, and encoding" } }
+        - { id: b, text: { en: "In the sensor group, next to the data source, the path, and its depth" } }
+        - { id: c, text: { en: "In the subscription, which links the sensor group to the destination group" } }
+        - { id: d, text: { en: "In the gRPC agent, which the engineer enables with `feature grpc`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Dial-out telemetry uses three objects under `telemetry`. The subscription references a destination group with `dst-grp` and a sensor group with `snsr-grp`, and the `sample-interval` of that sensor group, in milliseconds, sets the cadence (30000 here; 0 would make it event-based).
+      options:
+        a: { en: "The destination group defines where and how data is sent (address, port, transport, encoding), not how often." }
+        b: { en: "The sensor group defines what is collected (data source, paths, depth); the same sensor group can be sent at different cadences by different subscriptions." }
+        d: { en: "The gRPC agent serves dial-in clients such as gNMI collectors, which choose their own sampling; it plays no part in a dial-out subscription." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - Telemetry [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/chapter-3.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dccor-qz-19-03
+    objective: "1.11.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An architect designs a new physical Cisco Nexus Dashboard 4.3 cluster of three ND-NODE-G5S appliances, all primary nodes. The three nodes meet the scale requirements. Operations also wants a spare appliance, racked and joined to the cluster from day one, that can quickly take over if a primary node fails.
+
+        What should the architect add to the design?
+    body:
+      options:
+        - { id: a, text: { en: "A secondary ND-NODE-G5S node, joined to the cluster during its deployment" } }
+        - { id: b, text: { en: "A fourth ND-NODE-G5S node, configured as a primary node of the cluster" } }
+        - { id: c, text: { en: "A standby ND-NODE-L4 node, reused from the cluster being decommissioned" } }
+        - { id: d, text: { en: "A standby ND-NODE-G5S node, joined to the cluster as a spare" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Physical Nexus Dashboard clusters support up to two standby nodes, whose purpose is easy cluster recovery when a primary node fails. The standby node must respect the node-mixing rules: a cluster that contains ND-NODE-G5S nodes can contain only ND-NODE-G5S nodes.
+      options:
+        a: { en: "Secondary nodes extend a 3-node cluster to support a higher scale. Cisco documents standby nodes, not secondary nodes, for recovering from a primary node failure." }
+        b: { en: "A Nexus Dashboard cluster has 1 or 3 primary nodes; a fourth primary node is not a supported design." }
+        c: { en: "ND-NODE-L4 (UCS C225 M6) nodes cannot be mixed with ND-NODE-G5S (UCS C225 M8) nodes in the same cluster." }
+    references:
+      - title: "Cisco Nexus Dashboard Deployment and Upgrade Guide, Release 4.3.x - Deployment Overview and Requirements [Cisco Nexus Dashboard] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nd/4x/deployment/43x/cisco-nexus-dashboard-deployment-guide-43x/m-deployment-overview-and-requirements.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dccor-qz-19-04
+    objective: "1.9.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Port-channel 10 of N9K-3 is a trunk to a hypervisor host and carries VLANs 100-140. SPAN session 2 copies all the traffic received on port-channel 10 to an analyzer on ethernet 1/48, and the analyzer cannot keep up. The security team needs only the VLAN 120 traffic that the host sends on this port channel. The host must keep all its VLANs.
+
+        Which change should the engineer make?
+    body:
+      options:
+        - { id: a, text: { en: "Add `filter vlan 120` to monitor session 2." } }
+        - { id: b, text: { en: "Replace the session source with `source vlan 120 rx`." } }
+        - { id: c, text: { en: "Add `switchport trunk allowed vlan 120` to port-channel 10." } }
+        - { id: d, text: { en: "Add `filter access-group` with an IP ACL that permits VLAN 120." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `filter vlan` selects which VLANs of the configured sources are copied. With port-channel 10 as the source and `filter vlan 120`, only the VLAN 120 frames received on that trunk reach the analyzer, and the trunk itself is not changed.
+      options:
+        b: { en: "A VLAN source makes every interface in VLAN 120 a SPAN source, so the analyzer would also receive VLAN 120 traffic from other ports, not only from the host's port channel." }
+        c: { en: "Pruning the trunk would cut VLANs 100-119 and 121-140 off the host, which the requirements forbid." }
+        d: { en: "An access-group filter in a SPAN session must be a VLAN access map, and an IP ACL matches IP fields, not the VLAN ID of the frame." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS System Management Configuration Guide, Release 10.6(x) - Switched Port Analyzer [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/datacenter/nexus9000/sw/106x/config-guides/sys-mgmt/cisco-nexus-9000-series-nx-os-system-management-configuration-guide-release-106x/m-configuring-span-10x.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dccor-qz-19-05
+    objective: "1.10.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A monitoring team runs an in-house receiver at 192.0.2.60. It accepts telemetry only as JSON documents posted over HTTP on port 50007 and cannot parse any other format. N9K-1 must stream to it through destination group 2 of its dial-out telemetry configuration.
+
+        Which command should the engineer enter in destination group 2?
+    body:
+      options:
+        - { id: a, text: "ip address 192.0.2.60 port 50007 protocol HTTP encoding JSON" }
+        - { id: b, text: "ip address 192.0.2.60 port 50007 protocol UDP encoding JSON" }
+        - { id: c, text: "ip address 192.0.2.60 port 50007" }
+        - { id: d, text: "ip address 192.0.2.60 port 50007 protocol gRPC encoding GPB use-chunking size 4096" }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          NX-OS telemetry supports GPB encoding over gRPC and JSON encoding over HTTP. Because this receiver accepts only JSON posted over HTTP, the destination must name both `protocol HTTP` and `encoding JSON`.
+      options:
+        b: { en: "UDP transport sends JSON or GPB in datagrams, not in HTTP requests, so the receiver would not accept it." }
+        c: { en: "Without the protocol and encoding keywords, the destination uses the defaults, gRPC transport and GPB encoding, which this receiver cannot parse." }
+        d: { en: "Chunking splits large gRPC messages, but the data is still GPB over gRPC, not JSON over HTTP." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - Telemetry [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/chapter-3.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dccor-qz-19-06
+    objective: "1.11.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        After a baseline period, an operations team tunes how Cisco Nexus Dashboard 4.3.1 handles the anomalies of its NX-OS fabrics. The team follows Cisco's recommendations for each situation.
+
+        Drag the approach on the left to the situation on the right. Each approach may be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: ack, text: { en: "Anomaly rule with the Acknowledge action" } }
+        - { id: override, text: { en: "Anomaly rule with the Severity level override action" } }
+        - { id: comment, text: { en: "Anomaly rule with the Add comment and recommendations action" } }
+        - { id: suppress, text: { en: "Anomaly rule with the Suppress action" } }
+        - { id: suspend, text: { en: "Alerts suspend mode on the fabric" } }
+      targets:
+        - { id: t1, text: { en: "The power supplies of two border leaf switches are non-redundant by design; the team still wants to track the anomaly, but not in the default view." } }
+        - { id: t2, text: { en: "Anomalies on VRF PAYMENTS, which carries critical applications, must be raised at a higher level than the default one." } }
+        - { id: t3, text: { en: "One anomaly type is not relevant to any fabric of the company, and nobody needs to track it." } }
+        - { id: t4, text: { en: "A fabric enters a four-hour planned maintenance window, during which link flaps are expected." } }
+    answer:
+      mapping: { t1: ack, t2: override, t3: suppress, t4: suspend }
+    explanation:
+      correct:
+        en: |
+          Acknowledge suits an expected anomaly that the team still tracks: it leaves the default Unacknowledged view and remains visible under Acknowledged. Severity level override adapts the level to the business impact, for example with a VRF object match. Suppress is for an anomaly that is never relevant; suppression is permanent, even if the rule is later deleted. For planned maintenance, Cisco recommends suspending alerts on the fabric instead of creating anomaly rules.
+      options:
+        comment: { en: "This action shows the team's own comment, such as a ticket number, and remediation steps in the How do I fix it? area. It neither hides an anomaly nor changes its level, and no situation asks for it." }
+    references:
+      - title: "Cisco Nexus Dashboard - Detecting Anomalies in Your Nexus Dashboard, Release 4.3.1 - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nd/4x/articles-431/detecting-anomalies.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dccor-qz-19-07
+    objective: "1.9.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        NetFlow is enabled on N9K-2. The capacity team needs flow records keyed on the destination IPv4 address and the destination TCP or UDP port of the traffic received on routed port ethernet 1/12. The collector at 198.51.100.50 listens on UDP port 9995 and is reachable only through the routed front-panel network in the default VRF. Refer to the exhibit. The collector receives no NetFlow packet from N9K-2.
+
+        Which two changes must the engineer make to meet the requirements? (Choose two.)
+    exhibits:
+      - id: cfg
+        title: { en: "N9K-2 NetFlow configuration" }
+        body: |
+          ```text
+          interface loopback1
+            description NETFLOW-SOURCE
+          flow exporter COLLECTOR
+            destination 198.51.100.50
+            source loopback1
+            version 9
+          flow record APP-FLOWS
+            match ipv4 destination address
+            match transport destination-port
+            collect counter bytes
+          flow monitor APP-MON
+            record APP-FLOWS
+            exporter COLLECTOR
+          interface Ethernet1/12
+            ip flow monitor APP-MON input
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Add `use-vrf management` to the destination of flow exporter COLLECTOR." } }
+        - { id: b, text: { en: "Configure an IPv4 address in the default VRF on interface loopback1." } }
+        - { id: c, text: { en: "Add `transport udp 9995` to flow exporter COLLECTOR." } }
+        - { id: d, text: { en: "Add `match ip protocol` to flow record APP-FLOWS." } }
+        - { id: e, text: { en: "Replace `input` with `output` in the flow monitor command of ethernet 1/12." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          NetFlow export packets take the IP address of the exporter's source interface, and if that interface has no IP address, the exporter drops the flows; loopback1 has only a description. Once export works, `match transport destination-port` alone is not enough: both it and `match ip protocol` are required for NX-OS to export Layer 4 port data. The rule that NetFlow does not support loopback interfaces concerns monitored interfaces, not the exporter source.
+      options:
+        a: { en: "The collector is reachable only in the default VRF, and the source interface and the destination must use the same VRF; the management VRF would break that." }
+        c: { en: "UDP 9995 is already the default exporter port, so this command changes nothing." }
+        e: { en: "The requirement is about received traffic, which ingress NetFlow already covers; egress NetFlow would also need the egr-netflow TCAM region and a reload." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS System Management Configuration Guide, Release 10.6(x) - NetFlow [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/datacenter/nexus9000/sw/106x/config-guides/sys-mgmt/cisco-nexus-9000-series-nx-os-system-management-configuration-guide-release-106x/m-configuring-netflow-104x.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dccor-qz-19-08
+    objective: "1.10.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        N9K-1 streamed subscription 1 to the collector 192.0.2.70 through destination group 1 without problems. The collector is reachable only through front-panel ports in the default VRF; the mgmt0 network has no route to it. Another engineer then added destination group 2 and subscription 2, configured last, as shown in the exhibit (sensor groups are not shown). Since that change, 192.0.2.70 receives no data from either subscription, while destination group 3, not shown, still streams subscription 3 to 192.0.2.80 through the default VRF.
+
+        What explains this behavior?
+    exhibits:
+      - id: cfg
+        title: { en: "N9K-1 telemetry configuration (extract)" }
+        body: |
+          ```text
+          telemetry
+            destination-group 1
+              ip address 192.0.2.70 port 50051
+              use-vrf default
+            destination-group 2
+              ip address 192.0.2.70 port 50051
+              use-vrf management
+            subscription 1
+              dst-grp 1
+              snsr-grp 1 sample-interval 30000
+            subscription 2
+              dst-grp 2
+              snsr-grp 2 sample-interval 60000
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "A receiver can belong to only one destination group, so NX-OS deactivated destination group 1 when destination group 2 was added." } }
+        - { id: b, text: { en: "Only one VRF can carry the data for a given IP address and port, and the last configured VRF, management, now applies to both groups." } }
+        - { id: c, text: { en: "The `use-vrf` command applies to every destination group of the switch, so the last value, management, now applies to all receivers." } }
+        - { id: d, text: { en: "A destination without the `protocol` and `encoding` keywords is not used, so neither destination group 1 nor destination group 2 sends data." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          NX-OS routes the telemetry data for one IP address and port combination through a single VRF, the one configured last. Destination groups 1 and 2 both point to 192.0.2.70 port 50051, so the `use-vrf management` of group 2 now applies to the data of both subscriptions, and the collector cannot be reached from the management VRF. A receiver with another address, such as 192.0.2.80, keeps its own VRF.
+      options:
+        a: { en: "NX-OS accepts the same IP address and port in two destination groups; Cisco documents this case, and what changes is the VRF used for that receiver." }
+        c: { en: "The VRF choice is made per IP address and port, not for the whole switch; destination group 3 still reaches 192.0.2.80 through the default VRF." }
+        d: { en: "Without these keywords, the destination uses the defaults, gRPC and GPB; destination group 1 had the same form and worked before the change." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - Telemetry [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/chapter-3.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dccor-qz-19-09
+    objective: "1.9.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        N9K-5, a Nexus 9300-FX switch, is the default gateway of the web servers in VLAN 30. Flow monitor APP-MON, with an IPv4 flow record and exporter COLLECTOR, is applied with `ip flow monitor APP-MON input` on interface vlan 30. The collector shows the flows from the web servers to other subnets, but no flow between two web servers of VLAN 30. The security team also needs these flows, and the configuration of the 40 server ports must not change.
+
+        What should the engineer do?
+    body:
+      options:
+        - { id: a, text: { en: "Under `vlan configuration 30`, apply the existing monitor with `ip flow monitor APP-MON`." } }
+        - { id: b, text: { en: "On interface vlan 30, also apply the existing monitor with `ip flow monitor APP-MON output`." } }
+        - { id: c, text: { en: "In the flow record of APP-MON, add `match datalink vlan` so that the SVI also records switched flows." } }
+        - { id: d, text: { en: "Create a second monitor with the same record and exporter, and apply it under `vlan configuration 30`." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          On Nexus 9300-FX switches, NetFlow on an SVI covers routed traffic only and NetFlow on a VLAN covers switched traffic only, so traffic between two servers of VLAN 30 needs a monitor applied to the VLAN itself (bridged NetFlow, under `vlan configuration 30`). The same flow monitor cannot be shared by a VLAN and a Layer 3 interface such as an SVI, so a second monitor is required.
+      options:
+        a: { en: "APP-MON is already applied to the SVI, and one flow monitor cannot be shared by a VLAN and a Layer 3 interface: they use different hardware profiles." }
+        b: { en: "Egress NetFlow on the SVI still sees only routed traffic, and it needs the egr-netflow TCAM region and a reload." }
+        c: { en: "A new key changes how flows are identified, not which traffic the SVI monitor sees; switched traffic inside VLAN 30 never reaches the SVI." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS System Management Configuration Guide, Release 10.6(x) - NetFlow [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/datacenter/nexus9000/sw/106x/config-guides/sys-mgmt/cisco-nexus-9000-series-nx-os-system-management-configuration-guide-release-106x/m-configuring-netflow-104x.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dccor-qz-19-10
+    objective: "1.9.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        All leaf switches of a VXLAN BGP EVPN fabric are Nexus 9300-FX VTEPs with `feature nv overlay`. The security team must analyze copies of the traffic of server port ethernet 1/5 on leaf N9K-11. Its analyzer can decode ERSPAN packets itself and is currently connected to leaf N9K-14, in tenant VRF PROD. `monitor erspan origin ip-address 10.0.0.11 global` is already configured on N9K-11. A colleague proposes to terminate the copies in an ERSPAN destination session on N9K-14.
+
+        Which two actions should the engineer take instead? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Set the analyzer's own IP address as the `destination ip` of the ERSPAN source session on N9K-11." } }
+        - { id: b, text: { en: "Set `vrf PROD` in the ERSPAN source session so that the copies follow the tenant overlay to the analyzer." } }
+        - { id: c, text: { en: "Connect the analyzer to a routed port in the underlay and set `vrf default` in the ERSPAN source session." } }
+        - { id: d, text: { en: "Configure a local SPAN session on N9K-11 whose destination interface is the analyzer port of N9K-14." } }
+        - { id: e, text: { en: "Put the analyzer port of N9K-14 in `switchport monitor` mode and terminate the copies on N9K-14 with `source ip`." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          An ERSPAN source session can send its GRE copies directly to an analyzer that understands the ERSPAN encapsulation, so no switch has to decapsulate them. ERSPAN is not supported over a VXLAN overlay, so the copies must be routed in the underlay: the analyzer moves to a routed port in the default VRF, and the source session uses `vrf default`.
+      options:
+        b: { en: "Tenant VRF PROD is carried across the fabric in VXLAN, and ERSPAN is not supported over a VXLAN overlay." }
+        d: { en: "A SPAN session is local to one switch: its destination must be a port of N9K-11." }
+        e: { en: "This is the colleague's proposal: on Nexus 9300-FX switches an ERSPAN destination session cannot coexist with tunnel features such as VXLAN, and a `switchport monitor` destination cannot coexist with `nv overlay`." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS System Management Configuration Guide, Release 10.6(x) - Encapsulated Remote Switched Port Analyzer [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/datacenter/nexus9000/sw/106x/config-guides/sys-mgmt/cisco-nexus-9000-series-nx-os-system-management-configuration-guide-release-106x/m-configuring-erspan-10x.html
