@@ -97,6 +97,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | FIX-enarsi-bank-security | 26 of 137 security files changed (12 content fixes; copp-http-https-ports near-duplicate rewritten as an HSRPv1/VRRP hello question; reference titles), validate 0/0 |
 | Orchestrator | ENARSI quizzes (22) and FIX-enarsi-bank-* (4) done; FIX-enarsi-course released from hold as three parts (Decisions); part 1 launched, parts 2 and 3 at the head of the queue || QZ-scor-16 (quiz) | 10 questions on 1.10.1 (6 single, 2 multi, 1 dragdrop, 1 ordering: the agent reported 5 single), check-quiz 0/0; chapter points logged |
 | QZ-scor-15 (quiz) | 10 questions (1.7.1 x5, 1.8.1 x3, 1.9.1 x2; 6 single, 1 multi, 2 dragdrop, 1 ordering), check-quiz 0/0; chapter gaps logged |
+| QZ-scor-14 (quiz) | 10 questions on 1.6.1 (7 single, 1 multi, 1 dragdrop, 1 ordering), check-quiz 0/0; chapter points logged |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
@@ -160,3 +161,4 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 - scor ch11 (from QZ-scor-11): 'Quishing' in the table and the pretexting/tailgating definitions are not on a fetched Cisco page; check the NIST IR 8547 dates. No quiz answer depends on them.
 - scor ch16 (FIX-course, from QZ-scor-16): 'bulk up to 1,000 objects of any type' is wrong (the FMC guide gives the 1,000-object bulk insert for access rules); ISE ERS port 443 vs 9060 to check; Secure Endpoint v1 rate-limit and response-format statements unconfirmed.
 - scor ch15 (FIX-course, from QZ-scor-15): Q10 relies on two TID facts the chapter does not state (incident opened at the first observable; complex-indicator observables matched across transactions over time): add them; optionally the TID/SI action priority.
+- scor ch14 (FIX-course, from QZ-scor-14): out of date: crypto map end of life was announced in IOS XE 17.6, and the multi-SA static VTI exists since 16.12 (see report).
