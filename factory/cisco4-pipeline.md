@@ -56,6 +56,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | Q-scor-2d (questions) | 54 questions, validate 0 |
 | Q-scor-2c (questions) | 56 questions, validate 0 |
 | Q-scor-2e (questions) | 54 questions, validate 0; network domain complete (276) |
+| Q-scor-4b (questions) | 44 questions, validate 0 |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
@@ -91,3 +92,4 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 - Orchestrator: the weekly usage limit stopped 10 SCOR question agents (2c, 2e, 3c, 4a, 4b, 5a, 5b, 5c, 6a, 6b) mid-task; resumed with SendMessage after the reset, same agents.
 - scor ch24 (FIX-course, from Q-scor-2c): ch24 says 'test aaa group' does not work for TACACS+; Cisco tech note 222880 shows it does. Reword. No accepted CIS page states the Automated/Manual status or recommendation sections: no question depends on them.
 - scor ch26 (FIX-course, from Q-scor-2e): ch26 says a dynamic VTI's tunnel source should come from a loopback; tech note 216276 says the opposite. Check and reword; no question uses it.
+- Q-scor-4b: Cisco gives two DLP proximity distances (10 vs 20 terms) and two Discovery scan depths (5 MB vs 50 MB); no answer uses those numbers.
