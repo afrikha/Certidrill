@@ -1,0 +1,372 @@
+chapter: 11-administrative-distance-redistribution
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: enarsi-qz-11-01
+    objective: "1.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 learns 10.44.0.0/16 from two sources: a RIPv2 neighbor that advertises it with a hop count of 2, and an OSPF neighbor that delivers it as an O E2 route with a metric of 20. No administrative distance has been changed on R1.
+
+        Which route does R1 install for 10.44.0.0/16?
+    body:
+      options:
+        - { id: a, text: { en: "The RIP route, because OSPF external routes have a default administrative distance of 170" } }
+        - { id: b, text: { en: "The RIP route, because its hop count of 2 is lower than the E2 metric of 20" } }
+        - { id: c, text: { en: "The OSPF route, because OSPF external routes keep the OSPF default distance of 110" } }
+        - { id: d, text: { en: "Both routes, because R1 load-shares a prefix learned from two protocols with different metrics" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          OSPF uses one default administrative distance, 110, for intra-area, inter-area and external routes alike, and 110 is lower than the RIP distance of 120. R1 therefore installs the O E2 route. Only EIGRP has a separate, higher default distance (170) for external routes.
+      options:
+        a: { en: "170 is the default distance of external EIGRP routes. OSPF externals keep 110 unless `distance ospf external` changes it." }
+        b: { en: "Metrics of different protocols are never compared. Between two sources for the same prefix and length, only the administrative distance decides." }
+        d: { en: "A router does not load-share one prefix across two routing sources: it installs the source with the lowest administrative distance." }
+    references:
+      - title: "Understand Administrative Distance"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/15986-admin-distance.html
+      - title: "Cisco IOS IP Routing: OSPF Command Reference - OSPF Commands: A through ip ospf demand-circuit [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_ospf/command/iro-cr-book/ospf-a1.html
+
+  # ------------------------------------------------------------------ 2
+  - id: enarsi-qz-11-02
+    objective: "1.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        R3 is inside an EIGRP AS 100 domain that has several boundary routers. Its routing table shows 172.20.0.0/16 with the code `D EX`. An engineer must find out which router injected this prefix into EIGRP and from which protocol it was redistributed.
+
+        Which command on R3 gives both facts?
+    body:
+      options:
+        - { id: a, text: "show ip route eigrp" }
+        - { id: b, text: "show ip eigrp topology 172.20.0.0/16" }
+        - { id: c, text: "show ip protocols" }
+        - { id: d, text: "show ip eigrp neighbors detail" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          For an external route, `show ip eigrp topology` with the prefix lists the external data carried in the EIGRP update: the originating router (the router that injected the route into the AS), the external protocol and its metric, and the administrator tag.
+      options:
+        a: { en: "`show ip route eigrp` shows the route code, distance, metric and next hop, not the router that redistributed the prefix or the source protocol." }
+        c: { en: "`show ip protocols` lists what R3 itself redistributes and its distances, not the origin of routes received from other routers." }
+        d: { en: "`show ip eigrp neighbors detail` describes the adjacencies (hold time, uptime, queue counts), not individual routes." }
+    references:
+      - title: "Cisco IOS IP Routing: EIGRP Command Reference - S through V [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_eigrp/command/ire-cr-book/ire-s1.html
+      - title: "Understand and Use the Enhanced Interior Gateway Routing Protocol"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/16406-eigrp-toc.html
+
+  # ------------------------------------------------------------------ 3
+  - id: enarsi-qz-11-03
+    objective: "1.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 redistributes OSPF and its static routes into EIGRP AS 100. All static routes point to a next-hop address. The exhibit shows the EIGRP configuration of R1.
+
+        Which seed metric does R1 use for each kind of redistributed route?
+    exhibits:
+      - id: cfg
+        title: { en: "R1 configuration (extract)" }
+        body: |
+          ```text
+          router eigrp 100
+           network 10.10.1.0 0.0.0.255
+           default-metric 10000 100 255 1 1500
+           redistribute ospf 1 metric 100000 10 255 1 1500
+           redistribute static
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "OSPF routes: 100000 10 255 1 1500. Static routes: 10000 100 255 1 1500." } }
+        - { id: b, text: { en: "OSPF routes: 10000 100 255 1 1500. Static routes: 10000 100 255 1 1500." } }
+        - { id: c, text: { en: "OSPF routes: 100000 10 255 1 1500. Static routes: none, so they are not advertised." } }
+        - { id: d, text: { en: "OSPF routes: 10000 100 255 1 1500. Static routes: 100000 10 255 1 1500." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A metric given on a `redistribute` command supersedes the `default-metric` value, so the OSPF routes take 100000 10 255 1 1500. The static routes are redistributed without their own metric, so they take the `default-metric` values, which apply to every protocol redistributed into EIGRP.
+      options:
+        b: { en: "`default-metric` is only the fallback: the `metric` keyword on `redistribute ospf 1` takes precedence for the OSPF routes." }
+        c: { en: "Static routes with a next-hop address do need a seed metric, but `default-metric` provides one here, so they are advertised." }
+        d: { en: "Each `metric` option applies only to the `redistribute` line it is written on; it does not move to another source." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - Configuring IP Routing Protocol-Independent Features [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_iri-ip-prot-indep-0.html
+      - title: "Cisco IOS IP Routing: EIGRP Command Reference - A through H [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_eigrp/command/ire-cr-book/ire-a1.html
+
+  # ------------------------------------------------------------------ 4
+  - id: enarsi-qz-11-04
+    objective: "1.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 connects an OSPF area 0 to a security appliance that inspects all internet traffic. R1 has no default route of its own and forwards internet-bound packets to the appliance with policy-based routing. The design requires every OSPF router to receive a default route toward R1. An engineer entered `default-information originate` under `router ospf 1`, but the other routers receive no default route.
+
+        Which command under `router ospf 1` meets the requirement?
+    body:
+      options:
+        - { id: a, text: "redistribute static subnets" }
+        - { id: b, text: "default-information originate metric-type 1" }
+        - { id: c, text: "default-metric 1" }
+        - { id: d, text: "default-information originate always" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Without options, `default-information originate` advertises a default route only while the router has a default route in its own routing table. The `always` keyword makes R1 advertise the default route whether or not it has one.
+      options:
+        a: { en: "R1 has no static default route to redistribute, and `redistribute static` never carries 0.0.0.0/0 into OSPF anyway." }
+        b: { en: "The metric type changes how the default route is costed (E1 instead of E2), not the requirement that R1 have a default route first." }
+        c: { en: "`default-metric` sets the seed metric of redistributed routes; it does not originate a default route." }
+    references:
+      - title: "Cisco IOS IP Routing: OSPF Command Reference - OSPF Commands: A through ip ospf demand-circuit [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_ospf/command/iro-cr-book/ospf-a1.html
+
+  # ------------------------------------------------------------------ 5
+  - id: enarsi-qz-11-05
+    objective: "1.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        After a merger, R1 runs EIGRP AS 100 toward a campus and OSPF toward an acquired data center. The campus uses 10.1.1.0/24 and 10.1.2.0/24, learned by R1 as internal EIGRP routes. The data center uses 10.1.200.0/24, which R1 reaches only through a single OSPF route to 10.1.0.0/16. An engineer adds `ip summary-address eigrp 100 10.1.0.0 255.255.0.0` on the interface of R1 toward the branches. Nothing is redistributed. Soon after, R1 drops all traffic to 10.1.200.0/24.
+
+        Why?
+    body:
+      options:
+        - { id: a, text: { en: "R1 keeps the OSPF route for 10.1.0.0/16 but forwards with the summary, because summaries are checked first" } }
+        - { id: b, text: { en: "R1 installs the summary route to Null0, distance 5, in place of the OSPF route for 10.1.0.0/16" } }
+        - { id: c, text: { en: "R1 installs both 10.1.0.0/16 routes and load-shares, so half of the packets go to Null0" } }
+        - { id: d, text: { en: "The summary is flooded into OSPF and makes the data center withdraw its 10.1.0.0/16 route" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A manual EIGRP summary creates a local route to Null0 for the summary prefix, with the EIGRP summary distance of 5. For 10.1.0.0/16 this beats the OSPF route (110), so the OSPF route leaves the table. Packets to 10.1.200.0/24 match no more specific route and follow the summary into Null0.
+      options:
+        a: { en: "Only one source is installed for a given prefix and length; at forwarding time the longest match decides among installed routes, and both candidates here are /16." }
+        c: { en: "Routes from different sources are never load-shared: the lower administrative distance, 5, wins outright." }
+        d: { en: "Nothing is redistributed, so EIGRP information never enters OSPF; the problem is local to R1's routing table." }
+    references:
+      - title: "Cisco IOS IP Routing: EIGRP Command Reference - I through R [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_eigrp/command/ire-cr-book/ire-i1.html
+      - title: "Understand and Use the Enhanced Interior Gateway Routing Protocol"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/16406-eigrp-toc.html
+
+  # ------------------------------------------------------------------ 6
+  - id: enarsi-qz-11-06
+    objective: "1.4.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The exhibit shows the configuration of R1, the boundary between EIGRP AS 100 and OSPF area 0. Through GigabitEthernet0/0/0, R1 learns 172.16.5.0/24 as an internal EIGRP route and 172.16.9.0/24 as an external EIGRP route that another EIGRP router redistributes. GigabitEthernet0/0/2 connects a partner router and runs no routing protocol.
+
+        Which three prefixes do the OSPF routers learn from R1 as external routes? (Choose three.)
+    exhibits:
+      - id: cfg
+        title: { en: "R1 configuration (extract)" }
+        body: |
+          ```text
+          interface GigabitEthernet0/0/0
+           ip address 10.10.1.1 255.255.255.0
+          interface GigabitEthernet0/0/1
+           ip address 10.20.1.1 255.255.255.0
+          interface GigabitEthernet0/0/2
+           ip address 10.30.1.1 255.255.255.0
+          router eigrp 100
+           network 10.10.1.0 0.0.0.255
+          router ospf 1
+           network 10.20.1.0 0.0.0.255 area 0
+           redistribute eigrp 100 subnets
+          ip route 192.0.2.0 255.255.255.0 10.30.1.254
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: "172.16.5.0/24" }
+        - { id: b, text: "10.30.1.0/24" }
+        - { id: c, text: "172.16.9.0/24" }
+        - { id: d, text: "192.0.2.0/24" }
+        - { id: e, text: "10.10.1.0/24" }
+        - { id: f, text: "10.20.1.0/24" }
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: |
+          `redistribute eigrp 100` takes every route that R1's routing table holds as an EIGRP AS 100 route, internal (172.16.5.0/24) or external (172.16.9.0/24). In IPv4, it also takes the connected networks covered by the EIGRP `network` statements, here 10.10.1.0/24, without `redistribute connected`. All three reach the OSPF routers as external routes.
+      options:
+        b: { en: "10.30.1.0/24 is connected to an interface that runs no routing protocol; only `redistribute connected` would inject it." }
+        d: { en: "192.0.2.0/24 is a static route in R1's table, not an EIGRP route; it would need `redistribute static`." }
+        f: { en: "10.20.1.0/24 is in OSPF area 0 through its own `network` statement, so the OSPF routers learn it as an intra-area route, not an external one." }
+    references:
+      - title: "Configure Routing Protocol Redistribution"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/8606-redist.html
+
+  # ------------------------------------------------------------------ 7
+  - id: enarsi-qz-11-07
+    objective: "1.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 connects a legacy RIPv2 domain, an EIGRP AS 100 campus and an OSPF data center. Under `router ospf 1`, it has `redistribute rip subnets`, and the OSPF routers learn every RIP prefix except 10.9.0.0/16. R1 receives 10.9.0.0/16 from its RIP neighbor and also from the campus as an internal EIGRP route. All distances are at their defaults. The OSPF domain must learn 10.9.0.0/16, and R1 must keep forwarding to every prefix exactly as it does today.
+
+        Which change on R1 meets the requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Under `router eigrp 100`, enter `distance eigrp 130 170`" } }
+        - { id: b, text: { en: "Under `router ospf 1`, enter `redistribute rip subnets metric 10`" } }
+        - { id: c, text: { en: "Under `router eigrp 100`, enter `distance eigrp 90 100`" } }
+        - { id: d, text: { en: "Under `router ospf 1`, enter `redistribute eigrp 100 subnets`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A route is redistributed only if the routing table holds it from the source named on `redistribute`. The internal EIGRP route (90) beats the RIP route (120), so 10.9.0.0/16 is an EIGRP route in R1's table and `redistribute rip` skips it. Redistributing EIGRP into OSPF injects it without changing any route that R1 installs.
+      options:
+        a: { en: "Raising the internal EIGRP distance to 130 would make R1 install the RIP route, so it would be redistributed, but R1 would then forward differently to 10.9.0.0/16 and to every other prefix that RIP or OSPF also offers." }
+        b: { en: "The seed metric is not the problem: OSPF already gives redistributed routes a metric, and the RIP route is still not in the routing table." }
+        c: { en: "The second value is the external EIGRP distance; 10.9.0.0/16 is an internal EIGRP route, so R1 keeps installing it from EIGRP." }
+    references:
+      - title: "Configure Routing Protocol Redistribution"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/8606-redist.html
+      - title: "Cisco IOS IP Routing: EIGRP Command Reference - A through H [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_eigrp/command/ire-cr-book/ire-a1.html
+
+  # ------------------------------------------------------------------ 8
+  - id: enarsi-qz-11-08
+    objective: "1.1.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        R1 runs EIGRP AS 100, OSPF process 1 and iBGP. To prepare a migration, an engineer applied the configuration in the exhibit. The next hop 192.0.2.9 is reachable. Each prefix on the right is offered to R1 by the sources listed with it, and by no other source.
+
+        Drag the route source on the left to the prefix on the right to show which route R1 installs. Each source can be used once, more than once, or not at all.
+    exhibits:
+      - id: cfg
+        title: { en: "R1 configuration (extract)" }
+        body: |
+          ```text
+          router eigrp 100
+           distance eigrp 90 160
+          router ospf 1
+           distance ospf external 180
+          ip route 10.3.0.0 255.255.0.0 192.0.2.9 175
+          ```
+    body:
+      reuse: true
+      items:
+        - { id: ospf, text: { en: "OSPF route" } }
+        - { id: eigrp, text: { en: "EIGRP route" } }
+        - { id: static, text: { en: "Static route" } }
+        - { id: ibgp, text: { en: "iBGP route" } }
+      targets:
+        - { id: t1, text: { en: "10.1.0.0/16, offered as an O E2 route and as a D EX route" } }
+        - { id: t2, text: { en: "10.2.0.0/16, offered as an O IA route and as a D EX route" } }
+        - { id: t3, text: { en: "10.3.0.0/16, offered as an O E1 route and by the static route" } }
+        - { id: t4, text: { en: "10.4.0.0/16, offered as an O E2 route and by an iBGP peer" } }
+    answer:
+      mapping: { t1: eigrp, t2: ospf, t3: static, t4: ospf }
+    explanation:
+      correct:
+        en: |
+          The configuration sets external EIGRP routes to 160 and OSPF external routes (E1 and E2) to 180; internal EIGRP and intra- and inter-area OSPF routes keep 90 and 110. 10.1.0.0/16: EIGRP external 160 beats OSPF external 180. 10.2.0.0/16: the inter-area route keeps 110, below 160. 10.3.0.0/16: the static route (175) beats the E1 route (180). 10.4.0.0/16: OSPF external 180 still beats iBGP (200).
+      options:
+        ibgp: { en: "iBGP keeps its default distance of 200, higher than every other source offered here, so R1 never installs it." }
+    references:
+      - title: "Understand Administrative Distance"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/15986-admin-distance.html
+      - title: "Cisco IOS IP Routing: OSPF Command Reference - OSPF Commands: A through ip ospf demand-circuit [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_ospf/command/iro-cr-book/ospf-a1.html
+
+  # ------------------------------------------------------------------ 9
+  - id: enarsi-qz-11-09
+    objective: "1.4.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        R1 and R2 both connect EIGRP AS 100 to OSPF area 0. R1 redistributes EIGRP into OSPF with a route map whose only sequence permits all routes and sets tag 300. R2 redistributes OSPF into EIGRP with a route map that denies tag 300 in sequence 10 and permits all other routes in sequence 20. No distance has been changed. R3, inside the EIGRP domain, now adds a static route to 172.31.8.0/24 and redistributes it into EIGRP.
+
+        Which five events follow, in order? To answer, move the appropriate events from the list of events to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: s4, text: { en: "R2 installs 172.31.8.0/24 as an O E2 route through R1, because distance 110 is lower than 170" } }
+        - { id: x1, text: { en: "R2 installs the EIGRP route through R3, because a route tagged 300 cannot be installed from OSPF" } }
+        - { id: s2, text: { en: "R1 permits the route in its EIGRP-to-OSPF route map and sets tag 300 on it" } }
+        - { id: s5, text: { en: "R2's OSPF-to-EIGRP route map denies the route in sequence 10, so R2 does not send it back into EIGRP" } }
+        - { id: s1, text: { en: "R1 and R2 receive 172.31.8.0/24 from the EIGRP domain as an external route with distance 170" } }
+        - { id: x2, text: { en: "R2 redistributes the route into EIGRP with tag 300, and R3 discards it because of the tag" } }
+        - { id: s3, text: { en: "R1 originates a type 5 LSA for 172.31.8.0/24 that carries tag 300 in its external route tag field" } }
+    answer:
+      sequence: [ s1, s2, s3, s4, s5 ]
+    explanation:
+      correct:
+        en: |
+          The static route enters EIGRP at R3 as an external route (170) for R1 and R2. R1 redistributes it into OSPF through its route map, which sets tag 300, and the type 5 LSA carries that tag across the OSPF domain. R2 now has an OSPF external route (110) and an EIGRP external route (170) and installs the OSPF one. Because R2's routing table holds it as an OSPF route, R2's OSPF-to-EIGRP redistribution evaluates it, and the deny sequence for tag 300 keeps it from returning to EIGRP.
+      options:
+        x1: { en: "Tags do not affect route installation. R2 still installs the OSPF route; only an inbound filter or a distance change would alter that." }
+        x2: { en: "The deny clause matches tag 300, so R2 never redistributes the route; the filter acts on R2, not on R3." }
+    references:
+      - title: "Configure Routing Protocol Redistribution"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/8606-redist.html
+      - title: "RFC 2328: OSPF Version 2"
+        url: https://www.rfc-editor.org/rfc/rfc2328.html
+
+  # ------------------------------------------------------------------ 10
+  - id: enarsi-qz-11-10
+    objective: "1.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        R4 and R5 connect EIGRP AS 100 to OSPF area 0. R4 redistributes EIGRP into OSPF and sets tag 100. R5 redistributes OSPF into EIGRP and denies tag 100, so no route returns to EIGRP. R6, in the EIGRP domain, redistributes its connected network 192.168.60.0/24 into EIGRP. On R5, `show ip route 192.168.60.0` reports the route as known via ospf 1, distance 110, metric 20, tag 100, type extern 2, from R4. R5 must forward to 192.168.60.0/24 through the EIGRP domain, and only R5 may be changed.
+
+        Which three changes on R5 each meet the requirement? (Choose three.)
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Under `router ospf 1`, enter `distance ospf external 175`" } }
+        - { id: b, text: { en: "Under `router ospf 1`, enter `distance ospf external 165`" } }
+        - { id: c, text: { en: "Under `router eigrp 100`, enter `distance eigrp 90 105`" } }
+        - { id: d, text: { en: "Under `router eigrp 100`, enter `distance eigrp 80 170`" } }
+        - { id: e, text: { en: "Under `router ospf 1`, enter `distribute-list route-map NO-TAG100 in` (NO-TAG100 denies tag 100, then permits all)" } }
+        - { id: f, text: { en: "Under `router ospf 1`, enter `distance ospf intra-area 175`" } }
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: |
+          R5 receives the prefix as an external EIGRP route (170) from R6 and as an O E2 route (110) from R4, and installs the OSPF one. Raising the OSPF external distance above 170, or lowering the EIGRP external distance below 110, makes the EIGRP route win. An inbound OSPF distribute-list that denies tag 100 keeps the OSPF route out of R5's routing table (the LSA stays in the database), so the EIGRP route is installed.
+      options:
+        b: { en: "165 is still lower than the external EIGRP distance of 170, so the OSPF route stays installed." }
+        d: { en: "The first value is the internal EIGRP distance; the prefix is an external EIGRP route, which keeps 170." }
+        f: { en: "The prefix is an OSPF external route; the intra-area distance does not apply to it, so it keeps 110." }
+    references:
+      - title: "Cisco IOS IP Routing: Protocol-Independent Command Reference - IP Routing Protocol-Independent Commands: A through R [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_pi/command/iri-cr-book/iri-cr-a1.html
+      - title: "Cisco IOS IP Routing: OSPF Command Reference - OSPF Commands: A through ip ospf demand-circuit [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_ospf/command/iro-cr-book/ospf-a1.html

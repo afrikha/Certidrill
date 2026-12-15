@@ -60,6 +60,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | Q-scor-4a (questions) | 66 questions, validate 0; sse domain complete (110) |
 | Q-scor-5a (questions) | 48 questions, validate 0 |
 | Q-scor-3c (questions) | 69 questions, validate 0; cloud domain complete (165) |
+| QZ-enarsi-11 (quiz) | 10 questions (1.1.1, 1.4.1), check-quiz 0/0; doubts in report |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
@@ -99,3 +100,4 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 - Q-scor-4a: Secure Access tunnel DPD timeout given as a 156 s maximum on one page and a 150 s example on another; the failover question uses only the 156 s maximum and the 90 s BGP hold timer.
 - Q-scor-5a: www.cisecurity.org /controls/ pages are not accepted by lib/vendors.ts (only /benchmark/ and /cis-benchmarks), so a planned CIS Controls question became a NIST CSF one.
 - Q-scor-3c: OWASP CI/CD references use owasp.org URLs that redirect to owasp.github.io (not in lib/vendors.ts); the owasp.org URLs pass the validator. Left as is.
+- enarsi ch11 (FIX-course, from QZ-enarsi-11): ch11 says IOS XE redistributes subnets into OSPF whether or not 'subnets' is typed; no fetched Cisco page confirms it (8606 says major networks only without it): verify or soften. EIGRP summary-route AD: command reference gives 5 and 90 in the same entry.
