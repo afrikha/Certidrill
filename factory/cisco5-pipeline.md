@@ -51,6 +51,7 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 | C-dccor-7 | done: 44-poap-nexus-dashboard-intersight-powershell (2203 words), 45-ai-networking (2033), 51-aaa-rbac (2124), 52-aci-contracts-microsegmentation (1845); check-cert dccor: 0 course problems, all 30 chapters written, 62/62 objectives covered |
 | QZ-sise-22-pki-mfa-local-stores | done: 10 questions (2.2.3, 2.2.4, 2.2.5), four formats, check-quiz 0 problems 0 warnings, all draft |
 | QZ-sise-24-wired-ibns2-host-modes | done: 10 questions (2.4.4), single 7 / multi 1 / dragdrop 1 / ordering 1, check-quiz 0 problems 0 warnings, all draft |
+| QZ-sise-25-deployment-modes-mab | done: 10 questions (2.4.1, 2.4.2, 2.4.3, 2.5.1), single 7 / multi 1 / dragdrop 1 / ordering 1, check-quiz 0 problems 0 warnings, all draft |
 
 ## Review / FIX notes
 - DCCOR hosts: none added. The optional registry.terraform.io renders its docs with JavaScript (not readable by WebFetch) and the Cisco Terraform providers are readable under github.com/ciscodevnet/ (accepted path); www.powershellgallery.com and 1.ieee802.org are also optional, not added. developer.cisco.com doc pages redirect to the DevNet home page (2026-12-15): cite the cisco.com NX-OS Programmability Guide 10.6(x) and the APIC REST API Configuration Guide instead.
