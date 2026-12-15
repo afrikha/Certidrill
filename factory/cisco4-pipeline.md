@@ -120,6 +120,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | QZ-scor-52 (quiz) | 10 questions (5.3.1 ×5, 5.4.1 ×5 ; 6 single, 2 multi, 1 ordering, 1 dragdrop), check-quiz 0/0 |
 | QZ-scor-61 (quiz) | 10 questions (6 single, 2 multi, 1 ordering, 1 dragdrop ; le rapport de l'agent compte 5 single), check-quiz 0/0 |
 | QZ-scor-63 (quiz) | 10 questions (6.5.1 ; 6 single, 2 multi, 2 dragdrop), check-quiz 0/0, contenu défensif vérifié |
+| FIX-scor-bank-sse | 110 questions relues, 8 modifiées (dont scor-4a-sia-iot-decryption-sources : nouvelle réponse avec profil sans déchiffrement, pages 121155 et 120333) ; validate 0/0 sur scor-4 ; 98 titres de référence vérifiés |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
