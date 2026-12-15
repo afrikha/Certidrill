@@ -38,6 +38,8 @@ Address-family rules Cisco documents:
 
 OSPFv3 processes **per link, not per subnet**: two IPv6 neighbors with different global prefixes can still form an adjacency. OSPFv2 neighbors need the same subnet and mask, except on point-to-point links, where the mask is not checked.
 
+The OSPFv3 router ID stays a 32-bit number, and RFC 5340 says it can no longer be assigned as an IPv6 address. On a router with no IPv4 address, configure `router-id` under `router ospfv3`: Cisco pages disagree on what the process does without one.
+
 > **Exam trap.** Two OSPFv3 routers in the right area that never see each other, with all timers matching, often have different instance IDs: the instance ID is checked on every received packet. Check `instance` on the `ospfv3` interface commands of both routers.
 
 <!-- section: adjacency-requirements | objectives: 1.10.2 -->

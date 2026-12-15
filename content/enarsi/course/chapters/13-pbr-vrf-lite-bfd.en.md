@@ -15,6 +15,8 @@ PBR passes packets **received** on an interface through a route map before the r
 
 PBR never drops a packet by itself: a "deny" means "route normally". Match clauses: `match ip address` (standard or extended ACL) and `match length` (minimum and maximum packet size).
 
+This table follows the IOS XE 17 router PBR guide. Cisco's Catalyst 9300 guide describes the switch differently: a logical OR across the `match` commands of an entry, and after a deny decision, processing moves on to the next sequence. When a stem names a switch and depends on how several `match` commands combine or on what follows a `deny` entry, the platform decides; router stems follow the table.
+
 The `set` clauses are evaluated in this order:
 
 | Order | Clause | Behaviour |

@@ -22,10 +22,10 @@ Prefix lists are the usual match tool for routes, because they check the prefix 
 | --- | --- |
 | `ip prefix-list A seq 5 permit 10.20.0.0/16` | Exactly 10.20.0.0/16, nothing longer |
 | `ip prefix-list A seq 5 permit 10.20.0.0/16 le 24` | 10.20.0.0/16 and every prefix inside it from /16 to /24 |
-| `ip prefix-list A seq 5 permit 10.20.0.0/16 ge 24 le 24` | Only the /24 prefixes inside 10.20.0.0/16 |
+| `ip prefix-list A seq 5 permit 10.20.0.0/16 ge 24` | Every prefix inside 10.20.0.0/16 from /24 to /32: with `ge` alone, the range runs to 32 bits |
 | `ip prefix-list A seq 5 permit 0.0.0.0/0 le 32` | Every prefix (the usual "permit any") |
 
-A prefix list also ends with an implicit deny, and sequence numbers advance by 5 when omitted.
+Cisco's command reference writes the rule as `length < ge < le <= 32`. A prefix list also ends with an implicit deny, and sequence numbers advance by 5 when omitted.
 
 > **Exam trap.** In a `deny` entry, `match ip address prefix-list A` where A *denies* a prefix does not block that prefix: the entry simply does not match, and the next entry may well permit it. To block a prefix, **permit** it in the prefix list and use it in a `deny` entry.
 
@@ -111,7 +111,7 @@ In EIGRP named mode, the command is `no split-horizon` under `af-interface Tunne
 
 | Protocol | Automatic | Manual (IOS XE) | Discard route |
 | --- | --- | --- | --- |
-| EIGRP | `auto-summary` summarizes at classful boundaries. Cisco's documents disagree on its default: the Catalyst 9000 IOS XE guides list it as disabled, the generic IOS XE 17 routing guide as enabled; check `show ip protocols` | Per interface: `ip summary-address eigrp 100 172.16.0.0 255.255.0.0` (classic), `summary-address 172.16.0.0 255.255.0.0` under `af-interface` (named) | Null0 route, AD 5 |
+| EIGRP | `auto-summary` summarizes at classful boundaries. Disabled by default on current releases: the command reference records the change to disabled in 15.0(1)M, and the Catalyst 9300 IOS XE 17.15 guide lists it as disabled. Some IOS XE 17 routing guide pages still say enabled, so check `show ip protocols` | Per interface: `ip summary-address eigrp 100 172.16.0.0 255.255.0.0` (classic), `summary-address 172.16.0.0 255.255.0.0` under `af-interface` (named) | Null0 route, AD 5 |
 | OSPF | None | ABR: `area 1 range 10.1.0.0 255.255.0.0` (type 3; `not-advertise` hides the range; `cost` sets its metric). ASBR: `summary-address 172.20.0.0 255.255.0.0` (external type 5 or 7; `not-advertise`) | Internal (from `area range`) AD 110, external (from `summary-address`) AD 254; both on by default, `no discard-route internal` or `external` removes them |
 | BGP | `auto-summary`, disabled by default | `aggregate-address 198.51.100.0 255.255.255.0` with `summary-only`, `as-set` or `suppress-map` | The aggregate is installed as a local BGP route (AD 200) |
 
@@ -122,7 +122,7 @@ R2# show ip route | include Null0
 D        172.16.0.0/16 is a summary, 00:05:12, Null0
 ```
 
-A summary of 0.0.0.0/0 creates a Null0 default route with AD 5, which replaces a default route the router learned from elsewhere. Cisco's floating summary avoids this by giving the summary a higher AD: `ip summary-address eigrp 100 0.0.0.0 0.0.0.0 250`.
+A summary of 0.0.0.0/0 creates a Null0 default route with AD 5, which replaces a default route the router learned from elsewhere. Cisco's floating summary avoids this by giving the summary's discard route a higher AD. The IOS XE 17 EIGRP guide shows it in both modes: `ip summary-address eigrp 100 0.0.0.0 0.0.0.0 250` in classic mode, and a distance after the mask under `af-interface` in named mode (its example: `summary-address 192.168.0.0 255.255.0.0 95`). The EIGRP command reference, however, says the distance argument of `ip summary-address eigrp` was removed in IOS XE Release 3.2S and points to `summary-metric` instead. Expect questions on the principle (a summary AD above that of the learned route), not on one release's syntax.
 
 **OSPF** summarizes only at area or domain borders: `area range` acts on an ABR for routes of that area, `summary-address` on an ASBR for redistributed routes. An `area range` on a router that is not an ABR, or for the wrong area number, changes nothing.
 
@@ -138,13 +138,13 @@ A summary of 0.0.0.0/0 creates a Null0 default route with AD 5, which replaces a
 | The summary is not advertised | No component route; `area range` not on an ABR or in the wrong area; BGP aggregate without a component in the BGP table | Check the components first |
 | A failed subnet inside the summary still attracts traffic, dropped at the summarizing router | Expected: the summary stays while any component exists, and the discard route drops the traffic | Accept, or advertise the subnet with `leak-map` |
 | Learned default route replaced by Null0 | EIGRP summary of 0.0.0.0/0 with AD 5 | Floating summary (AD 250) |
-| Packets to an unused part of a summary loop between two routers | Discard route removed (`no discard-route`) while a default route points back | Restore the discard route |
+| Packets to an unused part of a summary loop between two routers | Discard route removed (`no discard-route`) while a default route points back | Restore the discard route, or add a static route to Null0 for the summary range |
 
 <!-- section: key-points -->
 ## Key points
 
 - Route maps: lowest sequence first, first match wins, default sequence 10 and action `permit`; match commands ANDed, values inside one match ORed; no match = everything; implicit deny at the end; an ACL or prefix-list deny inside a clause only means "this entry does not match".
-- Prefix lists check length: no `ge`/`le` = exact length; `le 24` includes longer prefixes up to /24.
+- Prefix lists check length: no `ge`/`le` = exact length; `le 24` includes longer prefixes up to /24; `ge 24` alone runs from /24 to /32.
 - OSPF `distribute-list in` filters the local routing table, not LSAs. `set metric` takes five values for EIGRP; `set metric-type` is not for BGP.
 - Loop prevention: split horizon (on by default, off on a DMVPN hub), poison reverse, feasibility condition, OSPF areas, BGP AS_PATH and iBGP rules, tags, filters, Null0 discard routes.
 - Summaries: EIGRP per interface (Null0, AD 5, lowest component metric); OSPF `area range` on ABRs (discard AD 110) and `summary-address` on ASBRs (discard AD 254); BGP `aggregate-address` needs a component, `summary-only` hides specifics, `as-set` keeps AS numbers.

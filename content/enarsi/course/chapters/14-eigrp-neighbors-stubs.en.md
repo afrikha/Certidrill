@@ -33,7 +33,7 @@ EIGRP for IPv4 and for IPv6 are separate: each has its own neighbors, topology t
 | Task | Classic mode | Named mode |
 | --- | --- | --- |
 | IPv6 process (after `ipv6 unicast-routing`) | `ipv6 router eigrp 100` | `address-family ipv6 unicast autonomous-system 100` |
-| IPv6 interfaces | `ipv6 eigrp 100` on each interface; no `network` statement | Every interface with an IPv6 address, automatically; exclude one with `shutdown` under its `af-interface` |
+| IPv6 interfaces | `ipv6 eigrp 100` on each interface; no `network` statement | No `network` statement either (Cisco's named-mode IPv6 example has none); per-interface control under `af-interface`, where `shutdown` disables the address family on that interface |
 | IPv4 VRF | `address-family ipv4 vrf GUEST autonomous-system 100` under `router eigrp 100` | `address-family ipv4 unicast vrf GUEST autonomous-system 100` |
 | IPv6 VRF | Not available | `address-family ipv6 unicast vrf GUEST autonomous-system 100` |
 | Verify | `show ip eigrp vrf GUEST neighbors`, `show ipv6 eigrp neighbors` | `show eigrp address-family ipv4 vrf GUEST neighbors` (Cisco's recommended form) |
@@ -58,7 +58,7 @@ R1(config-router-af)# network 10.20.0.0 0.0.0.255
 - **IPv6 needs a 32-bit router ID**: on a router with no IPv4 address, configure `eigrp router-id` or the instance does not start. Cisco also lists a shutdown state for the classic IPv6 process, which must be in `no shutdown`.
 - **IPv6 neighbors use link-local addresses** (hellos to FF02::A), so they need no common global prefix (RFC 7868). IPv4 neighbors must share a subnet.
 
-> **Exam trap.** A named-mode IPv6 address family runs on every IPv6 interface, including the Internet-facing one. To stop an unwanted IPv6 adjacency with a provider, use `shutdown` or `passive-interface` under that `af-interface`; there is no `network` statement to remove.
+> **Exam trap.** A named-mode IPv6 address family has no `network` statement to remove. To stop an unwanted IPv6 adjacency with a provider, act under that interface's `af-interface`: `passive-interface` stops the adjacency and keeps advertising the link's prefix, `shutdown` disables the address family on the interface.
 
 <!-- section: neighbor-requirements | objectives: 1.9.2 -->
 ## Neighbor requirements and common failures
@@ -69,7 +69,7 @@ Hellos go to 224.0.0.10 every 5 seconds (60 seconds on NBMA interfaces at T1 spe
 | --- | --- |
 | AS number | Hello and hold timers |
 | K values (`metric weights`) | Instance names, classic or named style |
-| Primary subnet (IPv4); EIGRP never peers over secondary addresses | Interface bandwidth and delay |
+| Common subnet (IPv4): hellos and all other packets are sourced from the interface's primary address, and a router accepts them only if that source falls in its primary or one of its secondary subnets on the interface | Interface bandwidth and delay |
 | Authentication: mode, key string, and the key ID for MD5 | Router IDs (a duplicate only makes external routes from the other router be ignored) |
 
 Other causes: a **passive interface** (no hellos sent or processed, subnet still advertised), an ACL dropping IP protocol 88, and **static neighbors**. Once one `neighbor 10.1.13.2 GigabitEthernet0/0/1` statement exists on an interface, the router stops sending and processing multicast EIGRP there: the peer needs a matching static `neighbor`, and so does any other router on that segment. With the command on one side only, each side ignores the other's hellos.
@@ -153,7 +153,7 @@ R3(config-router)# eigrp stub connected summary
 ```
 
 - **Only remote routers are stubs.** A stub should have no EIGRP neighbors other than its distribution routers; on a multiaccess segment, every router except the hub must be a stub.
-- **Dual-homed stubs are never transit paths.** Without stub routing, R3 learns core routes from R1 and advertises them to R2, which could then send core traffic through the branch. As a stub, R3 advertises only its own route types. The flip side: if R2 loses its core links, it cannot reach the core through R3.
+- **Dual-homed stubs are never transit paths.** Without stub routing, R3 learns core routes from R1 and advertises them to R2, which could then send core traffic through the branch. As a stub, R3 advertises only its own route types. The flip side: if R2 loses its core links, it cannot reach the core through R3. Routes learned from one distribution router are among those the stub suppresses, and a leak map "identifies routes that would have been suppressed": a route map that matches only the default route lets R3 pass that one route while staying a stub.
 - **Stub routing does not filter what the branch receives**; the hub still sends everything unless it summarizes.
 
 | Symptom | Cause |
@@ -168,9 +168,9 @@ R3(config-router)# eigrp stub connected summary
 ## Key points
 
 - Classic `router eigrp 100`; named `router eigrp NAME` + `address-family ... autonomous-system 100`, `af-interface`, `topology base`. The AS number must match, not the name. `eigrp upgrade-cli` converts one way.
-- IPv6 EIGRP is separate, needs a 32-bit router ID, peers over link-local addresses; named mode enables every IPv6 interface.
+- IPv6 EIGRP is separate, needs a 32-bit router ID, peers over link-local addresses; named mode uses no `network` statement, interfaces are controlled under `af-interface`.
 - VRF instances: `address-family ipv4 vrf NAME autonomous-system 100` (classic), `address-family ipv4 unicast vrf NAME autonomous-system 100` (named); verify with `vrf`.
-- Same AS, K values, primary subnet and authentication; timers may differ. Hello 5 s, hold 15 s (60/180 on slow NBMA).
+- Same AS, K values, common subnet (the peer's primary address in one of the local interface's subnets) and authentication; timers may differ. Hello 5 s, hold 15 s (60/180 on slow NBMA).
 - One static `neighbor` disables multicast EIGRP on that interface: configure both ends.
 - Q Cnt stuck above 0, Seq 0, resetting uptime: reliable packets unacknowledged.
 - MD5: key ID and string must match; lowest valid key ID is sent. HMAC-SHA-256: named mode only.

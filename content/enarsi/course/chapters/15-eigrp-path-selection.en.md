@@ -99,12 +99,12 @@ When the successor fails, DUAL acts in one of two ways:
 1. **A feasible successor exists**: it becomes the successor at once. The route stays **passive** (P) and no query is sent: R1 switches to R3 locally.
 2. **No feasible successor**: the route goes **active** (A) and R1 queries all its neighbors. R5 may well be loop-free, but R1 cannot prove it until the replies arrive.
 
-> **Exam tip.** To make a backup path a feasible successor, lower its RD below the FD: raise the delay on the primary path, or fix the neighbor's own metric. Variance does nothing for a path that fails the feasibility condition.
+> **Exam tip.** To make a backup path a feasible successor, lower the neighbor's reported distance below the FD, for example with a lower delay on the neighbor's own path to the destination. Raising the primary path's metric is not a reliable fix: the FD is the lowest distance since the route last went passive (RFC 7868), so it does not rise with the successor's metric. Variance does nothing for a path that fails the feasibility condition.
 
 <!-- section: active-sia | objectives: 1.9.3 -->
 ## Active routes and stuck in active
 
-A router in the active state for a prefix waits for a reply from **every** neighbor it queried. A neighbor without an alternative queries its own neighbors in turn, so a query can travel deep into the network. Cisco implements an active time of **3 minutes**:
+A router in the active state for a prefix waits for a reply from **every** neighbor it queried. A neighbor without an alternative queries its own neighbors in turn, so a query can travel deep into the network. RFC 7868 states that Cisco implements the active (SIA) time as **3 minutes**, and `show eigrp protocols` shows `Active Timer: 3 min`:
 
 - After half of it (90 seconds), the router sends an **SIA-query** to each neighbor still owing a reply. A neighbor still working on the query answers with an **SIA-reply**, and the timer restarts; up to three SIA-replies are accepted.
 - A neighbor that answers neither the query nor the SIA-query is declared **stuck in active**: the router resets that adjacency and logs both events.
@@ -134,7 +134,7 @@ Here R4's LAN has failed, R2 (R1's successor) has queried R1, and R1 waits only 
 - **Causes listed by Cisco**: flapping or bad links, flapping routes, congested links, a large network diameter (long query range), memory shortage, high CPU, and misconfiguration such as a wrong bandwidth value.
 - **Fixes listed by Cisco**: fix the link problem; summarize (manually or automatically) in networks with many prefixes or a deep query range; use distribute lists to decrease the query range; define remote routers as stubs.
 
-`show ip eigrp traffic` reveals many SIA-queries and SIA-replies. `timers active-time` changes the active timer, in minutes, under `router eigrp` (classic) or `topology base` (named); `disabled` lets a route stay active indefinitely. Tuning it hides the cause instead of fixing it.
+`show ip eigrp traffic` reveals many SIA-queries and SIA-replies. `timers active-time` changes the active timer, in minutes, under `router eigrp` (classic) or `topology base` (named); `disabled` lets a route stay active indefinitely. Its command reference entry says the command is disabled by default, which contradicts the 3 minutes above: base answers on the `Active Timer` line of the exhibit, not on a remembered default. Tuning the timer hides the cause instead of fixing it.
 
 > **Exam trap.** Summarization bounds queries because a router that holds only the summary has no knowledge of the failed subnet: it replies "unreachable" at once instead of querying further. Distribute lists and AS boundaries also bound queries. A longer active timer bounds nothing.
 
@@ -143,7 +143,7 @@ Here R4's LAN has failed, R2 (R1's successor) has queried R1, and R1 waits only 
 
 | Command (classic: `router eigrp`; named: `topology base`) | Effect |
 | --- | --- |
-| `maximum-paths number-of-paths` | Number of parallel routes installed; `show eigrp protocols` shows `Maximum path: 4` by default |
+| `maximum-paths number-of-paths` | Number of parallel routes installed; Cisco's EIGRP tech note says up to four equal-cost routes by default, and `show eigrp protocols` shows `Maximum path: 4` |
 | `variance multiplier` | 1 to 128, default 1 (equal cost only) |
 | `traffic-share balanced` | Default: traffic distributed in proportion to the metric ratios; higher-metric paths get less |
 
@@ -176,5 +176,5 @@ EIGRP does not forward traffic itself: it only installs the routes, and the forw
 - Wide metrics: named mode, 64-bit, picoseconds, K6. RIB value = FD / `metric rib-scale` (default 128).
 - Feasibility condition: RD strictly lower than FD. Equal is not enough.
 - Feasible successor: instant switch, route stays passive. No feasible successor: active, queries.
-- Active timer 3 minutes, SIA-query at half, then the stuck neighbor is reset. Follow the `r` in `show ip eigrp topology active`; fix with links, summaries, filters, stubs.
+- Active timer: `Active Timer: 3 min` in `show eigrp protocols` (RFC 7868), SIA-query at half, then the stuck neighbor is reset. Follow the `r` in `show ip eigrp topology active`; fix with links, summaries, filters, stubs.
 - Unequal cost: feasible successor and metric lower than best * variance. Default variance 1, default four paths, traffic in proportion to metrics.

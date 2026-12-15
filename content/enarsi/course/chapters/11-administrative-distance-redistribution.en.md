@@ -66,7 +66,7 @@ Inconsistent AD changes between routers can cause asymmetric routing, loops or b
 
 | Into | Default seed metric | What to know |
 | --- | --- | --- |
-| OSPF | 20 (1 for routes from BGP) | External type 2 (E2) unless `metric-type 1`; type 5 LSAs (type 7 in an NSSA); on IOS XE, subnets are redistributed whether or not the `subnets` keyword is typed; connected routes become external |
+| OSPF | 20 (1 for routes from BGP) | External type 2 (E2) unless `metric-type 1`; type 5 LSAs (type 7 in an NSSA); connected routes become external. `subnets`: Cisco's IOS XE command reference says the subnets functionality is enabled whether or not the keyword is configured, while the classic redistribution tech note says that without it OSPF redistributes only major networks that are not subnetted. Type `subnets` and the question never depends on the release |
 | EIGRP | None for other protocols: set `default-metric` or `metric` (bandwidth, delay, reliability, load, MTU) | Exceptions: connected routes take the interface metric, static routes with an exit interface the exit interface metric, another EIGRP process its own metric. Redistributed routes are external (AD 170) |
 | BGP | `default-metric` if set | `redistribute ospf 1` takes OSPF internal routes only by default; add `match internal external 1 external 2` for externals |
 | RIP | Set one explicitly (Cisco suggests a low value such as 1) | 16 is unreachable, so a high seed metric limits how far the routes travel |
