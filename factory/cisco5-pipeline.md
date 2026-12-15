@@ -33,6 +33,7 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 | Q-sise-4b | done: 50 questions (4.3.1 25, 4.4.1 25), single 37 / multi 8 / dragdrop 3 / ordering 2, validate 0 problems, all draft |
 | Q-sise-5a | done: 52 questions (5.1.1-5.1.3 9 each, 5.2.1 25), single 37 / multi 9 / dragdrop 4 / ordering 2, validate 0 problems, all draft; 5 questions duplicating 5b decisions replaced |
 | Q-sise-5b | done: 50 questions (5.3.1 25, 5.4.1 25), single 37 / multi 8 / dragdrop 3 / ordering 2, validate 0 problems, all draft; 6 questions duplicating 5a replaced |
+| Q-sise-7b | done: 34 questions (7.2.1), single 25 / multi 6 / dragdrop 2 / ordering 1, validate 0 problems, all draft |
 
 ## Review / FIX notes
 - DCCOR hosts: none added. The optional registry.terraform.io renders its docs with JavaScript (not readable by WebFetch) and the Cisco Terraform providers are readable under github.com/ciscodevnet/ (accepted path); www.powershellgallery.com and 1.ieee802.org are also optional, not added. developer.cisco.com doc pages redirect to the DevNet home page (2026-12-15): cite the cisco.com NX-OS Programmability Guide 10.6(x) and the APIC REST API Configuration Guide instead.
@@ -52,3 +53,4 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 - SISE Live Sessions CoA: the ISE 3.5 guide says reauthentication with last/rerun is not supported on Cisco IOS, while the Catalyst 9300 17.15 guide documents both; no correct answer may depend on it.
 - For FIX-sise-bank-byod: a sise-5a answer rests on the ISE port reference entry 'CoA send UDP 1700'; the Catalyst 9800 CoA listening port was not confirmed on a 9800 page. Check the question against the ISE 3.5 port reference and the 9800 guide.
 - SISE OCSP responder certificate: Cisco pages disagree on which certificate signs it; no correct answer may depend on it. WebFetch does not render the ISE 3.5 certificate authority section; the writer checked it on the full page downloaded from www.cisco.com.
+- For FIX-sise-bank-devadmin: a sise-7b question about TACACS+ over TLS relies on ISE listening on 6049 by default while the IOS XE 17.18 client defaults to 2083; check both values on the ISE 3.5 guide and the IOS XE guide, and keep the answer on the documented mismatch only.
