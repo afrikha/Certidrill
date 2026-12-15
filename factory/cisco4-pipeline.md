@@ -109,6 +109,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | FIX-enarsi-course-2 | ch17, 18, 19, 21, 22, 23, 31 corrigés ; ch32 et les 8 quiz sans changement ; aucune question de la banque modifiée ; validate 0/0, check-cert 0, check-quiz 22 fichiers 0/0 |
 | QZ-scor-32 (quiz) | 10 questions (3.4.1 ×6, 3.6.1 ×4 ; 5 single, 3 multi, 1 ordering, 1 dragdrop), check-quiz 0/0 |
 | QZ-scor-31 (quiz) | 10 questions (3.1.1 ×2, 3.2.1 ×3, 3.3.1 ×5 ; 8 single, 1 multi, 1 dragdrop), check-quiz 0/0 |
+| QZ-scor-33 (quiz) | 10 questions (3.5.1 ; 5 single, 3 multi, 1 ordering, 1 dragdrop), check-quiz 0/0 |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
@@ -207,3 +208,9 @@ Les chapitres 21 (2 293 mots) et 23 (2 740 mots, dont beaucoup de blocs de code)
 - La notion de « risk score per app » d'App Discovery n'est pas formulée ainsi dans le data sheet, qui parle de « risk information such as web reputation score ».
 - Les cellules « Shared » de Microsoft (contrôles réseau en PaaS, postes clients en SaaS) ne sont confirmées par aucune page acceptée.
 - La question Q10 suppose le déchiffrement activé pour le DLP en temps réel. C'est le prérequis indiqué par le chapitre 43, pas par le data sheet.
+- QZ-scor-33 (pour FIX-scor-course ch33) :
+- URI HEC sur Splunk Cloud. La forme `http-inputs-<host>.splunkcloud.com` du chapitre ne vaut que pour les stacks payants sur AWS. Ailleurs, d'après la page HEC : `http-inputs.<host>.splunkcloud.com` (avec un point) sur Google Cloud ou Azure, `.splunkcloudgc.com` pour FedRAMP, et le port 8088 pour les essais gratuits. Le préciser.
+- Les conseils « un token par source » et « restreindre les index » ne sont pas sur les pages HEC : les sourcer ou les adoucir.
+- Chemin de création d'un token sur Splunk Enterprise : Settings > Add Data > monitor > HTTP Event Collector ; les réglages globaux sont sous Settings > Data Inputs.
+- `_internal` pour le journal d'un add-on n'est confirmé que pour l'add-on AWS.
+- Le guide de l'app Cisco Security Cloud parle encore de CDO (devenu Security Cloud Control).
