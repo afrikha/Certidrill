@@ -7,11 +7,11 @@ On Cisco Secure Firewall Threat Defense (FTD), managed by the Secure Firewall Ma
 | --- | --- | --- |
 | 1. Prefilter policy | Early handling on outer Layer 3 and Layer 4 headers | Fastpath (no further inspection), Block, or Analyze (continue) |
 | 2. Security Intelligence | Reputation block lists for IP addresses, URLs and, through a DNS policy, domain names | Block, or log only (monitor-only) |
-| 3. Decryption policy | Decides which TLS sessions to decrypt, before the access control rules see them | Decrypt, do not decrypt, block |
+| 3. Decryption policy | Decides which TLS sessions to decrypt, before the access control rules see them | Decrypt (Resign, Replace Cert, Known Key), Do Not Decrypt, Block |
 | 4. Access control rules | Top-down, first match | Allow (with intrusion and file inspection), Trust, Monitor, Block, Interactive Block |
 | 5. Default action | Traffic that matched no rule | Block all, Trust all, Intrusion Prevention, Network Discovery Only |
 
-Deep inspection (intrusion and file policies) happens only on traffic that an **Allow** or a bypassed **Interactive Block** rule passes, or that the default action passes with an intrusion policy.
+Deep inspection (intrusion and file policies) happens only on traffic that an **Allow** or a bypassed **Interactive Block** rule passes, or that the default action passes with an intrusion policy. By default, the system disables intrusion and file inspection of **encrypted payloads**: traffic left encrypted (no decryption rule, or Do Not Decrypt) is matched on what is visible, not inspected inside. Because decryption is evaluated before the access control rules, a **Trust** rule does not stop a session from being decrypted: to exempt a flow from decryption, use a Do Not Decrypt rule in the decryption policy.
 
 > **Exam trap.** Traffic fastpathed by the prefilter policy skips Security Intelligence, decryption, access control rules, intrusion and file inspection: a Fastpath rule placed for "performance" can silently exempt a malicious host from every later check.
 
@@ -36,11 +36,11 @@ The default prefilter policy only analyzes plain-text tunnels; a new custom pref
 <!-- section: access-control-rules | objectives: 2.8.1 -->
 ## Access control rules and the default action
 
-Rules are evaluated **top-down, by ascending rule number**; the first match handles the connection, except **Monitor**, which logs and lets matching continue. Each policy has two system sections, **Mandatory** then **Default**, which can hold custom categories; rule numbers run across them. A rule matches only when **all** its conditions match: security zones, networks, VLAN tags, users, applications, ports, URLs, dynamic attributes, time.
+Rules are evaluated **top-down, by ascending rule number**; the first match handles the connection, except **Monitor**, which logs and lets matching continue. Each policy has two system sections, **Mandatory** then **Default**, which can hold custom categories; rule numbers run across them. When a policy inherits from a parent policy, its rules are nested between the parent's Mandatory and Default sections. A rule matches only when **all** its conditions match: security zones, networks, VLAN tags, users, applications, ports, URLs, dynamic attributes, time. Cisco's example: if a rule's application condition names HTTP but not HTTPS, its URL category and reputation conditions do not apply to HTTPS traffic.
 
 | Action | Behavior | Intrusion and file inspection |
 | --- | --- | --- |
-| Allow | Passes the traffic | Yes, if an intrusion policy and a file policy are attached |
+| Allow | Passes the traffic | Yes, if an intrusion policy and a file policy are attached; order: network discovery, then file inspection, then intrusion inspection |
 | Trust | Passes the traffic without deep inspection | No |
 | Monitor | Logs, then evaluation continues with the next rules | No (the traffic is not inspected by this rule) |
 | Block / Block with reset | Drops (and resets) without further inspection | No |
@@ -81,7 +81,7 @@ Identification needs more than the first packet: the system collects connection 
 
 **URL filtering** by category and reputation requires the **URL Filtering license**; manual filtering with URL objects works with any license. Reputation runs from level 0 (Unknown) and 1 (Untrusted) through Questionable, Neutral and Favorable to 5 (Trusted). Choosing a level in an **allow** or **trust** rule also matches less severe reputations; in a **block**, monitor, decrypt or rate-limit rule it also matches more severe ones. Unknown URLs are sent to the Cisco cloud by default and the answer cached. Without decryption, HTTPS is matched on the certificate's subject common name: the full URL path is invisible and subdomains are ignored.
 
-> **Exam trap.** "Block Questionable" in a block rule also blocks Untrusted sites; "Allow Favorable" in an allow rule also allows Trusted sites. To filter on paths inside an HTTPS site, the traffic must be decrypted first (Decrypt - Resign for outbound traffic to external servers, Decrypt - Known Key for inbound traffic to your own servers).
+> **Exam trap.** "Block Questionable" in a block rule also blocks Untrusted sites; "Allow Favorable" in an allow rule also allows Trusted sites. To filter on paths inside an HTTPS site, the traffic must be decrypted first: Decrypt - Resign for outbound traffic to external servers; for inbound traffic to your own servers, the 10.x guide lists two inbound decryption types, **Replace Cert** (the default: a certificate and key defined in the decryption rule replace the server's certificate) and **Known Key** (the internal server's own certificate and private key).
 
 <!-- section: malware-protection | objectives: 2.8.1 -->
 ## Malware protection with file policies
@@ -95,7 +95,15 @@ A file policy is attached to an **Allow** or **Interactive Block** rule. Its rul
 | Malware Cloud Lookup | Gets and logs the cloud disposition of the file, transfer continues | Malware Defense |
 | Block Malware | Computes the file's SHA-256, queries the cloud and blocks malware (reset recommended) | Malware Defense |
 
-When several file rules match, **Block Files** wins over **Block Malware**, then **Malware Cloud Lookup**, then **Detect Files**. Dispositions are Clean, Malware, Unknown, Unavailable or Custom Detection; the custom detection list forces Malware and the clean list forces Clean. Advanced analysis adds Spero analysis, local malware analysis and **dynamic analysis**, which submits eligible files for behavioral analysis to **Cisco Secure Malware Analytics** (formerly Threat Grid), in the cloud or on premises. When the cloud changes the verdict of a file queried in the past week, the system receives a **retrospective** disposition.
+When several file rules match, **Block Files** wins over **Block Malware**, then **Malware Cloud Lookup**, then **Detect Files**. Dispositions are Clean, Malware, Unknown, Unavailable or Custom Detection; the custom detection list forces Malware and the clean list forces Clean. Advanced analysis adds three tools:
+
+| Tool | What it does |
+| --- | --- |
+| Spero analysis | Examines structural characteristics (metadata, header information) of executable files; the result is submitted to the cloud's Spero heuristic engine |
+| Local malware analysis | Lets the device inspect executables, PDFs, office documents and other files locally with a Talos rule set, without querying the cloud |
+| Dynamic analysis | Submits eligible files for behavioral analysis to **Cisco Secure Malware Analytics** (formerly Threat Grid), in the cloud or on premises, where they run in a sandbox; it returns a threat score, and a file whose cloud verdict is Unknown is treated as malware if its score reaches the threshold set in the file policy |
+
+Depending on the options enabled, files are inspected in this order: Spero analysis and the cloud lookup, then local malware analysis, then dynamic analysis. When the cloud changes the verdict of a file queried in the past week, the system receives a **retrospective** disposition.
 
 <!-- section: intrusion-prevention | objectives: 2.8.1 -->
 ## Intrusion prevention
@@ -122,5 +130,6 @@ The **variable set** defines `$HOME_NET` (protected networks) and `$EXTERNAL_NET
 - Default actions: Block All, Trust All, Intrusion Prevention, Network Discovery Only; no file policy on the default action.
 - Security Intelligence: Talos feeds, monitor-only option, Do Not Block does not trust.
 - AVC filters: type, risk, business relevance, categories, tags. URL filtering: category and reputation (URL Filtering license), certificate-based without decryption.
-- File policies: Block Files, Block Malware, Malware Cloud Lookup, Detect Files (in that precedence); Malware Defense license; Secure Malware Analytics for dynamic analysis; retrospective dispositions.
+- File policies: Block Files, Block Malware, Malware Cloud Lookup, Detect Files (in that precedence); Malware Defense license; Spero (executable structure), local analysis (Talos rules on the device), dynamic analysis (Secure Malware Analytics sandbox, threat score); retrospective dispositions.
+- Decryption: Resign for outbound, Replace Cert (default) or Known Key for inbound; encrypted payloads are not inspected by default; Trust does not prevent decryption, Do Not Decrypt does.
 - Intrusion: IPS license, base policies from Connectivity Over Security to Maximum Detection, `$HOME_NET` and `$EXTERNAL_NET`.

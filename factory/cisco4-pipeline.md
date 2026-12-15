@@ -129,6 +129,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | FIX-scor-bank-access | 165 questions relues, 47 fichiers modifiés (7 corrections de fond : Session:PostureStatus, défaut MDM, quasi-doublon scor-6b-coa-mdm-polling réécrit, SISF ; 40 titres de références) ; validate 0/0 sur scor-6 |
 | FIX-scor-bank-cloud | 165 questions relues, 65 modifiées (3 réécrites : Event Hub, 2 quasi-doublons ; 12 explications corrigées ; 50 titres ou URL de références) ; validate 0/0 sur scor-3 |
 | FIX-scor-course-3 | ch51-54 et 61-64 corrigés, quiz 52 Q6, 54 Q9 et 61 Q7 corrigés, piège Trust Monitor du profil mis à jour ; aucune question de la banque modifiée ; check-cert 0, check-quiz 27 fichiers 0/0 |
+| FIX-scor-course-2 | ch24-26, 31-34, 41-43 corrigés ; quiz 33 Q5 (énoncé précisé, réponse inchangée) et quiz 43 (limite de 10 Ko retirée) ; aucune question de la banque modifiée ; validate 0/0, check-cert 0, check-quiz 27 fichiers 0/0 |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
@@ -354,3 +355,12 @@ Pour la relecture humaine : la décision `switchport mode access` est partagée 
 - la copie des actions de la politique de base par les exceptions ETD ;
 - les prérequis de Run Workflows ;
 - le type de CoA d'une quarantaine ANC et le port CoA par défaut du switch (l'exemple fixe désormais `port 1700`).
+- FIX-scor-course-2, points non confirmés laissés tels quels (voir le rapport) :
+- PDF des benchmarks CIS : non lus.
+- Ports RADIUS : la page Cisco se contredit.
+- Source du tunnel de la VTI dynamique : facultative ou obligatoire selon la section ; le chapitre ne tranche plus.
+- Contrôles partagés AWS : pris sur une page non acceptée.
+- Page Event Hub : les deux textes contradictoires sont cités.
+- Limite de 10 Ko du modèle EDM : introuvable, retirée du chapitre et du quiz 43.
+- Bornes des scores de risque Investigate : partagées entre deux tranches.
+Chapitres au-dessus de 2 200 mots : 26, 31, 33, 34, 41 (≈ 2 760), 42 (≈ 2 810) et 43.

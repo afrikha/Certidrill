@@ -28,10 +28,10 @@ The reference for secure software development is the NIST **Secure Software Deve
 | Test | What it examines | When it runs | Finds |
 | --- | --- | --- | --- |
 | SAST (static application security testing) | Source code, without running it | Commit and merge request | Injection flaws, unsafe functions, hard-coded secrets in code |
-| Dependency scanning (software composition analysis) | Open source libraries and OS packages the application uses | Commit, build and scheduled rescans | Components with known CVEs |
+| Dependency scanning (software composition analysis) | Open source libraries the application declares (package manifests and lock files in the repository) | Commit, build and scheduled rescans | Components with known CVEs |
 | Secret detection | Repository content and new commits | Before or at commit | API keys, passwords, private keys pushed to Git |
 | IaC scanning | Terraform, CloudFormation, Kubernetes and similar definition files | Commit and merge request | Public storage, open security groups, privileged containers |
-| Container image scanning | Image layers and packages | Build and before deployment | Vulnerable packages in the base image |
+| Container image scanning | The built image: operating system packages and libraries installed in its layers | After the image is built and pushed, before deployment | Vulnerable packages in the base image |
 | DAST (dynamic application security testing) | The running application, from the outside | Test environment after deployment | Runtime flaws such as injection and misconfigured headers |
 | API security testing and fuzzing | API inputs, unexpected data | Test environment | Crashes, input handling flaws |
 
@@ -86,7 +86,7 @@ IaC (Terraform, CloudFormation, Ansible, Kubernetes manifests) gives consistent,
 | Deploy | Inventory: tag, track and log each resource at commissioning; erase data and remove from inventory at decommissioning; tag cloud assets to avoid untracked "ghost" resources; dynamic analysis of the deployed environment |
 | Runtime | Immutable infrastructure (replace instead of modifying in place); logging and monitoring |
 
-**Terraform state** deserves special care: Terraform writes state as a plaintext file that includes secret values from the configuration. Marking a variable or output `sensitive = true` only hides it in CLI and UI output; it is still stored in state and plan files. Ephemeral values and write-only arguments are kept out of state and plan files. HashiCorp recommends storing state remotely, encrypting it at rest, restricting who can read it and auditing access.
+**Terraform state** deserves special care: Terraform writes state as a plaintext file that includes secret values from the configuration. Marking a variable or output `sensitive = true` only hides it in CLI and UI output; it is still stored in state and plan files. Ephemeral values and write-only arguments are kept out of state and plan files. A write-only argument (for example `password_wo` on a database resource) is sent to the provider during every operation and then discarded; Terraform stores only its companion version argument (`password_wo_version`) in state, so to apply a new value you increment the version number. HashiCorp recommends storing state remotely, encrypting it at rest, restricting who can read it and auditing access.
 
 **Drift.** Manual changes in a cloud console make the running infrastructure differ from the reviewed code. Immutability and redeployment from the repository restore the reviewed state; logging shows who changed what.
 
@@ -107,7 +107,7 @@ The Kubernetes security checklist covers four areas that map well to exam questi
 | Baseline | Prevent known privilege escalations, allow the default pod configuration | No host namespaces (`hostNetwork`, `hostPID`, `hostIPC`), no privileged containers, no `hostPath` volumes, capabilities only from a default list |
 | Restricted | Current hardening best practices | Baseline plus `allowPrivilegeEscalation: false`, `runAsNonRoot: true`, non-zero `runAsUser`, seccomp `RuntimeDefault` or `Localhost`, drop `ALL` capabilities (only `NET_BIND_SERVICE` may be added), limited volume types |
 
-The built-in **Pod Security Admission** controller (stable since Kubernetes 1.25, replacing the removed PodSecurityPolicy) applies a profile per namespace through labels, in three modes: **enforce** rejects violating pods, **audit** records an audit annotation, **warn** returns a warning to the user. Audit and warn let you test a stricter level before enforcing it:
+The built-in **Pod Security Admission** controller (stable since Kubernetes 1.25) replaces PodSecurityPolicy, which was deprecated in Kubernetes 1.21 and removed in 1.25. It applies a profile per namespace through labels, in three modes: **enforce** rejects violating pods, **audit** records an audit annotation, **warn** returns a warning to the user. Audit and warn are also applied to workload resources such as Deployments and Jobs, to catch violations early; enforce is applied only to the resulting pod objects, so a violating Deployment is accepted and its pods are then rejected. Audit and warn let you test a stricter level before enforcing it:
 
 ```yaml
 apiVersion: v1
@@ -140,16 +140,16 @@ securityContext:
 
 **Network and control plane.** Apply network policies (a default deny-all for ingress and egress in each namespace, then explicit allows), keep the API server, kubelet API and etcd off the internet (etcd with mutual TLS), filter pod access to the cloud metadata API `169.254.169.254`, set memory limits, and enable seccomp and AppArmor or SELinux profiles.
 
-> **Exam trap.** Pod Security Admission checks how pods are configured; it does not filter traffic between pods (network policies do) and does not scan images for CVEs (the pipeline does). `warn` and `audit` never block a pod; only `enforce` does.
+> **Exam trap.** Pod Security Admission checks how pods are configured; it does not filter traffic between pods (network policies do) and does not scan images for CVEs (the pipeline does). `warn` and `audit` never block a pod; only `enforce` does, and it acts on pods, not on the Deployment that creates them.
 
 <!-- section: key-points -->
 ## Key points
 
 - DevSecOps = security automated in every pipeline stage (shift left), plus protection of the pipeline itself.
 - NIST SSDF (SP 800-218 v1.1): PO, PS, PW, RV.
-- SAST = code without running it; DAST = running application; dependency scanning = vulnerable libraries; secret detection; IaC scanning; image scanning.
+- SAST = code without running it; DAST = running application; dependency scanning = vulnerable libraries declared by the application; secret detection; IaC scanning; image scanning = OS packages and libraries in the built image.
 - OWASP CI/CD Top 10: flow control, IAM, dependency chain abuse, poisoned pipeline execution, PBAC, credential hygiene, system configuration, third-party services, artifact integrity, logging.
 - Build secrets: secret mounts, never build arguments or environment variables; a committed secret must be revoked and rotated.
-- Terraform state is plaintext and keeps `sensitive` values; protect it with an encrypted, access-controlled remote backend.
-- Pod Security Standards: Privileged, Baseline, Restricted; Pod Security Admission modes enforce, audit, warn, set by namespace labels.
+- Terraform state is plaintext and keeps `sensitive` values; protect it with an encrypted, access-controlled remote backend; write-only arguments stay out of state (only their `_wo_version` companion is stored).
+- Pod Security Standards: Privileged, Baseline, Restricted; Pod Security Admission modes enforce (pods only), audit and warn (also workload resources), set by namespace labels; PodSecurityPolicy was removed in 1.25.
 - Kubernetes Secrets are unencrypted in etcd by default; use RBAC least privilege, network policies and minimal, non-root, digest-pinned images.

@@ -35,7 +35,7 @@ R1(config-line)# transport input ssh
 R1(config-line)# exec-timeout 10 0
 ```
 
-Management Plane Protection, configured under `control-plane host` with `management-interface GigabitEthernet0/0/1 allow ssh https`, accepts management protocols only on the named interface; it does not support IPv6. An infrastructure ACL such as `permit tcp host 10.20.0.10 any eq 22` followed by a deny to the infrastructure address space, applied on interfaces facing non-infrastructure devices, enforces the same idea in the data path.
+Management Plane Protection, configured under `control-plane host` with `management-interface GigabitEthernet0/0/1 allow ssh https`, accepts management protocols only on the named interface. MPP, like Control Plane Protection (CPPr), is restricted to the IPv4 input path and does not filter IPv6: Cisco recommends CoPP in mixed IPv4/IPv6 environments. An infrastructure ACL such as `permit tcp host 10.20.0.10 any eq 22` followed by a deny to the infrastructure address space, applied on interfaces facing non-infrastructure devices, enforces the same idea in the data path.
 
 > **Exam tip.** "Which plane?" questions: SSH, SNMP, syslog and AAA are management plane; routing adjacencies and CoPP are control plane; transit filtering is data plane.
 
@@ -124,13 +124,14 @@ SW1(config-if)# mab
 | Point | Behavior |
 | --- | --- |
 | Global switch | Without `dot1x system-auth-control`, 802.1X is not enabled even if interfaces are configured |
+| Device tracking | On the Catalyst 9300 (17.15 guide), SISF-based device tracking must be enabled to use 802.1X authentication, and it is disabled by default |
 | Port state | Ports are force-authorized by default: traffic flows without authentication until `authentication port-control auto` |
-| MAB | Used when 802.1X times out waiting for EAPOL (default retransmission time 30 seconds); `authentication order mab dot1x` changes the order |
+| MAB | Used when 802.1X times out waiting for EAPOL (Cisco pages give different default timer values, so do not rely on one); `authentication order mab dot1x` changes the order |
 | Authorization | `aaa authorization network` is needed to apply a VLAN or an ACL returned by RADIUS |
 | Server down | Critical (inaccessible) authentication bypass can authorize the port in a critical VLAN with `authentication event server dead action` |
 | Dead detection | A RADIUS server is marked dead only if `radius-server deadtime` is configured, and when both the `dead-criteria` time and tries conditions are met |
 
-On the switch, `show authentication sessions interface GigabitEthernet1/0/10` shows the method (dot1x or mab) and the authorization result; `show aaa servers` and `show aaa dead-criteria` show the server state; `debug radius` shows the exchange. `test aaa group RAD-GRP user1 Pa55 new-code` sends a test RADIUS request from the device; it does not work for TACACS+.
+On the switch, `show authentication sessions interface GigabitEthernet1/0/10` shows the method (dot1x or mab) and the authorization result; `show aaa servers` and `show aaa dead-criteria` show the server state; `debug radius` shows the exchange. `test aaa group RAD-GRP user1 Pa55 new-code` sends a test request from the device to a server group and shows whether the user was accepted or rejected (a reject still proves the server is reachable). Cisco tech notes show it working for TACACS+ groups as well as RADIUS groups. Cisco also calls the utility deprecated: on Catalyst 9000 switches it is a hidden command that prints a `%PARSER-5-HIDDEN` warning, so use it for a quick reachability check, not as a supported tool.
 
 On ISE, the RADIUS Live Logs give a failure reason for each attempt:
 
@@ -146,8 +147,8 @@ On ISE, the RADIUS Live Logs give a failure reason for each attempt:
 ## Key points
 
 - CIS Benchmarks: consensus-based secure configuration guidelines; Level 1 base, Level 2 defense in depth, STIG profile replaces Level 3; CIS-CAT Pro assesses conformance; benchmarks exist for IOS XE 17.x and Firepower Threat Defense (now Cisco Secure Firewall Threat Defense).
-- Harden by plane: management (SSH v2, AAA, SNMPv3, NTP authentication, MPP), control (CoPP), data (infrastructure ACLs); on FTD through platform settings.
+- Harden by plane: management (SSH v2, AAA, SNMPv3, NTP authentication, MPP), control (CoPP), data (infrastructure ACLs); MPP and CPPr do not filter IPv6, so use CoPP in dual-stack networks; on FTD through platform settings.
 - TACACS+: TCP 49, separate AAA, per-command authorization, obfuscated body (RFC 8907). RADIUS: UDP 1812/1813, password hidden, network access.
 - Next method only on ERROR; a reject (FAIL) stops the list.
-- 802.1X needs `dot1x system-auth-control`, `authentication port-control auto` and `aaa authorization network` for VLAN or ACL assignment; MAB after 802.1X times out.
+- 802.1X needs `dot1x system-auth-control`, `authentication port-control auto`, SISF-based device tracking (Catalyst 9300) and `aaa authorization network` for VLAN or ACL assignment; MAB after 802.1X times out. `test aaa group` works for RADIUS and TACACS+ but is deprecated.
 - ISE 11007: unknown network device; 22040: wrong password or shared secret; 22056: subject not found.

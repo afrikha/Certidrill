@@ -35,7 +35,7 @@ Multicloud Defense is security delivered as a service for AWS, Azure, Google Clo
 | Ingress | Inbound traffic to applications and workloads | Reverse proxy with TLS decryption, WAF, Layer 7 DoS protection, IPS |
 | Egress | Outbound and east-west traffic | Forward proxy with TLS decryption, FQDN and URL filtering, antimalware, IPS, DLP |
 
-A gateway in **forwarding mode** performs access control on source and destination; proxy functions (forward proxy for outbound clients, reverse proxy for inbound applications) add TLS decryption and Layer 7 inspection.
+A gateway in **forwarding mode** allows or denies traffic without inspecting its contents; Cisco says it is typically used for east-west flows and for egress filtering by IP address, Layer 4, tags and FQDN. **Proxy mode** (forward proxy for outbound clients, reverse proxy for inbound applications) is required to inspect encrypted traffic, and IDS/IPS, DLP, antivirus and antimalware, the Layer 7 firewall and the WAF depend on it.
 
 **Deployment models**
 
@@ -43,10 +43,15 @@ A gateway in **forwarding mode** performs access control on source and destinati
 | --- | --- | --- |
 | Centralized (hub) | In a service VPC/VNet (security VPC) used as a hub; traffic from application VPCs is routed through it | One inspection point for many VPCs, east-west between VPCs |
 | Distributed | In each VPC/VNet/VCN | Ingress and egress stay local to each VPC |
+| Combined | Both: some flows go through gateways in the central security VPC/VNet/VCN, others through gateways in the application VPCs | Mix of the two: each flow is sent to the central gateways or to the local ones, as the design requires |
+
+In every model the gateways run in the customer's own cloud accounts, so the customer's traffic stays within its cloud account boundaries.
 
 **Discovery and dynamic policy.** After a cloud account is onboarded, the controller continuously discovers networks and workloads (virtualized, containerized, serverless) and builds an **inventory** of resources and their relationships. Policies refer to **tags** and dynamic address objects rather than fixed IP addresses, so a new instance tagged `app=web` is protected the moment it appears. Rule sets group the rules applied to traffic. Customers can drive the whole setup from Terraform in their DevOps pipelines.
 
 > **Exam tip.** Multicloud Defense answers network questions in public clouds: inbound WAF and IPS, outbound FQDN filtering and DLP, east-west inspection, across several clouds from one SaaS controller. It does not put an agent on the workload; that is Secure Workload's approach.
+
+> **Exam trap.** FQDN filtering works in forwarding mode, without decryption; IPS and DLP do not. A requirement to inspect outbound or east-west HTTPS for exploits or sensitive data needs a gateway in proxy mode.
 
 <!-- section: secure-workload | objectives: 3.4.1 -->
 ## Cisco Secure Workload
@@ -66,8 +71,9 @@ Cisco Secure Workload (formerly Tetration) delivers **zero-trust microsegmentati
 
 1. **Labels**: key-value pairs that describe each workload (environment, application, tier).
 2. **Scopes**: groups of workloads defined by labels, arranged in a **hierarchical scope tree**; a policy created in a scope applies to the workloads of its descendant scopes.
-3. **Policy discovery** (formerly called ADM, application dependency mapping): from the observed flows, Secure Workload suggests an allow-list policy for the application in a workspace.
-4. Review, analyze and approve the policy, then **enforce** it. Agents do not enforce anything until you tell them to.
+3. **Policy discovery**: from the observed flows, Secure Workload suggests an allow-list policy for the application in a workspace.
+4. **Policy analysis**: review, analyze and approve the policy, then **enforce** it. Agents do not enforce anything until you tell them to.
+5. **Policy decommissioning**: policy insights such as hit count, usage pattern and last-used information show which rules are no longer used, so they can be removed.
 
 **Enforcement** uses the operating system's own filtering: the Windows Filtering Platform on Windows, IP filters on Linux. Where no agent runs, Secure Workload can push policy to cloud-native security groups and network security groups, Cisco firewalls and load balancers. Because policies are written against labels, they automatically apply to labeled workloads added to inventory and stop applying when workloads are removed.
 
@@ -83,7 +89,7 @@ Cisco Secure Workload (formerly Tetration) delivers **zero-trust microsegmentati
 <!-- section: workload-security-concepts | objectives: 3.6.1 -->
 ## Application and workload security concepts
 
-A **workload** is any unit of compute that runs an application: a bare-metal server, a virtual machine, a container, or a serverless function. A **cloud workload protection platform (CWPP)** protects those workloads from threats; together with posture management (CSPM) and code security it forms a CNAPP. The concepts the exam expects:
+A **workload** is any unit of compute that runs an application: a bare-metal server, a virtual machine, a container, or a serverless function. A **cloud workload protection platform (CWPP)** protects those workloads, typically with an agent on the physical or virtual machine and on containers. A **cloud-native application protection platform (CNAPP)** consolidates these tools: in the analyst paper Cisco publishes on CNAPP, CWPP functionality is the foundation, cloud security posture management (CSPM) and cloud infrastructure entitlement management (CIEM) are added, and the platform spans the application lifecycle from development and testing to production. The concepts the exam expects:
 
 | Concept | What it means for a workload |
 | --- | --- |
@@ -105,7 +111,7 @@ Containers change the picture: they are short-lived, share the host kernel, and 
 | Element | What to know |
 | --- | --- |
 | Hooks | eBPF programs are event-driven: they attach to predefined hooks (system calls, function entry and exit, kernel tracepoints, network events) or to kernel probes (kprobes) and user probes (uprobes) placed almost anywhere |
-| Verifier | Before loading, checks that the program is safe: it always runs to completion, uses no uninitialized variables, does not access memory out of bounds; unless unprivileged eBPF is enabled, only privileged processes can load programs |
+| Verifier | Before loading, checks that the loading process holds the required privileges (unless unprivileged eBPF is enabled, only privileged processes can load programs) and that the program is safe: it always runs to completion, uses no uninitialized variables, does not access memory out of bounds |
 | JIT compiler | Translates the bytecode into the machine's instruction set, so programs run efficiently |
 | Maps | Data structures (hash tables, arrays, ring buffers, LRU, longest prefix match...) shared between eBPF programs and user-space applications |
 | Helper functions | A stable kernel API: eBPF programs cannot call arbitrary kernel functions or read arbitrary kernel memory |
@@ -126,7 +132,7 @@ Projects listed on ebpf.io show the security uses: **Cilium** (eBPF-based networ
 ## Key points
 
 - Cloud traffic directions: ingress (WAF, IPS), egress (FQDN filtering, DLP, antimalware), east-west (segmentation).
-- Multicloud Defense: SaaS controller (from Security Cloud Control) plus PaaS gateways in AWS, Azure, Google Cloud and OCI; ingress and egress gateways; centralized hub or distributed; tag-based policy from continuous discovery; Terraform.
-- Secure Workload: zero-trust microsegmentation; agents (flows, processes, packages, CVEs) or agentless telemetry; labels, scopes, policy discovery (formerly ADM), then enforce through the OS firewall or cloud security groups.
-- Workload security: hardening, vulnerability management, least privilege, microsegmentation, runtime protection, immutable images; CWPP protects workloads.
+- Multicloud Defense: SaaS controller (from Security Cloud Control) plus PaaS gateways in the customer's AWS, Azure, Google Cloud and OCI accounts; ingress and egress gateways; forwarding mode (no content inspection) versus proxy mode (needed for decryption, IPS, DLP, antimalware, WAF); centralized, distributed or combined models; tag-based policy from continuous discovery; Terraform.
+- Secure Workload: zero-trust microsegmentation; agents (flows, processes, packages, CVEs) or agentless telemetry; labels, scopes; policy discovery, analysis, enforcement (OS filtering or cloud security groups) and decommissioning.
+- Workload security: hardening, vulnerability management, least privilege, microsegmentation, runtime protection, immutable images; CWPP protects workloads, CNAPP builds on it with CSPM and CIEM across the lifecycle.
 - eBPF: verified, sandboxed kernel programs on hooks, with maps and helpers; low-overhead security observability and runtime enforcement (Cilium, Tetragon, Falco).

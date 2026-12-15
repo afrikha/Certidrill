@@ -32,7 +32,7 @@ Registered networks are identified by their public IP address, so users there ca
 
 Choose the **action first**: changing it resets the sources and destinations already set. **Allow** traffic can still be blocked by the rule's security controls. **Warn** and **Isolate** need decryption. With Isolate, the destination can also be threat categories (Malware, Command and Control, Phishing Attacks, Potentially Harmful Domains). Destination lists with FQDNs are enforced only when the DNS lookups for those names go through Secure Access. Rule defaults (Secure > Access Policy > Global Settings and Rule Defaults) set the IPS profile, the security profile and the tenant controls profile of new rules; changing them affects every rule that uses the default.
 
-**IPS profiles.** IPS profiles apply to internet and private access rules and use signature lists where each signature is Block, Log Only or Ignore. Cisco provides four lists, from most permissive to most protective: Connectivity Over Security, Balanced Security and Connectivity, Security Over Connectivity, Maximum Detection (more blocking, more false positives and latency).
+**IPS profiles.** IPS profiles apply to internet and private access rules and use signature lists where each signature is Block, Log Only or Ignore; the more a list is focused on security, the more signatures it sets to Block. Cisco provides four lists: Connectivity Over Security (emphasis on connectivity and throughput), Balanced Security and Connectivity, Security Over Connectivity (deeper inspection, more false positives and latency) and Maximum Detection (all emphasis on security, alerts to validate manually). Cisco's description of the Balanced list is not consistent with the others, so do not rely on a strict ranking of the two middle lists. The profiles you create get your own names: an example name such as "Maximum Security" on a Cisco page is not one of the four Cisco lists.
 
 **Tenant controls** limit users to your organization's tenant of shared-domain SaaS applications (Microsoft 365, Google Workspace, Slack, Dropbox, YouTube, ChatGPT, GitHub); they apply only to internet access rules and need decryption.
 
@@ -58,9 +58,16 @@ Other threat categories can be added to a list, for example Potentially Harmful 
 <!-- section: decryption | objectives: 4.2.1 -->
 ## Decryption and rule matching
 
-Endpoints must trust the decryption certificate: either the Secure Access self-signed root certificate is distributed to them, or the Secure Access certificate is signed by your corporate CA. It is required for IPS on HTTPS, security profile features, file inspection and file type controls, RBI, block and warning pages, tenant controls, advanced application controls and DLP. Enforcement based on threat categories never requires decryption.
+Endpoints must trust the decryption certificate: either the Secure Access self-signed root certificate is distributed to them, or the Secure Access certificate is signed by your corporate CA (easy to revoke without touching every device). Cisco's pages contradict each other on block and warning pages: the certificate pages say that a corporate-CA-signed certificate cannot be used to display notifications, so only the distributed self-signed certificate works for them, while the root certificate and isolation pages say either certificate works. Decryption is required for IPS on HTTPS, security profile features, file inspection and file type controls, RBI, block and warning pages, tenant controls, advanced application controls and DLP. Enforcement based on threat categories never requires decryption.
 
-Do not decrypt traffic to confidential destinations (health, finance, as laws or policy require), Microsoft 365 and certificate-pinned applications (global settings handle both), or traffic from sources that cannot install the certificate, such as printers and IoT devices (global setting "disable decryption for specific sources").
+Cisco advises a security profile **without decryption** only for rules whose destinations must never be decrypted (health or finance sites where regulations require it), whose sources cannot install or respond to the certificate (unmanaged contractor devices, IoT devices, printers, kiosks), or that allow applications that break when decrypted (Microsoft 365, certificate-pinned applications), for example a rule for the sites IoT devices use to update their software. Inside a decrypting profile, a **Do Not Decrypt list** excludes destinations:
+
+| Do Not Decrypt list | IPS | Security profile features |
+| --- | --- | --- |
+| Which list | Always the single system-provided list (Secure > Settings > Do Not Decrypt Lists) | Any list; the system-provided list by default |
+| Destination types | Domains and content categories, not applications | Domains, content categories and applications (custom lists only) |
+
+Excluding by content category can decrypt sites that should not be decrypted and skip sites that should be, because categorization is never complete. An Isolate rule's profile must not exclude the destinations that need isolation. Two **global settings** concern only the firewall-based IPS, not the SWG or the inspection of web message bodies: **Decryption** (a troubleshooting switch for internet and private destinations; for private destinations it also governs file inspection and file type blocking) and **Disable Decryption for Specific Sources** (IP addresses or CIDR blocks on internet access rules). Another Cisco page presents the second one as a general way to stop decrypting traffic from IoT devices, so prefer the profile without decryption for those sources.
 
 A rule cannot both decrypt and inspect the same transaction:
 
@@ -69,7 +76,7 @@ A rule cannot both decrypt and inspect the same transaction:
 | 1: destination = that URL, decryption on. 2: any destination, decryption off | Rule 2 applies: the URL is visible only after decryption, and the only rule that decrypts can never match |
 | 1: destination = that URL. 2: any destination, decryption on | Rule 1 applies: rule 2 triggers decryption, the rules are re-evaluated with the URL, and rule 1 matches |
 
-> **Exam trap.** A URL-path or Warn rule that never matches HTTPS traffic usually means that no broader rule below it enables decryption, or that the endpoint does not trust the Secure Access certificate. Disabling decryption in global settings, a troubleshooting option, effectively disables IPS, file inspection and file type blocking for every rule.
+> **Exam trap.** A URL-path or Warn rule that never matches HTTPS traffic usually means that no broader rule below it enables decryption, or that the endpoint does not trust the Secure Access certificate. Turning off the global Decryption setting does not switch features off: it stops the firewall-based IPS from decrypting, so IPS (and, for private destinations, file inspection and file type blocking) becomes less effective on encrypted traffic, while the SWG and its security profile decryption are not affected.
 
 <!-- section: investigate-overview | objectives: 4.5.1 -->
 ## Secure Access Investigate
@@ -149,7 +156,7 @@ The categorization endpoint gives the **status**: `-1` malicious, `0` undetermin
 - **Passive DNS**: past record values (a domain's previous A records) reveal infrastructure reused by an attacker, and searching history, unlike querying live records, does not alert the attacker.
 - **Related domains**: names requested around the same time as a malicious domain (within 60 seconds) are leads to the rest of the campaign; the score counts the client IPs that looked them up.
 - **WHOIS**: missing or forged registrant data, a very recent creation date, or a registrant email tied to many malicious domains are red flags; WHOIS data is self-declared, so it supports a conclusion but does not prove one.
-- **Associated samples**: a high Secure Malware Analytics threat score or malicious behavioral indicators (severity and confidence, 0 to 100) linked to the domain; a few safe domains have samples because malware uses them to test connectivity.
+- **Associated samples**: a high Secure Malware Analytics threat score or malicious behavioral indicators (severity and confidence, 0 to 100) linked to the domain; Cisco notes that the threat score is an overall indicator, not an authoritative classification of good or bad software, and that samples are kept for a limited time.
 - **CDN addresses**: an IP of a content delivery network can show zero malicious domains even when it served one, because content moves between edge servers.
 
 <!-- section: key-points -->
@@ -158,8 +165,9 @@ The categorization endpoint gives the **status**: `-1` malicious, `0` undetermin
 - Forwarding: DNS (registered network, resolvers 208.67.222.222 and 208.67.220.220), Secure Client roaming module, PAC file, IPsec tunnels, VPNaaS or ZTA client. DNS alone sees domains, not URLs or files.
 - Internet traffic is allowed by default; first match wins; actions Allow, Block, Warn, Isolate; set the action first.
 - Security profile: decryption, SSO, threat categories (default Malware, Command Control Callbacks, Phishing), file inspection and Secure Malware Analytics, file type blocking, SafeSearch, AI supply chain blocking, AI semantic inspection.
-- Decryption is needed for IPS on HTTPS, Warn, Isolate, file controls, tenant controls and DLP; a URL rule needs a decrypting rule below it.
-- IPS signature lists: Connectivity Over Security, Balanced, Security Over Connectivity, Maximum Detection.
+- Decryption is needed for IPS on HTTPS, Warn, Isolate, file controls, tenant controls and DLP; a URL rule needs a decrypting rule below it. For IoT devices and printers, use a security profile without decryption; the global Decryption settings act on the IPS only and reduce its effectiveness rather than disabling features.
+- Do Not Decrypt: IPS always uses the system-provided list (no applications); security profiles can use any list.
+- IPS signature lists: Connectivity Over Security, Balanced Security and Connectivity, Security Over Connectivity, Maximum Detection (the more security focus, the more signatures set to Block).
 - Investigate risk score 0 to 100: high 90 to 100, medium 40 to 90, low 0 to 40; blocked domains score 100.
 - SecureRank2 -100 to 100, DGA -100 to 0, ASN/prefix/RIP -100 to 0: negative means suspicious.
 - Categorization status: -1 malicious, 0 undetermined, 1 benign.

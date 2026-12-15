@@ -33,18 +33,18 @@ The service models differ by what the consumer controls:
 <!-- section: shared-responsibility | objectives: 3.1.1 -->
 ## The cloud shared responsibility model
 
-Moving to the cloud transfers part of the security work to the provider; how much depends on the service model. AWS summarizes the split as **security of the cloud** (the provider protects the infrastructure that runs its services) and **security in the cloud** (the customer's responsibility, determined by the services the customer selects). Microsoft publishes the same split as a matrix:
+Moving to the cloud transfers part of the security work to the provider; how much depends on the service model. Cisco sums it up as: the provider secures the cloud, and the customer secures what runs in it, being responsible only for the layers above the provider's boundary. AWS uses the same split, **security of the cloud** (the provider protects the infrastructure that runs its services) and **security in the cloud** (the customer's responsibility, determined by the services the customer selects). Reading the NIST control definitions layer by layer gives this split:
 
-| Responsibility | On-premises | IaaS | PaaS | SaaS |
-| --- | --- | --- | --- | --- |
-| Customer data, configurations, identities and users | Customer | Customer | Customer | Customer |
-| Client devices | Customer | Customer | Customer | Shared |
-| Applications | Customer | Customer | Shared | Shared |
-| Network controls | Customer | Customer | Shared | Provider |
-| Operating system | Customer | Customer | Provider | Provider |
-| Physical hosts, network and datacenter | Customer | Provider | Provider | Provider |
+| Layer | IaaS | PaaS | SaaS |
+| --- | --- | --- | --- |
+| Data, identities, access policy | Customer | Customer | Customer |
+| Applications | Customer | Customer (the applications it deploys) | Provider (customer: at most limited user-specific settings) |
+| Hosting environment settings | Customer | Customer, for the settings the service exposes | Provider |
+| Operating system | Customer (guest OS) | Provider | Provider |
+| Network | Customer: segmentation, access controls, traffic policy, host firewalls; provider: its own network and hypervisor | Provider | Provider |
+| Physical hosts, network and datacenter | Provider | Provider | Provider |
 
-What never moves to the provider, whatever the model: the **data** (classification, protection, encryption decisions, governance), the **endpoints** that access the service, the **accounts**, and **access management** (role-based access control, multifactor authentication, conditional access). Some controls are **shared** in a different sense: AWS lists patch management (the provider patches its infrastructure, the customer patches its guest operating systems and applications), configuration management, and awareness and training (each party trains its own staff).
+Providers publish their own matrices, and some mark cells such as network controls in PaaS as **shared**: read the matrix of the provider in question rather than assuming a universal one. What never moves to the provider, whatever the model: the **data** (classification, protection, encryption decisions, governance), the **identities**, and **access policy** (who may do what, multifactor authentication). Cisco notes that even in SaaS, where the provider handles most operational security, the customer remains responsible for identity, access policy and the data it puts into the application; the provider supplies identity tooling, the customer configures and enforces it. Some controls are **shared** in a different sense: AWS lists patch management (the provider patches its infrastructure, the customer patches its guest operating systems and applications), configuration management, and awareness and training (each party trains its own staff).
 
 Reading a scenario:
 
@@ -95,7 +95,7 @@ A CASB is a security policy enforcement point between users and cloud services. 
 
 | Pillar | Example |
 | --- | --- |
-| Visibility | Discover every cloud service in use, including unsanctioned ones (shadow IT), with a risk score per app |
+| Visibility | Discover every cloud service in use, including unsanctioned ones (shadow IT), with risk information per app |
 | Compliance | Enforce data and access policy aligned with regulations |
 | Data security | Protect data at rest in cloud services and in transit (DLP) |
 | Threat protection | Detect and block threats targeting cloud services, such as malware in shared files |
@@ -105,9 +105,9 @@ CASB functions work in two ways:
 | Mode | How | Strengths | Limits |
 | --- | --- | --- | --- |
 | Inline (proxy, DNS or firewall path) | Sees user traffic to cloud apps as it happens | App discovery, blocking or controlling apps in real time, real-time DLP | Sees only traffic that passes through it |
-| API (out of band) | Connects to the sanctioned SaaS or cloud tenant through the provider's API after the administrator authorizes it | Scans data already stored, including files shared by unmanaged devices; retroactive scans | Not real time; depends on the provider's API and rate limits |
+| API (out of band) | Connects to the sanctioned SaaS or cloud tenant through the provider's API after the administrator authorizes it | Scans data already stored, whatever device uploaded it; retroactive scans | Acts after the file is stored (near-time), not in the upload path; depends on the provider's API and its rate limits |
 
-In Cisco Secure Access, App Discovery reports the cloud apps in use with a risk score, application settings in the access policy block or control apps, and **Cloud Malware** connects to authorized SaaS and cloud storage tenants through their APIs, scans new and existing files and reports or quarantines malicious ones. Its DLP policy has both kinds of rule: **Real-Time** rules inspect proxied web requests (inline), **SaaS API** rules assess changed files in an authorized tenant out of band.
+Cisco does not publish this two-mode table as such; it is a way to sort the Secure Access CASB functions. Cisco Secure Access detects, reports on and blocks cloud apps in use (vendor category, application name, volume of activity, and risk information such as web reputation score, financial viability and compliance certifications); application settings in the access policy block or control apps. **Cloud Malware** protection works on authorized tenants: the scan starts when the tenant is authenticated and inspects new and updated files as they change, a retroactive scan of existing files follows one week later, and a response action (monitor, delete or quarantine, depending on the platform) can be applied automatically. The DLP policy has both kinds of rule: **Real Time** rules inspect web traffic passing through the proxy (inline), **SaaS API** rules use the tenants' APIs to assess changed files in cloud storage in near time (out of band), and on-demand **Discovery Scans** find matching files already stored in a tenant.
 
 > **Exam trap.** A CASB in API mode cannot stop an upload as it happens; it finds and remediates the file afterwards. A requirement to block an upload in real time needs the inline path; a requirement to find malware already sitting in a sanctioned tenant needs the API path.
 
@@ -131,7 +131,7 @@ In Cisco Secure Access, App Discovery reports the cloud apps in use with a risk 
 
 - NIST SP 800-145: five characteristics (on-demand self-service, broad network access, resource pooling, rapid elasticity, measured service), three service models (SaaS, PaaS, IaaS), four deployment models (private, community, public, hybrid).
 - IaaS: customer manages OS, storage, applications and some networking; PaaS: applications and hosting settings; SaaS: limited user settings.
-- Data, endpoints, accounts and access management always stay with the customer.
+- Data, identities and access policy always stay with the customer; read each provider's own matrix for cells it marks as shared.
 - CSPM for configuration, CWPP for workloads, CNAPP combining them, CASB for SaaS, microsegmentation for east-west.
 - Frameworks: CSA CCM v4.1 (207 control objectives, 17 domains, with the CAIQ), STAR, NIST CSF 2.0 (Govern, Identify, Protect, Detect, Respond, Recover), CIS Foundations benchmarks.
 - CASB pillars: visibility, compliance, data security, threat protection; inline for real time, API for data at rest.
