@@ -188,6 +188,13 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "owasp.org", "top10.owasp.org", "cheatsheetseries.owasp.org", "wstg.owasp.org", "community.owasp.org", "sec.cloudapps.cisco.com", "www.wireshark.org", "www.tcpdump.org", "www.lockheedmartin.com",
       // Regulations the cybersecurity topics name (HIPAA, PCI DSS, GDPR, FERPA, CMMC).
       "www.hhs.gov", "www.pcisecuritystandards.org", "eur-lex.europa.eu", "studentprivacy.ed.gov", "dodcio.defense.gov",
+      // Cisco security product documentation outside www.cisco.com (SCOR): Secure Access, Secure Endpoint, XDR,
+      // Secure Email Threat Defense, Security Cloud Control and Multicloud Defense; Duo and Splunk.
+      "docs.sse.cisco.com", "securitydocs.cisco.com", "docs.amp.cisco.com", "docs.xdr.security.cisco.com", "docs.cmd.cisco.com",
+      "docs.manage.security.cisco.com", "duo.com", "help.splunk.com", "splunk.github.io",
+      // Standards and projects the SCOR topics name: OWASP Top 10 for LLM applications, CIS benchmarks, eBPF,
+      // Kubernetes security, STIX/TAXII (OASIS), Cloud Security Alliance frameworks.
+      "genai.owasp.org", "www.cisecurity.org", "ebpf.io", "kubernetes.io", "oasis-open.github.io", "cloudsecurityalliance.org",
     ],
     // Shared hosts are not Cisco's: only the references these exams need count as documentation here
     // (learn.microsoft.com stays Microsoft's and docs.aws.amazon.com AWS's for vendorOfUrl, which localizes them).
@@ -216,6 +223,11 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "dodcio.defense.gov": ["/cmmc/"],
       "www.epa.gov": ["/recycle/"],
       "intersight.com": ["/apidocs/", "/help/"],
+      "duo.com": ["/docs/"],
+      "kubernetes.io": ["/docs/concepts/security/", "/docs/tasks/configure-pod-container/security-context/"],
+      "oasis-open.github.io": ["/cti-documentation/"],
+      "www.cisecurity.org": ["/benchmark/", "/cis-benchmarks"],
+      "cloudsecurityalliance.org": ["/research/"],
     },
     // Cisco documents in English. The CCST exams are offered in French: Microsoft and Apple support articles
     // have French pages (learn.microsoft.com and docs.aws.amazon.com are localized by their own vendor entry).
@@ -224,7 +236,7 @@ export const VENDORS: Record<VendorKey, Vendor> = {
     // Cisco publishes no partial credit.
     scoring: { multi: "all_or_nothing", dragdrop: "all_or_nothing", command: "per_check", manifest: "per_check" },
     glossary: null,
-    catalogOrder: ["ccst-it", "ccst-net", "ccst-cyber", "ccna", "ccna-auto", "ccna-cyber", "encor", "enarsi"],
+    catalogOrder: ["ccst-it", "ccst-net", "ccst-cyber", "ccna", "ccna-auto", "ccna-cyber", "encor", "enarsi", "scor"],
   },
 };
 

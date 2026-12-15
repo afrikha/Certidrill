@@ -6,6 +6,8 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 - Same choices as the CCNA and ENCOR (owner, 2026-12-07): realistic mock exams (bank ≈ questionCount max × 10 × 1.05), pass threshold 80 % (Cisco publishes pass/fail only), all or nothing, types single/multi/dragdrop/ordering.
 - Version: the newest version announced by Cisco, once R-cisco-7 (ENARSI) and R-cisco-8 (SCOR) have confirmed it.
 - Queue `factory/cisco4queue.txt`, hold `factory/cisco4hold.txt`; same task generator (`factory/cisco_tasks.py`, `WAVE` maps both codes to this file).
+- 2026-12-15 scor: documentation hosts for Cisco security products outside www.cisco.com (Secure Access, Secure Endpoint, XDR, Secure Email Threat Defense, Security Cloud Control / Multicloud Defense), Duo, Splunk, OWASP GenAI, CIS benchmarks, eBPF, Kubernetes security, OASIS CTI, CSA added to lib/vendors.ts (cisco), each checked live.
+- SCOR tasks carry a defensive-content-only line (BRIEF-CISCO CCNA Cybersecurity rule).
 
 ## Runs
 | Run | Result |
@@ -15,5 +17,6 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | R-cisco-7 (research) | done 2026-12-15: ENARSI v1.1 (2025 text revision: telemetry and IPFIX added, NetFlow v5 removed, Catalyst Center name), no new version announced; 4 domains 35/20/20/25 %, 90 min, English and Japanese, US$300; question count and pass score not published; 'infrastructure automation' in the description but in no domain. A-enarsi launched (questionCount 55-65 hypothesis, bank 683) |
 | R-cisco-8 (research) | done 2026-12-15: SCOR v2.0 (first major revision, first test 2026-08-27, v1.1 retired 2026-08-26), no newer version announced; 6 domains 20/25/15/10/15/15 %, 47 topics without sub-items, 120 min, English and Japanese, US$400; question count and pass score not published; content security (ESA/WSA/Umbrella) gone, Secure Access, cloud, AI/LLM and Splunk added. A-scor launched (questionCount 95-105 hypothesis as ENCOR, bank 1103) |
 | A-enarsi (architect) | done 2026-12-15: 4 domains, 45 objectives, 23 chapters (00 + 22), plan 683 questions; maxPerObjective 4 (security domain has 6 objectives for 20 %); 1.5 summarization in chapter 12, 1.6-1.8 in chapter 13; no host missing. Orchestrator: enarsi added to the Cisco catalogOrder (lib/vendors.ts, test); C-enarsi-1..6, Q-enarsi-1a, 1b launched; 11 Q tasks queued |
+| A-scor (architect) | done 2026-12-15: 6 domains, 47 objectives (one per topic), 28 chapters (00 + 27), plan 1103 questions; 15 documentation hosts proposed. Orchestrator: each example URL answered 200 (curl, 2026-12-15); added to the cisco entry of lib/vendors.ts with path limits on shared hosts (duo.com /docs/, kubernetes.io security pages, oasis-open.github.io /cti-documentation/, www.cisecurity.org benchmarks, cloudsecurityalliance.org /research/), tests added; scor added to catalogOrder; C-scor-1..7 and Q-scor-* generated with a defensive-content-only line; Q-enarsi-1c and C-scor-1 launched |
 
 ## Review / FIX notes
