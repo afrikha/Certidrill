@@ -37,6 +37,7 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 | Q-sise-6b | done: 45 questions (6.2.1 23, 6.3.1 22), single 32 / multi 8 / dragdrop 3 / ordering 2, difficulty 11/23/11, validate 0 problems, all draft; client provisioning and reassessment setting values not readable in full, not used |
 | Q-sise-2b | done: 49 questions (2.3.1 25, 2.4.1-2.4.4 6 each), single 36 / multi 8 / dragdrop 3 / ordering 2, validate 0 problems, all draft |
 | Q-sise-2c | done: 72 questions (2.5.1, 2.6.1, 2.7.1 24 each), single 52 / multi 12 / dragdrop 5 / ordering 3, difficulty 18/36/18, 24 exhibits, validate 0 problems, all draft |
+| Q-sise-7a | done: 34 questions (7.1.1), single 25 / multi 6 / dragdrop 2 / ordering 1, 7 exhibits, validate 0 problems, all draft; 3 drafts overlapping 7b replaced; some answers rest on RFC 8907 alone |
 
 ## Review / FIX notes
 - DCCOR hosts: none added. The optional registry.terraform.io renders its docs with JavaScript (not readable by WebFetch) and the Cisco Terraform providers are readable under github.com/ciscodevnet/ (accepted path); www.powershellgallery.com and 1.ieee802.org are also optional, not added. developer.cisco.com doc pages redirect to the DevNet home page (2026-12-15): cite the cisco.com NX-OS Programmability Guide 10.6(x) and the APIC REST API Configuration Guide instead.
