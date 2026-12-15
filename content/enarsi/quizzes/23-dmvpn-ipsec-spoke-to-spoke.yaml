@@ -1,0 +1,359 @@
+chapter: 23-dmvpn-ipsec-spoke-to-spoke
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: enarsi-qz-23-01
+    objective: "2.3.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Spoke R2 (NBMA 198.51.100.2) and hub R1 (NBMA 203.0.113.1) protect their DMVPN tunnel with `tunnel protection ipsec profile DMVPN-PROF` on Tunnel0. No crypto access list is configured on either router. The exhibit shows part of an output collected on R2.
+
+        Which traffic does this IPsec SA protect?
+    exhibits:
+      - id: out
+        title: { en: "R2 output (extract)" }
+        body: |
+          ```text
+          R2# show crypto ipsec sa peer 203.0.113.1
+             local  ident (addr/mask/prot/port): (198.51.100.2/255.255.255.255/47/0)
+             remote ident (addr/mask/prot/port): (203.0.113.1/255.255.255.255/47/0)
+              #pkts encaps: 231, #pkts encrypt: 231, #pkts digest: 231
+              #pkts decaps: 136, #pkts decrypt: 136, #pkts verify: 136
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Only the packets between R2's LAN and R1's LAN, which the profile derives from the routing table" } }
+        - { id: b, text: { en: "The GRE packets (IP protocol 47) that R2 and R1 exchange between their NBMA addresses" } }
+        - { id: c, text: { en: "The ESP packets (IP protocol 47) that R2 and R1 exchange between their tunnel addresses" } }
+        - { id: d, text: { en: "Only the NHRP registration and resolution packets that R2 sends to its next hop server" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          With tunnel protection, the router builds the IPsec proxy identities itself, without a crypto access list: protocol 47 (GRE) from its own NBMA address to the peer's NBMA address. Every GRE packet of the tunnel is protected, whatever it carries: user traffic, NHRP and routing protocol packets.
+      options:
+        a: { en: "The IPsec profile has no access list and no LAN subnets; the identities in the exhibit are two /32 NBMA addresses with protocol 47." }
+        c: { en: "ESP is IP protocol 50. Protocol 47 is GRE, and the identities are the NBMA addresses, not the tunnel addresses 10.0.0.x." }
+        d: { en: "NHRP packets are carried inside GRE, like data and routing packets; the SA covers all GRE traffic between the two NBMA addresses, not NHRP only." }
+    references:
+      - title: "Troubleshoot DMVPN Issues"
+        url: https://www.cisco.com/c/en/us/support/docs/security/dynamic-multipoint-vpn-dmvpn/111976-dmvpn-troubleshoot-00.html
+      - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - Dynamic Multipoint VPN [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-conn-dmvpn-dmvpn-0.html
+
+  # ------------------------------------------------------------------ 2
+  - id: enarsi-qz-23-02
+    objective: "2.3.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A phase 3 DMVPN runs EIGRP AS 100 over Tunnel0. Spoke R2 uses the standard spoke configuration, with hub R1 as its next hop server. A spoke-to-spoke tunnel between R2 and spoke R3 is up and carries the traffic between their LANs, but `show ip eigrp neighbors` on R2 lists only R1.
+
+        Why does R2 have no EIGRP neighbor relationship with R3?
+    body:
+      options:
+        - { id: a, text: { en: "EIGRP split horizon on R2's Tunnel0 stops R2 from sending hellos to the other spokes" } }
+        - { id: b, text: { en: "EIGRP forms neighbor relationships only with routers that are configured as next hop servers" } }
+        - { id: c, text: { en: "R2 sends its EIGRP multicast packets only to the NBMA addresses of its multicast mappings, the hub" } }
+        - { id: d, text: { en: "The NHRP route toward R3 has an administrative distance of 250, so EIGRP does not use that path" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          EIGRP hellos are multicast. Over mGRE, a router replicates multicast packets only to the NBMA addresses of its `ip nhrp map multicast` entries, and a spoke has a single one, toward the hub. R3 never receives R2's hellos, even while a spoke-to-spoke tunnel exists, so routing adjacencies stay hub-and-spoke and only data uses the direct tunnel.
+      options:
+        a: { en: "Split horizon controls which routes are advertised out of an interface; it does not stop hellos." }
+        b: { en: "The NHS setting is an NHRP parameter; EIGRP neighbors form with any router whose hellos they receive, and here only the hub's hellos arrive." }
+        d: { en: "Administrative distance chooses among routes to a prefix; it has nothing to do with forming neighbor relationships." }
+    references:
+      - title: "Cisco IOS IP Addressing Services Command Reference - ip nat source through iterate-ip-addrs [Cisco 4000 Series Integrated Services Routers]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipaddr/command/ipaddr-cr-book/ipaddr-i4.html
+      - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - Dynamic Multipoint VPN [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-conn-dmvpn-dmvpn-0.html
+
+  # ------------------------------------------------------------------ 3
+  - id: enarsi-qz-23-03
+    objective: "2.3.5"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        On spoke R2, Tunnel0 has a static DMVPN session with hub R1 and dynamic sessions with spokes R3 and R4. To measure how fast spoke-to-spoke tunnels are rebuilt, an engineer wants to remove the sessions with R3 and R4 without interrupting R2's session and EIGRP adjacency with R1.
+
+        Which command should the engineer use on R2?
+    body:
+      options:
+        - { id: a, text: "`clear dmvpn session interface tunnel 0 static`" }
+        - { id: b, text: "`clear ip eigrp neighbors`" }
+        - { id: c, text: "`clear dmvpn session interface tunnel 0`" }
+        - { id: d, text: { en: "`shutdown`, then `no shutdown` on Tunnel0" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Without the `static` keyword, `clear dmvpn session interface tunnel 0` clears only the dynamic DMVPN sessions of the tunnel, here the spoke-to-spoke sessions with R3 and R4. The static session with the hub, and the EIGRP adjacency that runs over it, stay up. The spoke-to-spoke tunnels are built again when traffic needs them.
+      options:
+        a: { en: "With `static`, the command clears all DMVPN sessions of the tunnel, static and dynamic, so the session with the hub drops too." }
+        b: { en: "This resets the EIGRP adjacency with the hub and leaves the spoke-to-spoke sessions in place." }
+        d: { en: "Shutting the tunnel drops every session, including the hub session and its adjacency." }
+    references:
+      - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - Dynamic Multipoint VPN [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-conn-dmvpn-dmvpn-0.html
+
+  # ------------------------------------------------------------------ 4
+  - id: enarsi-qz-23-04
+    objective: "2.3.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        New spoke R5 (NBMA 198.51.100.5) does not register with hub R1 (NBMA 203.0.113.1). The DMVPN uses IKEv1 with a wildcard pre-shared key, and every other spoke works. An extended ping from R5's tunnel source interface to 203.0.113.1 succeeds. `debug crypto isakmp` on R5 shows R5 retransmitting its first main mode message to 203.0.113.1, while the same debug on R1 shows no ISAKMP packet from 198.51.100.5.
+
+        What is the most likely cause?
+    body:
+      options:
+        - { id: a, text: { en: "The pre-shared key configured on R5 differs from the key used by R1" } }
+        - { id: b, text: { en: "The ISAKMP policies of R5 and R1 have no proposal in common" } }
+        - { id: c, text: { en: "The transform sets of R5 and R1 use different encapsulation modes" } }
+        - { id: d, text: { en: "A device between R5 and R1 filters UDP port 500" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The underlay works (the ping succeeds), but R1 never receives R5's ISAKMP packets, and R5 keeps retransmitting its first message. IKE runs over UDP port 500, so something on the path, such as an ISP or firewall filter, drops UDP 500 while it lets ICMP through. Cisco's DMVPN troubleshooting note asks to check that UDP 500 is allowed between the spoke and the hub.
+      options:
+        a: { en: "A key mismatch appears only after R1 answers: the exchange reaches MM_KEY_EXCH and the receiver reports that the IKE message failed its sanity check. Here R1 receives nothing." }
+        b: { en: "R1 would receive the proposal and log that the phase 1 SA policy is not acceptable, leaving the SA in MM_NO_STATE." }
+        c: { en: "Transform sets are compared in quick mode, after phase 1 completes; this negotiation never gets past the first main mode message." }
+    references:
+      - title: "Troubleshoot DMVPN Issues"
+        url: https://www.cisco.com/c/en/us/support/docs/security/dynamic-multipoint-vpn-dmvpn/111976-dmvpn-troubleshoot-00.html
+
+  # ------------------------------------------------------------------ 5
+  - id: enarsi-qz-23-05
+    objective: "2.3.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Hub R1 (tunnel 10.0.0.1/24) runs iBGP AS 65000 with dynamic neighbors over the DMVPN. New spoke R9 (tunnel 10.0.0.140) is registered with R1 and has `neighbor 10.0.0.1 remote-as 65000` under `router bgp 65000`, but its session never comes up. The other spokes peer normally. R1 must not need any per-spoke BGP configuration. The exhibit shows output from R1.
+
+        Which change on R1 lets R9 establish its session?
+    exhibits:
+      - id: out
+        title: { en: "R1 output (extract)" }
+        body: |
+          ```text
+          R1# show ip bgp summary
+          BGP router identifier 10.1.0.1, local AS number 65000
+          BGP table version is 9, main routing table version 9
+          Neighbor        V    AS MsgRcvd MsgSent   TblVer  InQ OutQ Up/Down  State/PfxRcd
+          *10.0.0.2       4 65000      22      24        9    0    0 00:18:10        1
+          *10.0.0.3       4 65000      20      21        9    0    0 00:16:52        1
+          *10.0.0.77      4 65000      15      16        9    0    0 00:11:05        1
+          * Dynamically created based on a listen range command
+          Dynamically created neighbors: 3/(100 max), Subnet ranges: 1
+          BGP peergroup SPOKES listen range group members:
+            10.0.0.0/25
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Raise the number of dynamic neighbors with `bgp listen limit 200`" } }
+        - { id: b, text: { en: "Add `neighbor SPOKES update-source Tunnel0` under `router bgp 65000`" } }
+        - { id: c, text: { en: "Add `ip nhrp map multicast dynamic` to Tunnel0" } }
+        - { id: d, text: { en: "Replace the listen range with `bgp listen range 10.0.0.0/24 peer-group SPOKES`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          R1 creates a dynamic neighbor only when a TCP session arrives from an address inside a listen range. The range is 10.0.0.0/25 (10.0.0.0 to 10.0.0.127), so R9's session from 10.0.0.140 is not accepted. A /24 range covers the whole tunnel subnet and keeps the configuration free of per-spoke statements.
+      options:
+        a: { en: "The output shows 3 dynamic neighbors out of 100 allowed: the limit is not what blocks R9." }
+        b: { en: "R1 reaches the spokes over the connected tunnel subnet, so its sessions already use its tunnel address; the problem is the address R9 connects from." }
+        c: { en: "Multicast mapping serves IGP hellos. BGP sessions are unicast TCP, and the other spokes already peer." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - BGP Dynamic Neighbors [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_irg-bgp-dynamic-neighbors.html
+
+  # ------------------------------------------------------------------ 6
+  - id: enarsi-qz-23-06
+    objective: "2.3.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retail company runs a single-hub DMVPN with 300 spokes. The hub and every spoke authenticate IKEv2 with the same pre-shared key, defined in a keyring for `address 0.0.0.0 0.0.0.0`. Spoke NBMA addresses are assigned by DHCP from several ISPs, and spoke-to-spoke tunnels must keep being built on demand. After a branch router was stolen, the security team asks the network team to follow Cisco's recommendation for DMVPN peer authentication, so that compromising one spoke no longer gives an attacker access to the VPN.
+
+        What should the network team do?
+    body:
+      options:
+        - { id: a, text: { en: "On each spoke, replace the wildcard key with a key that is valid only for the hub's NBMA address" } }
+        - { id: b, text: { en: "Change the shared wildcard key on the hub and the remaining spokes, and repeat after each incident" } }
+        - { id: c, text: { en: "Add a new `ip nhrp authentication` string to Tunnel0 on the hub and the remaining spokes" } }
+        - { id: d, text: { en: "Authenticate IKE with certificates issued by a certificate authority to the hub and every spoke" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Spokes must authenticate dynamic peers, so Cisco allows only IKE certificates or wildcard pre-shared keys in a DMVPN, and it warns against wildcard keys because an attacker gets access to the VPN if one spoke is compromised. Certificates give each router its own identity, valid with any peer address, so spoke-to-spoke tunnels with DHCP-assigned addresses keep working.
+      options:
+        a: { en: "Spokes also negotiate IKE with each other; a key valid only for the hub breaks spoke-to-spoke tunnels, and per-peer keys cannot follow DHCP addresses." }
+        b: { en: "A new shared key still sits on every spoke, so the next compromised spoke opens the VPN again, which is the risk Cisco warns about." }
+        c: { en: "The NHRP authentication string is sent unencrypted and only separates NHRP domains; it does not authenticate IKE peers." }
+    references:
+      - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - Dynamic Multipoint VPN [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-conn-dmvpn-dmvpn-0.html
+      - title: "IP Addressing Configuration Guide, Cisco IOS XE 17.x - Configuring NHRP [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_config-nhrp-0.html
+
+  # ------------------------------------------------------------------ 7
+  - id: enarsi-qz-23-07
+    objective: "2.3.5"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A company runs a single-hub DMVPN with EIGRP AS 100 over Tunnel0. Hub R1's LAN is 10.1.0.0/24, spoke R2's LAN is 172.16.2.0/24 and spoke R3's LAN is 172.16.3.0/24. Every spoke has `ip nhrp shortcut` on Tunnel0, IPsec works between any two routers, and R1 advertises no default route. An engineer tests five configurations of R1's Tunnel0; in each one, only the commands listed differ from the defaults.
+
+        Drag the result on the left to the R1 configuration on the right to show how R2 forwards traffic to 172.16.3.0/24 one minute after the traffic starts. Each result can be used once, more than once, or not at all.
+    body:
+      reuse: true
+      items:
+        - { id: direct, text: { en: "Directly to R3 over a spoke-to-spoke tunnel" } }
+        - { id: hub, text: { en: "Through R1, with no spoke-to-spoke tunnel" } }
+        - { id: none, text: { en: "Nowhere: R2 has no route to 172.16.3.0/24" } }
+      targets:
+        - { id: t1, text: { en: "`no ip split-horizon eigrp 100` and `no ip next-hop-self eigrp 100`" } }
+        - { id: t2, text: { en: "`no ip split-horizon eigrp 100`, `no ip next-hop-self eigrp 100` and `ip summary-address eigrp 100 172.16.0.0 255.255.0.0`" } }
+        - { id: t3, text: { en: "`ip nhrp redirect` and `ip summary-address eigrp 100 172.16.0.0 255.255.0.0`" } }
+        - { id: t4, text: { en: "`no ip split-horizon eigrp 100` only" } }
+        - { id: t5, text: { en: "`ip nhrp redirect` only" } }
+    answer:
+      mapping: { t1: direct, t2: hub, t3: direct, t4: hub, t5: none }
+    explanation:
+      correct:
+        en: |
+          Without `ip nhrp redirect` (phase 2), a spoke-to-spoke tunnel starts only if the route's next hop is the remote spoke: with split horizon off and next-hop-self off (t1), R2 learns 172.16.3.0/24 via 10.0.0.3, resolves it and goes direct. A summary (t2) or the default next-hop-self (t4) makes R1 the next hop, and with no redirect from R1, shortcut switching never starts, so traffic stays on the hub path. With `ip nhrp redirect` (phase 3, t3), R1 forwards the first packets, sends a redirect, and R2 installs a shortcut under the summary. In t5, split horizon is still on and R1 does not summarize, so R1 never advertises R3's LAN back out of Tunnel0, and R2 has no route to it.
+      options:
+        hub: { en: "Spoke-side `ip nhrp shortcut` alone does nothing: shortcut switching waits for a redirect from the hub, which only `ip nhrp redirect` on R1 generates." }
+        none: { en: "A summary is originated by R1 itself, so split horizon does not stop it (t3); only t5 leaves R2 without any route to R3's LAN." }
+    references:
+      - title: "Cisco IOS IP Addressing Services Command Reference - ip nat source through iterate-ip-addrs [Cisco 4000 Series Integrated Services Routers]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipaddr/command/ipaddr-cr-book/ipaddr-i4.html
+      - title: "Cisco IOS IP Routing: EIGRP Command Reference - I through R [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_eigrp/command/ire-cr-book/ire-i1.html
+
+  # ------------------------------------------------------------------ 8
+  - id: enarsi-qz-23-08
+    objective: "2.3.4"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A DMVPN protects Tunnel0 with an IPsec profile that uses IKEv2 and runs EIGRP AS 100 over the tunnel. Hub R1 (tunnel 10.0.0.1, NBMA 203.0.113.1) has `ip nhrp map multicast dynamic` and `no ip split-horizon eigrp 100` on Tunnel0 and already knows spoke R3's LAN 172.16.3.0/24. New spoke R5 (tunnel 10.0.0.5, NBMA 198.51.100.5) has R1 as its next hop server and a static multicast mapping to 203.0.113.1. R5 boots for the first time.
+
+        Which four events lead to R5 having a route to 172.16.3.0/24, in order? To answer, move the appropriate events from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 4
+      actions:
+        - { id: adj, text: { en: "R1 and R5 receive each other's EIGRP hellos and become neighbors" } }
+        - { id: ike, text: { en: "R5 and R1 build IKE and IPsec security associations between 198.51.100.5 and 203.0.113.1" } }
+        - { id: res, text: { en: "R1 sends an NHRP resolution request to learn the NBMA address of 10.0.0.5" } }
+        - { id: upd, text: { en: "R1 sends R5 an EIGRP update that includes 172.16.3.0/24" } }
+        - { id: r3, text: { en: "R5 forms an EIGRP adjacency with R3 and learns 172.16.3.0/24 from it" } }
+        - { id: reg, text: { en: "R1 accepts R5's NHRP registration and adds 198.51.100.5 to its NHRP mappings and to the multicast list of Tunnel0" } }
+        - { id: stat, text: { en: "R1 creates a `neighbor 10.0.0.5 Tunnel0` statement for R5 under its EIGRP process" } }
+    answer:
+      sequence: [ike, reg, adj, upd]
+    explanation:
+      correct:
+        en: |
+          Every NHRP and EIGRP packet travels inside GRE, which tunnel protection encrypts, so the IKE and IPsec SAs with the hub come first. R1 then learns R5 from its registration: `ip nhrp map multicast dynamic` adds R5 to the multicast replication list, so R1's hellos now reach R5 and the adjacency forms in both directions. Only then can R1 send its updates, including R3's LAN, which split horizon no longer suppresses.
+      options:
+        res: { en: "The hub learns spokes from their registrations; a spoke never has to be resolved by the hub." }
+        r3: { en: "Spokes send multicast only to the hub, so routing adjacencies are hub-and-spoke only; R5 learns R3's LAN from R1." }
+        stat: { en: "Nothing is added per spoke: the dynamic multicast mapping lets EIGRP hellos reach registered spokes without static neighbor statements." }
+    references:
+      - title: "Troubleshoot DMVPN Issues"
+        url: https://www.cisco.com/c/en/us/support/docs/security/dynamic-multipoint-vpn-dmvpn/111976-dmvpn-troubleshoot-00.html
+      - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - Dynamic Multipoint VPN [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-conn-dmvpn-dmvpn-0.html
+
+  # ------------------------------------------------------------------ 9
+  - id: enarsi-qz-23-09
+    objective: "2.3.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company adds spoke R6 (NBMA 198.51.100.6, a public address with no NAT) to its single-hub DMVPN. The provider edge router in front of R6 drops every packet toward 198.51.100.6 that a stateless filter does not explicitly permit. The DMVPN uses IKEv2 and tunnel protection with the transform set `esp-aes 256 esp-sha-hmac` in transport mode, and runs EIGRP and iBGP over Tunnel0. Several other spokes sit behind one-to-one static NAT devices. R6 must build its tunnel with the hub and spoke-to-spoke tunnels with every other spoke, whichever side starts the negotiation.
+
+        Which three types of traffic must the filter permit toward 198.51.100.6? (Choose three.)
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "IP protocol 47 (GRE)" } }
+        - { id: b, text: { en: "UDP port 500" } }
+        - { id: c, text: { en: "TCP port 179" } }
+        - { id: d, text: { en: "IP protocol 50 (ESP)" } }
+        - { id: e, text: { en: "IP protocol 51 (AH)" } }
+        - { id: f, text: { en: "UDP port 4500" } }
+    answer: { optionIds: [b, d, f] }
+    explanation:
+      correct:
+        en: |
+          IKE starts on UDP port 500. With peers that are not behind NAT (the hub and most spokes), the protected traffic then arrives as ESP, IP protocol 50. When IKEv2 detects a NAT, as with the spokes behind static NAT, both peers move IKE to UDP port 4500 and must encapsulate ESP in UDP, so 4500 is needed as well.
+      options:
+        a: { en: "In transport mode the GRE packet is inside ESP; the filter sees ESP or UDP, never a clear GRE packet, even though `show crypto ipsec sa` shows protocol 47 in the proxy identities." }
+        c: { en: "The iBGP sessions run between tunnel addresses inside the encrypted GRE tunnel; no BGP packet reaches the filter in clear." }
+        e: { en: "The transform set uses only ESP transforms (esp-aes, esp-sha-hmac), so no AH packet is ever sent." }
+    references:
+      - title: "Troubleshoot DMVPN Issues"
+        url: https://www.cisco.com/c/en/us/support/docs/security/dynamic-multipoint-vpn-dmvpn/111976-dmvpn-troubleshoot-00.html
+      - title: "RFC 7296: Internet Key Exchange Protocol Version 2 (IKEv2)"
+        url: https://www.rfc-editor.org/rfc/rfc7296.html
+
+  # ------------------------------------------------------------------ 10
+  - id: enarsi-qz-23-10
+    objective: "2.3.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company runs a phase 3 DMVPN with EIGRP AS 100. Hub R1 has `ip nhrp redirect` and `no ip split-horizon eigrp 100` on Tunnel0, keeps the default next-hop-self behaviour and does not summarize, so spoke R2 learns R3's LAN 10.3.0.0/24 from R1 with the next hop 10.0.0.1. Every spoke has `ip nhrp shortcut`. Shortly after users at R2 start a transfer to a server on 10.3.0.0/24, `show dmvpn` on R2 lists R3 (NBMA 192.0.2.3) as a dynamic peer in state UP, and a traceroute shows the traffic leaving R2 straight to 10.0.0.3. However, `show ip route nhrp` on R2 lists no route, and R2 still has its EIGRP route to 10.3.0.0/24.
+
+        Which two statements are true? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "NHRP added the shortcut as a next-hop override on R2's EIGRP route, because that route has the same prefix as the shortcut." } }
+        - { id: b, text: { en: "R2 still sends most of the transfer through R1, because an NHRP route (distance 250) cannot replace an EIGRP route (distance 90)." } }
+        - { id: c, text: { en: "R1 must also be configured with `no ip next-hop-self eigrp 100`, otherwise the shortcut is removed at the next EIGRP update." } }
+        - { id: d, text: { en: "When the shortcut expires after the transfer, R2 sends traffic to 10.3.0.0/24 through R1 again, with no change to the EIGRP route." } }
+        - { id: e, text: { en: "R1 must summarize the spoke LANs, because NHRP removes a shortcut that has no less specific covering route in the RIB." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          R3 answers the resolution with 10.3.0.0/24, a prefix identical to the EIGRP route that R2 already has. In that case NHRP does not install an H route: it adds the shortcut next hop to the existing route as a next-hop override, which is why `show ip route nhrp` is empty while traffic goes direct. The override belongs to NHRP and the EIGRP route keeps its own next hop, so when the unused shortcut expires, forwarding returns to the EIGRP next hop 10.0.0.1.
+      options:
+        b: { en: "No NHRP route competes with EIGRP here: the override adds a next hop to the EIGRP route, and the traceroute shows traffic leaving R2 directly." }
+        c: { en: "Phase 3 is designed with the hub as the next hop; keeping `no ip next-hop-self eigrp` works but makes redirects and shortcuts less useful, and is not recommended." }
+        e: { en: "The covering-prefix rule applies to H routes installed under a less specific route; a next-hop override lives on the identical route itself, and summarization is optional in phase 3." }
+    references:
+      - title: "IP Addressing Configuration Guide, Cisco IOS XE 17.x - Shortcut Switching Enhancements for NHRP in DMVPN Networks [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_nhrp-switch-enhancemts-dmvpn-0.html
+      - title: "Troubleshoot DMVPN Issues"
+        url: https://www.cisco.com/c/en/us/support/docs/security/dynamic-multipoint-vpn-dmvpn/111976-dmvpn-troubleshoot-00.html
