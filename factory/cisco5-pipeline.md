@@ -1,0 +1,17 @@
+# Cisco wave 5 — CCNP Security concentration (300-715 SISE) and CCNP Data Center core (350-601 DCCOR)
+
+Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing instruction "Continue jusqu'à atteindre 50% de consommation du crédit hebdomadaire"; choice delegated: "Agis en autonomie et prends les décisions qui te semblent pertinentes"). Choice: SISE (Identity Services Engine), the most taken CCNP Security concentration, which with SCOR (wave 4) earns CCNP Security; DCCOR, the core exam of CCNP Data Center and the CCIE Data Center qualifying exam, the first data center exam in Certidrill. Both run in parallel.
+
+## Decisions
+- Same choices as the CCNA, ENCOR, ENARSI and SCOR (owner, 2026-12-07): realistic mock exams (bank ≈ questionCount max × 10 × 1.05), pass threshold 80 % (Cisco publishes pass/fail only), all or nothing, types single/multi/dragdrop/ordering.
+- Version: the newest version announced by Cisco, once R-cisco-9 (SISE) and R-cisco-10 (DCCOR) have confirmed it.
+- Queue `factory/cisco5queue.txt`, hold `factory/cisco5hold.txt`; same task generator (`factory/cisco_tasks.py`, `WAVE` maps both codes to this file).
+- `sise` follows the IOS XE checking rule for switch-side configuration (802.1X, MAB, CoA, TrustSec); `dccor` follows a new NX-OS rule (Nexus 9000 configuration guides and command references), added to `factory/cisco_tasks.py` (flag `NXOS`).
+- SISE tasks carry the defensive-content-only line (BRIEF-CISCO CCNA Cybersecurity rule), as SCOR.
+
+## Runs
+| Run | Result |
+|---|---|
+| Orchestrator | wave 5 set up (SISE + DCCOR); cisco_tasks.py: WAVE map and NXOS flag; point carried over from PR #57 fixed (`scor-5c-ev-ioc-timing`, explanation of option d). R-cisco-9 and R-cisco-10 launched |
+
+## Review / FIX notes
