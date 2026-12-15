@@ -8,6 +8,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 - Queue `factory/cisco4queue.txt`, hold `factory/cisco4hold.txt`; same task generator (`factory/cisco_tasks.py`, `WAVE` maps both codes to this file).
 - 2026-12-15 scor: documentation hosts for Cisco security products outside www.cisco.com (Secure Access, Secure Endpoint, XDR, Secure Email Threat Defense, Security Cloud Control / Multicloud Defense), Duo, Splunk, OWASP GenAI, CIS benchmarks, eBPF, Kubernetes security, OASIS CTI, CSA added to lib/vendors.ts (cisco), each checked live.
 - SCOR tasks carry a defensive-content-only line (BRIEF-CISCO CCNA Cybersecurity rule).
+- FIX-enarsi-course is run as three parallel agents with disjoint scopes, as in wave 3: part 1 = chapters 00, 11-16 and their quizzes; part 2 = chapters 17-19, 21-23, 31, 32 and their quizzes; part 3 = chapters 33, 34, 41-46, their quizzes and factory/profiles/enarsi.md. Each part applies the Review / FIX notes about its chapters. Reports factory/reports/FIX-enarsi-course-{1,2,3}.md.
 
 ## Runs
 | Run | Result |
@@ -45,7 +46,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | Q-enarsi-4a (questions) | 49 questions, validate 0 |
 | Q-enarsi-3b (questions) | 57 questions, validate 0 |
 | Q-enarsi-4c (questions) | 72 questions, validate 0; ENARSI bank written |
-
+| QZ-enarsi (22 quizzes), FIX-enarsi-bank-* (4 domains) | queued 2026-12-15 (bank complete: 684 questions); FIX-enarsi-course held in factory/cisco4hold.txt until they finish |
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
 - enarsi ch44 (FIX-course): IP SLA UDP jitter default inter-packet interval given as 10 ms and 20 ms in two Cisco guides; chapter states no default (same conflict seen in ENCOR ch43).
