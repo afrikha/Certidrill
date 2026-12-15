@@ -105,6 +105,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | QZ-scor-23 (quiz) | 10 questions (2.2.1 ×4, 2.7.1 ×6 ; 7 single, 1 multi, 1 ordering, 1 dragdrop), check-quiz 0/0 |
 | FIX-enarsi-course-1 | ch11-16 corrigés (6 chapitres), quiz 15 Q3 resourcé (réponse inchangée), ch00 et autres quiz sans changement ; validate 0/0, check-cert 0, check-quiz 22 fichiers 0/0 |
 | QZ-scor-24 (quiz) | 10 questions (2.5.1 ×5, 2.6.1 ×5 ; 5 single, 3 multi, 1 ordering, 1 dragdrop), check-quiz 0/0 |
+| FIX-enarsi-course-3 | ch33, 34, 41-44, 46 corrigés ; ch45, quiz 33-46 et profil sans changement ; 1 explication de la banque corrigée (enarsi-4c-sla-multi-verify-commands) ; validate 0/0, check-cert 0, check-quiz 22 fichiers 0/0 |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
@@ -176,3 +177,12 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 - QZ-scor-23 (pour FIX-scor-course ch23) : `logging source-interface` n'est documenté sur aucune page Cisco actuelle consultée : le sourcer ou le retirer. Le chapitre dit que l'authentification NTP « ne chiffre pas », alors que le guide Cisco parle de « encrypted NTP authentication » (déjà noté). Ajouter une phrase : TLS syslog (RFC 5425) protège saut par saut. Les informs SNMPv3 exigent l'engine ID distant et un utilisateur distant (non enseigné). Les utilisateurs SNMP en AES 256 « do not persist or function » d'après le guide. Le mot-clé gNMI s'écrit grpc-tls ou grpc_tls selon la ligne de la page 17.18. Le rapport de l'agent compte 6 single ; le fichier en a 7 (10 questions au total).
 - FIX-enarsi-course-1, points non confirmés laissés tels quels (voir le rapport) : défaut `include-connected` en IPv6 (seulement des posts communautaires), syntaxe exacte de `summary-metric`, leak map d'une route par défaut apprise, route de retour dans la table globale pour le VRF leaking. Le défaut de `timers active-time` (« disabled » selon la référence de commandes, 3 min selon RFC 7868 et la sortie show) est présenté comme contradictoire. L'IPv6 activé automatiquement sur toutes les interfaces en mode nommé a été retiré comme règle.
 - QZ-scor-24 (pour FIX-scor-course ch24) : l'utilitaire `test aaa` est déprécié (tech note 220919 ; avertissement PARSER-5-HIDDEN sur Catalyst 9300 17.x) et fonctionne aussi pour TACACS+ (déjà noté) : le dire. Manque un prérequis : d'après le guide 802.1X 17.15, le suivi des équipements SISF doit être activé pour que 802.1X fonctionne ; il est désactivé par défaut. MPP et CPPr ne filtrent pas IPv6 et Cisco recommande CoPP en environnement mixte : une phrase à ajouter. La page Platform Settings de FMC 7.6 se contredit : TLS syslog uniquement à sens unique, mais certificat FTD à envoyer au serveur ; port 1470 TCP à configurer, alors que 1025-65535 est donné comme plage valide. Ni l'ordre d'interrogation des serveurs d'un groupe ni le lien entre critical auth et deadtime ne sont documentés.
+- FIX-enarsi-course-3, points non confirmés laissés tels quels (voir le rapport) :
+- ch41 : attribution des lignes VTY. Aucune page Cisco ne le dit ; les questions Q7 et Q10 du quiz 41 et le point clé du chapitre s'appuient dessus. Elles sont à revoir à la relecture humaine.
+- ch41 : ACL nommées sur les lignes. Les pages Cisco se contredisent.
+- ch42 : valeurs par défaut de journalisation. Elles ne sont données que pour le Catalyst 9300.
+- ch43 : délai du ping DHCP. Il n'est toujours pas documenté.
+- ch34 : FHS sur EtherChannel. Le guide 9300 et le guide routeur divergent.
+- ch44 : mot-clé de la CLI pour le jitter ICMP. Il n'a pas été trouvé.
+- ch46 : le score d'onboarding de l'exemple est déduit des totaux de la page.
+Les chapitres 34, 43, 44 et 46 font environ 2 260 à 2 450 mots.

@@ -13,7 +13,7 @@ Assurance can only score what it receives. Before any health data appears, the d
 | Wired Endpoint Data Collection (IPDT) | Disabled by default; when enabled, clients on access ports become visible, clients on trunk ports and port channels do not |
 | Wireless Telemetry | Health monitoring of wireless controllers, access points and wireless clients |
 
-**Maintenance mode** removes a device from health calculations. While a router, switch or wireless controller is in maintenance mode, Catalyst Center collects no health data and no interface statistics and reports no issues for it (its clients, and the access points of a controller, follow it into maintenance mode). Events are still generated and visible in the event viewer.
+**Maintenance mode** removes a device from health calculations. While a router, switch or wireless controller is in maintenance mode, Catalyst Center collects no health data and no interface statistics and reports no issues for it (its clients, and the access points of a controller, follow it into maintenance mode). Events are still generated and visible in the event viewer, and reports that show total device counts still include devices in maintenance mode.
 
 | Symptom in Assurance | Likely cause |
 | --- | --- |
@@ -47,7 +47,7 @@ Other dashlets answer connectivity questions quickly:
 | --- | --- |
 | Network Devices Reachability | Reachable and unreachable routers, switches and wireless controllers |
 | WAN Link Availability | Share of WAN links that are available |
-| WAN Link Utilization | Utilization of the links tagged with the system-generated WAN tag only |
+| WAN Link Utilization | Utilization of WAN links only: a link counts as a WAN link only after the system-generated WAN tag is assigned manually to its port |
 
 > **Exam trap.** A network health of 90 % does not mean that devices score 9 on average: it means that 90 % of the counted devices score 8 or more. One router at 1 and nine at 10 also give 90 %.
 
@@ -105,7 +105,7 @@ Path Trace limitations that matter on routed networks:
 - Not supported on the path: devices with NAT or a firewall, Cisco ASA (no CDP), ECMP over SVIs, Cisco PfR over DMVPN, VM-based devices such as CSRv, overlapping IP addresses.
 - ACL Trace ignores object groups and VLAN ACLs.
 
-**Client connectivity.** On the **Client** tab of Assurance > Health, each client's health is the average of its onboarding and connected scores, recalculated every 5 minutes (0 for inactive). Onboarding phases include association, authentication and addressing (DHCP); the filters flag 10 seconds or more for onboarding, 5 seconds or more for each phase. Client 360 gives the detailed view and a Path Trace from the client.
+**Client connectivity.** On the **Client** tab of Assurance > Health, each client's health score is the **sum** of its onboarding score and its connectivity score: a wired client that onboards successfully scores 4 + 6 = 10, or 4 + 2 = 6 when its link has errors. Scores range from 1 to 10, with 0 for inactive clients, and the percentage of healthy clients is recalculated every 5 minutes. Onboarding phases include association, authentication and addressing (DHCP); the filters flag 10 seconds or more for onboarding, 5 seconds or more for each phase. Client 360 gives the detailed view and a Path Trace from the client.
 
 > **Exam trap.** Path Trace relies on the topology and routing data that Catalyst Center collected and on CDP. A path through a NAT router or a firewall, or a trace sourced from a router loopback, is a documented limitation, and devices that are not discovered or do not run CDP break its prerequisites: none of these proves a routing fault.
 
@@ -126,7 +126,7 @@ In **Assurance > Issue Settings** (Global Profile tab), each issue can be enable
 | Auto-resolution rule | Examples |
 | --- | --- |
 | When the condition no longer exists | Router, switch or wireless controller unreachable; interface down; fan or power failure |
-| 24 hours after the last occurrence | BGP flap, interface flapping, HA switchover, unexpected reboot, high CPU or memory, high interface utilization, errors or discards |
+| 24 hours after the last occurrence | BGP flap, interface flapping, HA switchover, device reboot, high CPU (switches, routers) or memory, high interface utilization or discards; interface errors only for switches and third-party devices (no router error rule) |
 | 6 hours after the last occurrence | Most SD-Access fabric issues, such as a fabric BGP session down |
 
 **Events** complement issues: the events view lists syslog messages, traps and other events per device type, filtered by severity, device, event type or IP address, over 24 hours by default. From a syslog event, **Create an Issue** opens the user-defined issue page, so that a specific message, an IP SLA threshold syslog for example, raises an issue.

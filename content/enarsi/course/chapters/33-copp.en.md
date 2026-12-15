@@ -15,7 +15,7 @@ R1(config-cp)# service-policy input COPP-IN
 | Where the policy runs | The forwarding plane applies an input policy **before** punting, so excess packets never reach the CPU |
 | What it sees | Only packets already determined to be for the control plane (or leaving it); transit traffic is not affected |
 | Input versus output | `service-policy input` polices traffic received by the control plane; `service-policy output` polices traffic it sends, in **silent mode**: discarded packets generate no message |
-| Actions | Only two MQC commands are supported in a CoPP policy map: `police` and `set` |
+| Actions | The CoPP restrictions say that only two MQC commands are supported in a CoPP policy map: `police` and `set` (one of Cisco's own output examples still puts `drop` directly under a class, so build policies with `police` and `set`) |
 | Match criteria | Standard and extended IP ACLs, `match dscp`, `match ip dscp`, `match precedence`, `match ip precedence`, `match protocol arp`, `match protocol ipv6`, `match protocol pppoe`, `match qos-group`; `match input-interface` is **not** supported |
 | Platform checks | Platform-specific restrictions are checked when the policy is attached to the control plane, not when the policy map is written |
 | Management interface | On IOS XE routers the management interface is connected directly to the RP, so traffic through it is **not** subject to CoPP |
@@ -79,7 +79,7 @@ R1(config-cmap)# exit
 <!-- section: copp-policing-verification | objectives: 3.3.1 -->
 ## Policing and verification
 
-Two `police` forms appear in CoPP policies. `police rate` in packets per second is the natural unit for the control plane, where packet count, not bandwidth, costs CPU; the actions are then entered in policy-map class police mode. The bits-per-second form, `police bps [burst-normal] [burst-max] conform-action action exceed-action action [violate-action action]`, takes everything on one line; the normal burst defaults to 1,500 bytes. Actions include `transmit`, `drop` and marking actions such as `set-dscp-transmit`.
+Two `police` forms appear in CoPP policies. `police rate` in packets per second is the natural unit for the control plane, where packet count, not bandwidth, costs CPU; the actions are then entered in policy-map class police mode. The bits-per-second form, `police bps [burst-normal] [burst-max] conform-action action exceed-action action [violate-action action]`, takes everything on one line. Write the burst sizes explicitly, as in the example below, rather than relying on a platform default. Policer actions include `transmit`, `drop` and marking actions such as `set-dscp-transmit`.
 
 ```text
 R1(config)# policy-map COPP-IN
@@ -168,7 +168,7 @@ Catalyst 9000 switches differ from routers: at first boot they create the **syst
 | Action | Only `police`, in packets per second; the rate is converted to the nearest multiple of 200 |
 | Shared policers | Several protocols share one class: in `system-cpp-police-forus`, ARP shares the policer with Telnet, SSH, ICMP, FTP and SNMP to the switch, so an ARP or ICMP flood drops SSH too |
 | Defaults | `cpp system-default` returns every class to its default rate; `show running-config` omits classes left at default values |
-| Verification | `show policy-map control-plane`, `show policy-map system-cpp-policy`, and per-policer drops with `show platform hardware fed switch 1 qos que stats internal cpu policer` |
+| Verification | `show policy-map control-plane`, `show policy-map system-cpp-policy`, and per-policer drops with `show platform hardware fed switch 1 qos queue stats internal cpu policer` (the same Cisco page also abbreviates the keywords as `que stats` and `que stat`) |
 
 ```text
 SW1(config)# policy-map system-cpp-policy

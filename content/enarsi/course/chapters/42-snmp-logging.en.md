@@ -58,7 +58,8 @@ Group-name: NOC
 
 Behaviours that the exam builds troubleshooting items on:
 
-- **Users are not shown in `show running-config`**: verify them with `show snmp user` (and groups with `show snmp group`).
+- **Users created at authNoPriv or authPriv are not shown in `show running-config`** (users created at noAuthNoPriv are): verify them with `show snmp user` (and groups with `show snmp group`).
+- **SNMPv3 authentication failures send no trap.** A packet with a wrong SHA/MD5 authentication key, or outside the authoritative engine's time window, makes R1 return a Report PDU, but no authenticationFailure trap is generated, even with `snmp-server enable traps snmp authentication`.
 - **Keys are localized with the engine ID.** The password is converted to a digest using the local engine ID, then discarded. If the engine ID changes (`snmp-server engineID local ...`), every SNMPv3 user must be configured again.
 - **Informs and remote users** need the remote engine ID (`snmp-server engineID remote ...`); without a local user associated with the remote host, informs at the auth and priv levels are not sent.
 - **Notify views**: do not set one on the group; `snmp-server host` creates it.
@@ -75,7 +76,7 @@ Behaviours that the exam builds troubleshooting items on:
 | v2c Set fails, Get works | Community is `ro` |
 | v3 user rejected after a change of engine ID | Localized keys invalid: reconfigure the users |
 | v3 authentication or decryption errors | Password, protocol (SHA/MD5, AES/DES) or security level differs between the NMS and R1 |
-| v3 user missing from the configuration backup | Normal: users are not in the running configuration; back them up separately |
+| v3 user missing from the configuration backup | Normal for authNoPriv and authPriv users: they are not in the running configuration; back them up separately |
 | Traps never arrive | No `snmp-server enable traps` for that type, wrong host version or community, UDP 162 filtered; informs would show retries |
 
 <!-- section: logging-destinations | objectives: 4.3.1 -->
@@ -105,7 +106,7 @@ R1(config)# logging source-interface Loopback0
 | --- | --- |
 | The server misses `%OSPF-5-ADJCHG` messages | `logging trap` is below 5 (for example `warnings`) |
 | Messages from R1 rejected or filed under the wrong device | The server filters by source address: without `logging source-interface`, the source is the exit interface |
-| Messages cannot be correlated between devices | Timestamps are disabled by default; without NTP-synchronized clocks, even enabled timestamps disagree |
+| Messages cannot be correlated between devices | No date and time in the messages (the Catalyst 9300 guide lists timestamps as disabled by default, while the command reference says debug and log messages are time-stamped by default, `service timestamps` alone meaning `debug uptime`): configure `service timestamps log datetime` explicitly; without NTP-synchronized clocks, even datetime timestamps disagree |
 | Gaps in the log go unnoticed | `service sequence-numbers` numbers each message |
 | An SSH session shows no log or debug output | `terminal monitor` not entered in that session |
 | Log lines break the command being typed | `logging synchronous` on the line |
@@ -141,8 +142,8 @@ Model-driven telemetry streams YANG-modelled data (counters, CPU, interface stat
 
 | Mode | Who opens the session | Interface and encoding | Persistence |
 | --- | --- | --- | --- |
-| Dial-in (dynamic subscription) | The collector | NETCONF (XML over SSH) or gNMI (JSON_IETF or PROTO over HTTP/2) | Ends with the session; cannot be modified, only terminated |
-| Dial-out (configured subscription) | The device | gRPC, key-value GPB (`encode-kvgpb`) over HTTP/2 | In the configuration, survives reloads |
+| Dial-in (dynamic subscription) | The collector | NETCONF (XML over SSH) or gNMI (JSON_IETF or PROTO over HTTP/2) | Ends with the session and does not survive a reboot of the device or the collector; cannot be modified, only terminated |
+| Dial-out (configured subscription) | The device | gRPC, key-value GPB (`encode-kvgpb`) over HTTP/2 | In the configuration, survives reboots and transport session interruptions |
 
 Updates are **periodic** (the period is in hundredths of a second) or **on-change** (sent when the value changes). Dial-in through NETCONF needs `netconf-yang` and a user at privilege level 15.
 
@@ -164,15 +165,16 @@ Here R1 sends the five-second CPU value every 60 seconds. `show telemetry ietf s
 | Subscription Invalid | Configuration error, typically the XPath filter |
 | Receiver state cycles between resolving and connecting | Collector unreachable or not listening on that port and transport |
 | Connection rejected repeatedly | Wrong collector type, or authentication and authorization settings |
-| Connected but no data | On-change subscription with no events, period too long, or a collector too slow (drop counter rising) |
+| Connected but no data | On-change subscription with no events, or period too long |
+| Message drop count rising while the records sent stay flat | The collector cannot keep up with the update notifications |
 
 <!-- section: key-points -->
 ## Key points
 
 - SNMP: agent on UDP 161, notifications to UDP 162; ports closed until a community, user, host or manager command exists.
 - Traps are unacknowledged; informs are acknowledged and resent (v2c and v3 only). `snmp-server host` defaults to version 1 and all notification types; `snmp-server enable traps` selects what is generated.
-- SNMPv3 levels: `noauth` (default), `auth` (MD5/SHA), `priv` (adds DES/3DES/AES); users are not in the running configuration; an engine ID change invalidates them.
-- Severities 0 to 7; a level includes every lower number. Defaults: console `debugging`, buffer 102400 bytes, server `informational` and `local7`, history `warnings`, timestamps disabled.
+- SNMPv3 levels: `noauth` (default), `auth` (MD5/SHA), `priv` (adds DES/3DES/AES); `auth` and `priv` users are not in the running configuration; an engine ID change invalidates them; a v3 authentication failure returns a Report PDU, not an authenticationFailure trap.
+- Severities 0 to 7; a level includes every lower number. Catalyst 9300 defaults: console `debugging`, buffer 102400 bytes, server `informational` and `local7`, history `warnings`; set timestamps explicitly (Cisco pages disagree on their default).
 - `logging trap` is syslog severity, not SNMP; `logging source-interface` fixes the source; `terminal monitor` per VTY session; NTP for comparable timestamps.
 - Debug safely: buffer, timestamps, ACL or `debug condition`, `undebug all`; removing the last condition unfilters output.
-- Telemetry: dial-in (NETCONF/gNMI, dynamic) versus dial-out (gRPC, configured, persistent); periodic in centiseconds or on-change; check subscription Valid and receiver Connected.
+- Telemetry: dial-in (NETCONF/gNMI, dynamic, lost at a reboot) versus dial-out (gRPC, configured, persistent); periodic in centiseconds or on-change; check subscription Valid and receiver Connected; a rising drop count means the collector cannot keep up.

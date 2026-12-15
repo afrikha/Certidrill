@@ -38,7 +38,7 @@ A device-tracking policy sets how strictly the port is treated:
 
 | Policy setting | Values | Effect |
 | --- | --- | --- |
-| `security-level` | `glean`, `guard` (default), `inspect` | `glean` learns without verification (only address-count limits reject entries); `guard` verifies and drops ND and ARP packets that fail; Cisco recommends not using `inspect` |
+| `security-level` | `glean`, `guard` (default), `inspect` | `glean` learns without verification (only address-count limits reject entries); `guard` verifies the IP and MAC addresses of the packets and drops those that fail; Cisco recommends not using `inspect` |
 | `device-role` | `node` (default), `switch` | `switch` stops entry creation on the port: use it on uplinks to other switches |
 | `trusted-port` | on or off | Disables the guard function on the port; bindings learned there take precedence |
 | `limit address-count` | number | Caps the addresses one port or MAC can claim, which protects the table from flooding |
@@ -55,7 +55,7 @@ SW1(config-if)# device-tracking attach-policy UPLINK
 
 Combining `device-role switch` and `trusted-port` on inter-switch links is Cisco's recommended design: each host is validated only by the switch it is attached to, which keeps the tables small and avoids duplicate entries when a host moves.
 
-> **Exam trap.** A policy with the default `security-level guard` also **rejects RA and DHCPv6 server messages**, even on a port marked trusted. Cisco's fix is to attach an RA guard policy (for RAs) or a DHCPv6 guard policy (for server messages) with the router or server role on the uplink; lowering the security level to `glean` also works but loses the protection.
+> **Exam trap.** The legacy **IPv6 snooping policy** (`ipv6 snooping policy`, deprecated) is the one Cisco documents as rejecting **RA and DHCPv6 server messages** at its default `security-level guard`, even on an uplink configured as trusted. Cisco's fix is to attach an RA guard policy (for RAs) or a DHCPv6 guard policy (for server messages) with the router or server role on the uplink; lowering the snooping security level to `glean` also works but loses the protection. Cisco's SISF page says only that a device-tracking policy at `guard` drops packets that fail its address verification: it does not state that it filters RA or DHCPv6 server messages.
 
 <!-- section: ra-guard | objectives: 3.4.1 -->
 ## RA guard
@@ -166,7 +166,7 @@ On Gi1/0/5 only DHCPv6-assigned addresses enter the table: a host that uses SLAA
 | Hosts lose their default gateway after RA guard is deployed | No RA guard policy with `device-role router` on the router port, or a router-port check (M/O flag, hop limit, preference, prefix list) that the real RA fails |
 | New hosts take a long time to find the router | Router Solicitations are forwarded only to router-facing RA guard ports; none is configured |
 | Clients receive no DHCPv6 address after DHCPv6 guard | Uplink to the server or relay left in the default client role, or the server address not permitted by `match server access-list` |
-| RAs and DHCPv6 replies dropped although the uplink is a trusted SISF port | A device-tracking or snooping policy at `security-level guard` blocks them: add RA guard and DHCPv6 guard policies with the router and server roles |
+| RAs and DHCPv6 replies dropped although the uplink is configured as trusted | A legacy `ipv6 snooping policy` at `security-level guard` blocks them: add RA guard and DHCPv6 guard policies with the router and server roles |
 | One host's traffic is dropped, others work | Source guard without a binding for that host (SLAAC host on a DHCP-only gleaning policy, entry deleted, address-count limit reached) |
 | All traffic on a port dropped after source guard | No NDP or DHCP gleaning on the port |
 | Policy rejected on a port | The port is an EtherChannel member: attach the policy to the port channel |
@@ -178,7 +178,7 @@ On Gi1/0/5 only DHCPv6-assigned addresses enter the table: a host that uses SLAA
 - SISF device tracking builds the binding table from NDP, ARP, DHCPv4 and DHCPv6; IPv6 snooping and ND inspection are deprecated (ND inspection since 17.1.1).
 - Binding states: REACHABLE 5 minutes, STALE and DOWN 24 hours by default; DHCP entries follow the lease.
 - Security levels: `glean` learns only, `guard` (default) verifies and drops, `inspect` not recommended; `device-role switch` plus `trusted-port` on inter-switch links.
-- A `guard` policy also blocks RAs and DHCPv6 server messages: allow them with RA guard and DHCPv6 guard policies on the uplink.
+- A legacy IPv6 snooping policy at `guard` also blocks RAs and DHCPv6 server messages: allow them with RA guard and DHCPv6 guard policies on the uplink.
 - RA guard: default role `host` drops every RA and redirect; `router` role required on router ports, with optional hop-limit, M/O flag, preference and prefix checks; RFC 6105, evasion with extension headers addressed by RFC 7113.
 - DHCPv6 guard: default role `client` drops server messages; `server` role with ACL, prefix-list and preference checks.
 - Source guard: ingress, interface only, needs NDP or DHCP gleaning, drops sources without a binding; prefix guard uses `validate prefix`; destination guard limits address resolution to known hosts.

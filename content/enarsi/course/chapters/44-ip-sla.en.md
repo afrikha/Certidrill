@@ -10,7 +10,8 @@ An IP SLA **operation** is a numbered test: a type, a target, optional parameter
 | Connectivity and round-trip delay to any IP device | `icmp-echo` | No: any device that answers echo requests |
 | End-to-end and hop-by-hop delay: traceroute, then echo to each hop | `path-echo` | No |
 | Round-trip time of UDP packets | `udp-echo` | Yes, unless the target already runs the service |
-| One-way delay, per-direction jitter and packet loss, voice scores (MOS, ICPIF) | `udp-jitter` | Yes |
+| One-way delay, per-direction jitter and packet loss; voice scores (MOS, ICPIF) when the `codec` option is set | `udp-jitter` | Yes |
+| Jitter, latency and packet loss with ICMP Timestamp messages | ICMP jitter | No: any device fully compliant with RFC 792 that answers timestamp requests |
 | Time to open a TCP connection | `tcp-connect` | Optional toward a Cisco device; toward another device, use a well-known port such as 80 |
 | Application response time | HTTP, DNS, DHCP and FTP operations | No: the real service answers |
 
@@ -24,15 +25,15 @@ The command above enables the responder for any source. A permanent port can als
 
 Facts that explain most broken measurements:
 
-- **Only a Cisco device can be a responder**, and only a Cisco device can be the source for one. Toward a server or a third-party router, use operations that rely on a native service (ICMP echo, HTTP, DNS).
+- **Only a Cisco device can be a responder**, and only a Cisco device can be the source for one. Toward a server or a third-party router, use operations that rely on a native service (ICMP echo, ICMP jitter, HTTP, DNS).
+- **MOS and ICPIF need a codec.** A UDP jitter operation produces voice scores only when it is configured with the `codec` keyword (`g711alaw`, `g711ulaw` or `g729a`) after the destination port.
 - **One-way delay needs synchronized clocks** (NTP on source and target, same clock source). Without it, one-way jitter and packet loss are still reported, but one-way delay values are 0.
 - **A permanent responder port for a sender** makes the UDP jitter operation report a jitter of zero.
 - **Set the `source-port`** of a UDP jitter operation. Without it, UDP can pick port 1967, which is reserved, and the responder can suffer high CPU.
 - Two probes with the same source and destination addresses and ports must not run at the same time.
 - UDP jitter does not support the IP SLA History feature: `show ip sla history` returns nothing for it; read `show ip sla statistics` instead.
-- `show ip sla application` lists the operation types the image supports.
 
-> **Exam trap.** A UDP jitter operation toward a Linux server or a third-party firewall never succeeds, however long you wait: no responder can run there. If the requirement is only reachability or round-trip delay, ICMP echo is the answer; if it is jitter toward that device, IP SLA cannot measure it.
+> **Exam trap.** A UDP jitter operation toward a Linux server or a third-party firewall never succeeds, however long you wait: no responder can run there. If the requirement is only reachability or round-trip delay, ICMP echo is the answer. If it is jitter toward that device, use the ICMP jitter operation, which needs no responder: the device must answer ICMP Timestamp requests (RFC 792), Cisco cannot determine the accuracy of the measurements a non-Cisco device provides, and ICMP jitter gives no MOS or ICPIF.
 
 <!-- section: configure-schedule | objectives: 4.5.1 -->
 ## Configuring, scheduling and alerting
@@ -59,7 +60,7 @@ The operation type moves the prompt to its own submode, `(config-ip-sla-echo)#` 
 | Parameter | Default |
 | --- | --- |
 | `frequency` | 60 seconds (1 to 604800) |
-| `timeout` and `threshold` | 5000 ms |
+| `timeout` and `threshold` | No default stated in Cisco's text; Cisco's sample `show ip sla configuration` output shows 5000 ms for both |
 | `life` in `ip sla schedule` | 3600 seconds; `forever` keeps the operation running |
 | `ageout` in `ip sla schedule` | 0: the operation never ages out |
 | `start-time` | None: the operation stays pending; `now`, `after hh:mm:ss`, a clock time or `pending` |
@@ -85,9 +86,9 @@ R1(config)# ip sla logging traps
 | Command | Use it to check |
 | --- | --- |
 | `show ip sla configuration [N]` | Every parameter, defaults included, the VRF and the schedule state |
-| `show ip sla statistics [N] [details]` | Latest RTT, latest return code, number of successes and failures, time to live; for UDP jitter, RTT minimum/average/maximum, one-way latency, source-to-destination and destination-to-source jitter and loss, out-of-sequence and late packets, MOS and ICPIF |
+| `show ip sla statistics [N] [details]` | Latest RTT, latest return code, number of successes and failures, time to live; for UDP jitter, RTT minimum/average/maximum, one-way latency, source-to-destination and destination-to-source jitter and loss, out-of-sequence and late packets, MOS and ICPIF (with a codec) |
 | `show ip sla responder` | Responder state on the target |
-| `show ip sla application` | Operation types supported by the image |
+| `show ip sla application` | Global information about IP SLAs on the device |
 | `debug ip sla error [N]` | Run-time errors of one operation (operation 0: the scheduler) |
 | `debug ip sla trace [N]` | Step-by-step execution; it also enables error debugging, which `no debug ip sla trace` does not disable |
 
@@ -171,10 +172,10 @@ HSRP can also follow a track object and lower its priority when it goes down; `s
 <!-- section: key-points -->
 ## Key points
 
-- `icmp-echo` needs no responder; `udp-jitter` needs a Cisco responder (`ip sla responder`) and measures per-direction jitter, loss, one-way delay and voice scores.
+- `icmp-echo` and ICMP jitter need no responder (ICMP jitter works toward RFC 792-compliant non-Cisco devices); `udp-jitter` needs a Cisco responder (`ip sla responder`) and measures per-direction jitter, loss and one-way delay, plus MOS and ICPIF when a `codec` is configured.
 - The responder opens ports on request through the IP SLA Control Protocol and removes its processing time with two timestamps.
 - One-way delay needs NTP (0 without it); a permanent responder port for a sender gives jitter 0; set a UDP jitter `source-port` (1967 is reserved).
-- Define, then schedule: `ip sla schedule N life forever start-time now`; defaults: frequency 60 s, timeout and threshold 5000 ms, life 3600 s, ageout never.
+- Define, then schedule: `ip sla schedule N life forever start-time now`; defaults: frequency 60 s, life 3600 s, ageout never; set `timeout` and `threshold` explicitly.
 - A running operation cannot be modified: delete and recreate it (or `configure replace` from 17.14.1, except type and socket parameters).
 - `ip sla reaction-configuration` with rising and falling values, `ip sla logging traps` and SNMP traps report threshold violations.
 - `debug ip sla error` first, then `debug ip sla trace` per operation.

@@ -3,9 +3,9 @@
 <!-- section: dhcpv4-operation | objectives: 4.4.1 -->
 ## How DHCPv4 works
 
-A client with no address broadcasts a **Discover**, the server answers with an **Offer**, the client broadcasts a **Request** for the offered address, and the server confirms with an **Ack** (DORA). Clients use UDP 68 and servers UDP 67. Because the Discover is a broadcast to 255.255.255.255, it never leaves the local subnet on its own: either the server sits on that subnet, or a router on that subnet relays the message.
+A client with no address broadcasts a **Discover**, the server answers with an **Offer**, the client broadcasts a **Request** for the offered address, and the server confirms with an **Ack** (DORA). Clients use UDP 68 and servers UDP 67. Because the Discover is a broadcast to 255.255.255.255, it never leaves the local subnet on its own: either the server sits on that subnet, or a router on that subnet relays the message. Until it has an address, the client broadcasts from source address 0.0.0.0 (RFC 2131), so an inbound ACL on the client-facing interface that permits only the subnet's own addresses drops the Discover before the router can serve or relay it, while bound clients that renew by unicast keep working.
 
-The server keeps a **binding** for each lease, and the client must renew it before it expires. Most desktop operating systems that get no answer fall back to a 169.254.0.0/16 link-local address, which is the first clue that DORA never completed.
+The server keeps a **binding** for each lease, and the client must renew it before it expires. RFC 3927 lets a host that has no routable address configure an IPv4 link-local address in 169.254.0.0/16, so a 169.254 address on a DHCP client means it holds no lease: the first clue that DORA never completed.
 
 | Symptom | Where to look first |
 | --- | --- |
@@ -71,9 +71,9 @@ Troubleshooting checklist for relayed clients:
 3. The server has a pool whose subnet contains giaddr, and a route back to that giaddr.
 4. No ACL on the path drops UDP 67 between relay and server.
 
-**Option 82 (relay agent information).** A relay can insert option 82, which carries port-specific information (circuit ID, remote ID) the server can use to choose addresses; on a Cisco relay it is not inserted by default (`ip dhcp relay information option` enables it). The trap is the reverse case: an access switch running DHCP snooping inserts option 82 but leaves **giaddr at zero**. By default an IOS relay or server **discards** a packet with giaddr zero and option 82 present. The fix is `ip dhcp relay information trusted` on the receiving interface or `ip dhcp relay information trust-all` globally.
+**Option 82 (relay agent information).** A relay can insert option 82, which carries port-specific information (circuit ID, remote ID) the server can use to choose addresses; on a Cisco relay it is not inserted by default (`ip dhcp relay information option` enables it). The trap is the reverse case: a Layer 2 switch between the clients and the relay inserts option 82 but leaves **giaddr at zero**. By default the IOS relay agent **discards** a packet whose giaddr is zero and that already contains option 82. The fix is `ip dhcp relay information trusted` on the receiving interface or `ip dhcp relay information trust-all` globally, which Cisco recommends when a switch between the client and the relay agent may insert option 82.
 
-> **Exam tip.** If an IOS XE server stops answering after an access switch starts inserting option 82 without setting giaddr (as a snooping switch can), suspect the untrusted option 82, not the pool.
+> **Exam tip.** If relayed clients stop getting addresses after an access switch starts inserting option 82 without setting giaddr, suspect the relay discarding the untrusted option 82, not the pool.
 
 <!-- section: dhcp-client | objectives: 4.4.1 -->
 ## The router as a DHCP client
@@ -88,7 +88,7 @@ R1(config-if)# ip dhcp client client-id GigabitEthernet0/0/0
 
 The client sends option 61 (client identifier), can request a lease time with option 51 (`ip dhcp client lease`), and uses option 55 (parameter request list) to ask for options; `no ip dhcp client request option-name` removes an option from that list. When a provider expects specific values, `ip dhcp client client-id`, `ip dhcp client class-id` and `ip dhcp client hostname` set what the client sends.
 
-When the server returns a **router option (option 3)**, IOS XE installs a default route through that gateway with an administrative distance of **254**, so any static or dynamic default route with a lower distance wins. `ip dhcp client default-router distance value` (interface mode) changes it, and the new distance applies only after a new DORA: bounce the interface, or run `release dhcp` and then `renew dhcp` followed by the interface name. If the server returns both classless static routes (option 121) and a router option, the client ignores the router option.
+When the server returns a **router option (option 3)**, IOS XE installs a default route through that gateway with an administrative distance of **254**, so any static or dynamic default route with a lower distance wins. `ip dhcp client default-router distance value` (interface mode) changes it, and the new distance applies only after a new DORA: bounce the interface, or run `release dhcp` and then `renew dhcp` followed by the interface name. RFC 3442 says that a client that receives both classless static routes (option 121) and a router option must ignore the router option; note that the IOS XE client does not request option 121 by default (its default request list omits `classless-static-route`).
 
 <!-- section: dhcp-options | objectives: 4.4.1 -->
 ## DHCP options
@@ -109,8 +109,8 @@ R1(dhcp-config)# option 150 ip 10.1.99.150
 | 51 | Lease time | `lease` (server), `ip dhcp client lease` (client request) |
 | 55 | Parameter request list | Client; `ip dhcp client request` |
 | 61 | Client identifier | `client-identifier` (manual binding), `ip dhcp client client-id` |
-| 82 | Relay agent information | Relay agent or snooping switch |
-| 121 | Classless static routes | Server option; overrides option 3 on the client |
+| 82 | Relay agent information | Relay agent, or a Layer 2 switch between the clients and the relay |
+| 121 | Classless static routes | Server option; per RFC 3442, a client that receives it ignores option 3 (not requested by default by the IOS XE client) |
 | 150 | TFTP servers (Cisco) | `option 150 ip address` |
 
 <!-- section: dhcpv6 | objectives: 4.4.1 -->
@@ -122,9 +122,9 @@ IPv6 hosts learn their **default gateway only from Router Advertisements**: DHCP
 | --- | --- | --- | --- |
 | SLAAC | A bit set in the prefix (default) | Host builds it from the RA prefix | Not from DHCPv6 |
 | Stateless DHCPv6 | A set, **O** set: `ipv6 nd other-config-flag` | SLAAC | DHCPv6 Information-request and Reply |
-| Stateful DHCPv6 | **M** set: `ipv6 nd managed-config-flag`; usually A cleared with `ipv6 nd prefix ... no-autoconfig` | DHCPv6 server | DHCPv6 server |
+| Stateful DHCPv6 | **M** set: `ipv6 nd managed-config-flag`; usually A cleared with `ipv6 nd prefix prefix valid-lifetime preferred-lifetime no-autoconfig` | DHCPv6 server | DHCPv6 server |
 
-Neither M nor O is set by default. With M set, the host may also obtain other parameters, whatever O says. The prefix advertised by default has the L and A bits set, a valid lifetime of 2,592,000 seconds and a preferred lifetime of 604,800 seconds.
+Neither M nor O is set by default. With M set, the host may also obtain other parameters, whatever O says. The prefix advertised by default has the L and A bits set, a valid lifetime of 2,592,000 seconds and a preferred lifetime of 604,800 seconds. In the `ipv6 nd prefix` syntax, `no-autoconfig` comes after the two lifetimes, which is why the example below writes the default values explicitly.
 
 DHCPv6 clients use UDP **546**, servers and relays UDP **547**. A client sends Solicit to the link-scoped multicast **ff02::1:2** (All_DHCP_Relay_Agents_and_Servers); the full exchange is Solicit, Advertise, Request, Reply, or just Solicit and Reply with **Rapid Commit** when both sides allow it. A stateful server on R1:
 
@@ -138,7 +138,7 @@ R1(config)# interface GigabitEthernet0/0/1
 R1(config-if)# ipv6 address 2001:db8:10::1/64
 R1(config-if)# ipv6 dhcp server V6-USERS
 R1(config-if)# ipv6 nd managed-config-flag
-R1(config-if)# ipv6 nd prefix 2001:db8:10::/64 no-autoconfig
+R1(config-if)# ipv6 nd prefix 2001:db8:10::/64 2592000 604800 no-autoconfig
 ```
 
 For stateless DHCPv6, the pool holds only `dns-server` and `domain-name`, and the interface sets `ipv6 nd other-config-flag` instead. A stateless server keeps no bindings, so an empty `show ipv6 dhcp binding` is normal there.
@@ -148,7 +148,7 @@ On the client side, `ipv6 address autoconfig` uses SLAAC, `ipv6 address dhcp [ra
 <!-- section: dhcpv6-relay | objectives: 4.4.1 -->
 ## DHCPv6 relay
 
-`ipv6 dhcp relay destination ipv6-address [interface]` on the client-facing interface enables the relay and sets where Relay-forward messages go; the relay is disabled by default. A global unicast destination is routed normally; a **link-local or link-scoped multicast** destination requires the output interface. The relay records the receiving link in the **link-address** field, which the server uses to choose the pool, much like giaddr in IPv4.
+`ipv6 dhcp relay destination ipv6-address [interface]` on the client-facing interface enables the relay and sets where Relay-forward messages go; the relay is disabled by default. A global unicast destination is routed normally; a **link-local or link-scoped multicast** destination requires the output interface. The relay records an address of the receiving link in the **link-address** field, which the server may use to identify the client's link (RFC 8415), much like giaddr in IPv4.
 
 ```text
 R1(config)# interface GigabitEthernet0/0/1
@@ -181,8 +181,8 @@ Ethernet2/1 is in server mode
 
 For IPv4, follow the DORA path from the client towards the server:
 
-1. **Client side.** A 169.254 address means no Offer. Check the VLAN, the port and any client-side filter.
-2. **First-hop router.** Is it the server (`service dhcp`, a pool matching the interface subnet) or a relay (`ip helper-address` on that interface)? With snooping upstream, is option 82 arriving with giaddr zero?
+1. **Client side.** A 169.254 address means no lease (usually no Offer). Check the VLAN, the port and any client-side filter.
+2. **First-hop router.** Is it the server (`service dhcp`, a pool matching the interface subnet) or a relay (`ip helper-address` on that interface)? If a Layer 2 switch upstream inserts option 82, is it arriving with giaddr zero?
 3. **Server.** `debug ip dhcp server packet` shows whether Discovers arrive and Offers leave. No Discover means a relay or path problem; a Discover without Offer means pool selection, exhaustion or conflicts (`show ip dhcp pool`, `show ip dhcp conflict`).
 4. **Options.** An address without gateway or DNS points to the pool options; a router client whose DHCP default route is missing is often losing to a better default route (distance 254).
 
@@ -195,8 +195,8 @@ For IPv6, start with the RA flags, then the DHCPv6 role of each interface (`show
 - Pool selection uses the receiving interface subnet (giaddr zero) or giaddr (relayed); no matching pool, no Offer.
 - Exclude static addresses; the default lease is one day; conflicts leave the pool until cleared with `clear ip dhcp conflict`.
 - `ip helper-address` goes on the client-facing interface and also forwards TFTP, DNS, TACACS, Time, NetBIOS and IEN-116 by default.
-- Option 82 with giaddr zero is dropped unless `ip dhcp relay information trusted` or `trust-all` is configured.
-- A DHCP-learned default route has administrative distance 254; option 121 overrides option 3.
+- The relay drops option 82 with giaddr zero unless `ip dhcp relay information trusted` or `trust-all` is configured.
+- A DHCP-learned default route has administrative distance 254; per RFC 3442 a client that receives option 121 ignores option 3.
 - `option 150 ip address` sends the Cisco TFTP server list to phones.
 - IPv6 hosts get their gateway only from RAs; M flag means stateful DHCPv6, O flag means stateless.
 - DHCPv6 uses UDP 546/547 and ff02::1:2; client, server and relay roles are mutually exclusive on an interface.

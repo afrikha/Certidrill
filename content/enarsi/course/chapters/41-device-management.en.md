@@ -3,7 +3,7 @@ Every router and switch must stay reachable for the people and tools that manage
 <!-- section: lines-and-login | objectives: 4.1.1 -->
 ## Console and VTY lines
 
-The console (`line console 0`) is a physical serial port; VTY lines (`line vty 0 4`, `line vty 0 15`; a Catalyst 9300 has 99 VTY lines, `line vty 0 98`) are virtual terminals that inbound Telnet and SSH sessions occupy. Each line decides how users are authenticated:
+The console (`line console 0`) is a physical serial port; VTY lines (`line vty 0 4`, `line vty 0 15`; the number of VTY lines depends on the platform and release) are virtual terminals that inbound Telnet and SSH sessions occupy. Each line decides how users are authenticated:
 
 | Line configuration (no AAA) | What happens at login |
 | --- | --- |
@@ -80,9 +80,9 @@ R1(config-line)# access-class 10 in
 | Command | Default and role |
 | --- | --- |
 | `ip ssh version [1 | 2]` | Without it, the command reference describes compatibility mode (versions 1 and 2); set `2` so that no weaker version 1 session is accepted |
-| `ip ssh timeout seconds` (written `ip ssh time-out` in the Catalyst 9300 procedure) | 120 seconds (maximum 120); applies only to the SSH negotiation, after which the VTY timeouts apply |
+| `ip ssh timeout seconds` (the security command reference spelling; the Catalyst 9300 guide writes `time-out` in one syntax line and `timeout` in its example) | 120 seconds (maximum 120); applies only to the SSH negotiation phase, after which the VTY timeouts apply |
 | `ip ssh authentication-retries n` | 3 (maximum 5) |
-| `ip ssh source-interface interface` | Source address of SSH sessions **started from** the device (and of SCP/SFTP as a client); by default the interface closest to the destination |
+| `ip ssh source-interface interface` | Source address the device uses as an **SSH client** (sessions started from the device); by default the address of the interface closest to the destination |
 
 `show ip ssh` shows whether SSH is enabled, the version, the timeout and the retries; `show ssh` lists the active sessions.
 
@@ -110,7 +110,7 @@ Disabling plain HTTP (`no ip http server`) while keeping `ip http secure-server`
 <!-- section: scp | objectives: 4.1.2 -->
 ## SCP
 
-SCP copies files over SSH, so every SSH prerequisite applies, plus three more: **AAA must be configured** (authentication and authorization), the user needs **privilege level 15** (a lower level closes the connection), and the SCP server must be enabled.
+SCP copies files over SSH, so every SSH prerequisite applies. The user needs **privilege level 15** (a lower level closes the connection) and the SCP server must be enabled with `ip scp server enable`. Cisco's pages differ on the login method: the IOS XE Secure Copy guide says SCP requires **AAA** (authentication and authorization, so that the device can verify the privilege level), while a Cisco tech note on OpenSSH 9 clients lists "local login or AAA" and shows SCP working with `login local` and a privilege-15 local user. The configuration below uses AAA, which satisfies both.
 
 ```text
 R1(config)# aaa new-model
@@ -132,7 +132,7 @@ Destination filename [new-image.bin]?
 
 | SCP symptom | Cause |
 | --- | --- |
-| Session opens then closes before the transfer | User below privilege 15, or no `aaa authorization exec` |
+| Session opens then closes before the transfer | User below privilege 15, or, with AAA, no exec authorization that gives the user level 15 |
 | Connection refused | SSH server down (no RSA key) or `ip scp server enable` missing |
 | Local accounts work, server accounts fail | The AAA server does not authorize those users at level 15 (chapter 31) |
 
@@ -156,7 +156,7 @@ R1# copy ftp://10.1.99.20/images/new-image.bin flash:
 | `ip tftp source-interface` / `ip ftp source-interface` | By default the source address is that of the interface closest to the destination (the exit interface); servers that filter by source address then reject the device. If the configured interface is down, TFTP falls back to the closest interface |
 | FTP username | First one found: the username in the `copy` URL, then `ip ftp username`, then anonymous |
 | FTP password | The password in the URL, then `ip ftp password`, then `username@routername.domain` built by IOS |
-| FTP password characters | `@`, `:` and `/` break the parsing of the URL |
+| FTP password characters | The password must not contain `@`: the `copy` command then fails to parse the server address |
 | `ip ftp passive` | Passive-mode FTP only; the default (`no ip ftp passive`) allows all types of FTP connections |
 | VRF | A `vrf name` keyword at the end of `copy` (for example `copy scp: flash: vrf MGMT`) copies through that VRF |
 | `tftp-server flash ...` | Makes the device itself a TFTP server for a file in flash, optionally limited by a numbered ACL |
@@ -172,5 +172,5 @@ R1# copy ftp://10.1.99.20/images/new-image.bin flash:
 - SSH needs a hostname, a domain name and an RSA key; generating the key enables SSH, zeroizing it disables SSH; set `ip ssh version 2`; negotiation timeout 120 seconds, 3 retries.
 - IOS XE 17.10 removed `diffie-hellman-group14-sha1` and the `hmac-sha1`/`hmac-sha2` MACs from the default SSH lists: old clients may fail after an upgrade.
 - HTTPS: port 443, self-signed certificate without a trustpoint (temporary without hostname and domain name), `ip http access-class` restricts sources.
-- SCP: SSH + AAA authentication and authorization + privilege 15 + `ip scp server enable`.
+- SCP: SSH + privilege 15 + `ip scp server enable`; the IOS XE guide also requires AAA authentication and authorization (a tech note shows local login working too).
 - TFTP: UDP 69, no authentication; FTP: username from the URL, then `ip ftp username`, then anonymous; set source interfaces for servers that filter by address; copying a file to `running-config` merges it.
