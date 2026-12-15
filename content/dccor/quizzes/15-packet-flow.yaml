@@ -1,0 +1,356 @@
+chapter: 15-packet-flow
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dccor-qz-15-01
+    objective: "1.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team that runs NX-OS networks with PIM is preparing its first Cisco ACI fabric. They ask how the fabric carries multi-destination traffic, such as broadcasts, flooded unknown unicast frames and multicast, from an ingress leaf to the other leaves.
+
+        What should you answer?
+    body:
+      options:
+        - { id: a, text: { en: "As one unicast VXLAN copy per destination leaf, made by the ingress leaf from the endpoint list of the COOP database" } }
+        - { id: b, text: { en: "As encapsulated IP multicast on forwarding tag (FTAG) trees, whose roots are placed on the spine switches" } }
+        - { id: c, text: { en: "As native Ethernet frames over a spanning tree that the leaves compute across all the fabric links" } }
+        - { id: d, text: { en: "As IP multicast on PIM shared trees, whose rendezvous point is configured on the border leaf switches" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Inside an ACI fabric, all multi-destination traffic travels as encapsulated IP multicast. The ingress leaf assigns a forwarding tag (FTAG) that is part of the destination multicast address, and one tree is built per FTAG (up to 12), with roots placed on the spines during fabric discovery, which spreads the traffic over parallel links.
+      options:
+        a: { en: "COOP holds endpoint locations for the spine proxy; it is not a replication list, and the ingress leaf does not send one unicast copy per leaf for flooded traffic." }
+        c: { en: "The fabric links run IS-IS, not a spanning tree; the frames are VXLAN-encapsulated between leaves, never sent natively." }
+        d: { en: "The fabric builds its multi-destination trees itself with IS-IS and FTAGs; no PIM rendezvous point is configured for this traffic." }
+    references:
+      - title: "Cisco Application Centric Infrastructure Fundamentals, Release 6.1(x) - Forwarding Within the ACI Fabric [Cisco Application Policy Infrastructure Controller (APIC)] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/aci-fundamentals/cisco-aci-fundamentals-61x/fundamentals-61x.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dccor-qz-15-02
+    objective: "1.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Switch N9K-1 has interface Vlan10 (172.16.10.1/24), the default gateway of VLAN 10. Hosts H1 (172.16.10.21) on Ethernet1/1 and H2 (172.16.10.22) on Ethernet1/2 are both in VLAN 10, and N9K-1 has learned the MAC address of H2 on Ethernet1/2. H1 sends an IP packet with a TTL of 64 to H2, in a frame addressed to the MAC address of H2.
+
+        What does N9K-1 send out of Ethernet1/2?
+    body:
+      options:
+        - { id: a, text: { en: "The packet with the Vlan10 MAC address as source MAC address and a TTL of 63" } }
+        - { id: b, text: { en: "The packet with the original MAC addresses and a TTL of 63, because it crosses an SVI" } }
+        - { id: c, text: { en: "The packet with the Vlan10 MAC address as source MAC address and a TTL of 64" } }
+        - { id: d, text: { en: "The frame as received, with the MAC addresses of H1 and H2 and a TTL of 64" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The frame is addressed to H2, not to the router MAC address of N9K-1, so N9K-1 bridges it: it looks up the destination MAC address in the MAC address table of VLAN 10 and sends the frame on the single port where H2 was learned. A switched hop changes neither the MAC addresses nor the IP header; only a routed hop rewrites the Layer 2 header and decrements the TTL.
+      options:
+        a: { en: "This rewrite happens only when the frame is sent to the router MAC address and routed, for example from VLAN 10 to another subnet." }
+        b: { en: "The presence of an SVI in the VLAN does not make bridged traffic routed: the TTL changes only on a routed hop." }
+        c: { en: "A bridged frame keeps its source MAC address: N9K-1 rewrites the Layer 2 header only for packets that it routes, and then it also decrements the TTL." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Layer 2 Switching Configuration Guide, Release 10.6(x) - Configuring Layer 2 Switching [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/layer-2-switching/cisco-nexus-9000-series-nx-os-layer-2-switching-configuration-guide-106x/m-configuring-layer-2-switching.html
+      - title: "RFC 1812: Requirements for IP Version 4 Routers"
+        url: https://www.rfc-editor.org/rfc/rfc1812.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dccor-qz-15-03
+    objective: "1.5.1"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Switch N9K-4 keeps the default IGMP snooping settings. In VLAN 70, the IGMP queries of multicast router R1 arrive on Ethernet1/10. Receiver RX1 on Ethernet1/1 has sent a membership report for group 239.7.7.7, receiver RX3 on Ethernet1/3 has sent a report for group 239.8.8.8 only, server SRV-2 on Ethernet1/2 has sent no report, and trunk Ethernet1/20 leads to an access switch from which no report has been received. Source SRC-5 on Ethernet1/5 starts sending to 239.7.7.7.
+
+        On which two interfaces does N9K-4 forward the stream? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "Ethernet1/1" }
+        - { id: b, text: "Ethernet1/2" }
+        - { id: c, text: "Ethernet1/3" }
+        - { id: d, text: "Ethernet1/10" }
+        - { id: e, text: "Ethernet1/20" }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          With IGMP snooping, enabled by default on NX-OS globally and per VLAN, the switch sends a group's traffic only to the ports that reported interest in that group and to the multicast router ports. Ethernet1/1 has a receiver for 239.7.7.7, and Ethernet1/10 is a router port because the queries of R1 arrive there.
+      options:
+        b: { en: "SRV-2 sent no membership report, so its port is not in the group's port list; it would receive the stream only if snooping were disabled and multicast flooded in the VLAN." }
+        c: { en: "RX3 asked for 239.8.8.8, not 239.7.7.7; snooping keeps one port list per group." }
+        e: { en: "A trunk is not a router port by itself; without a report or a query received on it, it is left out of the group." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Multicast Routing Configuration Guide, Release 10.6(x) - Configuring IGMP Snooping [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/multicast/cisco-nexus-9000-series-nx-os-multicast-routing-configuration-guide-106x/m-configuring-igmp-snooping.html
+      - title: "RFC 4541: Considerations for Internet Group Management Protocol (IGMP) and Multicast Listener Discovery (MLD) Snooping Switches"
+        url: https://www.rfc-editor.org/rfc/rfc4541.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dccor-qz-15-04
+    objective: "1.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Switch N9K-3 is the PIM sparse-mode DR for receivers in VLAN 80, which have joined group 239.2.2.2. The static RP is 10.255.0.2. The unicast route of N9K-3 to 10.255.0.2 points out Ethernet1/49, and its route to source 198.51.100.40 points out Ethernet1/51. All PIM settings are at their defaults. The source starts sending, and N9K-3 first receives the stream down the shared tree, then over the shortest-path tree.
+
+        Which interface does N9K-3 use as its RPF interface for each entry?
+    body:
+      options:
+        - { id: a, text: { en: "Ethernet1/51 for both entries, because the RPF check always points toward the source" } }
+        - { id: b, text: { en: "Ethernet1/49 for both entries, because the RP remains the root of every tree in sparse mode" } }
+        - { id: c, text: { en: "Ethernet1/49 for the (*,G) entry, then Ethernet1/51 for the (S,G) entry" } }
+        - { id: d, text: { en: "Ethernet1/51 for the (*,G) entry, then Ethernet1/49 for the (S,G) entry" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The shared tree is rooted at the RP: N9K-3 sends its (*,G) join out of the interface of its unicast route to the RP and accepts shared-tree packets only on that interface, Ethernet1/49. After the default switchover, the (S,G) join and the RPF check use the route to the source, Ethernet1/51.
+      options:
+        a: { en: "The (*,G) entry is checked against the route to the RP, not to the source; packets that came down the shared tree on Ethernet1/49 would otherwise fail the check." }
+        b: { en: "Only the shared tree is rooted at the RP; the (S,G) entry built at the switchover is rooted at the source." }
+        d: { en: "This reverses the two trees: the shared tree follows the route to the RP and the source tree the route to the source." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Multicast Routing Configuration Guide, Release 10.6(x) - Configuring PIM and PIM6 [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/multicast/cisco-nexus-9000-series-nx-os-multicast-routing-configuration-guide-106x/m-configuring-pim-and-pimm6.html
+      - title: "RFC 7761: Protocol Independent Multicast - Sparse Mode (PIM-SM): Protocol Specification (Revised)"
+        url: https://www.rfc-editor.org/rfc/rfc7761.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dccor-qz-15-05
+    objective: "1.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        In a Cisco ACI fabric, bridge domain BD-WEB has subnet 10.30.1.1/24 with unicast routing enabled, and its EPG is deployed on leaves 101 and 104. Virtual machine VM-W moves with vMotion from a host on leaf 101 to a host on leaf 104. Right after the move, VM-W still has its ARP entry for 10.30.1.1 and sends a packet to 10.40.2.20, a server in another bridge domain of the same VRF. A contract allows the traffic.
+
+        How is this packet handled?
+    body:
+      options:
+        - { id: a, text: { en: "Leaf 104 routes it at once, because every leaf of BD-WEB uses the same gateway IP and MAC addresses." } }
+        - { id: b, text: { en: "Leaf 104 bridges it to leaf 101, which keeps the gateway role for VM-W until its endpoint ages out." } }
+        - { id: c, text: { en: "Leaf 104 drops it until VM-W sends a new ARP request and learns the gateway MAC address of leaf 104." } }
+        - { id: d, text: { en: "Leaf 104 sends it to the spine proxy, which routes it because the spines host the BD-WEB gateway." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The ACI default gateway is distributed: each leaf where the bridge domain is deployed answers for the same gateway IP address and the same MAC address at its ingress interface. The cached ARP entry of VM-W is still valid on leaf 104, which routes the packet itself.
+      options:
+        b: { en: "No leaf owns the gateway; the virtual default gateway spans all the leaves of the tenant, so nothing is bridged back to the old leaf." }
+        c: { en: "All leaves share one gateway MAC address for the subnet, so VM-W does not need to resolve it again after a move." }
+        d: { en: "Routing is done by the leaves; the spine proxy only looks up unknown destinations in COOP, and the spines do not hold the bridge domain gateway." }
+    references:
+      - title: "Cisco APIC Layer 2 Networking Configuration Guide, Release 6.1(x) - Cisco ACI Forwarding [Cisco Application Policy Infrastructure Controller (APIC)] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/l2-configuration/cisco-apic-layer-2-networking-configuration-guide-61x/cisco-aci-layer-2-and-layer-3-forwarding-61x.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dccor-qz-15-06
+    objective: "1.5.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A VXLAN BGP EVPN fabric uses distributed anycast gateways and symmetric IRB in VRF TENANT-A, whose L3VNI is 50001. Leaf N9K-2 was added last; on it, VLAN 20 is mapped to L2VNI 10020. Hosts in VLAN 20 on N9K-2 reach hosts in VLAN 20 on other leaves, but host H1 in VLAN 10 on N9K-1 cannot reach host H3 in VLAN 20 on N9K-2. Routing between the other leaves works. On N9K-2, nve1 is up with source loopback1, and the BGP EVPN sessions and route targets are correct. The exhibit shows the tenant part of the N9K-2 configuration.
+
+        Which change fixes the routed traffic?
+    exhibits:
+      - id: cfg
+        title: { en: "N9K-2 configuration (excerpt)" }
+        body: |
+          ```text
+          vlan 2500
+            vn-segment 50001
+          vrf context TENANT-A
+            vni 50001
+          interface Vlan20
+            vrf member TENANT-A
+            ip address 172.16.20.1/24
+            fabric forwarding mode anycast-gateway
+          interface Vlan2500
+            vrf member TENANT-A
+            ip forward
+          interface nve1
+            host-reachability protocol bgp
+            member vni 10020
+              ingress-replication protocol bgp
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Add an IP address in a transit subnet under interface Vlan2500, so that the L3VNI SVI can route." } }
+        - { id: b, text: { en: "Add `member vni 50001 associate-vrf` under interface nve1, so that the L3VNI is bound to the NVE." } }
+        - { id: c, text: { en: "Create VLAN 10 with vn-segment 10010 and an anycast gateway SVI, so that N9K-2 can bridge to H1." } }
+        - { id: d, text: { en: "Add `member vni 50001` with `ingress-replication protocol bgp` under nve1, as for VNI 10020." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Routed traffic between leaves is carried in the L3VNI of the VRF, so each VTEP must bind that VNI to its NVE interface with `member vni 50001 associate-vrf`. N9K-2 has the VLAN, the VRF VNI and the core-facing SVI, but its nve1 only carries L2VNI 10020: bridging in VLAN 20 works, while packets routed to or from N9K-2 in VNI 50001 cannot be sent or received.
+      options:
+        a: { en: "The core-facing SVI of the L3VNI is configured with `ip forward` and no IP address, as in the Cisco example; the missing piece is on nve1." }
+        c: { en: "Symmetric IRB does not need the source VLAN on the egress leaf: N9K-1 routes into the L3VNI and N9K-2 routes from it into VLAN 20." }
+        d: { en: "An L3VNI carries routed unicast and has no BUM replication; it is added to nve1 with the associate-vrf keyword, not as an L2VNI member." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS VXLAN Configuration Guide, Release 10.6(x) - Configure VXLAN BGP EVPN [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/vxlan/cisco-nexus-9000-series-nx-os-vxlan-configuration-guide-release-106x/m_configuring_vxlan_bgp_evpn.html
+      - title: "RFC 9135: Integrated Routing and Bridging in Ethernet VPN (EVPN)"
+        url: https://www.rfc-editor.org/rfc/rfc9135.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dccor-qz-15-07
+    objective: "1.5.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Leaves N9K-1 (VTEP 10.0.1.11) and N9K-2 (VTEP 10.0.1.12) belong to a VXLAN BGP EVPN fabric with distributed anycast gateways and symmetric IRB in VRF TENANT-A (L3VNI 50001). Host A (VLAN 10, L2VNI 10010) is attached to N9K-1. Host B (VLAN 10) and host C (VLAN 20, L2VNI 10020) are attached to N9K-2. Every leaf already knows every host. A sends one frame to B and one IP packet to C.
+
+        Which lookup decides the forwarding at each step? To answer, drag the appropriate lookups to the correct steps. Each lookup may be used once, more than once, or not at all.
+    body:
+      reuse: true
+      items:
+        - { id: mac, text: { en: "MAC address table of the VLAN, on the destination MAC address" } }
+        - { id: vrf, text: { en: "Routing table of VRF TENANT-A, on the destination IP address" } }
+        - { id: underlay, text: { en: "Underlay routing table, on the outer destination IP address" } }
+        - { id: arp, text: { en: "ARP suppression cache, on the target IP address" } }
+      targets:
+        - { id: t1, text: { en: "N9K-1 forwards the frame from A to B." } }
+        - { id: t2, text: { en: "A spine forwards the VXLAN packet that carries the frame to B." } }
+        - { id: t3, text: { en: "N9K-2 forwards the frame to B after removing the VXLAN header of VNI 10010." } }
+        - { id: t4, text: { en: "N9K-1 forwards the packet from A to C, which A sent to the anycast gateway MAC address." } }
+        - { id: t5, text: { en: "N9K-2 forwards the packet to C after removing the VXLAN header of VNI 50001." } }
+    answer:
+      mapping: { t1: mac, t2: underlay, t3: mac, t4: vrf, t5: vrf }
+    explanation:
+      correct:
+        en: |
+          A frame addressed to another host of the VLAN is bridged: N9K-1 finds B's MAC address behind 10.0.1.12 and encapsulates it in VNI 10010, and N9K-2 bridges the decapsulated frame on its own MAC table. Spines see only the outer header and route on the outer destination IP. A packet sent to the anycast gateway MAC is routed in the tenant VRF; with symmetric IRB it crosses the fabric in the L3VNI with N9K-2's router MAC as inner destination, and N9K-2 performs a second IP lookup in the VRF before delivering it in VLAN 20.
+      options:
+        arp: { en: "The ARP suppression cache is used to answer ARP requests locally; it does not forward data frames or IP packets." }
+        mac: { en: "Not for t5: a packet received in the L3VNI carries the router MAC of N9K-2 as inner destination, so N9K-2 routes it rather than bridging it." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS VXLAN Configuration Guide, Release 10.6(x) - Overview [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/vxlan/cisco-nexus-9000-series-nx-os-vxlan-configuration-guide-release-106x/m_overview.html
+      - title: "RFC 9135: Integrated Routing and Bridging in Ethernet VPN (EVPN)"
+        url: https://www.rfc-editor.org/rfc/rfc9135.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dccor-qz-15-08
+    objective: "1.5.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        In a Cisco ACI fabric, application server APP-1 (10.20.1.10) is attached to leaf 101 and database server DB-1 (10.20.2.50) to leaf 103, in two bridge domains of the same VRF with unicast routing enabled. A contract allows the traffic. DB-1 is in the COOP database of the spines, but leaf 101 has no remote endpoint entry for it. APP-1 sends a packet to DB-1, and DB-1 replies.
+
+        Which five events happen, in order? To answer, move the appropriate events from the list of events to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: proxy, text: { en: "Leaf 101 encapsulates the packet in VXLAN toward the spine proxy." } }
+        - { id: coop, text: { en: "A spine finds DB-1 in COOP and forwards the packet to leaf 103." } }
+        - { id: egress, text: { en: "Leaf 103 stores APP-1 with leaf 101 as its source TEP and delivers the packet to DB-1." } }
+        - { id: reply, text: { en: "Leaf 103 sends the reply of DB-1 directly to the TEP address of leaf 101." } }
+        - { id: learn, text: { en: "Leaf 101 learns DB-1 as a remote endpoint behind leaf 103." } }
+        - { id: glean, text: { en: "The leaves that have the DB-1 subnet send an ARP request for 10.20.2.50 from the bridge domain gateway." } }
+        - { id: replyproxy, text: { en: "Leaf 103 sends the reply of DB-1 to the spine proxy, because the reply is routed traffic." } }
+    answer:
+      sequence: [proxy, coop, egress, reply, learn]
+    explanation:
+      correct:
+        en: |
+          A lookup miss on the ingress leaf sends the packet to the forwarding proxy on the spines; on a COOP hit, the spine sends it on to the leaf of the destination. The egress leaf stores the source IP, source TEP and source EPG from the packet before delivering it, so the reply goes straight to leaf 101, and that return packet makes leaf 101 learn DB-1 as a remote endpoint. From then on, both directions bypass the spine proxy.
+      options:
+        glean: { en: "ARP gleaning is triggered only when the spine cannot find the destination IP in COOP; DB-1 is already known." }
+        replyproxy: { en: "Leaf 103 learned APP-1 from the incoming packet, so it has a remote endpoint entry and does not need the spine proxy for the reply." }
+    references:
+      - title: "Cisco Application Centric Infrastructure Fundamentals, Release 6.1(x) - Forwarding Within the ACI Fabric [Cisco Application Policy Infrastructure Controller (APIC)] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/aci-fundamentals/cisco-aci-fundamentals-61x/fundamentals-61x.html
+      - title: "Products - Cisco ACI Fabric Endpoint Learning White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/products/collateral/networking/cloud-networking/application-centric-infrastructure/fabric-endpoint-learning-wp.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dccor-qz-15-09
+    objective: "1.5.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        In a Cisco ACI fabric, bridge domain BD-APP has subnet 172.16.5.1/24, Unicast Routing enabled, L2 Unknown Unicast set to Hardware Proxy and ARP Flooding disabled. BD-APP is deployed on leaves 101, 102 and 103. Host H1 (172.16.5.10) on leaf 101 sends an ARP request for H2 (172.16.5.20), which is in the COOP database and attached to leaf 103. H1 then sends an ARP request for H3 (172.16.5.30), a silent host on leaf 102 that no leaf and no spine knows yet.
+
+        Which two statements describe how the fabric handles these ARP requests? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The request for H2 is forwarded as unicast toward leaf 103, where the target IP address is located." } }
+        - { id: b, text: { en: "Leaf 101 answers the request for H2 itself with the MAC address of H2 that COOP reported to it." } }
+        - { id: c, text: { en: "Both requests are flooded over the bridge domain multicast tree, because ARP requests are broadcasts." } }
+        - { id: d, text: { en: "The request for H3 makes the BD-APP leaves send an ARP request for 172.16.5.30 from the gateway address." } }
+        - { id: e, text: { en: "The request for H3 is dropped on the spine, and H3 stays unreachable until it sends traffic itself." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          With ARP Flooding disabled, the fabric does not flood ARP requests: it forwards them as unicast toward the location of the target IP address, here leaf 103. When the target is unknown even to COOP, the leaves follow the ARP gleaning procedure of routed traffic and send an ARP request from the bridge domain SVI, even though H1 and H3 are in the same subnet; H3 answers and is learned.
+      options:
+        b: { en: "Answering ARP from a local cache is ARP suppression on NX-OS VXLAN EVPN leaves; the ACI leaf sends the request on toward the target instead." }
+        c: { en: "Flooding ARP over the bridge domain tree is what ARP Flooding enabled does; this bridge domain has it disabled." }
+        e: { en: "Hardware Proxy drops switched data frames to unknown MAC addresses; an ARP request to an unknown IP address triggers gleaning instead." }
+    references:
+      - title: "Products - Cisco ACI Fabric Endpoint Learning White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/products/collateral/networking/cloud-networking/application-centric-infrastructure/fabric-endpoint-learning-wp.html
+      - title: "Cisco APIC Layer 2 Networking Configuration Guide, Release 6.1(x) - Bridging [Cisco Application Policy Infrastructure Controller (APIC)] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/l2-configuration/cisco-apic-layer-2-networking-configuration-guide-61x/bridging-61x.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dccor-qz-15-10
+    objective: "1.5.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A VXLAN BGP EVPN fabric has five leaves and uses `ingress-replication protocol bgp` for its L2VNIs. N9K-1 uses VTEP address 10.0.1.11. N9K-3 (10.0.1.13) and N9K-4 (10.0.1.14) form a vPC VTEP pair that shares the secondary address 10.0.1.34 on its NVE source loopback; advertise-pip is not configured. N9K-5 uses 10.0.1.15 and N9K-6 uses 10.0.1.16. L2VNI 10010 is configured on N9K-1, N9K-3, N9K-4 and N9K-5, but not on N9K-6. A server on N9K-1 sends a broadcast frame in the VLAN mapped to VNI 10010.
+
+        Which three statements describe how N9K-1 sends this broadcast into the fabric? (Choose three.)
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "N9K-1 sends two VXLAN copies: one to 10.0.1.34 and one to 10.0.1.15." } }
+        - { id: b, text: { en: "N9K-1 sends three VXLAN copies: to 10.0.1.13, to 10.0.1.14 and to 10.0.1.15." } }
+        - { id: c, text: { en: "N9K-6 receives no copy, because it advertises no route type 3 for VNI 10010." } }
+        - { id: d, text: { en: "Each copy is a unicast packet in VNI 10010 that the spines route on its outer destination address." } }
+        - { id: e, text: { en: "N9K-1 sends a single copy to the spines, which replicate it to every leaf that has VNI 10010." } }
+        - { id: f, text: { en: "N9K-1 sends copies only to the VTEPs behind which it has learned MAC addresses in VNI 10010." } }
+    answer: { optionIds: [a, c, d] }
+    explanation:
+      correct:
+        en: |
+          With ingress replication, the ingress VTEP builds the flood list of a VNI from the route type 3 (Inclusive Multicast Ethernet Tag) routes of the other VTEPs and sends one unicast VXLAN copy, in the L2VNI, to each of them; the spines only route these packets on the outer header. A vPC VTEP pair uses its shared secondary address for all its VXLAN traffic, so it appears once in the list. N9K-1 therefore sends two copies, to 10.0.1.34 and 10.0.1.15, and N9K-6, which has no VNI 10010, gets none.
+      options:
+        b: { en: "The vPC peers do not appear as two VTEPs: the secondary address shared by both is used for all their VXLAN traffic, so N9K-1 sends one copy to 10.0.1.34." }
+        e: { en: "That would be a multicast underlay; with ingress replication the copies are made by the ingress VTEP, and the spines forward unicast VXLAN packets only." }
+        f: { en: "The flood list comes from route type 3, not from MAC learning: a VTEP with no host yet in VNI 10010 still receives the broadcast." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS VXLAN Configuration Guide, Release 10.6(x) - Configure VXLAN [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/vxlan/cisco-nexus-9000-series-nx-os-vxlan-configuration-guide-release-106x/m_configuring_vxlan_93x.html
+      - title: "RFC 7432: BGP MPLS-Based Ethernet VPN"
+        url: https://www.rfc-editor.org/rfc/rfc7432.html
