@@ -127,6 +127,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | FIX-scor-bank-endpoint | 165 questions relues, 34 fichiers modifiés (5 questions réécrites, 11 corrigées sur le fond, 18 titres de références) ; validate 0/0 sur scor-5 |
 | FIX-scor-bank-network | 276 questions relues, 16 modifiées (1 quasi-doublon réécrit en placement de root guard, Replace Cert, chemins FMC 7.6, SNMP AES, CIS) ; validate 0/0 sur scor-2 |
 | FIX-scor-bank-access | 165 questions relues, 47 fichiers modifiés (7 corrections de fond : Session:PostureStatus, défaut MDM, quasi-doublon scor-6b-coa-mdm-polling réécrit, SISF ; 40 titres de références) ; validate 0/0 sur scor-6 |
+| FIX-scor-bank-cloud | 165 questions relues, 65 modifiées (3 réécrites : Event Hub, 2 quasi-doublons ; 12 explications corrigées ; 50 titres ou URL de références) ; validate 0/0 sur scor-3 |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
@@ -341,3 +342,8 @@ Pour la relecture humaine : la décision `switchport mode access` est partagée 
 - Non confirmés : l'avertissement de Cisco sur Process Host Lookup, la définition de MAC_in_SAN, les pages Talos (403).
 - Le fichier contient 47 fichiers modifiés ; le rapport de l'agent en annonce 48.
 - La question scor-6c-duo-cii-trust-monitor traite du remplacement de Trust Monitor par Cisco Identity Intelligence. Trust Monitor n'y est jamais une bonne réponse.
+- FIX-scor-bank-cloud :
+- La page Event Hub de l'add-on Microsoft Cloud Services se contredit. Une note de limitation s'oppose au passage à l'échelle horizontal possible depuis la version 5.0.0. La question `scor-3c-eventhub-two-forwarders` a été réécrite sur la base du texte 5.x (Blob Checkpoint Store).
+- Pour FIX-scor-course ch33 : vérifier la phrase « all inputs on one heavy forwarder » et le quiz 33.
+- Les URL OWASP CICD-SEC redirigent vers owasp.github.io, hôte non accepté (gardées telles quelles, comme décidé plus tôt).
+- Les tenant restrictions de Secure Access ne reposent que sur le data sheet.

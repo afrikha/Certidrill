@@ -5,23 +5,23 @@ difficulty: 3
 status: draft
 stem:
   en: |
-    For resilience, a Splunk administrator installs the Splunk Add-on for Microsoft Cloud Services on two heavy forwarders and creates, on each of them, an Event Hub input that reads the same Event Hub of Azure Activity logs. The role assignment, consumer group and diagnostic settings are correct, but the collected data is unreliable.
+    A company runs two separate Splunk environments, production and disaster recovery, each with a heavy forwarder that runs version 5.x of the Splunk Add-on for Microsoft Cloud Services. Both environments must collect the Azure Activity logs from the same Event Hub, using the add-on's horizontal scaling across Splunk environments. The role assignment, consumer group and diagnostic settings are already correct.
 
-    What is the problem with this design?
+    What must the administrator configure on the Event Hub input of each forwarder?
 body:
   options:
-    - { id: a, text: { en: "The Event Hub needs a dead-letter queue when two forwarders read it." } }
-    - { id: b, text: { en: "Activity logs require the source type mscs:azure:eventhub when two inputs exist." } }
-    - { id: c, text: { en: "The add-on does not support several heavy forwarders reading from a single Event Hub." } }
-    - { id: d, text: { en: "The second forwarder needs the Azure Event Hubs Data Sender role to share the partitions." } }
+    - { id: a, text: { en: "A dead-letter queue on the Event Hub, so that each forwarder skips the events the other one has read" } }
+    - { id: b, text: { en: "The source type mscs:azure:eventhub, which the add-on requires when several inputs read one Event Hub" } }
+    - { id: c, text: { en: "Enable Blob Checkpoint Store, with an Azure Storage account and a container that hold the checkpoints" } }
+    - { id: d, text: { en: "The Azure Event Hubs Data Sender role for the second forwarder, so that it can share the partitions" } }
 answer: { optionId: c }
 explanation:
   correct:
-    en: "The documentation states that the add-on does not support multiple Inputs Data Managers or heavy forwarders reading from a single Event Hub. The number of Event Hub inputs acting as consumers must also not exceed the number of partitions of the Event Hub."
+    en: "From version 5.0.0, the add-on supports Event Hub inputs in several Splunk environments that collect from the same Event Hub by using the Storage Blob checkpoint store: each input enables Blob Checkpoint Store and names the Azure Storage account and the container that store the checkpoints. The add-on's documentation warns of a small chance of data duplication (up to 5 %), and of duplication if the option is later disabled. Without this mechanism, it does not support several heavy forwarders reading from a single Event Hub."
   options:
-    a: { en: "Dead-letter queues belong to the AWS SQS-based S3 design, not to Event Hub inputs." }
-    b: { en: "Activity logs use azure:monitor:activity; mscs:azure:eventhub is the default for data that does not match the Azure Monitor schemas, and the choice does not depend on the number of inputs." }
-    d: { en: "Reading needs Data Receiver; Data Sender only allows sending events, and no role makes two forwarders on one Event Hub supported." }
+    a: { en: "Dead-letter queues belong to the AWS SQS-based S3 design; Event Hub inputs share their progress through the blob checkpoint store." }
+    b: { en: "Activity logs use azure:monitor:activity; mscs:azure:eventhub is the generic default for data that does not match the Azure Monitor schemas, and the number of inputs does not change it." }
+    d: { en: "Reading needs Azure Event Hubs Data Receiver; Data Sender only allows sending events, and no role replaces the checkpoint store." }
 references:
   - title: "Configure Azure Event Hub input - Splunk Add-on for Microsoft Cloud Services"
     url: https://splunk.github.io/splunk-add-on-for-microsoft-cloud-services/Configureeventhubs/
