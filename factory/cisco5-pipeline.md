@@ -85,6 +85,7 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 | FIX-sise-bank-guest | done: 24 of 102 questions changed (HTTPS redirect removed from 2 switch CWA questions, 2 double-answer questions fixed, Hotspot duplicate reworked, sise-3b GUI field names matched to ISE 3.5, Guest Flow spelling unified), validate 0 problems, all draft |
 | FIX-sise-bank-byod | done: 15 of 102 questions changed (CoA port question no longer relies on an unstated 9800 default, template-name answer no longer depends on the contested default name, one near-duplicate rewritten), validate 0 problems, all draft |
 | FIX-sise-bank-devadmin | done: 16 of 68 questions changed (TLS port question rests on ISE 6049 vs IOS XE 17.18 client 2083, three RFC-only answers now cite Cisco pages, a duplicated distractor and an unconfirmed local-fallback option replaced), validate 0 problems, all draft |
+| FIX-sise-bank-compliance | done: 20 of 68 questions changed (3 rewritten on a new decision), validate 0 problems, all draft; SISE bank correction complete |
 
 ## Review / FIX notes
 - DCCOR hosts: none added. The optional registry.terraform.io renders its docs with JavaScript (not readable by WebFetch) and the Cisco Terraform providers are readable under github.com/ciscodevnet/ (accepted path); www.powershellgallery.com and 1.ieee802.org are also optional, not added. developer.cisco.com doc pages redirect to the DevNet home page (2026-12-15): cite the cisco.com NX-OS Programmability Guide 10.6(x) and the APIC REST API Configuration Guide instead.
