@@ -91,7 +91,7 @@ describe("the Cisco vendor", () => {
   });
 
   it("lists its certifications CCST, then CCNA, then CCNP", () => {
-    const order = ["ccst-it", "ccst-net", "ccst-cyber", "ccna", "ccna-auto", "ccna-cyber", "encor"];
+    const order = ["ccst-it", "ccst-net", "ccst-cyber", "ccna", "ccna-auto", "ccna-cyber", "encor", "enarsi"];
     const groups = groupByVendor(order.toReversed().map((code) => ({ vendor: "Cisco", code })));
     expect(groups[0]!.certifications.map((c) => c.code)).toEqual(order);
     expect(VENDORS.cisco.catalogOrder).toEqual(order);
