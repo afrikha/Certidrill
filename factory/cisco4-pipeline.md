@@ -92,6 +92,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | QZ-scor-12 (quiz) | 10 questions (1.2.1 x7, 1.3.1 x3; 6 single, 2 multi, 1 dragdrop, 1 ordering), check-quiz 0/0 |
 | FIX-enarsi-bank-services | 50 of 171 services files changed (13 content fixes incl. ipv6 nd prefix no-autoconfig form, 37 reference titles completed), validate 0/0 |
 | QZ-scor-13 (quiz) | 10 questions on 1.5.1 (6 single, 2 multi, 1 dragdrop, 1 ordering), check-quiz 0/0 |
+| QZ-scor-11 (quiz) | 10 questions (1.1.1 x5, 1.4.1 x5; 5 single, 2 multi, 2 dragdrop, 1 ordering: the agent reported 6 single), check-quiz 0/0 |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
@@ -152,3 +153,4 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 - enarsi ch43 (FIX-course, from QZ-enarsi-43): 'ipv6 nd prefix <prefix>/64 no-autoconfig' without lifetimes is shown on no fetched Cisco page (reference: no-autoconfig after valid- and preferred-lifetime; tech note 213272: 'ipv6 nd prefix default 1800 1800 no-autoconfig'). Use a documented form. Bank questions enarsi-4b-dhcpv6-* passed to FIX-enarsi-bank-services.
 - enarsi ch42 (FIX-course, from QZ-enarsi-42): 'SNMPv3 users are not shown in show running-config' is imprecise (authNoPriv/authPriv users are hidden, noAuthNoPriv users are shown); two facts tested by the quiz are not in the chapter (see report): add them. The 9300 17.15 SNMP page contradicts itself on MD5/DES/3DES with the compliance shield.
 - scor ch13 (FIX-course, from QZ-scor-13): the IOS XE ML-KEM CLI details (keywords pqc/optional, release 26.1, 8000 Series) are not confirmed by the fetched PQC FAQ (hybrid ML-KEM and an optional mode only): verify or remove the release and keywords.
+- scor ch11 (from QZ-scor-11): 'Quishing' in the table and the pretexting/tailgating definitions are not on a fetched Cisco page; check the NIST IR 8547 dates. No quiz answer depends on them.
