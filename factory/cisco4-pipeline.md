@@ -44,6 +44,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | Q-scor-1a (questions) | 45 questions (threats, vulnerabilities; commit message 36cb526e wrongly says cryptography), validate 0 |
 | Q-enarsi-4a (questions) | 49 questions, validate 0 |
 | Q-enarsi-3b (questions) | 57 questions, validate 0 |
+| Q-enarsi-4c (questions) | 72 questions, validate 0; ENARSI bank written |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
@@ -67,3 +68,4 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 - Q-scor-1a: the two owasp.org/API-Security/ references redirect to api-security.owasp.org (not in lib/vendors.ts); the owasp.org URLs pass the validator and resolve. Left as is.
 - Q-enarsi-4a: Cisco pages disagree on whether SCP needs AAA and on the keyword order of 'snmp-server host ... vrf'; no correct answer depends on either. FIX-course: check ch41/ch42 wording.
 - Q-enarsi-3b: the Catalyst 9300 page spells the CPU policer command three ways; the CoPP page contradicts itself on the 'drop' action (left out of the questions). FIX-course: check ch33 wording.
+- enarsi ch44 (FIX-course, from Q-enarsi-4c): ch44 says IP SLA cannot measure jitter toward a non-Cisco device and that UDP jitter gives MOS; Cisco pages say ICMP jitter works toward non-Cisco devices and MOS/ICPIF need the codec option of udp-jitter. Reword.

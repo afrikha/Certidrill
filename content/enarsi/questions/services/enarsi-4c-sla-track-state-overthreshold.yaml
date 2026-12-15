@@ -1,0 +1,40 @@
+id: enarsi-4c-sla-track-state-overthreshold
+objective: "4.5.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    R1 has a default route to the primary ISP (203.0.113.1) bound to track 5 and a floating default route with distance 250 to the backup ISP. Track 5 follows ICMP echo operation 15, which pings 203.0.113.1 with `threshold 200`. Traffic uses the backup ISP although the primary ISP answers every ping. Policy: use the backup ISP only when the primary next hop stops answering.
+
+    Which change meets the policy?
+exhibits:
+  - id: out
+    title: { en: "R1 output" }
+    body: |
+      ```text
+      R1# show track 5
+      Track 5
+        IP SLA 15 state
+        State is Down
+          3 changes, last change 00:02:41
+        Latest operation return code: over threshold
+        Latest RTT (millisecs) 260
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add `delay down 30` to track 5" } }
+    - { id: b, text: { en: "Set the timeout of operation 15 to 200 milliseconds" } }
+    - { id: c, text: { en: "Lower the distance of the floating route to the backup ISP to 1" } }
+    - { id: d, text: { en: "Redefine track 5 to follow the reachability of operation 15" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "A `state` track is up only when the return code is OK; the over-threshold code (RTT 260 ms above the 200 ms threshold) puts it down and withdraws the tracked route. A `reachability` track treats both OK and over threshold as up, so the primary route stays in place while the ISP answers, even slowly, and is removed only when the probes fail."
+  options:
+    a: { en: "A delay only postpones the report of a state change; the track would still go down because the return code stays over threshold." }
+    b: { en: "With a 200 ms timeout, a 260 ms reply becomes a timeout, which keeps every kind of track down." }
+    c: { en: "With distance 1 the backup route would be preferred all the time, the opposite of the policy." }
+references:
+  - title: "IP Addressing Configuration Guide, Cisco IOS XE 17.x - Configuring Enhanced Object Tracking [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_iap-eot-xe.html

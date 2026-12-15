@@ -1,0 +1,41 @@
+id: enarsi-4c-nf-template-timeout
+objective: "4.6.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The NetFlow collector was restarted after an upgrade. A capture on the collector shows UDP export packets from R1 arriving every few seconds, but for a long time the collector logs that it received data records for an unknown template and displays no flow from R1. Other exporters appear within a minute. The exhibit shows R1's exporter.
+
+    Which change on R1 shortens this gap after a collector restart?
+exhibits:
+  - id: cfg
+    title: { en: "R1 configuration (extract)" }
+    body: |
+      ```text
+      flow exporter EXP-COLLECTOR
+       destination 192.0.2.10
+       source Loopback0
+       transport udp 9996
+       export-protocol ipfix
+       template data timeout 3600
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Lower `template data timeout` to 60 seconds" } }
+    - { id: b, text: { en: "Lower `cache timeout active` to 60 seconds in the monitor" } }
+    - { id: c, text: { en: "Change the exporter to `export-protocol netflow-v9`" } }
+    - { id: d, text: { en: "Lower `cache timeout inactive` to 10 seconds in the monitor" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "Version 9 and IPFIX data records can be decoded only with their template. Over UDP the exporter resends templates periodically, and `template data timeout` sets that interval; with 3600 seconds, a restarted collector may wait up to an hour before it can read R1's data. A shorter interval lets it learn the template quickly."
+  options:
+    b: { en: "The active timeout controls when long-lived flows are exported; more data records do not help if the collector cannot decode them." }
+    c: { en: "Version 9 is also template-based and resends templates on the same timer; changing the format does not shorten the wait." }
+    d: { en: "The inactive timeout changes when idle flows are exported, not how often templates are sent." }
+references:
+  - title: "Network Services Configuration Guide, Cisco IOS XE 17.x - Flexible NetFlow IPFIX Export Format [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ntw-servs/b-network-services/m_fnf-ipfix-export.html
+  - title: "RFC 7011: Specification of the IP Flow Information Export (IPFIX) Protocol for the Exchange of Flow Information"
+    url: https://www.rfc-editor.org/rfc/rfc7011

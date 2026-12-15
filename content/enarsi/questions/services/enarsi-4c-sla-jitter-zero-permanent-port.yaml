@@ -1,0 +1,42 @@
+id: enarsi-4c-sla-jitter-zero-permanent-port
+objective: "4.5.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The exhibit shows the IP SLA configuration of R1 and R2. R1 and R2 synchronize their clocks with the same NTP server. Operation 20 returns code OK; its round-trip times vary between 30 and 55 ms and no packet is lost, but source-to-destination and destination-to-source jitter are always 0/0/0.
+
+    Which change makes the jitter values reliable?
+exhibits:
+  - id: cfg
+    title: { en: "R1 and R2 configuration (extracts)" }
+    body: |
+      ```text
+      R1# show running-config | section ip sla
+      ip sla 20
+       udp-jitter 10.255.0.2 5000 source-ip 10.255.0.1 source-port 4000 num-packets 50
+      ip sla schedule 20 life forever start-time now
+
+      R2# show running-config | include ip sla
+      ip sla responder udp-echo ipaddress 10.255.0.2 port 5000
+      ```
+body:
+  options:
+    - { id: a, text: { en: "On R1, add `control disable` to operation 20 so that it matches the permanent port on R2" } }
+    - { id: b, text: { en: "On R1, remove `source-port 4000` so that the operation picks a new source port for each run" } }
+    - { id: c, text: { en: "On R2, replace the permanent responder port with `ip sla responder`" } }
+    - { id: d, text: { en: "On R1, raise `num-packets` so that the operation collects more jitter samples" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "Cisco warns that a responder should not configure a permanent port for a sender: if it does, the jitter values are zero even though the packets succeed. R1 uses the control protocol, which is enabled by default, so `ip sla responder` is all R2 needs; the responder then opens port 5000 on request for each operation. The permanent form is meant for sources that have the control protocol disabled."
+  options:
+    a: { en: "`control disable` is used only when the control protocol is disabled on both devices; it would not change how the permanent port answers, so the jitter would stay at zero." }
+    b: { en: "Cisco recommends setting the source port, because UDP could otherwise pick the reserved port 1967 and load the responder; the source port does not cause zero jitter." }
+    d: { en: "With 50 packets the operation already has enough samples; the zero values come from the permanent responder port, not from the sample count." }
+references:
+  - title: "IP Addressing Configuration Guide, Cisco IOS XE 17.x - Configuring IP SLAs UDP Jitter Operations [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_sla_udp_jitter-xe.html
+  - title: "IP Addressing Configuration Guide, Cisco IOS XE 17.x - Configuring IP SLAs UDP Jitter Operations for VoIP [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_sla_udp_jitter_voip.html

@@ -1,0 +1,42 @@
+id: enarsi-4c-sla-echo-vrf
+objective: "4.5.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Yesterday the Internet interface of R1 was moved into VRF INET, as the exhibit shows. Since then, IP SLA operation 30 fails on every run, although `ping vrf INET 203.0.113.1` succeeds from R1. The global routing table has no route to 203.0.113.0/30.
+
+    What should the engineer do?
+exhibits:
+  - id: cfg
+    title: { en: "R1 configuration (extract)" }
+    body: |
+      ```text
+      interface GigabitEthernet0/0/0
+       vrf forwarding INET
+       ip address 203.0.113.2 255.255.255.252
+      !
+      ip sla 30
+       icmp-echo 203.0.113.1
+      ip sla schedule 30 life forever start-time now
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Enable `ip sla responder` on the ISP router 203.0.113.1" } }
+    - { id: b, text: { en: "Raise the operation timeout so that replies through the VRF arrive in time" } }
+    - { id: c, text: { en: "Replace the ICMP echo operation with a path echo operation toward 203.0.113.1" } }
+    - { id: d, text: { en: "Delete operation 30, configure it again with `vrf INET` in the operation, and schedule it again" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "The `vrf` subcommand makes an operation run in that VRF. Without it the probe is looked up in the global table, where 203.0.113.1 no longer has a route, so every run fails while a VRF-aware ping succeeds. Because the operation is scheduled, it cannot be edited: it must be deleted, configured again with `vrf INET` and rescheduled."
+  options:
+    a: { en: "ICMP echo does not use a responder; the target only has to answer echo requests, which it does." }
+    b: { en: "The probe has no route at all in the global table; waiting longer does not make it reach the target." }
+    c: { en: "A path echo operation would also be routed in the global table and fail in the same way." }
+references:
+  - title: "IP Addressing Configuration Guide, Cisco IOS XE 17.x - Configuring IP SLAs ICMP Echo Operations [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_sla_icmp_echo.html
+  - title: "IP Addressing Configuration Guide, Cisco IOS XE 17.x - IP SLAs Overview [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_sla_overview.html
