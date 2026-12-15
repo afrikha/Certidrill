@@ -95,7 +95,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | QZ-scor-11 (quiz) | 10 questions (1.1.1 x5, 1.4.1 x5; 5 single, 2 multi, 2 dragdrop, 1 ordering: the agent reported 6 single), check-quiz 0/0 |
 | FIX-enarsi-bank-layer3 | 17 of 239 layer3 questions fixed (ge 24 le 24 prefix lists, distance bgp checked on the command reference, ...), validate 0/0; IPv6-only bgp router-id left as an inference |
 | FIX-enarsi-bank-security | 26 of 137 security files changed (12 content fixes; copp-http-https-ports near-duplicate rewritten as an HSRPv1/VRRP hello question; reference titles), validate 0/0 |
-
+| Orchestrator | ENARSI quizzes (22) and FIX-enarsi-bank-* (4) done; FIX-enarsi-course released from hold as three parts (Decisions); part 1 launched, parts 2 and 3 at the head of the queue |
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
 - enarsi ch44 (FIX-course): IP SLA UDP jitter default inter-packet interval given as 10 ms and 20 ms in two Cisco guides; chapter states no default (same conflict seen in ENCOR ch43).
