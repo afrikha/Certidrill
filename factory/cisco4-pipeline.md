@@ -118,6 +118,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | QZ-scor-53 (quiz) | 10 questions (5.5.1 ×6, 5.6.1 ×4 ; 6 single, 2 multi, 1 ordering, 1 dragdrop), check-quiz 0/0 |
 | QZ-scor-54 (quiz) | 10 questions (5.7.1 ; 7 single, 1 multi, 1 ordering, 1 dragdrop ; le rapport de l'agent compte 6 single) |
 | QZ-scor-52 (quiz) | 10 questions (5.3.1 ×5, 5.4.1 ×5 ; 6 single, 2 multi, 1 ordering, 1 dragdrop), check-quiz 0/0 |
+| QZ-scor-61 (quiz) | 10 questions (6 single, 2 multi, 1 ordering, 1 dragdrop ; le rapport de l'agent compte 5 single), check-quiz 0/0 |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
@@ -288,3 +289,10 @@ Ajouts possibles au chapitre :
 - L'agentless exige l'IP de l'endpoint dans l'accounting RADIUS.
 - Types d'application de la PRA : Continue, Logoff, Remediate.
 - La page de déploiement Secure Client indique que FTD ne configure que le module VPN ; la page Threat Defense de la banque déploie pourtant le module ISE Posture depuis FTD. FIX-scor-bank-endpoint doit vérifier les questions concernées.
+- QZ-scor-61 (pour FIX-scor-course ch61) :
+- BYOD Lost ou Stolen : seul Stolen révoque le certificat ; un appareil Lost garde l'accès sauf si une règle bloque le groupe Blocked List. Le chapitre laisse croire que l'accès s'arrête automatiquement.
+- CoA du profiler : un endpoint sans fil reçoit une déconnexion, pas un rebond de port ; les endpoints filaires EAP authentifiés sont exemptés ; le type de CoA propre à une politique de profilage prime sur le type global.
+- Éditions Duo : Trusted Endpoints est disponible dès Essentials, qui n'a pas de contrôle de santé.
+- Valeurs par défaut Duo : remembered devices basés sur le risque ; code Verified Push à 3 chiffres activé pour Essentials.
+- Préséance Duo par réglage : une politique supérieure ne remplace que les réglages qu'elle configure.
+- Pour la relecture humaine : les questions Q6, Q7 et Q10 sont proches des questions scor-6c-duo-policy-precedence et scor-6a-*.
