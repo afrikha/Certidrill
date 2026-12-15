@@ -10,7 +10,7 @@ A security API call is an HTTPS request: a **method** (GET reads, POST creates, 
 | Firewall Threat Defense, device manager API | POST `/api/fdm/latest/fdm/token` with a JSON body `grant_type: password`, username, password | `Authorization: Bearer <access_token>`; the token is valid `expires_in` seconds (1800 in Cisco's example), the refresh token 2400 |
 | Firewall Management Center | POST `/api/fmc_platform/v1/auth/generatetoken` with HTTP Basic authentication and an empty body | Response **headers** `X-auth-access-token`, `X-auth-refresh-token` and the domain UUID; then `X-auth-access-token` on each call; valid 30 minutes, refreshable 3 times |
 | Secure Endpoint (v0 and v1 APIs) | HTTP Basic with the API client ID and API key (Bearer tokens also accepted) | Regional hosts: `api.amp.cisco.com`, `api.eu.amp.cisco.com`, `api.apjc.amp.cisco.com` |
-| Cisco ISE (ERS and Open API) | HTTP Basic with an admin account | ERS Admin can create, read, update and delete; ERS Operator is read-only (GET); ERS on port 443 (9060 still usable), Open API on 443 |
+| Cisco ISE (ERS and Open API) | HTTP Basic with an admin account | ERS Admin can create, read, update and delete; ERS Operator is read-only (GET); Since ISE 3.1, ERS and Open API calls go through the API gateway: ERS on 443 or 9060, Open API on 443 |
 | Cisco Secure Access | OAuth 2.0 client credentials: API key and secret sent with Basic authentication to `https://api.sse.cisco.com/auth/v2/token` | `Authorization: Bearer <token>`; Cisco's example token has `expires_in` 3600 |
 
 The `requests` library maps these directly: `auth=("id", "secret")` is the shorthand for `HTTPBasicAuth("id", "secret")`; `headers={...}` adds headers; `json=payload` encodes the dictionary and sets `Content-Type: application/json` (`data=json.dumps(payload)` does **not** set it); `params={...}` builds the query string; `timeout=10` stops waiting after 10 seconds without data (without it, a request can hang indefinitely).
@@ -112,11 +112,11 @@ The URL structure is `https://<management center>/api/fmc_config/v1/domain/{doma
 | FMC API rule (Quick Start Guide) | Consequence for a script |
 | --- | --- |
 | Token valid 30 minutes, refreshable up to 3 times with POST `/api/fmc_platform/v1/auth/refreshtoken` (both token headers) | Long jobs must refresh or generate a new token; an expired token gives **401** |
-| At most 120 requests per minute and 10 simultaneous connections per IP address; one PUT, POST or DELETE per user at a time | A tight loop of single calls fails with **429**: add delays or use bulk |
-| `?bulk=true` creates up to 1,000 objects of the same type in one POST (body is a JSON list) | Faster than looping one object at a time |
+| A per-minute request limit per IP address (the 7.6 guide states 300 GET requests per minute in its Rate Limiting section but 120 requests per minute in its 429 description), at most 10 concurrent connections, one PUT, POST or DELETE at a time | A tight loop of calls or parallel writes fails with **429**: add delays, write sequentially |
+| Bulk rule posting: `accessrules?bulk=true` adds up to 1,000 access rules in one POST (body is a JSON list of objects of the same type); the guide states this bulk insert is only available for access rules | Faster than posting rules one at a time |
 | Payload limit 2,048,000 bytes | Larger bodies return **422** |
 | GET returns 25 results per page; `limit` raises it up to 1,000, `offset` pages, `expanded=true` returns full objects instead of references | A script that reads only the first page misses objects |
-| PATCH is not supported; POST creates, PUT modifies, DELETE removes | A PATCH call fails with **405** |
+| PATCH is not supported; POST creates, PUT modifies, DELETE removes | Use PUT with the full object to modify it |
 
 Creating an object does not change traffic on the firewalls: the access rule must reference it and the change must be **deployed** (the deployment API has its own resource, `deployment/deploymentrequests`).
 
@@ -144,11 +144,11 @@ print("Calls left this hour:", r.headers.get("X-RateLimit-Remaining"))
 | Element | Meaning |
 | --- | --- |
 | `api.eu.amp.cisco.com` | The European cloud: the host must match the region of the organization (North America `api.amp.cisco.com`, Asia Pacific, Japan and China `api.apjc.amp.cisco.com`) |
-| `auth=(client_id, api_key)` | Basic authentication with the API credentials, which must be protected like a username and password |
+| `auth=(client_id, api_key)` | Basic authentication with the API credentials, which must be protected like a username and password. A credential is created with a **read only** or a **read and write** scope, and only read and write can make changes such as isolation; the key is shown once, at creation |
 | `PUT .../{connector_guid}/isolation` | Starts isolation of that computer; `DELETE` on the same URL stops it |
 | `X-RateLimit-Remaining` | API clients have a limited number of requests per hour; `X-RateLimit-Limit` and `X-RateLimit-Reset` complete the picture, and an overrun returns **429** |
 
-Secure Endpoint responses wrap results in `version`, `metadata`, `data` and `errors`; long lists are paged with `offset` and a `links.next` URL. The OAuth 2.0 method used by the v3 API works in two steps: a client credentials token from the regional `visibility` host (for example `https://visibility.amp.cisco.com/iroh/oauth2/token`), exchanged for a Secure Endpoint token at `/v3/access_tokens`.
+Secure Endpoint v1 responses wrap results in `version`, `metadata`, `data` and `errors`; long lists are paged with an `offset` parameter, and the pagination links (such as `next`) are in `metadata`. The OAuth 2.0 method used by the v3 API starts from an API client generated in Cisco XDR or Secure Client Cloud Management, then works in two steps: a client credentials token from the regional `visibility` host (for example `https://visibility.eu.amp.cisco.com/iroh/oauth2/token` for Europe), exchanged for a Secure Endpoint token at the regional `/v3/access_tokens` endpoint, which is then sent as a Bearer token.
 
 <!-- section: errors-and-safety | objectives: 1.10.1 -->
 ## Status codes, errors and safe scripting
@@ -158,7 +158,7 @@ Secure Endpoint responses wrap results in `version`, `metadata`, `data` and `err
 | `401` | Missing, wrong or expired credentials or token (FMC: invalid session after 30 minutes without refresh) |
 | `403` | Authenticated, but not authorized for that action: check the role of the API account |
 | `404` | Wrong URL or object ID, or a resource that does not exist |
-| `405` | Method not allowed on that resource (PATCH on the FMC, POST on a read-only resource) |
+| `405` | Method not allowed on that resource (for example a POST on a read-only resource) |
 | `422` | Body rejected: invalid field, wrong value format, payload too large |
 | `429` | Rate limit exceeded: slow down, use bulk calls, retry later |
 | `requests.exceptions.SSLError` | The certificate cannot be verified against the trusted CAs |
@@ -181,7 +181,7 @@ Security rules the exam expects you to recognize in a script:
 
 - Methods: GET reads, POST creates, PUT modifies, DELETE removes; `json=` sets `Content-Type: application/json`, `auth=(id, secret)` is Basic authentication, `params=` builds the query string, `timeout=` prevents hanging.
 - FDM API: POST `/fdm/token` with `grant_type: password`, token in the JSON body, `Authorization: Bearer`; GET lists in `items` with a `paging` section, 10 objects by default, 1000 maximum.
-- FMC API: Basic authentication to `generatetoken`, token and domain UUID in response headers, `X-auth-access-token` on each call; 30 minutes, 3 refreshes; 120 requests per minute, 429 beyond; 25 results per page by default; bulk up to 1,000; changes need deployment.
+- FMC API: Basic authentication to `generatetoken`, token and domain UUID in response headers, `X-auth-access-token` on each call; 30 minutes, 3 refreshes; rate limits per IP address and one write at a time, 429 beyond; 25 results per page by default; bulk insert of up to 1,000 access rules; changes need deployment.
 - Secure Endpoint v1: Basic with client ID and API key, regional host, PUT or DELETE `/v1/computers/{guid}/isolation`, hourly rate limit headers.
 - ISE: Basic authentication, ERS Admin read-write, ERS Operator read-only. Secure Access: OAuth 2.0 client credentials at `api.sse.cisco.com/auth/v2/token`, Bearer token.
 - Read status codes first; never hardcode secrets; never ship `verify=False`.

@@ -100,16 +100,14 @@ Social engineering manipulates people into giving access, data or money. Phishin
 
 | Technique | Channel and target |
 | --- | --- |
-| Phishing | Mass email that imitates a trusted brand to steal credentials or deliver malware |
+| Phishing | Mass email that imitates a trusted brand to steal credentials or deliver malware; Cisco also lists compromised websites, social media, fake ads and QR codes as phishing channels |
 | Spear phishing | Targeted email using details about the victim |
 | Whaling | Spear phishing aimed at executives |
 | Business email compromise (BEC) | Email from a spoofed, look-alike or compromised account asking for a payment or a change of bank details |
 | Smishing | Phishing by SMS |
 | Vishing | Phishing by phone; Talos reports help desk impersonation calls that convince victims to allow remote access |
-| Quishing | Phishing through QR codes |
-| Pretexting | An invented scenario (auditor, IT support) to justify the request |
-| Baiting | Infected media or a tempting download left for the victim |
-| Tailgating | Following an authorized person through a controlled door |
+| Watering hole | A website that a targeted group is likely to visit is compromised and waits for them |
+| Baiting | Malware-loaded media, such as USB sticks left in strategic places, waiting for someone to plug them into a corporate system (Cisco: USB baiting) |
 
 <!-- section: anti-phishing-controls | objectives: 1.4.1 -->
 ## Controls against phishing and social engineering
@@ -126,7 +124,7 @@ Social engineering manipulates people into giving access, data or money. Phishin
 _dmarc.example.com  TXT  "v=DMARC1; p=reject; rua=mailto:dmarc-feedback@example.com"
 ```
 
-`p=none` only monitors, `p=quarantine` marks failing mail as suspicious, `p=reject` asks receivers to refuse it; `rua` receives aggregate reports. RFC 9989 removed the old `pct` tag and added `t=y` for testing.
+`p=none` only monitors, `p=quarantine` marks failing mail as suspicious, `p=reject` asks receivers to refuse it; `rua` receives aggregate reports. RFC 9989 removed the old `pct` tag and added `t=y` for testing. A receiver applies DMARC in the order of RFC 9989 section 5.3: extract the Author Domain from the From header, discover the DMARC Policy Record (DNS tree walk if `_dmarc` has none at that name), take the SPF and DKIM results with the domains they authenticated, check their alignment, then decide pass (any aligned identifier suffices) or fail; a failing message is handled by the receiver's local policy, which may take the published policy into account.
 
 > **Exam trap.** SPF checks the envelope sender, not the From header the user sees; DMARC adds that alignment. None of the three stops a look-alike domain or a genuinely compromised mailbox: those need content analysis, URL checks and user verification.
 
@@ -137,7 +135,7 @@ _dmarc.example.com  TXT  "v=DMARC1; p=reject; rua=mailto:dmarc-feedback@example.
 
 **Identity controls.** CISA ranks MFA methods: **phishing-resistant MFA** (FIDO/WebAuthn, or PKI-based such as smart cards) is "the gold standard"; app-based OTP and mobile push with **number matching** are the next best; push without number matching is vulnerable to push bombing (push fatigue); SMS and voice codes are vulnerable to phishing, SIM swap and SS7 attacks. Talos also recommends requiring help desk verification before self-service MFA enrollment, and blocking legacy authentication that bypasses MFA.
 
-**People and process controls:** awareness training with phishing simulations and an easy report button; out-of-band verification of payment or bank-detail changes through a contact obtained independently (the BEC control); help desk identity checks before any password or MFA reset; badges, escorts and anti-tailgating doors.
+**People and process controls:** awareness training with phishing simulations and an easy report button; out-of-band verification of payment or bank-detail changes through a contact obtained independently (the BEC control); help desk identity checks before any password or MFA reset; a policy that forbids plugging found or unknown media into corporate systems.
 
 > **Exam tip.** Match the control to the attack stage: DMARC stops spoofing of your exact domain; email and DNS security stop delivery and the click; phishing-resistant MFA makes stolen passwords useless; verification procedures stop BEC and vishing, where no malware or link exists at all.
 

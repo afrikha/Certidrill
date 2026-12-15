@@ -12,7 +12,7 @@ The network security domain opens with two descriptive topics. Topic 2.1 asks yo
 
 Cisco's router Snort IPS documentation states the difference in one pair of sentences: "In IDS mode, Snort inspects the traffic and reports alerts, but does not take any action to prevent attacks. In IPS mode, in addition to intrusion detection, actions are taken to prevent attacks."
 
-**Cisco Secure Firewall** appliances (for example the 1200, 4200 and 6100 Series) run **Firewall Threat Defense (FTD)** software, which combines the stateful firewall, NGFW features and the Snort IPS engine in one policy. Snort 3 is the default inspection engine for FTD devices newly registered on version 7.0 or later. The same software runs as **Firewall Threat Defense Virtual** on hypervisors and public clouds. Other options in the SCOR scope: Snort IPS as a container on IOS XE branch routers (Unified Threat Defense, IDS with `threat detection` or IPS with `threat protection`, policies `connectivity`, `balanced` or `security`), and **Cisco Multicloud Defense** for cloud workloads, with a SaaS control plane.
+**Cisco Secure Firewall** appliances (for example the 1200, 4200 and 6100 Series) run **Firewall Threat Defense (FTD)** software, which combines the stateful firewall, NGFW features and the Snort IPS engine in one policy. Snort 3 is the default inspection engine for FTD devices newly registered on version 7.0 or later. Snort 2 is ending: Cisco's compatibility guide states that version 7.6.0 is the last major version that supports Snort 2, which is deprecated in 7.7 and later and prevents the threat defense upgrade; on FMC-managed devices, upgrading to 7.2–7.6 also converts eligible Snort 2 devices to Snort 3. The same software runs as **Firewall Threat Defense Virtual** on hypervisors and public clouds. Other options in the SCOR scope: Snort IPS as a container on IOS XE branch routers (Unified Threat Defense, IDS with `threat detection` or IPS with `threat protection`, policies `connectivity`, `balanced` or `security`), and **Cisco Multicloud Defense** for cloud workloads, with a SaaS control plane.
 
 > **Exam trap.** An IDS cannot block the first malicious packet: it sees a copy. "Detect and alert without any risk of dropping production traffic" points to IDS (passive or tap); "stop the exploit before it reaches the server" requires an inline IPS.
 
@@ -73,6 +73,8 @@ FTD **high availability** is Active/Standby failover: it "requires two identical
 | Firewall Management Center (FMC) | Multidevice manager | On-premises hardware appliance or virtual machine (VMware, KVM, AWS…) | Many devices, advanced features, domains for multitenancy, event analysis on premises |
 | Cloud-delivered Firewall Management Center (cdFMC) in **Cisco Security Cloud Control** | Multidevice manager, SaaS | Cisco cloud | Many devices without operating a manager: Cisco runs and updates it |
 
+Exam topic 2.4 and the cdFMC documentation say Security Cloud Control (formerly Cisco Defense Orchestrator); Cisco's product page now presents the same service as Security in Cisco Cloud Control.
+
 Facts that decide answers:
 
 - The FMC "owns the Firewall Threat Defense configuration": a device managed by an FMC cannot be configured directly, and the FMC is not compatible with other managers: a device has one configuration manager.
@@ -106,7 +108,7 @@ Facts that decide answers:
 <!-- section: key-points -->
 ## Key points
 
-- IPS is inline and drops; IDS sees a copy and only alerts. NGFW adds application, user, URL, reputation and file control to the stateful firewall. FTD runs on Secure Firewall appliances and as FTD Virtual; Snort 3 is the default engine for new 7.0+ devices.
+- IPS is inline and drops; IDS sees a copy and only alerts. NGFW adds application, user, URL, reputation and file control to the stateful firewall. FTD runs on Secure Firewall appliances and as FTD Virtual; Snort 3 is the default engine for new 7.0+ devices; 7.6.0 is the last major version with Snort 2.
 - Routed mode: a router hop. Transparent mode: bump in the wire with bridge groups and a BVI, ARP allowed by default, no dynamic routing or VPN for through traffic; changing mode erases the configuration.
 - IPS-only interfaces: inline set (blocks), tap (inline copy, no block), passive (SPAN), ERSPAN (routed mode only); Snort fail open, hardware bypass and propagate link state for inline sets.
 - FTD HA is Active/Standby with a dedicated failover link, identical units, optional stateful failover; clustering is for scale.

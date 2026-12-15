@@ -36,9 +36,9 @@ Two questions classify every VPN.
 
 IKEv2 establishes the IKE SA and the first child SA with **four messages** (`IKE_SA_INIT` and `IKE_AUTH`), against six plus three for IKEv1 main mode and quick mode. When a NAT sits between the peers, RFC 7296 requires the tunneled packets to be UDP-encapsulated so that NAT devices can tell endpoints apart: that is NAT traversal on UDP 4500.
 
-A **crypto map** is the classic policy-based form: the crypto ACLs of the two peers must mirror each other, and only unicast traffic matched by the ACL is protected, so no routing protocol multicast, and every new subnet means editing ACLs on both ends. On FTD, a policy-based topology generates the access lists from the protected networks and supports only point-to-point topologies when you use ACL-based selection.
+A **crypto map** is the classic policy-based form: the crypto ACLs of the two peers must mirror each other, and only unicast traffic matched by the ACL is protected, so no routing protocol multicast, and every new subnet means editing ACLs on both ends. Cisco announced the end-of-life dates for the static and dynamic crypto map features in IOS XE 17.6; the **multi-SA VTI** (IOS XE 16.12 and later) is its replacement: a tunnel interface whose `tunnel protection ipsec policy ipv4` crypto ACL builds one SA per selector, backward compatible with crypto map and other policy-based peers. On FTD, a policy-based topology generates the access lists from the protected networks and supports only point-to-point topologies when you use ACL-based selection.
 
-> **Exam tip.** Requirement "connect to a partner's non-Cisco firewall" points to standards-based IPsec (IKEv2, ESP), either as a crypto map or as a VTI if the partner supports route-based tunnels. DMVPN, GETVPN and FlexVPN shortcuts are Cisco designs: the partner would need matching features.
+> **Exam tip.** Requirement "connect to a partner's non-Cisco firewall" points to standards-based IPsec (IKEv2, ESP), on a VTI: a static VTI if the partner supports route-based tunnels, a multi-SA VTI if it is policy-based (crypto maps still interoperate, but their end of life is announced). DMVPN, GETVPN and FlexVPN shortcuts are Cisco designs: the partner would need matching features.
 
 <!-- section: virtual-tunnel-interfaces | objectives: 1.6.1 -->
 ## Virtual tunnel interfaces: static and dynamic
@@ -61,18 +61,18 @@ R1(config-if)# tunnel protection ipsec profile VTI-PROF
 | --- | --- | --- |
 | Use | Always-on site-to-site tunnel between two sites | Scalable hub or remote access headend: one virtual access interface per session |
 | Configuration | `interface Tunnel` with a fixed `tunnel destination` | `interface virtual-template N type tunnel`, cloned for each peer |
-| IPsec SAs | A single SA, traffic selector "IP any any" | Multiple IPsec SAs |
+| IPsec SAs | Plain sVTI: a single SA, traffic selector "IP any any"; multi-SA VTI (16.12+): one SA per crypto ACL entry | Multiple IPsec SAs |
 | Lifetime | Configured permanently | Virtual access interface removed when the session closes |
 | IKE version on IOS XE | IKEv1 or IKEv2 | IKEv2 only through FlexVPN; IKEv1 with the legacy crypto map configuration |
 
-Restrictions that show up in questions: the transform set of a VTI **must be in tunnel mode**; a VTI carries both unicast and multicast encrypted traffic; on FTD, VTIs exist in routed firewall mode only, a dynamic VTI supports only hub-and-spoke topologies and IKEv2, and access control rules must permit the VPN traffic because the `sysopt permit-vpn` bypass does not apply to route-based VPNs.
+Restrictions that show up in questions: the transform set of an IPsec-mode VTI (`tunnel mode ipsec ipv4`) **must be in tunnel mode**; a VTI carries both unicast and multicast encrypted traffic; on FTD, VTIs exist in routed firewall mode only, a dynamic VTI supports only hub-and-spoke topologies and IKEv2, and access control rules must permit the VPN traffic because the `sysopt permit-vpn` bypass does not apply to route-based VPNs.
 
 > **Exam trap.** A VTI does not need a crypto ACL; adding traffic to the tunnel is a routing change (static route or routing protocol), not an ACL edit. If a question says "new subnets are added every month and no VPN configuration change is allowed", the answer is a route-based design with a dynamic routing protocol.
 
 <!-- section: dmvpn | objectives: 1.6.1 -->
 ## DMVPN
 
-Dynamic Multipoint VPN combines **multipoint GRE** (one tunnel interface for all peers), **NHRP** (Next Hop Resolution Protocol, which maps tunnel addresses to public "NBMA" addresses) and **IPsec** applied with `tunnel protection ipsec profile`. The hub is the NHRP server: spokes register their public address with it at startup, and the hub configuration does not grow as spokes are added. Spoke-to-spoke tunnels are built **on demand** when traffic flows between spokes, and torn down after a period of inactivity. IPsec transport mode is the recommended mode for DMVPN because GRE already provides the outer header.
+Dynamic Multipoint VPN combines **multipoint GRE** (one tunnel interface for all peers), **NHRP** (Next Hop Resolution Protocol, which maps tunnel addresses to public "NBMA" addresses) and **IPsec** applied with `tunnel protection ipsec profile`. The hub is the NHRP server: spokes register their public address with it at startup, and the hub configuration does not grow as spokes are added. Spoke-to-spoke tunnels are built **on demand** when traffic flows between spokes, and torn down after a period of inactivity. IPsec transport mode is the recommended mode for DMVPN; with it, NHRP can learn and use the NAT public address of a spoke behind NAT (NAT-Transparency Aware DMVPN).
 
 | Phase | Spoke tunnel | Spoke-to-spoke | Routing |
 | --- | --- | --- | --- |
@@ -136,14 +136,14 @@ Rules on FTD: Secure Client "is the only client supported" (no third-party or na
 
 **Split tunneling** sends only selected traffic into the tunnel; the default is to tunnel all traffic, and dynamic split tunneling can include or exclude traffic by DNS domain name.
 
-> **Exam trap.** "SSL VPN" on SCOR v2.0 means a full network tunnel built by Cisco Secure Client over TLS/DTLS, not a clientless web portal. A requirement for browser-only access without any client cannot be met by FTD remote access VPN.
+> **Exam trap.** "SSL VPN" on SCOR v2.0 means a full network tunnel built by Cisco Secure Client over TLS/DTLS, not a clientless web portal. A requirement for browser-only access without any client cannot be met by FTD remote access VPN; on FTD it is a zero trust (clientless ZTNA) design, not a VPN (chapter 15).
 
 <!-- section: choosing-a-design | objectives: 1.6.1 -->
 ## Choosing a deployment type
 
 | Requirement | Best fit |
 | --- | --- |
-| Tunnel to a third-party firewall, a few fixed subnets | Standards-based IPsec (IKEv2), crypto map or VTI |
+| Tunnel to a third-party firewall, a few fixed subnets | Standards-based IPsec (IKEv2) on a VTI (multi-SA VTI for a policy-based peer) |
 | Two sites, OSPF across the tunnel, no ACL edits when subnets change | Static VTI (or GRE over IPsec) |
 | Hundreds of branches over the Internet, direct branch-to-branch traffic without configuring every pair | DMVPN phase 3 or FlexVPN with NHRP shortcuts |
 | Same framework for branches and remote users, routes pushed by the hub, per-peer policy from RADIUS | FlexVPN |
@@ -156,7 +156,7 @@ Rules on FTD: Secure Client "is the only client supported" (no third-party or na
 
 - Site-to-site joins networks through gateways; remote access joins one device through a client. Policy-based selects traffic with ACLs or protected networks; route-based selects it by routing into a VTI.
 - Standards-based IPsec: IKEv2 (RFC 7296, four messages for the first child SA), ESP protocol 50, NAT traversal on UDP 4500; crypto maps need mirrored ACLs and carry no routing multicast.
-- sVTI: always-on, single SA "IP any any", tunnel mode only. dVTI: virtual template cloned per session, multiple SAs, IKEv2 through FlexVPN.
+- sVTI: always-on, single SA "IP any any", tunnel mode only; multi-SA VTI (16.12+) replaces crypto maps, whose end of life was announced in IOS XE 17.6. dVTI: virtual template cloned per session, multiple SAs, IKEv2 through FlexVPN.
 - DMVPN = mGRE + NHRP + IPsec; spokes register with the hub; phase 3 adds hub redirect and spoke shortcut, summarization and hierarchical hubs.
 - FlexVPN = IKEv2 + VTIs for every topology, configuration exchange, AAA authorization, EAP for remote clients.
 - GETVPN = key server and group members over GDOI (UDP 848), TEK and KEK, header preservation, private WAN only, time-based anti-replay.

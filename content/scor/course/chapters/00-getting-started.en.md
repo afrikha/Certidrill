@@ -88,7 +88,7 @@ SCOR v2.0 and Certidrill use the current names. Older material uses names that a
 | Threat Grid | Cisco Secure Malware Analytics |
 | Stealthwatch | Cisco Secure Network Analytics (not named in the v2.0 topics) |
 
-Topic 5.7 writes "Cisco Security Email Threat Defense"; the product is Cisco Secure Email Threat Defense. Cisco Umbrella still exists as a product, but the v2.0 topics use Cisco Secure Access for secure internet access, private access and Investigate. A retired name is never a correct answer: if an option says "AMP for Endpoints", it is history, not a trick.
+Cisco's product page now presents Security Cloud Control as "Security in Cisco Cloud Control"; the exam topics and the documentation keep "Security Cloud Control". Topic 5.7 writes "Cisco Security Email Threat Defense"; the product is Cisco Secure Email Threat Defense. Cisco Umbrella still exists as a product, but the v2.0 topics use Cisco Secure Access for secure internet access, private access and Investigate. A retired name is never a correct answer: if an option says "AMP for Endpoints", it is history, not a trick.
 
 <!-- section: study-plan -->
 ## A study plan that works

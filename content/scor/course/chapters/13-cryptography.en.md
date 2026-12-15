@@ -115,7 +115,7 @@ IPsec (RFC 4301) protects IP packets with two protocols: **ESP** (IP protocol 50
 
 UDP encapsulation is defined by RFC 3948: IKE and ESP share UDP 4500, so one NAT mapping serves both; IKE packets on port 4500 start with a four-byte non-ESP marker of zeros, which tells them apart from ESP; one-byte NAT-keepalive packets (0xFF) keep the NAT mapping open. AH is not supported through NAT.
 
-> **Exam trap.** A firewall in front of an IPsec peer must permit UDP 500 and ESP, and UDP 4500 as soon as a NAT is on the path. "Phase 1 completes, but no traffic passes" with a NAT in between often means UDP 4500 is blocked or NAT-T is disabled on one peer.
+> **Exam trap.** A firewall in front of an IPsec peer must permit UDP 500 and ESP, and UDP 4500 as soon as a NAT is on the path. Once NAT is detected, IKE itself moves to UDP 4500 (IKEv1 from main mode message 5, IKEv2 from `IKE_AUTH`), so a blocked UDP 4500 makes phase 1 (`IKE_AUTH`) fail after the first exchange: it is not a "phase 1 up, no traffic" symptom.
 
 <!-- section: post-quantum | objectives: 1.5.1 -->
 ## Post-quantum cryptography
@@ -134,7 +134,7 @@ NIST also selected HQC as an alternative KEM and is developing a signature stand
 
 **On Cisco routers:**
 - **Postquantum preshared keys (PPK)**, RFC 8784: a high-entropy PPK is mixed into the IKEv2 key derivation, so a quantum attacker who breaks the Diffie-Hellman exchange still cannot derive the IPsec keys. IOS XE supports manual PPKs (`ppk manual` in the IKEv2 keyring, with `required` to forbid fallback to a normal session) and dynamic PPKs obtained from an external key source through Cisco Secure Key Integration Protocol (SKIP). Cisco lists FlexVPN and DMVPN as supported, GETVPN as excluded.
-- **ML-KEM in IKEv2**: from Cisco IOS XE 26.1, on Cisco 8000 Series Secure Routers, the IKEv2 proposal adds ML-KEM (`pqc` keyword) to a classical DH group, in a hybrid exchange; the `optional` keyword allows fallback to classical algorithms for peers without ML-KEM.
+- **ML-KEM in IKEv2**: Cisco's Quantum-Ready Migration Guide (IOS XE 26.1.1, Cisco 8000 Series Secure Routers) adds an ML-KEM parameter set to the IKEv2 proposal next to a classical group, in a hybrid exchange; its example line is `pqc mlkem1024 optional`, where `optional` lets PQC and classical spokes coexist on one hub during a migration.
 
 > **Exam tip.** PPK protects IKEv2 and IPsec against future decryption without new public-key algorithms; ML-KEM replaces the vulnerable key exchange itself. Signatures can migrate later than key exchange, because a signature only has to resist the attacker at the moment it is verified.
 

@@ -79,7 +79,7 @@ The **Traffic Light Protocol** (FIRST, TLP 2.0 since August 2022) tells recipien
 
 A **Do Not Block** entry is only an exemption from the block list: the traffic still goes through access control rules and intrusion policies. **Monitor-only** logs what would have been blocked without blocking it. Domain-based Security Intelligence needs a DNS policy.
 
-**Threat Intelligence Director (TID)** ingests external intelligence from a TAXII feed, a URL download or a file upload, publishes observables to managed devices, and creates incidents from their observations. It accepts STIX 1.0 to 1.2 and flat files (one observable per line: SHA-256, domain, URL, IPv4, IPv6). A **simple indicator** has one observable; a **complex indicator** joins several with AND/OR. Because devices act on single observables, **Block** is not offered at the source level for STIX/TAXII sources (Monitor is), and a complex indicator stays "partially realized" until its whole pattern has been matched.
+**Threat Intelligence Director (TID)** ingests external intelligence from a TAXII feed, a URL download or a file upload, publishes observables to managed devices, and creates incidents from their observations. It accepts STIX 1.0 to 1.2 and flat files (one observable per line: SHA-256, domain, URL, IPv4, IPv6). A **simple indicator** has one observable; a **complex indicator** joins several with AND/OR. Because devices act on single observables, **Block** is not offered at the source level for STIX/TAXII sources (Monitor is). TID opens an **incident as soon as the first observable** of an indicator is seen in traffic: a simple indicator is then fully realized, while a complex indicator stays "partially realized" until its whole pattern is fulfilled, and each of its observables can be matched separately, over time, by different transactions. Incidents come only from actual traffic (a page that merely displays a flagged URL creates none until the user clicks it). When Security Intelligence and TID disagree, the priority is SI Do Not Block, then TID Block, then SI Block, then the Monitor actions.
 
 > **Exam tip.** Reputation blocking is cheap and early; it is not a substitute for intrusion prevention or malware inspection, which examine content. A Security Intelligence block also cannot stop traffic that a prefilter rule fastpaths.
 
@@ -113,19 +113,20 @@ The PE and PA together form the **policy decision point (PDP)**; they talk to PE
 
 Cisco's zero trust white paper sums up the principle as "Never Trust AND Always Verify", applied to every connection, session and access request, with least privilege and continuous verification of users and devices rather than only at login. It groups trusted access into three areas:
 
-| Area | Requirement | Examples of Cisco building blocks |
+| Area | Requirement | Illustrative Cisco building blocks (not a Cisco mapping) |
 | --- | --- | --- |
 | Workforce | Users and devices are authenticated and authorized, and their access continuously monitored | Cisco Duo (MFA, device trust), Cisco Secure Access (zero trust access to private applications) |
 | Workplace | Access controlled across the whole workplace, including cloud and edge | Cisco ISE (network access control, segmentation with SGTs) |
 | Workloads | Granular access control across application stacks: containers, hypervisors, microservices, data centers | Cisco Secure Workload (micro-segmentation) |
 
-Cisco's suggested path follows the same logic as NIST: identify devices, sensitive data and workloads; map how sensitive data flows; design a least-privilege segmentation policy; implement policies and posture; continuously monitor with security analytics.
+The white paper names the areas but does not assign products to them: the third column only illustrates. Cisco's Zero Trust Architecture Guide (design zone, 2023) uses a different set of pillars (user and device security, network and cloud security, application and data security), so read a question by the framework it names. Cisco's suggested path follows the same logic as NIST: identify devices, sensitive data and workloads; map how sensitive data flows; design a least-privilege segmentation policy; implement policies and posture; continuously monitor with security analytics.
 
 | Requirement | Zero trust answer |
 | --- | --- |
 | A contractor's laptop must reach one internal application, never the network | Per-application access (ZTNA), not a full network tunnel |
 | Access must be cut when the device fails posture mid-session | Continuous evaluation, then the PA tells the PEP to terminate the session |
 | Lateral movement between servers in the same VLAN must stop | Micro-segmentation of workloads |
+| Browser-only access to private web applications behind Secure Firewall, no client installed | Clientless zero trust access on threat defense (7.4 and later): a Zero Trust Application Policy per application, SAML identity provider |
 | Stolen passwords must not be enough | MFA plus device trust in the policy decision |
 
 <!-- section: defense-in-depth-safe | objectives: 1.9.1 -->
@@ -137,7 +138,7 @@ NIST defines defense in depth as an "information security strategy integrating p
 
 | Dimension | Content |
 | --- | --- |
-| Places in the Network (PINs), the infrastructure | Branch, Campus, Data Center, Edge, Cloud, WAN |
+| Places in the Network (PINs), the infrastructure | Such as branch, campus, data center, edge, cloud and WAN (Cisco guides do not all list the same number) |
 | Secure Domains, the operations | Management, Security Intelligence, Compliance, Segmentation, Threat Defense, Secure Services |
 
 | Secure Domain | Scope |
@@ -149,6 +150,16 @@ NIST defines defense in depth as an "information security strategy integrating p
 | Threat Defense | Visibility into evasive threats with telemetry, reputation and context |
 | Secure Services | Access control, VPNs, encryption, protection of applications, collaboration and wireless |
 
+SAFE describes the **attack surface** of each business flow in four parts: human (know who is on the network), devices (know they are not infected), network (it can be compromised) and applications (services can be exploited). **Business flows** are the use cases drawn as colored lines through the PINs, grouped as internal, third party and customers. Security **capabilities** come in three groups: **foundational** (firewall, intrusion prevention, flow analytics, threat intelligence, anti-malware, TrustSec segmentation), **access** (user, device and server or application access: identity, posture, host-based controls) and **business** (web and email security, application visibility and control, web application firewall, DDoS protection, VPN). The architecture places them in layers: business use case (human), endpoints (devices), access, distribution and core (network), services (applications).
+
+| PIN | How the overview guide characterizes it | Some top threats it lists |
+| --- | --- | --- |
+| Edge | The highest-risk PIN: primary ingress point for public Internet traffic | Webserver vulnerabilities, DDoS, data loss, man-in-the-middle |
+| Branch | Less secure than campus and data center: duplicating every control in hundreds of branches is too expensive | Endpoint (POS) malware, wireless exploits, exploitation of trust |
+| Data center | Holds most information assets and intellectual property | Data extraction, malware propagation, botnet infestation |
+| Cloud | Risk from loss of control, lack of trust, shared access, shadow IT; SLAs set the control expectations | Webserver vulnerabilities, loss of access, man-in-the-middle |
+| WAN | Single point of control and access between all locations | Malware propagation, WAN sniffing and man-in-the-middle |
+
 SAFE is applied in three phases: **capability** (define business flows and match security capabilities to their threats, risks and policies), **architecture** (arrange capabilities into a logical architecture), and **design** (products, configuration, services and cost).
 
 > **Exam trap.** In SAFE, "Security Intelligence" and "Segmentation" are **secure domains** (operational functions), while "Edge" and "Data Center" are **places in the network**. A question listing six items to sort into two groups is testing exactly this split.
@@ -159,7 +170,7 @@ SAFE is applied in three phases: **capability** (define business flows and match
 - Intelligence lifecycle: authoring (Talos, SOC), sharing (STIX over TAXII, TLP labels), consumption (Security Intelligence, TID, SIEM, XDR); indicators expire.
 - STIX 2.1: JSON, 18 domain objects, Relationship and Sighting; Indicator objects carry a pattern. TAXII 2.1: HTTPS, Collections (request-response), Channels (publish-subscribe), API Roots.
 - TLP 2.0: RED, AMBER+STRICT, AMBER, GREEN, CLEAR.
-- Security Intelligence is the first phase of access control (after prefilter); Do Not Block only exempts from the block list; TID accepts STIX 1.x and flat files, Block not available at source level for STIX/TAXII.
+- Security Intelligence is the first phase of access control (after prefilter); Do Not Block only exempts from the block list; TID accepts STIX 1.x and flat files, Block not available at source level for STIX/TAXII; an incident opens at the first observable, complex indicators can be completed across transactions over time.
 - NIST SP 800-207: no implicit trust from location, per-session least privilege, dynamic policy; PE decides, PA executes, PEP enforces; PE plus PA is the PDP.
-- Cisco: "Never Trust AND Always Verify" across workforce, workplace and workloads.
-- Defense in depth: layered, heterogeneous controls. SAFE: PINs (branch, campus, data center, edge, cloud, WAN) and secure domains (management, security intelligence, compliance, segmentation, threat defense, secure services); capability, architecture, design.
+- Cisco: "Never Trust AND Always Verify" across workforce, workplace and workloads (white paper; no product-to-area mapping); clientless ZTNA on threat defense uses a Zero Trust Application Policy.
+- Defense in depth: layered, heterogeneous controls. SAFE: PINs (such as branch, campus, data center, edge, cloud, WAN) and secure domains (management, security intelligence, compliance, segmentation, threat defense, secure services); attack surface (human, devices, network, applications); foundational, access and business capabilities; capability, architecture, design.

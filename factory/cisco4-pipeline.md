@@ -130,6 +130,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | FIX-scor-bank-cloud | 165 questions relues, 65 modifiées (3 réécrites : Event Hub, 2 quasi-doublons ; 12 explications corrigées ; 50 titres ou URL de références) ; validate 0/0 sur scor-3 |
 | FIX-scor-course-3 | ch51-54 et 61-64 corrigés, quiz 52 Q6, 54 Q9 et 61 Q7 corrigés, piège Trust Monitor du profil mis à jour ; aucune question de la banque modifiée ; check-cert 0, check-quiz 27 fichiers 0/0 |
 | FIX-scor-course-2 | ch24-26, 31-34, 41-43 corrigés ; quiz 33 Q5 (énoncé précisé, réponse inchangée) et quiz 43 (limite de 10 Ko retirée) ; aucune question de la banque modifiée ; validate 0/0, check-cert 0, check-quiz 27 fichiers 0/0 |
+| FIX-scor-course-1 | ch00, 11-16, 21-23 corrigés, quiz 11 corrigé ; aucune question de la banque modifiée ; validate 0/0, check-cert 0, check-quiz 27 fichiers 0/0 |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
@@ -364,3 +365,8 @@ Pour la relecture humaine : la décision `switchport mode access` est partagée 
 - Limite de 10 Ko du modèle EDM : introuvable, retirée du chapitre et du quiz 43.
 - Bornes des scores de risque Investigate : partagées entre deux tranches.
 Chapitres au-dessus de 2 200 mots : 26, 31, 33, 34, 41 (≈ 2 760), 42 (≈ 2 810) et 43.
+- FIX-scor-course-1 :
+- Les définitions de pretexting, tailgating et quishing ne figurent sur aucun hôte accepté ; elles ont été retirées du chapitre 11. J'ai vérifié qu'aucune question de la banque ni aucun quiz n'utilise ces termes.
+- ML-KEM : seule la ligne d'exemple `pqc mlkem1024 optional` est citée.
+- Le nombre de PIN SAFE reste ouvert.
+- Chapitres au-dessus de 2 200 mots : 11, 14 et 15 (environ 2 310 à 2 420).

@@ -55,7 +55,7 @@ SW1(config-if)# switchport trunk native vlan 999
 SW1(config-if)# switchport trunk allowed vlan 10,20,999
 ```
 
-`vlan dot1q tag native` tags the native VLAN on all trunks; an interface opts out with `no switchport trunk native vlan tag`.
+`vlan dot1q tag native` (disabled by default) tags native VLAN packets on all 802.1Q trunk ports: the switch then drops untagged packets on them and sends and receives only tagged packets.
 
 ```text
 SW1# show vlan dot1q tag native
@@ -91,10 +91,10 @@ Defaults: port security disabled, maximum 1 secure MAC address, violation mode `
 | --- | --- | --- | --- | --- | --- |
 | `protect` | Dropped | No | No | No | Stays up |
 | `restrict` | Dropped | Yes | Yes | Yes | Stays up |
-| `shutdown` (default) | Dropped | No | No | Yes | Error-disabled |
+| `shutdown` (default) | Dropped | See below | See below | Yes | Error-disabled |
 | `shutdown vlan` | Dropped | Yes | No | Yes | Only the VLAN of the violation is shut down |
 
-A secure port must be a static access port or a trunk: not a DTP port, a routed port, a SPAN destination or an EtherChannel. Recover an error-disabled port with `shutdown` then `no shutdown`, or with `errdisable recovery cause psecure-violation`; check with `show port-security interface`.
+For `shutdown`, the 17.15 guide contradicts itself: its violation table says no syslog and no SNMP trap, its configuration step says both are sent; a question should not hinge on it. A secure port must be a static access port or a trunk: not a DTP port, a routed port, a SPAN destination or an EtherChannel. Recover an error-disabled port with `shutdown` then `no shutdown`, or with `errdisable recovery cause psecure-violation`; check with `show port-security interface`.
 
 > **Exam trap.** `maximum`, `violation` and `mac-address sticky` do nothing until the bare `switchport port-security` is entered. A violation counter that stays at 0 while traffic is dropped points to `protect`.
 
@@ -118,7 +118,7 @@ SW1(config)# interface range GigabitEthernet1/0/1 - 24
 SW1(config-if-range)# ip dhcp snooping limit rate 10
 ```
 
-Both the global and the per-VLAN commands are required; trust only the path toward the legitimate server. Against starvation, `ip dhcp snooping limit rate` caps DHCP packets per second on an untrusted port (no limit by default) and MAC verification drops requests whose client hardware address differs from the source MAC. If an upstream switch drops requests carrying the option 82 inserted by SW1, use `ip dhcp snooping information option allow-untrusted` upstream or `no ip dhcp snooping information option` on SW1.
+Both the global and the per-VLAN commands are required; trust only the path toward the legitimate server. Against starvation, `ip dhcp snooping limit rate` caps DHCP packets per second on an untrusted port, and MAC verification drops requests whose client hardware address differs from the source MAC (`show ip dhcp snooping` shows whether hardware-address verification and option 82 insertion are enabled). If SW1 inserts option 82 (`ip dhcp snooping information option`) and the upstream switch drops those requests on its untrusted port, use `ip dhcp snooping information option allow-untrusted` upstream or `no ip dhcp snooping information option` on SW1.
 
 Each lease creates a **binding**, reused by DAI and IP source guard, removed at lease expiry or DHCPRELEASE:
 
@@ -172,7 +172,7 @@ SW1(config-if)# storm-control multicast level pps 2k 1k
 SW1(config-if)# storm-control action trap
 ```
 
-Levels are a percentage (0.00 to 100.00; 100 means no limit) or `bps`/`pps` values. The default action filters the excess without a trap; `action shutdown` error-disables the port, `action trap` sends an SNMP trap.
+Levels are a percentage (0.00 to 100.00; 100 means no limit, 0.0 blocks all traffic of that type) or `bps`/`pps` values. The default action filters the excess without a trap; `action shutdown` error-disables the port, `action trap` sends an SNMP trap. Multicast storm control does not tell routing updates such as OSPF from multicast data, so both are blocked (control frames such as BPDUs and CDP are not).
 
 <!-- section: stp-protection | objectives: 2.3.1 -->
 ## Protecting spanning tree

@@ -45,7 +45,7 @@ SNMPv1 and v2c authenticate with a community string sent in clear text. SNMPv3 a
 | --- | --- | --- |
 | `noAuthNoPriv` (keyword `noauth`) | Username match only | None |
 | `authNoPriv` (keyword `auth`) | HMAC with MD5, SHA or SHA-2 | None |
-| `authPriv` (keyword `priv`) | HMAC with MD5, SHA or SHA-2 | DES, 3DES or AES 128, 192, 256 |
+| `authPriv` (keyword `priv`) | HMAC with MD5, SHA or SHA-2 | DES, 3DES or AES 128 or 192 (AES 256 is in the syntax, but Cisco's 17.x guide states that such users do not persist or function) |
 
 A **view** limits the OIDs, a **group** sets the security level and the read, write and notify views, a **user** belongs to a group and carries the keys:
 
@@ -60,7 +60,7 @@ R1(config)# snmp-server host 10.20.0.10 version 3 priv nocuser
 R1(config)# snmp-server enable traps
 ```
 
-The group has no write view, so the NMS can read but not change the configuration; the standard ACL `NMS` limits who may query. SNMP attaches only standard ACLs. A forgotten SNMPv3 password cannot be recovered: the user must be configured again.
+The group has no write view, so the NMS can read but not change the configuration; the standard ACL `NMS` limits who may query. SNMP attaches only standard ACLs. A forgotten SNMPv3 password cannot be recovered: the user must be configured again. SHA-2 user authentication exists from IOS XE 17.10.1a and supports only AES for privacy. Informs need more than traps: the remote engine ID (`snmp-server engineID remote`) must be configured before the remote user, because it is used to compute the authentication and privacy digests.
 
 Since IOS XE 17.11.1a, MD5 authentication and DES or 3DES encryption are refused for SNMP users by default (field notice FN72509): after an upgrade, users that still use them are disabled, and polling, traps and informs stop. Find them with `show snmp user`:
 
@@ -111,9 +111,11 @@ Service-level ACLs must be named ACLs; numbered ones are not supported. `no ip h
 
 Classic syslog over UDP has no confidentiality, integrity or authentication: messages can be read, forged or dropped. RFC 5425 maps syslog onto **TLS**, with TCP port 6514 as the default; both the sender and the receiver must implement certificate-based authentication, and mutual authentication is the recommended default.
 
-On IOS XE, the device needs a trustpoint holding the CA that signed the syslog server's certificate. A TLS profile is defined with `logging tls-profile SYSLOG-TLS` (in it, `tls-version TLSv1.2` pins the version) and the server is pointed to it with `logging host 10.20.0.50 transport tls profile SYSLOG-TLS`. `logging source-interface` fixes the source address the server expects, and `service timestamps log datetime msec` adds precise timestamps for correlation.
+TLS protects each hop between a sender and the next receiver: a relay that forwards the messages on over UDP removes the protection for the rest of the path.
 
-On Cisco Secure Firewall (FTD), syslog uses UDP 514 by default; for TCP, port 1470 must be configured by hand. **Enable Secure Syslog** encrypts the connection with TLS over TCP, requires TCP with a port from 1025 to 65535 and the server's certificate on the device, and is not supported on the device management interface.
+On IOS XE, the device needs a trustpoint holding the CA that signed the syslog server's certificate. Cisco's TLS syslog tech note (written for SD-WAN IOS XE routers) defines a TLS profile with `logging tls-profile SYSLOG-TLS` (in it, `tls-version TLSv1.2` pins the version), points the server to it with `logging host 10.20.0.50 transport tls profile SYSLOG-TLS`, and sets `logging source-interface` so that messages leave from a fixed address the server expects; `service timestamps log datetime msec` adds precise timestamps for correlation.
+
+On Cisco Secure Firewall (FTD), syslog uses UDP 514 by default; for TCP, port 1470 must be configured by hand. **Enable Secure Syslog** encrypts the connection with TLS over TCP, requires TCP with a port from 1025 to 65535 and the certificate needed to talk to the server uploaded on the device, supports one-way TLS, and is not supported on the device management interface.
 
 <!-- section: ntp-authentication | objectives: 2.7.1 -->
 ## NTP with authentication
@@ -136,7 +138,7 @@ R1(config)# ntp server 10.20.0.123 key 1
 
 All four are needed: a key that is defined but not trusted, or a server configured without `key`, leaves the device unsynchronized. `show ntp associations detail` marks an association `authenticated` and names its `authtype`; `show ntp status` shows whether the clock is synchronized and its stratum. IOS XE runs NTP version 4 by default. `ntp access-group` restricts who may use the device's NTP service, from `peer` (full access) through `serve` and `serve-only` to `query-only`.
 
-> **Exam trap.** `ntp authenticate` alone changes nothing visible until keys are trusted and tied to servers. NTP authentication proves the source of time; it does not encrypt NTP packets.
+> **Exam trap.** `ntp authenticate` alone changes nothing visible until keys are trusted and tied to servers. Cisco calls the scheme "encrypted NTP authentication", but its purpose is to prove the source of time: a key-based cryptographic checksum travels in each NTP packet, and packets without a matching trusted key are ignored.
 
 <!-- section: key-points -->
 ## Key points
@@ -145,5 +147,6 @@ All four are needed: a key that is defined but not trusted, or a server configur
 - Secure Network Analytics (formerly Stealthwatch) baselines flows; its encrypted traffic analysis finds threats without decryption.
 - SNMPv3: `noauth`, `auth`, `priv`; only `priv` encrypts; IOS XE 17.11.1a and later refuse MD5, DES and 3DES users by default.
 - NETCONF over SSH 830, RESTCONF over HTTPS (`ip http secure-server`), privilege 15, named service-level ACLs.
-- Secure syslog: TLS, TCP 6514, certificates on both sides; FTD secure syslog needs TCP.
+- Secure syslog: TLS, TCP 6514, certificates on both sides, protection hop by hop; FTD secure syslog needs TCP.
+- SNMPv3 informs need the remote engine ID; avoid AES 256 users on IOS XE 17.x.
 - NTP authentication: key, `ntp authenticate`, `ntp trusted-key`, `ntp server ... key`.
