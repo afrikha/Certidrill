@@ -47,6 +47,7 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 | C-dccor-6 | done: 34-mds-updates-monitoring (2194 words), 41-eem-scheduler-shells (2207), 42-nx-api-on-box-python (1955), 43-ansible-python-terraform (1757); check-cert 0 problems in these chapters; 13 doubts in the report |
 | QZ-sise-12-deployment-sizing-ztp | done: 10 questions (1.2.1 x4, 1.3.1 x4, 1.4.1 x2), single 7 / multi 1 / ordering 1 / dragdrop 1, check-quiz 0 problems 0 warnings, all draft |
 | C-dccor-5 | done: 27-ucs-firmware-backup-monitoring, 31-fc-fabric-vsan-port-channels, 32-fc-zoning-device-alias-npv, 33-nfs-iscsi; check-cert 0 problems in these chapters |
+| QZ-sise-21-ad-ldap | done: 10 questions (2.1.1/2.2.1/2.2.2), single 6 / multi 2 / dragdrop 1 / ordering 1, check-quiz 0 problems 0 warnings, all draft |
 
 ## Review / FIX notes
 - DCCOR hosts: none added. The optional registry.terraform.io renders its docs with JavaScript (not readable by WebFetch) and the Cisco Terraform providers are readable under github.com/ciscodevnet/ (accepted path); www.powershellgallery.com and 1.ieee802.org are also optional, not added. developer.cisco.com doc pages redirect to the DevNet home page (2026-12-15): cite the cisco.com NX-OS Programmability Guide 10.6(x) and the APIC REST API Configuration Guide instead.
@@ -76,3 +77,4 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 - DCCOR NX-API default: the NX-OS 10.6 NX-API guide contradicts itself on whether NX-API is enabled by default; no correct answer may depend on it. APIC aaaLogin facts in chapter 42 come from developer.cisco.com (readable by WebFetch on that day; no cisco.com page has them).
 - For FIX-sise-course: chapter 12 says decreasing RAM or CPU forces a reimage (not found on the ISE 3.5 Installation Guide pages; the hardware page links reimaging only to snapshots), and its hypervisor table omits Red Hat OpenShift 4.19 and later (supported from 3.4 patch 4, listed on the 3.5 hardware page).
 - DCCOR MDS defaults: the MDS configuration guide contradicts itself on the port-channel default mode (chapter 31 teaches Active from 8.4(1)) and the NPIV default (chapter 32 teaches enabled from 8.4(2)); no correct answer may depend on either default.
+- Quiz sise 21 Q9 (ordering of the AD authentication steps): the guide states three steps directly; placing the account lookup before the badPwdCount check is inferred. Check on review.
