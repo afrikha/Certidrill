@@ -1,0 +1,41 @@
+id: dccor-1b-evpn-send-community
+objective: "1.3.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Leaf N9K-2 was added to an iBGP EVPN fabric (AS 65001) whose spines 10.0.0.1 and 10.0.0.2 are route reflectors. The spines show the EVPN routes of the hosts behind N9K-2, but the other leaves do not install those hosts, while N9K-2 installs the hosts of the other leaves. The exhibit shows the BGP configuration of N9K-2; its VRF and NVE configuration match the other leaves.
+
+    What should the engineer change on N9K-2?
+exhibits:
+  - id: cfg
+    title: { en: "N9K-2 BGP configuration" }
+    body: |
+      ```text
+      router bgp 65001
+        router-id 10.0.0.12
+        neighbor 10.0.0.1 remote-as 65001
+          update-source loopback0
+          address-family l2vpn evpn
+        neighbor 10.0.0.2 remote-as 65001
+          update-source loopback0
+          address-family l2vpn evpn
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add `route-reflector-client` under the L2VPN EVPN address family of both neighbors." } }
+    - { id: b, text: { en: "Add `retain route-target all` under the L2VPN EVPN address family of the BGP process." } }
+    - { id: c, text: { en: "Replace `rd auto` with a manual route distinguisher in every VRF of N9K-2." } }
+    - { id: d, text: { en: "Add `send-community extended` under the L2VPN EVPN address family of both neighbors." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "EVPN routes carry their route targets as BGP extended communities, and NX-OS sends communities to a neighbor only when `send-community extended` (or `both`) is configured under the neighbor address family. Without it, the routes of N9K-2 reach the spines without route targets, so the other leaves have nothing to import. Cisco lists this command as a required step of the VTEP BGP configuration."
+  options:
+    a: { en: "`route-reflector-client` is configured on the spines toward the leaves; on a leaf it would not add the missing route targets." }
+    b: { en: "`retain route-target all` is needed on eBGP spines that host no VNI; it does not make a leaf send its route targets." }
+    c: { en: "Auto-derived route distinguishers are unique per VTEP and are recommended; the problem is the missing extended communities, not the RD." }
+references:
+  - title: "Cisco Nexus 9000 Series NX-OS VXLAN Configuration Guide, Release 10.6(x) - Configure VXLAN BGP EVPN [Cisco Nexus 9000 Series Switches] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/vxlan/cisco-nexus-9000-series-nx-os-vxlan-configuration-guide-release-106x/m_configuring_vxlan_bgp_evpn.html
