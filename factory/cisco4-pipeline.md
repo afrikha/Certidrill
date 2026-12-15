@@ -21,3 +21,4 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | C-enarsi-3 (course) | done 2026-12-15: chapters 18, 19, 21, 22 (English), 0 problems; NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s): chapter gives no default, only the recommended 300-600 s |
 
 ## Review / FIX notes
+- enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
