@@ -23,6 +23,7 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 | C-sise-6 | done: 62-posture-conditions-policy, 63-posture-work-center, 71-aaa-tacacs-device-admin (about 2130-2200 words each); check-cert 0 problems in these chapters |
 | Q-sise-2a | done: 50 questions (2.1.1 25, 2.2.1-2.2.5 5 each), single 37 / multi 8 / dragdrop 3 / ordering 2, difficulty 12/26/12, validate 0 problems, all draft |
 | C-sise-4 | done: 33-sponsor-guest-portals, 41-profiler-services, 42-profiler-probes, 43-coa-endpoint-identity (2017-2184 words each); check-cert 0 problems in these chapters |
+| C-sise-3 | done: 26-trustsec, 27-policy-sets-authorization, 31-web-authentication, 32-guest-access (26, 27, 32 at 2260-2410 words, over the 2200 target); check-cert 0 problems in these chapters; 12 doubts in the report (first-match authorization taught from the profile traps) |
 
 ## Review / FIX notes
 - DCCOR hosts: none added. The optional registry.terraform.io renders its docs with JavaScript (not readable by WebFetch) and the Cisco Terraform providers are readable under github.com/ciscodevnet/ (accepted path); www.powershellgallery.com and 1.ieee802.org are also optional, not added. developer.cisco.com doc pages redirect to the DevNet home page (2026-12-15): cite the cisco.com NX-OS Programmability Guide 10.6(x) and the APIC REST API Configuration Guide instead.
