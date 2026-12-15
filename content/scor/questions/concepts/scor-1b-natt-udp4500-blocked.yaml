@@ -1,0 +1,39 @@
+id: scor-1b-natt-udp4500-blocked
+objective: "1.5.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    R1 (198.51.100.2) is the hub of an IKEv2 site-to-site tunnel. The branch peer sits behind a PAT device whose outside address is 203.0.113.10. The access list in the exhibit is applied inbound on R1's internet interface. The IKE_SA_INIT exchange completes, but the tunnel never comes up, and the deny entry counts packets from 203.0.113.10.
+
+    Which change fixes the problem?
+exhibits:
+  - id: acl
+    title: { en: "R1 configuration (extract)" }
+    body: |
+      ```text
+      ip access-list extended OUTSIDE-IN
+       10 permit udp host 203.0.113.10 host 198.51.100.2 eq 500
+       20 permit esp host 203.0.113.10 host 198.51.100.2
+       30 deny ip any any log
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Permit UDP port 4500 from 203.0.113.10 to 198.51.100.2 before entry 30." } }
+    - { id: b, text: { en: "Permit AH (IP protocol 51) from 203.0.113.10 to 198.51.100.2 before entry 30." } }
+    - { id: c, text: { en: "Permit UDP port 50 from 203.0.113.10 to 198.51.100.2 before entry 30." } }
+    - { id: d, text: { en: "Disable NAT traversal on both peers so that IKE and ESP stay on their original ports." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "In IKE_SA_INIT, the NAT detection notifications reveal the PAT device. RFC 7296 then requires all later IKE and ESP traffic of the SA to use UDP port 4500, starting with IKE_AUTH. Entry 30 drops those packets, so authentication never completes. Permitting UDP 4500 from the peer fixes it; with NAT-T, ESP arrives inside UDP 4500, so entry 20 is not what carries the traffic."
+  options:
+    b: { en: "AH protects the outer IP header, which NAT changes, so AH is not supported through NAT at all." }
+    c: { en: "50 is the IP protocol number of ESP, not a UDP port; UDP-encapsulated ESP uses port 4500." }
+    d: { en: "Without UDP encapsulation, plain ESP has no ports that the PAT device can track, so the tunnel would still fail." }
+references:
+  - title: "RFC 7296: Internet Key Exchange Protocol Version 2 (IKEv2)"
+    url: https://www.rfc-editor.org/rfc/rfc7296.html
+  - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - IPsec NAT Transparency [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-ipsec-nat-transp-0.html

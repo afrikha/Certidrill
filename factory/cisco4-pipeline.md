@@ -46,7 +46,8 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | Q-enarsi-4a (questions) | 49 questions, validate 0 |
 | Q-enarsi-3b (questions) | 57 questions, validate 0 |
 | Q-enarsi-4c (questions) | 72 questions, validate 0; ENARSI bank written |
-| QZ-enarsi (22 quizzes), FIX-enarsi-bank-* (4 domains) | queued 2026-12-15 (bank complete: 684 questions); FIX-enarsi-course held in factory/cisco4hold.txt until they finish |
+| QZ-enarsi (22 quizzes), FIX-enarsi-bank-* (4 domains) | queued 2026-12-15 (bank complete: 684 questions); FIX-enarsi-course held in factory/cisco4hold.txt until they finish || Q-scor-1b (questions) | 66 questions, validate 0 |
+
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
 - enarsi ch44 (FIX-course): IP SLA UDP jitter default inter-packet interval given as 10 ms and 20 ms in two Cisco guides; chapter states no default (same conflict seen in ENCOR ch43).
@@ -70,3 +71,4 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 - Q-enarsi-4a: Cisco pages disagree on whether SCP needs AAA and on the keyword order of 'snmp-server host ... vrf'; no correct answer depends on either. FIX-course: check ch41/ch42 wording.
 - Q-enarsi-3b: the Catalyst 9300 page spells the CPU policer command three ways; the CoPP page contradicts itself on the 'drop' action (left out of the questions). FIX-course: check ch33 wording.
 - enarsi ch44 (FIX-course, from Q-enarsi-4c): ch44 says IP SLA cannot measure jitter toward a non-Cisco device and that UDP jitter gives MOS; Cisco pages say ICMP jitter works toward non-Cisco devices and MOS/ICPIF need the codec option of udp-jitter. Reword.
+- scor ch13 (FIX-course, from Q-scor-1b): the trap 'phase 1 completes but no traffic passes = UDP 4500 blocked' contradicts RFC 3947 / RFC 7296: once NAT is detected IKE moves to UDP 4500 itself, so blocking 4500 makes phase 1 / IKE_AUTH fail. Reword.

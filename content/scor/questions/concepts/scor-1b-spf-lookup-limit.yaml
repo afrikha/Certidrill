@@ -1,0 +1,38 @@
+id: scor-1b-spf-lookup-limit
+objective: "1.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Over the years, Example Corp's SPF record has grown as shown in the exhibit (each include points to a cloud service's own SPF record). Receivers now report SPF results that are neither pass nor fail for legitimate mail, and DMARC failures for messages that have no DKIM signature.
+
+    What is the cause?
+exhibits:
+  - id: zone
+    title: { en: "DNS TXT record (abbreviated)" }
+    body: |
+      ```text
+      example.com.  IN TXT  ( "v=spf1 include:_spf.crm.example.net "
+                              "include:_spf.hr.example.net "
+                              "include:_spf.ticket.example.net "
+                              ; 11 more include strings omitted
+                              "-all" )
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The record is longer than one TXT string, so receivers return neutral" } }
+    - { id: b, text: { en: "Receivers treat a record with more than 10 include mechanisms as softfail" } }
+    - { id: c, text: { en: "More than 10 DNS-querying terms are needed, which returns permerror" } }
+    - { id: d, text: { en: "Receivers evaluate only the first 10 mechanisms and ignore the rest" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "RFC 7208 limits the terms that cause DNS queries (include, a, mx, ptr, exists and the redirect modifier) to 10 per SPF evaluation; exceeding the limit returns permerror. Fourteen include mechanisms exceed it before the nested records are even counted. Without an SPF pass, messages without an aligned DKIM signature fail DMARC; the record must be flattened or split across subdomains."
+  options:
+    a: { en: "A TXT record can contain several strings that are concatenated; length is not what produces this result." }
+    b: { en: "softfail comes only from the ~ qualifier; exceeding the lookup limit is an error, not a policy statement." }
+    d: { en: "Receivers do not skip terms silently: once the limit is exceeded, the whole evaluation ends with permerror." }
+references:
+  - title: "RFC 7208: Sender Policy Framework (SPF) for Authorizing Use of Domains in Email, Version 1"
+    url: https://www.rfc-editor.org/rfc/rfc7208.html

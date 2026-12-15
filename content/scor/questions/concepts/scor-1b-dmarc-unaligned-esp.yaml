@@ -1,0 +1,42 @@
+id: scor-1b-dmarc-unaligned-esp
+objective: "1.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Example Corp sends its invoices through a third-party mailing service. Receivers report DMARC failures for these messages. The exhibit shows the header fields of one invoice as received.
+
+    Why does DMARC fail, and what fixes it?
+exhibits:
+  - id: hdr
+    title: { en: "Received invoice (header fields)" }
+    body: |
+      ```text
+      Authentication-Results: mx.example.org;
+                spf=pass smtp.mailfrom=bounces.mailer.example.net;
+                dkim=pass header.d=mailer.example.net;
+                dmarc=fail header.from=example.com
+      From: invoices@example.com
+      To: receiver@example.org
+      Subject: Your invoice
+      ```
+body:
+  options:
+    - { id: a, text: { en: "DKIM fails because the From header is not signed; the service must add From to the h= tag of its signature." } }
+    - { id: b, text: { en: "Both checks pass for mailer.example.net, which does not align with example.com; the service must sign or send with an example.com domain." } }
+    - { id: c, text: { en: "DMARC fails whenever SPF and DKIM both pass for a third-party domain; the example.com record must add t=y to accept it." } }
+    - { id: d, text: { en: "SPF fails because the receiver checks the From header; the SPF record of example.com must include the mailing service." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "DMARC passes only if at least one authenticated identifier, the SPF-checked MAIL FROM domain or the DKIM d= domain, aligns with the Author Domain of the From header. Both checks pass, but for mailer.example.net, which is neither example.com nor in its Organizational Domain. The service must sign with an example.com domain (or a subdomain, under relaxed alignment) or send with a MAIL FROM domain in example.com."
+  options:
+    a: { en: "The header shows dkim=pass; RFC 6376 requires the From field to be signed, so a valid signature already covers it." }
+    c: { en: "Passing checks never cause a DMARC failure by themselves; the problem is alignment. t=y would only soften the policy, not fix the failure." }
+    d: { en: "The header shows spf=pass for the MAIL FROM domain; SPF does not check the From header." }
+references:
+  - title: "RFC 9989: Domain-Based Message Authentication, Reporting, and Conformance (DMARC)"
+    url: https://www.rfc-editor.org/rfc/rfc9989.html
+  - title: "RFC 8601: Message Header Field for Indicating Message Authentication Status"
+    url: https://www.rfc-editor.org/rfc/rfc8601.html
