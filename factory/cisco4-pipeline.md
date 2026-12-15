@@ -58,6 +58,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | Q-scor-2e (questions) | 54 questions, validate 0; network domain complete (276) |
 | Q-scor-4b (questions) | 44 questions, validate 0 |
 | Q-scor-4a (questions) | 66 questions, validate 0; sse domain complete (110) |
+| Q-scor-5a (questions) | 48 questions, validate 0 |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
@@ -95,3 +96,4 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 - scor ch26 (FIX-course, from Q-scor-2e): ch26 says a dynamic VTI's tunnel source should come from a loopback; tech note 216276 says the opposite. Check and reword; no question uses it.
 - Q-scor-4b: Cisco gives two DLP proximity distances (10 vs 20 terms) and two Discovery scan depths (5 MB vs 50 MB); no answer uses those numbers.
 - Q-scor-4a: Secure Access tunnel DPD timeout given as a 156 s maximum on one page and a 150 s example on another; the failover question uses only the 156 s maximum and the 90 s BGP hold timer.
+- Q-scor-5a: www.cisecurity.org /controls/ pages are not accepted by lib/vendors.ts (only /benchmark/ and /cis-benchmarks), so a planned CIS Controls question became a NIST CSF one.
