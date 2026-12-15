@@ -1,0 +1,36 @@
+id: scor-6b-coa-posture-stuck-client
+objective: "6.4.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Switch SW1 authenticates wired users with a single Cisco ISE node at 10.10.1.20. Its AAA method lists for 802.1X authentication, network authorization and 802.1X accounting all use group radius. After a posture assessment, ISE marks the endpoints compliant, but they stay in the posture redirect authorization until they reconnect. ISE Live Logs show that the CoA sent to SW1 got no response. Part of the SW1 configuration follows.
+
+    ```text
+    SW1(config)# radius server ISE1
+    SW1(config-radius-server)# address ipv4 10.10.1.20 auth-port 1812 acct-port 1813
+    SW1(config-radius-server)# key Rad1usK3y
+    SW1(config-radius-server)# exit
+    SW1(config)# aaa server radius dynamic-author
+    SW1(config-locsvr-da-radius)# client 10.10.1.21 server-key Rad1usK3y
+    ```
+
+    What should the engineer change on SW1?
+body:
+  options:
+    - { id: a, text: { en: "Add client 10.10.1.20 server-key Rad1usK3y under aaa server radius dynamic-author." } }
+    - { id: b, text: { en: "Add authentication command bounce-port ignore so that SW1 processes the posture CoA." } }
+    - { id: c, text: { en: "Change the RADIUS server address to use auth-port 1700 so that the CoA reaches SW1." } }
+    - { id: d, text: { en: "Add a second radius server entry for 10.10.1.21 so that ISE can send CoA from it." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "SW1 accepts CoA and disconnect requests only from the RADIUS clients listed under aaa server radius dynamic-author. The only client listed is 10.10.1.21, while the CoA comes from the ISE node at 10.10.1.20, so the request is ignored and the session never leaves the redirect authorization. Adding 10.10.1.20 with the shared key as a client fixes it."
+  options:
+    b: { en: "This command makes the switch ignore port bounce CoA requests; it does not help it accept CoA from an unlisted server." }
+    c: { en: "auth-port sets the destination port of the switch's own authentication requests to ISE; the CoA listener is configured under dynamic-author." }
+    d: { en: "A radius server entry defines a server the switch sends requests to; it does not authorize a CoA client, and the CoA comes from 10.10.1.20 anyway." }
+references:
+  - title: "Security Configuration Guide, Cisco IOS XE 17.16.x (Catalyst 9300 Switches) - Configuring RADIUS [Cisco Catalyst 9300 Series Switches]"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-16/configuration_guide/sec/b_1716_sec_9300_cg/configuring_radius.html

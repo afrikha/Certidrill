@@ -1,0 +1,36 @@
+id: scor-6b-exf-ntp-egress
+objective: "6.5.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Policy says that every device synchronizes time with the internal NTP servers 10.1.1.123 and 10.1.1.124. Flow telemetry shows several workstations exchanging hundreds of NTP packets per hour with one unknown internet server, where a normal client polls at long intervals. R1 uses this outbound ACL.
+
+    ```text
+    R1(config)# ip access-list extended TO-INTERNET
+    R1(config-ext-nacl)# permit udp any any eq ntp
+    R1(config-ext-nacl)# permit tcp 10.0.0.0 0.255.255.255 any eq 443
+    R1(config-ext-nacl)# deny ip any any log
+    ```
+
+    Which change removes this covert channel without breaking time synchronization?
+body:
+  options:
+    - { id: a, text: { en: "Disable NTP authentication on the internal servers so that the workstations stop using external servers." } }
+    - { id: b, text: { en: "Permit outbound UDP 123 only from 10.1.1.123 and 10.1.1.124, and keep the other devices on the internal servers." } }
+    - { id: c, text: { en: "Increase the minimum poll interval on the workstations to reduce the number of packets." } }
+    - { id: d, text: { en: "Replace the UDP 123 entry with a TCP 123 entry, because NTP data cannot be hidden in TCP." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "NTP uses UDP port 123, and its packet carries timestamps and optional extension fields after the header, which can hide small amounts of data in traffic that looks like time synchronization. Allowing NTP to the internet only from the approved internal servers, which the other devices use, removes the direct path from workstations to an attacker's server."
+  options:
+    a: { en: "Authentication protects the integrity of time sources; disabling it weakens security and does not stop malware from talking to its own server." }
+    c: { en: "The workstations' NTP client is not the source of the traffic; malware would ignore the poll setting, and the path stays open." }
+    d: { en: "NTP runs over UDP 123, so this change would break legitimate synchronization through R1, and it does not limit which hosts can reach external servers." }
+references:
+  - title: "RFC 5905: Network Time Protocol Version 4: Protocol and Algorithms Specification"
+    url: https://www.rfc-editor.org/rfc/rfc5905.html
+  - title: "Exfiltration Over Alternative Protocol, Technique T1048 - Enterprise"
+    url: https://attack.mitre.org/techniques/T1048/

@@ -1,0 +1,37 @@
+id: scor-6b-coa-firewall-port-1700
+objective: "6.4.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Cisco ISE (10.10.1.20) sits in a data center. The access switches, all Catalyst switches that use the default Cisco network device profile in ISE, are in 10.20.0.0/16 behind router R1. R1 filters traffic from the data center with the ACL below. 802.1X and MAB work, but no Change of Authorization ever reaches the switches.
+
+    ```text
+    R1(config)# ip access-list extended FROM-DC
+    R1(config-ext-nacl)# permit udp host 10.10.1.20 eq 1812 10.20.0.0 0.0.255.255
+    R1(config-ext-nacl)# permit udp host 10.10.1.20 eq 1813 10.20.0.0 0.0.255.255
+    R1(config-ext-nacl)# permit udp host 10.10.1.20 10.20.0.0 0.0.255.255 eq 3799
+    R1(config-ext-nacl)# deny ip any any log
+    ```
+
+    Which entry must be added before the deny entry?
+body:
+  options:
+    - { id: a, text: { en: "permit udp 10.20.0.0 0.0.255.255 host 10.10.1.20 eq 3799, because the switches initiate CoA toward ISE" } }
+    - { id: b, text: { en: "permit udp host 10.10.1.20 eq 1700 10.20.0.0 0.0.255.255, because ISE sends CoA from source port 1700" } }
+    - { id: c, text: { en: "permit udp host 10.10.1.20 10.20.0.0 0.0.255.255 eq 1700, because ISE sends CoA to that port on Cisco devices" } }
+    - { id: d, text: { en: "permit udp host 10.10.1.20 10.20.0.0 0.0.255.255 eq 1645, because CoA uses the legacy RADIUS authentication port" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "In an ISE network device profile, the default CoA port is 1700 for Cisco devices and 3799 for devices from other vendors; it can be overridden per network device. The ACL allows only the RFC 5176 port 3799, so the CoA-Requests that ISE sends to destination port 1700 on the Catalyst switches are dropped by the final deny."
+  options:
+    a: { en: "CoA flows from ISE (the Dynamic Authorization Client) to the switch (the listener), not from the switches to ISE." }
+    b: { en: "1700 is the destination port on the switch, not the source port ISE uses; this entry would not match the CoA packets." }
+    d: { en: "1645 is a legacy RADIUS authentication port on the server side; it is not the CoA port of a Cisco network device profile." }
+references:
+  - title: "Cisco Identity Services Engine Administrator Guide, Release 3.4 - Threat Containment [Cisco Identity Services Engine]"
+    url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-4/admin_guide/b_ise_admin_3_4/b_ISE_admin_threat_containment.html
+  - title: "RFC 5176: Dynamic Authorization Extensions to Remote Authentication Dial In User Service (RADIUS)"
+    url: https://www.rfc-editor.org/rfc/rfc5176.html
