@@ -63,7 +63,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | QZ-enarsi-11 (quiz) | 10 questions (1.1.1, 1.4.1), check-quiz 0/0; doubts in report |
 | Q-scor-5c (questions) | 69 questions, validate 0 |
 | Q-scor-6c (questions) | 40 questions, validate 0 |
-| Q-scor-5b (questions) | 48 questions, validate 0; endpoint domain complete |
+| Q-scor-5b (questions) | 48 questions (5.3.1 posture, 5.4.1 endpoint protection and detection; commit message 733d4c10 wrongly says MDM), validate 0; endpoint domain complete (165) |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
