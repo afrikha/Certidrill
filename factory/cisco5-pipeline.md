@@ -36,6 +36,7 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 | Q-sise-7b | done: 34 questions (7.2.1), single 25 / multi 6 / dragdrop 2 / ordering 1, validate 0 problems, all draft |
 | Q-sise-6b | done: 45 questions (6.2.1 23, 6.3.1 22), single 32 / multi 8 / dragdrop 3 / ordering 2, difficulty 11/23/11, validate 0 problems, all draft; client provisioning and reassessment setting values not readable in full, not used |
 | Q-sise-2b | done: 49 questions (2.3.1 25, 2.4.1-2.4.4 6 each), single 36 / multi 8 / dragdrop 3 / ordering 2, validate 0 problems, all draft |
+| Q-sise-2c | done: 72 questions (2.5.1, 2.6.1, 2.7.1 24 each), single 52 / multi 12 / dragdrop 5 / ordering 3, difficulty 18/36/18, 24 exhibits, validate 0 problems, all draft |
 
 ## Review / FIX notes
 - DCCOR hosts: none added. The optional registry.terraform.io renders its docs with JavaScript (not readable by WebFetch) and the Cisco Terraform providers are readable under github.com/ciscodevnet/ (accepted path); www.powershellgallery.com and 1.ieee802.org are also optional, not added. developer.cisco.com doc pages redirect to the DevNet home page (2026-12-15): cite the cisco.com NX-OS Programmability Guide 10.6(x) and the APIC REST API Configuration Guide instead.
@@ -57,3 +58,4 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 - SISE OCSP responder certificate: Cisco pages disagree on which certificate signs it; no correct answer may depend on it. WebFetch does not render the ISE 3.5 certificate authority section; the writer checked it on the full page downloaded from www.cisco.com.
 - For FIX-sise-bank-devadmin: a sise-7b question about TACACS+ over TLS relies on ISE listening on 6049 by default while the IOS XE 17.18 client defaults to 2083; check both values on the ISE 3.5 guide and the IOS XE guide, and keep the answer on the documented mismatch only.
 - For FIX-sise-bank-policy: no accepted cisco.com page defines monitor, low-impact and closed modes together; the sise-2b questions on them rest on the IOS XE 17.15 and SD-Access guides (same source issue as chapter 25).
+- SISE MAB failure VLAN and Service-Type: the IOS XE 17.18 guide uses older wording (guest VLAN rather than restricted VLAN after a MAB failure), and some Cisco guides number Service-Type Framed as 1 where RFC 2865 gives 2 (Login is 1); no correct answer may depend on either.

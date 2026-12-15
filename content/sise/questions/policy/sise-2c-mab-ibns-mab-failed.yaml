@@ -1,0 +1,53 @@
+id: sise-2c-mab-ibns-mab-failed
+objective: "2.5.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    SW1 uses IBNS 2.0 on Gi1/0/14. The service template VLAN210 assigns VLAN 210. A camera without a supplicant connects to the port, and ISE rejects its MAC address. The exhibit shows the control policy.
+
+    What does SW1 do after ISE rejects the camera?
+exhibits:
+  - id: cfg
+    title: { en: "SW1 configuration (excerpt)" }
+    body: |
+      ```text
+      class-map type control subscriber match-all DOT1X_NO_RESP
+       match method dot1x
+       match result-type method dot1x agent-not-found
+      !
+      class-map type control subscriber match-all MAB_FAILED
+       match method mab
+       match result-type method mab authoritative
+      !
+      policy-map type control subscriber POLICY_Gi1/0/14
+       event session-started match-all
+        10 class always do-until-failure
+         10 authenticate using dot1x retries 2 retry-time 0 priority 10
+       event authentication-failure match-first
+        10 class DOT1X_NO_RESP do-until-failure
+         10 terminate dot1x
+         20 authenticate using mab priority 20
+        20 class MAB_FAILED do-until-failure
+         10 terminate mab
+         20 activate service-template VLAN210
+         30 authorize
+      ```
+body:
+  options:
+    - { id: a, text: { en: "It restarts 802.1X on the port, because the camera failed MAB." } }
+    - { id: b, text: { en: "It keeps the port unauthorized and restarts authentication after 60 seconds." } }
+    - { id: c, text: { en: "It ends MAB, applies the VLAN210 template and authorizes the camera in VLAN 210." } }
+    - { id: d, text: { en: "It starts web authentication, because MAB failed authoritatively." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "802.1X gets no answer, so DOT1X_NO_RESP matches: SW1 terminates dot1x and runs MAB. The authoritative MAB failure then matches MAB_FAILED, which terminates MAB, activates the VLAN210 service template and authorizes the session, so the camera gets limited access in VLAN 210."
+  options:
+    a: { en: "No rule in the authentication-failure event restarts dot1x; MAB_FAILED applies the service template." }
+    b: { en: "An authentication-restart action is not part of this policy; the MAB_FAILED class authorizes the session." }
+    d: { en: "Web authentication fallback appears in another Cisco example; this policy has no authenticate using webauth action." }
+references:
+  - title: "Security Configuration Guide, Cisco IOS XE 17.18.x (Catalyst 9300 Switches) - Configuring Identity Control Policies [Cisco Catalyst 9300 Series Switches] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-18/configuration_guide/sec/b_1718_sec_9300_cg/configuring_identity_control_policies.html
