@@ -80,6 +80,7 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 | FIX-sise-bank-policy | done: 16 of 171 questions changed, validate 0 problems, all draft |
 | Q-dccor-3a | done: 54 questions (3.1.1-3.1.9 6 each), single 39 / multi 9 / dragdrop 4 / ordering 2, difficulty 13/28/13, 18 exhibits, validate 0 problems, all draft; one assembled exhibit flagged for FIX |
 | FIX-sise-bank-profiler | done: 4 of 102 questions changed, validate 0 problems, all draft |
+| Q-dccor-2e | done: 92 questions (2.5.1 46, 2.6.1 46), single 67 / multi 16 / dragdrop 6 / ordering 3, difficulty 23/46/23, 27 exhibits, validate 0 problems, all draft |
 
 ## Review / FIX notes
 - DCCOR hosts: none added. The optional registry.terraform.io renders its docs with JavaScript (not readable by WebFetch) and the Cisco Terraform providers are readable under github.com/ciscodevnet/ (accepted path); www.powershellgallery.com and 1.ieee802.org are also optional, not added. developer.cisco.com doc pages redirect to the DevNet home page (2026-12-15): cite the cisco.com NX-OS Programmability Guide 10.6(x) and the APIC REST API Configuration Guide instead.
@@ -129,3 +130,4 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 - For FIX-dccor-bank-compute: a dccor-2b boot question's answer (remove the local disk from the boot order to fix a boot LVM problem) is inferred; no Cisco page gives that fix. Confirm or rework so the answer rests on a documented boot-order rule.
 - DCCOR IMM source: the current IMM configuration guide points to the Intersight Help Center (unreadable); the August 2025 IMM guide chapters (m_*.html) still on cisco.com are an acceptable source (Q-dccor-2c).
 - For FIX-dccor-bank-storage: the exhibit of dccor-3a-vsan-trunk-mode-auto (show interface of a non-trunking E port) was assembled from the F-port and TE-port layouts; no E-port example was seen on a Cisco page. Rewrite the exhibit as prose or replace it with a layout seen on a fetched MDS page.
+- For FIX-dccor-bank-compute: UCS Manager 6.0 guides contradict each other on the number of active traffic monitoring sessions, the Fibre Channel SPAN destination and the Proactive RMA license (no answer may depend on them); one dccor-2e ERSPAN answer reads 'Only one Origin Interface is allowed' as one per fabric interconnect: confirm or rework.
