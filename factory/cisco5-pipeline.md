@@ -112,6 +112,7 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 | QZ-dccor-23 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | QZ-dccor-24 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | QZ-dccor-22 | 10 (dragdrop 1, multi 3, ordering 1, single 5), 0 problème |
+| QZ-dccor-21 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 
 ## Review / FIX notes
 - DCCOR hosts: none added. The optional registry.terraform.io renders its docs with JavaScript (not readable by WebFetch) and the Cisco Terraform providers are readable under github.com/ciscodevnet/ (accepted path); www.powershellgallery.com and 1.ieee802.org are also optional, not added. developer.cisco.com doc pages redirect to the DevNet home page (2026-12-15): cite the cisco.com NX-OS Programmability Guide 10.6(x) and the APIC REST API Configuration Guide instead.
@@ -180,3 +181,4 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 - QZ-dccor-19 : le chapitre 19 affirme que la télémétrie exige 8 Go de mémoire (non vérifié), et dccor-1e-tel-guidelines-limits en dépend → FIX-dccor-bank-network et FIX-dccor-course partie 1 le confirment sur le guide de programmabilité NX-OS 10.6 ou le retirent.
 - QZ-dccor-25 : Q10 s'appuie sur une note Cisco (changement du pool UUID d'un template) que le chapitre 25 n'enseigne pas, plus 6 autres doutes → FIX-dccor-course partie 2 ajoute ce point au chapitre ou ajuste Q10.
 - QZ-dccor-23 : trois contradictions GUI/CLI Cisco (aucune ne décide une réponse) ; le piège du chapitre 23 sur le repli QoS est à reformuler → FIX-dccor-course partie 2.
+- QZ-dccor-21 : le chapitre 21 ne dit pas que les C220/C240 M7 ne prennent pas en charge le dual-wire, ni que X-Direct ne prend pas en charge les serveurs rack en IMM → FIX-dccor-course partie 2 l'ajoute si les guides le confirment.
