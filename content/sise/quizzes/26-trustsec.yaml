@@ -1,0 +1,373 @@
+chapter: 26-trustsec
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: sise-qz-26-01
+    objective: "2.6.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        SW1 sends its IP-to-SGT bindings over SXP to DC1. A new firewall now sits between the two switches, and the SXP connection no longer comes up: the firewall logs show that it drops the connection attempts between their addresses.
+
+        Which traffic must the firewall rule allow between SW1 and DC1?
+    body:
+      options:
+        - { id: a, text: { en: "UDP port 1812" } }
+        - { id: b, text: { en: "TCP port 9063" } }
+        - { id: c, text: { en: "TCP port 64999" } }
+        - { id: d, text: { en: "UDP port 3799" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "SXP runs over TCP and uses TCP port 64999 to set up the connection between the speaker and the listener. Both peers must also agree on the password and on complementary roles, but no connection can form while the firewall drops this port."
+      options:
+        a: { en: "UDP 1812 carries RADIUS authentication between the switches and ISE, not SXP between two switches." }
+        b: { en: "TCP 9063 is the port of the ISE HTTP service that sends TrustSec data to network devices; it is not used between two SXP peers." }
+        d: { en: "UDP 3799 is the RFC 5176 port for dynamic authorization (CoA); SXP is a TCP protocol." }
+    references:
+      - title: "Cisco TrustSec Configuration Guide, Cisco IOS XE 17.18.x (Catalyst 9300 Switches) - Configuring SGT Exchange Protocol [Cisco Catalyst 9300 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-18/configuration_guide/cts/b_1718_cts_9300_cg/configuring_sgt_exchange_protocol.html
+
+  # ------------------------------------------------------------------ 2
+  - id: sise-qz-26-02
+    objective: "2.6.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer adds SW1, a Catalyst 9300 switch, to the TrustSec domain. SW1 must identify itself to ISE with a TrustSec device ID and password, set with the cts credentials command.
+
+        In which mode does the engineer enter this command?
+    body:
+      options:
+        - { id: a, text: { en: "Privileged EXEC mode (SW1#)" } }
+        - { id: b, text: { en: "Global configuration mode (SW1(config)#)" } }
+        - { id: c, text: { en: "RADIUS server configuration mode (SW1(config-radius-server)#)" } }
+        - { id: d, text: { en: "TrustSec manual interface mode (SW1(config-if-cts-manual)#)" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "cts credentials id ... password ... is an EXEC command: Cisco's procedure enters it at the Device# prompt, before configure terminal. The device ID is case sensitive (up to 32 characters), must match the device ID set for SW1 on ISE, and the stored password is never displayed by show cts credentials."
+      options:
+        b: { en: "Global configuration mode holds the AAA method lists, the TrustSec authorization list and the enforcement commands, not the device credentials." }
+        c: { en: "RADIUS server mode holds the server address and its pac key or key, not the TrustSec device ID." }
+        d: { en: "cts manual mode holds per-link settings such as propagate sgt and policy static sgt." }
+    references:
+      - title: "Cisco TrustSec Configuration Guide, Cisco IOS XE 17.18.x (Catalyst 9300 Switches) - Cisco TrustSec Overview [Cisco Catalyst 9300 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-18/configuration_guide/cts/b_1718_cts_9300_cg/cisco_trustsec_overview.html
+
+  # ------------------------------------------------------------------ 3
+  - id: sise-qz-26-03
+    objective: "2.6.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Employees authenticate with 802.1X on SW1, and Live Logs show successful authorizations with the authorization profile PermitAccess. Employees and contractors share the same DHCP scopes. On SW1, the employees' sessions show no SGT value and show cts role-based sgt-map all lists no binding for them, so SGACLs treat their traffic as coming from Unknown.
+
+        Which change in ISE gives these users the security group Employees?
+    body:
+      options:
+        - { id: a, text: { en: "Add a Network Device Authorization rule whose result is the group Employees." } }
+        - { id: b, text: { en: "Create an IP-SGT static mapping for the employee subnets and deploy it to SW1." } }
+        - { id: c, text: { en: "Add SW1 as an SXP device so that ISE learns the employee bindings from it." } }
+        - { id: d, text: { en: "Select Employees in the Security Groups column of the employees' authorization rule." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "ISE assigns a security group to users and endpoints as a result of the network access authorization policy: each rule has a Security Groups result next to its authorization profile. The Access-Accept then carries cisco-av-pair cts:security-group-tag, SW1 shows the SGT in the session and creates a LOCAL binding for the host's address."
+      options:
+        a: { en: "Network Device Authorization assigns SGTs to the network devices themselves, not to the users who authenticate through them." }
+        b: { en: "A static mapping tags addresses, not identities: with shared DHCP scopes, contractors would receive the Employees tag too." }
+        c: { en: "SXP only propagates existing bindings; SW1 has none for the employees because ISE never sent them an SGT." }
+    references:
+      - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Segmentation [Cisco Identity Services Engine] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_segmentation.html
+
+  # ------------------------------------------------------------------ 4
+  - id: sise-qz-26-04
+    objective: "2.6.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer configures SW1 for TrustSec as shown in the exhibit. On ISE1 (172.16.10.20), SW1 is defined with the same RADIUS shared secret, and its Advanced TrustSec Settings hold the device ID SW1 and the same password. The output of show cts environment-data on SW1 never reaches the state COMPLETE.
+
+        Which change fixes the problem?
+    exhibits:
+      - id: cfg
+        title: { en: "Commands entered on SW1" }
+        body: |
+          ```text
+          SW1# cts credentials id SW1 password Tr5tDev2
+          SW1# configure terminal
+          SW1(config)# aaa new-model
+          SW1(config)# radius server ISE1
+          SW1(config-radius-server)# address ipv4 172.16.10.20 auth-port 1812 acct-port 1813
+          SW1(config-radius-server)# pac key Sh4redK3y
+          SW1(config-radius-server)# exit
+          SW1(config)# aaa group server radius ISE-GROUP
+          SW1(config-sg-radius)# server name ISE1
+          SW1(config-sg-radius)# exit
+          SW1(config)# aaa authentication dot1x default group ISE-GROUP
+          SW1(config)# aaa authorization network CTS-LIST group ISE-GROUP
+          SW1(config)# cts role-based enforcement
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Replace pac key with key in the RADIUS server definition of ISE1." } }
+        - { id: b, text: { en: "Add cts authorization list so that TrustSec uses the method list CTS-LIST." } }
+        - { id: c, text: { en: "Run cts refresh policy so that SW1 downloads its SGACLs from ISE1 again." } }
+        - { id: d, text: { en: "Add cts role-based enforcement vlan-list for the VLANs of the users." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The method list CTS-LIST exists, but nothing tells TrustSec to use it: the cts authorization list command names the AAA list that the switch uses to download environment data and policies from ISE. Without it, the environment data download cannot complete even though the credentials and the RADIUS secret match."
+      options:
+        a: { en: "key instead of pac key selects PAC-less mode; Cisco's PAC-less configuration still includes the TrustSec authorization list, so the download would still fail." }
+        c: { en: "cts refresh policy requests the SGACLs again; it does not add the authorization list that the environment data download needs." }
+        d: { en: "VLAN enforcement decides which switched traffic SGACLs filter; it has no role in downloading environment data." }
+    references:
+      - title: "Cisco TrustSec Configuration Guide, Cisco IOS XE 17.18.x (Catalyst 9300 Switches) - Cisco TrustSec Overview [Cisco Catalyst 9300 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-18/configuration_guide/cts/b_1718_cts_9300_cg/cisco_trustsec_overview.html
+      - title: "Setup ISE 3.4 PAC-less Authentication between ISE and NAD for Trustsec - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/security/identity-services-engine-34/222858-setup-ise-3-4-pac-less-authentication-be.html
+
+  # ------------------------------------------------------------------ 5
+  - id: sise-qz-26-05
+    objective: "2.6.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Interface Te1/1/4 of SW1 connects to FW1, a third-party firewall that does not support the Cisco metadata frame format (EtherType 0x8909). After the engineer applied the configuration in the exhibit, FW1 drops the frames it receives from SW1. FW1 must still learn the SGT of each user, and it can act as an SXP listener.
+
+        Which change should the engineer make?
+    exhibits:
+      - id: cfg
+        title: { en: "SW1 configuration" }
+        body: |
+          ```text
+          SW1(config)# interface TenGigabitEthernet1/1/4
+          SW1(config-if)# cts manual
+          SW1(config-if-cts-manual)# propagate sgt
+          SW1(config-if-cts-manual)# policy static sgt 2 trusted
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Remove the trusted keyword from policy static sgt 2 so that the port is untrusted." } }
+        - { id: b, text: { en: "Enable cts role-based enforcement on Te1/1/4 so that SW1 filters the traffic first." } }
+        - { id: c, text: { en: "Remove propagate sgt from Te1/1/4 and send the bindings to FW1 over SXP." } }
+        - { id: d, text: { en: "Keep propagate sgt and add an SXP connection so that FW1 can decode the tags." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "propagate sgt inserts the SGT into every frame sent on the link, and Cisco says to use it only when the peer can receive the CMD (EtherType 0x8909) format. Without it, SW1 sends ordinary frames, and SXP, with SW1 as speaker and FW1 as listener, gives FW1 the IP-to-SGT bindings it needs."
+      options:
+        a: { en: "The trusted keyword decides whether SW1 believes tags arriving from FW1; it does not stop SW1 from tagging the frames it sends." }
+        b: { en: "Interface enforcement applies SGACLs to the traffic; the frames that leave the port are still tagged." }
+        d: { en: "SXP carries bindings over a separate TCP connection; it does not change the frame format, so FW1 still receives CMD frames it cannot process." }
+    references:
+      - title: "Cisco TrustSec Configuration Guide, Cisco IOS XE 17.18.x (Catalyst 9300 Switches) - Configuring SGT Inline Tagging [Cisco Catalyst 9300 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-18/configuration_guide/cts/b_1718_cts_9300_cg/configuring_sgt_inline_tagging.html
+      - title: "Cisco TrustSec Configuration Guide, Cisco IOS XE 17.18.x (Catalyst 9300 Switches) - Configuring SGT Exchange Protocol [Cisco Catalyst 9300 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-18/configuration_guide/cts/b_1718_cts_9300_cg/configuring_sgt_exchange_protocol.html
+
+  # ------------------------------------------------------------------ 6
+  - id: sise-qz-26-06
+    objective: "2.6.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A logistics company runs Cisco ISE 3.5. Its data center firewall FW2 filters traffic by SGT, but none of the switches will run SXP: FW2 must learn the bindings of 802.1X users directly from ISE. The authorization rules already return SGTs, and Add Radius and PassiveID Mappings into SXP IP SGT Mapping Table is checked. No ISE node runs the SXP service yet. FW2 is configured as an SXP listener whose peer is ISE-PSN3, with the agreed password, and only the default SGT domain is used.
+
+        Which two actions must the engineer perform on ISE? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Check Publish SXP Bindings on pxGrid so that the session bindings are sent to FW2." } }
+        - { id: b, text: { en: "Check Enable SXP Service for ISE-PSN3 in Administration > System > Deployment and choose its SXP interface." } }
+        - { id: c, text: { en: "Add FW2 in Work Centers > TrustSec > SXP > SXP Devices with the SXP role speaker, because ISE sends the bindings." } }
+        - { id: d, text: { en: "Add FW2 in Work Centers > TrustSec > SXP > SXP Devices with the SXP role listener and ISE-PSN3 as connected PSN." } }
+        - { id: e, text: { en: "Add an SXP domain filter so that the session bindings of the switches are sent to the default SGT domain." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: "ISE speaks SXP only on nodes where Enable SXP Service is checked in the node settings, with the interface used for SXP (Cisco recommends a standalone node). Each peer is then added under SXP Devices with its own role, here listener, its password type, version, connected PSNs and SGT domain. Session bindings already go to the default SGT domain."
+      options:
+        a: { en: "This option publishes the bindings to pxGrid subscribers; it does not start SXP or create the connection to FW2." }
+        c: { en: "The role entered for an SXP device is the peer's role: FW2 receives the bindings, so it is a listener. Two speakers would not exchange bindings." }
+        e: { en: "Session bindings are sent to the default SGT domain unless a filter sends them elsewhere, so no filter is needed." }
+    references:
+      - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Segmentation [Cisco Identity Services Engine] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_segmentation.html
+
+  # ------------------------------------------------------------------ 7
+  - id: sise-qz-26-07
+    objective: "2.6.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        SW2 is an access switch. DC1, a data center switch, learns bindings from SW2 over SXP only: there is no inline tagging between them. The engineer compares the output of show cts role-based sgt-map all on both switches.
+
+        Match each binding with the value shown in its Source column. Each value can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: local, text: "LOCAL" }
+        - { id: sxp, text: "SXP" }
+        - { id: cli, text: "CLI" }
+        - { id: vlan, text: "VLAN" }
+        - { id: iparp, text: "IP_ARP" }
+        - { id: internal, text: "INTERNAL" }
+      targets:
+        - { id: t1, text: { en: "On SW2: 10.1.10.25, a laptop that authenticated with 802.1X on SW2 and received its SGT from ISE" } }
+        - { id: t2, text: { en: "On DC1: 10.1.10.25, the same laptop" } }
+        - { id: t3, text: { en: "On SW2: 10.20.0.0/16, configured with cts role-based sgt-map 10.20.0.0/16 sgt 11" } }
+        - { id: t4, text: { en: "On SW2: 10.1.30.40, a printer in VLAN 30, which has a VLAN-to-SGT mapping, an SVI on SW2 and device tracking" } }
+    answer:
+      mapping: { t1: local, t2: sxp, t3: cli, t4: vlan }
+    explanation:
+      correct:
+        en: "A host authenticated on the switch, learned through EPM and device tracking, is a LOCAL binding there; the listener that receives it shows the same address with the source SXP. Bindings typed with the IP-SGT form of cts role-based sgt-map, subnets included, are CLI bindings, and hosts learned in a mapped VLAN are VLAN bindings, the lowest priority."
+      options:
+        iparp: { en: "IP_ARP bindings come from tagged ARP packets received on a TrustSec link; there is no inline tagging between SW2 and DC1." }
+        internal: { en: "INTERNAL bindings map the switch's own IP addresses to its device SGT, not hosts or subnets." }
+    references:
+      - title: "Cisco TrustSec Configuration Guide, Cisco IOS XE 17.18.x (Catalyst 9300 Switches) - Configuring Security Group Tag Mapping [Cisco Catalyst 9300 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-18/configuration_guide/cts/b_1718_cts_9300_cg/cisco_trustsec_sgt_mapping.html
+      - title: "Configure ISE 2.0 TrustSec SXP Listener and Speaker - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/security/identity-services-engine/200278-Configure-ISE-2-0-TrustSec-SXP-Listener.html
+
+  # ------------------------------------------------------------------ 8
+  - id: sise-qz-26-08
+    objective: "2.6.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        DC2 is a data center switch whose software does not support the TrustSec CoA feature. It enforces SGACLs downloaded from ISE. When the engineer edits an SGACL and clicks Push, DC2 keeps the old SGACL until its next scheduled download, one day later. The security team requires DC2 to apply matrix changes when the engineer clicks Push, without making DC2 poll ISE at short intervals.
+
+        What should the engineer configure in the Advanced TrustSec Settings of DC2 on ISE?
+    body:
+      options:
+        - { id: a, text: { en: "Set the primary PAN as the node that sends CoA to DC2, and add the PAN as a CoA client on DC2." } }
+        - { id: b, text: { en: "Set Download SGACL Lists Every to a few minutes so that DC2 receives the changes shortly after Push." } }
+        - { id: c, text: { en: "Check Include this device when deploying Security Group Tag Mapping Updates and enter the EXEC mode credentials." } }
+        - { id: d, text: { en: "Check Send Configuration Changes to Device, select CLI (SSH), and enter the EXEC mode credentials of DC2." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "For devices that do not support the TrustSec CoA, ISE can open an SSHv2 session to the device and send a command that makes it request the updated policy. This is enabled with Send Configuration Changes to Device and the CLI (SSH) option, plus a user allowed to change the configuration in EXEC mode; Push then reaches DC2 immediately."
+      options:
+        a: { en: "CoA from the primary node only helps devices that support the TrustSec CoA, which DC2 does not." }
+        b: { en: "A short download interval is the periodic polling that the security team rejects, and changes still wait for the next poll." }
+        c: { en: "This option lets the device obtain IP-SGT mapping updates from ISE; it does not deliver SGACL or matrix changes." }
+    references:
+      - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Secure Access [Cisco Identity Services Engine] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_secure_wired_access.html
+      - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Segmentation [Cisco Identity Services Engine] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_segmentation.html
+
+  # ------------------------------------------------------------------ 9
+  - id: sise-qz-26-09
+    objective: "2.6.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Contractors (SGT 5) authenticate with 802.1X on SW1 at a branch. Branch traffic reaches the data center switch DC1 through RTR1, a WAN router that can neither process nor forward SGT inline tags. DC1 connects the PCI servers (SGT 14) in VLAN 40, enforces SGACLs on that VLAN, and has downloaded the cell from 5 to 14, which denies IP. Contractors still reach the PCI servers. Employees and other groups at the branch must keep their own SGTs. The exhibit shows the bindings on DC1.
+
+        Which change makes DC1 block the contractors?
+    exhibits:
+      - id: show
+        title: { en: "DC1 output" }
+        body: |
+          ```text
+          DC1# show cts role-based sgt-map all
+          Active IPv4-SGT Bindings Information
+          IP Address              SGT     Source
+          ============================================
+          10.40.0.11              14      LOCAL
+          10.40.0.12              14      LOCAL
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Configure an SXP connection in which SW1 is the speaker and DC1 is the listener." } }
+        - { id: b, text: { en: "Configure cts manual with policy static sgt 5 on the interface of DC1 toward RTR1." } }
+        - { id: c, text: { en: "Configure cts manual with propagate sgt on the uplink of SW1 toward RTR1." } }
+        - { id: d, text: { en: "Configure cts role-based enforcement vlan-list for the contractor VLAN on SW1." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "DC1 knows the destination group of the PCI servers but has no binding for the contractors, so their untagged packets arrive without a known source SGT and the 5-to-14 cell never applies. SXP from SW1, where the contractors authenticate, gives DC1 their IP-to-SGT bindings; DC1 then looks up the source SGT by IP address and denies the traffic on egress."
+      options:
+        b: { en: "Untagged traffic arriving on that port would all receive SGT 5, so employees and other branch groups would lose their own SGTs." }
+        c: { en: "RTR1 can neither process nor forward inline tags, so tagging on SW1's uplink cannot carry the SGT to DC1." }
+        d: { en: "VLAN enforcement on SW1 applies to traffic switched in the contractor VLAN, and SW1 has no binding for the PCI servers: the 5-to-14 cell would not apply there." }
+    references:
+      - title: "Cisco TrustSec Configuration Guide, Cisco IOS XE 17.18.x (Catalyst 9300 Switches) - Configuring SGT Exchange Protocol [Cisco Catalyst 9300 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-18/configuration_guide/cts/b_1718_cts_9300_cg/configuring_sgt_exchange_protocol.html
+      - title: "Cisco TrustSec Configuration Guide, Cisco IOS XE 17.18.x (Catalyst 9300 Switches) - Cisco TrustSec Overview [Cisco Catalyst 9300 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-18/configuration_guide/cts/b_1718_cts_9300_cg/cisco_trustsec_overview.html
+
+  # ------------------------------------------------------------------ 10
+  - id: sise-qz-26-10
+    objective: "2.6.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        At a regional hospital, clinicians (SGT 10) and records servers (SGT 20) connect to SW1. SW1 has bindings for all of these hosts and enforces SGACLs on every VLAN involved. The SGACL named HTTPS contains only permit tcp dst eq 443, and the SGACL named ICMP contains only permit icmp. The exhibit shows the policy that SW1 downloaded from ISE.
+
+        Which two statements are true? Choose two.
+    exhibits:
+      - id: show
+        title: { en: "SW1 output" }
+        body: |
+          ```text
+          SW1# show cts role-based permissions
+          IPv4 Role-based permissions default:
+                  Deny IP-00
+          IPv4 Role-based permissions from group 10:Clinicians to group 20:Records:
+                  HTTPS-03
+                  Deny IP-00
+          IPv4 Role-based permissions from group 20:Records to group 10:Clinicians:
+                  ICMP-02
+                  Deny IP-00
+          RBACL Monitor All for Dynamic Policies : FALSE
+          RBACL Monitor All for Configured Policies : FALSE
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "HTTPS sessions from clinicians work, because SW1 permits the replies to traffic that an SGACL permitted." } }
+        - { id: b, text: { en: "HTTPS requests from clinicians reach the records servers, but the replies of the servers are dropped." } }
+        - { id: c, text: { en: "Echo requests from clinicians reach the records servers, because the SGACL ICMP permits ICMP." } }
+        - { id: d, text: { en: "Changing the default policy to Permit IP would make HTTPS sessions from clinicians work." } }
+        - { id: e, text: { en: "Echo requests from records servers reach clinicians, but the echo replies of the clinicians are dropped." } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: "Each cell is directional (source group to destination group) and SGACLs are stateless, so a reply is a new packet checked against the opposite cell. A request from 10 to 20 on TCP 443 matches HTTPS, but the server's reply, from 20 to 10, matches nothing in ICMP and hits Deny IP. In the other direction, echo requests from 20 to 10 match ICMP, while the echo replies, from 10 to 20, match nothing in HTTPS and hit Deny IP."
+      options:
+        a: { en: "SGACLs keep no session state: the reply from the server is evaluated in the cell from Records to Clinicians, where it is denied." }
+        c: { en: "ICMP is in the cell from Records to Clinicians; echo requests from clinicians use the cell from Clinicians to Records, where only TCP 443 is permitted." }
+        d: { en: "The default policy applies to pairs without a cell of their own; the replies use the cell from Records to Clinicians, which ends with its own Deny IP." }
+    references:
+      - title: "Cisco TrustSec Configuration Guide, Cisco IOS XE 17.18.x (Catalyst 9300 Switches) - Cisco TrustSec Overview [Cisco Catalyst 9300 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-18/configuration_guide/cts/b_1718_cts_9300_cg/cisco_trustsec_overview.html
+      - title: "Configure ISE 2.0 TrustSec SXP Listener and Speaker - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/security/identity-services-engine/200278-Configure-ISE-2-0-TrustSec-SXP-Listener.html

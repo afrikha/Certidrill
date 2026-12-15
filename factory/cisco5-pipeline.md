@@ -54,6 +54,7 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 | QZ-sise-25-deployment-modes-mab | done: 10 questions (2.4.1, 2.4.2, 2.4.3, 2.5.1), single 7 / multi 1 / dragdrop 1 / ordering 1, check-quiz 0 problems 0 warnings, all draft |
 | QZ-sise-23-wireless-dot1x | done: 10 questions (2.3.1), single 6 / multi 2 / dragdrop 1 / ordering 1, check-quiz 0 problems 0 warnings, all draft |
 | Q-dccor-1b | done: 52 questions (1.3.1 25, 1.4.1-1.4.3 9 each), single 37 / multi 9 / dragdrop 4 / ordering 2, difficulty 13/26/13, 12 exhibits, validate 0 problems, all draft |
+| QZ-sise-26-trustsec | done: 10 questions (2.6.1), check-quiz 0 problems 0 warnings, all draft |
 
 ## Review / FIX notes
 - DCCOR hosts: none added. The optional registry.terraform.io renders its docs with JavaScript (not readable by WebFetch) and the Cisco Terraform providers are readable under github.com/ciscodevnet/ (accepted path); www.powershellgallery.com and 1.ieee802.org are also optional, not added. developer.cisco.com doc pages redirect to the DevNet home page (2026-12-15): cite the cisco.com NX-OS Programmability Guide 10.6(x) and the APIC REST API Configuration Guide instead.
@@ -89,3 +90,4 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 - Quiz sise 24 Q9-Q10: the IBNS 2.0 result types aaa-timeout, agent-not-found and authoritative are inferred from Cisco policy examples (no definition page found); the stems define what each class matches, so the answers do not rest on the inference. Check on review.
 - Quiz sise 23: Q3 assumes the 9800 default Called-Station-ID ends with the SSID (tech note 213919; the 17.15 guide shows the format is configurable but gives no default); Q10 infers that a returned VLAN name must exist on the controller. For FIX-sise-course: chapter 23 links 'supplicant stopped responding' to certificate trust, while the ISE 3.5 Troubleshoot chapter lists only generic causes.
 - DCCOR Cisco self-contradictions (Q-dccor-1b): the VXLAN guide says automatic route targets are iBGP-only yet its eBGP example uses them; the APIC fabric initialization page gives two node-numbering recommendations and two accounts of automatic switch role conversion. No correct answer may depend on them.
+- For FIX-sise-course: chapter 26's 'cts authorization list' syntax does not match the IOS XE 17.18 guide (QZ-sise-26 report). WebFetch truncates the ISE 3.5 Segmentation page; read it in full before checking TrustSec facts.
