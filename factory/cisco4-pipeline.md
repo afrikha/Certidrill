@@ -20,7 +20,9 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | A-scor (architect) | done 2026-12-15: 6 domains, 47 objectives (one per topic), 28 chapters (00 + 27), plan 1103 questions; 15 documentation hosts proposed. Orchestrator: each example URL answered 200 (curl, 2026-12-15); added to the cisco entry of lib/vendors.ts with path limits on shared hosts (duo.com /docs/, kubernetes.io security pages, oasis-open.github.io /cti-documentation/, www.cisecurity.org benchmarks, cloudsecurityalliance.org /research/), tests added; scor added to catalogOrder; C-scor-1..7 and Q-scor-* generated with a defensive-content-only line; Q-enarsi-1c and C-scor-1 launched |
 | C-enarsi-3 (course) | done 2026-12-15: chapters 18, 19, 21, 22 (English), 0 problems; NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s): chapter gives no default, only the recommended 300-600 s |
 | C-enarsi-6 (course) | done 2026-12-15: chapters 44, 45, 46 (English), 0 problems; UDP jitter default interval 10 vs 20 ms on Cisco pages, chapter gives none |
+| C-enarsi-4 (course) | done 2026-12-15: chapters 23, 31, 32, 33 (English), 0 problems; IPv6 ACL implicit ND permits platform-dependent, RADIUS default ports 1645 vs 1812: both stated |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
 - enarsi ch44 (FIX-course): IP SLA UDP jitter default inter-packet interval given as 10 ms and 20 ms in two Cisco guides; chapter states no default (same conflict seen in ENCOR ch43).
+- enarsi ch32 (FIX-course): IPv6 ACL implicit ND permits documented in the IOS command reference but absent on ASR 1000 per the XE 17 guide; ch31: RADIUS default ports 1645/1646 (9300 guide) vs 1812/1813 (RFC). Chapters state both; questions must not depend on a platform default.
