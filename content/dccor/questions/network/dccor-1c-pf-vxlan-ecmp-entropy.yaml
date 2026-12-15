@@ -1,0 +1,27 @@
+id: dccor-1c-pf-vxlan-ecmp-entropy
+objective: "1.5.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Leaf N9K-1 (VTEP 10.0.1.11) reaches leaf N9K-2 (VTEP 10.0.1.12) through an intermediate switch. The link between N9K-1 and that switch is a four-member port channel, and the intermediate switch hashes the traffic it sends back over this port channel on source and destination IP addresses only. Thousands of server flows go from N9K-2 to N9K-1, but all of them arrive on a single member link.
+
+    What explains the imbalance, and what should be changed?
+body:
+  options:
+    - { id: a, text: { en: "VXLAN uses TCP, so every flow between the two VTEPs is one session; enable a hash on TCP sequence numbers on the intermediate switch." } }
+    - { id: b, text: { en: "Each VNI uses its own pair of VTEP addresses; configure one VNI per server group so that the outer IP addresses vary." } }
+    - { id: c, text: { en: "All flows share the same outer IP addresses; include the outer UDP source port, which the VTEP varies per flow, in the hash." } }
+    - { id: d, text: { en: "The members drop VXLAN frames larger than 1500 bytes; raise the MTU of the members to 1550 bytes so that the hash can use all of them." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "Between two VTEPs, every encapsulated packet carries the same outer source and destination IP addresses, so a hash on IP addresses alone puts all of them on one link. Nexus 9000 VTEPs introduce entropy in the outer UDP source port, and Cisco states that ECMP and LACP hashing must use the UDP source port as input for optimal load sharing of VXLAN traffic."
+  options:
+    a: { en: "VXLAN is carried over UDP (destination port 4789), not TCP." }
+    b: { en: "The outer IP addresses are the VTEP addresses of the two leaves, whatever the VNI; adding VNIs does not change them." }
+    d: { en: "The MTU must be raised to carry the 50-byte VXLAN overhead, but MTU does not change how flows are distributed across members." }
+references:
+  - title: "Cisco Nexus 9000 Series NX-OS VXLAN Configuration Guide, Release 10.6(x) - Configure VXLAN [Cisco Nexus 9000 Series Switches] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/vxlan/cisco-nexus-9000-series-nx-os-vxlan-configuration-guide-release-106x/m_configuring_vxlan_93x.html

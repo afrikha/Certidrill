@@ -70,6 +70,7 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 | QZ-sise-53-byod-certificates-lifecycle | done: 10 questions (5.3.1 x6, 5.4.1 x4), single 4 / multi 3 / dragdrop 2 / ordering 1, check-quiz 0 problems 0 warnings, all draft |
 | QZ-sise-62-posture-conditions-policy | done: 10 questions (6.2.1), single 8 / multi 1 / dragdrop 1 (counted; agent said single 7), check-quiz 0 problems 0 warnings, all draft |
 | QZ-sise-71-aaa-tacacs-device-admin | done: 10 questions (7.1.1 x3, 7.2.1 x7), single 6 / multi 1 / dragdrop 2 / ordering 1, check-quiz 0 problems 0 warnings, all draft; all 22 SISE quizzes written |
+| Q-dccor-1c | done: 59 questions (1.5.1 25, 1.6.1 25, 1.7.1 9), validate 0 problems, all draft; 11 exhibits (NIST cloud model questions in prose, cite the nvlpubs PDF) |
 
 ## Review / FIX notes
 - DCCOR hosts: none added. The optional registry.terraform.io renders its docs with JavaScript (not readable by WebFetch) and the Cisco Terraform providers are readable under github.com/ciscodevnet/ (accepted path); www.powershellgallery.com and 1.ieee802.org are also optional, not added. developer.cisco.com doc pages redirect to the DevNet home page (2026-12-15): cite the cisco.com NX-OS Programmability Guide 10.6(x) and the APIC REST API Configuration Guide instead.

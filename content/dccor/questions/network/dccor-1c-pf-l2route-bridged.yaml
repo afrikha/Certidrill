@@ -1,0 +1,41 @@
+id: dccor-1c-pf-l2route-bridged
+objective: "1.5.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    In a VXLAN BGP EVPN fabric, leaf N9K-1 uses VTEP address 10.0.1.11 and maps VLAN 10 to L2VNI 10010. Host H1, attached to N9K-1 in VLAN 10, sends a frame to MAC address 0050.56aa.0002 in the same VLAN. The exhibit shows the EVPN MAC table of N9K-1.
+
+    How does N9K-1 forward the frame?
+exhibits:
+  - id: out
+    title: { en: "N9K-1 output" }
+    body: |
+      ```text
+      N9K-1# show l2route evpn mac all
+      Topology    Mac Address    Prod   Next Hop (s)
+      ----------- -------------- ------ ---------------
+      10          0050.56aa.0001 Local  Ifindex 4362086
+      10          0050.56aa.0002 BGP    10.0.1.12
+      10          0050.56aa.0003 BGP    10.0.1.13
+      ```
+body:
+  options:
+    - { id: a, text: { en: "It routes the frame into the L3VNI of the tenant VRF and sends it to 10.0.1.12 with that leaf's router MAC address as the inner destination." } }
+    - { id: b, text: { en: "It encapsulates the frame in VNI 10010 and sends it to the multicast group of the VNI, because the MAC address was learned from a remote VTEP." } }
+    - { id: c, text: { en: "It encapsulates the frame in VNI 10010 with outer IP addresses 10.0.1.11 to 10.0.1.12, and leaves the inner MAC addresses unchanged." } }
+    - { id: d, text: { en: "It encapsulates the frame in VNI 10010 toward the spine loopback, and the spine looks up 0050.56aa.0002 to find the egress leaf." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "A Prod value of BGP means that N9K-1 learned 0050.56aa.0002 from an EVPN route whose next hop is the remote VTEP 10.0.1.12. The destination is in the same VLAN, so N9K-1 bridges: it encapsulates the original frame in the L2VNI of VLAN 10 with an outer IP header from its own VTEP to 10.0.1.12. The underlay routes on the outer header only, and the egress VTEP removes the encapsulation and delivers the frame unchanged."
+  options:
+    a: { en: "The L3VNI is used for routed traffic between subnets; a frame within VLAN 10 is bridged in the L2VNI." }
+    b: { en: "The VNI's multicast group carries BUM traffic; a known remote MAC address is sent as unicast to the VTEP that advertised it." }
+    d: { en: "In a VXLAN EVPN fabric the spines route on the outer IP header; the destination VTEP is already known from the EVPN route." }
+references:
+  - title: "Cisco Nexus 9000 Series NX-OS VXLAN Configuration Guide, Release 10.6(x) - Configure VXLAN BGP EVPN [Cisco Nexus 9000 Series Switches] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/vxlan/cisco-nexus-9000-series-nx-os-vxlan-configuration-guide-release-106x/m_configuring_vxlan_bgp_evpn.html
+  - title: "Cisco Nexus 9000 Series NX-OS VXLAN Configuration Guide, Release 10.6(x) - Overview [Cisco Nexus 9000 Series Switches] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/vxlan/cisco-nexus-9000-series-nx-os-vxlan-configuration-guide-release-106x/m_overview.html

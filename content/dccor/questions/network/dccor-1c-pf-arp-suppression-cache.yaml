@@ -1,0 +1,41 @@
+id: dccor-1c-pf-arp-suppression-cache
+objective: "1.5.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    ARP suppression is enabled for the L2VNI of VLAN 10 on every leaf of a VXLAN BGP EVPN fabric. Host H1 (172.16.10.21) is attached to leaf N9K-1. H1 first sends an ARP request for 172.16.10.22, then an ARP request for 172.16.10.40, a host that has never sent any traffic. The exhibit shows the ARP suppression cache of N9K-1 at that time.
+
+    How does N9K-1 handle the two ARP requests?
+exhibits:
+  - id: out
+    title: { en: "N9K-1 output" }
+    body: |
+      ```text
+      N9K-1# show ip arp suppression-cache detail
+      Flags: + - Adjacencies synced via CFSoE
+      L - Local Adjacency
+      R - Remote Adjacency
+      L2 - Learnt over L2 interface
+      Ip Address      Age      Mac Address    Vlan Physical-ifindex    Flags
+      172.16.10.21    00:06:41 0050.56aa.0021 10   Ethernet1/5         L
+      172.16.10.22    00:20:33 0050.56aa.0022 10   (null)              R
+      ```
+body:
+  options:
+    - { id: a, text: { en: "It answers the request for 172.16.10.22 from its cache and floods the request for 172.16.10.40 as BUM traffic in the VNI." } }
+    - { id: b, text: { en: "It floods both requests as BUM traffic in the VNI, because ARP suppression answers only for local entries." } }
+    - { id: c, text: { en: "It unicasts the request for 172.16.10.22 to the remote VTEP and drops the request for 172.16.10.40 until that host sends traffic." } }
+    - { id: d, text: { en: "It answers the request for 172.16.10.22 from its cache and answers the request for 172.16.10.40 with the anycast gateway MAC address." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "With ARP suppression, the leaf answers ARP requests from its local cache, which is populated with remote host IP and MAC bindings learned from BGP EVPN routes; the R flag marks such a remote entry. If the cache has no entry for the requested address, the ARP request is broadcast so that a silent host can still be found and answer."
+  options:
+    b: { en: "Remote entries learned through BGP EVPN are exactly what lets the leaf answer for hosts behind other VTEPs." }
+    c: { en: "The leaf replies locally for a cached entry instead of forwarding the request, and it broadcasts a request it cannot answer rather than dropping it." }
+    d: { en: "The leaf does not reply with its gateway MAC address for an unknown host in the same subnet; it broadcasts the request so that the host itself can answer." }
+references:
+  - title: "Cisco Nexus 9000 Series NX-OS VXLAN Configuration Guide, Release 10.6(x) - Configure VXLAN BGP EVPN [Cisco Nexus 9000 Series Switches] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/vxlan/cisco-nexus-9000-series-nx-os-vxlan-configuration-guide-release-106x/m_configuring_vxlan_bgp_evpn.html

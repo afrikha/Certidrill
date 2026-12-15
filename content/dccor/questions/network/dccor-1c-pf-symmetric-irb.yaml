@@ -1,0 +1,50 @@
+id: dccor-1c-pf-symmetric-irb
+objective: "1.5.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A VXLAN BGP EVPN fabric uses distributed anycast gateways and symmetric IRB. The exhibit shows part of the configuration of leaf N9K-1. Host H1 (172.16.10.25, VLAN 10) is on N9K-1. Host H3 (172.16.20.30) is in VLAN 20, mapped to L2VNI 10020, which exists only on leaf N9K-2. N9K-1 knows the host route of H3 with N9K-2 as next hop. H1 sends an IP packet to H3.
+
+    How is the packet encapsulated between N9K-1 and N9K-2?
+exhibits:
+  - id: cfg
+    title: { en: "N9K-1 configuration (excerpt)" }
+    body: |
+      ```text
+      vlan 10
+        vn-segment 10010
+      vlan 2500
+        vn-segment 50001
+      vrf context TENANT-A
+        vni 50001
+      interface Vlan2500
+        vrf member TENANT-A
+        ip forward
+      interface Vlan10
+        vrf member TENANT-A
+        ip address 172.16.10.1/24
+        fabric forwarding mode anycast-gateway
+      interface nve1
+        member vni 50001 associate-vrf
+      ```
+body:
+  options:
+    - { id: a, text: { en: "VNI 10020, with the MAC address of H3 as the inner destination MAC address" } }
+    - { id: b, text: { en: "VNI 50001, with the router MAC address of N9K-2 as the inner destination MAC address" } }
+    - { id: c, text: { en: "VNI 10010, with the anycast gateway MAC address as the inner destination MAC address" } }
+    - { id: d, text: { en: "VNI 50001, with the MAC address of H3 as the inner destination MAC address" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "With symmetric IRB, the ingress leaf routes the packet in the IP-VRF and encapsulates it with the VRF's VNI, here the L3VNI 50001 associated with TENANT-A. The inner destination MAC address is the egress VTEP's MAC address, and the inner source MAC address is the ingress VTEP's, so N9K-1 needs neither VLAN 20 nor an ARP entry for H3. N9K-2 identifies the VRF from the VNI, routes the packet into VLAN 20 and builds a new frame for H3; each leaf decrements the TTL."
+  options:
+    a: { en: "Encapsulating in the destination L2VNI with the host MAC address is asymmetric IRB, which requires VLAN 20 and an ARP entry for H3 on the ingress leaf." }
+    c: { en: "VNI 10010 carries bridged traffic within VLAN 10; the anycast gateway MAC address is the destination only on the access side, from H1 to N9K-1." }
+    d: { en: "Traffic in the L3VNI is routed by the egress leaf, so the inner destination MAC address must be that leaf's router MAC address, not the host's." }
+references:
+  - title: "RFC 9135: Integrated Routing and Bridging in Ethernet VPN (EVPN)"
+    url: https://www.rfc-editor.org/rfc/rfc9135.html
+  - title: "Cisco Nexus 9000 Series NX-OS VXLAN Configuration Guide, Release 10.6(x) - Configure VXLAN BGP EVPN [Cisco Nexus 9000 Series Switches] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/vxlan/cisco-nexus-9000-series-nx-os-vxlan-configuration-guide-release-106x/m_configuring_vxlan_bgp_evpn.html

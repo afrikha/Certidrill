@@ -1,0 +1,35 @@
+id: dccor-1c-pf-peer-gateway-ttl
+objective: "1.5.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Switches N9K-1 and N9K-2 are vPC peers that route VLAN 40. To fix a storage array that replies to the router MAC address of the peer that sent the request, the engineer adds the configuration in the exhibit on both peers. Afterward, a monitoring appliance connected by vPC sends packets with an IP TTL of 1 to the VLAN 40 address of N9K-2, using N9K-2's router MAC address as the destination. The packets that the appliance hashes toward N9K-1 are now lost, while those hashed toward N9K-2 still arrive.
+
+    What explains the loss?
+exhibits:
+  - id: cfg
+    title: { en: "Configuration added on N9K-1 and N9K-2" }
+    body: |
+      ```text
+      vpc domain 10
+        peer-gateway
+      ```
+body:
+  options:
+    - { id: a, text: { en: "N9K-1 now acts as the gateway for frames sent to the router MAC address of N9K-2, so it routes them and decrements their TTL." } }
+    - { id: b, text: { en: "N9K-1 now sends frames for the router MAC address of N9K-2 across the peer link, where the loop avoidance rule drops them." } }
+    - { id: c, text: { en: "N9K-1 now rewrites the destination MAC address of those frames to the HSRP virtual MAC address and bridges them back to the appliance." } }
+    - { id: d, text: { en: "N9K-1 now drops frames for the router MAC address of N9K-2 until the appliance learns the HSRP virtual MAC address through ARP." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "The peer-gateway feature lets a vPC switch act as the active gateway for packets addressed to the router MAC address of its peer, so they are forwarded locally instead of crossing the peer link. Those packets are routed by the receiving peer and have their TTL decremented, so packets sent with a TTL of 1 can expire in transit. Cisco warns to consider this when protocols that source packets with a TTL of 1 run on a vPC VLAN."
+  options:
+    b: { en: "Sending these frames across the peer link is the behavior without peer-gateway, which the exhibit enables; peer-gateway avoids the peer link." }
+    c: { en: "Peer-gateway does not rewrite the destination MAC address to the HSRP virtual MAC address; it lets the switch route frames sent to its peer's router MAC address." }
+    d: { en: "Peer-gateway does not drop these frames or trigger ARP; it makes the receiving peer forward them locally." }
+references:
+  - title: "Cisco Nexus 9000 Series NX-OS Interfaces Configuration Guide, Release 10.6(x) - Configuring vPCs [Cisco Nexus 9000 Series Switches] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/interfaces/cisco-nexus-9000-series-nx-os-interfaces-configuration-guide-release-106x/m_configuring_vpcs_9x.html
