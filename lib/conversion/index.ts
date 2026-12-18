@@ -1,9 +1,14 @@
 /**
- * Advice and offers e-mails (decision of 2026-12-18): a short series for
+ * Advice and offers e-mails (decisions of 2026-12-18): a short series for
  * free users, to take the full access of the certification they prepare.
- * Commercial prospection under the "soft opt-in" (article L. 34-5 of the Code
- * des postes et des communications électroniques): only to accounts that were
- * shown the notice at sign-up and did not object, there or since.
+ * Two legal bases (option B, chosen by the owner after review):
+ * - R0 (the free mock exam not started yet) and the winback e-mail (after a
+ *   purchase): unless the account objected, once shown the notice at sign-up
+ *   (legitimate interest; "soft opt-in" of article L. 34-5 of the Code des
+ *   postes et des communications électroniques for the winback e-mail);
+ * - R1 to R4 (the offer to free accounts): only with the consent given by the
+ *   unticked box of the sign-up form or of the account page.
+ * An objection (link of any of them, account page) stops them all.
  *
  *   conv_r0       2 days after sign-up, if no mock exam was started;
  *   conv_r1…r4    1, 4, 7 and 14 days after the first finished mock exam of a
@@ -50,8 +55,16 @@ export type OptOutVia = (typeof OPT_OUT_VIA)[number];
 
 const DAY_MS = 86_400_000;
 
-/** Accounts that may get these e-mails: shown the notice, no objection. */
+/** Accounts that may get R0 and the winback e-mail: shown the notice, no objection. */
 export const RECIPIENT: Prisma.UserWhereInput = { offersNoticeAt: { not: null }, offersOptOutAt: null };
+/** The e-mails sent only with consent: R1 to R4. */
+export const CONSENT_KINDS: readonly ConversionKind[] = ["conv_r1", "conv_r2", "conv_r3", "conv_r4"];
+export const needsConsent = (kind: ConversionKind) => CONSENT_KINDS.includes(kind);
+/** Accounts that may get R1 to R4: consent given, no objection since. */
+export const CONSENTED: Prisma.UserWhereInput = { offersConsentAt: { not: null }, offersOptOutAt: null };
+/** Where a consent was given. */
+export const CONSENT_VIA = ["signup", "account"] as const;
+export type ConsentVia = (typeof CONSENT_VIA)[number];
 
 /** 9 a.m. (Paris) `days` days after the Paris day of `at`. */
 export const sendDay = (at: Date, days: number) => parisTime(addDays(parisDay(at), days), SEND_HOUR);
@@ -72,7 +85,7 @@ export async function planConversionEmails(db: PrismaClient, now = new Date()): 
   // The first finished mock exam of each (user, certification), when it is recent.
   const firsts = await db.attempt.groupBy({
     by: ["userId", "certificationId"],
-    where: { mode: "exam", status: { in: ["submitted", "expired"] }, submittedAt: { not: null }, user: RECIPIENT },
+    where: { mode: "exam", status: { in: ["submitted", "expired"] }, submittedAt: { not: null }, user: CONSENTED },
     _min: { submittedAt: true },
     having: { submittedAt: { _min: { gte: since, lte: now } } },
   });
@@ -138,16 +151,24 @@ export async function objectToOffers(db: PrismaClient, { userId, via, now = new 
 }
 
 /**
- * The box of the account page, ticked: the objection is withdrawn. For an
- * account that was never shown the notice (made before, or by an
- * administrator), the box is the notice: its text is kept as such.
+ * The box of the account page, ticked: the consent to R1 to R4, and the
+ * objection withdrawn. A consent given before and still standing is kept as
+ * the record; after an objection, a new one is recorded. For an account never
+ * shown the notice (made before, or by an administrator), the box is the
+ * notice too.
  */
 export async function acceptOffers(db: Db, { userId, locale, text, now = new Date() }: { userId: string; locale: string; text: string; now?: Date }): Promise<void> {
-  const user = await db.user.findUnique({ where: { id: userId }, select: { offersNoticeAt: true } });
+  const user = await db.user.findUnique({ where: { id: userId }, select: { offersNoticeAt: true, offersConsentAt: true, offersOptOutAt: true } });
   if (!user) return;
+  const consentStands = user.offersConsentAt && !user.offersOptOutAt;
   await db.user.update({
     where: { id: userId },
-    data: { offersOptOutAt: null, offersOptOutVia: null, ...(user.offersNoticeAt ? {} : { offersNoticeAt: now, offersNoticeLocale: locale, offersNoticeText: text }) },
+    data: {
+      offersOptOutAt: null,
+      offersOptOutVia: null,
+      ...(user.offersNoticeAt ? {} : { offersNoticeAt: now, offersNoticeLocale: locale, offersNoticeText: text }),
+      ...(consentStands ? {} : { offersConsentAt: now, offersConsentText: text, offersConsentVia: "account" }),
+    },
   });
 }
 

@@ -36,8 +36,13 @@ export function SignupForm({ locale, hours, minLength, certification }: Readonly
         <Label htmlFor="signup-confirm">{t("confirm")}</Label>
         <Input id="signup-confirm" name="confirm" type="password" autoComplete="new-password" minLength={minLength} maxLength={256} required />
       </div>
-      {/* Advice and offers e-mails (lib/conversion): the notice, and the objection at collection (unticked). */}
+      {/* Advice and offers e-mails (lib/conversion): the consent to R1 to R4 (unticked), then the notice
+          of the reminders sent unless objected, and the objection at collection (unticked). */}
       <div className="space-y-2 rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground" data-testid="offers-notice">
+        <label className="flex items-start gap-2">
+          <input type="checkbox" name="offersConsent" className="mt-0.5" data-testid="offers-consent" />
+          <span>{t("offersConsent")}</span>
+        </label>
         <p>{t("offersNotice")}</p>
         <label className="flex items-start gap-2">
           <input type="checkbox" name="offersOptOut" className="mt-0.5" data-testid="offers-opt-out" />

@@ -36,7 +36,7 @@ export default async function AccountPage() {
   const tp = await getTranslations("progression");
   const levels = await certificationLevels(prisma, user.id, user.locale === "fr" ? "fr" : "en");
   // Advice and offers e-mails: on when the notice was given and no objection made since.
-  const offers = await prisma.user.findUnique({ where: { id: user.id }, select: { offersNoticeAt: true, offersOptOutAt: true } });
+  const offers = await prisma.user.findUnique({ where: { id: user.id }, select: { offersConsentAt: true, offersOptOutAt: true } });
   return (
     <div className="space-y-6">
       <header className="flex flex-wrap items-center gap-4 rounded-2xl border border-border bg-gradient-to-br from-blue-50 via-white to-indigo-50 p-5 shadow-sm sm:p-6">
@@ -99,7 +99,7 @@ export default async function AccountPage() {
               <SectionTitle icon="settings" id="account-preferences">{t("preferences")}</SectionTitle>
               <div className="flex items-center gap-3 text-sm">{tc("language")} <LocaleSwitcher /></div>
               <p className="mt-2 text-xs text-muted-foreground">{t("languageHelp")}</p>
-              <OffersForm on={!!offers?.offersNoticeAt && !offers.offersOptOutAt} />
+              <OffersForm on={!!offers?.offersConsentAt && !offers.offersOptOutAt} />
             </section>
           </Card>
         </div>

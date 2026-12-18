@@ -21,7 +21,7 @@ import { examStatuses } from "@/lib/exam/bank-query";
 import { chaptersToReview, finishedMocks, lastMockReport } from "@/lib/exam-dates/report";
 import { dateToDay, parisDay } from "@/lib/exam-dates/days";
 import { signToken } from "@/lib/security/signed-token";
-import { CONVERSION_KINDS, OFFERS_UNSUBSCRIBE_PURPOSE, waitUntil, type ConversionKind } from "@/lib/conversion";
+import { CONVERSION_KINDS, needsConsent, OFFERS_UNSUBSCRIBE_PURPOSE, waitUntil, type ConversionKind } from "@/lib/conversion";
 import { activationAnyMessage, activationMessage, contentsMessage, lastMessage, planMessage, reportMessage, winbackMessage, type ConversionContext, type OfferPrice } from "./conversion-messages";
 import type { Mail } from "./outbox";
 
@@ -78,8 +78,10 @@ async function offerPrice(db: PrismaClient, userId: string, certificationId: str
 
 export async function composeConversion(db: PrismaClient, row: Row, link: (path: string) => string, now: Date): Promise<Composed> {
   const kind = row.kind as ConversionKind;
-  const user = await db.user.findUnique({ where: { id: row.userId }, select: { offersNoticeAt: true, offersOptOutAt: true } });
-  if (!user?.offersNoticeAt || user.offersOptOutAt) return null;
+  const user = await db.user.findUnique({ where: { id: row.userId }, select: { offersNoticeAt: true, offersConsentAt: true, offersOptOutAt: true } });
+  if (!user || user.offersOptOutAt) return null;
+  // R1 to R4 with consent only; R0 and the winback e-mail once the notice was shown (lib/conversion).
+  if (needsConsent(kind) ? !user.offersConsentAt : !user.offersNoticeAt) return null;
   const payload = (row.payload ?? {}) as Record<string, unknown>;
   const certificationId = typeof payload.certificationId === "string" ? payload.certificationId : null;
   const found = certificationId ? await db.certification.findUnique({ where: { id: certificationId }, select: { id: true, code: true, title: true, vendor: true, active: true } }) : null;

@@ -46,8 +46,9 @@ test("the administrator opens sign-ups; a visitor signs up, follows the link and
   await expect(visitor.getByText("Free account, no credit card.").first()).toBeVisible();
   await visitor.getByRole("link", { name: "Create my free account" }).first().click();
   await visitor.waitForURL("**/signup");
-  // The notice of the advice and offers e-mails, with its box unticked.
+  // The advice and offers e-mails: the consent box and the objection box, both unticked.
   await expect(visitor.getByTestId("offers-notice")).toBeVisible();
+  await expect(visitor.getByTestId("offers-consent")).not.toBeChecked();
   await expect(visitor.getByTestId("offers-opt-out")).not.toBeChecked();
   await visitor.locator("#signup-email").fill(EMAIL);
   await visitor.locator("#signup-password").fill(PASSWORD);

@@ -57,7 +57,7 @@ describe("manual grant", () => {
     expect(before.correction.locked.length).toBeGreaterThan(0);
 
     await give(user, 90, new Date());
-    await expect(assertCanTakeExam(db, { userId: user, certificationId })).resolves.toBeUndefined();
+    await expect(assertCanTakeExam(db, { userId: user, certificationId })).resolves.toMatchObject({ level: "full", source: "pass" });
     const after = await getAttemptResults(db, { attemptId, userId: user });
     expect(after.correction).toEqual({ level: "full", locked: [] });
     expect(after.items).toHaveLength(before.items.length + before.correction.locked.length);

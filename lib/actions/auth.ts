@@ -9,7 +9,7 @@ import { prisma } from "@/lib/db";
 import { confirmSignup, signUp } from "@/lib/auth/signup";
 import { clientIp, confirmLimiter, signupDailyLimiter, signupLimiter } from "@/lib/security/rate-limit";
 import { logError } from "@/lib/log";
-import { signupNoticeText } from "@/lib/conversion/notice";
+import { signupConsentText, signupNoticeText } from "@/lib/conversion/notice";
 
 export type LoginState = { error?: "invalid" | "rateLimited" | "error"; email?: string } | undefined;
 
@@ -56,6 +56,8 @@ export async function signupAction(_prev: SignupState, formData: FormData): Prom
       locale,
       offersOptOut: formData.get("offersOptOut") === "on",
       offersNoticeText: signupNoticeText(locale),
+      offersConsent: formData.get("offersConsent") === "on",
+      offersConsentText: signupConsentText(locale),
       certification: formString(formData, "certification") || undefined,
     };
     const result = await signUp(prisma, signupLimiter, raw, { ip: clientIp(await headers()), daily: signupDailyLimiter });

@@ -464,7 +464,12 @@ L'avis est mis en file (`email_outbox`, type `billing_notice`) dans la transacti
 
 ### E-mails de conseils et d'offres (relances)
 
-Décision du propriétaire du 18/12/2026 : des e-mails pour convertir les comptes gratuits, sur la base de l'intérêt légitime (art. L. 34-5 du CPCE, « soft opt-in ») : le formulaire d'inscription montre une mention et une case **non cochée** « Je ne souhaite pas recevoir ces e-mails ». La mention telle qu'affichée, sa langue et sa date sont gardées avec le compte (`users.offersNoticeAt/Locale/Text`), comme l'opposition et son origine (`offersOptOutAt/Via` : inscription, lien d'un e-mail, page Mon compte). Un compte qui n'a jamais vu la mention (créé avant, ou par un administrateur) ne reçoit rien tant qu'il n'a pas coché la case de *Mon compte*. Code dans `lib/conversion/` et `lib/email/conversion*.ts` ; textes validés le 18/12/2026.
+Décisions du propriétaire du 18/12/2026 : des e-mails pour convertir les comptes gratuits, avec deux bases légales (option B, retenue après la revue de la PR #59) :
+
+- **R1 à R4** (bilan, plan, contenu, dernier rappel : l'offre faite à un compte gratuit) : seulement avec le **consentement** donné par la case **non cochée** « Je souhaite recevoir les conseils et offres de Certidrill… » du formulaire d'inscription, ou par la case de *Mon compte* (`users.offersConsentAt/Text/Via`, le texte tel qu'affiché) ;
+- **R0** (examen blanc pas encore lancé) et la **reconquête** (après un achat, « soft opt-in » de l'art. L. 34-5 du CPCE) : **sauf opposition**, une fois la mention montrée à l'inscription avec sa case non cochée « Je ne souhaite pas recevoir ces rappels » (`users.offersNoticeAt/Locale/Text`).
+
+Une opposition (`offersOptOutAt/Via` : inscription, lien d'un e-mail, page Mon compte) arrête tous ces e-mails ; les deux cases cochées à l'inscription valent opposition. Décocher la case de *Mon compte* est une opposition ; la recocher donne un nouvel accord. Un compte qui n'a jamais vu la mention (créé avant, ou par un administrateur) ne reçoit rien tant qu'il n'a pas coché la case de *Mon compte*. Code dans `lib/conversion/` et `lib/email/conversion*.ts` ; textes validés le 18/12/2026.
 
 | E-mail | Quand (9 h, heure de Paris) | Contenu |
 | --- | --- | --- |
@@ -479,8 +484,8 @@ Décision du propriétaire du 18/12/2026 : des e-mails pour convertir les compte
 - **Désinscription** : lien signé en bas de chaque e-mail (`/email/offers`, confirmation par un clic) et en-têtes `List-Unsubscribe` / `List-Unsubscribe-Post` (`/api/offers/unsubscribe`). Les e-mails encore en file sont annulés.
 - **Clics** : le bouton passe par `/email/go`, qui compte un clic par type d'e-mail et par jour (`email_click_count`, sans aucun identifiant), puis mène à l'examen blanc ou à l'offre. Le compte est approximatif : un préchargement (en-tête `Sec-Purpose`) n'est pas compté, ni plus de 10 clics par heure depuis une même IP (limite en mémoire, remise à zéro à chaque déploiement) ; l'antivirus d'une messagerie qui ouvre le lien peut en revanche compter un clic.
 - **Planification et envoi** : le worker d'e-mails planifie chaque heure (`planConversionEmails`), dans la file `email_outbox` (types `conv_r0` à `conv_r4`, `conv_winback`) ; chaque envoi revérifie les règles d'arrêt.
-- **Back-office** : *Relances* (`/admin/conversion`) donne des totaux par e-mail (en file, envoyés, annulés, clics, achats dans les 7 jours suivant l'envoi), le nombre de mentions affichées et les oppositions par origine. Aucune donnée nominative.
-- **Déploiement** : migration `20261218200000_conversion_emails` ; aucune nouvelle variable d'environnement.
+- **Back-office** : *Relances* (`/admin/conversion`) donne des totaux par e-mail (en file, envoyés, annulés, clics, achats dans les 7 jours suivant l'envoi), le nombre de mentions affichées, les accords en cours et les oppositions, par origine. Aucune donnée nominative.
+- **Déploiement** : migrations `20261218200000_conversion_emails` et `20261218300000_offers_consent` ; aucune nouvelle variable d'environnement.
 
 ## Version
 

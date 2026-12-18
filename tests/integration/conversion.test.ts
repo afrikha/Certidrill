@@ -30,8 +30,8 @@ const day = (days: number, hourUtc = 8) => new Date(Date.UTC(2027, 2, 1 + days, 
 let certificationId: string;
 
 let n = 0;
-/** An account made at `createdAt`, shown the notice unless told otherwise. */
-async function account({ notice = true, createdAt = T0, target = false, locale = "en" as "en" | "fr" } = {}) {
+/** An account made at `createdAt`, shown the notice and consenting to R1 to R4 unless told otherwise. */
+async function account({ notice = true, consent = true, createdAt = T0, target = false, locale = "en" as "en" | "fr" } = {}) {
   const u = await createUser(db, { email: `conv-${++n}@example.com`, locale });
   await db.user.update({
     where: { id: u.id },
@@ -39,6 +39,7 @@ async function account({ notice = true, createdAt = T0, target = false, locale =
       createdAt,
       emailVerified: createdAt,
       ...(notice && { offersNoticeAt: createdAt, offersNoticeLocale: locale, offersNoticeText: "notice" }),
+      ...(consent && { offersConsentAt: createdAt, offersConsentText: "☐ consent", offersConsentVia: "signup" }),
       ...(target && { targetCertificationId: certificationId }),
     },
   });
@@ -99,6 +100,21 @@ describe("planning", () => {
     await playHalf(db, id, new Date(T0.getTime() + 7_200_000));
     await planConversionEmails(db, new Date(T0.getTime() + 10_800_000));
     expect(await rowsOf(id)).toHaveLength(5);
+  });
+
+  it("plans R1 to R4 only with consent; R0 and the winback e-mail without it, unless objected", async () => {
+    const id = await account({ consent: false });
+    await playHalf(db, id, T0);
+    await db.entitlement.create({ data: { userId: id, certificationId, source: "purchase", startsAt: new Date(T0.getTime() - 30 * 86_400_000), expiresAt: new Date(T0.getTime() - 3_600_000) } });
+    await planConversionEmails(db, new Date(T0.getTime() + 3_600_000));
+    expect((await rowsOf(id)).map((r) => r.kind).sort()).toEqual(["conv_r0", "conv_winback"]);
+    // A row of R1 queued all the same is checked again when due: not sent without consent.
+    await db.emailOutbox.create({ data: { userId: id, kind: "conv_r1", payload: { certificationId }, dedupeKey: `conv_r1:${id}:test`, sendAfter: day(1) } });
+    const { mails } = await drain(day(1, 9));
+    const { email } = await db.user.findUniqueOrThrow({ where: { id } });
+    expect(mails.filter((m) => m.to === email).map((m) => m.kind)).not.toContain("conv_r1");
+    expect((await rowsOf(id)).find((r) => r.kind === "conv_r1")?.status).toBe("skipped");
+    await cancelConversionEmails(db, id);
   });
 });
 
@@ -236,14 +252,22 @@ describe("links and settings", () => {
     expect((await db.emailClickCount.findMany({ where: { kind: "conv_r3" } })).map((c) => c.clicks)).toEqual([10]);
   });
 
-  it("the box of the account page gives the notice to an account that never had it, and withdraws an objection", async () => {
-    const id = await account({ notice: false });
+  it("the box of the account page gives the consent (and the notice to an account that never had it), and withdraws an objection", async () => {
+    const id = await account({ notice: false, consent: false });
     await acceptOffers(db, { userId: id, locale: "fr", text: "Recevoir…", now: T0 });
-    expect(await db.user.findUniqueOrThrow({ where: { id }, select: { offersNoticeAt: true, offersNoticeText: true } })).toEqual({ offersNoticeAt: T0, offersNoticeText: "Recevoir…" });
-    await objectToOffers(db, { userId: id, via: "account", now: T0 });
-    await acceptOffers(db, { userId: id, locale: "fr", text: "autre", now: day(1) });
-    // The first notice stays the record.
-    expect(await db.user.findUniqueOrThrow({ where: { id }, select: { offersNoticeAt: true, offersNoticeText: true, offersOptOutAt: true } })).toEqual({ offersNoticeAt: T0, offersNoticeText: "Recevoir…", offersOptOutAt: null });
+    const select = { offersNoticeAt: true, offersNoticeText: true, offersConsentAt: true, offersConsentText: true, offersConsentVia: true, offersOptOutAt: true } as const;
+    expect(await db.user.findUniqueOrThrow({ where: { id }, select })).toEqual({
+      offersNoticeAt: T0, offersNoticeText: "Recevoir…", offersConsentAt: T0, offersConsentText: "Recevoir…", offersConsentVia: "account", offersOptOutAt: null,
+    });
+    // Ticked again while it stands: the first consent stays the record.
+    await acceptOffers(db, { userId: id, locale: "fr", text: "encore", now: day(1) });
+    expect(await db.user.findUniqueOrThrow({ where: { id }, select })).toMatchObject({ offersConsentAt: T0, offersConsentText: "Recevoir…" });
+    // After an objection, a new consent is recorded; the first notice stays.
+    await objectToOffers(db, { userId: id, via: "account", now: day(2) });
+    await acceptOffers(db, { userId: id, locale: "fr", text: "autre", now: day(3) });
+    expect(await db.user.findUniqueOrThrow({ where: { id }, select })).toEqual({
+      offersNoticeAt: T0, offersNoticeText: "Recevoir…", offersConsentAt: day(3), offersConsentText: "autre", offersConsentVia: "account", offersOptOutAt: null,
+    });
   });
 
   it("totals the e-mails, clicks and purchases after a sent e-mail, and the objections", async () => {
@@ -260,5 +284,8 @@ describe("links and settings", () => {
     expect(stats.objections.email).toBeGreaterThanOrEqual(2);
     expect(stats.objections.signup).toBe(1);
     expect(stats.notices).toBeGreaterThan(0);
+    // Standing consents only: an account that objected since is not counted.
+    expect(stats.consents.account).toBe(1);
+    expect(stats.consents.signup).toBe(await db.user.count({ where: { offersConsentVia: "signup", offersOptOutAt: null } }));
   });
 });

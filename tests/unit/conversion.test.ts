@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { sendDay, waitUntil } from "@/lib/conversion";
 import { destination, trackedPath } from "@/lib/email/conversion";
 import { activationAnyMessage, activationMessage, contentsMessage, lastMessage, planMessage, reportMessage, winbackMessage, type ConversionContext, type OfferPrice } from "@/lib/email/conversion-messages";
-import { accountNoticeText, signupNoticeText } from "@/lib/conversion/notice";
+import { accountNoticeText, signupConsentText, signupNoticeText } from "@/lib/conversion/notice";
 import type { DomainScore } from "@/lib/exam-dates/report";
 
 const base = "https://certidrill.test";
@@ -65,6 +65,9 @@ describe("texts", () => {
     expect(m.text).toContain("40 to 60 questions in 100 minutes");
     expect(m.text).toContain(`${base}/email/offers?t=abc`);
     expect(activationAnyMessage(context({ locale: "fr" })).html).toContain("Choisir ma certification");
+    // R0 is sent unless objected; R1 to R4 with consent: each footer says which.
+    expect(m.text).toContain("did not object to our reminders");
+    expect(lastMessage(context(), { scaledScore: 650, maxScore: 1000 }, null).text).toContain("you agreed to receive our advice and offers");
   });
 
   it("R1 gives the score, the two weakest domains, the locked corrections and the price in both currencies when unknown", () => {
@@ -107,8 +110,9 @@ describe("texts", () => {
     expect(bare.text).not.toContain("mock exams");
   });
 
-  it("keeps the notice as shown, in the form's language", () => {
+  it("keeps the notice and the consent box as shown, in the form's language", () => {
     expect(signupNoticeText("fr")).toMatch(/☐/);
+    expect(signupConsentText("fr")).toMatch(/^☐ Je souhaite recevoir/);
     expect(signupNoticeText("xx")).toBe(signupNoticeText("en"));
     expect(accountNoticeText("fr")).not.toBe(accountNoticeText("en"));
   });

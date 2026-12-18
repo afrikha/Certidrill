@@ -86,13 +86,15 @@ export async function getAccess(db: PrismaClient, userId: string, certificationI
 export async function assertCanTakeExam(
   db: PrismaClient,
   { userId, certificationId, attemptId, now = new Date() }: { userId: string; certificationId: string; attemptId?: string; now?: Date },
-): Promise<void> {
+): Promise<Access> {
   // When starting `attemptId`, it does not count against itself: a concurrent
   // start of the same exam (double click) may already have marked it started.
   const user = await loadUserFacts(db, userId);
   if (!user.emailVerified) throw new AccessError("email_unverified");
-  const { facts, left } = await evaluate(db, userId, await certificationById(db, certificationId), now, user, attemptId);
+  const { facts, access, left } = await evaluate(db, userId, await certificationById(db, certificationId), now, user, attemptId);
   if (left !== null && left <= 0) throw new AccessError(refusalReason(facts, now));
+  // The access it was checked against: the caller uses this one rather than reading it again.
+  return access;
 }
 
 /** Access of a user to every active certification (GET /api/me/access, dashboard). */

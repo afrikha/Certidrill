@@ -2,7 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth/guards";
 import { conversionStats, PURCHASE_DAYS } from "@/lib/conversion/admin";
-import { OPT_OUT_VIA } from "@/lib/conversion";
+import { CONSENT_VIA, OPT_OUT_VIA } from "@/lib/conversion";
 import { Card } from "@/components/ui/card";
 
 export const metadata = { title: "Advice and offers e-mails" };
@@ -51,6 +51,9 @@ export default async function ConversionAdminPage() {
         <h2 className="mb-2 font-semibold">{t("noticesTitle")}</h2>
         <p className="text-sm">{t("notices", { n: stats.notices })}</p>
         <ul className="mt-2 space-y-1 text-sm">
+          {CONSENT_VIA.map((via) => (
+            <li key={`consent-${via}`} data-consent-via={via}>{t(`consents_${via}`, { n: stats.consents[via] })}</li>
+          ))}
           {OPT_OUT_VIA.map((via) => (
             <li key={via} data-via={via}>{t(`objections_${via}`, { n: stats.objections[via] })}</li>
           ))}

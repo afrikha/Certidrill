@@ -16,6 +16,13 @@ export function signupNoticeText(locale: string): string {
   return `${t("offersNotice")} ☐ ${t("offersOptOut")}`;
 }
 
+/** The box of the sign-up form that gives the consent to the offers e-mails (R1 to R4), as shown. */
+export function signupConsentText(locale: string): string {
+  const l = localeOf(locale);
+  const t = createTranslator({ locale: l, messages: MESSAGES[l], namespace: "signup" });
+  return `☐ ${t("offersConsent")}`;
+}
+
 /** The box of the account page and its help, as shown: the notice for an account that never had it. */
 export function accountNoticeText(locale: string): string {
   const l = localeOf(locale);

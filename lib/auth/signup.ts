@@ -33,6 +33,8 @@ export const signupSchema = z.object({
   /** The advice and offers notice (lib/conversion): its box "I do not want these e-mails", and its text as shown. */
   offersOptOut: z.boolean().default(false),
   offersNoticeText: z.string().max(1000).optional(),
+  offersConsent: z.boolean().default(false),
+  offersConsentText: z.string().max(1000).optional(),
   /** The certification of the page the sign-up came from (its code; checked when the account is made). */
   certification: z
     .string()
@@ -66,7 +68,16 @@ function siteUrl(path: string, base: string | undefined, params: Record<string, 
 export async function signUp(
   db: PrismaClient,
   limiter: RateLimiter,
-  raw: { email: string; password: string; locale: string; offersOptOut?: boolean; offersNoticeText?: string; certification?: string },
+  raw: {
+    email: string;
+    password: string;
+    locale: string;
+    offersOptOut?: boolean;
+    offersNoticeText?: string;
+    offersConsent?: boolean;
+    offersConsentText?: string;
+    certification?: string;
+  },
   {
     ip,
     daily,
@@ -78,7 +89,7 @@ export async function signUp(
   if (!(await readSwitches(db)).signupOpen) return "closed";
   const parsed = signupSchema.safeParse(raw);
   if (!parsed.success) return "invalid";
-  const { email, password, locale, offersOptOut, offersNoticeText, certification } = parsed.data;
+  const { email, password, locale, offersOptOut, offersNoticeText, offersConsent, offersConsentText, certification } = parsed.data;
   // Per IP (scripted sign-ups, several accounts) and per address (mail bombing of one inbox).
   if (!limiter.hit(`signup-ip:${ip}`) || !limiter.hit(`signup:${email}`)) return "rate_limited";
   // An address that lasts an hour would give a new account, and a new free exam, at will.
@@ -117,6 +128,9 @@ export async function signUp(
       expiresAt: new Date(now.getTime() + EMAIL_VERIFY_HOURS * 3_600_000),
       offersOptOut,
       offersNoticeText: offersNoticeText ?? null,
+      // Both boxes ticked: the objection wins (nothing is sent).
+      offersConsent: offersConsent && !offersOptOut && !!offersConsentText,
+      offersConsentText: offersConsent && !offersOptOut ? (offersConsentText ?? null) : null,
       certificationCode: certification ?? null,
     },
   });
@@ -188,6 +202,8 @@ export async function confirmSignup(
             offersNoticeText: request.offersNoticeText,
             ...(request.offersOptOut && { offersOptOutAt: now, offersOptOutVia: "signup" }),
           }),
+          // The box "I want the advice and offers", ticked: the consent to R1 to R4, as shown.
+          ...(request.offersConsent && request.offersConsentText && { offersConsentAt: now, offersConsentText: request.offersConsentText, offersConsentVia: "signup" }),
           targetCertificationId: target?.id ?? null,
         },
         select: { id: true },

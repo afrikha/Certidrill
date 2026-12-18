@@ -15,7 +15,7 @@ import { buildOptionOrder, type OptionOrder } from "@/lib/questions/order";
 import { parseResponse } from "@/lib/questions/schema";
 import type { PublicQuestion } from "@/lib/questions/public";
 import type { BlueprintStructure } from "@/lib/content/schema";
-import { assertCanTakeExam, getAccess } from "@/lib/access";
+import { assertCanTakeExam } from "@/lib/access";
 import { logEvent } from "@/lib/log";
 import { assembleExam } from "./assembler";
 import { discoveryExam, savedDiscovery } from "./discovery";
@@ -92,11 +92,11 @@ export async function createAttempt(
   const existing = await db.attempt.findFirst({ where: { userId, certificationId: certification.id, status: "in_progress" } });
   if (existing) return { attemptId: existing.id, resumed: true, shortfall: 0 };
   // Free quota and rights (offers): checked again when the clock starts.
-  await assertCanTakeExam(db, { userId, certificationId: certification.id, now });
+  const access = await assertCanTakeExam(db, { userId, certificationId: certification.id, now });
 
   const { row: blueprintRow, blueprint } = await loadAssemblyBlueprint(db, certification.id);
   // Free level: the discovery exam of the certification, the same for every account (lib/exam/discovery.ts).
-  const free = (await getAccess(db, userId, certification.id, now)).level === "free";
+  const free = access.level === "free";
   const bank = await loadAssemblyBank(db, certification.id);
   const savedRow = free ? await db.discoveryExam.findUnique({ where: { certificationId: certification.id } }) : null;
   const discovery = free ? discoveryExam({ certificationId: certification.id, blueprintId: blueprintRow.id, blueprint, bank, saved: savedDiscovery(savedRow) }) : null;

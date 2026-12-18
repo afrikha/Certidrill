@@ -103,7 +103,7 @@ describe("free quota", () => {
     await startAttempt(db, { attemptId, userId: user, now: at(1) });
     // A second start that read the exam before the first one marked it started
     // checks the access after: this exam must not use up its own quota.
-    await expect(assertCanTakeExam(db, { userId: user, certificationId, attemptId, now: at(1) })).resolves.toBeUndefined();
+    await expect(assertCanTakeExam(db, { userId: user, certificationId, attemptId, now: at(1) })).resolves.toMatchObject({ level: "free" });
     expect(await refusal(assertCanTakeExam(db, { userId: user, certificationId, now: at(1) }))).toBe("quota_exhausted");
   });
 

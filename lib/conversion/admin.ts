@@ -7,7 +7,7 @@
  * Then the notices shown at sign-up and the objections, by where they were made.
  */
 import type { PrismaClient } from "@prisma/client";
-import { CONVERSION_KINDS, OPT_OUT_VIA, type ConversionKind, type OptOutVia } from "./index";
+import { CONSENT_VIA, CONSENTED, CONVERSION_KINDS, OPT_OUT_VIA, type ConsentVia, type ConversionKind, type OptOutVia } from "./index";
 
 /** Days after an e-mail in which a purchase is counted for it. */
 export const PURCHASE_DAYS = 7;
@@ -26,6 +26,8 @@ export interface ConversionStats {
   /** Accounts shown the notice, and those that object, by where. */
   notices: number;
   objections: Record<OptOutVia, number>;
+  /** Consents to R1 to R4 still standing (no objection since), by where they were given. */
+  consents: Record<ConsentVia, number>;
 }
 
 export async function conversionStats(db: PrismaClient): Promise<ConversionStats> {
@@ -45,9 +47,10 @@ export async function conversionStats(db: PrismaClient): Promise<ConversionStats
     WHERE o."kind" IN (${kinds[0]}, ${kinds[1]}, ${kinds[2]}, ${kinds[3]}, ${kinds[4]}, ${kinds[5]})
     GROUP BY o."kind"`;
   const clicks = await db.emailClickCount.groupBy({ by: ["kind"], _sum: { clicks: true } });
-  const [notices, objections] = await Promise.all([
+  const [notices, objections, consents] = await Promise.all([
     db.user.count({ where: { offersNoticeAt: { not: null } } }),
     db.user.groupBy({ by: ["offersOptOutVia"], where: { offersOptOutAt: { not: null } }, _count: { _all: true } }),
+    db.user.groupBy({ by: ["offersConsentVia"], where: CONSENTED, _count: { _all: true } }),
   ]);
   return {
     kinds: kinds.map((kind) => {
@@ -63,5 +66,6 @@ export async function conversionStats(db: PrismaClient): Promise<ConversionStats
     }),
     notices,
     objections: Object.fromEntries(OPT_OUT_VIA.map((via) => [via, objections.find((o) => o.offersOptOutVia === via)?._count._all ?? 0])) as Record<OptOutVia, number>,
+    consents: Object.fromEntries(CONSENT_VIA.map((via) => [via, consents.find((c) => c.offersConsentVia === via)?._count._all ?? 0])) as Record<ConsentVia, number>,
   };
 }

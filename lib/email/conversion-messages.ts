@@ -50,8 +50,9 @@ function otherCurrency(t: T, locale: string, p: OfferPrice): string[] {
   return other ? [t("convOtherCurrency", { period: p.period, days: p.days ?? 0, price: money(locale, other.cents, other.currency) })] : [];
 }
 
-function frame(t: T, c: Pick<ConversionContext, "unsubscribeUrl">): Pick<Layout, "why" | "unsubscribe" | "fallback"> {
-  return { why: t("convWhy"), unsubscribe: { label: t("convUnsubscribe"), url: c.unsubscribeUrl }, fallback: t("examPrepFallback") };
+/** The footer: why this e-mail (no objection, or the consent of R1 to R4) and the unsubscribe link. */
+function frame(t: T, c: Pick<ConversionContext, "unsubscribeUrl">, consent = false): Pick<Layout, "why" | "unsubscribe" | "fallback"> {
+  return { why: t(consent ? "convWhyConsent" : "convWhy"), unsubscribe: { label: t("convUnsubscribe"), url: c.unsubscribeUrl }, fallback: t("examPrepFallback") };
 }
 
 /** "40 à 60" or "50". */
@@ -103,7 +104,7 @@ export function reportMessage(c: ConversionContext, mock: FirstMock, bank: numbe
     paragraphs,
     button: { label: t("convR1Button", { price: priceText(t, c.locale, price) }), url: c.url },
     notes: otherCurrency(t, c.locale, price),
-    ...frame(t, c),
+    ...frame(t, c, true),
   });
 }
 
@@ -125,7 +126,7 @@ export function planMessage(
     ...(weakest.chapters.length > 0 && { linksTitle: t("convR2Chapters"), links: weakest.chapters.map((ch) => ({ label: ch.title, url: ch.url })) }),
     button: { label: t("convOffer"), url: c.url },
     notes: [],
-    ...frame(t, c),
+    ...frame(t, c, true),
   });
 }
 
@@ -144,7 +145,7 @@ export function contentsMessage(c: ConversionContext, contents: { bank: number; 
     paragraphs: [...items.map((i) => `• ${i}`), t("convR3Terms", { period: price.period, price: priceText(t, c.locale, price) }), ...otherCurrency(t, c.locale, price)],
     button: { label: t("convOffer"), url: c.url },
     notes: [],
-    ...frame(t, c),
+    ...frame(t, c, true),
   });
 }
 
@@ -158,7 +159,7 @@ export function lastMessage(c: ConversionContext, mock: { scaledScore: number; m
     ...(passing ? [t("convR4Passing", { threshold: t("examNotBookedThreshold", { unit: passing.score.unit, value: passing.score.value }), vendor: passing.vendor })] : []),
     t("convR4Again"),
   ];
-  return render({ locale: c.locale, subject, preheader: intro, heading: subject, intro, paragraphs, button: { label: t("convOffer"), url: c.url }, notes: [], ...frame(t, c) });
+  return render({ locale: c.locale, subject, preheader: intro, heading: subject, intro, paragraphs, button: { label: t("convOffer"), url: c.url }, notes: [], ...frame(t, c, true) });
 }
 
 /** The day after the full access ended: the progress made, the exam date if any, and the offer. */

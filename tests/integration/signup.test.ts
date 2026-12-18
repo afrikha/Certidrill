@@ -191,23 +191,29 @@ describe("following the link", () => {
     expect(await db.signupRequest.count({ where: { email: "alice@example.com" } })).toBe(0);
   });
 
-  it("keeps the notice of the advice and offers e-mails, the box ticked or not, and the certification of the sign-up page", async () => {
+  it("keeps the notice of the advice and offers e-mails, the consent and the objection boxes, and the certification of the sign-up page", async () => {
     const signupWith = (email: string, extra: Record<string, unknown>) =>
       signUp(db, limiter(), { email, password: PASSWORD, locale: "fr", offersNoticeText: "la mention ☐ la case", ...extra }, { ip: "1.1.1.1", mailer: mailer as unknown as Mailer, base: BASE, now: T0 });
-    await signupWith("offers-in@example.com", { certification: "az-104" });
-    await signupWith("offers-out@example.com", { offersOptOut: true, certification: "nope" });
+    await signupWith("offers-in@example.com", { certification: "az-104", offersConsent: true, offersConsentText: "☐ l'accord" });
+    // Both boxes ticked: the objection wins.
+    await signupWith("offers-out@example.com", { offersOptOut: true, offersConsent: true, offersConsentText: "☐ l'accord", certification: "nope" });
     await signupWith("offers-bad@example.com", { certification: "../../etc" });
     expect(await confirm(tokenOf(0))).toMatchObject({ status: "verified" });
     expect(await confirm(tokenOf(1))).toMatchObject({ status: "verified" });
     expect(await confirm(tokenOf(2))).toMatchObject({ status: "verified" });
     const { id: az104 } = await db.certification.findUniqueOrThrow({ where: { code: "az-104" } });
-    const select = { offersNoticeAt: true, offersNoticeLocale: true, offersNoticeText: true, offersOptOutAt: true, offersOptOutVia: true, targetCertificationId: true } as const;
+    const select = {
+      offersNoticeAt: true, offersNoticeLocale: true, offersNoticeText: true, offersOptOutAt: true, offersOptOutVia: true,
+      offersConsentAt: true, offersConsentText: true, offersConsentVia: true, targetCertificationId: true,
+    } as const;
     expect(await db.user.findUniqueOrThrow({ where: { email: "offers-in@example.com" }, select })).toEqual({
-      offersNoticeAt: hours(1), offersNoticeLocale: "fr", offersNoticeText: "la mention ☐ la case", offersOptOutAt: null, offersOptOutVia: null, targetCertificationId: az104,
+      offersNoticeAt: hours(1), offersNoticeLocale: "fr", offersNoticeText: "la mention ☐ la case", offersOptOutAt: null, offersOptOutVia: null,
+      offersConsentAt: hours(1), offersConsentText: "☐ l'accord", offersConsentVia: "signup", targetCertificationId: az104,
     });
-    // The box ticked: the objection from the start; an unknown certification is no target.
-    expect(await db.user.findUniqueOrThrow({ where: { email: "offers-out@example.com" }, select })).toMatchObject({ offersNoticeAt: hours(1), offersOptOutAt: hours(1), offersOptOutVia: "signup", targetCertificationId: null });
-    expect(await db.user.findUniqueOrThrow({ where: { email: "offers-bad@example.com" }, select })).toMatchObject({ offersOptOutAt: null, targetCertificationId: null });
+    // The box ticked: the objection from the start, and no consent; an unknown certification is no target.
+    expect(await db.user.findUniqueOrThrow({ where: { email: "offers-out@example.com" }, select })).toMatchObject({ offersNoticeAt: hours(1), offersOptOutAt: hours(1), offersOptOutVia: "signup", offersConsentAt: null, targetCertificationId: null });
+    // Neither box: the notice, no consent (R0 and the winback e-mail only).
+    expect(await db.user.findUniqueOrThrow({ where: { email: "offers-bad@example.com" }, select })).toMatchObject({ offersNoticeAt: hours(1), offersOptOutAt: null, offersConsentAt: null, targetCertificationId: null });
   });
 
   it("tells the owner (ADMIN_NOTIFY_EMAIL) of each new account, in the owner's language, and nothing without the setting", async () => {
