@@ -25,14 +25,16 @@ describe("isDisposableEmail", () => {
 });
 
 describe("mailboxKey", () => {
-  it("drops the sub-address, and the dots of a Gmail name under one domain", () => {
+  it("drops the sub-address at the services that have them, and the dots of a Gmail name under one domain", () => {
     expect(mailboxKey("Jean.Dupont+quiz@GoogleMail.com")).toBe("jeandupont@gmail.com");
     expect(mailboxKey("jean.dupont@gmail.com")).toBe("jeandupont@gmail.com");
-    expect(mailboxKey("jean.dupont+a+b@example.com")).toBe("jean.dupont@example.com");
-    expect(mailboxKey("jean@example.com")).toBe("jean@example.com");
+    expect(mailboxKey("jean.dupont+a+b@outlook.fr")).toBe("jean.dupont@outlook.fr");
+    expect(mailboxKey("jean@icloud.com")).toBe("jean@icloud.com");
   });
 
-  it("looks for no variant of a name that is only a sub-address", () => {
-    expect(mailboxKey("+tag@example.com")).toBeNull();
+  it("looks for no variant elsewhere (a company's domain: a+b and a may be two people), nor of a name that is only a sub-address", () => {
+    expect(mailboxKey("jean+rh@example.com")).toBeNull();
+    expect(mailboxKey("jean@example.com")).toBeNull();
+    expect(mailboxKey("+tag@gmail.com")).toBeNull();
   });
 });

@@ -3,9 +3,10 @@
  * 2026-12-18), with the discovery exam (lib/exam/discovery.ts):
  *   - disposable addresses are refused (list of the disposable-email-domains
  *     project, refreshed with `npm run security:disposable`);
- *   - a variant of an address that has an account (sub-address "+…", dots of
- *     a Gmail address) is treated as that address: it reaches the same
- *     mailbox, so the person already has an account.
+ *   - a variant of an address that has an account (sub-address "+…" at the
+ *     mail services that have them, dots of a Gmail address) is treated as
+ *     that address: it reaches the same mailbox, so the person already has
+ *     an account.
  * Nothing is stored: the variants are compared on the addresses themselves.
  */
 import { Prisma, type PrismaClient } from "@prisma/client";
@@ -30,28 +31,44 @@ export function isDisposableEmail(email: string): boolean {
 }
 
 /**
- * The mailbox an address reaches: without its sub-address ("+…") and, at
- * Gmail, without the dots of the name. Null when the name is only a
- * sub-address ("+x@…"): no variant is looked for.
+ * Mail services where "+…" is a sub-address of the same mailbox. Elsewhere (a
+ * company's or a school's domain), "a+b@x.fr" and "a@x.fr" may be two people:
+ * no variant is looked for there.
+ */
+const SUBADDRESS = ["outlook.com", "outlook.fr", "hotmail.com", "hotmail.fr", "live.com", "live.fr", "msn.com", "icloud.com", "me.com", "mac.com", "proton.me", "protonmail.com", "pm.me", "fastmail.com"];
+
+/**
+ * The mailbox an address reaches, at the services above: without its
+ * sub-address ("+…") and, at Gmail, without the dots of the name. Null
+ * elsewhere, and when the name is only a sub-address ("+x@…"): no variant is
+ * looked for.
  */
 export function mailboxKey(email: string): string | null {
   const { local, domain } = split(email);
   const name = local.split("+")[0]!;
   if (!name) return null;
-  return GMAIL.has(domain) ? `${name.replaceAll(".", "")}@gmail.com` : `${name}@${domain}`;
+  if (GMAIL.has(domain)) return `${name.replaceAll(".", "")}@gmail.com`;
+  return SUBADDRESS.includes(domain) ? `${name}@${domain}` : null;
 }
 
-/** mailboxKey() in SQL, on the column "email" (kept in step with it: see the integration test). */
-const KEY_SQL = Prisma.sql`CASE
-  WHEN split_part(lower("email"), '@', 2) IN ('gmail.com', 'googlemail.com')
+const list = (domains: Iterable<string>) => [...domains].map((d) => `'${d}'`).join(", ");
+/**
+ * mailboxKey() in SQL, on the column "email" (kept in step with it: see the
+ * integration test). The same expression is indexed (migration
+ * 20261218400000_user_mailbox_key): keep both identical, constants only.
+ */
+export const MAILBOX_KEY_SQL = `(CASE
+  WHEN split_part(lower("email"), '@', 2) IN (${list(GMAIL)})
     THEN replace(split_part(split_part(lower("email"), '@', 1), '+', 1), '.', '') || '@gmail.com'
-  ELSE split_part(split_part(lower("email"), '@', 1), '+', 1) || '@' || split_part(lower("email"), '@', 2)
-END`;
+  WHEN split_part(lower("email"), '@', 2) IN (${list(SUBADDRESS)})
+    THEN split_part(split_part(lower("email"), '@', 1), '+', 1) || '@' || split_part(lower("email"), '@', 2)
+END)`;
+const KEY_SQL = Prisma.raw(MAILBOX_KEY_SQL);
 
 /**
  * True when another account reaches the same mailbox as `email` (the address
- * itself is looked up as usual, by its unique index). A scan of the accounts:
- * sign-ups are few and limited per IP.
+ * itself is looked up as usual, by its unique index). Uses the expression
+ * index "user_mailbox_key".
  */
 export async function hasVariantAccount(db: PrismaClient | Prisma.TransactionClient, email: string): Promise<boolean> {
   const key = mailboxKey(email);
