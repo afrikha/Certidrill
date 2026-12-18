@@ -264,6 +264,7 @@ model Certification {
   courseModules  CourseModule[]
   courseChapters CourseChapter[]
   examDates      ExamDate[]
+  discoveryExam  DiscoveryExam?
 
   @@map("certification")
 }
@@ -288,9 +289,10 @@ model Blueprint {
   current         Boolean  @default(false)
   createdAt       DateTime @default(now())
 
-  certification Certification @relation(fields: [certificationId], references: [id], onDelete: Cascade)
-  domains       Domain[]
-  attempts      Attempt[]
+  certification  Certification   @relation(fields: [certificationId], references: [id], onDelete: Cascade)
+  domains        Domain[]
+  attempts       Attempt[]
+  discoveryExams DiscoveryExam[]
 
   @@unique([certificationId, version])
   @@map("blueprint")
@@ -992,6 +994,25 @@ model BusinessGrant {
 }
 
 /// Switches and settings changed without deployment (offer.*.enabled, signup.open).
+/// The discovery exam of a certification (lib/exam/discovery.ts): the exam
+/// every free user is given, so that a new account meets the same questions
+/// and not a new draw. Given as is while its questions stay in the bank and
+/// the blueprint is the same; otherwise drawn again keeping as many of its
+/// questions as possible.
+model DiscoveryExam {
+  certificationId String        @id
+  blueprintId     String
+  /// The sections as the assembler gave them (AssembledSection[]).
+  sections        Json
+  targetTotal     Int
+  shortfall       Int
+  updatedAt       DateTime      @updatedAt
+  certification   Certification @relation(fields: [certificationId], references: [id], onDelete: Cascade)
+  blueprint       Blueprint     @relation(fields: [blueprintId], references: [id], onDelete: Cascade)
+
+  @@map("discovery_exam")
+}
+
 model AppSetting {
   key       String   @id
   value     Json

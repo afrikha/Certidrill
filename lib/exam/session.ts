@@ -15,9 +15,10 @@ import { buildOptionOrder, type OptionOrder } from "@/lib/questions/order";
 import { parseResponse } from "@/lib/questions/schema";
 import type { PublicQuestion } from "@/lib/questions/public";
 import type { BlueprintStructure } from "@/lib/content/schema";
-import { assertCanTakeExam } from "@/lib/access";
+import { assertCanTakeExam, getAccess } from "@/lib/access";
 import { logEvent } from "@/lib/log";
 import { assembleExam } from "./assembler";
+import { discoveryExam, savedDiscovery } from "./discovery";
 import { loadAssemblyBank, loadAssemblyBlueprint, loadHistory } from "./bank-query";
 import { createRng } from "./random";
 import { scoreExam, scoreItem, scoringRules } from "./scoring";
@@ -94,8 +95,13 @@ export async function createAttempt(
   await assertCanTakeExam(db, { userId, certificationId: certification.id, now });
 
   const { row: blueprintRow, blueprint } = await loadAssemblyBlueprint(db, certification.id);
-  const [bank, history] = await Promise.all([loadAssemblyBank(db, certification.id), loadHistory(db, userId, certification.id)]);
-  const exam = assembleExam({ blueprint, bank, history, seed });
+  // Free level: the discovery exam of the certification, the same for every account (lib/exam/discovery.ts).
+  const free = (await getAccess(db, userId, certification.id, now)).level === "free";
+  const bank = await loadAssemblyBank(db, certification.id);
+  const discovery = free
+    ? discoveryExam({ certificationId: certification.id, blueprintId: blueprintRow.id, blueprint, bank, saved: savedDiscovery(await db.discoveryExam.findUnique({ where: { certificationId: certification.id } })) })
+    : null;
+  const exam = discovery?.exam ?? assembleExam({ blueprint, bank, history: await loadHistory(db, userId, certification.id), seed });
   const questionIds = exam.sections.flatMap((s) => s.questionIds);
   if (questionIds.length === 0) throw new SessionError("empty_bank");
 
@@ -107,6 +113,11 @@ export async function createAttempt(
       const attempt = await tx.attempt.create({
         data: { userId, certificationId: certification.id, blueprintId: blueprintRow.id, mode: "exam", locale, seed, createdAt: now },
       });
+      if (discovery?.changed) {
+        // Drawn again (first free exam, or a question left the bank): kept for the next free users.
+        const saved = { blueprintId: blueprintRow.id, sections: exam.sections as unknown as Prisma.InputJsonValue, targetTotal: exam.targetTotal, shortfall: exam.shortfall };
+        await tx.discoveryExam.upsert({ where: { certificationId: certification.id }, create: { certificationId: certification.id, ...saved }, update: saved });
+      }
       let order = 0;
       for (const [i, section] of exam.sections.entries()) {
         const created = await tx.attemptSection.create({ // NOSONAR: in one transaction, each section before its items (FK)
@@ -134,7 +145,7 @@ export async function createAttempt(
       }
       return attempt;
     });
-    logEvent("exam.created", { attemptId: attempt.id, userId, certification: certificationCode, questions: questionIds.length, shortfall: exam.shortfall, reused: exam.reused });
+    logEvent("exam.created", { attemptId: attempt.id, userId, certification: certificationCode, questions: questionIds.length, shortfall: exam.shortfall, reused: exam.reused, discovery: free });
     return { attemptId: attempt.id, resumed: false, shortfall: exam.shortfall };
   } catch (err) {
     // Concurrent creation: the partial unique index allows one in-progress attempt.
