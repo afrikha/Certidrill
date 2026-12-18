@@ -24,7 +24,7 @@ import { readSwitches } from "@/lib/settings";
 import type { RateLimiter } from "@/lib/security/rate-limit";
 import { enqueueSignupNotice } from "@/lib/email/outbox";
 import { applyPendingGrants } from "@/lib/business/grants";
-import { hasVariantAccount, isDisposableEmail } from "@/lib/security/email-identity";
+import { hasVariantAccount, isDisposableEmail, lockMailbox } from "@/lib/security/email-identity";
 
 export const signupSchema = z.object({
   email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
@@ -170,7 +170,9 @@ export async function confirmSignup(
       const { count } = await tx.signupRequest.deleteMany({ where: { id: request.id } });
       if (count === 0) return false;
       // A variant of this address got an account since the link was sent (two sign-ups at once):
-      // rolled back like an account of the address itself (P2002 below).
+      // rolled back like an account of the address itself (P2002 below). The lock makes two
+      // variants confirmed at the same moment wait for each other, so the second one sees the first.
+      await lockMailbox(tx, email);
       if (await hasVariantAccount(tx, email)) throw new VariantAccountError();
       const target = request.certificationCode ? await tx.certification.findFirst({ where: { code: request.certificationCode, active: true }, select: { id: true } }) : null;
       const user = await tx.user.create({

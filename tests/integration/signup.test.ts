@@ -317,6 +317,15 @@ describe("following the link", () => {
     expect(await peekSignup(db, tokenOf(1), hours(1))).toEqual({ status: "valid", email: "paul+exam@example.net" });
   });
 
+  it("two variants confirmed at the same moment give one account", async () => {
+    for (const email of ["rita@example.net", "rita+a@example.net", "r.i.t.a@gmail.com", "rita+b@googlemail.com"]) await signup(email);
+    const results = await Promise.all([0, 1, 2, 3].map((n) => confirm(tokenOf(n))));
+    expect(results.filter((r) => r.status === "verified")).toHaveLength(2);
+    expect(results.filter((r) => r.status === "exists")).toHaveLength(2);
+    expect(await db.user.count({ where: { email: { contains: "example.net" }, AND: { email: { startsWith: "rita" } } } })).toBe(1);
+    expect(await db.user.count({ where: { email: { in: ["r.i.t.a@gmail.com", "rita+b@googlemail.com"] } } })).toBe(1);
+  });
+
   it("hashes the password whether or not the address has an account, so the response time does not tell", async () => {
     await createUser(db, { email: "timing@example.com" });
     const spy = vi.spyOn(passwords, "hashPassword");

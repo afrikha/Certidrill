@@ -59,3 +59,15 @@ export async function hasVariantAccount(db: PrismaClient | Prisma.TransactionCli
   const rows = await db.$queryRaw<unknown[]>`SELECT 1 FROM "user" WHERE "email" <> ${email.trim().toLowerCase()} AND ${KEY_SQL} = ${key} LIMIT 1`;
   return rows.length > 0;
 }
+
+/**
+ * Within a transaction, waits for the other sign-ups of the same mailbox
+ * (pg_advisory_xact_lock, released at commit): two variants confirmed at
+ * once ("a@x.com", "a+1@x.com") are checked one after the other, so the
+ * second sees the account of the first. The unique index on "email" covers
+ * only the address itself.
+ */
+export async function lockMailbox(tx: Prisma.TransactionClient, email: string): Promise<void> {
+  const key = mailboxKey(email) ?? email.trim().toLowerCase();
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`mailbox:${key}`}))`;
+}
