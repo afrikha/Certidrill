@@ -17,6 +17,8 @@ import { expiredMessage, purchaseMessage, reminderMessage, subscriptionMessage }
 import { adminNotifyAddress, billingNoticeMessage, noticeToReview, signupNoticeMessage, type BillingNotice } from "./admin";
 import { composeQuoteEmail } from "./quote";
 import { composeExamDateEmail, isExamDateKind, EXAM_DATE_MAX_ATTEMPTS, EXAM_DATE_BACKOFF_MINUTES } from "./exam-prep";
+import { composeConversion } from "./conversion";
+import { isConversionKind, type ConversionKind } from "@/lib/conversion";
 
 type Db = PrismaClient | Prisma.TransactionClient;
 
@@ -33,7 +35,8 @@ export type EmailKind =
   | "exam_prep_3"
   | "exam_followup"
   | "exam_nb_1"
-  | "exam_nb_2";
+  | "exam_nb_2"
+  | ConversionKind;
 
 /** The reminder goes this many days before a Pass ends. */
 export const REMINDER_DAYS = 7;
@@ -119,6 +122,8 @@ export interface DrainResult {
   skipped: number;
   retried: number;
   failed: number;
+  /** Put back for later (lib/email/conversion.ts). */
+  delayed: number;
 }
 
 /**
@@ -140,7 +145,7 @@ export async function drainOutbox(
     RETURNING "id", "sendAfter"`;
   // RETURNING keeps no order: the oldest first.
   taken.sort((a, b) => a.sendAfter.getTime() - b.sendAfter.getTime());
-  const result: DrainResult = { sent: 0, skipped: 0, retried: 0, failed: 0 };
+  const result: DrainResult = { sent: 0, skipped: 0, retried: 0, failed: 0, delayed: 0 };
   // A slow mail server must not outlast the lock: the rows not reached by
   // then are left to the next run, rather than taken by another worker
   // while this one sends them.
@@ -162,7 +167,13 @@ async function deliver(db: PrismaClient, id: string, { now, sender, base }: { no
   let mail: Mail | null;
   try {
     if (!base) throw new Error("AUTH_URL is not configured");
-    mail = await compose(db, row, base, now);
+    const composed = await compose(db, row, base, now);
+    if (composed && "waitUntil" in composed) {
+      // Not yet (the advice and offers e-mails keep their spacing): back in the queue for then.
+      await db.emailOutbox.update({ where: { id }, data: { sendAfter: composed.waitUntil, lockedUntil: null } });
+      return "delayed";
+    }
+    mail = composed;
     if (mail) await sender(mail);
   } catch (err) {
     const attempts = row.attempts + 1;
@@ -191,12 +202,13 @@ async function deliver(db: PrismaClient, id: string, { now, sender, base }: { no
 
 type UserRow = EmailOutbox & { userId: string; user: { email: string; locale: string } };
 
-/** The e-mail of a row, or null when it is no longer relevant. */
-async function compose(db: PrismaClient, row: EmailOutbox & { user: { email: string; locale: string } | null }, base: string, now: Date): Promise<Mail | null> {
+/** The e-mail of a row, null when it is no longer relevant, or when it may go (an advice and offers e-mail). */
+async function compose(db: PrismaClient, row: EmailOutbox & { user: { email: string; locale: string } | null }, base: string, now: Date): Promise<Mail | null | { waitUntil: Date }> {
   const link = (path: string) => new URL(path, base).toString();
   // About a quote request, without an account (lib/business/quotes.ts).
   if (row.kind === "quote_notice" || row.kind === "quote_ack") return composeQuoteEmail(db, row, link);
   if (!row.userId || !row.user) throw new Error(`${row.kind} e-mail without an account`);
+  if (isConversionKind(row.kind)) return composeConversion(db, { ...row, userId: row.userId, user: row.user }, link, now);
   return composeForUser(db, { ...row, userId: row.userId, user: row.user }, link, now);
 }
 

@@ -7,8 +7,9 @@ import { headers } from "next/headers";
 import { formString } from "@/lib/form-data";
 import { prisma } from "@/lib/db";
 import { confirmSignup, signUp } from "@/lib/auth/signup";
-import { clientIp, confirmLimiter, signupLimiter } from "@/lib/security/rate-limit";
+import { clientIp, confirmLimiter, signupDailyLimiter, signupLimiter } from "@/lib/security/rate-limit";
 import { logError } from "@/lib/log";
+import { signupConsentText, signupNoticeText } from "@/lib/conversion/notice";
 
 export type LoginState = { error?: "invalid" | "rateLimited" | "error"; email?: string } | undefined;
 
@@ -40,7 +41,7 @@ export async function loginWithMagicLink(formData: FormData) {
   }
 }
 
-export type SignupState = { sent?: true; error?: "closed" | "invalid" | "rateLimited" | "mismatch" | "error"; email?: string } | undefined;
+export type SignupState = { sent?: true; error?: "closed" | "invalid" | "disposable" | "rateLimited" | "mismatch" | "error"; email?: string } | undefined;
 
 /** Public sign-up (lib/auth/signup.ts): the account is created when the e-mailed link is followed. */
 export async function signupAction(_prev: SignupState, formData: FormData): Promise<SignupState> {
@@ -48,7 +49,18 @@ export async function signupAction(_prev: SignupState, formData: FormData): Prom
   const password = formString(formData, "password");
   if (password !== formString(formData, "confirm")) return { email, error: "mismatch" };
   try {
-    const result = await signUp(prisma, signupLimiter, { email, password, locale: formString(formData, "locale") }, { ip: clientIp(await headers()) });
+    const locale = formString(formData, "locale");
+    const raw = {
+      email,
+      password,
+      locale,
+      offersOptOut: formData.get("offersOptOut") === "on",
+      offersNoticeText: signupNoticeText(locale),
+      offersConsent: formData.get("offersConsent") === "on",
+      offersConsentText: signupConsentText(locale),
+      certification: formString(formData, "certification") || undefined,
+    };
+    const result = await signUp(prisma, signupLimiter, raw, { ip: clientIp(await headers()), daily: signupDailyLimiter });
     if (result === "sent") return { sent: true, email };
     return { email, error: result === "rate_limited" ? "rateLimited" : result };
   } catch (err) {
