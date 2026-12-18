@@ -229,6 +229,13 @@ describe("links and settings", () => {
     expect(clicks.map((c) => [c.kind, c.clicks])).toEqual([["conv_r0", 1], ["conv_r1", 1], ["conv_r2", 1]]);
   });
 
+  it("counts neither a prefetch nor more than 10 clicks per hour from one address, and leads to the page all the same", async () => {
+    const click = (headers: Record<string, string>) => go(new Request(`${BASE}/email/go?k=conv_r3&c=az-104`, { headers: { "x-real-ip": "203.0.113.7", ...headers } }));
+    expect((await click({ "sec-purpose": "prefetch" })).headers.get("location")).toBe(`${BASE}/offer?certification=az-104`);
+    for (let i = 0; i < 12; i++) expect((await click({})).status).toBe(303);
+    expect((await db.emailClickCount.findMany({ where: { kind: "conv_r3" } })).map((c) => c.clicks)).toEqual([10]);
+  });
+
   it("the box of the account page gives the notice to an account that never had it, and withdraws an objection", async () => {
     const id = await account({ notice: false });
     await acceptOffers(db, { userId: id, locale: "fr", text: "Recevoir…", now: T0 });

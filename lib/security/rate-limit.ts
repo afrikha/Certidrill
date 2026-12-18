@@ -70,6 +70,9 @@ export const authLimiter = createRateLimiter({ limit: 10, windowMs: 15 * 60_000 
 /** Question reports: 20 per hour per user (a report can send a question back to review). */
 export const reportLimiter = createRateLimiter({ limit: 20, windowMs: 60 * 60_000 });
 
+/** Counted clicks of the advice and offers e-mails (/email/go): 10 per hour per IP; beyond, the link still works, uncounted. */
+export const emailClickLimiter = createRateLimiter({ limit: 10, windowMs: 60 * 60_000 });
+
 /** Sign-ups: 5 per hour per IP and per address (each one sends an e-mail). */
 export const signupLimiter = createRateLimiter({ limit: 5, windowMs: 60 * 60_000 });
 /**
