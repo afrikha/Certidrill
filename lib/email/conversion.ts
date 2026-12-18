@@ -9,7 +9,7 @@
  * List-Unsubscribe headers (RFC 8058).
  */
 import type { EmailOutbox, PrismaClient } from "@prisma/client";
-import { getAccess } from "@/lib/access";
+import { getAccess, getAccessSummary } from "@/lib/access";
 import { getOffers, onlineOffer } from "@/lib/access/offers";
 import { priceFor } from "@/lib/billing/prices";
 import { CURRENCIES, isCurrency, type Currency } from "@/lib/billing/zone";
@@ -89,6 +89,8 @@ export async function composeConversion(db: PrismaClient, row: Row, link: (path:
   if (certificationId && !certification) return null;
   if (kind === "conv_r0" && (await db.attempt.count({ where: { userId: row.userId, mode: "exam" } })) > 0) return null;
   if (certification && (await stillOffered(db, row.userId, certification.id, now)) === false) return null;
+  // R0 without a certification: not for an account with full access to any certification (a Pass, a business access).
+  if (!certification && (await getAccessSummary(db, row.userId, now)).some((a) => a.level === "full")) return null;
 
   const sent = await db.emailOutbox.findMany({
     where: { userId: row.userId, kind: { in: [...CONVERSION_KINDS] }, status: "sent", sentAt: { not: null } },

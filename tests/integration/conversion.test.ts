@@ -119,10 +119,13 @@ describe("planning", () => {
 });
 
 describe("sending", () => {
-  it("R0 names the certification of the sign-up page, or none; skipped once a mock exam was started", async () => {
+  it("R0 names the certification of the sign-up page, or none; skipped once a mock exam was started, or with full access", async () => {
     const withTarget = await account({ target: true });
     const without = await account({ locale: "fr" });
     const started = await account({ target: true });
+    // Full access to a certification, without a target one: the generic R0 is not for it either.
+    const granted = await account();
+    await grantFullAccess(db, granted);
     await planConversionEmails(db, T0);
     await playHalf(db, started, new Date(T0.getTime() + 3_600_000));
     const { mails } = await drain(day(2, 9));
@@ -139,6 +142,8 @@ describe("sending", () => {
     expect(b.message.subject).toBe("Votre examen blanc vous attend");
     expect(b.message.html).toContain("Choisir ma certification");
     expect(await of(started)).toBeUndefined();
+    expect(await of(granted)).toBeUndefined();
+    expect((await rowsOf(granted)).find((r) => r.kind === "conv_r0")?.status).toBe("skipped");
     expect((await rowsOf(started)).find((r) => r.kind === "conv_r0")?.status).toBe("skipped");
   });
 
