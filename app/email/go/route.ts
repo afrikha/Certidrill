@@ -14,7 +14,9 @@ const isPrefetch = (headers: Headers) => /prefetch|prerender/i.test(`${headers.g
  * The destination is built here from the e-mail and the certification's
  * code: the link cannot send anywhere else. The count is approximate: a
  * prefetch is not counted, nor more than 10 clicks per hour from one IP, so
- * that a script cannot write at will; the link works all the same.
+ * that a script cannot write at will; the link works all the same. Without a
+ * known IP (no X-Real-IP), the limit is shared: clicks are then undercounted,
+ * which only lowers a figure, unlike the sign-up limit, which would lock out.
  */
 export async function GET(request: Request) {
   const url = new URL(request.url);

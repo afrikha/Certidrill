@@ -98,9 +98,8 @@ export async function createAttempt(
   // Free level: the discovery exam of the certification, the same for every account (lib/exam/discovery.ts).
   const free = (await getAccess(db, userId, certification.id, now)).level === "free";
   const bank = await loadAssemblyBank(db, certification.id);
-  const discovery = free
-    ? discoveryExam({ certificationId: certification.id, blueprintId: blueprintRow.id, blueprint, bank, saved: savedDiscovery(await db.discoveryExam.findUnique({ where: { certificationId: certification.id } })) })
-    : null;
+  const savedRow = free ? await db.discoveryExam.findUnique({ where: { certificationId: certification.id } }) : null;
+  const discovery = free ? discoveryExam({ certificationId: certification.id, blueprintId: blueprintRow.id, blueprint, bank, saved: savedDiscovery(savedRow) }) : null;
   const exam = discovery?.exam ?? assembleExam({ blueprint, bank, history: await loadHistory(db, userId, certification.id), seed });
   const questionIds = exam.sections.flatMap((s) => s.questionIds);
   if (questionIds.length === 0) throw new SessionError("empty_bank");
@@ -115,11 +114,12 @@ export async function createAttempt(
       });
       if (discovery?.changed) {
         // Drawn again (first free exam, or a question left the bank): kept for the next free users.
-        // Two free exams started at once draw the same exam (same saved exam, same seed), unless the
-        // bank changed between their reads: the last write is kept, and if it still holds a question
-        // that left the bank, the next free exam replaces that one only. No lock: it converges.
+        // Written only over the row read: a draw made from an older read does not replace a newer one
+        // (two free exams started at once draw the same exam anyway: same saved exam, same seed).
+        // Whatever is kept, each free exam checks it against the bank of the moment (stillInBank).
         const saved = { blueprintId: blueprintRow.id, sections: exam.sections as unknown as Prisma.InputJsonValue, targetTotal: exam.targetTotal, shortfall: exam.shortfall };
-        await tx.discoveryExam.upsert({ where: { certificationId: certification.id }, create: { certificationId: certification.id, ...saved }, update: saved });
+        if (savedRow) await tx.discoveryExam.updateMany({ where: { certificationId: certification.id, updatedAt: savedRow.updatedAt }, data: saved });
+        else await tx.discoveryExam.createMany({ data: [{ certificationId: certification.id, ...saved }], skipDuplicates: true });
       }
       let order = 0;
       for (const [i, section] of exam.sections.entries()) {
