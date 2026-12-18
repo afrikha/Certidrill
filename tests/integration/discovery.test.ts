@@ -81,4 +81,14 @@ describe("discovery exam", () => {
     expect(groups(after)).toEqual(groups(before));
     expect(await examOf(await newAccount(), 220)).toEqual(after);
   });
+  it("started at once by several free accounts, after a question left the bank, is the same for all and for the next one", async () => {
+    const before = questions(await examOf(await newAccount(), 300));
+    await db.question.update({ where: { id: before[0]! }, data: { status: "needs_review" } });
+    const users = await Promise.all([newAccount(), newAccount(), newAccount()]);
+    const exams = await Promise.all(users.map((u, i) => examOf(u, 310 + i * 2)));
+    const sets = exams.map((e) => questions(e).sort());
+    for (const set of sets) expect(set).toEqual(sets[0]);
+    expect(sets[0]).not.toContain(before[0]);
+    expect(questions(await examOf(await newAccount(), 330)).sort()).toEqual(sets[0]);
+  });
 });

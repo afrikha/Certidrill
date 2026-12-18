@@ -115,6 +115,9 @@ export async function createAttempt(
       });
       if (discovery?.changed) {
         // Drawn again (first free exam, or a question left the bank): kept for the next free users.
+        // Two free exams started at once draw the same exam (same saved exam, same seed), unless the
+        // bank changed between their reads: the last write is kept, and if it still holds a question
+        // that left the bank, the next free exam replaces that one only. No lock: it converges.
         const saved = { blueprintId: blueprintRow.id, sections: exam.sections as unknown as Prisma.InputJsonValue, targetTotal: exam.targetTotal, shortfall: exam.shortfall };
         await tx.discoveryExam.upsert({ where: { certificationId: certification.id }, create: { certificationId: certification.id, ...saved }, update: saved });
       }
