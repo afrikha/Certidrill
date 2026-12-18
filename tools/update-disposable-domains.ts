@@ -14,7 +14,7 @@ const DOMAIN = /^[a-z0-9.-]+\.[a-z]{2,}$/;
 
 const response = await fetch(SOURCE);
 if (!response.ok) throw new Error(`${SOURCE}: HTTP ${response.status}`);
-const domains = [...new Set((await response.text()).split("\n").map((l) => l.trim().toLowerCase()).filter((l) => DOMAIN.test(l)))].sort();
+const domains = [...new Set((await response.text()).split("\n").map((l) => l.trim().toLowerCase()).filter((l) => DOMAIN.test(l)))].sort((a, b) => a.localeCompare(b));
 // A truncated download must not empty the list.
 if (domains.length < 1000) throw new Error(`only ${domains.length} domains in ${SOURCE}: list not written`);
 await writeFile(TARGET, `[\n${domains.map((d) => JSON.stringify(d)).join(",\n")}\n]\n`);
