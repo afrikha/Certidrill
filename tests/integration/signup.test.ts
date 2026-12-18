@@ -17,6 +17,7 @@ import * as passwords from "@/lib/auth/password";
 import { verifyPassword } from "@/lib/auth/password";
 import { createRateLimiter } from "@/lib/security/rate-limit";
 import { createUser } from "@/lib/users";
+import { hasVariantAccount, mailboxKey } from "@/lib/security/email-identity";
 import { AccessError } from "@/lib/access";
 import { createAttempt, startAttempt } from "@/lib/exam/session";
 import { SWITCHES } from "@/lib/settings";
@@ -98,6 +99,50 @@ describe("sign-up", () => {
     expect(mailer.verification).not.toHaveBeenCalled();
     expect(mailer.exists).toHaveBeenCalledWith({ to: "known@example.com", url: `${BASE}/login`, locale: "en" });
     expect(await db.signupRequest.count({ where: { email: "known@example.com" } })).toBe(0);
+  });
+
+  it("refuses a disposable address, subdomains included, without sending anything", async () => {
+    expect(await signup("someone@mailinator.com")).toBe("disposable");
+    expect(await signup("someone@team.mailinator.com")).toBe("disposable");
+    expect(mailer.verification).not.toHaveBeenCalled();
+    expect(mailer.exists).not.toHaveBeenCalled();
+    expect(await db.signupRequest.count({ where: { email: { contains: "mailinator" } } })).toBe(0);
+  });
+
+  it("treats a variant of an address with an account as that address: a notice, in the form's language, and no link", async () => {
+    await createUser(db, { email: "jean.dupont@gmail.com", locale: "en" });
+    await createUser(db, { email: "alice@example.org", locale: "en" });
+    for (const variant of ["jeandupont@gmail.com", "Jean.Dupont+quiz@googlemail.com", "alice+second@example.org"]) {
+      expect(await signup(variant)).toBe("sent");
+      expect(mailer.exists).toHaveBeenLastCalledWith({ to: variant.toLowerCase(), url: `${BASE}/login`, locale: "fr", variant: true });
+    }
+    expect(mailer.verification).not.toHaveBeenCalled();
+    // Dots count outside Gmail, and another name or domain is another mailbox.
+    for (const other of ["a.lice@example.org", "jean.dupont@yahoo.fr", "jean.dupont2@gmail.com"]) expect(await signup(other)).toBe("sent");
+    expect(mailer.verification).toHaveBeenCalledTimes(3);
+  });
+
+  it("finds variants in SQL as mailboxKey() does", async () => {
+    const emails = ["z.e.d+a@gmail.com", "zed@googlemail.com", "zed+x+y@example.com", "zed@example.com", "z.ed@example.com", "+zed@example.com", "zoe@example.com"];
+    for (const email of emails) await createUser(db, { email });
+    for (const email of emails) {
+      const key = mailboxKey(email);
+      const twins = emails.filter((e) => e !== email && key !== null && mailboxKey(e) === key);
+      expect(await hasVariantAccount(db, email), email).toBe(twins.length > 0);
+    }
+    // The pairs the test is about: Gmail dots and domains, sub-addresses; dots elsewhere and "+zed" stay apart.
+    expect(await hasVariantAccount(db, "zed@gmail.com")).toBe(true);
+    expect(await hasVariantAccount(db, "zed@example.com")).toBe(true);
+    expect(await hasVariantAccount(db, "z.ed@example.com")).toBe(false);
+    expect(await hasVariantAccount(db, "+zed@example.com")).toBe(false);
+  });
+
+  it("is limited per IP over a day too", async () => {
+    const daily = createRateLimiter({ limit: 2, windowMs: 86_400_000 });
+    const run = (email: string) => signUp(db, limiter(), { email, password: PASSWORD, locale: "en" }, { ip: "6.6.6.6", daily, mailer: mailer as unknown as Mailer, base: BASE, now: T0 });
+    expect(await run("day1@example.com")).toBe("sent");
+    expect(await run("day2@example.com")).toBe("sent");
+    expect(await run("day3@example.com")).toBe("rate_limited");
   });
 
   it("is rate limited per IP and per address", async () => {
@@ -238,6 +283,15 @@ describe("following the link", () => {
     expect(await confirm(tokenOf())).toEqual({ status: "exists", email: "meanwhile@example.com" });
     // The failed creation is rolled back with the deletion of the request: the link still answers.
     expect(await peekSignup(db, tokenOf(), hours(1))).toEqual({ status: "valid", email: "meanwhile@example.com" });
+  });
+
+  it("says the account exists when a variant of the address got one meanwhile, and keeps the link", async () => {
+    await signup("paul@example.net");
+    await signup("paul+exam@example.net");
+    expect(await confirm(tokenOf(0))).toEqual({ status: "verified", email: "paul@example.net" });
+    expect(await confirm(tokenOf(1))).toEqual({ status: "exists", email: "paul+exam@example.net" });
+    expect(await db.user.count({ where: { email: { startsWith: "paul" } } })).toBe(1);
+    expect(await peekSignup(db, tokenOf(1), hours(1))).toEqual({ status: "valid", email: "paul+exam@example.net" });
   });
 
   it("hashes the password whether or not the address has an account, so the response time does not tell", async () => {

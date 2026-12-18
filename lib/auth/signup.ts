@@ -24,6 +24,7 @@ import { readSwitches } from "@/lib/settings";
 import type { RateLimiter } from "@/lib/security/rate-limit";
 import { enqueueSignupNotice } from "@/lib/email/outbox";
 import { applyPendingGrants } from "@/lib/business/grants";
+import { hasVariantAccount, isDisposableEmail } from "@/lib/security/email-identity";
 
 export const signupSchema = z.object({
   email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
@@ -31,7 +32,7 @@ export const signupSchema = z.object({
   locale: z.enum(locales),
 });
 
-export type SignupResult = "sent" | "closed" | "invalid" | "rate_limited";
+export type SignupResult = "sent" | "closed" | "invalid" | "disposable" | "rate_limited";
 
 export interface Mailer {
   verification: typeof sendVerificationEmail;
@@ -39,6 +40,9 @@ export interface Mailer {
 }
 
 const defaultMailer: Mailer = { verification: sendVerificationEmail, exists: sendAccountExistsEmail };
+
+/** A variant of the address has an account (lib/security/email-identity.ts). */
+class VariantAccountError extends Error {}
 
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
@@ -54,14 +58,22 @@ export async function signUp(
   db: PrismaClient,
   limiter: RateLimiter,
   raw: { email: string; password: string; locale: string },
-  { ip, mailer = defaultMailer, base = process.env.AUTH_URL, now = new Date() }: { ip: string; mailer?: Mailer; base?: string; now?: Date },
+  {
+    ip,
+    daily,
+    mailer = defaultMailer,
+    base = process.env.AUTH_URL,
+    now = new Date(),
+  }: { ip: string; /** A second limit per IP over a day (signupDailyLimiter). */ daily?: RateLimiter; mailer?: Mailer; base?: string; now?: Date },
 ): Promise<SignupResult> {
   if (!(await readSwitches(db)).signupOpen) return "closed";
   const parsed = signupSchema.safeParse(raw);
   if (!parsed.success) return "invalid";
   const { email, password, locale } = parsed.data;
-  // Per IP (scripted sign-ups) and per address (mail bombing of one inbox).
-  if (!limiter.hit(`signup-ip:${ip}`) || !limiter.hit(`signup:${email}`)) return "rate_limited";
+  // Per IP (scripted sign-ups, several accounts) and per address (mail bombing of one inbox).
+  if (!limiter.hit(`signup-ip:${ip}`) || (daily && !daily.hit(`signup-day:${ip}`)) || !limiter.hit(`signup:${email}`)) return "rate_limited";
+  // An address that lasts an hour would give a new account, and a new free exam, at will.
+  if (isDisposableEmail(email)) return "disposable";
 
   // Hashed whether or not the address has an account: the hash takes tens
   // of milliseconds and would otherwise tell the two apart. Both answers
@@ -72,6 +84,13 @@ export async function signUp(
   const existing = await db.user.findUnique({ where: { email }, select: { locale: true } });
   if (existing) {
     await mailer.exists({ to: email, url: siteUrl("/login", base), locale: existing.locale });
+    return "sent";
+  }
+  // A variant of an address that has an account reaches the same mailbox: the
+  // notice goes there, in the language of the form (the account's would tell
+  // which account it is), and the page answers as for any address.
+  if (await hasVariantAccount(db, email)) {
+    await mailer.exists({ to: email, url: siteUrl("/login", base), locale, variant: true });
     return "sent";
   }
   const token = randomBytes(32).toString("base64url");
@@ -127,6 +146,9 @@ export async function confirmSignup(
       // Deleted first: a concurrent submission waits on this row, then finds it gone.
       const { count } = await tx.signupRequest.deleteMany({ where: { id: request.id } });
       if (count === 0) return false;
+      // A variant of this address got an account since the link was sent (two sign-ups at once):
+      // rolled back like an account of the address itself (P2002 below).
+      if (await hasVariantAccount(tx, email)) throw new VariantAccountError();
       const user = await tx.user.create({ data: { email, passwordHash: request.passwordHash, locale: request.locale, emailVerified: now }, select: { id: true } });
       // Access an organization gave this address before it had an account (formule Entreprise).
       await applyPendingGrants(tx, { userId: user.id, email, now });
@@ -138,8 +160,8 @@ export async function confirmSignup(
     });
     if (!created) return { status: "invalid" }; // used meanwhile by a concurrent submission
   } catch (err) {
-    // Another link of the same address, or an administrator, was first.
-    if ((err as { code?: string }).code === "P2002") return { status: "exists", email };
+    // Another link of the same address (or of a variant), or an administrator, was first.
+    if (err instanceof VariantAccountError || (err as { code?: string }).code === "P2002") return { status: "exists", email };
     throw err;
   }
   return { status: "verified", email };

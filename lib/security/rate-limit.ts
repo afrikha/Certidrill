@@ -72,6 +72,12 @@ export const reportLimiter = createRateLimiter({ limit: 20, windowMs: 60 * 60_00
 
 /** Sign-ups: 5 per hour per IP and per address (each one sends an e-mail). */
 export const signupLimiter = createRateLimiter({ limit: 5, windowMs: 60 * 60_000 });
+/**
+ * Sign-ups: 20 per day per IP besides, against accounts made one after the
+ * other to get new free exams. Wide enough for a class or an office behind
+ * one address.
+ */
+export const signupDailyLimiter = createRateLimiter({ limit: 20, windowMs: 24 * 60 * 60_000 });
 
 /** Checkout sessions: 10 per hour per user (each one creates Stripe objects). */
 export const checkoutLimiter = createRateLimiter({ limit: 10, windowMs: 60 * 60_000 });
