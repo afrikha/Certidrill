@@ -80,9 +80,14 @@ export async function signUp(
   if (!parsed.success) return "invalid";
   const { email, password, locale, offersOptOut, offersNoticeText, certification } = parsed.data;
   // Per IP (scripted sign-ups, several accounts) and per address (mail bombing of one inbox).
-  if (!limiter.hit(`signup-ip:${ip}`) || (daily && !daily.hit(`signup-day:${ip}`)) || !limiter.hit(`signup:${email}`)) return "rate_limited";
+  if (!limiter.hit(`signup-ip:${ip}`) || !limiter.hit(`signup:${email}`)) return "rate_limited";
   // An address that lasts an hour would give a new account, and a new free exam, at will.
   if (isDisposableEmail(email)) return "disposable";
+  // The daily limit counts only sign-ups that send an e-mail, so that refused
+  // tries behind a shared IP (school, office) do not use it up. Without a
+  // known IP (no X-Real-IP), it would be one bucket for every visitor: it is
+  // not applied, the hourly limits still are.
+  if (daily && ip !== "unknown" && !daily.hit(`signup-day:${ip}`)) return "rate_limited";
 
   // Hashed whether or not the address has an account: the hash takes tens
   // of milliseconds and would otherwise tell the two apart. Both answers

@@ -139,10 +139,14 @@ describe("sign-up", () => {
 
   it("is limited per IP over a day too", async () => {
     const daily = createRateLimiter({ limit: 2, windowMs: 86_400_000 });
-    const run = (email: string) => signUp(db, limiter(), { email, password: PASSWORD, locale: "en" }, { ip: "6.6.6.6", daily, mailer: mailer as unknown as Mailer, base: BASE, now: T0 });
+    const run = (email: string, ip = "6.6.6.6") => signUp(db, limiter(), { email, password: PASSWORD, locale: "en" }, { ip, daily, mailer: mailer as unknown as Mailer, base: BASE, now: T0 });
+    // A refused try (temporary address) does not use the daily limit up.
+    expect(await run("day0@mailinator.com")).toBe("disposable");
     expect(await run("day1@example.com")).toBe("sent");
     expect(await run("day2@example.com")).toBe("sent");
     expect(await run("day3@example.com")).toBe("rate_limited");
+    // Without a known IP, no shared daily bucket for every visitor.
+    for (const n of [4, 5, 6]) expect(await run(`day${n}@example.com`, "unknown")).toBe("sent");
   });
 
   it("is rate limited per IP and per address", async () => {
