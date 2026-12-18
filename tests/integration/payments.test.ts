@@ -837,7 +837,7 @@ describe("e-mail queue", () => {
   it("sends the confirmation now, the reminder 7 days before the end, then the expiry notice", async () => {
     const { user } = await buyer("mails@example.com", "fr");
     const { sent, sender } = recorder();
-    expect(await drainOutbox(db, { now: T0, sender, base: BASE })).toEqual({ sent: 1, skipped: 0, retried: 0, failed: 0 });
+    expect(await drainOutbox(db, { now: T0, sender, base: BASE })).toEqual({ sent: 1, skipped: 0, retried: 0, failed: 0, delayed: 0 });
     expect(sent[0]).toMatchObject({ to: "mails@example.com", kind: "purchase", link: `${BASE}/account/billing` });
     expect(sent[0]!.message.subject).toBe("Votre Pass AZ-104 est actif");
     expect(sent[0]!.message.text).toContain("11 février 2027");
@@ -857,7 +857,7 @@ describe("e-mail queue", () => {
       ["pass_reminder", "sent", 1],
       ["pass_expired", "sent", 1],
     ]);
-    expect(await drainOutbox(db, { now: at(200), sender, base: BASE })).toEqual({ sent: 0, skipped: 0, retried: 0, failed: 0 });
+    expect(await drainOutbox(db, { now: at(200), sender, base: BASE })).toEqual({ sent: 0, skipped: 0, retried: 0, failed: 0, delayed: 0 });
     expect(user).toBeTruthy();
   });
 
@@ -934,7 +934,7 @@ describe("e-mail queue", () => {
       const slow = async () => {
         clock += 5 * 60_000;
       };
-      expect(await drainOutbox(db, { now: T0, sender: slow, base: BASE })).toEqual({ sent: 1, skipped: 0, retried: 0, failed: 0 });
+      expect(await drainOutbox(db, { now: T0, sender: slow, base: BASE })).toEqual({ sent: 1, skipped: 0, retried: 0, failed: 0, delayed: 0 });
     } finally {
       spy.mockRestore();
     }

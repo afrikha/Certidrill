@@ -187,6 +187,25 @@ describe("following the link", () => {
     expect(await db.signupRequest.count({ where: { email: "alice@example.com" } })).toBe(0);
   });
 
+  it("keeps the notice of the advice and offers e-mails, the box ticked or not, and the certification of the sign-up page", async () => {
+    const signupWith = (email: string, extra: Record<string, unknown>) =>
+      signUp(db, limiter(), { email, password: PASSWORD, locale: "fr", offersNoticeText: "la mention ☐ la case", ...extra }, { ip: "1.1.1.1", mailer: mailer as unknown as Mailer, base: BASE, now: T0 });
+    await signupWith("offers-in@example.com", { certification: "az-104" });
+    await signupWith("offers-out@example.com", { offersOptOut: true, certification: "nope" });
+    await signupWith("offers-bad@example.com", { certification: "../../etc" });
+    expect(await confirm(tokenOf(0))).toMatchObject({ status: "verified" });
+    expect(await confirm(tokenOf(1))).toMatchObject({ status: "verified" });
+    expect(await confirm(tokenOf(2))).toMatchObject({ status: "verified" });
+    const { id: az104 } = await db.certification.findUniqueOrThrow({ where: { code: "az-104" } });
+    const select = { offersNoticeAt: true, offersNoticeLocale: true, offersNoticeText: true, offersOptOutAt: true, offersOptOutVia: true, targetCertificationId: true } as const;
+    expect(await db.user.findUniqueOrThrow({ where: { email: "offers-in@example.com" }, select })).toEqual({
+      offersNoticeAt: hours(1), offersNoticeLocale: "fr", offersNoticeText: "la mention ☐ la case", offersOptOutAt: null, offersOptOutVia: null, targetCertificationId: az104,
+    });
+    // The box ticked: the objection from the start; an unknown certification is no target.
+    expect(await db.user.findUniqueOrThrow({ where: { email: "offers-out@example.com" }, select })).toMatchObject({ offersNoticeAt: hours(1), offersOptOutAt: hours(1), offersOptOutVia: "signup", targetCertificationId: null });
+    expect(await db.user.findUniqueOrThrow({ where: { email: "offers-bad@example.com" }, select })).toMatchObject({ offersOptOutAt: null, targetCertificationId: null });
+  });
+
   it("tells the owner (ADMIN_NOTIFY_EMAIL) of each new account, in the owner's language, and nothing without the setting", async () => {
     vi.stubEnv("ADMIN_NOTIFY_EMAIL", "");
     await signup("quiet@example.com");

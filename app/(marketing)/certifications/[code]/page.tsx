@@ -122,7 +122,7 @@ export default async function CertificationPage({ params }: Readonly<Params>) {
   // The main call to action, as on the home page: a free account is needed for the free mock exam.
   let primary = { href: "/login", label: t("ctaSignIn") };
   if (session) primary = { href: "/dashboard", label: t("ctaDashboard") };
-  else if (signupOpen) primary = { href: "/signup", label: t("cta") };
+  else if (signupOpen) primary = { href: `/signup?certification=${page.code}`, label: t("cta") };
 
   const facts = exam
     ? ([

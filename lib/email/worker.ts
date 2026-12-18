@@ -6,7 +6,8 @@
  * the quote requests unchanged for 3 years (lib/business/quotes.ts) and the
  * business grants ended or withdrawn 3 years ago (lib/business/grants.ts), and
  * marks unknown the results of past exams left without an answer
- * (lib/exam-dates).
+ * (lib/exam-dates), and queues the advice and offers e-mails of recent
+ * sign-ups, first mock exams and ended accesses (lib/conversion).
  * Started by instrumentation.ts; set EMAIL_WORKER=off to run it elsewhere or
  * not at all (then nothing deletes the old sign-ins: the retention announced
  * to users is no longer kept). A failed purge is tried again the next hour.
@@ -17,6 +18,7 @@ import { purgeLogins } from "@/lib/activity/logins";
 import { purgeQuotes } from "@/lib/business/quotes";
 import { purgeGrants } from "@/lib/business/grants";
 import { markUnknownResults } from "@/lib/exam-dates";
+import { planConversionEmails } from "@/lib/conversion";
 import { stripeApi } from "@/lib/billing/stripe";
 import { logError, logEvent } from "@/lib/log";
 import { drainOutbox } from "./outbox";
@@ -32,7 +34,7 @@ export function kickEmailWorker(db: PrismaClient): Promise<void> {
   running ??= Promise.all([
     drainOutbox(db)
       .then((r) => {
-        if (r.sent + r.skipped + r.retried + r.failed > 0) logEvent("email.outbox", { ...r });
+        if (r.sent + r.skipped + r.retried + r.failed + r.delayed > 0) logEvent("email.outbox", { ...r });
       })
       .catch((err: unknown) => logError("email.worker", err)),
     eraseDeletedCustomers(db, stripeApi())
@@ -70,6 +72,12 @@ async function purgeDue(db: PrismaClient): Promise<void> {
     if (purged > 0) logEvent("business.purge", { purged });
   } catch (err) {
     logError("business.purge", err);
+  }
+  try {
+    const planned = await planConversionEmails(db);
+    if (planned > 0) logEvent("conversion.planned", { planned });
+  } catch (err) {
+    logError("conversion.plan", err);
   }
   try {
     const marked = await markUnknownResults(db);

@@ -462,6 +462,26 @@ L'avis est mis en file (`email_outbox`, type `billing_notice`) dans la transacti
 - **Back-office** : *Dates d'examen* (`/admin/exam-dates`) ne montre que des totaux comptés par la base (par certification, par semaine d'examen, par e-mail, N1 et N2 compris), sans aucune donnée nominative : résultats inconnus, « pas encore réservé » ayant donné une date ensuite et délai médian entre les deux, utilisateurs ayant terminé un premier examen blanc et, parmi eux, ceux qui n'ont jamais répondu à la question de la date (« sans réponse » : une réponse vide n'enregistre rien).
 - **Déploiement** : deux migrations (`20261213100000_exam_dates`, `20261213200000_exam_dates_not_booked`), appliquées par le service `migrate` au `docker compose up -d --build` habituel.
 
+### E-mails de conseils et d'offres (relances)
+
+Décision du propriétaire du 18/12/2026 : des e-mails pour convertir les comptes gratuits, sur la base de l'intérêt légitime (art. L. 34-5 du CPCE, « soft opt-in ») : le formulaire d'inscription montre une mention et une case **non cochée** « Je ne souhaite pas recevoir ces e-mails ». La mention telle qu'affichée, sa langue et sa date sont gardées avec le compte (`users.offersNoticeAt/Locale/Text`), comme l'opposition et son origine (`offersOptOutAt/Via` : inscription, lien d'un e-mail, page Mon compte). Un compte qui n'a jamais vu la mention (créé avant, ou par un administrateur) ne reçoit rien tant qu'il n'a pas coché la case de *Mon compte*. Code dans `lib/conversion/` et `lib/email/conversion*.ts` ; textes validés le 18/12/2026.
+
+| E-mail | Quand (9 h, heure de Paris) | Contenu |
+| --- | --- | --- |
+| **R0** | 2 jours après l'inscription, si aucun examen blanc n'est lancé | format de l'examen de la certification choisie à l'inscription (ou « choisir ma certification ») |
+| **R1** | 1 jour après le premier examen blanc terminé | score, deux domaines les plus faibles, corrections verrouillées, taille de la banque, prix |
+| **R2** | 4 jours après | domaine le plus faible, ses objectifs officiels, chapitres du cours qui couvrent les questions ratées |
+| **R3** | 7 jours après | contenu de l'accès complet (banque, examens illimités, cours) et conditions |
+| **R4** | 14 jours après (dernier) | score face au seuil officiel s'il est publié |
+| **Reconquête** | le lendemain de la fin d'un accès acheté (Pass ou abonnement résilié) | progression entre premier et dernier examen blanc, date d'examen prévue, prix |
+
+- **Règles d'arrêt** : rien n'est envoyé avec l'accès complet, pendant les e-mails de préparation (date d'examen ou « pas encore réservé » avec la case cochée), après une opposition, ou pour une certification retirée ; un accès Entreprise ou administrateur qui se termine ne déclenche pas de reconquête. Au plus un e-mail tous les 3 jours et 4 en 30 jours : un e-mail dû plus tôt attend le prochain créneau de 9 h. Pas de remise (décision du 18/12/2026) : le prix est celui de l'offre vendue en ligne, dans la devise des paiements ou des prix déjà vus, sinon en euros avec le prix en dollars dessous.
+- **Désinscription** : lien signé en bas de chaque e-mail (`/email/offers`, confirmation par un clic) et en-têtes `List-Unsubscribe` / `List-Unsubscribe-Post` (`/api/offers/unsubscribe`). Les e-mails encore en file sont annulés.
+- **Clics** : le bouton passe par `/email/go`, qui compte un clic par type d'e-mail et par jour (`email_click_count`, sans aucun identifiant), puis mène à l'examen blanc ou à l'offre.
+- **Planification et envoi** : le worker d'e-mails planifie chaque heure (`planConversionEmails`), dans la file `email_outbox` (types `conv_r0` à `conv_r4`, `conv_winback`) ; chaque envoi revérifie les règles d'arrêt.
+- **Back-office** : *Relances* (`/admin/conversion`) donne des totaux par e-mail (en file, envoyés, annulés, clics, achats dans les 7 jours suivant l'envoi), le nombre de mentions affichées et les oppositions par origine. Aucune donnée nominative.
+- **Déploiement** : migration `20261218200000_conversion_emails` ; aucune nouvelle variable d'environnement.
+
 ## Version
 
 Chaque fusion dans `main` qui passe toute la CI reçoit un tag `vAAAA.MM.JJ.N` (N-ième du jour, UTC ; job `tag` de `.github/workflows/ci.yml`). Au déploiement, `APP_VERSION=$(git describe --tags --always)` passe ce tag à l'image Docker (argument de build de `app`) ; sur un commit sans tag, `git describe` donne `<dernier tag>-<commits depuis>-g<commit>`. Sans `APP_VERSION`, la version vaut `dev`.

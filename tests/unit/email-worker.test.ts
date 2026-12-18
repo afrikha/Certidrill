@@ -8,6 +8,7 @@ const h = vi.hoisted(() => ({
   purgeQuotes: vi.fn(),
   purgeGrants: vi.fn(),
   markUnknown: vi.fn(),
+  planConversion: vi.fn(),
   stripe: { customers: {} } as object | null,
   events: [] as [string, unknown][],
   errors: [] as [string, unknown][],
@@ -18,6 +19,7 @@ vi.mock("@/lib/activity/logins", () => ({ purgeLogins: h.purge }));
 vi.mock("@/lib/business/quotes", () => ({ purgeQuotes: h.purgeQuotes }));
 vi.mock("@/lib/business/grants", () => ({ purgeGrants: h.purgeGrants }));
 vi.mock("@/lib/exam-dates", () => ({ markUnknownResults: h.markUnknown }));
+vi.mock("@/lib/conversion", () => ({ planConversionEmails: h.planConversion }));
 vi.mock("@/lib/billing/stripe", () => ({ stripeApi: () => h.stripe }));
 vi.mock("@/lib/log", () => ({
   logEvent: (name: string, data: unknown) => h.events.push([name, data]),
@@ -27,7 +29,7 @@ vi.mock("@/lib/log", () => ({
 import { kickEmailWorker } from "@/lib/email/worker";
 
 const db = {} as PrismaClient;
-const sent = { sent: 1, skipped: 0, retried: 0, failed: 0 };
+const sent = { sent: 1, skipped: 0, retried: 0, failed: 0, delayed: 0 };
 
 const HOUR_MS = 3_600_000;
 // Each test starts more than an hour after the last purge: the purge is due.
@@ -40,6 +42,7 @@ beforeEach(() => {
   h.purgeQuotes.mockReset().mockResolvedValue(0);
   h.purgeGrants.mockReset().mockResolvedValue(0);
   h.markUnknown.mockReset().mockResolvedValue(0);
+  h.planConversion.mockReset().mockResolvedValue(0);
   h.drain.mockReset().mockResolvedValue(sent);
   h.erase.mockReset().mockResolvedValue({ erased: 1, failed: 0 });
   h.stripe = { customers: {} };
@@ -64,6 +67,20 @@ describe("e-mail worker pass", () => {
     vi.setSystemTime(clock + HOUR_MS);
     await kickEmailWorker(db);
     expect(h.errors.map(([name]) => name)).toEqual(["exam-dates.unknown"]);
+  });
+
+  it("queues the advice and offers e-mails once an hour, and logs it", async () => {
+    h.planConversion.mockResolvedValue(4);
+    await kickEmailWorker(db);
+    expect(h.planConversion).toHaveBeenCalledWith(db);
+    expect(h.events).toContainEqual(["conversion.planned", { planned: 4 }]);
+    vi.setSystemTime(clock + HOUR_MS - 1);
+    await kickEmailWorker(db);
+    expect(h.planConversion).toHaveBeenCalledTimes(1);
+    h.planConversion.mockRejectedValue(new Error("db down"));
+    vi.setSystemTime(clock + HOUR_MS);
+    await kickEmailWorker(db);
+    expect(h.errors.map(([name]) => name)).toEqual(["conversion.plan"]);
   });
 
   it("purges the sign-ins past their retention at most once an hour, and logs it", async () => {
@@ -127,7 +144,7 @@ describe("e-mail worker pass", () => {
   });
 
   it("logs nothing when there was nothing to do, and passes no Stripe when none is configured", async () => {
-    h.drain.mockResolvedValue({ sent: 0, skipped: 0, retried: 0, failed: 0 });
+    h.drain.mockResolvedValue({ sent: 0, skipped: 0, retried: 0, failed: 0, delayed: 0 });
     h.erase.mockResolvedValue({ erased: 0, failed: 0 });
     h.stripe = null;
     await kickEmailWorker(db);

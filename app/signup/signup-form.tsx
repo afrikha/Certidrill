@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { Alert } from "@/components/ui/card";
 
-export function SignupForm({ locale, hours, minLength }: Readonly<{ locale: string; hours: number; minLength: number }>) {
+export function SignupForm({ locale, hours, minLength, certification }: Readonly<{ locale: string; hours: number; minLength: number; certification?: string }>) {
   const t = useTranslations("signup");
   const tc = useTranslations("common");
   const [state, action, pending] = useActionState(signupAction, undefined);
@@ -22,6 +22,7 @@ export function SignupForm({ locale, hours, minLength }: Readonly<{ locale: stri
     <form action={action} className="space-y-4">
       {state?.error && <Alert tone="error" data-testid="signup-error">{t(`error_${state.error}`, { min: minLength })}</Alert>}
       <input type="hidden" name="locale" value={locale} />
+      {certification && <input type="hidden" name="certification" value={certification} />}
       <div>
         <Label htmlFor="signup-email">{tc("email")}</Label>
         <Input id="signup-email" name="email" type="email" autoComplete="email" maxLength={254} defaultValue={state?.email} key={state?.email} required />
@@ -34,6 +35,14 @@ export function SignupForm({ locale, hours, minLength }: Readonly<{ locale: stri
       <div>
         <Label htmlFor="signup-confirm">{t("confirm")}</Label>
         <Input id="signup-confirm" name="confirm" type="password" autoComplete="new-password" minLength={minLength} maxLength={256} required />
+      </div>
+      {/* Advice and offers e-mails (lib/conversion): the notice, and the objection at collection (unticked). */}
+      <div className="space-y-2 rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground" data-testid="offers-notice">
+        <p>{t("offersNotice")}</p>
+        <label className="flex items-start gap-2">
+          <input type="checkbox" name="offersOptOut" className="mt-0.5" data-testid="offers-opt-out" />
+          <span>{t("offersOptOut")}</span>
+        </label>
       </div>
       <Button type="submit" disabled={pending} className="w-full">{t("submit")}</Button>
     </form>

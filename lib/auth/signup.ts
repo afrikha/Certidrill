@@ -30,6 +30,15 @@ export const signupSchema = z.object({
   email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
   password: z.string().min(MIN_PASSWORD_LENGTH).max(256),
   locale: z.enum(locales),
+  /** The advice and offers notice (lib/conversion): its box "I do not want these e-mails", and its text as shown. */
+  offersOptOut: z.boolean().default(false),
+  offersNoticeText: z.string().max(1000).optional(),
+  /** The certification of the page the sign-up came from (its code; checked when the account is made). */
+  certification: z
+    .string()
+    .regex(/^[a-z0-9-]{2,40}$/)
+    .optional()
+    .catch(undefined),
 });
 
 export type SignupResult = "sent" | "closed" | "invalid" | "disposable" | "rate_limited";
@@ -57,7 +66,7 @@ function siteUrl(path: string, base: string | undefined, params: Record<string, 
 export async function signUp(
   db: PrismaClient,
   limiter: RateLimiter,
-  raw: { email: string; password: string; locale: string },
+  raw: { email: string; password: string; locale: string; offersOptOut?: boolean; offersNoticeText?: string; certification?: string },
   {
     ip,
     daily,
@@ -69,7 +78,7 @@ export async function signUp(
   if (!(await readSwitches(db)).signupOpen) return "closed";
   const parsed = signupSchema.safeParse(raw);
   if (!parsed.success) return "invalid";
-  const { email, password, locale } = parsed.data;
+  const { email, password, locale, offersOptOut, offersNoticeText, certification } = parsed.data;
   // Per IP (scripted sign-ups, several accounts) and per address (mail bombing of one inbox).
   if (!limiter.hit(`signup-ip:${ip}`) || (daily && !daily.hit(`signup-day:${ip}`)) || !limiter.hit(`signup:${email}`)) return "rate_limited";
   // An address that lasts an hour would give a new account, and a new free exam, at will.
@@ -95,7 +104,16 @@ export async function signUp(
   }
   const token = randomBytes(32).toString("base64url");
   await db.signupRequest.create({
-    data: { email, passwordHash, locale, tokenHash: hashToken(token), expiresAt: new Date(now.getTime() + EMAIL_VERIFY_HOURS * 3_600_000) },
+    data: {
+      email,
+      passwordHash,
+      locale,
+      tokenHash: hashToken(token),
+      expiresAt: new Date(now.getTime() + EMAIL_VERIFY_HOURS * 3_600_000),
+      offersOptOut,
+      offersNoticeText: offersNoticeText ?? null,
+      certificationCode: certification ?? null,
+    },
   });
   await mailer.verification({ to: email, url: siteUrl("/verify-email", base, { token }), locale });
   return "sent";
@@ -149,7 +167,24 @@ export async function confirmSignup(
       // A variant of this address got an account since the link was sent (two sign-ups at once):
       // rolled back like an account of the address itself (P2002 below).
       if (await hasVariantAccount(tx, email)) throw new VariantAccountError();
-      const user = await tx.user.create({ data: { email, passwordHash: request.passwordHash, locale: request.locale, emailVerified: now }, select: { id: true } });
+      const target = request.certificationCode ? await tx.certification.findFirst({ where: { code: request.certificationCode, active: true }, select: { id: true } }) : null;
+      const user = await tx.user.create({
+        data: {
+          email,
+          passwordHash: request.passwordHash,
+          locale: request.locale,
+          emailVerified: now,
+          // The advice and offers notice was shown with the form; the box ticked is the objection (lib/conversion).
+          ...(request.offersNoticeText && {
+            offersNoticeAt: now,
+            offersNoticeLocale: request.locale,
+            offersNoticeText: request.offersNoticeText,
+            ...(request.offersOptOut && { offersOptOutAt: now, offersOptOutVia: "signup" }),
+          }),
+          targetCertificationId: target?.id ?? null,
+        },
+        select: { id: true },
+      });
       // Access an organization gave this address before it had an account (formule Entreprise).
       await applyPendingGrants(tx, { userId: user.id, email, now });
       // The owner's notice (ADMIN_NOTIFY_EMAIL) goes with the account: no account, no notice.
