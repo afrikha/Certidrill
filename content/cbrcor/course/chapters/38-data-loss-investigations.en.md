@@ -106,7 +106,7 @@ Time (UTC)  Source       Host      Fact
 - **Forward**: an archive of 14.1 MB, then an upload of about 14.9 million bytes to an unknown address 82 seconds later. Volume and time agree: exfiltration is **probable**. The session is encrypted, so the content isn't proven.
 - **Next**: isolate WS-0412 and preserve it (deleted files may be recoverable), change the password of `svc_portal`, revoke the VPN session, search the destination on all other hosts, and treat 412,906 customers as concerned until proof of the contrary.
 
-> **Exam tip.** Compare the size of the **archive** with the flow, not the size of the table. Compression explains why 96 MB become 14 MB: a flow that is "too small" doesn't exclude the loss of the full table. An attacker can also split the transfer or spread it over days, so add up the volumes per destination; the Suspect Data Loss alarm of Cisco Secure Network Analytics reports an inside host that sends an abnormal amount of data outside. A server without internet access can still send data inside DNS names, through the company's resolver.
+> **Exam tip.** Compare the size of the **archive** with the flow, not the size of the table. Compression explains why 96 MB become 14 MB: a flow that is "too small" doesn't exclude the loss of the full table. An attacker can also split the transfer or spread it over days, so add up the volumes per destination; the Suspect Data Loss alarm of Cisco Secure Network Analytics reports an inside host that sends an abnormal amount of data outside. A server without internet access can still send data inside DNS names, through the company's resolver. Count the names and the characters of data in each: in hexadecimal, two characters carry one byte.
 
 <!-- section: endpoint | objectives: 3.8.1 -->
 ## Endpoint: removable drive and upload
@@ -140,7 +140,7 @@ Every request is valid and authenticated; the anomaly is the sequence. If thousa
 
 Join the list of identifiers with the owner of each invoice in the application's database. If they belong to other customers, the application doesn't check authorization per object: suspend the session, limit the rate, and have the code corrected. Another account could do the same, so search the successful requests of **all** accounts since the flaw appeared. The returned invoices that belong to other customers are the list of the records lost.
 
-> **Exam trap.** Blocking the address contains this collection, not the flaw: the lasting correction is the authorization check in the application.
+> **Exam trap.** Blocking the address contains this collection, not the flaw: the lasting correction is the authorization check in the application. Compare the screen with the answer of the server too: fields that the screen hides, but the server sends, are exposed.
 
 <!-- section: conclude | objectives: 3.8.1 -->
 ## Quantify and conclude
@@ -150,7 +150,7 @@ Join the list of identifiers with the owner of each invoice in the application's
 | Data public for 9 days, no access log | Exposed; access can't be excluded | Close, assess with the privacy team as a possible breach |
 | Object log complete, only known identities | Exposed, no unauthorized access found | Close, document the evidence, fix the policy |
 | Full download by an unknown requester | Exfiltration confirmed | Count the records, start the notification process |
-| Archive created, no outbound transfer, host isolated in time | Staged, transfer not observed | Check USB and other paths before you close |
+| Archive created, no outbound transfer, host isolated in time | Staged, transfer not observed | Check USB and other paths before you close. If the archive is encrypted, list the files that the archive tool read |
 | Matching volume, encrypted | Exfiltration probable | Treat as a loss for the scope of the archive |
 | File sent was encrypted, key safe | Left, but unreadable at this time | Confirm the key was never in the same place |
 

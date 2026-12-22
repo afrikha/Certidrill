@@ -173,7 +173,7 @@ A third device had contacted the server a week earlier. The start of the inciden
 
 A legitimate tool used by the attacker is a special case: don't block its hash, write a rule on the unusual host or account.
 
-> **Exam trap.** No IOC match means "not **known**", not "clean", and the search covers only the period that the logs still contain. Conversely, one match on an address shared by many sites is not a confirmed compromise. Check the context, the date and the process.
+> **Exam trap.** No IOC match means "not **known**", not "clean", and the search covers only the period that the logs still contain. Conversely, one match on an address shared by many sites is not a confirmed compromise. Check the context, the date and the process. Reports often write indicators in a **defanged** form: `[.]` for a dot, `hxxp` for `http`. Restore the real value before you search, or the logs return nothing.
 
 > **Exam tip.** Requirement "detect an attacker who uses new tools": IOA, behavior. Requirement "find out whether the malware of the sector alert was here last month": IOC, search in archives.
 
