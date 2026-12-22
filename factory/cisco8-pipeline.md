@@ -84,6 +84,7 @@ Started 2026-12-22, while PR #61 (wave 7) was waiting for CI, on the owner's ins
 | QZ-ensld-16 | 10 (dragdrop 1, multi 2, single 7), 0 problème |
 | QZ-sncf-23 | 10 (dragdrop 1, multi 3, ordering 1, single 5), 0 problème |
 | QZ-ensld-22 | 10 (dragdrop 1, multi 1, ordering 1, single 7), 0 problème |
+| QZ-sncf-24 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 
 ## Review / FIX notes
 - ENSLD, à éviter dans les questions (sources en désaccord, anciennes ou déduites) : valeur par défaut d'auto-summary EIGRP ; préférence ULA ou IPv4 (RFC 10076) ; nombre de VRF en VRF-lite et de routeurs par VLAN WAN ; fenêtre anti-rejeu maximale et délai OMP ; multipath-relax sur IOS XE ; ICMP avec NAT64 à états ; NSR OSPF sur StackWise Virtual ; nombre maximal d'instances MST ; délai Fast PoE ; puissance UPOE à l'équipement.
@@ -106,3 +107,5 @@ Started 2026-12-22, while PR #61 (wave 7) was waiting for CI, on the owner's ins
 - ENSLD : banque complète, 684 questions (171/171/137/137/68 ; les quotas par domaine arrondis donnent 684 et non 683).
 - SNCF, banque deployment : sncf-1a-tr-mac-learning-disabled, l'option a (entrées ARP statiques) est défendable (le guide 10.x dit qu'une entrée ARP statique ajoute une entrée MAC statique) : à réécrire.
 - SNCF : sncf-1a-tr-mac-learning-disabled corrigée par FIX-sncf-bank-deployment (option a remplacée).
+- SNCF : ISE-PIC n'est plus vendu depuis le 03/11/2025 (fin de support 30/11/2027) : revoir sncf-4b-px-pic-possible-rule (déploiement neuf) dans FIX-sncf-bank-integration et ajouter la mention aux chapitres 24 et 43. Entra ID avec le portail captif : pages 10.x contradictoires, aucune question ne doit en dépendre.
+- ENSLD chapitre 13, exemple « If A fails, B takes over immediately, although C has the better total » : contraire au RFC 7868 §3.2, à corriger dans FIX-ensld-course. SNCF chapitre 14, redémarrage d'une unité suspendue : à corriger dans FIX-sncf-course.
