@@ -1,0 +1,401 @@
+chapter: 15-bgp-policy-path-preference
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: ensld-qz-15-01
+    objective: "1.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An IOS XE router at the edge of a data center must exchange IPv4 unicast, VPNv4 and L2VPN EVPN routes. Each kind of route goes to different neighbors, under different policies.
+
+        How should BGP be organized on this router?
+    body:
+      options:
+        - { id: a, text: { en: "One BGP process for each kind of route, in the same AS" } }
+        - { id: b, text: { en: "One BGP process for each kind of route, each in its own AS" } }
+        - { id: c, text: { en: "One BGP process, with one address family for each kind of route" } }
+        - { id: d, text: { en: "One BGP process, with one table shared by all kinds of route" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "Multiprotocol BGP labels each route with an address family and a subsequent family. A single process can therefore carry unrelated tables, each with its own neighbors, policies and best paths."
+      options:
+        a: { en: "An IOS XE router runs a single BGP routing process. Address families do the separation inside it." }
+        b: { en: "The router runs one process and belongs to one AS. A new kind of route needs a new address family, not a new AS." }
+        d: { en: "The tables stay separate: a VPNv4 or EVPN route isn't compared with an IPv4 unicast route." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - Configuring a Basic BGP Network [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_bgp/configuration/xe-17/irg-xe-17-book/configuring-a-basic-bgp-network.html
+      - title: "RFC 4760: Multiprotocol Extensions for BGP-4"
+        url: https://www.rfc-editor.org/rfc/rfc4760.html
+
+  # ------------------------------------------------------------------ 2
+  - id: ensld-qz-15-02
+    objective: "1.5.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A small office runs BGP on two links to the same provider. All traffic uses link 1, and link 2 takes over if the session on link 1 is lost. No choice per destination is needed, and the router has little memory.
+
+        Which routes should the office receive from the provider?
+    body:
+      options:
+        - { id: a, text: { en: "Only a default route on each link" } }
+        - { id: b, text: { en: "A default route and the provider's own routes on each link" } }
+        - { id: c, text: { en: "The full Internet table on each link" } }
+        - { id: d, text: { en: "The full Internet table on link 1 and a default route on link 2" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "A simple primary and backup design needs no information about individual destinations. A default route on each link is enough to move all traffic when a session is lost, and it uses the least memory."
+      options:
+        b: { en: "Partial routes help to choose an exit for the provider's customers. Here both links lead to the same provider, so they add memory use and nothing else." }
+        c: { en: "Two full tables allow a choice per destination, which isn't needed, and use the most memory." }
+        d: { en: "Link 1 is preferred for everything, so the detail of the full table is useless and still fills the memory." }
+    references:
+      - title: "Configure BGP with Two Different Service Providers - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/217964-configure-sample-for-bgp-with-two-differ.html
+
+  # ------------------------------------------------------------------ 3
+  - id: ensld-qz-15-03
+    objective: "1.5.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Partner AS 64510 announces about 200 prefixes of its own network to R1, and the list changes every week without notice. Last month, an error made the partner announce 300,000 host routes of that same network, and R1 ran out of memory.
+
+        The design must protect R1 from a similar error, and the weekly changes must not require any work on R1. Losing the partner's routes until the error is corrected is acceptable. What should be configured on R1 for this partner?
+    body:
+      options:
+        - { id: a, text: { en: "An inbound prefix list of the prefixes that the partner announces today" } }
+        - { id: b, text: { en: "An inbound AS-path filter that permits only the path `^64510$`" } }
+        - { id: c, text: { en: "A lower local preference for all the routes received from the partner" } }
+        - { id: d, text: { en: "A maximum number of received prefixes, set above the normal growth" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "The maximum-prefix limit doesn't depend on which prefixes are announced, so weekly changes need no work. When the limit is exceeded, the session is torn down by default, before the routes fill the memory."
+      options:
+        a: { en: "It would block the host routes, but also each new valid prefix, so the list would need an update every week." }
+        b: { en: "The host routes belong to the partner's own network. Their AS path is also `64510`, and the filter would accept them." }
+        c: { en: "Local preference changes which path is chosen. The routes are still accepted and stored." }
+    references:
+      - title: "Configure the BGP Maximum Prefix Feature - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/25160-bgp-maximum-prefix.html
+      - title: "RFC 7454: BGP Operations and Security"
+        url: https://www.rfc-editor.org/rfc/rfc7454.html
+
+  # ------------------------------------------------------------------ 4
+  - id: ensld-qz-15-04
+    objective: "1.5.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        In Oslo, R1 has one link to provider A and one link to provider B. In Rome, R2 has a link to provider C. All three providers send the same prefixes, and R1 and R2 exchange routes with iBGP.
+
+        R1 must use provider A even when provider B offers a shorter AS path. This choice must not change the attributes of the routes that R2 receives from R1. What should be set on R1?
+    body:
+      options:
+        - { id: a, text: { en: "A local preference of 200 on the routes received from provider A" } }
+        - { id: b, text: { en: "A weight of 200 on the routes received from provider A" } }
+        - { id: c, text: { en: "A MED of 10 on the routes announced to provider A" } }
+        - { id: d, text: { en: "A lower IGP metric toward the next hop in provider A" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "Weight is compared first, so R1 uses provider A whatever the AS path length. It is local to the router that sets it and isn't sent to R2, which fits a router that has both links."
+      options:
+        a: { en: "R1 would use provider A, but iBGP would carry the value 200 to R2. Rome would then leave through Oslo instead of provider C." }
+        c: { en: "A MED sent to a provider can influence the traffic that enters from it, not the exit that R1 chooses." }
+        d: { en: "The IGP metric to the next hop is compared after the AS path length, so a shorter path through provider B would still win." }
+    references:
+      - title: "Select BGP Best-path Algorithm - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/13753-25.html
+
+  # ------------------------------------------------------------------ 5
+  - id: ensld-qz-15-05
+    objective: "1.5.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An insurance company owns only 198.51.100.0/24 and wants to split its inbound Internet traffic between two providers. The exhibit shows the proposed announcements.
+
+        What should the design review expect from this proposal?
+    exhibits:
+      - id: ex1
+        title: { en: "Proposed announcements" }
+        body: |
+          ```text
+          To provider A   198.51.100.0/24 and 198.51.100.0/25
+          To provider B   198.51.100.0/24 and 198.51.100.128/25
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The split works, and each half becomes unreachable if its provider fails" } }
+        - { id: b, text: { en: "The split works, because the longest match is applied before any attribute" } }
+        - { id: c, text: { en: "The split fails, because most networks don't accept a /25 and follow the /24" } }
+        - { id: d, text: { en: "The split fails, because a /24 that overlaps longer prefixes is rejected" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "IPv4 prefixes longer than /24 are generally not accepted on the Internet. Most remote networks see only the /24 through both providers, and choose the entry link with their own policy and the AS path."
+      options:
+        a: { en: "The split doesn't work on most of the Internet. If a provider fails, the /24 announced to the other one keeps both halves reachable." }
+        b: { en: "The longest match would win, but only in networks that accept the /25. Most of them filter it." }
+        d: { en: "Overlapping prefixes are normal in BGP. The /24 is accepted; the /25 prefixes are the ones that are too specific." }
+    references:
+      - title: "RFC 7454: BGP Operations and Security"
+        url: https://www.rfc-editor.org/rfc/rfc7454.html
+
+  # ------------------------------------------------------------------ 6
+  - id: ensld-qz-15-06
+    objective: "1.5.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An airline connects R1 to provider A and R2 to provider B, with separate IPv4 and IPv6 sessions. R1, R2 and the internal routers use iBGP. The design has these requirements for both protocols:
+        - All outbound traffic uses provider A while its routes are available.
+        - A provider that sends too many prefixes must not overload a router.
+        - Only the airline's own prefixes are announced.
+
+        The exhibit shows the planned policies. Which two changes are needed to meet the requirements? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Planned policies" }
+        body: |
+          ```text
+          Session   Family   Inbound                          Outbound
+          R1 - A    IPv4     LOCAL_PREF 200, prefix limit     Own prefixes, AS path ^$
+          R1 - A    IPv6     LOCAL_PREF 200                   Own prefixes, AS path ^$
+          R2 - B    IPv4     LOCAL_PREF 100, prefix limit     Own prefixes, AS path ^$
+          R2 - B    IPv6     LOCAL_PREF 200, prefix limit     Own prefixes
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Add the AS-path filter `^$` to the IPv6 announcements to provider B" } }
+        - { id: b, text: { en: "Set a local preference of 100 on the IPv6 routes from provider B" } }
+        - { id: c, text: { en: "Raise the IPv4 prefix limit for provider A to include its IPv6 prefixes" } }
+        - { id: d, text: { en: "Set a prefix limit in the IPv6 address family for provider A" } }
+        - { id: e, text: { en: "Set a higher weight on R1 for the IPv6 routes from provider A" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: "Policies are separate for each address family, so the correct IPv4 rows don't protect IPv6. With 200 on both sides, the AS path length can send IPv6 traffic to provider B; a lower value for B makes the whole AS prefer A. The IPv6 session with provider A also needs its own prefix limit."
+      options:
+        a: { en: "A second filter is a useful safeguard, but the prefix list already limits the announcement to the airline's own prefixes. No requirement is missed." }
+        c: { en: "The limit in the IPv4 family counts IPv4 prefixes only. IPv6 routes from provider A would remain unlimited." }
+        e: { en: "Weight acts on R1 only. R2 and the internal routers would still see equal local preferences and could leave through provider B." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - Configuring a Basic BGP Network [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_bgp/configuration/xe-17/irg-xe-17-book/configuring-a-basic-bgp-network.html
+      - title: "Select BGP Best-path Algorithm - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/13753-25.html
+
+  # ------------------------------------------------------------------ 7
+  - id: ensld-qz-15-07
+    objective: "1.5.3"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A freight company documents its Internet exits. R9, an internal router, has a direct link to each of the five border routers. The six routers use iBGP in a full mesh. The five border routers receive the same external prefix, with the same origin code. The exhibit shows the values of each path. R9 has no BGP policy, and the default best-path rules apply.
+
+        The exits fail one after the other: each time, the exit that R9 is using is lost. In which order does R9 use the five exits? To answer, move all the exits to the answer area and arrange them from the first used to the last used.
+    exhibits:
+      - id: ex1
+        title: { en: "Paths to the external prefix" }
+        body: |
+          ```text
+          Exit  Neighbor  Weight set     LOCAL_PREF  AS path  MED  IGP metric
+                AS        on the exit                length        from R9
+          R1    64501     0              150         4        0    40
+          R2    64503     0              100         3        80   10
+          R3    64504     1000           100         4        0    10
+          R4    64502     0              200         5        0    40
+          R5    64503     0              100         3        20   40
+          ```
+    body:
+      count: 5
+      actions:
+        - { id: r1, text: { en: "Exit R1" } }
+        - { id: r2, text: { en: "Exit R2" } }
+        - { id: r3, text: { en: "Exit R3" } }
+        - { id: r4, text: { en: "Exit R4" } }
+        - { id: r5, text: { en: "Exit R5" } }
+    answer:
+      sequence: [r4, r1, r5, r2, r3]
+    explanation:
+      correct:
+        en: "LOCAL_PREF is compared before the AS path length, so R4 (200) and then R1 (150) come first despite their longer paths. Among the three paths at 100, R2 and R5 have the shorter AS path. They have the same neighboring AS, so their MEDs are compared, and the lower value (R5, 20) wins before the IGP metric is considered. R3 is last because of its AS path: its weight of 1000 is local to R3 and R9 never sees it."
+    references:
+      - title: "Select BGP Best-path Algorithm - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/13753-25.html
+
+  # ------------------------------------------------------------------ 8
+  - id: ensld-qz-15-08
+    objective: "1.5.3"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        AS 64500 announces its only prefix, a /24, to provider A (AS 64501) without change, and to provider B (AS 64502) with its own AS number added two more times. Providers A and B exchange routes directly, and each prefers routes from its customers to routes from other providers. The exhibit describes five remote networks.
+
+        Match each remote network with the link on which its traffic enters AS 64500 in normal conditions. Each answer can be used once, more than once or not at all.
+    exhibits:
+      - id: ex1
+        title: { en: "Remote networks" }
+        body: |
+          ```text
+          N1  Customer of provider B only
+          N2  Customer of providers A and B, same LOCAL_PREF for both
+          N3  Customer of provider B and of a network T1, same LOCAL_PREF for both.
+              T1 reaches provider A through networks T2 and T3
+          N4  Customer of providers A and B, LOCAL_PREF 100 for A and 150 for B
+          N5  Customer of provider C only. C exchanges routes directly with A and B,
+              same LOCAL_PREF for both
+          ```
+    body:
+      reuse: true
+      items:
+        - { id: la, text: { en: "Link to provider A" } }
+        - { id: lb, text: { en: "Link to provider B" } }
+        - { id: tie, text: { en: "Not decided by LOCAL_PREF or AS path length" } }
+      targets:
+        - { id: t1, text: { en: "N1" } }
+        - { id: t2, text: { en: "N2" } }
+        - { id: t3, text: { en: "N3" } }
+        - { id: t4, text: { en: "N4" } }
+        - { id: t5, text: { en: "N5" } }
+    answer:
+      mapping: { t1: lb, t2: la, t3: lb, t4: lb, t5: la }
+    explanation:
+      correct:
+        en: "The path through provider B always has 4 AS numbers (64502 and three times 64500). N1 follows provider B, which prefers its customer's route whatever its length. N2 compares 2 AS numbers through A with 4 through B and uses A. N3 compares T1, T2, T3, 64501, 64500 (5) with 4 and uses B: the prepending is too short. N4 applies its LOCAL_PREF before the AS path and uses B. Provider C compares 2 with 4 and sends the traffic of N5 to A."
+      options:
+        tie: { en: "No network has a tie. For N3, the AS path has 5 AS numbers through T1 and 4 through provider B." }
+    references:
+      - title: "Select BGP Best-path Algorithm - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/13753-25.html
+      - title: "RFC 1998: An Application of the BGP Community Attribute in Multi-home Routing"
+        url: https://www.rfc-editor.org/rfc/rfc1998.html
+
+  # ------------------------------------------------------------------ 9
+  - id: ensld-qz-15-09
+    objective: "1.5.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        R1 and R2 are the border routers of AS 64500 and share a direct link. Provider B reports that AS 64500 announces thousands of prefixes that belong to other companies, with 64500 as the origin AS. The exhibit describes the design.
+
+        The new design must remove the cause. It must also block these prefixes toward provider B if the same mistake is made again. R2 must still know the routes of provider A. Which two changes are needed? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Current design" }
+        body: |
+          ```text
+          R1  eBGP with provider A (AS 64501), partial routes received
+              Redistributes BGP into OSPF
+          R2  eBGP with provider B (AS 64502)
+              Redistributes OSPF into BGP, including external routes
+          R1 and R2
+              Outbound filter toward the provider: AS path ^$ only
+              No iBGP session between them
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Exchange the routes of provider A over iBGP, not through OSPF" } }
+        - { id: b, text: { en: "Deny the AS paths that contain 64501 in the outbound filter of R2" } }
+        - { id: c, text: { en: "Set a lower local preference on the routes that R2 redistributes" } }
+        - { id: d, text: { en: "Set a maximum number of prefixes on R2 for the session with provider B" } }
+        - { id: e, text: { en: "Permit only the company's own blocks in the outbound filter of R2" } }
+    answer: { optionIds: [a, e] }
+    explanation:
+      correct:
+        en: "OSPF doesn't carry the AS path. When R2 redistributes the routes into BGP, it originates them with an empty AS path, and the filter `^$` accepts them. With iBGP, the path 64501 is kept and the filter works again. A prefix list of the company's blocks checks something else, the prefix, so it still stops the leak if the redistribution mistake returns."
+      options:
+        b: { en: "The AS path was lost in OSPF. The leaked routes no longer contain 64501, so this rule never matches." }
+        c: { en: "Local preference ranks paths inside the AS. It doesn't stop an announcement to provider B." }
+        d: { en: "This limit counts the prefixes received from provider B, not those that R2 announces." }
+    references:
+      - title: "RFC 4271: A Border Gateway Protocol 4 (BGP-4)"
+        url: https://www.rfc-editor.org/rfc/rfc4271.html
+      - title: "RFC 7454: BGP Operations and Security"
+        url: https://www.rfc-editor.org/rfc/rfc7454.html
+
+  # ------------------------------------------------------------------ 10
+  - id: ensld-qz-15-10
+    objective: "1.5.3"
+    difficulty: 3
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        A video company owns one IPv4 /24. R1 connects to provider A and R2 to provider B, which bills inbound traffic only. R1 and R2 use iBGP. Both providers send the full Internet table without a default route, and exchange routes with each other. Requirements:
+        - Traffic to provider A's network and customers leaves through A. All other traffic leaves through B.
+        - Inbound traffic uses the link to B only when the path through A has failed.
+        - If either provider link fails, the other one carries all traffic automatically.
+
+        The first exhibit shows the policies that the providers document, the second one four designs. Which design meets the requirements?
+    exhibits:
+      - id: ex1
+        title: { en: "Provider policies" }
+        body: |
+          ```text
+          Provider A   Adds community 64501:10 to the routes of its own network
+                       and of its customers before sending them to the company
+
+          Provider B   LOCAL_PREF of routes received from customers         100
+                       LOCAL_PREF of routes received from other providers    80
+                       LOCAL_PREF of customer routes with 64502:70           70
+          ```
+      - id: ex2
+        title: { en: "Proposed designs" }
+        body: |
+          ```text
+          LOCAL_PREF set on received routes, and announcement to provider B
+
+          Design  R1: routes      R1: other      R2: all    /24 announced
+                  with 64501:10   routes of A    routes     to provider B
+          1       200             100            100        With 64502:70
+          2       200             50             100        With 64502:70
+          3       200             Rejected       100        With 64502:70
+          4       200             50             100        Prepended five times
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Design 1" } }
+        - { id: b, text: { en: "Design 2" } }
+        - { id: c, text: { en: "Design 3" } }
+        - { id: d, text: { en: "Design 4" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "In design 2, tagged routes (200) leave through A, and all the others prefer B (100 against 50). R1 keeps the other routes of A at 50, so they take over if B fails. Provider B gives the /24 a value of 70, below the 80 of the path through A, so it uses its direct link only when that path disappears."
+      options:
+        a: { en: "The other routes have a local preference of 100 on both sides. The AS path length then decides, and part of the traffic that should use B leaves through A." }
+        c: { en: "In normal conditions the exits are correct. If the link to B fails, R1 has no route to destinations outside provider A, and there is no default route." }
+        d: { en: "Outbound traffic is correct, but provider B still gives the customer route 100. It ignores the length of the AS path and delivers its customers' traffic on its own link." }
+    references:
+      - title: "RFC 1998: An Application of the BGP Community Attribute in Multi-home Routing"
+        url: https://www.rfc-editor.org/rfc/rfc1998.html
+      - title: "Select BGP Best-path Algorithm - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/13753-25.html

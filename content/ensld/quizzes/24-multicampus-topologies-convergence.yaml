@@ -1,0 +1,387 @@
+chapter: 24-multicampus-topologies-convergence
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: ensld-qz-24-01
+    objective: "2.3.6"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Two campuses are connected by routed links. An application now needs the same IP subnet in both campuses. The links between the campuses must stay routed, and spanning tree must not run between the sites.
+
+        What should the design use for this subnet?
+    body:
+      options:
+        - { id: a, text: { en: "An 802.1Q trunk between the core switches, limited to the VLAN of the application" } }
+        - { id: b, text: { en: "The same subnet on a VLAN interface in each campus, advertised by both sites" } }
+        - { id: c, text: { en: "A Layer 2 EtherChannel between the campuses that carries only this VLAN" } }
+        - { id: d, text: { en: "An overlay that carries the subnet on top of the routed network" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "An overlay transports the Layer 2 traffic of the subnet inside IP packets. The underlay keeps its routed links and its fast convergence, and each campus remains a separate Layer 2 domain for everything else."
+      options:
+        a: { en: "The link would no longer be purely routed. The VLAN, its broadcasts and its spanning tree would extend from one campus to the other." }
+        b: { en: "The two halves of the subnet would not be connected at Layer 2. Hosts could not reach each other with ARP, and routing would send some packets to the wrong campus." }
+        c: { en: "An EtherChannel removes blocked parallel links, but it is still a Layer 2 extension between the campuses." }
+    references:
+      - title: "Design Zone - Campus LAN and Wireless LAN Solution Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/solutions/CVD/Campus/cisco-campus-lan-wlan-design-guide.html
+  # ------------------------------------------------------------------ 2
+  - id: ensld-qz-24-02
+    objective: "2.3.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Catalyst core switch has two equal-cost routes to another campus, through two different switches. It uses Cisco Express Forwarding with the default settings. A user starts a voice call to the other campus.
+
+        How does the core switch forward the voice packets that this user sends?
+    body:
+      options:
+        - { id: a, text: { en: "It alternates between the two paths, packet by packet" } }
+        - { id: b, text: { en: "It sends them all on one path, selected by a hash of the addresses" } }
+        - { id: c, text: { en: "It sends each packet on the path that has the lowest load at that moment" } }
+        - { id: d, text: { en: "It sends a copy of each packet on both paths" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The switch calculates a hash from the packet's addresses, so all the packets of the call give the same result and follow the same path. They stay in order, which matters for voice. Other flows can use the second path."
+      options:
+        a: { en: "Per-packet sharing could deliver the packets out of order. Catalyst 9500 switches don't support it for this traffic." }
+        c: { en: "The hash doesn't measure the load of the paths. That is why a few large flows can leave two links unbalanced." }
+        d: { en: "Equal-cost routing selects one path for each packet. It never duplicates traffic." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9500 Switches) - Protocol-Independent Features [Cisco Catalyst 9500 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9500/software/release/17-15/configuration_guide/rtng/b_1715_rtng_9500_cg/protocol_independent_features.html
+  # ------------------------------------------------------------------ 3
+  - id: ensld-qz-24-03
+    objective: "2.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Core switch S runs OSPF. It reaches the data center over a direct 100-Gbps fiber. A 10-Gbps path through neighbor N is the backup, and N never sends this traffic back to S. The design must meet these requirements:
+
+        - The 10-Gbps path carries no data center traffic in normal operation.
+        - When the 100-Gbps fiber is cut, S redirects the traffic before OSPF has calculated new routes.
+
+        What should the design use?
+    body:
+      options:
+        - { id: a, text: { en: "Loop-free alternate fast reroute on S" } }
+        - { id: b, text: { en: "The same OSPF cost on both paths of S" } }
+        - { id: c, text: { en: "BFD with a detection time of 150 ms on the fiber" } }
+        - { id: d, text: { en: "An initial SPF delay of 10 ms on S and N" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "With loop-free alternate fast reroute, S calculates a repair path through N in advance and installs it. The path isn't used while the primary path works. When the fiber fails, S uses it at once, and OSPF calculates its new routes afterwards."
+      options:
+        b: { en: "Equal costs also give an installed alternative, but S would then send about half of the flows to the 10-Gbps path in normal operation." }
+        c: { en: "BFD only shortens detection, and a cut direct fiber already brings the interface down. S would still have to wait for the calculation." }
+        d: { en: "The calculation would start earlier, but the traffic would still wait for its result." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.14.x (Catalyst 9500 Switches) - Configuring OSPFv2 Loop-Free Alternate IP Fast Reroute [Cisco Catalyst 9500 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9500/software/release/17-14/configuration_guide/rtng/b_1714_rtng_9500_cg/configuring_ospfv2_loop_free_alternate_ip_fast_reroute.html
+      - title: "RFC 5286: Basic Specification for IP Fast Reroute: Loop-Free Alternates"
+        url: https://www.rfc-editor.org/rfc/rfc5286.html
+  # ------------------------------------------------------------------ 4
+  - id: ensld-qz-24-04
+    objective: "2.3.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The border switch of a campus has two Layer 3 EtherChannels, each with two 10-Gbps links to a different core switch. OSPF shares 24 Gbps equally between them. All routers use a reference bandwidth of 100,000 Mbps. No OSPF cost, bandwidth or minimum number of links is set manually.
+
+        One link of the first EtherChannel fails. What happens to the 24 Gbps?
+    body:
+      options:
+        - { id: a, text: { en: "The first bundle keeps 12 Gbps, which is more than its remaining link can carry" } }
+        - { id: b, text: { en: "OSPF sends 8 Gbps to the first bundle and 16 Gbps to the second one" } }
+        - { id: c, text: { en: "The second bundle receives all 24 Gbps, which is more than it can carry" } }
+        - { id: d, text: { en: "The first bundle receives all 24 Gbps, because its cost is now the lowest" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "The cost of a bundle is the reference bandwidth divided by the bandwidth of its active links. It is 100,000 / 20,000 = 5 for each bundle, and it rises to 100,000 / 10,000 = 10 on the first one. The costs are no longer equal, so OSPF uses only the second bundle, which has 20 Gbps for 24 Gbps."
+      options:
+        a: { en: "This would happen with the default reference of 100 Mbps, where both bundles keep a cost of 1. Here the cost changes." }
+        b: { en: "OSPF shares traffic only between equal costs. It can't divide it in proportion to the bandwidth." }
+        d: { en: "Less bandwidth gives a higher cost, not a lower one." }
+    references:
+      - title: "Borderless Campus 1.0 Design Guide"
+        url: https://www.cisco.com/c/en/us/td/docs/solutions/Enterprise/Campus/Borderless_Campus_Network_1-0/Borderless_Campus_1-0_Design_Guide.pdf
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.17.x (Catalyst 9500 Switches) - Configuring OSPF [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9500/software/release/17-17/configuration_guide/rtng/b_1717_rtng_9500_cg/configuring_ospf.html
+  # ------------------------------------------------------------------ 5
+  - id: ensld-qz-24-05
+    objective: "2.3.6"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A university connects six campuses in a ring. Each of the six fiber paths adds a one-way delay of 4 ms, all the paths have the same routing cost, and the delay of the switches can be ignored. The voice team needs the highest one-way delay between any two campuses after the failure of any one path.
+
+        Which value should the architect give?
+    body:
+      options:
+        - { id: a, text: { en: "12 ms" } }
+        - { id: b, text: { en: "16 ms" } }
+        - { id: c, text: { en: "20 ms" } }
+        - { id: d, text: { en: "24 ms" } }
+    shuffle: false
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "Without one path, the ring becomes a chain of six campuses with five paths. The two campuses on each side of the failure are now at the two ends of the chain, so their traffic crosses all five paths: 5 x 4 = 20 ms. Before the failure, they were direct neighbors at 4 ms."
+      options:
+        a: { en: "This is the highest delay in normal operation, between two opposite campuses: 3 x 4 ms." }
+        b: { en: "This is the delay over four paths, but the two ends of the chain are five paths apart." }
+        d: { en: "This counts all six paths of the ring, but one of them has failed." }
+    references:
+      - title: "Campus Network for High Availability Design Guide"
+        url: https://www.cisco.com/c/en/us/td/docs/solutions/Enterprise/Campus/HA_campus_DG/hacampusdg.html
+  # ------------------------------------------------------------------ 6
+  - id: ensld-qz-24-06
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        An architect compares five designs for the link between a core switch and another campus. In each design, the exhibit describes the link that fails and the other path of the core switch. The five networks have the same small routing table. Loop-free alternate fast reroute isn't used.
+
+        Consider the traffic that the core switch was sending on the failed link, and the longest interruption that each design can cause. Arrange the five designs in order, from the shortest interruption to the longest.
+    exhibits:
+      - id: ex1
+        title: { en: "Five inter-campus designs" }
+        body: |
+          ```text
+          Design  Failed link         Local interface  Protocol, timers         Other path
+          A       Provider Ethernet   Stays up         OSPF, defaults           Equal cost, in use
+          B       Direct fiber        Down at once     OSPF, defaults           Higher cost
+          C       Provider Ethernet   Stays up         EIGRP, defaults          Feasible successor
+          D       Provider Ethernet   Stays up         OSPF, defaults, and      Higher cost
+                                                       BFD at 250 ms x 3
+          E       Direct fiber        Down at once     OSPF, defaults           Equal cost, in use
+
+          Default SPF timers on the core switch: first calculation 50 ms after a change
+          ```
+    body:
+      count: 5
+      actions:
+        - { id: da, text: { en: "Design A" } }
+        - { id: db, text: { en: "Design B" } }
+        - { id: dc, text: { en: "Design C" } }
+        - { id: dd, text: { en: "Design D" } }
+        - { id: de, text: { en: "Design E" } }
+    answer: { sequence: [de, db, dd, dc, da] }
+    explanation:
+      correct:
+        en: "E: the switch sees the interface go down and only removes one of two installed paths. B: detection is just as fast, but OSPF must calculate the new path. D: the same calculation starts only after the 750 ms that BFD needs. C: the feasible successor is ready, but the switch uses it only when the EIGRP hold time expires, up to 15 seconds. A: the equal-cost path is already in use, but half of the flows are lost until the OSPF dead interval of 40 seconds expires."
+      options:
+        da: { en: "An installed second path saves the calculation, not the detection. While the switch believes that the neighbor is alive, it keeps sending flows on the failed link." }
+        dc: { en: "A feasible successor avoids queries, but nothing tells the switch to use it before the hold time expires." }
+        dd: { en: "BFD replaces the 40-second dead interval by 3 x 250 ms. This is still slower than an interface that goes down." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE Dublin 17.12.x (Catalyst 9500 Switches) - Configuring Bidirectional Forwarding Detection [Cisco Catalyst 9500 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9500/software/release/17-12/configuration_guide/rtng/b_1712_rtng_9500_cg/configuring_bidirectional_forwarding_detection.html
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.17.x (Catalyst 9500 Switches) - Configuring OSPF [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9500/software/release/17-17/configuration_guide/rtng/b_1717_rtng_9500_cg/configuring_ospf.html
+  # ------------------------------------------------------------------ 7
+  - id: ensld-qz-24-07
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        In four independent campus networks, core switch S has only two neighbors: P, the next hop of its best path to data center prefix D, and N. The total cost of the best path through P is 20 in each network. The exhibit shows the other costs, which are the same in both directions. The OSPF switches use loop-free alternate fast reroute. The EIGRP switches don't use fast reroute, and their variance is 1.
+
+        The direct link between S and P fails. Drag the first reaction of S on the left to the network on the right in which it occurs. Each reaction can be used once or not at all.
+    exhibits:
+      - id: ex1
+        title: { en: "Costs in the four networks" }
+        body: |
+          ```text
+          Network   Protocol   S to N   N to D (best path of N)
+          1         OSPF       10       25
+          2         OSPF       10       30
+          3         EIGRP      10       25
+          4         EIGRP      10       15
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: query, text: { en: "S asks N for a route and waits for the reply" } }
+        - { id: ecmp, text: { en: "S keeps N as its only next hop, after using P and N together" } }
+        - { id: repair, text: { en: "S uses the repair path through N that it installed in advance" } }
+        - { id: spf, text: { en: "S has no usable path until it has calculated the shortest paths again" } }
+        - { id: fs, text: { en: "S promotes N, a feasible successor in its topology table" } }
+      targets:
+        - { id: n1, text: { en: "Network 1" } }
+        - { id: n2, text: { en: "Network 2" } }
+        - { id: n3, text: { en: "Network 3" } }
+        - { id: n4, text: { en: "Network 4" } }
+    answer:
+      mapping: { n1: repair, n2: spf, n3: query, n4: fs }
+    explanation:
+      correct:
+        en: "In OSPF, N is a loop-free alternate if its distance to D is lower than its distance to S plus the distance from S to D, here 10 + 20 = 30. This is true for 25 (network 1) but not for 30 (network 2). In EIGRP, N is a feasible successor only if its reported distance is lower than the feasible distance of S, here 20. This is true for 15 (network 4) but not for 25 (network 3). The same costs therefore give a ready alternative in network 1 and a query in network 3."
+      options:
+        ecmp: { en: "This needs equal total costs. Through N, the total is 35, 40, 35 and 25, never 20." }
+    references:
+      - title: "RFC 5286: Basic Specification for IP Fast Reroute: Loop-Free Alternates"
+        url: https://www.rfc-editor.org/rfc/rfc5286.html
+      - title: "RFC 7868: Cisco's Enhanced Interior Gateway Routing Protocol (EIGRP)"
+        url: https://www.rfc-editor.org/rfc/rfc7868.html
+  # ------------------------------------------------------------------ 8
+  - id: ensld-qz-24-08
+    objective: "2.3.6"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A food company has two data center campuses, H1 and H2, and three user campuses, U1, U2 and U3. The exhibit shows the existing fiber paths. The company will add exactly three paths to meet these requirements:
+
+        - In normal operation, the traffic between H1 and H2 crosses no user campus.
+        - After the failure of any one path or of one data center campus, the traffic between a user campus and each working data center campus crosses no other user campus.
+
+        Routing always prefers a route that crosses no user campus, when one exists. Which three paths should be added? (Choose three.)
+    exhibits:
+      - id: ex1
+        title: { en: "Existing paths (one fiber path each)" }
+        body: |
+          ```text
+          H1 - U1
+          U1 - U2
+          U2 - H2
+          H2 - U3
+          U3 - H1
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "U1 - U3" } }
+        - { id: b, text: { en: "U1 - H2" } }
+        - { id: c, text: { en: "A second U3 - H1 path, on a different route" } }
+        - { id: d, text: { en: "H1 - H2" } }
+        - { id: e, text: { en: "U2 - U3" } }
+        - { id: f, text: { en: "U2 - H1" } }
+    answer: { optionIds: [b, d, f] }
+    explanation:
+      correct:
+        en: "If H1 fails, U1 can reach H2 without crossing U2 only over a direct path to H2. If H2 fails, U2 needs a direct path to H1 for the same reason. The H1-H2 path keeps the traffic between the data centers out of U3. It also carries the traffic of a user campus that has lost its path to one data center campus, for example U1 to H2 to H1. The result is a dual hub, and the existing U1-U2 path isn't needed for these requirements."
+      options:
+        a: { en: "If H1 fails, U1 would still have to cross U2 or U3 to reach H2." }
+        c: { en: "U3 already has a path to each data center campus. With H1-H2, it can lose either one and still avoid the other user campuses." }
+        e: { en: "If H2 fails, U2 would still have to cross U1 or U3 to reach H1." }
+    references:
+      - title: "Campus Network for High Availability Design Guide"
+        url: https://www.cisco.com/c/en/us/td/docs/solutions/Enterprise/Campus/HA_campus_DG/hacampusdg.html
+  # ------------------------------------------------------------------ 9
+  - id: ensld-qz-24-09
+    objective: "2.3.6"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Each user campus of an insurance company has two border switches, one path to data center campus H1 and one path to data center campus H2. Two H1-H2 paths follow different routes. Each access switch connects to both border switches, which are also the gateways of the users. The design must meet these requirements:
+
+        - The failure of any one path, border switch or data center campus cuts no user from the rest of the network that still works.
+        - Even if both H1-H2 paths fail, no user campus carries traffic between H1 and H2.
+
+        The same border plan will be used in all the user campuses. Which plan in the exhibit meets the requirements?
+    exhibits:
+      - id: ex1
+        title: { en: "Border plans for a user campus" }
+        body: |
+          ```text
+          Plan  Border switches     Paths                 Routing
+          1     BR1, BR2 (*)        H1 on BR1, H2 on BR2  EIGRP, both switches are stubs
+                                                          (eigrp stub, no leak map)
+          2     BR1, BR2 (*)        H1 on BR1, H2 on BR2  OSPF, one totally stubby area per
+                                                          user campus. H1 and H2 are the ABRs
+          3     StackWise Virtual   H1 and H2 on          EIGRP, the pair is a stub
+                pair                member 1
+          4     StackWise Virtual   H1 on member 1,       OSPF, all campuses in area 0,
+                pair                H2 on member 2        cost 1,000 on user campus paths
+
+          (*) Standalone switches joined by a routed link in the same EIGRP system or OSPF
+              area. Each one is the HSRP active switch of half of the user VLANs, without
+              object tracking.
+          In plans 2 and 4, H1 and H2 each have other OSPF neighbors inside their own
+          campus, in area 0, where the data center subnets are.
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Plan 1" } }
+        - { id: b, text: { en: "Plan 2" } }
+        - { id: c, text: { en: "Plan 3" } }
+        - { id: d, text: { en: "Plan 4" } }
+    shuffle: false
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "In plan 2, BR1 and BR2 exchange all the routes of their area, so BR1 can reach the network through BR2 and H2 after the loss of its own path. H1 and H2 are ABRs that always keep neighbors in area 0. They use only the inter-area routes received in area 0, so they never reach each other through the area of a user campus, even without any H1-H2 path."
+      options:
+        a: { en: "A stub advertises only its connected and summary routes by default. If BR1 loses its path, BR2 doesn't pass on what it learned from H2, and BR1 drops the traffic of the VLANs for which it is the active gateway." }
+        c: { en: "The pair is one logical stub router, which solves the problem of plan 1. However, both paths end on member 1, so its failure isolates the whole campus." }
+        d: { en: "The paths are well distributed, but a high cost only makes a route less preferred. In a single area, H1 and H2 use a user campus when no other route is left." }
+    references:
+      - title: "RFC 3509: Alternative Implementations of OSPF Area Border Routers"
+        url: https://www.rfc-editor.org/rfc/rfc3509.html
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - EIGRP Stub Routing [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_ire-eigrp-stub-rtg.html
+  # ------------------------------------------------------------------ 10
+  - id: ensld-qz-24-10
+    objective: "2.3.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retailer connects user campuses U1, U2 and U3 to both data center campuses, H1 and H2. One more path connects H1 to H2. Each of these seven paths has a capacity of 10 Gbps. EIGRP gives the same metric to every path, equal-cost paths share the flows evenly, and the user campuses are EIGRP stubs, so they never carry the traffic of another campus. The exhibit shows the busy-hour traffic.
+
+        After the failure of any one path, no other path may carry more than 8 Gbps in either direction. If the H1-H2 path itself fails, the loss of the traffic between H1 and H2 is accepted.
+
+        Which paths must get more capacity? Their metrics won't change.
+    exhibits:
+      - id: ex1
+        title: { en: "Busy-hour traffic between campuses (Gbps, in each direction)" }
+        body: |
+          ```text
+                 H1     H2     U1     U2     U3
+          U1     4.5    1.0     -     1.0    1.0
+          U2     3.0    4.0    1.0     -     1.0
+          U3     2.0    3.0    1.0    1.0     -
+          H1      -     4.0    4.5    3.0    2.0
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "U1-H1 and U2-H2 only" } }
+        - { id: b, text: { en: "U2-H1 and U2-H2 only" } }
+        - { id: c, text: { en: "H1-H2, U1-H1 and U1-H2" } }
+        - { id: d, text: { en: "H1-H2, U2-H1 and U2-H2" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "When a user campus loses one path, the other one carries all its traffic: 7.5 Gbps for U1, 9 for U2 and 7 for U3. Both paths of U2 are therefore too small. The H1-H2 path then also carries the traffic of this campus to the hub that it can no longer reach directly. The worst case is the loss of U1-H1: 4 + 4.5 = 8.5 Gbps. Traffic between two user campuses never uses H1-H2, because the hub that both can still reach connects them."
+      options:
+        a: { en: "These are the busiest paths in normal operation (5.5 and 5 Gbps), but the limit applies after a failure. U1-H1 then carries at most 7.5 Gbps." }
+        b: { en: "Both upgrades are needed, but after the loss of U1-H1, the H1-H2 path carries 8.5 Gbps." }
+        c: { en: "The loss of U1-H1 is the worst case for H1-H2, but each path of U1 carries at most 7.5 Gbps. The paths of U2 are the ones that reach 9 Gbps." }
+    references:
+      - title: "Campus Network for High Availability Design Guide"
+        url: https://www.cisco.com/c/en/us/td/docs/solutions/Enterprise/Campus/HA_campus_DG/hacampusdg.html
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - EIGRP Stub Routing [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_ire-eigrp-stub-rtg.html

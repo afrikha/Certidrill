@@ -1,0 +1,384 @@
+chapter: 13-eigrp-design
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: ensld-qz-13-01
+    objective: "1.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An architect checks which EIGRP neighbors can serve as a loop-free backup for a route.
+
+        Which condition makes a neighbor a feasible successor?
+    body:
+      options:
+        - { id: a, text: { en: "Its reported distance is lower than the successor's reported distance" } }
+        - { id: b, text: { en: "Its total distance is lower than the local feasible distance times the variance" } }
+        - { id: c, text: { en: "Its total distance is the second lowest in the topology table" } }
+        - { id: d, text: { en: "Its reported distance is lower than the local feasible distance" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "A neighbor whose own distance to the destination is lower than the router's feasible distance can't be sending traffic back through that router. The condition therefore guarantees a loop-free path, and the router can keep the neighbor as a backup."
+      options:
+        a: { en: "The comparison is with the router's own feasible distance, not with what the successor reports." }
+        b: { en: "Variance decides which feasible successors share the traffic; it never makes a neighbor feasible." }
+        c: { en: "The rank of the total distance says nothing about loops: the second-best path can fail the condition." }
+    references:
+      - title: "RFC 7868: Cisco's Enhanced Interior Gateway Routing Protocol (EIGRP)"
+        url: https://www.rfc-editor.org/rfc/rfc7868.html
+
+  # ------------------------------------------------------------------ 2
+  - id: ensld-qz-13-02
+    objective: "1.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A network team moves from OSPF to EIGRP and asks where the new design may summarize routes.
+
+        Where can manual summaries be placed in an EIGRP network?
+    body:
+      options:
+        - { id: a, text: { en: "On any router, toward the neighbors of the chosen interface" } }
+        - { id: b, text: { en: "Only on the routers that border two EIGRP areas" } }
+        - { id: c, text: { en: "Only on the routers that redistribute into another autonomous system" } }
+        - { id: d, text: { en: "Only on the hubs whose neighbors are all stub routers" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "EIGRP has no areas, and a manual summary is configured per interface. Any router can therefore become a summarization point. The protocol doesn't impose one, so the designer must choose the places, for example the distribution layer or the WAN hubs."
+      options:
+        b: { en: "This is the OSPF constraint: EIGRP has no areas and no area border routers." }
+        c: { en: "Internal routes can be summarized inside a single autonomous system; no redistribution is needed." }
+        d: { en: "Summaries and stubs are independent tools: a summary works toward any type of neighbor." }
+    references:
+      - title: "Understand and Use the Enhanced Interior Gateway Routing Protocol - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/16406-eigrp-toc.html
+
+  # ------------------------------------------------------------------ 3
+  - id: ensld-qz-13-03
+    objective: "1.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Two merged companies connect their networks with one link between two routers. Both run EIGRP with the same autonomous system number and the same authentication key. One company keeps the default K values, and the other changed them so that load counts in the metric.
+
+        What happens on the link?
+    body:
+      options:
+        - { id: a, text: { en: "The adjacency forms, and each router applies its own K values to the routes" } }
+        - { id: b, text: { en: "The adjacency forms, and both routers return to the default K values" } }
+        - { id: c, text: { en: "No adjacency forms until both routers use the same K values" } }
+        - { id: d, text: { en: "The adjacency forms, and the routes are exchanged as external routes" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "The hello packets carry the K values, and two routers become neighbors only if these values are the same. This keeps the metric calculation consistent in the whole network. It is one reason to leave the default values alone, because every merger or new site must match them."
+      options:
+        a: { en: "Different calculations on each side could create loops, so EIGRP refuses the neighbor instead." }
+        b: { en: "EIGRP doesn't negotiate K values: an administrator must align them." }
+        d: { en: "External routes come from redistribution; a K value mismatch doesn't change the route type." }
+    references:
+      - title: "RFC 7868: Cisco's Enhanced Interior Gateway Routing Protocol (EIGRP)"
+        url: https://www.rfc-editor.org/rfc/rfc7868.html
+
+  # ------------------------------------------------------------------ 4
+  - id: ensld-qz-13-04
+    objective: "1.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 knows four paths to 10.30.0.0/16, as the exhibit shows. Every neighbor that meets EIGRP's feasibility condition must carry part of the traffic. The architect wants the lowest variance that achieves this.
+
+        Which variance should R1 use, and which neighbors then carry traffic?
+    exhibits:
+      - id: ex1
+        title: { en: "Paths from R1 to 10.30.0.0/16" }
+        body: |
+          ```text
+          Neighbor   Reported distance   Total distance
+          A          2,000               3,000 (successor)
+          B          2,700               4,500
+          C          3,200               3,800
+          D          2,900               8,600
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Variance 2, with neighbors A, B and C" } }
+        - { id: b, text: { en: "Variance 2, with neighbors A and B" } }
+        - { id: c, text: { en: "Variance 3, with neighbors A, B, C and D" } }
+        - { id: d, text: { en: "Variance 3, with neighbors A, B and D" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "The feasible distance is 3,000. B (2,700) and D (2,900) report less, so they are feasible successors; C (3,200) isn't. A path shares traffic if its total is below the feasible distance times the variance. For D, that product must exceed 8,600: variance 2 (6,000) is too low, and variance 3 (9,000) is enough."
+      options:
+        a: { en: "C's total is below 6,000, but its reported distance isn't below 3,000, so it never carries traffic." }
+        b: { en: "D also meets the feasibility condition, and variance 2 leaves it out because 8,600 is above 6,000." }
+        c: { en: "The value is right, but no variance makes C eligible: 3,200 isn't below 3,000." }
+    references:
+      - title: "Understand and Use the Enhanced Interior Gateway Routing Protocol - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/16406-eigrp-toc.html
+
+  # ------------------------------------------------------------------ 5
+  - id: ensld-qz-13-05
+    objective: "1.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A hub reaches 60 sites through one multipoint tunnel interface that runs EIGRP. The architect plans `eigrp stub` on 48 small branches. The other 12 are regional sites, whose routers must pass the routes of smaller offices to the hub, so they can't be stubs. Cisco supports stub routing on a multipoint interface only under one condition, which the plan breaks.
+
+        Which change makes the plan valid?
+    body:
+      options:
+        - { id: a, text: { en: "Connect the 12 regional sites through a separate tunnel interface" } }
+        - { id: b, text: { en: "Configure the hub as a stub router, like the 48 branches" } }
+        - { id: c, text: { en: "Make the tunnel interface passive on the 12 regional sites" } }
+        - { id: d, text: { en: "Set the same hello and hold timers on the hub and the 60 sites" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "On a multiaccess interface, stub routing is supported only when every router except the hub is a stub. With the regional sites on another tunnel, the first one has only stubs beside the hub, and the regional sites keep advertising the routes of their offices."
+      options:
+        b: { en: "The hub must pass routes learned from other neighbors, which a stub doesn't do. The 12 sites would still break the condition." }
+        c: { en: "A passive interface forms no adjacency, so the regional sites would lose all EIGRP routes." }
+        d: { en: "The condition is about the stub role of the routers on the interface, not about their timers." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - EIGRP Stub Routing [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_ire-eigrp-stub-rtg.html
+
+  # ------------------------------------------------------------------ 6
+  - id: ensld-qz-13-06
+    objective: "1.3.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Before a resilience test, an architect records how four independent EIGRP routers reach the same data center prefix. During the test, each router loses its link to neighbor A. On each router, the feasible distance is the total distance through A.
+
+        Match each router with its first reaction for this prefix. Each reaction can be used once or not at all.
+    exhibits:
+      - id: ex1
+        title: { en: "State before the test (RD = reported distance)" }
+        body: |
+          ```text
+          Router   Through A         Through B         Variance   Neighbors other than A
+                   RD      Total     RD      Total
+          R1       1,800   2,500     2,000   2,500     1          B (not a stub)
+          R2       2,000   3,000     2,400   7,500     2          B (not a stub)
+          R3       2,000   3,000     3,000   3,400     4          B (not a stub)
+          R4       2,000   3,000     none              1          S1 and S2 (stubs)
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: share, text: { en: "Keeps using a path that already carried traffic, and sends no query" } }
+        - { id: promote, text: { en: "Starts using a path that carried no traffic, and sends no query" } }
+        - { id: active, text: { en: "Goes active and waits for the reply of a neighbor" } }
+        - { id: remove, text: { en: "Loses the prefix, because there is no neighbor to query" } }
+        - { id: variance, text: { en: "Installs the path through B, because the variance covers its total distance" } }
+      targets:
+        - { id: t1, text: { en: "R1" } }
+        - { id: t2, text: { en: "R2" } }
+        - { id: t3, text: { en: "R3" } }
+        - { id: t4, text: { en: "R4" } }
+    answer:
+      mapping: { t1: share, t2: promote, t3: active, t4: remove }
+    explanation:
+      correct:
+        en: "R1 has two successors with the same total, so B already carries traffic. On R2, B is feasible (2,400 is below 3,000) but idle, because 7,500 is above 6,000; it takes over at once. On R3, 3,000 isn't below 3,000, so B isn't feasible and R3 must query it. R4 has only stub neighbors, which are never queried, so it has no one to ask."
+      options:
+        variance: { en: "Variance only selects among feasible successors. On R3, a variance of 4 doesn't make B eligible, neither before nor after the failure." }
+    references:
+      - title: "RFC 7868: Cisco's Enhanced Interior Gateway Routing Protocol (EIGRP)"
+        url: https://www.rfc-editor.org/rfc/rfc7868.html
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - EIGRP Stub Routing [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_ire-eigrp-stub-rtg.html
+
+  # ------------------------------------------------------------------ 7
+  - id: ensld-qz-13-07
+    objective: "1.3.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        To prove that a failure stays local, an architect traces the EIGRP messages in the network of the exhibit. The user subnet 10.20.7.0/24, connected only to A1, fails. The other subnets of 10.20.0.0/16 stay up.
+
+        Which five events happen, and in which order? To answer, move five events from the list to the answer area and arrange them in the correct order.
+    exhibits:
+      - id: ex1
+        title: { en: "EIGRP design of building 20" }
+        body: |
+          ```text
+          Links:      A1-D1   S1-D1   D1-C1   C1-C2
+          A1:         access router, not a stub
+          S1:         access router, eigrp stub
+          D1:         distribution router, advertises only 10.20.0.0/16 to C1
+          C1, C2:     core routers
+          ```
+    body:
+      count: 5
+      actions:
+        - { id: c1reply, text: { en: "C1 replies that 10.20.7.0/24 is unreachable" } }
+        - { id: d1s1, text: { en: "D1 queries S1 about 10.20.7.0/24" } }
+        - { id: a1query, text: { en: "A1 queries D1 about 10.20.7.0/24" } }
+        - { id: a1del, text: { en: "A1 ends its computation and deletes 10.20.7.0/24" } }
+        - { id: c1c2, text: { en: "C1 queries C2 about 10.20.7.0/24" } }
+        - { id: d1reply, text: { en: "D1 replies to A1 that 10.20.7.0/24 is unreachable" } }
+        - { id: d1c1, text: { en: "D1 queries C1 about 10.20.7.0/24" } }
+        - { id: d1wd, text: { en: "D1 withdraws 10.20.0.0/16 from C1" } }
+    answer:
+      sequence: [a1query, d1c1, c1reply, d1reply, a1del]
+    explanation:
+      correct:
+        en: "A1 has no other path, so it goes active and queries D1. For D1, the query comes from its successor and no backup exists: D1 goes active too, and queries C1 before it can answer. C1 knows only 10.20.0.0/16, so it replies at once. D1 then has all its replies and answers A1, which can end its own computation. The summary doesn't prevent the query to C1: it stops the query there."
+      options:
+        d1s1: { en: "S1 is a stub, so D1 doesn't include it in the query." }
+        c1c2: { en: "C1 has no entry for 10.20.7.0/24, so it has nothing to recompute and doesn't extend the query." }
+        d1wd: { en: "The summary stays advertised while other subnets of 10.20.0.0/16 exist." }
+    references:
+      - title: "Understand and Use the Enhanced Interior Gateway Routing Protocol - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/16406-eigrp-toc.html
+      - title: "RFC 7868: Cisco's Enhanced Interior Gateway Routing Protocol (EIGRP)"
+        url: https://www.rfc-editor.org/rfc/rfc7868.html
+
+  # ------------------------------------------------------------------ 8
+  - id: ensld-qz-13-08
+    objective: "1.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A dairy cooperative connects 140 collection sites to one hub. Each site has one router, configured as an EIGRP stub, and one tunnel. All company addresses are in 10.0.0.0/8. The scheduling servers are on subnets connected to the hub. The hub learns 0.0.0.0/0 from the core through EIGRP and uses it to reach the Internet. The design must meet these requirements:
+
+        - The hub sends a single route to each site.
+        - While the core is reachable, the sites reach the Internet through the hub.
+        - When the hub loses the core, the sites still reach the scheduling servers and one another.
+
+        What should the hub advertise to the sites?
+    body:
+      options:
+        - { id: a, text: { en: "A 0.0.0.0/0 summary with its default administrative distance" } }
+        - { id: b, text: { en: "The 0.0.0.0/0 learned from the core, passed alone by a route filter" } }
+        - { id: c, text: { en: "A 0.0.0.0/0 summary with an administrative distance of 250" } }
+        - { id: d, text: { en: "A 10.0.0.0/8 summary with an administrative distance of 250" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "The hub generates the summary itself, so it keeps advertising it after the loss of the core. It still has the specific routes to its servers and to the sites. The distance of 250 keeps the discard route behind the default learned from the core, so Internet traffic is forwarded normally. The usual risk, a hub that attracts traffic it can't deliver, matters little here: the sites have no other exit."
+      options:
+        a: { en: "The discard route has a distance of 5. It replaces the default learned from the core, and the hub drops Internet traffic." }
+        b: { en: "The hub withdraws this route when it loses the core, so the sites lose the servers and one another." }
+        d: { en: "The sites reach every company subnet but have no route to the Internet." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - EIGRP [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_ire-enhanced-igrp.html
+
+  # ------------------------------------------------------------------ 9
+  - id: ensld-qz-13-09
+    objective: "1.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A logistics company reviews the EIGRP proposal in the exhibit for its 200 depots. Each depot has one router and a 20 Mbps tunnel to each of two hubs, H1 and H2. A static route on the depot router leads to a sensor subnet behind a firewall that runs no routing protocol. Both hubs learn 0.0.0.0/0 from the core with the same metric. The design must meet these requirements:
+
+        - The hubs learn the LAN subnet and the sensor subnet of each depot.
+        - Depots send their traffic through H1 and keep H2 as a backup.
+        - EIGRP uses at most 10 Mbps on each tunnel.
+        - Depots stop using a hub that has lost the core.
+
+        Which two elements of the proposal must change? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Proposal" }
+        body: |
+          ```text
+          Element   Where               Setting
+          1         Depot routers       redistribute static; eigrp stub (no keyword)
+          2         Depot LAN           in EIGRP, passive interface
+          3         Tunnel to H1        bandwidth 100 Mbps, default delay
+          4         Tunnel to H2        bandwidth 20 Mbps, raised delay
+          5         Hubs, to depots     filter that passes only the learned default
+          All       EIGRP bandwidth percentage and K values: default
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Element 1" } }
+        - { id: b, text: { en: "Element 2" } }
+        - { id: c, text: { en: "Element 3" } }
+        - { id: d, text: { en: "Element 4" } }
+        - { id: e, text: { en: "Element 5" } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: "By default a stub advertises only connected and summary routes. The redistributed static route stays on the depot router until the `static` keyword is added to `eigrp stub`. EIGRP may use 50 % of the configured bandwidth, so a value of 100 Mbps allows 50 Mbps on a 20 Mbps tunnel. With the real value of 20 Mbps, the limit is 10 Mbps, and the higher delay toward H2 is enough to prefer H1."
+      options:
+        b: { en: "A passive interface forms no adjacency, but its subnet is still advertised to the hubs as a connected route." }
+        d: { en: "The bandwidth is the real one, and delay is the right way to make H2 the second choice." }
+        e: { en: "A hub that loses the core also loses the learned default, so it stops advertising it, and the depots use the other hub." }
+    references:
+      - title: "Cisco IOS IP Routing: EIGRP Command Reference - A through H [Support] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_eigrp/command/ire-cr-book/ire-a1.html
+      - title: "RFC 7868: Cisco's Enhanced Interior Gateway Routing Protocol (EIGRP)"
+        url: https://www.rfc-editor.org/rfc/rfc7868.html
+
+  # ------------------------------------------------------------------ 10
+  - id: ensld-qz-13-10
+    objective: "1.3.1"
+    difficulty: 3
+    status: draft
+    shuffle: false
+    type: single
+    stem:
+      en: |
+        Two WAN hubs, H1 and H2, reach the data center prefix through core routers C1 and C2. Each core router reports a distance of 1,000 for this prefix to every hub connected to it. In this network, the total distance of a path is the reported distance plus the metric of the link to the neighbor. The architect compares the four plans of the exhibit. The design must meet these requirements:
+
+        - In normal operation, H1 uses only the link H1-C1, and H2 uses only the link H2-C2.
+        - If either of these two links fails, the hub that loses it changes path without sending a query.
+        - The company adds as few circuits as possible.
+
+        Which plan meets the requirements?
+    exhibits:
+      - id: ex1
+        title: { en: "Link metrics in each plan" }
+        body: |
+          ```text
+                 Existing links              Added circuits
+          Plan   H1-C1   H2-C2   H1-H2       H1-C2   H2-C1
+          1      500     800     500         -       -
+          2      500     800     500         900     -
+          3      500     800     500         -       900
+          4      500     800     500         900     900
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Plan 1" } }
+        - { id: b, text: { en: "Plan 2" } }
+        - { id: c, text: { en: "Plan 3" } }
+        - { id: d, text: { en: "Plan 4" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The feasible distances are 1,500 on H1 and 1,800 on H2. H1 reports 1,500 to H2, which is below 1,800, so H2 already has a feasible successor through H1. H2 reports 1,800 to H1, which isn't below 1,500, so only H1 needs a new path. In plan 2, C2 reports 1,000 to H1 and becomes its feasible successor, with one circuit. Two routers can never be feasible successors of each other for the same prefix, whatever the metrics."
+      options:
+        a: { en: "H2 is protected by H1, but H1 has no feasible successor: H2 reports 1,800, more than H1's 1,500. H1 must send a query." }
+        c: { en: "The circuit helps the wrong hub: H2 already had a feasible successor, and H1 still has none." }
+        d: { en: "Both hubs are protected, but the H2-C1 circuit isn't necessary, because H1 is already a feasible successor for H2." }
+    references:
+      - title: "RFC 7868: Cisco's Enhanced Interior Gateway Routing Protocol (EIGRP)"
+        url: https://www.rfc-editor.org/rfc/rfc7868.html

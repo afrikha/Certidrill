@@ -1,0 +1,395 @@
+chapter: 14-ospf-design
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: ensld-qz-14-01
+    objective: "1.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An architect puts a whole campus in one OSPF area. As in the previous EIGRP design, each distribution switch should advertise only a summary of the user subnets behind it. The switches are neither ABRs nor ASBRs.
+
+        Why can't OSPF meet this request?
+    body:
+      options:
+        - { id: a, text: { en: "OSPF summaries are limited to classful network boundaries" } }
+        - { id: b, text: { en: "OSPF can summarize only the routes of a stub area" } }
+        - { id: c, text: { en: "All routers in an area must hold the same link-state database" } }
+        - { id: d, text: { en: "Only the designated router of a segment can create a summary" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "Inside an area, every router floods the same LSAs and calculates its routes from the same database, so no router can replace the details with a summary for its neighbors. OSPF summarizes only at the border: on ABRs for the routes of an area, and on ASBRs for redistributed routes."
+      options:
+        a: { en: "OSPF is classless: a range can have any prefix length that fits the addressing plan." }
+        b: { en: "An ABR can summarize the routes of any type of area, normal areas included." }
+        d: { en: "The designated router limits adjacencies and flooding on a segment; it doesn't summarize routes." }
+    references:
+      - title: "RFC 2328: OSPF Version 2"
+        url: https://www.rfc-editor.org/rfc/rfc2328.html
+
+  # ------------------------------------------------------------------ 2
+  - id: ensld-qz-14-02
+    objective: "1.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Until a new fiber is delivered, area 40 will reach the backbone by a virtual link that crosses area 4.
+
+        Which type must area 4 have during this period?
+    body:
+      options:
+        - { id: a, text: { en: "Normal area" } }
+        - { id: b, text: { en: "Stub area" } }
+        - { id: c, text: { en: "Totally stubby area" } }
+        - { id: d, text: { en: "NSSA" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "Area 4 is the transit area of the virtual link, and a transit area needs full routing information. Only a normal area can play this role."
+      options:
+        b: { en: "A virtual link can't be configured through a stub area." }
+        c: { en: "A totally stubby area is a stub area that receives even less routing information, so it can't be a transit area." }
+        d: { en: "RFC 3101 excludes NSSAs as transit areas, as RFC 2328 does for stub areas." }
+    references:
+      - title: "Understand OSPF Areas and Virtual Links - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/open-shortest-path-first-ospf/13703-8.html
+      - title: "RFC 3101: The OSPF Not-So-Stubby Area (NSSA) Option"
+        url: https://www.rfc-editor.org/rfc/rfc3101.html
+
+  # ------------------------------------------------------------------ 3
+  - id: ensld-qz-14-03
+    objective: "1.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A bank enables OSPFv2 authentication with HMAC-SHA-256 on all its routed links. The key is known only to its own routers. The security team asks which threat this control does not address.
+
+        Which threat remains?
+    body:
+      options:
+        - { id: a, text: { en: "An unknown router without the key becomes an OSPF neighbor" } }
+        - { id: b, text: { en: "An OSPF packet modified on a link is accepted by a router" } }
+        - { id: c, text: { en: "An attacker reads the key in a captured OSPF packet" } }
+        - { id: d, text: { en: "A misconfigured router of the bank announces a wrong prefix" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "Authentication proves that a packet comes from a holder of the key, not that its content is right. A router of the bank that announces a wrong prefix has the key, so its neighbors accept and flood the LSA. Other controls limit this risk, such as filters where routes enter OSPF."
+      options:
+        a: { en: "Without the key, a router can't produce valid packets, so its hellos are rejected." }
+        b: { en: "The digest covers the packet, so a modified packet fails the check and is dropped." }
+        c: { en: "The packet carries a digest calculated with the key, never the key itself. Plain-text authentication would expose it." }
+    references:
+      - title: "RFC 5709: OSPFv2 HMAC-SHA Cryptographic Authentication"
+        url: https://www.rfc-editor.org/rfc/rfc5709.html
+
+  # ------------------------------------------------------------------ 4
+  - id: ensld-qz-14-04
+    objective: "1.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retailer designs an OSPF WAN with one area per region. The exhibit shows the devices. The design must meet these requirements:
+
+        - The core receives one summary route per region.
+        - No router belongs to more than two areas.
+        - The failure of one router doesn't isolate a region.
+
+        Which routers should be the ABRs?
+    exhibits:
+      - id: ex1
+        title: { en: "WAN of the retailer (12 regions, one /16 per region)" }
+        body: |
+          ```text
+          Level          Routers          Connected to                        Memory
+          Core           2                all aggregation routers             large
+          Aggregation    2 per region     both core routers, all branches     large
+                                          of the region
+          Branch         30 per region    both aggregation routers            small
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The two core routers, for all the regions" } }
+        - { id: b, text: { en: "Both aggregation routers of each region" } }
+        - { id: c, text: { en: "One aggregation router of each region" } }
+        - { id: d, text: { en: "The branch routers of each region" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The aggregation level is where the addressing changes from one region to the whole network, where redundant paths exist, and where the routers have enough memory. Each pair belongs to area 0 and to its region, and advertises the /16 of the region."
+      options:
+        a: { en: "Each core router would belong to the 12 regional areas and hold a database for each one." }
+        c: { en: "The single ABR would be a point of failure for the whole region." }
+        d: { en: "A branch router is the border of one branch, not of the region, so it can't summarize the region. It would also have to hold the area 0 database in a small memory." }
+    references:
+      - title: "Design Zone - High Availability Campus Network Design--Routed Access Layer using EIGRP or OSPF - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/solutions/Enterprise/Campus/routed-ex.html
+
+  # ------------------------------------------------------------------ 5
+  - id: ensld-qz-14-05
+    objective: "1.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Router E1 is on the shortest OSPF path between the core and border router E2. A longer path avoids E1. All these routers use iBGP for internet routes. Each time E1 reloads, internet traffic that crosses it is lost for about three minutes: its OSPF adjacencies are up, but its BGP table is still empty.
+
+        E1 must carry this traffic again as soon as it is ready. What should the design specify?
+    body:
+      options:
+        - { id: a, text: { en: "E1 announces the maximum metric at startup until BGP has converged" } }
+        - { id: b, text: { en: "E1 uses BFD with all its OSPF neighbors, with short intervals" } }
+        - { id: c, text: { en: "All routers use shorter SPF timers, identical in the whole area" } }
+        - { id: d, text: { en: "E1 has a permanently higher OSPF cost than the longer path" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "At startup, E1 acts as a stub router: it announces its transit links with the metric 0xFFFF, so the other routers use the longer path. When BGP has converged, E1 returns to its normal metrics and carries the traffic again."
+      options:
+        b: { en: "BFD speeds up the detection of failures. Here, the adjacencies work, and the problem is that E1 attracts traffic too early." }
+        c: { en: "Faster calculations send the traffic to E1 even sooner after the reload." }
+        d: { en: "The traffic would avoid E1 during the reload, but also in normal operation, when E1 must carry it." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - OSPF Stub Router Advertisement [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_ospf/configuration/xe-17/iro-xe-17-book/iro-stub-router.html
+      - title: "RFC 6987: OSPF Stub Router Advertisement"
+        url: https://www.rfc-editor.org/rfc/rfc6987.html
+
+  # ------------------------------------------------------------------ 6
+  - id: ensld-qz-14-06
+    objective: "1.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Area 8 has two ABRs in different cities. No router of area 8 redistributes routes. The exhibit shows the routes and the costs. The design must meet these requirements:
+
+        - Traffic for each data center uses the ABR with the lowest total cost.
+        - Traffic for the partner networks can use either ABR.
+        - No internal router of area 8 holds more than 800 LSAs.
+
+        Which design meets these requirements?
+    exhibits:
+      - id: ex1
+        title: { en: "Routes and costs, seen from the routers of area 8" }
+        body: |
+          ```text
+          Destination         Routes                Cost via ABR1   Cost via ABR2
+          Data center East    80 inter-area              20              90
+          Data center West    80 inter-area              90              20
+          Partner networks    3,000 external             60              60
+
+          LSAs that describe area 8 itself: 40
+          The inter-area routes can't be summarized.
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Totally stubby area, with a higher default cost on ABR2" } }
+        - { id: b, text: { en: "Normal area, with a type 3 filter list on both ABRs" } }
+        - { id: c, text: { en: "Stub area, with the same default cost on both ABRs" } }
+        - { id: d, text: { en: "Totally NSSA, with the same default cost on both ABRs" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "A stub area keeps the type 3 LSAs, so the routers of area 8 compare both ABRs for each data center. The 3,000 external routes are replaced by a default route from each ABR. The database holds about 362 LSAs: 40 for the area, 160 type 3 LSAs from each ABR and two default routes."
+      options:
+        a: { en: "Only a default route enters the area, so all the traffic goes to ABR1, including the traffic for data center West." }
+        b: { en: "A filter list acts on type 3 LSAs only. The 3,000 type 5 LSAs still enter a normal area and exceed the limit." }
+        d: { en: "The data center routes are hidden behind the default routes, so the routers can't choose the best ABR for each data center." }
+    references:
+      - title: "Understand OSPF Areas and Virtual Links - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/open-shortest-path-first-ospf/13703-8.html
+      - title: "Cisco IOS IP Routing: OSPF Command Reference - OSPF Commands: A through ip ospf demand-circuit [Support] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_ospf/command/iro-cr-book/ospf-a1.html
+
+  # ------------------------------------------------------------------ 7
+  - id: ensld-qz-14-07
+    objective: "1.4.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        Area 40 reaches the backbone by a virtual link, as shown in the exhibit. In the target design, R40 connects directly to the core, and area 10 is totally stubby with ABR10 and R40 as its ABRs. During the migration, area 40 must never lose its connection to the backbone.
+
+        Which four steps achieve this, in order? To answer, move four steps from the list to the answer area and arrange them in the correct order.
+    exhibits:
+      - id: ex1
+        title: { en: "Present design" }
+        body: |
+          ```text
+          Core C1 --- ABR10 --- area 10 routers --- R40 --- area 40
+          Core C1 --- R40         new fiber, not configured yet
+
+          Virtual link: ABR10 to R40, through area 10
+          Area 10: normal area, no redistribution
+          ```
+    body:
+      count: 4
+      actions:
+        - { id: s1, text: { en: "Define area 10 as stub on all its routers, with `no-summary` on ABR10 and R40" } }
+        - { id: s2, text: { en: "Remove the virtual link from ABR10 and R40" } }
+        - { id: s3, text: { en: "Configure the link between C1 and R40 in area 0" } }
+        - { id: s4, text: { en: "Configure the link between C1 and R40 in area 10" } }
+        - { id: s5, text: { en: "Verify that R40 and C1 are fully adjacent and exchange backbone routes" } }
+        - { id: s6, text: { en: "Define area 10 as stub on ABR10 and R40 only, with `no-summary`" } }
+    answer:
+      sequence: [s3, s5, s2, s1]
+    explanation:
+      correct:
+        en: "The new link in area 0 must work before the virtual link is removed, otherwise area 40 loses the backbone. A stub area can't be the transit area of a virtual link, so area 10 changes type last. This change resets the adjacencies of area 10, but area 40 no longer depends on them."
+      options:
+        s4: { en: "In area 10, the new fiber wouldn't attach R40 to the backbone, so area 40 would still need the virtual link." }
+        s6: { en: "All the routers of an area must agree on the stub setting, or they lose their adjacencies. Only `no-summary` is specific to the ABRs." }
+    references:
+      - title: "Understand OSPF Areas and Virtual Links - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/open-shortest-path-first-ospf/13703-8.html
+      - title: "RFC 2328: OSPF Version 2"
+        url: https://www.rfc-editor.org/rfc/rfc2328.html
+
+  # ------------------------------------------------------------------ 8
+  - id: ensld-qz-14-08
+    objective: "1.4.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Two border routers, the only ASBRs of a network, each redistribute the same 400 partner routes from BGP into OSPF. No limit is configured. A filter deleted by mistake recently flooded the network with external routes. The new design must meet these requirements:
+
+        - Even if both filters are deleted, OSPF never carries more than 1,000 external LSAs, and no router loses its adjacencies.
+        - The internal routers of area 6, now a normal area without redistribution, never hold an external LSA, but still reach the partner.
+
+        Which two elements should the design include? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "`max-lsa 1000` on all the routers of the network" } }
+        - { id: b, text: { en: "A limit of 500 redistributed prefixes on each border router" } }
+        - { id: c, text: { en: "A limit of 1,000 redistributed prefixes on each border router" } }
+        - { id: d, text: { en: "A type 3 filter list on the ABRs of area 6, inbound to the area" } }
+        - { id: e, text: { en: "The stub area type on all the routers of area 6" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: "Each ASBR originates its own LSA for each prefix that it redistributes. With 500 prefixes at most on each border router, the total can't exceed 1,000, and the 400 normal routes still fit. A stub area receives no type 5 LSA, and its ABRs send a default route that leads to the partner."
+      options:
+        a: { en: "`max-lsa` doesn't stop the redistribution. When the count stays above the limit, a router drops all its adjacencies, which is excluded." }
+        c: { en: "The limit applies to each router separately, so the two border routers could originate 2,000 external LSAs together." }
+        d: { en: "A filter list acts only on type 3 LSAs. The external routes are type 5 LSAs and would still enter area 6." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - OSPF Limit on Number of Redistributed Routes [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_iro-lim-routes-0.html
+      - title: "IP Routing Configuration Guide, Cisco IOS XE Dublin 17.12.x (Catalyst 9300 Switches) - Configuring OSPF Link-State Database Overload Protection [Support] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-12/configuration_guide/rtng/b_1712_rtng_9300_cg/configuring_ospf_link_state_database_overload_protection.html
+
+  # ------------------------------------------------------------------ 9
+  - id: ensld-qz-14-09
+    objective: "1.4.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        An architect studies the failure of one link in four parts of an OSPF network. The exhibit shows the four cases. No virtual link is configured, and all the other links work.
+
+        Drag the consequence on the left to the case on the right in which it occurs. Each consequence can be used once or not at all.
+    exhibits:
+      - id: ex1
+        title: { en: "Four failure cases" }
+        body: |
+          ```text
+          Case 1  Area 5 (normal):  core -- ABR1 -- R1 -- R2 -- ABR2 -- core
+                  User subnets on R1 and R2. No range on the ABRs.
+          Case 2  Area 6 (normal):  core -- ABR3 -- R3 -- R4 -- ABR4 -- core
+                  User subnets on R3 and R4. Both ABRs: range 10.6.0.0/16.
+          Case 3  Area 7 (normal):  A1 and A2 each connect to ABR5 and ABR6
+                  User subnets on A1 and A2. Both ABRs: range 10.7.0.0/16.
+                  The ABR5-ABR6 link is in area 0 only.
+          Case 4  Area 0:  C1 -- C2 is the only link between the two sites
+                  Area 1 connects to C1 only, area 2 to C2 only.
+                  Area 8 has an ABR on each site and an internal link
+                  between them.
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: i1, text: { en: "Everything stays reachable: two parts of the area communicate through area 0" } }
+        - { id: i2, text: { en: "Everything stays reachable: OSPF moves backbone traffic to another area by itself" } }
+        - { id: i3, text: { en: "Everything stays reachable, but some packets take a longer path inside the area" } }
+        - { id: i4, text: { en: "Some packets are dropped by an ABR that still advertises their destination" } }
+        - { id: i5, text: { en: "Whole areas lose contact with each other, although a physical path between them remains" } }
+      targets:
+        - { id: t1, text: { en: "Case 1: the R1-R2 link fails" } }
+        - { id: t2, text: { en: "Case 2: the R3-R4 link fails" } }
+        - { id: t3, text: { en: "Case 3: the A1-ABR5 link fails" } }
+        - { id: t4, text: { en: "Case 4: the C1-C2 link fails" } }
+    answer:
+      mapping: { t1: i1, t2: i4, t3: i3, t4: i5 }
+    explanation:
+      correct:
+        en: "In case 1, each half of area 5 becomes a separate area, and its ABR advertises its own subnets. In case 2, the range is split: both ABRs still advertise the /16, and packets for the other half match the discard route. In case 3, ABR5 still has an intra-area path to A1 through A2 and ABR6. In case 4, the backbone is partitioned, and area 8 can't replace it."
+      options:
+        i2: { en: "OSPF doesn't repair a backbone partition by itself. An ABR connected to the backbone ignores the summaries it receives in other areas." }
+    references:
+      - title: "RFC 2328: OSPF Version 2"
+        url: https://www.rfc-editor.org/rfc/rfc2328.html
+      - title: "RFC 3509: Alternative Implementations of OSPF Area Border Routers"
+        url: https://www.rfc-editor.org/rfc/rfc3509.html
+
+  # ------------------------------------------------------------------ 10
+  - id: ensld-qz-14-10
+    objective: "1.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Area 4 covers two buildings, each with its own ABR. The exhibit shows the addressing. The design must meet these requirements:
+
+        - The routing tables of the other areas contain at most two routes for area 4.
+        - Traffic from the other areas enters each building through the ABR of that building.
+        - If an ABR fails, both buildings stay reachable from the other areas.
+
+        Which ranges should the design specify for area 4?
+    exhibits:
+      - id: ex1
+        title: { en: "Area 4" }
+        body: |
+          ```text
+          Building   ABR     User subnets (/24)
+          North      ABR-N   10.4.0.0   to 10.4.39.0
+          South      ABR-S   10.4.128.0 to 10.4.167.0
+
+          The buildings are connected inside area 4 by redundant slow links.
+          Path costs inside area 0 never exceed 200.
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "On both ABRs: 10.4.0.0/16, with the same fixed cost" } }
+        - { id: b, text: { en: "On ABR-N: 10.4.0.0/17 only. On ABR-S: 10.4.128.0/17 only. Both with cost 10" } }
+        - { id: c, text: { en: "On each ABR: its own /17 with cost 10, and the other /17 with `not-advertise`" } }
+        - { id: d, text: { en: "On each ABR: its own /17 with cost 10, and the other /17 with cost 5000" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "Both ABRs advertise the same two /17 routes, so the prefix length never decides, and the other areas hold two routes. The fixed costs differ by far more than any path cost in area 0, so each building is entered through its own ABR. If one ABR fails, the other still advertises both ranges."
+      options:
+        a: { en: "One route describes both buildings, so a remote router can't know which ABR is closer to a subnet. Part of the traffic crosses the slow links." }
+        b: { en: "An ABR advertises individually the subnets that no range covers. ABR-S would announce the /24 routes of North, and ABR-N those of South: 82 routes, and the longest match sends the traffic to the wrong ABR." }
+        c: { en: "It gives two routes and the right entry points, but each /17 has a single origin. If an ABR fails, its building is no longer advertised." }
+    references:
+      - title: "Cisco IOS IP Routing: OSPF Command Reference - OSPF Commands: A through ip ospf demand-circuit [Support] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_ospf/command/iro-cr-book/ospf-a1.html
+      - title: "RFC 2328: OSPF Version 2"
+        url: https://www.rfc-editor.org/rfc/rfc2328.html

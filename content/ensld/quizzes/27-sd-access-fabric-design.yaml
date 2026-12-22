@@ -1,0 +1,402 @@
+chapter: 27-sd-access-fabric-design
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: ensld-qz-27-01
+    objective: "2.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A wired-only SD-Access site has four dedicated control plane nodes. The company now adds fabric-enabled wireless to this site.
+
+        How many control plane nodes should the site have after this change?
+    body:
+      options:
+        - { id: a, text: { en: "Six: the four present nodes, and two more for the wireless clients" } }
+        - { id: b, text: { en: "Four: the present number suits wired and wireless clients" } }
+        - { id: c, text: { en: "Two: one pair for the wired and wireless clients" } }
+        - { id: d, text: { en: "One: a single node for the wired and wireless clients" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "The wireless controller registers its clients with only two control plane nodes of the site. With more nodes, some would not know where the wireless clients are. One pair serves both kinds of clients and still gives redundancy."
+      options:
+        a: { en: "Six nodes are possible only in a wired site. The controller keeps sessions with two nodes, and no node is reserved for wireless clients." }
+        b: { en: "Two of the four nodes would not receive the updates of the wireless controller." }
+        d: { en: "One node would work with the controller, but the site would lose its redundancy without any reason." }
+    references:
+      - title: "Design Zone - Software-Defined Access - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/solutions/CVD/Campus/cisco-sda-design-guide.html
+
+  # ------------------------------------------------------------------ 2
+  - id: ensld-qz-27-02
+    objective: "2.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An airport uses fabric-enabled wireless for the handsets of its ground staff. When a wireless controller fails, the APs and the handsets must stay connected.
+
+        Which design meets this requirement?
+    body:
+      options:
+        - { id: a, text: { en: "Two controllers in the site, as a stateful switchover pair" } }
+        - { id: b, text: { en: "Two controllers in the site, as primary and secondary in an N+1 design" } }
+        - { id: c, text: { en: "Two controllers in the site, each one with half of the APs" } }
+        - { id: d, text: { en: "One controller in the site, with two dedicated control plane nodes" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "In a stateful switchover pair, the standby controller already holds the state of the APs and clients. It takes over, and they stay connected."
+      options:
+        b: { en: "With N+1, the APs disconnect from the failed controller and join the secondary one, so the handsets must reconnect." }
+        c: { en: "The APs of the failed controller lose their connection, and so do their handsets." }
+        d: { en: "The control plane nodes hold the location of the endpoints. They don't replace a controller." }
+    references:
+      - title: "Design Zone - Software-Defined Access - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/solutions/CVD/Campus/cisco-sda-design-guide.html
+
+  # ------------------------------------------------------------------ 3
+  - id: ensld-qz-27-03
+    objective: "2.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An SD-Access site must deliver three IPv4 multicast streams of 6 Mbps each from a source outside the fabric. The receivers are in several subnets, behind 8 edge nodes. The intermediate nodes can't run multicast routing, and they can't be replaced this year. All the uplinks run at 10 Gbps.
+
+        Which design meets these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Native multicast, with the overlay rendezvous point on the border nodes" } }
+        - { id: b, text: { en: "Native multicast on the border nodes, and head-end replication on the edge nodes" } }
+        - { id: c, text: { en: "Layer 2 flooding, enabled on the address pools of the receivers" } }
+        - { id: d, text: { en: "Head-end replication, with the overlay rendezvous point on the border nodes" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "With head-end replication, the border sends unicast copies to the edge nodes, so the underlay needs no multicast. The load is at most 3 x 6 x 8 = 144 Mbps, which is small for 10 Gbps uplinks."
+      options:
+        a: { en: "Native multicast needs PIM-SSM on every device of the underlay path, and the intermediate nodes can't run it." }
+        b: { en: "A site uses one mode or the other, not both. The native part would also need multicast on the intermediate nodes." }
+        c: { en: "Flooding serves broadcasts inside a subnet, not streams from a source outside the fabric. It also needs multicast in the underlay." }
+    references:
+      - title: "Design Zone - Software-Defined Access - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/solutions/CVD/Campus/cisco-sda-design-guide.html
+
+  # ------------------------------------------------------------------ 4
+  - id: ensld-qz-27-04
+    objective: "2.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An SD-Access site uses LISP Pub/Sub and has the two external borders shown in the exhibit. When BN1 is shut down for a test, all the virtual networks lose the internet, although router R2 has a working internet connection.
+
+        Which change to the design keeps internet access when BN1 is down?
+    exhibits:
+      - id: ex1
+        title: { en: "External borders" }
+        body: |
+          ```text
+          Border   Priority   eBGP peer   Routes received in each virtual network
+          BN1      10         R1          0.0.0.0/0, 10.0.0.0/8
+          BN2      10         R2          10.0.0.0/8
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Set a lower priority value on BN2 than on BN1" } }
+        - { id: b, text: { en: "Advertise a default route from R2 to BN2 in each virtual network" } }
+        - { id: c, text: { en: "Register 10.0.0.0/8 in the fabric from BN2 as an internal border" } }
+        - { id: d, text: { en: "Prepend the AS path on the routes that BN2 advertises to R2" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "With LISP Pub/Sub, an external border offers the default exit only if its routing table contains a default route. BN2 has none, so the edge nodes have no default exit when BN1 is down. With a default route from R2, both borders offer the exit."
+      options:
+        a: { en: "The priority chooses between borders that offer the default exit. BN2 doesn't offer it." }
+        c: { en: "This registers known internal prefixes. It doesn't give the edge nodes a path to the internet." }
+        d: { en: "Prepending changes the path of the traffic that enters the site. It doesn't create a default exit on BN2." }
+    references:
+      - title: "Design Zone - Software-Defined Access - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/solutions/CVD/Campus/cisco-sda-design-guide.html
+      - title: "Validated Profile: Financial (SD-Access and SD-WAN) Vertical - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/cloud-systems-management/network-automation-and-management/catalyst-center/cisco-validated-solution-profiles/validated_profile_financial_vertical_sda_sdwan.html
+
+  # ------------------------------------------------------------------ 5
+  - id: ensld-qz-27-05
+    objective: "2.5.1"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A warehouse keeps VLAN 40 on a traditional switch stack for one year. A Layer 2 border, built as a StackWise Virtual pair, joins this VLAN to a fabric segment that has the same subnet. The stack has two uplinks. Its SVI for VLAN 40 is the present gateway and has the same address as the anycast gateway of the segment.
+
+        Which two decisions belong in the design? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Keep the SVI of the stack active, as a backup for the anycast gateway" } }
+        - { id: b, text: { en: "Bundle the two uplinks of the stack in one EtherChannel to the pair" } }
+        - { id: c, text: { en: "Move one uplink of the stack to a second Layer 2 border" } }
+        - { id: d, text: { en: "Register the subnet of VLAN 40 through an internal border" } }
+        - { id: e, text: { en: "Disable the SVI of the stack for VLAN 40" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: "A traditional network connects to one border node only. The StackWise Virtual pair is one logical node, so an EtherChannel to both members gives redundancy without a loop. The border becomes the gateway of the VLAN with the anycast gateway address, so the old SVI with this address must be disabled."
+      options:
+        a: { en: "Two gateways would answer for the same address in the same VLAN." }
+        c: { en: "The traditional network must not connect to several border nodes: this could create a Layer 2 loop between it and the fabric." }
+        d: { en: "The subnet already belongs to a fabric segment. A registered outside prefix is routed and doesn't join the VLAN to the segment." }
+    references:
+      - title: "Design Zone - Software-Defined Access - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/solutions/CVD/Campus/cisco-sda-design-guide.html
+
+  # ------------------------------------------------------------------ 6
+  - id: ensld-qz-27-06
+    objective: "2.5.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A research institute has one SD-Access site, described in the exhibit. The architect must add a critical VLAN for endpoints that connect while all the RADIUS servers are unreachable. The requirements are:
+
+        - These endpoints share no routing table with users, guests, IoT devices or APs.
+        - Every edge node offers every virtual network, because people and devices move between all the floors.
+        - No switch is replaced.
+
+        Which design meets these requirements?
+    exhibits:
+      - id: ex1
+        title: { en: "Present site" }
+        body: |
+          ```text
+          User-defined virtual networks  OFFICE, LABS, GUEST, IOT
+          OFFICE and LABS                Exchange files all day through a router
+                                         that leaks routes; no isolation required
+          Edge nodes                     30 that support 256 user-defined VNs
+                                          6 that support 4 user-defined VNs
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Add a CRITICAL virtual network for the critical VLAN, and keep the four present ones" } }
+        - { id: b, text: { en: "Put the critical VLAN in INFRA_VN, and keep the four present virtual networks" } }
+        - { id: c, text: { en: "Merge OFFICE and LABS, with SGTs between them, and add a CRITICAL virtual network" } }
+        - { id: d, text: { en: "Add a CRITICAL virtual network, and a fabric zone without it for the six smaller edge nodes" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "The weakest edge nodes limit the whole site to four user-defined virtual networks. OFFICE and LABS communicate and need no isolation, so they belong in one virtual network, with SGTs for the rules between them. This frees a place for the critical virtual network: the merged network, GUEST, IOT and CRITICAL make four."
+      options:
+        a: { en: "Five user-defined virtual networks exceed the limit of the six smaller edge nodes." }
+        b: { en: "INFRA_VN isn't a user-defined virtual network, but it belongs to the global routing table and holds the APs. The endpoints would share this table with them." }
+        d: { en: "The zone respects the limit of the switches, but the six edge nodes no longer offer every virtual network." }
+    references:
+      - title: "Design Zone - Software-Defined Access - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/solutions/CVD/Campus/cisco-sda-design-guide.html
+
+  # ------------------------------------------------------------------ 7
+  - id: ensld-qz-27-07
+    objective: "2.5.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A media company designs its SD-Access site with LISP Extranet, as shown in the exhibit. The design must carry all the flows of the exhibit. It must keep LISP Extranet for the shared services, and use neither a firewall nor route leaking outside the fabric.
+
+        Which two changes to the design are needed? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Design and flows" }
+        body: |
+          ```text
+          Provider VN      SHARED: DHCP, DNS, internet, video server
+          Subscriber VNs   STAFF, STUDIO, SCREENS, GUEST
+          Multicast        Head-end replication
+          Video server     Connected to an edge node
+
+          Flow  From            To
+          1     All users       DHCP, DNS, internet
+          2     PCs in STAFF    Editing stations in STUDIO
+          3     Video server    Displays in SCREENS, by IPv4 multicast
+          4     GUEST           No access to STAFF, STUDIO or SCREENS
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Merge STAFF and STUDIO in one virtual network, with SGT rules between them" } }
+        - { id: b, text: { en: "Add a rule from STAFF to STUDIO in the extranet policy" } }
+        - { id: c, text: { en: "Replace head-end replication with native multicast" } }
+        - { id: d, text: { en: "Move the video server from SHARED to SCREENS" } }
+        - { id: e, text: { en: "Enable Layer 2 flooding on the address pool of the displays" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: "LISP Extranet allows traffic only between a subscriber and the provider, and it doesn't route multicast between them. STAFF and STUDIO communicate directly, so they belong in the same virtual network, with SGTs for the control. If the video server is in the same virtual network as the displays, the streams no longer cross the extranet."
+      options:
+        b: { en: "An extranet policy never allows traffic from one subscriber to another, so this rule can't exist." }
+        c: { en: "The replication mode changes how the underlay carries the copies. It doesn't add multicast routing between SHARED and SCREENS." }
+        e: { en: "Flooding stays inside the segment of the displays. The video server is in another virtual network." }
+    references:
+      - title: "Design Zone - Software-Defined Access - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/solutions/CVD/Campus/cisco-sda-design-guide.html
+
+  # ------------------------------------------------------------------ 8
+  - id: ensld-qz-27-08
+    objective: "2.5.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A company connects four SD-Access sites to its main site. All the sites need the same virtual networks and the same SGT policy as the main site. The exhibit lists the circuits and the constraints.
+
+        Drag the connection on the left to the site on the right for which it meets all the constraints. Each connection can be used once or not at all.
+    exhibits:
+      - id: ex1
+        title: { en: "Circuits and constraints" }
+        body: |
+          ```text
+          Site 1  Circuit      MTU of 1,500 bytes
+                  Traffic      TCP, and UDP packets of up to 500 bytes
+                  Constraint   No session or tunnel per virtual network
+          Site 2  Circuit      One provider Layer 3 VPN per virtual network
+                  Constraint   Provider drops tagged frames; no tunnels
+                               No transit control plane node
+          Site 3  Circuit      MTU of 9,100 bytes
+                  Traffic      TCP with 1,460-byte segments, and UDP packets of
+                               up to 1,500 bytes
+                  Constraint   No session or tunnel per virtual network
+          Site 4  Circuit      Internet, one IPsec tunnel per virtual network
+                  Constraint   Routers support SGTs in the tunnels, but have no
+                               capacity for IP-to-SGT bindings
+                               No transit control plane node
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: i1, text: { en: "SD-Access transit with the default TCP MSS" } }
+        - { id: i2, text: { en: "SD-Access transit with a lower TCP MSS on the anycast gateways" } }
+        - { id: i3, text: { en: "IP-based transit with inline tagging" } }
+        - { id: i4, text: { en: "IP-based transit with SXP" } }
+        - { id: i5, text: { en: "IP-based transit with a VRF handoff only" } }
+      targets:
+        - { id: t1, text: { en: "Site 1" } }
+        - { id: t2, text: { en: "Site 2" } }
+        - { id: t3, text: { en: "Site 3" } }
+        - { id: t4, text: { en: "Site 4" } }
+    answer:
+      mapping: { t1: i2, t2: i4, t3: i1, t4: i3 }
+    explanation:
+      correct:
+        en: "Sites 1 and 3 refuse any session or tunnel per virtual network, so they need an SD-Access transit, which carries the virtual networks and SGTs natively. At site 1, full-size TCP packets with the VXLAN header would exceed 1,500 bytes, so the TCP MSS is lowered; the UDP packets are small enough. At site 3, the TCP segments must keep their size, and the circuit accepts full-size packets. Sites 2 and 4 can't have an SD-Access transit without its control plane nodes. The provider of site 2 drops tagged frames, so SXP sends the bindings over TCP. The routers of site 4 can't hold these bindings, but their tunnels preserve the inline tags."
+      options:
+        i5: { en: "The VRF handoff rebuilds the virtual networks, but the SGTs are lost at the border. All the sites need the SGT policy." }
+    references:
+      - title: "Design Zone - Software-Defined Access - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/solutions/CVD/Campus/cisco-sda-design-guide.html
+
+  # ------------------------------------------------------------------ 9
+  - id: ensld-qz-27-09
+    objective: "2.5.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An SD-Access site has the two border nodes shown in the exhibit. Today, half of the traffic to each data center crosses the link between BN1 and BN2. The requirements are:
+
+        - While both borders work, no traffic to a data center crosses the link between them.
+        - While both borders work, internet traffic leaves through both.
+        - If one border fails, the other one gives access to both data centers and the internet.
+
+        Which design meets these requirements?
+    exhibits:
+      - id: ex1
+        title: { en: "Border nodes" }
+        body: |
+          ```text
+          BN1            External border, connected to data center A and the internet
+          BN2            External border, connected to data center B and the internet
+          BN1 to BN2     Routed link
+          Data centers   Linked to each other; each one can lead to the other
+          Priority       Same value on BN1 and BN2
+          Defaults       BN1 and BN2 each have a default route to the internet
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Both as internal and external borders, each one registering the prefixes of both data centers" } }
+        - { id: b, text: { en: "Both as internal and external borders, each one registering only the prefixes of its own data center" } }
+        - { id: c, text: { en: "Both as internal and external borders, each one registering only its own data center, with a better priority on BN1" } }
+        - { id: d, text: { en: "Both as external borders without registered prefixes, with a better priority on BN1" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The edge nodes learn that data center A is behind BN1 and data center B behind BN2, so they send the traffic straight to the right border. Both borders remain default exits with the same priority, so they share the internet traffic. If BN1 fails, its prefixes are no longer registered: the traffic to data center A follows the default exit to BN2, which reaches it through data center B."
+      options:
+        a: { en: "Each prefix would have two borders with the same priority. The edge nodes would share the traffic between them, and half of it would still cross the link." }
+        c: { en: "The traffic to the data centers would be right, but all the internet traffic would leave through BN1 while both borders work." }
+        d: { en: "All the traffic would go to BN1. The traffic to data center B would cross the link, and BN2 would carry no internet traffic." }
+    references:
+      - title: "Design Zone - Software-Defined Access - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/solutions/CVD/Campus/cisco-sda-design-guide.html
+
+  # ------------------------------------------------------------------ 10
+  - id: ensld-qz-27-10
+    objective: "2.5.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A university reviews the plan shown in the exhibit for its campus and its annex, which are two SD-Access sites.
+
+        Which three elements of the plan fail to meet the needs written beside them? (Choose three.)
+    exhibits:
+      - id: ex1
+        title: { en: "Plan" }
+        body: |
+          ```text
+          Campus: 62,000 endpoints
+          Control plane   Need: survive the loss of one node
+                          Plan: 2 dedicated nodes, 80,000 endpoints each
+          VNs             Need: STAFF, STUDENT, GUEST, own VN for critical VLAN
+                          Plan: all on every edge node; weakest supports 4
+          Exits           Need: BN1 in both directions, BN2 as backup
+                          Plan: better priority on BN1, AS prepending on BN2
+          Video           Need: IPv6 multicast to 70 edge nodes
+                          Plan: native multicast, PIM-SSM in the underlay
+          Annex: 900 endpoints, Fabric in a Box, WAN MTU of 1,500 bytes
+          Wi-Fi           Need: 30 fabric APs, and 8 over-the-top APs
+                          Plan: one embedded controller for the 38 APs
+          Guests          Need: exit at campus, UDP of 1,500 bytes, DF bit set
+                          Plan: GUEST anchored to a multisite remote border
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "The multicast mode for the video" } }
+        - { id: b, text: { en: "The size of the campus control plane nodes" } }
+        - { id: c, text: { en: "The controller for the annex APs" } }
+        - { id: d, text: { en: "The number of virtual networks on the campus" } }
+        - { id: e, text: { en: "The settings of BN1 and BN2" } }
+        - { id: f, text: { en: "The path of the annex guests" } }
+    answer: { optionIds: [a, c, f] }
+    explanation:
+      correct:
+        en: "Native multicast in SD-Access doesn't support IPv6 multicast, even if the underlay is ready for PIM-SSM. The controller embedded in Catalyst 9000 switches manages fabric APs only, so the 8 over-the-top APs need another controller. A multisite remote border receives the guest traffic in VXLAN from the annex: a 1,500-byte packet plus the VXLAN header exceeds the MTU of the WAN, and it can't be fragmented."
+      options:
+        b: { en: "Each node holds the whole database, and 62,000 endpoints are below 80,000. The second node gives the redundancy." }
+        d: { en: "Three user virtual networks and the critical one make four, which is exactly the limit of the weakest edge node." }
+        e: { en: "The better priority sends the outgoing traffic to BN1. The longer AS path on the routes of BN2 brings the incoming traffic to BN1 too." }
+    references:
+      - title: "Design Zone - Software-Defined Access - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/solutions/CVD/Campus/cisco-sda-design-guide.html

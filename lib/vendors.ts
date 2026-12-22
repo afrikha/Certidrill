@@ -173,7 +173,7 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       // Cisco developer documentation served outside developer.cisco.com (pyATS, NSO, older API references).
       "pubhub.devnetcloud.com", "nso-docs.cisco.com",
       // Cisco Talos, Snort and Webex, Intersight developer and help sites (CCNA Cybersecurity, CCNA Automation, CCST).
-      "talosintelligence.com", "blog.talosintelligence.com", "www.snort.org", "developer.webex.com", "help.webex.com", "intersight.com",
+      "talosintelligence.com", "blog.talosintelligence.com", "www.snort.org", "docs.snort.org", "developer.webex.com", "help.webex.com", "intersight.com",
       // Client operating systems and the software support technicians meet (CCNA 1.6, CCST IT Support): their own references.
       "learn.microsoft.com", "support.microsoft.com", "support.apple.com", "support.google.com", "man7.org", "docs.aws.amazon.com",
       "help.dropbox.com", "support.box.com", "docs.delinea.com", "www.teamviewer.com", "help.realvnc.com",
@@ -199,6 +199,8 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "modelcontextprotocol.io", "gofastmcp.com", "registry.terraform.io",
       // Sources of truth (AUTOCOR 2.6: NetBox, Nautobot), telemetry collectors and gNMI (AUTOCOR 3.1: Telegraf, OpenConfig).
       "netboxlabs.com", "docs.nautobot.com", "docs.influxdata.com", "www.openconfig.net",
+      // Private connections to the cloud (ENSLD 5.5), with AWS Direct Connect and Azure ExpressRoute; Metro Ethernet services (ENSLD 3.1).
+      "docs.cloud.google.com", "www.mplify.net",
     ],
     // Shared hosts are not Cisco's: only the references these exams need count as documentation here
     // (learn.microsoft.com stays Microsoft's and docs.aws.amazon.com AWS's for vendorOfUrl, which localizes them).
@@ -211,14 +213,15 @@ export const VENDORS: Record<VendorKey, Vendor> = {
         "/en-us/sysinternals/", "/en-us/previous-versions/windows/it-pro/windows-10/security/",
         "/en-us/devops/plan/", "/en-us/dotnet/standard/events/observer-design-pattern", "/en-us/aspnet/core/mvc/overview",
         "/en-us/powershell/module/microsoft.powershell.core/", "/en-us/powershell/module/defender/", "/en-us/cpp/build/reference/gs-buffer-security-check",
-        "/en-us/windows-hardware/design/device-experiences/powercfg-command-line-options",
+        "/en-us/windows-hardware/design/device-experiences/powercfg-command-line-options", "/en-us/azure/expressroute/",
       ],
       "support.microsoft.com": ["/en-us/windows/", "/en-us/office/", "/en-us/topic/", "/en-us/onedrive/", "/en-us/outlook/"],
       // Apple user guides are under /guide/; Apple support articles are /en-us/<article id> (e.g. /en-us/102210).
       "support.apple.com": ["/guide/", "/en-us/"],
       "support.google.com": ["/android/", "/drive/", "/websearch/", "/googleplay/"],
       "man7.org": ["/linux/man-pages/"],
-      "docs.aws.amazon.com": ["/iam/", "/amazons3/", "/elasticloadbalancing/"],
+      "docs.aws.amazon.com": ["/iam/", "/amazons3/", "/elasticloadbalancing/", "/directconnect/"],
+      "docs.cloud.google.com": ["/network-connectivity/docs/interconnect/"],
       "www.gnu.org": ["/software/bash/", "/software/diffutils/"],
       "github.com": ["/meraki/dashboard-api-python", "/ciscodevnet/", "/modelcontextprotocol/python-sdk", "/openconfig/public", "/openconfig/reference", "/yangmodels/yang", "/ktbyers/netmiko"],
       "ktbyers.github.io": ["/netmiko/"],
@@ -244,7 +247,7 @@ export const VENDORS: Record<VendorKey, Vendor> = {
     // Cisco publishes no partial credit.
     scoring: { multi: "all_or_nothing", dragdrop: "all_or_nothing", command: "per_check", manifest: "per_check" },
     glossary: null,
-    catalogOrder: ["ccst-it", "ccst-net", "ccst-cyber", "ccna", "ccna-auto", "ccna-cyber", "encor", "enarsi", "ensdwi", "scor", "sise", "dccor", "dcaci", "autocor", "enauto"],
+    catalogOrder: ["ccst-it", "ccst-net", "ccst-cyber", "ccna", "ccna-auto", "ccna-cyber", "encor", "enarsi", "ensdwi", "ensld", "scor", "sise", "sncf", "dccor", "dcaci", "autocor", "enauto"],
   },
 };
 

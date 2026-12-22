@@ -1,0 +1,391 @@
+chapter: 22-campus-layer2-stp-convergence
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: ensld-qz-22-01
+    objective: "2.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A building has 20 access switches. Each one has one uplink to each of two distribution switches, which are joined by a Layer 2 trunk. The network runs MST with 200 VLANs, and half of them must use each uplink.
+
+        What is the smallest number of MST instances to which the VLANs must be mapped?
+    body:
+      options:
+        - { id: a, text: { en: "1" } }
+        - { id: b, text: { en: "2" } }
+        - { id: c, text: { en: "20" } }
+        - { id: d, text: { en: "200" } }
+    shuffle: false
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "An instance is one tree, and all its VLANs use the same uplink. Two uplinks give two useful trees: each distribution switch is the root of one instance, and each instance contains half of the VLANs."
+      options:
+        a: { en: "All the VLANs would follow the same tree, so each access switch would leave one uplink blocked for all of them." }
+        c: { en: "The number of access switches doesn't matter: the same two trees serve all of them." }
+        d: { en: "One tree per VLAN is what Rapid PVST+ calculates. MST avoids this load on the control plane." }
+    references:
+      - title: "Understand the Multiple Spanning Tree Protocol (802.1s) - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/lan-switching/spanning-tree-protocol/24248-147.html
+
+  # ------------------------------------------------------------------ 2
+  - id: ensld-qz-22-02
+    objective: "2.2.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A soft failure stops the control messages of a switch, but its links stay up and still carry data. An architect compares the effect on a looped Layer 2 design with the effect on a routed design.
+
+        How do the two designs react?
+    body:
+      options:
+        - { id: a, text: { en: "Layer 2: the failed switch is isolated. Routed: a blocked path opens and can form a loop." } }
+        - { id: b, text: { en: "Layer 2: the failed switch is isolated. Routed: the failed switch is isolated." } }
+        - { id: c, text: { en: "Layer 2: a blocked port can open and form a loop. Routed: a blocked path opens and can form a loop." } }
+        - { id: d, text: { en: "Layer 2: a blocked port can open and form a loop. Routed: the failed switch is isolated." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "Spanning tree fails open: a port stays blocked only as long as BPDUs arrive, so their loss can start a loop that affects the whole domain. Routing fails closed: without hellos, the neighbors end the adjacency and stop using the failed switch. This is one reason why Cisco's guide keeps looped designs for cases where they can't be avoided."
+      options:
+        a: { en: "The two reactions are reversed." }
+        b: { en: "This is right for the routed design only. At Layer 2, silence is treated as the absence of a loop." }
+        c: { en: "This is right for the Layer 2 design only. A routing protocol has no blocked port that opens when hellos stop." }
+    references:
+      - title: "Campus Network for High Availability Design Guide"
+        url: https://www.cisco.com/c/dam/en/us/td/docs/solutions/Enterprise/Campus/HA_campus_DG/hacampus-dg.pdf
+
+  # ------------------------------------------------------------------ 3
+  - id: ensld-qz-22-03
+    objective: "2.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A block runs Rapid PVST+ with a hello time of 2 seconds. Each uplink passes through a pair of media converters. When the fiber between two converters is cut, the interfaces of both switches stay up, and the access switch takes about 6 seconds to use its other uplink. The design must bring this step below 1 second.
+
+        What should the design specify for the uplinks?
+    body:
+      options:
+        - { id: a, text: { en: "MST in place of Rapid PVST+" } }
+        - { id: b, text: { en: "Fiber that connects the switches directly" } }
+        - { id: c, text: { en: "A shorter forward delay on the root bridge" } }
+        - { id: d, text: { en: "UDLD in aggressive mode, with its default interval" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The switch doesn't see the cut, so it waits until three hellos are missing: 3 x 2 = 6 seconds. With a direct fiber, the cut brings the interface down, and the alternate port takes over at once."
+      options:
+        a: { en: "MST uses the same rapid mechanisms and also waits for three missing hellos when the interface stays up." }
+        c: { en: "The time is lost in the detection of the failure. An alternate port that becomes the root port doesn't wait for the forward delay." }
+        d: { en: "With messages every 15 seconds, UDLD needs about three intervals to react, much longer than 6 seconds." }
+    references:
+      - title: "Understand Rapid Spanning Tree Protocol (802.1w) - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/lan-switching/spanning-tree-protocol/24062-146.html
+      - title: "Configure the UDLD Protocol Feature - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/lan-switching/spanning-tree-protocol/10591-77.html
+
+  # ------------------------------------------------------------------ 4
+  - id: ensld-qz-22-04
+    objective: "2.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company has four distribution blocks that run Rapid PVST+. The exhibit describes them and gives the limits that apply to every distribution switch. The budget covers the migration of one block to MST. No other change is planned.
+
+        In which block does this migration solve a scalability problem?
+    exhibits:
+      - id: ex1
+        title: { en: "Distribution blocks, values expected in two years" }
+        body: |
+          ```text
+          Block    VLANs   Trunks per switch   VLANs per trunk   Longest path
+          North      40           30                 40           3 switches
+          South     280           50                280           3 switches
+          East      450           40                 15           3 switches
+          West       60           10                 60           9 switches
+
+          Limits: 300 Rapid PVST+ instances
+                  13,000 virtual ports, Rapid PVST+ or MST
+                  diameter of 7 switches
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "North" } }
+        - { id: b, text: { en: "South" } }
+        - { id: c, text: { en: "East" } }
+        - { id: d, text: { en: "West" } }
+    shuffle: false
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "East needs 450 instances with Rapid PVST+, and the limit is 300. MST replaces them with a few instances. Its virtual ports, 40 x 15 = 600, are far below the limit."
+      options:
+        a: { en: "North respects all the limits: 40 instances, 30 x 40 = 1,200 virtual ports and a path of 3 switches." }
+        b: { en: "South exceeds the limit of virtual ports: 50 x 280 = 14,000. This limit is the same with MST, so the trunks must be pruned instead." }
+        d: { en: "West exceeds the diameter. Only a change of the cabling shortens the path, whatever the spanning tree mode." }
+    references:
+      - title: "Layer 2 Configuration Guide, Cisco IOS XE 17.16.x (Catalyst 9500 Switches) - Configuring Spanning Tree Protocol [Cisco Catalyst 9500 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9500/software/release/17-16/configuration_guide/lyr2/b_1716_lyr2_9500_cg/configuring_spanning_tree_protocol.html
+
+  # ------------------------------------------------------------------ 5
+  - id: ensld-qz-22-05
+    objective: "2.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A trading company designs a new floor with two distribution switches. Every VLAN stays in one closet, and the access switches support any design. The requirements are:
+
+        - The loss of a distribution switch interrupts user traffic for less than 300 ms.
+        - The two distribution switches keep separate control planes.
+
+        Which access design meets these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Layer 2 uplinks, a routed link between the distribution switches, HSRP with timers of 200 and 750 ms" } }
+        - { id: b, text: { en: "Layer 2 uplinks, a trunk between the distribution switches, Rapid PVST+ with one root per half of the VLANs" } }
+        - { id: c, text: { en: "Layer 2 uplinks in one multichassis EtherChannel per closet, StackWise Virtual in the distribution layer" } }
+        - { id: d, text: { en: "Routed uplinks with equal costs, and the gateway of each VLAN on the access switch of its closet" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "With routed access, each access switch already holds two equal-cost routes, and its hosts keep their local gateway when a distribution switch fails. Cisco's routed access tests give less than 200 ms. The distribution switches are independent routers."
+      options:
+        a: { en: "Both uplinks forward, but the hosts wait for the HSRP failover: about 800 to 900 ms, even with these timers." }
+        b: { en: "The recovery depends on spanning tree and on the gateway protocol, which takes longer than 300 ms." }
+        c: { en: "No gateway protocol is needed, but the two switches share one control plane." }
+    references:
+      - title: "Design Zone - High Availability Campus Network Design--Routed Access Layer using EIGRP or OSPF - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/solutions/Enterprise/Campus/routed-ex.html
+
+  # ------------------------------------------------------------------ 6
+  - id: ensld-qz-22-06
+    objective: "2.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        In a looped Rapid PVST+ block, a software fault made distribution switch D2 stop sending BPDUs in one VLAN. Its fiber links still worked in both directions. A blocked uplink of an access switch started to forward, and a loop stopped the block. The new design must meet these requirements:
+
+        - The same fault never makes a blocked port forward.
+        - The other VLANs of the uplink keep their normal spanning tree state.
+        - When D2 sends BPDUs again, the uplink returns to normal without an operator and without a recovery timer.
+
+        Which measure should the design apply to the uplink ports of the access switches?
+    body:
+      options:
+        - { id: a, text: { en: "UDLD in aggressive mode, with error-disable recovery" } }
+        - { id: b, text: { en: "Root guard on each port that is a root or alternate port" } }
+        - { id: c, text: { en: "Loop guard on each port that can be a root or alternate port" } }
+        - { id: d, text: { en: "BPDU guard, with error-disable recovery" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "Loop guard puts a root or alternate port in the loop-inconsistent state when its BPDUs stop, whatever the cause. It acts per VLAN, and the first BPDU received cancels the block."
+      options:
+        a: { en: "UDLD checks the link, which works in both directions here, so it sees no fault. Its action would also stop the whole port and depend on a recovery timer." }
+        b: { en: "Root guard reacts when superior BPDUs arrive, not when they are missing. On an uplink, it would block the normal path to the root." }
+        d: { en: "BPDU guard disables a port that receives a BPDU. The uplinks would go down in normal operation, for all VLANs." }
+    references:
+      - title: "Understand STP Loop Guard and UDLD Features - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/lan-switching/spanning-tree-protocol/10596-84.html
+
+  # ------------------------------------------------------------------ 7
+  - id: ensld-qz-22-07
+    objective: "2.2.3"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A hospital converts the block shown in the exhibit to a loop-free Layer 2 design. The distribution switches stay standalone and remain the gateways. The hosts can receive new addresses. During the whole conversion:
+
+        - No host is without a gateway, except while it changes its address.
+        - VLAN 20 never spans several closets without a direct Layer 2 path between D1 and D2.
+        - A loop created by a user is always blocked.
+
+        Which four steps achieve this, in order? To answer, move four steps from the list to the answer area and arrange them in the correct order.
+    exhibits:
+      - id: ex1
+        title: { en: "Present design" }
+        body: |
+          ```text
+          Distribution     D1 (root, HSRP active)    D2 (secondary root, standby)
+          D1 to D2         Layer 2 trunk, VLAN 20
+          Closets          16 access switches, one trunk to D1 and one to D2
+          User VLAN        VLAN 20 on all the closets, one /21 subnet
+          Spanning tree    Rapid PVST+ on all the switches
+          ```
+    body:
+      count: 4
+      actions:
+        - { id: s1, text: { en: "Move the hosts from VLAN 20 to the VLAN of their closet" } }
+        - { id: s2, text: { en: "Disable spanning tree on the uplinks of the access switches" } }
+        - { id: s3, text: { en: "Replace the trunk between D1 and D2 with a routed link" } }
+        - { id: s4, text: { en: "Create one VLAN and one subnet per closet, with gateways on D1 and D2" } }
+        - { id: s5, text: { en: "Make D2 the root of VLAN 20, while D1 stays the active gateway" } }
+        - { id: s6, text: { en: "Remove VLAN 20 from the uplinks of all the closets" } }
+    answer:
+      sequence: [s4, s1, s6, s3]
+    explanation:
+      correct:
+        en: "The new VLANs and gateways must exist before the hosts move, and the hosts must move before VLAN 20 is removed. The trunk between D1 and D2 is replaced last: without it, VLAN 20 would join D1 and D2 only through access switches, which would then carry the traffic of other closets after an uplink failure."
+      options:
+        s2: { en: "The final design no longer needs spanning tree to reroute traffic, but keeps it enabled against accidental loops." }
+        s5: { en: "The root and the active gateway would be separated, so normal traffic would cross the link between D1 and D2. The conversion doesn't need this." }
+    references:
+      - title: "Campus Network for High Availability Design Guide"
+        url: https://www.cisco.com/c/dam/en/us/td/docs/solutions/Enterprise/Campus/HA_campus_DG/hacampus-dg.pdf
+
+  # ------------------------------------------------------------------ 8
+  - id: ensld-qz-22-08
+    objective: "2.2.2"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        The exhibit describes a distribution block in normal operation. For each event, an architect must name the mechanism that keeps or restores the service.
+
+        Drag the mechanism on the left to the event on the right that it handles. Each mechanism can be used once or not at all.
+    exhibits:
+      - id: ex1
+        title: { en: "Distribution block" }
+        body: |
+          ```text
+          Core to D1, core to D2  Two routed links each, one to C1 and one to C2,
+                                  equal costs
+          D1 to D2                One routed link
+          A1 to D1, A1 to D2      Two links each, in one EtherChannel per switch
+          VLAN 50                 Only on A1. D1: root, HSRP active. D2: standby
+          Spanning tree           Rapid PVST+ on D1, D2 and A1
+          User ports of A1        PortFast and BPDU guard
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: i1, text: { en: "A new choice of path among the links that remain in a bundle" } }
+        - { id: i2, text: { en: "The change of an alternate port to root port" } }
+        - { id: i3, text: { en: "The takeover of the virtual gateway address" } }
+        - { id: i4, text: { en: "The use of a second route that is already in the routing table" } }
+        - { id: i5, text: { en: "The error-disabled state of a port" } }
+        - { id: i6, text: { en: "The expiry of the UDLD information about a neighbor" } }
+      targets:
+        - { id: t1, text: { en: "Both links from A1 to D1 are cut: traffic from the hosts of VLAN 50 to their gateway" } }
+        - { id: t2, text: { en: "One of the two links from A1 to D1 is cut: traffic from A1 to D1" } }
+        - { id: t3, text: { en: "The link from D1 to C1 is cut: traffic from D1 to the core" } }
+        - { id: t4, text: { en: "A user connects two user ports of A1 with a cable" } }
+    answer:
+      mapping: { t1: i3, t2: i1, t3: i4, t4: i5 }
+    explanation:
+      correct:
+        en: "VLAN 50 has no loop: A1 forms a V with D1 and D2, whose link is routed. When A1 loses D1, the bundle to D2 already forwards, and the hosts wait only for the HSRP takeover. The loss of one link in a bundle stays inside the bundle. D1 has a second equal-cost route through C2. BPDU guard disables a user port that receives the BPDUs of A1 through the cable."
+      options:
+        i2: { en: "Both bundles of A1 forward, so there is no blocked port that could take over. This would be the answer with a trunk between D1 and D2 that carries VLAN 50." }
+        i6: { en: "UDLD detects one-way links. In all the cuts of the list, the interface goes down, and the switch reacts at once." }
+    references:
+      - title: "Campus Network for High Availability Design Guide"
+        url: https://www.cisco.com/c/dam/en/us/td/docs/solutions/Enterprise/Campus/HA_campus_DG/hacampus-dg.pdf
+
+  # ------------------------------------------------------------------ 9
+  - id: ensld-qz-22-09
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An insurance company designs the Layer 2 access of a new office tower, as described in the exhibit. The requirements are:
+
+        - The limits of the platform are respected today and in three years.
+        - Both uplinks of each closet forward for all its VLANs.
+        - The control plane of one distribution switch can fail without any effect on the control plane of another.
+
+        Which design meets these requirements?
+    exhibits:
+      - id: ex1
+        title: { en: "Office tower" }
+        body: |
+          ```text
+          Closets                       : 36, two uplinks each
+          VLANs per closet, today       : 8, not used in any other closet
+          VLANs per closet, in 3 years  : 10, not used in any other closet
+          Access switches               : Layer 2 only
+          Gateways                      : on the distribution switches
+          Distribution platform limits  : 300 Rapid PVST+ instances
+                                          13,000 virtual ports
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Two blocks of 18 closets, each with two standalone switches joined by a routed link, and Rapid PVST+" } }
+        - { id: b, text: { en: "One block of 36 closets with two standalone switches joined by a routed link, pruned trunks and Rapid PVST+" } }
+        - { id: c, text: { en: "Two blocks of 18 closets, each with two standalone switches joined by a trunk, and one root per half of the VLANs" } }
+        - { id: d, text: { en: "One block of 36 closets with a StackWise Virtual pair, multichassis EtherChannel and MST with a few instances" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "In three years, the tower has 36 x 10 = 360 VLANs. Split over two blocks, each distribution switch runs 18 x 10 = 180 instances, below 300. The routed link leaves no loop, so both uplinks forward, and each switch keeps its own control plane."
+      options:
+        b: { en: "It works today with 36 x 8 = 288 instances, but not with 360. Pruning reduces the virtual ports, not the VLANs that end on the distribution switches." }
+        c: { en: "The number of instances is right, but the trunk closes a loop with each closet. Spanning tree blocks one uplink for each VLAN." }
+        d: { en: "The instances are few and all the uplinks forward, but the pair has a single control plane." }
+    references:
+      - title: "Layer 2 Configuration Guide, Cisco IOS XE 17.16.x (Catalyst 9500 Switches) - Configuring Spanning Tree Protocol [Cisco Catalyst 9500 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9500/software/release/17-16/configuration_guide/lyr2/b_1716_lyr2_9500_cg/configuring_spanning_tree_protocol.html
+      - title: "Campus Network for High Availability Design Guide"
+        url: https://www.cisco.com/c/dam/en/us/td/docs/solutions/Enterprise/Campus/HA_campus_DG/hacampus-dg.pdf
+
+  # ------------------------------------------------------------------ 10
+  - id: ensld-qz-22-10
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A block was migrated from Rapid PVST+ to MST. The allowed VLANs of the trunks, which already shared the load between the uplinks of A1, were not changed. Since the migration, the users of A1 in VLANs 20-29 have been isolated. The exhibit shows the design. All the links are up, and all the path costs are equal.
+
+        Which two changes would each, on its own, give all the users of A1 a working path? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Design after the migration" }
+        body: |
+          ```text
+          Region (D1, D2, A1)  same name, revision and mapping on the three switches
+          Mapping              instance 1: VLANs 10-29
+          Root of instance 1   D1 (secondary root: D2)
+
+          Trunk        Allowed VLANs
+          D1 to D2     10-29
+          A1 to D1     10-19
+          A1 to D2     20-29
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Make D2 the root of instance 1, and D1 its secondary root" } }
+        - { id: b, text: { en: "Map VLANs 20-29 to instance 2 on the three switches, with D2 as its root" } }
+        - { id: c, text: { en: "Reduce the path cost of the uplink from A1 to D2 in instance 1" } }
+        - { id: d, text: { en: "Allow VLANs 10-29 on both uplinks of A1" } }
+        - { id: e, text: { en: "Increase the revision number by one on the three switches" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: "MST blocks a port for a whole instance and ignores the allowed VLANs. In instance 1, A1 blocks its uplink to D2, the only one that carries VLANs 20-29. With their own instance and D2 as root, these VLANs find their uplink forwarding. If both uplinks allow all the VLANs, the uplink to D1 carries all of them, without load sharing."
+      options:
+        a: { en: "The problem moves: the uplink to D1 is now blocked for instance 1, and VLANs 10-19 are isolated." }
+        c: { en: "The path to D1 through D2 also includes the trunk from D2 to D1, so it always costs more than the direct uplink. The uplink to D2 stays blocked." }
+        e: { en: "The three switches are already in the same region. The new revision number gives the same region and the same tree." }
+    references:
+      - title: "Understand the Multiple Spanning Tree Protocol (802.1s) - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/lan-switching/spanning-tree-protocol/24248-147.html

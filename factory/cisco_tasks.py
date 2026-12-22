@@ -37,18 +37,31 @@ TOPIC_WEIGHTS = {"ccna": {
 }, "dcaci": {
     "1.1": 1.1, "1.2": 0.8, "1.3": 1.0, "1.4": 0.9, "1.5": 1.7, "1.6": 4.2,
     "2.1": 1.0, "2.2": 1.9, "4.1": 1.7, "5.2": 1.4,
+}, "ensld": {
+    "1.1": 0.9, "1.2": 0.8, "1.3": 0.8, "1.4": 1.0, "1.5": 1.5, "1.6": 1.0,
+    "2.1": 1.0, "2.2": 1.2, "2.3": 1.3, "2.4": 0.7, "2.5": 0.8,
+    "3.1": 1.0, "3.2": 1.4, "3.3": 1.0, "3.4": 0.7, "3.5": 0.9,
+    "4.1": 0.7, "4.2": 1.3, "4.3": 1.0, "4.4": 0.9, "4.5": 1.1,
+}, "sncf": {
+    "1.1": 0.9, "1.2": 0.8, "1.3": 1.7, "1.4": 0.6,
+    "2.1": 0.6, "2.2": 1.6, "2.3": 1.0, "2.4": 0.8, "2.5": 1.5, "2.6": 0.5,
+    "3.1": 1.0, "3.2": 0.7, "3.3": 1.7, "3.4": 0.9, "3.5": 0.7,
 }}
 # Share of each lettered sub-topic inside its topic, when they must not be equal (default 1.0).
-OBJECTIVE_WEIGHT = {"dcaci": {"1.6.1": 0.6, "1.6.2": 0.5, "1.6.3": 0.8, "1.6.4": 1.1, "1.6.5": 1.2, "1.6.6": 1.7, "1.6.7": 1.1}}.get(cert, {})
+OBJECTIVE_WEIGHT = {"dcaci": {"1.6.1": 0.6, "1.6.2": 0.5, "1.6.3": 0.8, "1.6.4": 1.1, "1.6.5": 1.2, "1.6.6": 1.7, "1.6.7": 1.1}, "sncf": {"1.3.1": 0.7, "1.3.2": 1.5, "1.3.3": 0.8, "1.3.4": 0.8, "1.3.5": 1.2, "2.2.1": 1.6, "2.2.2": 0.8, "2.2.3": 0.9, "2.2.4": 0.7, "2.5.2": 1.2, "2.5.3": 0.9, "2.5.4": 1.1, "2.5.5": 0.8}}.get(cert, {})
 # Other certifications: equal weight per topic unless set here.
 TOPIC_WEIGHT = TOPIC_WEIGHTS.get(cert, {})
 # Pipeline file of each wave (default: wave 2).
-WAVE = {"encor": "cisco3", "enarsi": "cisco4", "scor": "cisco4", "sise": "cisco5", "dccor": "cisco5", "ensdwi": "cisco6", "autocor": "cisco6", "enauto": "cisco7", "dcaci": "cisco7"}
+WAVE = {"encor": "cisco3", "enarsi": "cisco4", "scor": "cisco4", "sise": "cisco5", "dccor": "cisco5", "ensdwi": "cisco6", "autocor": "cisco6", "enauto": "cisco7", "dcaci": "cisco7", "sncf": "cisco8", "ensld": "cisco8"}
 NETWORK = cert in ("ccna", "ccst-net", "encor", "enarsi", "sise", "ensdwi")
 # Data center: NX-OS (Nexus 9000) is the CLI of the exam, not IOS XE.
 NXOS = cert in ("dccor",)
 # ACI: the fabric is configured on the APIC (GUI, REST API), not on the switches.
 ACI = cert in ("dcaci",)
+# Design exam: choices from requirements, no configuration syntax.
+DESIGN = cert in ("ensld",)
+# Firewall: Threat Defense is configured in the Management Center GUI, its CLI only shows and troubleshoots.
+FIREWALL = cert in ("sncf",)
 
 
 def questions():
@@ -133,6 +146,10 @@ if mode == "write":
             s += "\nNX-OS commands in ```` ```text ```` blocks with the device prompt (`N9K-1(config-if)#`); every command, keyword, feature name and default value checked on the Cisco Nexus 9000 NX-OS configuration guide or command reference for the release the profile names.\n"
         elif t.startswith("C-") and ACI:
             s += "\nCisco ACI is configured on the APIC: describe GUI paths in prose (menu path in bold), REST payloads in ```` ```json ```` or ```` ```xml ```` blocks with real class names, and use the switch or APIC CLI only for `show`, `moquery` and `acidiag` commands in ```` ```text ```` blocks; every menu path, option, default value, class and command checked on the Cisco APIC guides for the release the profile names. No APIC CLI configuration mode (removed in 6.1(2)).\n"
+        elif t.startswith("C-") and FIREWALL:
+            s += "\nThreat Defense is configured in the Management Center: describe the steps in prose (option names in bold; menu paths only as a help, they changed in 10.0), and use the Threat Defense CLI only for `show`, `packet-tracer`, `capture` and `system support` commands in ```` ```text ```` blocks with the device prompt; every option, action, default value, limit and command checked on the Cisco 10.x guides or the Threat Defense command reference.\n"
+        elif t.startswith("C-") and DESIGN:
+            s += "\nThis is a design course: for each technology say which requirement it meets, its limits, its cost and its failure modes, with a decision table and one worked example (requirements, options, choice, why the others fail). Use IOS XE extracts in ```` ```text ```` blocks only when a few lines make a design point; every command, limit, timer and default value checked on the Cisco configuration guide or design guide.\n"
         elif t.startswith("C-"):
             s += "\nEvery command, option, API call and default value (IOS XE, Windows, macOS, Linux, Python, Ansible, security tools…) checked on its official documentation.\n"
         s += (f"\nCurrent names and retired products: last bullet of `factory/profiles/{cert}.md`. Verify facts on {DOCS} with WebFetch (today is {TODAY}); "

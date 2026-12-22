@@ -1,0 +1,418 @@
+chapter: 25-multicampus-route-control-vrfs
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: ensld-qz-25-01
+    objective: "2.3.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A distribution switch runs EIGRP and advertises only the summary 10.6.0.0/16 to the core. The block contains 30 access subnets.
+
+        When does the switch stop advertising the summary?
+    body:
+      options:
+        - { id: a, text: { en: "When the first of the 30 subnets disappears from its routing table" } }
+        - { id: b, text: { en: "When the last of the 30 subnets disappears from its routing table" } }
+        - { id: c, text: { en: "When more than half of the 30 subnets have disappeared" } }
+        - { id: d, text: { en: "When a core switch sends a query for one of the 30 subnets" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "A summary stays as long as at least one component subnet exists. The core therefore sees no change when one access link fails, and this is why a summary keeps failures inside the block."
+      options:
+        a: { en: "If each lost subnet removed the summary, one access failure would cut the whole block and be seen by the core." }
+        c: { en: "The number of remaining components doesn't matter, provided that there is at least one." }
+        d: { en: "A query asks for a path to a lost subnet. It doesn't remove a summary that the switch advertises." }
+    references:
+      - title: "Design Zone - High Availability Campus Network Design--Routed Access Layer using EIGRP or OSPF - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/solutions/Enterprise/Campus/routed-ex.html
+
+  # ------------------------------------------------------------------ 2
+  - id: ensld-qz-25-02
+    objective: "2.3.5"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A campus uses hop-by-hop VRF-lite for three VRFs. Two of its switches are connected by one physical link.
+
+        What tells the receiving switch to which VRF a packet from this link belongs?
+    body:
+      options:
+        - { id: a, text: { en: "The route distinguisher of the VRF" } }
+        - { id: b, text: { en: "The source IP address of the packet" } }
+        - { id: c, text: { en: "The route target of the VRF" } }
+        - { id: d, text: { en: "The 802.1Q VLAN ID of the frame" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "With VRF-lite, each VRF has its own VLAN on the link, with one subinterface or SVI per VRF at both ends. The VLAN ID leads to one of these interfaces, and the interface belongs to a single VRF."
+      options:
+        a: { en: "A route distinguisher makes prefixes unique in BGP VPN routes. It isn't carried in user packets." }
+        b: { en: "The addresses of two VRFs may overlap, so the source address can't identify the VRF." }
+        c: { en: "A route target controls which routes a VRF imports and exports. It isn't carried in user packets." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.18.x (Catalyst 9500 Switches) - Configuring VRF-lite"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9500/software/release/17-18/configuration_guide/rtng/b_1718_rtng_9500_cg/configuring_vrf_lite.html
+
+  # ------------------------------------------------------------------ 3
+  - id: ensld-qz-25-03
+    objective: "2.3.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A hospital campus exchanges routes by eBGP with the campus of a research institute, which is a separate company. The hospital needs only two prefixes of the institute. Last month, a mistake at the institute added 40 other prefixes to the hospital's routing tables.
+
+        Any unexpected prefix must now be refused, even one that nobody has seen before. Which inbound policy should the hospital use?
+    body:
+      options:
+        - { id: a, text: { en: "Permit the two prefixes and deny all the others" } }
+        - { id: b, text: { en: "Deny the 40 prefixes and permit all the others" } }
+        - { id: c, text: { en: "Deny the prefixes that the institute marks with a community" } }
+        - { id: d, text: { en: "Permit all prefixes with a low local preference" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "An allow list refuses by default everything that isn't expected, so it also stops mistakes that haven't happened yet. Its cost is a change when the hospital needs a new prefix, which is acceptable for two prefixes."
+      options:
+        b: { en: "A deny list stops only the prefixes of last month. The next mistake would bring other prefixes, which are permitted." }
+        c: { en: "The filter would depend on the company that makes the mistake: a prefix added by accident has no mark." }
+        d: { en: "Local preference ranks the paths to a prefix. An unexpected prefix with only one path would still be installed." }
+    references:
+      - title: "Examine Border Gateway Protocol Case Studies - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/26634-bgp-toc.html
+
+  # ------------------------------------------------------------------ 4
+  - id: ensld-qz-25-04
+    objective: "2.3.7"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Two universities merge, but keep separate network teams. One campus runs OSPF, the other runs EIGRP. The design must meet these requirements:
+
+        - No router runs the IGP of the other team.
+        - Each team filters, on its own routers, the routes that it accepts from the other campus.
+        - The failure of one border router doesn't separate the campuses.
+
+        How should the campuses exchange routes?
+    body:
+      options:
+        - { id: a, text: { en: "Mutual redistribution on two shared border routers, with a tag for each direction" } }
+        - { id: b, text: { en: "One OSPF domain, with the EIGRP campus converted into a new area" } }
+        - { id: c, text: { en: "eBGP between two border routers in each campus, with redistribution at each border" } }
+        - { id: d, text: { en: "Mutual redistribution on one shared border router, without tags" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "eBGP gives a clear boundary between two administrations. Each border router runs only its own IGP and BGP, each team applies its policy to its BGP sessions, and two border routers per campus remove the single point of failure. Slower default convergence isn't excluded by the requirements."
+      options:
+        a: { en: "The tags prevent feedback, but each shared router runs both OSPF and EIGRP, so the first requirement isn't met." }
+        b: { en: "The EIGRP team would have to operate OSPF, the IGP of the other team." }
+        d: { en: "No feedback is possible with a single point, but the router runs both IGPs and its failure separates the campuses." }
+    references:
+      - title: "Examine Border Gateway Protocol Case Studies - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/26634-bgp-toc.html
+
+  # ------------------------------------------------------------------ 5
+  - id: ensld-qz-25-05
+    objective: "2.3.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A campus switch, S5, connects two VRFs to an MPLS VPN provider. The exhibit shows the state of one of them. At another campus, a router that has no VRF uses the same provider and has all the routes.
+
+        Which element is missing from the design of S5?
+    exhibits:
+      - id: ex1
+        title: { en: "VRF CLINIC on S5" }
+        body: |
+          ```text
+          Routing          OSPF process 20 in VRF CLINIC
+          Neighbor         provider edge router, state FULL
+          OSPF database    type 3 LSAs of the remote campuses present
+          Routing table    no route to the remote campuses
+
+          S5 doesn't run BGP and isn't a provider edge router.
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "A higher limit for the number of routes in VRF CLINIC" } }
+        - { id: b, text: { en: "The removal of the provider edge loop checks in OSPF process 20" } }
+        - { id: c, text: { en: "The redistribution of OSPF process 20 into BGP" } }
+        - { id: d, text: { en: "A type 3 LSA filter toward the provider edge router" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "OSPF in a VRF behaves by default as on a provider edge router: it ignores type 3 LSAs with the DN bit set, and the provider sets this bit. The LSAs are in the database, but aren't used to calculate routes. `capability vrf-lite` turns the checks off on a device that isn't a provider edge router. The other router runs OSPF outside a VRF, so it doesn't make these checks."
+      options:
+        a: { en: "The exhibit shows no route at all to the remote campuses, not a table that stopped growing at a limit." }
+        c: { en: "The provider edge router redistributes between OSPF and BGP. S5 only has to use the LSAs that it already receives." }
+        d: { en: "The LSAs already reach S5. A filter would remove information, and the missing step is the route calculation." }
+    references:
+      - title: "Cisco IOS IP Routing: OSPF Command Reference - OSPF Commands: A through ip ospf demand-circuit [Support] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_ospf/command/iro-cr-book/ospf-a1.html
+      - title: "RFC 4577: OSPF as the Provider/Customer Edge Protocol for BGP/MPLS IP Virtual Private Networks (VPNs)"
+        url: https://www.rfc-editor.org/rfc/rfc4577.html
+
+  # ------------------------------------------------------------------ 6
+  - id: ensld-qz-25-06
+    objective: "2.3.5"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A consultant must propose a different path isolation technique for each of the four networks in the exhibit.
+
+        Drag the technique on the left to the network on the right for which it meets all the constraints. Each technique can be used once or not at all.
+    exhibits:
+      - id: ex1
+        title: { en: "Four networks" }
+        body: |
+          ```text
+          Network 1   3 VRFs, two routed hops. The team manages every switch,
+                      operates only OSPF and refuses tunnels and labels.
+          Network 2   2 VRFs, from 12 buildings to one data center only.
+                      The core belongs to a landlord and routes only IPv4.
+          Network 3   60 VRFs, any-to-any between 20 buildings. No subnet
+                      exists in two buildings. A new VRF must not change the
+                      core. User packets: 1500 bytes, never fragmented.
+                      Core links: packets of 1530 bytes at most.
+          Network 4   20 VRFs, any-to-any between 9 buildings. The same
+                      subnets exist in several buildings.
+                      Routed core, IPv4, MTU 9100.
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: gre, text: { en: "One GRE tunnel per VRF" } }
+        - { id: l2, text: { en: "One VLAN per VRF, bridged across the core" } }
+        - { id: mpls, text: { en: "MPLS Layer 3 VPN" } }
+        - { id: lite, text: { en: "VRF-lite with 802.1Q on each link" } }
+        - { id: vxlan, text: { en: "VXLAN fabric with a VNI for each VRF" } }
+      targets:
+        - { id: t1, text: { en: "Network 1" } }
+        - { id: t2, text: { en: "Network 2" } }
+        - { id: t3, text: { en: "Network 3" } }
+        - { id: t4, text: { en: "Network 4" } }
+    answer:
+      mapping: { t1: lite, t2: gre, t3: mpls, t4: vxlan }
+    explanation:
+      correct:
+        en: "Few VRFs, few hops and full control of the switches suit VRF-lite. Hub-and-spoke traffic across a core that can't be changed suits GRE tunnels. In network 3, MPLS keeps the VPN routes out of the core, and two labels add only 8 bytes to a packet. In network 4, VXLAN extends the subnets over the routed core, whose MTU leaves room for the encapsulation."
+      options:
+        vxlan: { en: "VXLAN adds about 50 bytes, so a full-size packet would not fit in the 1530 bytes of network 3." }
+        gre: { en: "In network 3, any-to-any traffic for 60 VRFs would need a very large number of tunnels or would cross a hub." }
+        l2: { en: "All four cores are routed. Bridged VLANs would replace this design, and the landlord of network 2 routes only IPv4." }
+    references:
+      - title: "Borderless Campus Network Virtualization—Path Isolation Design Fundamentals"
+        url: https://www.cisco.com/c/dam/en/us/td/docs/solutions/Enterprise/Campus/Network_Virtualization/sccsol-over.pdf
+      - title: "RFC 4364: BGP/MPLS IP Virtual Private Networks (VPNs)"
+        url: https://www.rfc-editor.org/rfc/rfc4364.html
+
+  # ------------------------------------------------------------------ 7
+  - id: ensld-qz-25-07
+    objective: "2.3.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Campuses A, B and C are connected in a triangle and use eBGP. Supplier P is connected only to C. The exhibit shows the present outbound allow lists. The new design must meet these requirements:
+
+        - If the A-B link fails, A and B communicate through C.
+        - B and P communicate through C.
+        - A and P never have a route to each other.
+
+        Which three additions are required? (Choose three.)
+    exhibits:
+      - id: ex1
+        title: { en: "Prefixes and outbound allow lists" }
+        body: |
+          ```text
+          Prefixes:  A 10.1.0.0/16    B 10.2.0.0/16
+                     C 10.3.0.0/16    P 172.20.0.0/16
+
+          Session    Prefixes permitted
+          A to B     10.1.0.0/16
+          A to C     10.1.0.0/16
+          B to A     10.2.0.0/16
+          B to C     10.2.0.0/16
+          C to A     10.3.0.0/16
+          C to B     10.3.0.0/16
+          C to P     10.3.0.0/16
+          P to C     172.20.0.0/16
+
+          No default route, no inbound filter.
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "10.2.0.0/16 in the list from C to A" } }
+        - { id: b, text: { en: "172.20.0.0/16 in the list from B to A" } }
+        - { id: c, text: { en: "10.1.0.0/16 and 172.20.0.0/16 in the list from C to B" } }
+        - { id: d, text: { en: "10.1.0.0/16 and 10.2.0.0/16 in the list from C to P" } }
+        - { id: e, text: { en: "10.2.0.0/16 in the list from C to P" } }
+        - { id: f, text: { en: "10.2.0.0/16 and 172.20.0.0/16 in the list from C to A" } }
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: "C is a transit campus for two pairs only, and each pair needs a route in both directions. For A and B, C announces 10.2.0.0/16 to A and 10.1.0.0/16 to B. For B and P, C announces 172.20.0.0/16 to B and 10.2.0.0/16 to P. While the A-B link works, the direct routes have a shorter AS path."
+      options:
+        b: { en: "A would learn the prefix of P from B, which the third requirement forbids." }
+        d: { en: "P would learn the prefix of A, which the third requirement forbids. P needs only the prefix of B in addition." }
+        f: { en: "A would learn the prefix of P from C. For the backup path, A needs only the prefix of B." }
+    references:
+      - title: "Examine Border Gateway Protocol Case Studies - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/26634-bgp-toc.html
+      - title: "RFC 4271: A Border Gateway Protocol 4 (BGP-4)"
+        url: https://www.rfc-editor.org/rfc/rfc4271.html
+
+  # ------------------------------------------------------------------ 8
+  - id: ensld-qz-25-08
+    objective: "2.3.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Five campuses form one OSPF domain, as shown in the exhibit. Each campus holds the 50 block routes of the whole network. The new design must meet these requirements:
+
+        - A campus holds one route for each of the other campuses.
+        - Inside a campus, the core still holds one route per building block.
+        - The loss of an access subnet isn't seen outside its block.
+
+        Which design meets these requirements?
+    exhibits:
+      - id: ex1
+        title: { en: "Present OSPF design" }
+        body: |
+          ```text
+          Campus n (1 to 5)     10.n.0.0/16, ten building blocks
+          Building block        one area, two ABRs, range /20 on both ABRs
+          Campus core           area 0
+          Links between         area 0, on two border routers per campus
+          campuses              (all their interfaces are in area 0)
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "In each campus, a 10.n.0.0/16 range for area 0 on the two border routers" } }
+        - { id: b, text: { en: "In each campus, a 10.n.0.0/16 range instead of the /20 on the ABRs of all blocks" } }
+        - { id: c, text: { en: "In each campus, totally stubby areas for all blocks, with the /20 ranges unchanged" } }
+        - { id: d, text: { en: "In each campus, a separate OSPF domain, with eBGP to the others for 10.n.0.0/16 only" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "OSPF offers one level of summary between areas: a range condenses the intra-area routes of an area, not the inter-area routes that other ABRs already advertised. A second level needs another boundary. With one OSPF domain per campus, the ABRs keep their /20 ranges, and the BGP border routers advertise the /16."
+      options:
+        a: { en: "The border routers have interfaces only in area 0, so they aren't ABRs. A range also doesn't condense the /20 routes, which are inter-area routes in area 0." }
+        b: { en: "The ABRs of the ten blocks would advertise the same /16. The campus core would lose its route per block and send packets to the wrong block." }
+        c: { en: "A totally stubby area reduces what enters the block. The /20 routes of the 50 blocks would still fill area 0 in all campuses." }
+    references:
+      - title: "RFC 2328: OSPF Version 2"
+        url: https://www.rfc-editor.org/rfc/rfc2328.html
+      - title: "Examine Border Gateway Protocol Case Studies - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/26634-bgp-toc.html
+
+  # ------------------------------------------------------------------ 9
+  - id: ensld-qz-25-09
+    objective: "2.3.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An airport isolates three groups with VRFs, as shown in the exhibit. In a test, a PC of VRF STAFF opens a session with a camera of VRF CCTV.
+
+        The three groups must not communicate, and all of them must keep their Internet access. Which change meets these requirements?
+    exhibits:
+      - id: ex1
+        title: { en: "VRF design of the airport" }
+        body: |
+          ```text
+          Campus switches   VRF STAFF 10.10.0.0/16, VRF CCTV 10.20.0.0/16,
+                            VRF GUEST 10.30.0.0/16. No route leaking.
+          Edge router E1    one subinterface per VRF, all in the global
+                            routing table of E1, no packet filter
+          Routes            E1 sends only 0.0.0.0/0 to each VRF, and learns
+                            the /16 of each VRF
+          Internet          reached through E1. Addresses are translated by the
+                            provider's router, behind E1.
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Replace E1 with a firewall that lets each VRF open sessions only to the Internet" } }
+        - { id: b, text: { en: "Run a separate routing process on E1 for each VRF, without redistribution between them" } }
+        - { id: c, text: { en: "Filter the routes that E1 sends, so that no VRF learns the /16 of another VRF" } }
+        - { id: d, text: { en: "Enable strict unicast RPF on the three subinterfaces of E1" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "The default route takes packets for 10.20.0.0/16 from VRF STAFF to E1. There, one routing table contains the prefixes of all the VRFs, so E1 forwards the packets to VRF CCTV. The VRFs are isolated up to the point where they meet, so this point must control the packets. A firewall that permits only sessions to the Internet does this."
+      options:
+        b: { en: "The three processes would still install their routes in the same global table of E1, which would forward between the groups as before." }
+        c: { en: "E1 already sends only a default route. The default covers the prefixes of the other VRFs, so a route filter changes nothing." }
+        d: { en: "Strict unicast RPF verifies that the source is reachable through the incoming interface. The PC uses a valid address, so its packets pass." }
+    references:
+      - title: "Borderless Campus Network Virtualization—Path Isolation Design Fundamentals"
+        url: https://www.cisco.com/c/dam/en/us/td/docs/solutions/Enterprise/Campus/Network_Virtualization/sccsol-over.pdf
+      - title: "RFC 3704: Ingress Filtering for Multihomed Networks"
+        url: https://www.rfc-editor.org/rfc/rfc3704.html
+
+  # ------------------------------------------------------------------ 10
+  - id: ensld-qz-25-10
+    objective: "2.3.7"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Routers R1 and R2 join the North campus (OSPF) and the South campus (EIGRP), as shown in the exhibit. When the link between R2 and South fails, the North users connected to R2 lose the South campus, although R1 still reaches it. The design must meet these requirements:
+
+        - The failure of the South link of R1 or R2 leaves South reachable for all North users.
+        - While its own links work, each router uses them, for South prefixes and for North prefixes.
+        - No route returns to the domain where it originated.
+
+        Which change meets these requirements?
+    exhibits:
+      - id: ex1
+        title: { en: "Design of R1 and R2 (identical policy)" }
+        body: |
+          ```text
+          EIGRP into OSPF      refuse tag 77, set tag 88
+          OSPF into EIGRP      refuse tag 88, set tag 77
+          OSPF routes          tag 88 is refused by an inbound distribute
+                               list, so it never enters the routing table
+          R1-R2 link           OSPF only, slower than the South links
+          South prefixes       half are internal, half external in EIGRP
+          North prefixes       all are internal in OSPF
+          Default route        none
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Remove the inbound distribute lists from R1 and R2" } }
+        - { id: b, text: { en: "Remove the inbound distribute lists, and set the distance of external EIGRP routes to 105 on R1 and R2" } }
+        - { id: c, text: { en: "Run EIGRP as well as OSPF on the link between R1 and R2, without any summary or filter" } }
+        - { id: d, text: { en: "Redistribute the South prefixes with a lower OSPF metric on R1 than on R2" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "The distribute list keeps R2 on its own South link, but it also refuses the only backup, which is the OSPF copy from R1. With EIGRP on the R1-R2 link, R2 learns the South prefixes from R1 inside their own domain. This path has a worse EIGRP metric, so it is used only after a failure. The tag policy doesn't change, so nothing returns to its origin."
+      options:
+        a: { en: "The backup would work, but in normal operation R2 would prefer the OSPF copy of the external South prefixes (110 against 170) to its own South link." }
+        b: { en: "South prefixes would be correct, but the North prefixes that the other router redistributes are external EIGRP routes too. At 105, the copy would win against OSPF (110), and R2 would send North traffic through South." }
+        d: { en: "Other North routers would prefer R1, but R2 would still refuse the routes with tag 88 and drop the packets of its own users." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - OSPF Inbound Filtering Using Route Maps with a Distribute List [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_iro-inbound-0.html
+      - title: "Understand Administrative Distance - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/15986-admin-distance.html

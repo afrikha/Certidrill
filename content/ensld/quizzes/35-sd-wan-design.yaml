@@ -1,0 +1,429 @@
+chapter: 35-sd-wan-design
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: ensld-qz-35-01
+    objective: "3.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A travel agency brings up a Catalyst SD-WAN fabric with 30 sites. Each site has its own site ID, and all transports can reach each other. The team keeps the default behavior: no topology policy, no tunnel group and no option on the colors.
+
+        Which tunnels does each WAN Edge router try to build?
+    body:
+      options:
+        - { id: a, text: { en: "Tunnels to the data center routers, and none to the other branches" } }
+        - { id: b, text: { en: "Tunnels to the TLOCs of the other sites that have the same color only" } }
+        - { id: c, text: { en: "Tunnels to all TLOCs of the other sites, whatever their color" } }
+        - { id: d, text: { en: "No tunnel, until a centralized policy permits the first ones" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "Full mesh is the default, not a design decision: each router tries to reach every remote TLOC, also between different colors. This works for 30 sites, but the number of tunnels grows with the network. The smallest router then sets the limit."
+      options:
+        a: { en: "This is a hub-and-spoke topology. It needs a control policy or another setting that limits the tunnels." }
+        b: { en: "This is the effect of the `restrict` option on the colors, which the team doesn't use." }
+        d: { en: "A policy can remove tunnels from the default topology. It isn't needed to create them." }
+    references:
+      - title: "Design Zone for Branch/WAN - Cisco Catalyst SD-WAN Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/solutions/CVD/SDWAN/cisco-sdwan-design-guide.html
+  # ------------------------------------------------------------------ 2
+  - id: ensld-qz-35-02
+    objective: "3.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A museum places a firewall between its WAN Edge router and the Internet circuit. The traffic to the other museums crosses this firewall inside the IPsec tunnels of the fabric.
+
+        What can the firewall do with this traffic?
+    body:
+      options:
+        - { id: a, text: { en: "Filter it by the outer addresses and ports of the tunnel packets" } }
+        - { id: b, text: { en: "Block one application of the users and permit the other ones" } }
+        - { id: c, text: { en: "Apply different rules to the guest segment and the office segment" } }
+        - { id: d, text: { en: "Scan the files that the users exchange with the other museums" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "The router encrypts the traffic before it reaches the firewall. Only the outer header stays readable, so the firewall can permit or deny tunnel packets by address and port. Inspection of the users' traffic must take place before encryption, on the router or on its LAN side, or after decryption at another site."
+      options:
+        b: { en: "The application is inside the encrypted packet, where the firewall can't recognize it." }
+        c: { en: "The segments share the same tunnels, and the segment of a packet isn't readable from outside." }
+        d: { en: "The files are encrypted when they cross the firewall." }
+    references:
+      - title: "Cisco Catalyst SD-WAN Security Configuration Guide, Release 26.x and Later - Security Overview [Cisco SD-WAN] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/security/security-configuration-guide/security-overview.html
+  # ------------------------------------------------------------------ 3
+  - id: ensld-qz-35-03
+    objective: "3.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        A car rental company plans the site IDs of 800 sites in six regions, before the first installation. The control policy of each region must select all sites of the region, of every type, with a single range of site IDs. A new site must fall under the policy of its region without a change to the policy.
+
+        Which scheme of the exhibit meets these requirements?
+    exhibits:
+      - id: ex1
+        title: { en: "Six-digit schemes, with the ID of agency number 37 in region 2" }
+        body: |
+          ```text
+          Scheme  Digits, from left to right             Example
+          ------  -------------------------------------  -------
+          1       Opening order (6)                      000412
+          2       Site type (1), region (1), number (4)  120037
+          3       Number (4), region (1), site type (1)  003721
+          4       Region (1), site type (1), number (4)  210037
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Scheme 1" } }
+        - { id: b, text: { en: "Scheme 2" } }
+        - { id: c, text: { en: "Scheme 3" } }
+        - { id: d, text: { en: "Scheme 4" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "With the region as the first digit, region 2 is the range 200000 to 299999. Every future site of the region gets an ID in this range, so the policy already covers it. A policy selects sites by lists and ranges, without wildcards, so the digit used for the selection must come first."
+      options:
+        a: { en: "The sites of a region are scattered over all IDs. Each new site must be added to the list of its region." }
+        b: { en: "Region 2 is split into one range per site type, for example 120000 to 129999 and 220000 to 229999." }
+        c: { en: "The region is near the end of the ID. Selecting it would need a wildcard, which site lists don't support." }
+    references:
+      - title: "Design Zone for Branch/WAN - Cisco Catalyst SD-WAN Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/solutions/CVD/SDWAN/cisco-sdwan-design-guide.html
+  # ------------------------------------------------------------------ 4
+  - id: ensld-qz-35-04
+    objective: "3.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        Each branch router of a publisher has three circuits: MPLS at 30 Mbps, broadband at 90 Mbps, and a cellular link billed by volume. The data center router has working tunnels to all three TLOCs of each branch. For the user traffic from the data center to a branch:
+
+        - MPLS and broadband share the traffic in proportion to their rates.
+        - The cellular link carries traffic only when the two other tunnels are down.
+
+        Which set of TLOC values on the branch routers meets these requirements?
+    exhibits:
+      - id: ex1
+        title: { en: "TLOC values (preference / weight)" }
+        body: |
+          ```text
+          Set  mpls     biz-internet  lte
+          ---  -------  ------------  -------
+          1    100 / 1  100 / 3       100 / 1
+          2    100 / 1  100 / 3       50 / 1
+          3    100 / 1  300 / 1       50 / 1
+          4    50 / 1   50 / 3        100 / 1
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Set 1" } }
+        - { id: b, text: { en: "Set 2" } }
+        - { id: c, text: { en: "Set 3" } }
+        - { id: d, text: { en: "Set 4" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The highest preference wins, and the weight shares the traffic between TLOCs of equal preference. MPLS and broadband have the same preference and the weights 1 and 3, which match 30 and 90 Mbps. The cellular TLOC has a lower preference, so it is used only when no better tunnel is left."
+      options:
+        a: { en: "All three TLOCs have the same preference, so the cellular link carries about one fifth of the traffic all the time." }
+        c: { en: "A preference isn't a ratio. Broadband has the highest one and carries all the traffic, while MPLS stays idle." }
+        d: { en: "The cellular TLOC has the highest preference and carries all the traffic while it is up." }
+    references:
+      - title: "Design Zone for Branch/WAN - Cisco Catalyst SD-WAN Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/solutions/CVD/SDWAN/cisco-sdwan-design-guide.html
+  # ------------------------------------------------------------------ 5
+  - id: ensld-qz-35-05
+    objective: "3.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        After a large outage, all WAN Edge routers of a retailer may contact the SD-WAN Validators at the same moment. The exhibit gives the figures. Each Validator is in a different location, and they share the sessions evenly. No router may be refused, even if one location is still down.
+
+        What is the smallest number of Validators that meets the requirement?
+    exhibits:
+      - id: ex1
+        title: { en: "Sizing figures" }
+        body: |
+          ```text
+          Parameter                                                 Value
+          --------------------------------------------------------  -----
+          WAN Edge routers                                          5,000
+          TLOCs per router                                          2
+          Sessions to a Validator per TLOC, when it reconnects      1
+          Maximum number of DTLS sessions per Validator             4,000
+          Sessions of Controllers and Managers, on each Validator   100
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "2" } }
+        - { id: b, text: { en: "3" } }
+        - { id: c, text: { en: "4" } }
+        - { id: d, text: { en: "5" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "The routers open 5,000 x 2 = 10,000 sessions. Each Validator has 4,000 - 100 = 3,900 sessions left for them, so three Validators (11,700) are needed at any time. One more covers the loss of a location. Validators share no state, so the design only adds an instance behind the same DNS name."
+      options:
+        a: { en: "Two Validators offer 7,800 sessions, enough for one session per router. Each router has two TLOCs." }
+        b: { en: "Three Validators are enough only while all locations are up. After the loss of one, 7,800 sessions remain for 10,000." }
+        d: { en: "Five Validators meet the requirement, but four already do." }
+    references:
+      - title: "Cisco Catalyst SD-WAN Control Components Compatibility Matrix and Recommended Computing Resources - Recommended Computing Resources [Cisco SD-WAN] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/release/notes/compatibility-and-server-recommendations/server-requirements.html
+      - title: "Design Zone for Branch/WAN - Cisco Catalyst SD-WAN Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/solutions/CVD/SDWAN/cisco-sdwan-design-guide.html
+  # ------------------------------------------------------------------ 6
+  - id: ensld-qz-35-06
+    objective: "3.5.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Four branches of a hub-and-spoke fabric report poor application performance. The circuits and the contracts can't change.
+
+        Match each situation with the function that solves the problem. Each function can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: fec, text: { en: "Forward error correction" } }
+        - { id: shape, text: { en: "Shaping on the branch router" } }
+        - { id: win, text: { en: "A larger anti-replay window" } }
+        - { id: aar, text: { en: "Application-aware routing" } }
+        - { id: ptq, text: { en: "Per-tunnel QoS on the hub routers" } }
+        - { id: dup, text: { en: "Packet duplication" } }
+      targets:
+        - { id: t1, text: { en: "Two lightly used circuits each lose 8 to 10 packets in a row, never at the same moment. Alarm messages get lost" } }
+        - { id: t2, text: { en: "Files sent to the hub fill a 1 Gbps port with a 50 Mbps contract. The provider drops packets of all classes" } }
+        - { id: t3, text: { en: "Every evening, the delay of the broadband tunnel rises to 400 ms. Voice stays on it, while MPLS remains at 40 ms" } }
+        - { id: t4, text: { en: "The provider delivers all packets, but some arrive after 1,000 later ones. The receiving router discards them as too old" } }
+    answer:
+      mapping: { t1: dup, t2: shape, t3: aar, t4: win }
+    explanation:
+      correct:
+        en: "Duplication sends a copy through the other circuit, which is a good path when only one loses packets. Shaping to 50 Mbps moves the queue to the branch router, which can protect the important classes. Application-aware routing leaves a tunnel that is up but too slow. Packets that arrive outside the anti-replay window are dropped although nothing was lost, so the window must be larger."
+      options:
+        fec: { en: "It can rebuild one lost packet in a group of four. It can't repair 8 to 10 consecutive losses." }
+        ptq: { en: "It shapes the traffic from the hub to each branch. The files travel in the other direction." }
+    references:
+      - title: "Forward Error Correction | Cisco Catalyst SD-WAN Policies Configuration Guide, Release 26.x and Later - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/policies/policies-configuration-guide/config_and_monitor_fec.html
+      - title: "Packet duplication | Packet Duplication | Cisco Catalyst SD-WAN Policies Configuration Guide, Release 26.x and Later - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/policies/policies-configuration-guide/sd-wan-packet-duplication/config_monitor_packet_duplication.html
+  # ------------------------------------------------------------------ 7
+  - id: ensld-qz-35-07
+    objective: "3.5.1"
+    difficulty: 3
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        A dialysis center gets two WAN Edge routers, BR1 and BR2, with one MPLS circuit, one broadband circuit and one cellular modem. The modem is a module inside one of the routers. Requirements:
+
+        - While both routers are up, each of them can use MPLS and broadband.
+        - The failure of either router alone leaves MPLS or broadband in service.
+        - The MPLS provider often does maintenance. If BR2 fails during this work, the center stays connected.
+
+        Which plan of the exhibit meets all the requirements?
+    exhibits:
+      - id: ex1
+        title: { en: "Connection plans" }
+        body: |
+          ```text
+          Plan  BR1 owns        BR2 owns             TLOC extension
+          ----  --------------  -------------------  ------------------------------
+          1     MPLS            Broadband, cellular  MPLS to BR2,
+                                                     broadband and cellular to BR1
+          2     Cellular        MPLS, broadband      MPLS and broadband to BR1
+          3     MPLS, cellular  Broadband            MPLS to BR2, broadband to BR1
+          4     MPLS, cellular  Broadband            None, VRRP on the LAN
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Plan 1" } }
+        - { id: b, text: { en: "Plan 2" } }
+        - { id: c, text: { en: "Plan 3" } }
+        - { id: d, text: { en: "Plan 4" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "An extended circuit is lost with the router that owns it. In plan 3, the failure of BR2 also removes broadband. If MPLS is down at that moment, BR1 still has its own cellular modem. When BR1 fails alone, BR2 keeps broadband, and when BR2 fails alone, BR1 keeps MPLS."
+      options:
+        a: { en: "A cellular interface can't be extended to the other router. Even if it could, BR2 would take broadband and cellular down with it, and nothing would remain during MPLS maintenance." }
+        b: { en: "BR2 owns both main circuits. Its failure alone leaves only the cellular link." }
+        d: { en: "Without TLOC extension, BR1 can't use broadband and BR2 can't use MPLS. VRRP only shares the gateway address on the LAN." }
+    references:
+      - title: "Design Zone for Branch/WAN - Cisco Catalyst SD-WAN Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/solutions/CVD/SDWAN/cisco-sdwan-design-guide.html
+  # ------------------------------------------------------------------ 8
+  - id: ensld-qz-35-08
+    objective: "3.5.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        An insurer compares four overlay designs for voice calls between two branches, X and Y, on different continents. The exhibit gives the one-way delay of each segment. There has been no traffic between X and Y for several hours.
+
+        Arrange the designs from the lowest to the highest one-way delay for the first packet of a call from X to Y.
+    exhibits:
+      - id: ex1
+        title: { en: "One-way delay between routers" }
+        body: |
+          ```text
+          Segment     Transport         Delay
+          ----------  ----------------  -----
+          X - Y       Internet          95 ms
+          X - DC1     Internet          40 ms
+          DC1 - Y     Internet          70 ms
+          DC1 - DC2   Private backbone  55 ms
+          DC2 - Y     Internet          25 ms
+          X - B1      Internet          12 ms
+          B1 - B2     Private backbone  60 ms
+          B2 - Y      Internet          15 ms
+          ```
+    body:
+      count: 4
+      actions:
+        - { id: hs, text: { en: "Hub-and-spoke: X has tunnels to DC1 only, Y has tunnels to DC2 only, and DC1 has tunnels to DC2" } }
+        - { id: od, text: { en: "Dynamic on-demand tunnels between branches, with DC1 as the hub of both X and Y" } }
+        - { id: mesh, text: { en: "Full mesh of permanent tunnels between all branches, over the Internet" } }
+        - { id: mrf, text: { en: "Multi-Region Fabric, with B1 as the border router of X and B2 as the border router of Y" } }
+    answer:
+      sequence: [mrf, mesh, od, hs]
+    explanation:
+      correct:
+        en: "Multi-Region Fabric uses three tunnels: 12 + 60 + 15 = 87 ms. The full mesh uses the direct tunnel: 95 ms. With on-demand tunnels, the first packet triggers the direct tunnel but travels through the hub: 40 + 70 = 110 ms. Hub-and-spoke with two hubs gives 40 + 55 + 25 = 120 ms. More tunnels on the path don't always mean more delay when the middle one uses a better transport."
+    references:
+      - title: "Cisco Catalyst SD-WAN Multi-Region Fabric Configuration Guide, Release 26.x and Later - Cisco Catalyst SD-WAN Multi-Region Fabric [Cisco SD-WAN] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/mrf/mrf-configuration-guide/mrf-basics.html
+      - title: "How on-demand tunnels work | Dynamic On-Demand Tunnels | Cisco Catalyst SD-WAN Network Configuration Guide, Releases 26.x and Later - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/network/network-configuration-guide/dynamic-ondemand-tunnels/mechanism-of-on-demand-tunnels.html
+  # ------------------------------------------------------------------ 9
+  - id: ensld-qz-35-09
+    objective: "3.5.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        At a research campus, the WAN Edge routers BR1 and BR2 run OSPF with the LAN. Two LAN routers in different autonomous systems, R7 and R8, connect a laboratory network with eBGP. The laboratory passes the routes that it learns from R7 on to R8. BR2 now sends traffic for the remote site 10.50.0.0/16 into the LAN. The exhibits show the redistribution and the routes on BR2.
+
+        Requirements:
+
+        - BR1 and BR2 use the overlay to reach remote sites.
+        - Remote sites can reach the laboratory.
+        - The failure of any one of the four routers doesn't isolate the laboratory.
+
+        Which change to the design meets these requirements?
+    exhibits:
+      - id: ex1
+        title: { en: "Redistribution" }
+        body: |
+          ```text
+          Routers   Between       Directions  Filter
+          --------  ------------  ----------  ------
+          BR1, BR2  OMP and OSPF  Both        None
+          R7, R8    OSPF and BGP  Both        None
+          ```
+      - id: ex2
+        title: { en: "Routes to 10.50.0.0/16 on BR2" }
+        body: |
+          ```text
+          Learned from          Down bit  Distance  Installed
+          --------------------  --------  --------  ---------
+          OMP                   -         251       No
+          OSPF external of BR1  Set       252       No
+          OSPF external of R8   Not set   110       Yes
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "On BR1 and BR2, stop advertising OSPF external routes into OMP" } }
+        - { id: b, text: { en: "On R7 and R8, redistribute only the laboratory prefixes from BGP into OSPF" } }
+        - { id: c, text: { en: "On BR1 and BR2, advertise only the campus and laboratory prefixes into OMP" } }
+        - { id: d, text: { en: "On R8, stop the redistribution between BGP and OSPF, and keep it on R7" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "BR1 marks the overlay route with the OSPF down bit, but the mark is lost when R7 passes the route to BGP. R8 brings it back as an ordinary external route, whose distance of 110 beats the 251 of OMP. If R7 and R8 let only the laboratory prefixes into OSPF, the overlay routes can't come back, and both routers still connect the laboratory."
+      options:
+        a: { en: "The laboratory prefixes are OSPF external routes, so remote sites would lose them. BR2 would also still install the route of R8." }
+        c: { en: "Remote sites would no longer see 10.50.0.0/16 behind the campus, but BR2 would still prefer the route of R8 to the overlay." }
+        d: { en: "The loop disappears, but R7 becomes the only connection between the laboratory and the campus." }
+    references:
+      - title: "Design Zone for Branch/WAN - Cisco Catalyst SD-WAN Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/solutions/CVD/SDWAN/cisco-sdwan-design-guide.html
+  # ------------------------------------------------------------------ 10
+  - id: ensld-qz-35-10
+    objective: "3.5.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    shuffle: false
+    stem:
+      en: |
+        An optician group reviews a design for 700 shops with one router each. 620 shops have MPLS and broadband, and 80 have broadband only. Two data centers, DC1 and DC2, host the control components, with two Controllers in each. Every router is connected to one Controller in each data center. The training video can be sent from either data center. Requirements:
+
+        - After the loss of a data center, the exchanges between the other sites and the training video continue without any manual action.
+        - After such a loss, configuration changes are possible again within four hours. Manual actions are allowed for this.
+        - Voice stays clear in every shop when a provider loses isolated packets.
+        - Payments stay fast in every shop while it sends its evening files to the data centers at the full rate of its circuits.
+        - A shop router has 100 tunnels at most. Shops can reach each other through a data center.
+
+        Which three elements of the exhibit fail a requirement? (Choose three.)
+    exhibits:
+      - id: ex1
+        title: { en: "Proposed design" }
+        body: |
+          ```text
+          Element  Subject     Choice
+          -------  ----------  ------------------------------------------------
+          1        Validators  One in each data center, behind one DNS name,
+                               with no connection between them
+          2        Voice       Application-aware routing with a loss limit of
+                               1 % in all shops, as the only voice protection
+          3        Topology    Shops receive only the TLOCs of DC1 and DC2 and
+                               a default route from both, no route of a shop
+          4        QoS         Per-tunnel QoS on the routers of DC1 and DC2,
+                               as the only QoS policy of the fabric
+          5        Multicast   Overlay multicast, with both routers of DC1 as
+                               the replicators
+          6        Manager     3-node cluster in DC1, replicated to a standby
+                               cluster in DC2 that an administrator activates
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Element 1" } }
+        - { id: b, text: { en: "Element 2" } }
+        - { id: c, text: { en: "Element 3" } }
+        - { id: d, text: { en: "Element 4" } }
+        - { id: e, text: { en: "Element 5" } }
+        - { id: f, text: { en: "Element 6" } }
+    answer: { optionIds: [b, d, e] }
+    explanation:
+      correct:
+        en: "Application-aware routing chooses between paths, and 80 shops have only one: they need forward error correction. Per-tunnel QoS acts from the data center to the shop, while the evening files leave the shop: its router needs its own queues and shaping. With replicators in DC1 only, the video stops when DC1 is lost, even if DC2 can send it."
+      options:
+        a: { en: "Validators are independent of each other. If one is lost, the DNS name still leads to the other one." }
+        c: { en: "Each shop has a few tunnels only. Traffic between shops follows the default route to a data center, which knows all shops, and the second data center remains after a loss." }
+        f: { en: "The loss of the Manager doesn't stop the traffic. The activation of the standby is manual, which the requirement allows, and its data is replicated." }
+    references:
+      - title: "Cisco Catalyst SD-WAN Forwarding and QoS Configuration Guide, Release 26.x and Later - Per-Tunnel QoS [Cisco SD-WAN] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/forwarding-qos/forwarding-qos-guide/per-tunnel-qos.html
+      - title: "Multicast overlay routing for Cisco IOS XE Catalyst SD-WAN | Multicast Overlay Routing | Cisco Catalyst SD-WAN Routing Configuration Guide, Release 26.x and Later - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/routing/routing-configuration-guide/multicast-overlay/multicast-overlay-routing-for-sd-wan.html

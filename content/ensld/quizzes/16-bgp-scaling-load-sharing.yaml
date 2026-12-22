@@ -1,0 +1,423 @@
+chapter: 16-bgp-scaling-load-sharing
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: ensld-qz-16-01
+    objective: "1.5.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Route reflector RR1 has iBGP sessions with 12 clients and with three non-client routers. RR1 selects as best a route that it learned from one of the non-clients.
+
+        To which of its iBGP peers does RR1 pass this route?
+    body:
+      options:
+        - { id: a, text: { en: "To its clients and to the other non-clients" } }
+        - { id: b, text: { en: "To its clients only" } }
+        - { id: c, text: { en: "To the other non-clients only" } }
+        - { id: d, text: { en: "To none of its iBGP peers" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "A reflector passes a non-client's route to its clients only, and a client's route to clients and non-clients. Non-clients must therefore learn each other's routes directly, which is why they are fully meshed."
+      options:
+        a: { en: "This is what happens to a route learned from a client, not from a non-client." }
+        c: { en: "Non-clients never receive another non-client's route from the reflector; the clients do." }
+        d: { en: "This is the rule for an ordinary iBGP router. Reflection relaxes it for the clients." }
+    references:
+      - title: "RFC 4456: BGP Route Reflection: An Alternative to Full Mesh Internal BGP (IBGP)"
+        url: https://www.rfc-editor.org/rfc/rfc4456.html
+
+  # ------------------------------------------------------------------ 2
+  - id: ensld-qz-16-02
+    objective: "1.5.5"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An IOS XE router has two links of the same speed, each to a different router of one provider. It receives every prefix on both eBGP sessions with equal attributes. With the default BGP settings, all outbound traffic uses the first link.
+
+        Which design change makes the router use both links for each prefix?
+    body:
+      options:
+        - { id: a, text: { en: "Set a higher LOCAL_PREF on the routes of the second link" } }
+        - { id: b, text: { en: "Prepend the AS path on the routes of the first link" } }
+        - { id: c, text: { en: "Announce the subnets of both links in the IGP" } }
+        - { id: d, text: { en: "Allow BGP to install two paths for each prefix" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "BGP installs one path per prefix by default, even when a second one is equal. Here the attributes and the neighboring AS are the same, so raising the number of paths (`maximum-paths`) is enough to share the traffic."
+      options:
+        a: { en: "All the traffic would move to the second link, because the highest LOCAL_PREF wins." }
+        b: { en: "The first link's routes would have a longer AS path, so all the traffic would move to the second link." }
+        c: { en: "The IGP would know the link subnets, but BGP would still install a single path per prefix." }
+    references:
+      - title: "Understand Load Sharing with BGP in Single/Multihomed Environments - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/13762-40.html
+      - title: "Select BGP Best-path Algorithm - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/13753-25.html
+
+  # ------------------------------------------------------------------ 3
+  - id: ensld-qz-16-03
+    objective: "1.5.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The exhibit shows part of the BGP design of a border router. The prefix 203.0.113.0/24 originates in member AS 65101 and reaches this router directly from there. The router announces it to its provider, AS 64501.
+
+        Which remote AS does the provider configure for this session, and which AS path does it receive for the prefix?
+    exhibits:
+      - id: ex1
+        title: { en: "Border router" }
+        body: |
+          ```text
+          router bgp 65102
+           bgp confederation identifier 64500
+           bgp confederation peers 65101 65103
+           neighbor 192.0.2.1 remote-as 64501
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Remote AS 65102, AS path 65102 65101" } }
+        - { id: b, text: { en: "Remote AS 64500, AS path 64500 65102 65101" } }
+        - { id: c, text: { en: "Remote AS 64500, AS path 64500" } }
+        - { id: d, text: { en: "Remote AS 65102, AS path 64500" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "Outside the confederation, only the identifier exists. The border router removes the member AS numbers from the AS path and adds the identifier 64500 by itself, so no function that removes private AS numbers is needed."
+      options:
+        a: { en: "The provider never sees member AS numbers, neither in the session nor in the AS path." }
+        b: { en: "The remote AS is right, but the border router removes 65102 and 65101 before it announces the route." }
+        d: { en: "The AS path is right, but the session must also use the identifier. 65102 is known only inside the confederation." }
+    references:
+      - title: "RFC 5065: Autonomous System Confederations for BGP"
+        url: https://www.rfc-editor.org/rfc/rfc5065.html
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - Configuring Internal BGP Features [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_irg-int-features-0.html
+
+  # ------------------------------------------------------------------ 4
+  - id: ensld-qz-16-04
+    objective: "1.5.4"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An operator has 150 border routers. All traffic between them crosses the core in MPLS tunnels. The operator adds two dedicated route reflectors that must carry no user traffic. The loss of one site must not remove any route from the border routers of the other sites, except the routes of the lost site.
+
+        Which two rules should the design include for the reflectors? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Put them on the shortest paths between the busiest border routers" } }
+        - { id: b, text: { en: "Put them in two different sites, each with a session to every border router" } }
+        - { id: c, text: { en: "Make them the next hop of the routes that they reflect" } }
+        - { id: d, text: { en: "Give each of them 75 border routers as clients, with one session per client" } }
+        - { id: e, text: { en: "Size them for memory and CPU, not for forwarding bandwidth" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: "These reflectors work in the control plane only, so the number of routes and sessions determines their size. If one site is lost, the other reflector still serves every remaining border router."
+      options:
+        a: { en: "Tunnels carry the traffic between border routers, and the core doesn't look up the destinations. The reflectors can therefore be outside the forwarding paths." }
+        c: { en: "Border routers would send the user traffic to the reflectors, which must not carry any." }
+        d: { en: "If the site of one reflector is lost, 75 border routers lose all their reflected routes." }
+    references:
+      - title: "RFC 4456: BGP Route Reflection: An Alternative to Full Mesh Internal BGP (IBGP)"
+        url: https://www.rfc-editor.org/rfc/rfc4456.html
+      - title: "RFC 9107: BGP Optimal Route Reflection (BGP ORR)"
+        url: https://www.rfc-editor.org/rfc/rfc9107.html
+
+  # ------------------------------------------------------------------ 5
+  - id: ensld-qz-16-05
+    objective: "1.5.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Border router R4 has two equal links to two routers of the same provider and installs both eBGP paths for each prefix. R4 announces itself as the next hop to internal router R9, whose only BGP session is with R4. R9 has the default BGP settings.
+
+        How does the traffic that R9 sends to many external hosts leave the network?
+    body:
+      options:
+        - { id: a, text: { en: "Over both links, because R4 shares the traffic that it receives from R9" } }
+        - { id: b, text: { en: "Over one link, because R4 announces only its best path to R9" } }
+        - { id: c, text: { en: "Over both links, because R9 receives two paths and installs both" } }
+        - { id: d, text: { en: "Over one link, until R9 is also allowed to install two paths" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "R9 receives one path for each prefix, with R4 as the next hop, and sends all the traffic to R4. R4 then uses its own forwarding table, where both links are installed. Multipath is a forwarding decision of the router that has the parallel links."
+      options:
+        b: { en: "R4 does announce a single path, but this path only brings the traffic to R4. It doesn't choose the external link." }
+        c: { en: "Multipath doesn't change what R4 announces: R9 receives one path per prefix." }
+        d: { en: "R9 has one path and one next hop, so this setting would change nothing, and none is needed." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - iBGP Multipath Load Sharing [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_irg-multi-load-0.html
+      - title: "Understand Load Sharing with BGP in Single/Multihomed Environments - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/13762-40.html
+
+  # ------------------------------------------------------------------ 6
+  - id: ensld-qz-16-06
+    objective: "1.5.5"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Four networks each have two external links of the same speed, but their outbound traffic for any given prefix uses only one link. The exhibit shows the networks. All their routers may already install two eBGP paths and two iBGP paths.
+
+        Drag the design change on the left to the network on the right whose goal it achieves alone. Each change can be used once or not at all.
+    exhibits:
+      - id: ex1
+        title: { en: "Four networks" }
+        body: |
+          ```text
+          Network 1  One border router, links to two routers of AS 64501.
+                     MED received: 10 on link 1, 30 on link 2.
+          Network 2  R1 and R2 connect to AS 64501. R5 peers with R1 and R2.
+                     IGP metric from R5: 10 to R1, 25 to R2.
+          Network 3  R1 and R2 connect to AS 64501. R5 peers only with two
+                     reflectors, which are in the same rack.
+                     IGP metric from R5: 20 to R1, 20 to R2.
+          Network 4  R1 connects to AS 64501, R2 to AS 64502.
+                     The AS path lengths often differ.
+
+          Goal of networks 1, 2, 3: share the traffic of each prefix.
+          Goal of network 4: use both links, each as a backup for the other.
+          Attributes that aren't mentioned are equal.
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: i1, text: { en: "Make the IGP metrics to both border routers equal" } }
+        - { id: i2, text: { en: "Set LOCAL_PREF by groups of external prefixes" } }
+        - { id: i3, text: { en: "Raise the number of BGP paths that can be installed to four" } }
+        - { id: i4, text: { en: "Give the routes of both links the same MED" } }
+        - { id: i5, text: { en: "Send additional paths from the reflectors to their clients" } }
+        - { id: i6, text: { en: "Carry the link bandwidth in an extended community" } }
+      targets:
+        - { id: t1, text: { en: "Network 1" } }
+        - { id: t2, text: { en: "Network 2" } }
+        - { id: t3, text: { en: "Network 3" } }
+        - { id: t4, text: { en: "Network 4" } }
+    answer:
+      mapping: { t1: i4, t2: i1, t3: i5, t4: i2 }
+    explanation:
+      correct:
+        en: "In network 1, the different MEDs break the equality of the two paths. In network 2, the IGP metric to the next hop does. In network 3, the paths are equal, but each reflector passes on only its best path, so R5 sees one exit. In network 4, two providers don't give equal paths, so a policy divides the prefixes between the two exits, and each prefix keeps a path through the other one."
+      options:
+        i3: { en: "Two paths are already allowed. The missing condition is an equal or a visible second path, not a higher limit." }
+        i6: { en: "The link bandwidth community changes the proportions between paths that multipath already uses. Here the links have the same speed, and no second path is in use." }
+    references:
+      - title: "Select BGP Best-path Algorithm - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/13753-25.html
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - iBGP Multipath Load Sharing [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_irg-multi-load-0.html
+
+  # ------------------------------------------------------------------ 7
+  - id: ensld-qz-16-07
+    objective: "1.5.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A video company owns 2001:db8:40::/46 and has one 10 Gbps link to provider A and one to provider B. Both providers accept prefixes up to /48. The exhibit shows the inbound traffic. The design must meet these requirements:
+
+        - While both links work, neither link receives more than 4 Gbps at peak.
+        - The link that each service uses is set by the design.
+        - If a link fails, all the services stay reachable through the other one.
+
+        What should the company announce?
+    exhibits:
+      - id: ex1
+        title: { en: "Inbound traffic at peak" }
+        body: |
+          ```text
+          Service      Prefix               Traffic
+          Uploads      2001:db8:40::/48     3.0 Gbps
+          Live feeds   2001:db8:41::/48     2.4 Gbps
+          API          2001:db8:42::/48     0.7 Gbps
+          Web          2001:db8:43::/48     0.5 Gbps
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The /46 to both; 2001:db8:40::/47 to A and 2001:db8:42::/47 to B" } }
+        - { id: b, text: { en: "The /46 to both; the /48s of Uploads and API to A, those of Live feeds and Web to B" } }
+        - { id: c, text: { en: "The /48s of Uploads and API to A, those of Live feeds and Web to B; no /46" } }
+        - { id: d, text: { en: "The /46 to both, with the AS path prepended three times toward B; no other prefix" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "Longest match brings Uploads and API in through A (3.7 Gbps), and Live feeds and Web through B (2.9 Gbps). If a link fails, its /48 routes disappear, and the /46 attracts their traffic to the other link, which can carry the total of 6.6 Gbps."
+      options:
+        a: { en: "The first /47 contains Uploads and Live feeds, so link A would receive 5.4 Gbps and link B only 1.2 Gbps." }
+        c: { en: "The load is the same as with the /46, but if a link fails, no route remains for its two services." }
+        d: { en: "Prepending influences all the services together. Most of the 6.6 Gbps would enter through A, and the design couldn't choose a link for each service." }
+    references:
+      - title: "RFC 4632: Classless Inter-domain Routing (CIDR): The Internet Address Assignment and Aggregation Plan"
+        url: https://www.rfc-editor.org/rfc/rfc4632.html
+      - title: "Understand Load Sharing with BGP in Single/Multihomed Environments - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/13762-40.html
+
+  # ------------------------------------------------------------------ 8
+  - id: ensld-qz-16-08
+    objective: "1.5.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A transport group reviews its confederation, shown in the exhibit. Two problems were found:
+
+        - Routers of member AS 65101 can't reach the next hops of the external routes learned in 65102 and 65103.
+        - The routers of 65101 are overloaded by their BGP sessions.
+
+        In the new design, no router may have more than six BGP sessions, except two routers of 65101 reserved for the control plane. The three IGPs must stay separate and exchange no routes.
+
+        Which two changes should the design include? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Confederation 64500" }
+        body: |
+          ```text
+          Member AS   Routers   IGP      iBGP inside       Provider
+          65101       40        IS-IS    full mesh         none
+          65102       5         OSPF     full mesh         AS 64501
+          65103       5         EIGRP    full mesh         AS 64502
+
+          Boundaries: 65101-65102 and 65101-65103, two routers on each side,
+          one BGP session per router. NEXT_HOP is not changed at the boundaries.
+          Next hop of external routes: loopback of the provider-facing router.
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Two route reflectors in 65101, with all the other routers of 65101 as clients" } }
+        - { id: b, text: { en: "Two route reflectors in 65101, with the routers of all three member ASs as clients" } }
+        - { id: c, text: { en: "Division of 65101 into four member ASs of ten routers, each with a full mesh" } }
+        - { id: d, text: { en: "Boundary routers that set themselves as next hop for all their BGP peers" } }
+        - { id: e, text: { en: "Redistribution of the provider-facing routers' loopbacks from OSPF and EIGRP into IS-IS" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: "Inside a member AS, the full mesh rule applies as in any AS: 39 sessions per router in 65101. Reflectors reduce this to two for each client, plus one on the boundary routers. Between member ASs, NEXT_HOP is preserved, so with separate IGPs the boundary routers must replace it with an address that the local IGP knows."
+      options:
+        b: { en: "Reflection works between iBGP peers of the same AS. The routers of another member AS are external peers of the reflectors, and their sessions belong at the boundaries." }
+        c: { en: "Each router would still have nine iBGP sessions, more than the limit of six." }
+        e: { en: "The next hops would become reachable, but the IGPs would exchange routes, which a requirement forbids." }
+    references:
+      - title: "RFC 5065: Autonomous System Confederations for BGP"
+        url: https://www.rfc-editor.org/rfc/rfc5065.html
+      - title: "Examine Border Gateway Protocol Case Studies - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/26634-bgp-toc.html
+
+  # ------------------------------------------------------------------ 9
+  - id: ensld-qz-16-09
+    objective: "1.5.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        In the network of the exhibit, all the BGP sessions are up and all the next hops are reachable. However, packets from users on C1 and C2 to the internet are dropped when their TTL expires. The new design must meet these requirements:
+
+        - Packets reach the internet, and each provider link carries part of the outbound traffic.
+        - C1 and C2 keep a single iBGP session each.
+        - The physical links stay as they are, without tunnels.
+
+        Which change meets these requirements?
+    exhibits:
+      - id: ex1
+        title: { en: "Topology and iBGP sessions" }
+        body: |
+          ```text
+          AS 64501 --- R1 --- C2 --- C1 --- R2 --- AS 64501
+                          10     10     10             (IGP metrics)
+
+          R1   border router and reflector    client: C1
+          R2   border router and reflector    client: C2
+          R1 and R2 are iBGP peers (non-clients).
+
+          R1 and R2 receive the same prefixes with equal attributes and
+          set themselves as next hop. Cluster IDs: default.
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Set LOCAL_PREF 200 on the routes that R1 receives from the provider" } }
+        - { id: b, text: { en: "Configure the same cluster ID on reflectors R1 and R2" } }
+        - { id: c, text: { en: "Make C1 a client of R2 only, and C2 a client of R1 only" } }
+        - { id: d, text: { en: "Reduce the IGP metric of the link between C1 and C2 from 10 to 1" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "Each reflector prefers its own eBGP route. C1 therefore uses next hop R1 and sends packets to C2, while C2 uses next hop R2 and sends them back to C1: a loop. When each client peers with the reflector next to it, C1 leaves directly through R2 and C2 through R1. The reflection topology then follows the physical topology."
+      options:
+        a: { en: "The loop disappears, because all the routers agree on exit R1. But the link of R2 no longer carries outbound traffic." }
+        b: { en: "C1 still learns only the exit R1, and C2 only the exit R2, so the loop remains." }
+        d: { en: "There is only one physical path between the routers. C1 still reaches R1 through C2, and C2 still reaches R2 through C1." }
+    references:
+      - title: "RFC 4456: BGP Route Reflection: An Alternative to Full Mesh Internal BGP (IBGP)"
+        url: https://www.rfc-editor.org/rfc/rfc4456.html
+      - title: "RFC 9107: BGP Optimal Route Reflection (BGP ORR)"
+        url: https://www.rfc-editor.org/rfc/rfc9107.html
+
+  # ------------------------------------------------------------------ 10
+  - id: ensld-qz-16-10
+    objective: "1.5.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Reflectors RR1 and RR2 change their best path for one prefix several times per minute, without end, although no link or external session changes. The exhibit shows the design. The IGP metrics, the iBGP sessions and the software can't be changed. The new design must meet these requirements:
+
+        - The best path of each reflector becomes stable.
+        - Each reflector selects its exit by the lowest IGP metric.
+        - After the failure of any single border router, all the other routers still have a route to the prefix.
+
+        Which change meets these requirements?
+    exhibits:
+      - id: ex1
+        title: { en: "Paths for the prefix" }
+        body: |
+          ```text
+          Border   Client   Neighbor   MED        IGP metric   IGP metric
+          router   of       AS         received   from RR1     from RR2
+          B1       RR1      64501      30         20           25
+          B2       RR1      64502      30         10           15
+          B3       RR2      64502      10         55           50
+
+          RR1 and RR2 are non-client peers with different cluster IDs.
+          LOCAL_PREF, AS path length and origin are equal on all the paths.
+          MED is compared only between paths from the same neighboring AS.
+          Neither provider has an agreement about MED.
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Compare the MED of all the paths, whatever their neighboring AS, on all the routers" } }
+        - { id: b, text: { en: "Configure the same cluster ID on reflectors RR1 and RR2" } }
+        - { id: c, text: { en: "Set LOCAL_PREF 200 on the routes that B1 receives from AS 64501" } }
+        - { id: d, text: { en: "Set the MED to 0 on all the routes that the border routers receive" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "RR1 prefers B2 to B1 by IGP metric. When RR2 announces B3, its lower MED eliminates B2, and RR1 moves to B1. RR2 then prefers B1 to B3 by IGP metric and withdraws B3, so RR1 returns to B2, and the cycle starts again. With equal MEDs, no path eliminates another one: both reflectors keep B2, their closest exit, and a remaining path is announced after a failure."
+      options:
+        a: { en: "The oscillation stops, but B3 has the lowest MED and wins everywhere, although it is the farthest exit from both reflectors." }
+        b: { en: "The oscillation stops, because each reflector ignores the client routes reflected by the other. But if B3 fails, RR2 has no route to the prefix." }
+        c: { en: "The oscillation stops, but LOCAL_PREF decides before the IGP metric: both reflectors use B1, although B2 is closer." }
+    references:
+      - title: "RFC 3345: Border Gateway Protocol (BGP) Persistent Route Oscillation Condition"
+        url: https://www.rfc-editor.org/rfc/rfc3345.html
+      - title: "Select BGP Best-path Algorithm - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/13753-25.html

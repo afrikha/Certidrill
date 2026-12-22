@@ -1,0 +1,495 @@
+chapter: 42-shaping-policing-queuing
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: ensld-qz-42-01
+    objective: "4.2.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        On a full WAN link, the reporting class has a bandwidth guarantee of 20 Mbit/s and no other setting. It currently sends 5 Mbit/s, while packets of several other classes are waiting.
+
+        What happens to the 15 Mbit/s that the reporting class doesn't use?
+    body:
+      options:
+        - { id: a, text: { en: "They stay reserved for the reporting class and are lost" } }
+        - { id: b, text: { en: "They are shared by the classes that have packets waiting" } }
+        - { id: c, text: { en: "They are saved as a credit for the reporting class" } }
+        - { id: d, text: { en: "They are given to the default class only" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "A bandwidth guarantee is a minimum that applies when the class needs it. The scheduler distributes what a class leaves to the queues that still have packets, so no capacity is wasted. The reporting class gets its 20 Mbit/s back as soon as it has enough traffic."
+      options:
+        a: { en: "The scheduler doesn't leave the link idle while packets are waiting. A guarantee isn't a fixed reservation." }
+        c: { en: "The guarantee applies at each moment. A class that sent little earlier doesn't get more later." }
+        d: { en: "The default class takes part in the sharing, but the other waiting classes do so too." }
+    references:
+      - title: "Quality of Service Configuration Guide, Cisco IOS XE 17.x - QoS Scheduling [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/qos/b-quality-of-service/m_qos-scheduling.html
+
+  # ------------------------------------------------------------------ 2
+  - id: ensld-qz-42-02
+    objective: "4.2.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An input policer limits guest traffic to 50 Mbit/s, and its action on the excess is to drop. The guests send a constant 80 Mbit/s. All the links behind the policer are less than 10 % loaded.
+
+        What happens to the 30 Mbit/s of excess traffic?
+    body:
+      options:
+        - { id: a, text: { en: "It passes, because no link is congested" } }
+        - { id: b, text: { en: "It waits in a queue until the rate falls" } }
+        - { id: c, text: { en: "It is dropped, although capacity is free" } }
+        - { id: d, text: { en: "It passes with a higher drop precedence" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "This policer compares the traffic with its rate and acts at once. It doesn't look at the load of the links, so the excess is lost even in an almost idle network."
+      options:
+        a: { en: "A limit that acts only during congestion exists for a strict priority queue. An input policer always acts." }
+        b: { en: "Holding the excess to send it later is what a shaper does, and only on output." }
+        d: { en: "This would need a markdown action instead of the drop action." }
+    references:
+      - title: "Compare Traffic Policing and Traffic Shaping to Limit Bandwidth - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/quality-of-service-qos/qos-policing/19645-policevsshape.html
+
+  # ------------------------------------------------------------------ 3
+  - id: ensld-qz-42-03
+    objective: "4.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The provider has raised the service of a branch from 40 to 80 Mbit/s, and the shaper of the branch router was changed to 80 Mbit/s. The data center router has a 1 Gbit/s service and shapes the traffic towards each branch. The exhibit shows tests made after the change, when no other traffic was present.
+
+        Which value must be changed?
+    exhibits:
+      - id: ex1
+        title: { en: "Throughput tests after the change" }
+        body: |
+          ```text
+          Direction               Highest rate   Drops by the provider
+          ----------------------  -------------  ---------------------
+          Branch to data center   80 Mbit/s      0
+          Data center to branch   40 Mbit/s      0
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The rate of the shaper for this branch on the data center router" } }
+        - { id: b, text: { en: "The queue limit of the shaper for this branch on the data center router" } }
+        - { id: c, text: { en: "The rate of the shaper for the whole 1 Gbit/s service of the data center" } }
+        - { id: d, text: { en: "The rate of the shaper for the whole 80 Mbit/s service of the branch router" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "A shaper controls only the traffic that a router sends. Traffic towards the branch is limited by the shaper that the data center router applies to this branch, which still has the old rate of 40 Mbit/s. A new contract means a new shaper rate at both ends."
+      options:
+        b: { en: "A longer queue would hold more packets, but they would still leave at 40 Mbit/s." }
+        c: { en: "The data center service is almost empty during the tests, so its 1 Gbit/s limit isn't reached." }
+        d: { en: "This shaper acts on the traffic that the branch sends, and that direction already reaches 80 Mbit/s." }
+    references:
+      - title: "Quality of Service Configuration Guide, Cisco IOS XE 17.x - QoS Hierachical Scheduling [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/qos_mqc/configuration/xe-17/qos-mqc-xe-17-book/qos-hierar-sched.pdf
+
+  # ------------------------------------------------------------------ 4
+  - id: ensld-qz-42-04
+    objective: "4.2.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The output ports of a campus switch have four queues, one of them with strict priority. The five types of traffic in the exhibit must be placed in these queues:
+
+        - Voice is alone in the strict priority queue.
+        - Routing protocols don't share their queue.
+        - A stream with a fixed rate must not wait behind bursts of traffic that adapts its rate.
+
+        Which two types of traffic should share a queue?
+    exhibits:
+      - id: ex1
+        title: { en: "Traffic on the switch" }
+        body: |
+          ```text
+          Type                Transport and behavior
+          ------------------  -----------------------------
+          Voice               UDP, fixed rate
+          Routing protocols   Low rate, needed at all times
+          Camera streams      UDP, fixed rate
+          Inventory           TCP, short transactions
+          File transfers      TCP, large bursts
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Camera streams and file transfers" } }
+        - { id: b, text: { en: "Camera streams and inventory" } }
+        - { id: c, text: { en: "Voice and camera streams" } }
+        - { id: d, text: { en: "Inventory and file transfers" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "When a platform has fewer queues than the design has classes, types of traffic with the same behavior are grouped. Inventory and file transfers both use TCP, which slows down after a loss. The cameras then keep a queue of their own, away from the bursts."
+      options:
+        a: { en: "The camera packets would wait behind the large bursts of the file transfers." }
+        b: { en: "Inventory uses TCP and adapts its rate, so the cameras would share a queue with elastic traffic." }
+        c: { en: "Voice must be alone in the strict priority queue." }
+    references:
+      - title: "RFC 5127: Aggregation of Diffserv Service Classes"
+        url: https://www.rfc-editor.org/rfc/rfc5127.txt
+
+  # ------------------------------------------------------------------ 5
+  - id: ensld-qz-42-05
+    objective: "4.2.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company connects its sites through a provider that offers four classes. No tunnel is used. The WAN routers rewrite the DSCP on output, as the exhibit shows, and the provider delivers the packets with these values. The LAN switches of all sites choose the queue by the company's own values.
+
+        Traffic from other sites must reach the correct LAN queue, and it must keep its class in the provider's network. What should be added to the design?
+    exhibits:
+      - id: ex1
+        title: { en: "DSCP values" }
+        body: |
+          ```text
+          Traffic          Company value   Sent to the provider
+          ---------------  --------------  --------------------
+          Voice            EF              EF
+          Video meetings   AF41            AF31
+          Order entry      AF31            AF21
+          Other            0               0
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Trust of the received DSCP on the WAN input of the receiving router" } }
+        - { id: b, text: { en: "Reclassification to the company values on the WAN input of the receiving router" } }
+        - { id: c, text: { en: "Removal of the DSCP rewrite on the WAN output of the sending router" } }
+        - { id: d, text: { en: "Bandwidth guarantee for AF41 on the WAN output of the sending router" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The rewrite on output is necessary for the provider, but the packets arrive with the provider's values: video meetings carry AF31 and would enter the queue for order entry. The receiving router must restore the company values before the packets reach the LAN switches."
+      options:
+        a: { en: "Trust keeps the values of the provider, so video stays AF31 and order entry stays AF21." }
+        c: { en: "AF41 isn't in the list of the provider, and AF31 would put order entry in the class intended for video." }
+        d: { en: "The guarantee acts at the output of the sending router. It doesn't change the value with which the packets arrive." }
+    references:
+      - title: "RFC 5127: Aggregation of Diffserv Service Classes"
+        url: https://www.rfc-editor.org/rfc/rfc5127.txt
+      - title: "RFC 2475: An Architecture for Differentiated Services"
+        url: https://www.rfc-editor.org/rfc/rfc2475.txt
+
+  # ------------------------------------------------------------------ 6
+  - id: ensld-qz-42-06
+    objective: "4.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Three laboratories send measurement streams over UDP at a constant rate. A two-rate policer at the entry of each laboratory marks its traffic, and the three streams then share one queue on the WAN router. The exhibit shows the values. All the other queues use their full share.
+
+        What does the shared queue drop?
+    exhibits:
+      - id: ex1
+        title: { en: "Policers, load and shared queue" }
+        body: |
+          ```text
+          Policer of each laboratory
+            Up to 10 Mbit/s (CIR)           transmit as AF31
+            From 10 to 20 Mbit/s (PIR)      transmit as AF32
+            Above 20 Mbit/s                 drop
+
+          Load sent by the laboratories
+            Laboratory A                    18 Mbit/s
+            Laboratory B                     6 Mbit/s
+            Laboratory C                    25 Mbit/s
+
+          Shared queue on the WAN router
+            Bandwidth received              36 Mbit/s
+            WRED                            drops AF32 before AF31
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Nothing" } }
+        - { id: b, text: { en: "8 Mbit/s, from AF31 and AF32 in proportion" } }
+        - { id: c, text: { en: "8 Mbit/s, all of it AF32" } }
+        - { id: d, text: { en: "13 Mbit/s, all of it AF32" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "AF31 leaves the policers at 10 + 6 + 10 = 26 Mbit/s and AF32 at 8 + 0 + 10 = 18 Mbit/s. The queue receives 44 Mbit/s for 36, so 8 Mbit/s must be dropped. WRED takes them from AF32, and the traffic within the committed rates isn't touched: laboratory B loses nothing."
+      options:
+        a: { en: "The three committed rates (30 Mbit/s) fit in the queue, but the policers also let the AF32 traffic pass. The total is 44 Mbit/s." }
+        b: { en: "The amount is right, but the drop precedence protects AF31: only 26 Mbit/s of it arrive for 36 Mbit/s." }
+        d: { en: "This adds the 5 Mbit/s that the policer of laboratory C drops above 20 Mbit/s. They never reach the queue." }
+    references:
+      - title: "RFC 2698: A Two Rate Three Color Marker"
+        url: https://www.rfc-editor.org/rfc/rfc2698.txt
+      - title: "RFC 2597: Assured Forwarding PHB Group"
+        url: https://www.rfc-editor.org/rfc/rfc2597.txt
+
+  # ------------------------------------------------------------------ 7
+  - id: ensld-qz-42-07
+    objective: "4.2.3"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A company and its provider change the class sizes of a WAN contract, as the exhibit shows. The change must respect these rules:
+
+        - No call that has been admitted may lose packets.
+        - At any moment, the rate of a class on the company's routers is at most the size of the same class at the provider.
+
+        Which five actions should be performed, in order? To answer, move five actions from the list to the answer area and arrange them in the correct order.
+    exhibits:
+      - id: ex1
+        title: { en: "Values before and after the change" }
+        body: |
+          ```text
+          Item                                    Before       After
+          --------------------------------------  -----------  -----------
+          Provider: real-time class (EF)          15 Mbit/s    10 Mbit/s
+          Provider: business class (AF21)         15 Mbit/s    20 Mbit/s
+          Routers: priority class, policer that
+                   always acts (EF)               15 Mbit/s    10 Mbit/s
+          Routers: rate of business class (AF21)  15 Mbit/s    20 Mbit/s
+          Call agent: admission limit             15 Mbit/s    10 Mbit/s
+
+          Calls in progress at the start          14 Mbit/s
+          ```
+    body:
+      count: 5
+      actions:
+        - { id: prov, text: { en: "Have the provider apply the new class sizes" } }
+        - { id: cond, text: { en: "Make the priority policer act only during congestion" } }
+        - { id: prio, text: { en: "Reduce the priority class on the routers to 10 Mbit/s" } }
+        - { id: adm, text: { en: "Reduce the admission limit to 10 Mbit/s" } }
+        - { id: bus, text: { en: "Raise the business class on the routers to 20 Mbit/s" } }
+        - { id: mark, text: { en: "Mark the voice packets above 10 Mbit/s as AF21" } }
+        - { id: wait, text: { en: "Wait until the calls in progress use at most 10 Mbit/s" } }
+    answer:
+      sequence: [adm, wait, prio, prov, bus]
+    explanation:
+      correct:
+        en: "A policer can't choose between calls, so voice must fall below 10 Mbit/s before any limit does. The admission limit stops new calls, and the calls in progress end normally. A class that shrinks is then reduced on the routers before the provider. A class that grows is raised on the routers only after the provider."
+      options:
+        cond: { en: "The provider always drops the excess of its real-time class. A conditional policer on the router would let this excess pass when the link isn't congested." }
+        mark: { en: "Packets of the same call would use two classes with different delays, and the business class would carry voice." }
+    references:
+      - title: "Cisco EasyQoS Solution Design Guide, APIC-EM Release 1.6 - December, 2017"
+        url: https://www.cisco.com/c/en/us/td/docs/solutions/CVD/Dec2017/APIC-EM-EasyQoS-DesignGuide-Dec2017.pdf
+      - title: "Quality of Service Configuration Guide, Cisco IOS XE 17.x - QoS Scheduling [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/qos/b-quality-of-service/m_qos-scheduling.html
+
+  # ------------------------------------------------------------------ 8
+  - id: ensld-qz-42-08
+    objective: "4.2.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A site uses provider A and adds provider B as a backup. An engineer copies the output policy of the interface to provider A onto the interface to provider B. The exhibits show the contracts and the policy. After a failover, these requirements apply:
+
+        - Video and orders each use the provider class with the same name as before the failover.
+        - Any drop of excess traffic is made by the site's router, not by provider B.
+        - Settings that already meet the requirements stay unchanged.
+
+        Which three settings must be changed in the copied policy? (Choose three.)
+    exhibits:
+      - id: ex1
+        title: { en: "Contracts" }
+        body: |
+          ```text
+          Item                  Provider A          Provider B
+          --------------------  ------------------  ------------------
+          Port                  1 Gbit/s            1 Gbit/s
+          Total rate            100 Mbit/s          50 Mbit/s
+          Real-time class       EF, 20 Mbit/s       EF, 8 Mbit/s
+          Critical class        AF31, 40 % (*)      AF41, 40 % (*)
+          Business class        AF21, 40 % (*)      AF21, 40 % (*)
+          Best-effort class     0, 20 % (*)         0, 20 % (*)
+          Other DSCP values     Best effort         Best effort
+          Above total rate      Dropped             Dropped
+          Above real-time rate  Always dropped      Always dropped
+          Above other classes   May use idle        May use idle
+                                capacity            capacity
+
+          (*) of the total rate minus the real-time class
+          ```
+      - id: ex2
+        title: { en: "Output policy of the interface to provider A" }
+        body: |
+          ```text
+          Parent shaper    100 Mbit/s
+          Voice            priority, policer 20 Mbit/s, always acts, set EF
+          Video            40 % of the remaining bandwidth, set AF31
+          Orders           40 % of the remaining bandwidth, set AF21
+          Default          20 % of the remaining bandwidth, set 0
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "The DSCP value set for video" } }
+        - { id: b, text: { en: "The DSCP value set for orders" } }
+        - { id: c, text: { en: "The bandwidth share of video" } }
+        - { id: d, text: { en: "The rate of the parent shaper" } }
+        - { id: e, text: { en: "The bandwidth share of the default class" } }
+        - { id: f, text: { en: "The rate of the policer for voice" } }
+    answer: { optionIds: [a, d, f] }
+    explanation:
+      correct:
+        en: "Provider B doesn't know AF31, so video must be sent as AF41 to stay in the critical class. The shaper must follow the total rate of 50 Mbit/s, or provider B drops the excess. The voice policer must match the real-time class of 8 Mbit/s for the same reason. The shares are calculated from what the shaper and voice leave, so they adapt."
+      options:
+        b: { en: "Both providers place AF21 in the business class." }
+        c: { en: "Once the shaper and the voice policer are correct, 40 % of the remaining 42 Mbit/s is exactly the critical class of provider B." }
+        e: { en: "Provider B also gives 20 % of the remaining bandwidth to its best-effort class." }
+    references:
+      - title: "Cisco EasyQoS Solution Design Guide, APIC-EM Release 1.6 - December, 2017"
+        url: https://www.cisco.com/c/en/us/td/docs/solutions/CVD/Dec2017/APIC-EM-EasyQoS-DesignGuide-Dec2017.pdf
+      - title: "Quality of Service Configuration Guide, Cisco IOS XE 17.x - QoS Scheduling [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/qos/b-quality-of-service/m_qos-scheduling.html
+
+  # ------------------------------------------------------------------ 9
+  - id: ensld-qz-42-09
+    objective: "4.2.4"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A hotel group maps its applications to the four classes of a provider. The exhibits show the contract and the peak loads, which all occur at the same time. The mapping must respect these rules:
+
+        - The load of a provider class never exceeds its rate.
+        - Video doesn't share a provider class with TCP traffic.
+        - Only web browsing may use the best-effort class.
+        - The routers send only DSCP values that are in the contract.
+
+        Drag the DSCP value that the WAN routers should set to each application. Each value can be used once, more than once or not at all.
+    exhibits:
+      - id: ex1
+        title: { en: "Provider contract, 100 Mbit/s" }
+        body: |
+          ```text
+          Class         DSCP    Rate
+          ------------  ------  ----------
+          Real time     EF      10 Mbit/s
+          Critical      AF31    30 Mbit/s
+          Business      AF21    20 Mbit/s
+          Best effort   0       40 Mbit/s
+          ```
+      - id: ex2
+        title: { en: "Applications" }
+        body: |
+          ```text
+          Application    Company DSCP   Transport   Peak load
+          -------------  -------------  ----------  ----------
+          Voice          EF             UDP          9 Mbit/s
+          Video          AF41           UDP         16 Mbit/s
+          Reservations   AF31           TCP         14 Mbit/s
+          Payments       AF21           TCP         12 Mbit/s
+          Web browsing   0              TCP         25 Mbit/s
+          ```
+    body:
+      reuse: true
+      items:
+        - { id: ef, text: "EF" }
+        - { id: af41, text: "AF41" }
+        - { id: af31, text: "AF31" }
+        - { id: af21, text: "AF21" }
+        - { id: be, text: "0" }
+      targets:
+        - { id: voice, text: { en: "Voice" } }
+        - { id: video, text: { en: "Video" } }
+        - { id: res, text: { en: "Reservations" } }
+        - { id: pay, text: { en: "Payments" } }
+        - { id: web, text: { en: "Web browsing" } }
+    answer:
+      mapping: { voice: ef, video: af21, res: af31, pay: af31, web: be }
+    explanation:
+      correct:
+        en: "Video (16 Mbit/s) doesn't fit in the real-time class. In the critical class, it would leave only the business class for reservations and payments, which need 26 Mbit/s together for 20. Video must therefore take the business class alone (16 of 20), and the two TCP applications share the critical class (26 of 30). The names of the provider's classes don't matter, only their sizes and contents."
+      options:
+        af41: { en: "The provider's contract doesn't list this value, so the routers must not send it. The marking inside the company has no meaning for the provider." }
+    references:
+      - title: "Cisco EasyQoS Solution Design Guide, APIC-EM Release 1.6 - December, 2017"
+        url: https://www.cisco.com/c/en/us/td/docs/solutions/CVD/Dec2017/APIC-EM-EasyQoS-DesignGuide-Dec2017.pdf
+      - title: "RFC 2475: An Architecture for Differentiated Services"
+        url: https://www.rfc-editor.org/rfc/rfc2475.txt
+
+  # ------------------------------------------------------------------ 10
+  - id: ensld-qz-42-10
+    objective: "4.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        A data center sends traffic to 40 branches over a provider network. The exhibits show the services and four proposals for the output policy of the data center router. In each proposal, every branch shaper contains the same queues, with strict priority for voice. The design must meet these requirements:
+
+        - A branch can receive at its full contracted rate when the others are quiet.
+        - Any excess, in every class and at any load, is queued or dropped by the company's router, never dropped by the provider.
+
+        Which proposal meets the requirements?
+    exhibits:
+      - id: ex1
+        title: { en: "Services and traffic" }
+        body: |
+          ```text
+          Data center port                10 Gbit/s
+          Data center service              1 Gbit/s
+          30 branch services              50 Mbit/s each
+          10 branch services             100 Mbit/s each
+
+          The provider drops at any time:
+            traffic above the data center service
+            traffic above the service of a branch
+            EF traffic above 20 % of the service of a branch
+
+          Voice (EF) to one branch: up to 30 % of its service
+          Evening replication: 40 Mbit/s to each of the 40 branches
+          ```
+      - id: ex2
+        title: { en: "Proposals" }
+        body: |
+          ```text
+                 Shaper for all   Shaper for      Limit of priority
+          No.    branches         each branch     in each branch shaper
+          -----  ---------------  --------------  ----------------------------
+          1      1 Gbit/s         25 Mbit/s       20 %, at all times
+          2      None             50 / 100        20 %, at all times
+                                  Mbit/s
+          3      1 Gbit/s         50 / 100        20 %, only during congestion
+                                  Mbit/s
+          4      1 Gbit/s         50 / 100        20 %, at all times
+                                  Mbit/s
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Proposal 1" } }
+        - { id: b, text: { en: "Proposal 2" } }
+        - { id: c, text: { en: "Proposal 3" } }
+        - { id: d, text: { en: "Proposal 4" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "The branch services add up to 30 x 50 + 10 x 100 = 2,500 Mbit/s, more than the data center service. Two bottlenecks exist, so two levels of shapers are needed: one for each branch and one at 1 Gbit/s above them. The provider also drops EF above 20 % when the link is idle, so the limit of the priority queue must always act."
+      options:
+        a: { en: "The 40 shapers add up to 1 Gbit/s, so the provider drops nothing. But a branch never receives more than 25 Mbit/s, even when the others are quiet." }
+        b: { en: "The evening replication is below the rate of each branch shaper, but it totals 1,600 Mbit/s. Without a shaper at 1 Gbit/s, the provider drops the excess." }
+        c: { en: "Without congestion, voice can exceed 20 % of the service of a branch. The router lets it pass, and the provider drops the excess EF traffic." }
+    references:
+      - title: "Quality of Service Configuration Guide, Cisco IOS XE 17.x - QoS Hierachical Scheduling [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/qos_mqc/configuration/xe-17/qos-mqc-xe-17-book/qos-hierar-sched.pdf
+      - title: "Quality of Service Configuration Guide, Cisco IOS XE 17.x - QoS Scheduling [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/qos/b-quality-of-service/m_qos-scheduling.html
