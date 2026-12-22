@@ -1,0 +1,45 @@
+id: dcaci-6a-phantom-rp-network-type
+objective: "6.1.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Flooded traffic does not cross the inter-pod network, but unicast traffic does. For the group of a bridge domain, each of the two IPN routers considers itself the rendezvous point. The OSPF adjacency between them is FULL. The exhibit shows the configuration.
+
+    Which change solves the problem?
+exhibits:
+  - id: exhibit
+    title: { en: "Rendezvous point configuration" }
+    body: |
+      ```text
+      IPN1                                      IPN2
+      interface loopback1                       interface loopback1
+        vrf member IPN                            vrf member IPN
+        ip address 172.16.100.1/30                ip address 172.16.100.1/29
+        ip router ospf IPN area 0.0.0.0           ip router ospf IPN area 0.0.0.0
+        ip pim sparse-mode                        ip pim sparse-mode
+
+      IPN1 and IPN2, in vrf context IPN
+        ip pim rp-address 172.16.100.2 group-list 225.0.0.0/15 bidir
+        ip pim rp-address 172.16.100.2 group-list 239.255.255.240/28 bidir
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Configure the mask /30 on loopback1 of IPN2" } }
+    - { id: b, text: { en: "Add `ip ospf network point-to-point` to loopback1 of both routers" } }
+    - { id: c, text: { en: "Configure 172.16.100.2 as the address of loopback1 on both routers" } }
+    - { id: d, text: { en: "Remove `ip pim sparse-mode` from loopback1 of IPN2" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "OSPF announces a loopback interface as a /32 by default, whatever its mask. Each router then knows the subnet of 172.16.100.2 only as its own connected subnet, and keeps the tree local. With the point-to-point network type, OSPF announces the /30 and the /29, and both routers follow the longest prefix, toward IPN1."
+  options:
+    a: { en: "The different masks are correct and intended: the /30 is the primary path and the /29 the backup." }
+    c: { en: "The address of a phantom RP must not belong to any router. Each router would own the address and still consider itself the rendezvous point." }
+    d: { en: "This does not change the routes that OSPF announces, so each router would still use its connected subnet." }
+references:
+  - title: "Troubleshoot ACI Intra-Fabric Forwarding - MultiPod Forwarding - Cisco"
+    url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/218013-troubleshoot-aci-intra-fabric-forwarding.html
+  - title: "Troubleshoot ACI Fabric Discovery - Multi-Pod Discovery - Cisco"
+    url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/218038-troubleshoot-aci-fabric-discovery-mult.html
