@@ -43,7 +43,9 @@ Copy each tunnel ID exactly as the dashboard shows it. On IOS XE, it becomes `id
 | Static | Small site, stable prefixes | Prefixes unique in the organization; no default route |
 | Dynamic (BGP) | Several tunnels, changing prefixes, automatic failover | Private customer ASN, up to 10,000 routes for each peer |
 
-> **Exam trap.** Never advertise or declare a **default route** from the site to Secure Access. The internet default points toward Secure Access, not the other way round. Declare only your internal prefixes.
+> **Exam trap.** Never advertise or declare a **default route** from the site to Secure Access. The internet default points toward Secure Access, not the other way round. Declare all the prefixes that the site uses internally, and nothing else.
+
+Public ranges used inside the site count too. By default, Secure Access sends back through the tunnel only the traffic for **RFC 1918** addresses. Another source range must be declared as a [client-reachable prefix](https://securitydocs.cisco.com/docs/csa/olh/120419.dita), in the static list or with BGP. Otherwise, its replies don't return through the tunnel.
 
 <!-- section: parameters | objectives: 3.1.4 -->
 ## Parameters that Secure Access imposes
@@ -170,7 +172,11 @@ R1(config-route-map)# interface GigabitEthernet2
 R1(config-if)# ip policy route-map TO-SSE
 ```
 
-The `deny` line leaves internal destinations to the routing table. If Tunnel1 is down, the route map uses Tunnel2. If both are down, the packets follow the routing table and leave **directly to the internet, without inspection**. When the policy requires inspection, block this path, for example with an outbound access list on GigabitEthernet1 that refuses the LAN sources.
+The `deny` line leaves internal destinations to the routing table. If Tunnel1 is down, the route map [tries Tunnel2](https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_pi/command/iri-cr-book/iri-cr-s1.html). If both are down, the packets follow the routing table and leave **directly to the internet, without inspection**.
+
+When inspection is mandatory, remove the default route through the provider. Keep one host route to each data center through the provider, and point the default routes to Tunnel1 and Tunnel2. The tunnels can always come up again, and when both are down, no route to the internet remains. Don't rely on an outbound access list on GigabitEthernet1 that refuses the LAN sources: if R1 translates addresses there, [NAT comes before this list](https://www.cisco.com/c/en/us/support/docs/ip/network-address-translation-nat/6209-5.html), which sees only the translated address.
+
+`ip policy` applies to the packets that the interface receives. The packets that R1 generates follow the routing table, so a ping from R1 doesn't test the policy.
 
 Two mistakes break a working tunnel:
 
@@ -208,7 +214,7 @@ R1(config-if)# tunnel destination 192.0.2.50
 R1(config-if)# keepalive 10 3
 ```
 
-1476 is 1500 minus the 24 bytes of GRE and outer IPv4. The value that the provider publishes takes precedence. Without `keepalive`, the interface stays up even when the far end is dead, because the router only checks that it has a route to the destination. Use keepalives only if the provider answers them.
+1476 is 1500 minus the 24 bytes of GRE and outer IPv4. The value that the provider publishes takes precedence. Without `keepalive`, the interface stays up even when the far end is dead, because the router only checks that it has a route to the destination. Use keepalives only if the provider answers them. Otherwise, send an IP SLA echo to an address inside the tunnel, and link the static route that uses the tunnel to a tracked object (chapter 37).
 
 <!-- section: checks | objectives: 3.1.4 -->
 ## First checks
@@ -231,4 +237,5 @@ Chapter 53 covers the diagnosis.
 - AES-256-GCM, PRF SHA-256, group 19 or 20, no PFS, one child SA. Tunnel MTU 1390, MSS 1350.
 - Secure Access ASN: 32644, or 64512 for organizations created before November 2025. Never advertise a default route to it.
 - Internet traffic is steered by policy-based routing on the LAN interface. Don't apply NAT to the tunnel, and keep the route to the data centers outside it.
+- Declare every internal range, public ones included: by default, only the traffic for RFC 1918 addresses returns through the tunnel.
 - 1 Gbps for each tunnel; up to 10 tunnels for each hub without NAT. Two tunnels to the same hub need different sources and identities.

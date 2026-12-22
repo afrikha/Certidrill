@@ -15,7 +15,7 @@ Topology for the chapter: R1 is the on-premises router, with GigabitEthernet1 at
 Rules to know:
 
 - Azure documents **IPsec with IKE** for this gateway, not a GRE endpoint. The tunnel on R1 uses `tunnel mode ipsec ipv4`.
-- The gateway must be **route-based** to use IKEv2 with custom policies, BGP or active-active mode. Policy-based gateways run IKEv1 on the Basic SKU.
+- The gateway must be **route-based** to use IKEv2 with custom policies, BGP or active-active mode. Policy-based gateways run IKEv1 on the Basic SKU. You [can't convert](https://learn.microsoft.com/en-us/azure/vpn-gateway/vpn-gateway-vpn-faq) such a gateway to route-based: delete its connections and the gateway, then create a new one, which gets another public address.
 - Authentication uses a **pre-shared key** only.
 - IKEv2 is the default. You can't change the IKE version of an existing connection.
 - The **Basic** SKU supports no BGP, no custom IPsec/IKE policy and no active-active mode.
@@ -164,7 +164,7 @@ Azure has two kinds of [BGP address](https://learn.microsoft.com/en-us/azure/vpn
 | --- | --- | --- |
 | Range | Assigned from `GatewaySubnet` | 169.254.21.0 to 169.254.22.255 |
 | When Azure uses it | The local network gateway has a regular private BGP peer address | The local network gateway has an APIPA (169.254.x.x) BGP peer address |
-| Who starts BGP | Either side | **R1 must start it**: Azure doesn't |
+| Who starts BGP | Either side | **R1 must start it** |
 | Typical configuration on R1 | Loopback, host route, multihop | A /30 on the tunnel interface |
 
 With an active-standby gateway whose custom APIPA address is 169.254.21.1, the peer is directly connected. R1 needs neither the host route nor multihop:
@@ -176,12 +176,13 @@ R1(config-if)# router bgp 65010
 R1(config-router)# neighbor 169.254.21.1 remote-as 65515
 ```
 
-Don't configure `transport connection-mode passive` on this neighbor: neither side would open the session. Custom APIPA addresses must be unique across your devices and all connected Azure gateways. If the gateway has several of them, select the right one on each connection: otherwise, all connections use the first in the list.
+Don't configure `transport connection-mode passive` on this neighbor: Microsoft requires the on-premises device to open the session. Custom APIPA addresses must be unique across your devices and all connected Azure gateways. If the gateway has several of them, select the right one on each connection: otherwise, all connections use the first in the list.
 
 Other rules:
 
 - The BGP peer address of R1 can't be its public address, and it can't be inside the VNet address space.
-- Azure adds the host route to R1's BGP address by itself. Don't enter this /32 in the address space of the local network gateway.
+- Azure adds the host route to R1's BGP address by itself. Don't enter this /32 in the address space of the local network gateway. With BGP only, this field can stay empty: any prefix entered there becomes a static route.
+- With gateway transit, you can't advertise a prefix of the VNet or of a peered VNet, or a part of it: Azure filters it. A larger block is accepted.
 - The two ASNs must differ. Azure uses 65515 by default (changeable). You can't use 65515, 65517 to 65520, 8074, 8075 or 12076 on R1, or IANA-reserved ASNs such as 64496 to 64511.
 - Azure's timers are fixed at keepalive 60 seconds and hold time 180 seconds, the same as the IOS XE defaults. **BFD isn't supported** on site-to-site VPN connections.
 
@@ -192,18 +193,18 @@ Other rules:
 
 A VTI negotiates one pair of selectors: **any to any**. A route-based Azure gateway does the same by default. Routing decides which traffic enters the tunnel.
 
-The connection has an option, `UsePolicyBasedTrafficSelectors`, disabled by default. It exists for policy-based devices, whose access lists define each pair of prefixes. When it's enabled, the selectors must be the combinations of your prefixes and the VNet prefixes.
+The connection has an option, `UsePolicyBasedTrafficSelectors`, disabled by default. It exists for policy-based devices, whose access lists define each pair of prefixes. When it's enabled, Azure proposes the combinations of your prefixes and the VNet prefixes when it initiates. When R1 initiates, Azure accepts the selectors that R1 proposes.
 
 | On-premises device | Azure option | Result |
 | --- | --- | --- |
 | Router with a VTI | Disabled | Correct |
-| Router with a VTI | Enabled | Mismatch: the VTI offers any to any |
+| Router with a VTI | Enabled | Not suitable: Azure proposes prefix pairs when it initiates, and the VTI expects any to any |
 | Policy-based device | Enabled, with a custom IPsec/IKE policy and IKEv2 | Correct, but these sites can't transit to other sites through the gateway |
 
 <!-- section: mtu-checks | objectives: 3.1.2 -->
 ## MTU, MSS and first checks
 
-Microsoft [recommends](https://learn.microsoft.com/en-us/azure/virtual-network/virtual-network-tcpip-performance-tuning) a tunnel MTU of **1,400** bytes and an MSS of **1,350** bytes. The gateway also clamps the MSS itself, in both directions, at 1,360 bytes for IPv4 over the internet.
+Microsoft [recommends](https://learn.microsoft.com/en-us/azure/virtual-network/virtual-network-tcpip-performance-tuning) a tunnel MTU of **1,400** bytes and an MSS of **1,350** bytes. The gateway also clamps the MSS itself, in both directions, at 1,360 bytes for IPv4 over the internet. IP fragmentation [isn't supported](https://learn.microsoft.com/en-us/azure/vpn-gateway/vpn-gateway-vpn-faq) for ESP packets or inside the tunnel, so the MTU of the tunnel interface matters for UDP too.
 
 | Check on R1 | Expected | If not |
 | --- | --- | --- |

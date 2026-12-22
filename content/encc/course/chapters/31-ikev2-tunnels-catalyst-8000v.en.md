@@ -31,7 +31,9 @@ The [IKEv2 configuration guide](https://www.cisco.com/c/en/us/td/docs/routers/io
 
 **Identity.** With a pre-shared key, the local identity is the router's IP address unless you set `identity local`. Behind NAT, that address is the private one, while the remote end sees the public one. You have two clean solutions: match the private address in the remote profile, or use an FQDN identity at both ends.
 
-**Authentication is directional.** The profile holds one local method and one or more remote methods. Both must be configured, even when they are identical.
+**Authentication is directional.** The profile accepts only one local method, but several remote methods. Configure both directions, even when the method is the same. With certificates, also name the trustpoint in the profile (`pki trustpoint`): IKEv2 doesn't fall back to a trustpoint that exists only in the global configuration.
+
+**One profile for each identity.** If the identity of a peer matches several profiles, IOS XE selects none of them. Two cloud routers with the same private address therefore need different FQDN identities.
 
 **Dead peer detection (DPD)** is disabled by default in IKEv2. `dpd 10 3 periodic` sends a probe every 10 seconds and retries every 3 seconds. In [on-demand mode](https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-ipsec-dead-peer-0.html), the router probes only when it has traffic to send and doubts the peer, which costs less but finds a failure later.
 
@@ -71,7 +73,7 @@ The router configuration is the same in the three clouds. The settings around th
 | Let IKE and ESP in | Security group: UDP 500 and 4500 | Network security group: the template opens TCP 22, UDP 500 and UDP 4500 | VPC firewall rule: ingress is denied until you allow it |
 | Let the router forward packets of other hosts | [Disable the source/destination check](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-eni.html) on the network interface | [Enable IP forwarding](https://learn.microsoft.com/en-us/azure/virtual-network/virtual-network-network-interface) on each interface that forwards | [IP forwarding set to On](https://www.cisco.com/c/en/us/td/docs/routers/C8000V/GCP/c8000v-deployment-guide-for-google-cloud-platform/deploying-c8000v-on-google-cloud-platform.html) for the VM |
 | Send workload traffic to the router | Route table entry toward its network interface | User-defined route, next hop type virtual appliance | Static route with the VM as next hop |
-| Specific point | Network ACLs are stateless: allow both directions | GRE packets are [blocked in a virtual network](https://learn.microsoft.com/en-us/azure/virtual-network/virtual-networks-faq) | One VPC network per interface; [default MTU of 1,460 bytes](https://docs.cloud.google.com/vpc/docs/mtu) |
+| Specific point | Network ACLs are stateless: allow both directions | GRE packets are [blocked in a virtual network](https://learn.microsoft.com/en-us/azure/virtual-network/virtual-networks-faq) | One subnet per interface; several interfaces can share a VPC network [only if nic0 is in it](https://docs.cloud.google.com/vpc/docs/multiple-interfaces-concepts). [Default MTU of 1,460 bytes](https://docs.cloud.google.com/vpc/docs/mtu) |
 
 > **Exam trap.** The tunnel is up, the router pings the remote site, but the workloads don't. The router's own packets carry its own address, so they pass the source check. Look at the forwarding setting and at the route table of the workload subnet before you touch the crypto configuration.
 
@@ -132,7 +134,7 @@ On C8KV1, the proposal, transform set, PFS group and key are identical. The rest
 | Tunnel destination | 203.0.113.20 | 198.51.100.10 |
 | Route to the other side | 10.20.0.0/16 through Tunnel1 | On-premises prefixes through Tunnel1 |
 
-C8KV1 never configures its own public address: the cloud translates it. NAT keepalives, also disabled by default, can be enabled on that side with `nat keepalive` in the profile.
+C8KV1 never configures its own public address: the cloud translates it. NAT keepalives, also disabled by default, can be enabled on that side with `nat keepalive 20` in the profile. The interval, in seconds, must be shorter than the timeout of the NAT device.
 
 ```text
 R1# show crypto ikev2 sa
@@ -170,7 +172,7 @@ IPsec adds headers to each packet. If the result exceeds the path MTU, packets a
 
 - Proposal and policy serve IKE_SA_INIT; profile and keyring serve IKE_AUTH; the IPsec profile protects the data.
 - AES-GCM needs a PRF and no integrity algorithm. A complete proposal also has a Diffie-Hellman group.
-- The keyring address is the endpoint; the profile matches the identity. Behind NAT they differ, so use an FQDN or the private address.
+- The keyring address is the endpoint; the profile matches the identity. Behind NAT they differ, so use an FQDN or the private address. An identity must match one profile only.
 - A PFS mismatch shows at the first rekey, not at startup.
 - A static VTI uses tunnel mode and an "any to any" selector. Routes choose the traffic. Shut the interface before you add protection.
 - In a cloud, allow UDP 500 and 4500, permit IP forwarding on the interface or the VM, and route the workload subnets to the router.

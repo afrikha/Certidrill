@@ -17,7 +17,7 @@ The sessions are **eBGP** inside the tunnels. The provider decides most of the v
 
 Four rules follow from this table:
 
-- **One ASN on your side must suit every cloud.** It has to differ from each cloud ASN. 64512 on R1 collides with the AWS default and with older Secure Access organizations. 65515 collides with Azure.
+- **One ASN on your side must suit every cloud.** It has to differ from each cloud ASN. 64512 on R1 collides with the AWS default and with older Secure Access organizations. 65515 collides with Azure. If one neighbor still expects a former ASN, `neighbor 169.254.30.1 local-as 65011 no-prepend replace-as` shows this ASN to that neighbor only, and hides the real one in the AS path.
 - **A peer that isn't directly connected** needs three things: a host route through the right tunnel, `update-source`, and `ebgp-multihop`. This is the normal case with Azure. AWS Transit Gateway Connect also requires multihop, with a TTL of 2 (chapter 32).
 - **The default route doesn't bring up a multihop session.** IOS XE doesn't establish it if the only route to the peer is 0.0.0.0/0.
 - **The hold time used is the lower of the two.** With IOS XE defaults (60 and 180 seconds), a session to Cloud Router uses 60 seconds. Without BFD, this value, together with dead peer detection, sets the failover time.
@@ -33,19 +33,19 @@ R1(config-router)# neighbor 169.254.10.1 remote-as 64520
 R1(config-router)# neighbor 169.254.10.1 timers 20 60
 ```
 
-> **Exam trap.** Two branches in the same AS 65010, both connected to the same cloud gateway, don't learn each other's prefixes through it. Each router finds its own ASN in the AS path and drops the route. Give each site its own private ASN.
+> **Exam trap.** Two branches in the same AS 65010, both connected to the same cloud gateway, don't learn each other's prefixes through it. Each router finds its own ASN in the AS path and drops the route. Give each site its own private ASN. An Azure gateway then passes the routes of one site to the other, except the default route.
 
 <!-- section: advertise-filter | objectives: 3.3.1 -->
 ## What to advertise, what to accept
 
-`network` advertises a prefix only if the routing table holds **exactly** that prefix and mask. To announce the summary 10.10.0.0/16 when R1 holds only /24 routes, add `ip route 10.10.0.0 255.255.0.0 Null0`, or use `aggregate-address`.
+`network` advertises a prefix only if the routing table holds **exactly** that prefix and mask. To announce the summary 10.10.0.0/16 when R1 holds only /24 routes, add `ip route 10.10.0.0 255.255.0.0 Null0`, or use `aggregate-address 10.10.0.0 255.255.0.0`. The two differ when the LAN is lost: the static route keeps the prefix advertised, whereas the [aggregate](https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_irg-basic-net-0.html) needs at least one more specific route in the BGP table. Add `summary-only` to stop advertising the more specific routes.
 
 Without a filter, R1 re-advertises to each cloud the routes that it learned from the others. R1 becomes a **transit router between clouds**, through your internet access. If you didn't plan this, filter the outbound direction on every session.
 
 | Filter | Direction | Why |
 | --- | --- | --- |
 | Only your own prefixes | Out | No accidental transit between clouds |
-| No default route | Out | Azure accepts it and sends **all** the internet traffic of the VNet to your site (forced tunneling). Secure Access forbids it |
+| No default route | Out | Azure accepts it and sends **all** the internet traffic of the VNet to your site (forced tunneling). Secure Access forbids it. To send it to one neighbor on purpose, use `neighbor … default-originate` |
 | Only the prefixes of this cloud | In | An error in the cloud can't attract traffic of your site |
 | Maximum number of prefixes | In | Protects the memory and the routing table of R1 |
 
@@ -61,7 +61,7 @@ R1(config-router-af)# neighbor 10.20.255.4 prefix-list AZURE-IN in
 R1(config-router-af)# neighbor 10.20.255.4 maximum-prefix 100 80
 ```
 
-A prefix list ends with an implicit deny, so SITE-OUT blocks everything else, the default route included. By default, `maximum-prefix` closes the session when the limit is passed, and logs a warning from 75 % of it (80 % here). `warning-only` keeps the session up, and `restart` opens it again after a delay.
+A prefix list ends with an implicit deny, so SITE-OUT blocks everything else, the default route included. An AS-path filter list that permits only `^$` (empty path) also prevents transit: it lets out only the routes that originate in your AS. By default, `maximum-prefix` closes the session when the limit is passed, and logs a warning from 75 % of it (80 % here). `warning-only` keeps the session up, and `restart` opens it again after a delay.
 
 The clouds have limits too ([AWS](https://docs.aws.amazon.com/vpn/latest/s2svpn/vpn-limits.html), [Azure](https://learn.microsoft.com/en-us/azure/vpn-gateway/vpn-gateway-vpn-faq), [Google](https://docs.cloud.google.com/network-connectivity/docs/router/quotas)). Summarize before you reach them:
 
@@ -86,7 +86,9 @@ The two directions are independent. **You** decide how traffic leaves R1. You ca
 | The whole site leaves through R1 | Higher **local preference**, inbound route map | All iBGP routers of the AS |
 | The cloud returns through tunnel 1 | More specific prefix, AS-path prepending or MED, outbound | Depends on the cloud |
 
-**The longest prefix comes first.** It is compared before any BGP attribute. If one path advertises 10.10.0.0/17 and the other 10.10.0.0/16, the /17 wins, whatever the AS path. Prepending on it changes nothing.
+**The longest prefix comes first.** It is compared before any BGP attribute. If one path advertises 10.10.0.0/17 and the other 10.10.0.0/16, the /17 wins, whatever the AS path. To share the return traffic and keep a backup, advertise the /16 on both tunnels, 10.10.0.0/17 on Tunnel1 only and 10.10.128.0/17 on Tunnel2 only. If a tunnel fails, the /16 of the other one covers everything.
+
+**On R1**, two BGP paths to the same prefix are compared in this order: highest weight, highest local preference, shortest AS path, lowest origin, lowest MED. Between routing sources, the administrative distance decides: eBGP (20) beats OSPF (110). To prefer an OSPF route over a private link for one prefix, enter `network 10.30.0.0 mask 255.255.0.0 backdoor`: the distance of the BGP route becomes 200, and R1 doesn't advertise the prefix.
 
 For identical prefixes, each cloud reads the attributes differently ([AWS](https://docs.aws.amazon.com/vpn/latest/s2svpn/vpn-route-priority.html), [Google](https://docs.cloud.google.com/network-connectivity/docs/router/concepts/learned-routes)):
 
@@ -147,7 +149,7 @@ Prepend only your own ASN. This tool suits two connections, from two routers or 
 By default, IOS XE installs **one** BGP path. `maximum-paths` allows more, but only between [equal paths](https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/13753-25.html):
 
 - same weight, local preference, AS-path length, origin and MED;
-- same neighboring AS;
+- same neighboring AS, or same AS path, depending on the software release;
 - same IGP metric to the next hop.
 
 ```text
@@ -156,12 +158,14 @@ R1(config-router)# address-family ipv4
 R1(config-router-af)# maximum-paths 2
 ```
 
-This command concerns the traffic that R1 **sends**. For the return:
+Two gateways with different ASNs, such as two transit gateways, don't meet the condition on the AS. Add [`bgp bestpath as-path multipath-relax`](https://www.cisco.com/c/en/us/td/docs/routers/sdwan/command/iosxe/qualified-cli-command-reference-guide/m-bgp-commands.html) under `router bgp`: the AS paths then only need the same **length**.
+
+These commands concern the traffic that R1 **sends**. For the return:
 
 | Gateway | ECMP toward your site |
 | --- | --- |
 | AWS virtual private gateway | **No**: one tunnel is selected |
-| AWS transit gateway | Yes, with **BGP** VPN connections. Not with static routing |
+| AWS transit gateway | Yes, with **BGP** VPN connections. Not with static routing, and [not between different ASNs](https://docs.aws.amazon.com/vpc/latest/tgw/how-transit-gateways-work.html): use the same customer ASN on all the connections |
 | AWS Transit Gateway Connect | Yes, between Connect peers that advertise the same prefixes with the same AS path. Not between the two BGP sessions of one peer |
 | Azure active-active | Yes, over both tunnels. The bandwidth remains the one of the SKU |
 | Google Cloud HA VPN | Yes, with the same MED on each session |

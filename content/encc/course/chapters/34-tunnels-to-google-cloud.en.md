@@ -38,6 +38,7 @@ The [SLA](https://docs.cloud.google.com/network-connectivity/docs/vpn/concepts/t
 | One router, one public address | `SINGLE_IP_INTERNALLY_REDUNDANT` | Interfaces 0 and 1, both to the same address | 99.99 % |
 | One router, two public addresses | `TWO_IPS_REDUNDANCY` | 0 to the first, 1 to the second | 99.99 % |
 | Two routers, one address each | `TWO_IPS_REDUNDANCY` | 0 to the first router, 1 to the second | 99.99 % |
+| [AWS](https://docs.cloud.google.com/network-connectivity/docs/vpn/tutorials/create-ha-vpn-connections-google-cloud-aws): two VPN connections, four addresses | `FOUR_IPS_REDUNDANCY` | Four: two from each interface | 99.99 % |
 | Any | Any | One tunnel, on one interface | None |
 
 A full mesh isn't required with two routers. The SLA covers Google's gateway: a single router, or a single internet access, remains a single point of failure on your side.
@@ -64,7 +65,7 @@ Three recommendations come from Google:
 
 - **Propose only one algorithm for each role.** With several, the selection can change at a rekey. A different cipher has a different overhead, so the usable MTU changes in the middle of the day.
 - Give both tunnels of the pair the same cipher and the same phase 2 lifetime.
-- Set your lifetimes to Google's values. The IOS XE default for the IPsec SA is 3,600 seconds.
+- Use the same lifetimes at both ends: a difference causes drops when the keys are renewed. Set 36,000 and 10,800 seconds if you configure by hand (the IOS XE default for the IPsec SA is 3,600 seconds). A [configuration template](https://docs.cloud.google.com/network-connectivity/docs/vpn/concepts/best-practices) downloaded from the console can contain shorter values: keep those.
 
 The ciphers of a tunnel can't be edited after its creation: you delete the tunnel and create it again. Google's [interoperability guide](https://docs.cloud.google.com/network-connectivity/docs/vpn/how-to/interop-guides) asks for IOS XE **16.6.3 or later**, because earlier releases have problems with the phase 2 rekey.
 
@@ -162,7 +163,7 @@ Compared with Azure (chapter 33), each peer is on the connected subnet of its tu
 Cloud Router advertises the subnets of the VPC network. Which ones depends on the **dynamic routing mode** of that network:
 
 - **Regional**: only the subnets of the region of the Cloud Router. Routes learned from R1 also apply to this region only.
-- **Global**: the subnets of all regions. Routes learned from R1 apply to all regions.
+- **Global**: the subnets of all regions. Routes learned from R1 apply to all regions. For a subnet of another region, Cloud Router adds an [inter-regional cost](https://docs.cloud.google.com/network-connectivity/docs/router/concepts/advertised-routes) to the priority that it sends as the MED.
 
 A **custom advertisement** replaces this behavior. It can announce chosen ranges, including 0.0.0.0/0.
 
@@ -182,7 +183,12 @@ Both tunnels stay up in both modes. Only the route priorities change.
 | Traffic | ECMP over both tunnels | One tunnel, the other in reserve |
 | When a tunnel fails | The throughput is halved | The throughput stays the same |
 
-Google's base priority is 100, sent to R1 as the MED. A **lower** value is preferred. With a single HA VPN gateway, Google recommends **active-passive**: the bandwidth that you observe in normal operation is the one that remains after a failure. Active-active suits several gateways. Chapter 36 shows the route maps.
+Google's base priority is 100, sent to R1 as the MED. A **lower** value is preferred. With a single HA VPN gateway, Google recommends **active-passive**: the bandwidth that you observe in normal operation is the one that remains after a failure. With several gateways, it recommends active-active: with an active and a passive tunnel on each gateway, the passive tunnels are used only after **all** the active tunnels have failed. Chapter 36 shows the route maps.
+
+Two [behaviors](https://docs.cloud.google.com/network-connectivity/docs/vpn/concepts/topologies) explain what you see in the console:
+
+- If only the BGP session goes down, Cloud Router removes its routes, although the tunnel stays healthy. The status of the tunnel says nothing about its routes.
+- In a full mesh, if one HA VPN interface receives the same prefix with different MED values, only the best route is imported and visible. The next one is imported when the best one disappears.
 
 > **Exam trap.** In active-active mode, two tunnels each filled to 70 % don't survive the loss of one. Redundancy exists only if one tunnel can carry the whole load.
 
@@ -195,6 +201,7 @@ The Cloud VPN gateway has an MTU of **1460** bytes, not 1500. The [payload that 
 | --- | --- | --- |
 | AES-GCM | 1406 | 1398 |
 | AES-CBC with SHA2-256 | 1390 | 1382 |
+| AES-CBC with SHA2-512 | 1374 | 1366 |
 
 The MSS is the payload MTU minus 40 bytes of IPv4 and TCP headers: 1366 for AES-GCM, or 1358 with NAT traversal. Your router must fragment packets **before** it encapsulates them (prefragmentation).
 

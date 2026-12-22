@@ -29,7 +29,7 @@ You first declare a **customer gateway** (the router's public address and its AS
 | Encryption, phases 1 and 2 | AES-128 and AES-256, in CBC and GCM-16 | Keep AES-256 |
 | Integrity, phases 1 and 2 | SHA-1, SHA2-256, SHA2-384, SHA2-512 | Remove SHA-1 |
 | Diffie-Hellman | Phase 1: 2 and 14 to 24. Phase 2: 2, 5 and 14 to 24 | Remove 2 and 5; keep the group of your router |
-| Lifetime | Phase 1: 28,800 s. Phase 2: 3,600 s | Phase 2 must stay shorter than phase 1 |
+| Lifetime | Phase 1: 28,800 s. Phase 2: 3,600 s | These are also the maximums; the minimum is 900 s. Phase 2 must stay shorter than phase 1. Use the same values on the router: a difference can interrupt the tunnel |
 | Dead peer detection | 40 s timeout, action **Clear** | **Restart** to have AWS set the tunnel up again |
 | Startup action | **Add**: your router starts the negotiation | **Start**: AWS initiates; IKEv2 and a customer gateway address are required |
 | Inside addresses | A /30 in 169.254.0.0/16 | Choose it to avoid a conflict; some ranges are reserved |
@@ -121,6 +121,7 @@ The two tunnels end on two AWS endpoints. AWS replaces endpoints during maintena
 - **AWS chooses one tunnel for its traffic to you**, and can change its choice. Let the router receive traffic on either tunnel. A stateful firewall that requires both directions on one interface breaks this.
 - **During an endpoint update**, AWS sends a lower MED on the other tunnel. Your router must compare the MED, so give both neighbors the [same weight and local preference](https://docs.aws.amazon.com/vpn/latest/s2svpn/routing-vpn-tunnel-updates.html).
 - **To use both tunnels at once**, you need a transit gateway (or Cloud WAN), BGP and the VPN ECMP option of the transit gateway. Advertise the same prefixes with the same AS path on each tunnel.
+- **Your own changes interrupt the traffic too.** Modifying the options of a tunnel makes [this tunnel unavailable](https://docs.aws.amazon.com/vpn/latest/s2svpn/endpoint-replacements.html). Changing the customer gateway of a connection makes both tunnels unavailable. If the router gets a new public address, create a second connection before you remove the first one.
 - **The two tunnels don't protect you from your own router.** For that, add a second router and a second connection.
 
 | Scenario | Answer |
@@ -141,7 +142,7 @@ The two tunnels end on two AWS endpoints. AWS replaces endpoints during maintena
 | Need | Encrypt over Direct Connect, without public addresses | Enter the AWS network at the nearest edge location |
 | Path | Transit virtual interface, Direct Connect gateway, transit gateway | Internet, then the AWS global network |
 | Gateway | Transit gateway | Transit gateway, not a virtual private gateway |
-| Constraint | The outside addresses on the AWS side come from the transit gateway CIDR block | Chosen at creation, NAT traversal required, negotiation started by the router |
+| Constraint | The outside addresses on the AWS side come from the transit gateway CIDR block. On the router, use a loopback or LAN address, not the point-to-point address of Direct Connect | Chosen at creation, NAT traversal required, negotiation started by the router |
 
 You can't enable acceleration on an existing connection: create a new one and migrate.
 
@@ -174,6 +175,7 @@ C8KV1(config-router)# neighbor 169.254.20.3 remote-as 64512
 C8KV1(config-router)# neighbor 169.254.20.3 ebgp-multihop 2
 ```
 
+- The tunnel source must be the peer GRE address declared in AWS. GRE packets with another outer address are treated as traffic of the transport attachment, not of the Connect attachment.
 - External BGP needs `ebgp-multihop 2`. If you give no peer ASN, AWS uses its own, and the session becomes internal.
 - The two sessions of a Connect peer give redundancy, not ECMP. ECMP works between Connect peers that advertise the same prefixes with the same AS path.
 - BFD, BGP graceful restart and static routes aren't supported. IPv6 prefixes are exchanged over the IPv4 session.

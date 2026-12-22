@@ -89,6 +89,8 @@ Routing entry for 10.100.0.0/16
   Tag 900, type extern 2, forward metric 2
 ```
 
+If the cloud sends many prefixes, `summary-address 10.100.0.0 255.255.0.0` under `router ospf 10` on `R1` replaces them with one external route. A **stub** area refuses redistributed routes: if `R1` is in one, change the area to an [NSSA](https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_iro-cfg-0.html), which carries them as type 7 LSAs.
+
 A default route is an alternative. `redistribute static` doesn't inject `0.0.0.0/0` into OSPF. Use `default-information originate`: it needs a default route in the table of `R1`, unless you add `always`.
 
 > **Exam trap.** With `always`, `R1` keeps attracting the campus traffic after it has lost its own default route. Leave the keyword out when a second edge router must take over.
@@ -116,6 +118,8 @@ R1(config-router)# address-family ipv4
 R1(config-router-af)# redistribute ospf 10 match internal external 1 external 2 route-map OSPF-TO-CLOUD
 ```
 
+The `match` options accumulate: a [second command](https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/5242-bgp-ospf-redis.html) with another option is added to the first one. To remove a route type, use the `no` form with that option.
+
 **Send few prefixes.** An AWS virtual private gateway accepts 100 dynamic routes from your router on a connection, a transit gateway 1,000. An Azure VPN gateway drops the BGP session above 4,000 prefixes. When the campus is one block, advertise the summary instead of redistributing. The `network` command needs an exact match in the routing table, which a route to `Null0` provides.
 
 ```text
@@ -125,7 +129,7 @@ R1(config-router)# address-family ipv4
 R1(config-router-af)# network 10.20.0.0 mask 255.255.0.0
 ```
 
-`R1` still forwards by the longest match, so the OSPF subnets win over `Null0`. The cost: `R1` advertises the block even when it has lost the campus.
+`R1` still forwards by the longest match, so the OSPF subnets win over `Null0`. Packets for the unused addresses of the block are dropped, instead of following the default route. The cost: `R1` advertises the block even when it has lost the campus.
 
 **The default route** needs an explicit action in BGP too. Redistributing OSPF doesn't inject `0.0.0.0/0` without `default-information originate`; `network 0.0.0.0` is the other method. On Azure, an advertised default route forces all the internet traffic of the virtual network to your site.
 
@@ -139,12 +143,12 @@ With `R1` and `R2` both redistributing in both directions, a cloud route can ent
 
 The same rule covers `R1` connected to AWS and `R2` to Azure. Without the tag, `match external` on `R2` offers the AWS prefixes to Azure, and your campus becomes a transit network between two clouds. If you want that, permit those prefixes explicitly.
 
-For the path from the campus to the cloud, the external type decides:
+For the path from the campus to the cloud, the external type decides. For the same prefix, OSPF always prefers [type 1 to type 2](https://www.rfc-editor.org/rfc/rfc2328.txt), whatever the metrics, so use the same type on both routers:
 
 | Goal | Setting |
 | --- | --- |
 | `R1` primary, `R2` backup | Type 2 on both, lower metric on `R1` (10 against 100) |
-| Each switch uses the nearest exit | Type 1 on both, same metric: OSPF adds the internal cost |
+| Each switch uses the nearest exit | Type 1 on both, same metric: OSPF adds the internal cost. With type 2 and equal metrics, the internal cost to the edge router also decides |
 
 `R2` itself keeps using its own tunnel: its eBGP route has an administrative distance of 20, against 110 for the OSPF route of `R1`.
 
@@ -177,7 +181,7 @@ Without the host routes, a default route that points into the tunnel, or a cover
 <!-- section: static-failover | objectives: 3.3.3 -->
 ## Static routes: failover between two tunnels
 
-A static route leaves the routing table when its interface goes down. To react to a failure that leaves the interface up, track something at the far end. Here each tunnel has its own probe toward the inside address of the cloud gateway:
+A static route that names its interface leaves the routing table when this interface goes down. With only a next-hop address, [the route can stay](https://www.cisco.com/c/en/us/support/docs/dial-access/floating-static-route/118263-technote-nexthop-00.html), because the router may still reach this address through another route, and the backup is never used. Name the interface. To react to a failure that leaves the interface up, track something at the far end. Here each tunnel has its own probe toward the inside address of the cloud gateway:
 
 ```text
 R1(config)# ip sla 100
@@ -193,6 +197,8 @@ R1(config)# ip route 10.100.0.0 255.255.0.0 Tunnel2 10 track 200 tag 900
 
 Operation 200 and track 200 do the same for `Tunnel2` and `169.254.20.1`. These routes replace the untracked one above.
 
+With [`reachability`](https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_iap-eot-xe.html), the object stays up when the probe answers but exceeds its threshold. With `state` instead, it goes down in this case. `delay up 60 down 30`, under `track 100`, ignores short losses and waits before the return to `Tunnel1`.
+
 | Element | Effect |
 | --- | --- |
 | `track 100` | The route is installed only while object 100 is up |
@@ -204,7 +210,7 @@ AWS chooses its own tunnel for the return traffic and can change it, so `R1` mus
 
 **Static next to BGP.** A static route with the default distance of 1 beats the eBGP route (20) to the same prefix. A forgotten static route keeps the traffic on an old tunnel although BGP is up. As a backup of BGP, give it a distance above that of the BGP route, for example 250.
 
-**Static into OSPF.** The campus learns the tracked route by redistribution, and loses it when the probe fails. Match the tag, so that the host routes toward the cloud gateways stay on `R1`:
+**Static into OSPF.** The campus learns the tracked route by redistribution, and loses it when the probe fails. Match the tag, so that the host routes toward the cloud gateways stay on `R1`. Put the tag on both routes: without it on the floating route, the campus loses the prefix during a failover.
 
 ```text
 R1(config)# route-map STATIC-TO-OSPF permit 10
@@ -214,7 +220,7 @@ R1(config)# router ospf 10
 R1(config-router)# redistribute static subnets route-map STATIC-TO-OSPF
 ```
 
-> **Exam tip.** Read what each check proves. `show ip route static` shows the installed routes, `show track brief` the state of the tracked objects, `show ip sla statistics 100` the probe.
+> **Exam tip.** Read what each check proves. `show ip route static` shows the installed routes, `show track 100` the state of the tracked object, `show ip sla statistics 100` the probe.
 
 <!-- section: key-points -->
 ## Key points
@@ -223,7 +229,7 @@ R1(config-router)# redistribute static subnets route-map STATIC-TO-OSPF
 - OSPF in a tunnel: same area, timers, network type and IP MTU on both ends.
 - BGP into OSPF: eBGP routes only, metric 1, external type 2. iBGP routes need `bgp redistribute-internal` and a filter.
 - OSPF into BGP: internal routes only, unless you add `match external`.
-- With two edge routers, set a tag on the way into OSPF and deny it on the way into BGP.
+- With two edge routers, set a tag on the way into OSPF and deny it on the way into BGP. Type 1 always wins over type 2.
 - Neither `redistribute static` into OSPF nor `redistribute ospf` into BGP injects a default route: use `default-information originate`.
 - Static routing needs the campus prefixes on the cloud side too, and a host route to the cloud gateway outside the tunnel.
-- For failover, combine IP SLA, `track` and a floating distance. Against eBGP, the backup needs a distance above 20.
+- For failover, name the tunnel interface in the route, and combine IP SLA, `track` and a floating distance. Against eBGP, the backup needs a distance above 20.
