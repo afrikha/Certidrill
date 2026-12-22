@@ -25,7 +25,7 @@ Choose the method from two questions: is the device always on a site you manage,
 | Method | How it works | Source seen in rules and reports |
 | --- | --- | --- |
 | Registered network | The DNS server or router of the site forwards to the Secure Access resolvers; the public address of the site is registered | The network as a whole |
-| Registered network or tunnel, with internal networks | Private ranges are declared and associated with a registered network, a network tunnel group or a site | The private range |
+| Registered network or tunnel, with internal networks | Private ranges are declared and associated with a registered network, a network tunnel group or a site of virtual appliances | The private range |
 | Virtual appliances | Local virtual machines act as conditional DNS forwarders for a site | The site and its internal networks |
 | Cisco Secure Client with the Umbrella Roaming Security module | The endpoint sends its queries to Secure Access, on any network | The roaming device |
 
@@ -39,6 +39,8 @@ Points that decide questions:
 
 - Use both resolvers, not the same address twice, and **no other DNS server**. A third-party server left in the list can answer queries without any policy.
 - A dynamic public address is supported for IPv4 only, and Secure Access does not follow its changes: update it, or use a static address.
+- A network added from another address than its own is confirmed by an emailed link, to open from the network itself.
+- An IPv6-only network with NAT64 needs the DNS64 resolvers of Secure Access.
 - Cisco does not recommend pointing email servers to the Secure Access resolvers.
 
 > **Exam trap.** After the provider changes the public address of a branch, its rules stop matching although the resolvers are still configured. The registered address no longer identifies the network; correct the registration, not the rule.
@@ -46,7 +48,7 @@ Points that decide questions:
 <!-- section: virtual-appliances | objectives: 4.1.1 -->
 ## Virtual appliances and internal names
 
-A **virtual appliance** forwards public queries to Secure Access and local queries to the organization's own DNS servers. Secure Access requires **two** for each site. Clients use the appliances as their DNS servers.
+A **virtual appliance** forwards public queries to Secure Access and local queries to the organization's own DNS servers. Secure Access requires at least **two** for each site. Clients use the appliances, and only them, as their DNS servers. A **site** is an isolated deployment: create separate sites for locations whose private ranges overlap.
 
 The **internal domains** list says which names are local. Reverse zones of the RFC 1918 ranges and `.local` are already in it. For each entry you choose where it applies: all sites, selected sites or all devices. On the appliance, up to six local DNS servers can be declared, and a server can be reserved for given domains:
 
@@ -62,25 +64,40 @@ The place of the appliance in the resolution path decides what it can see. If th
 | Symptom | Cause to look for |
 | --- | --- |
 | Internal names fail after the change of resolvers | The domain is not in the internal domains list, or no local DNS server is declared for it |
-| Every query of a site appears to come from one internal address | A DNS server stands between the clients and the appliances |
+| Every query of a site appears to come from one internal address | A DNS server or a NAT device stands between the clients and the appliances |
+| The queries of the appliances are dropped on the way | They are encrypted (DNSCrypt), so an IPS that inspects port 53 may refuse them: exempt the appliances |
 | Queries turn in a loop | The appliance uses as local server a DNS server that itself forwards to the appliance |
 
 <!-- section: roaming-module | objectives: 4.1.1 -->
 ## Roaming devices
 
-On laptops, the **Umbrella Roaming Security** module of Cisco Secure Client (it keeps the Umbrella name in Secure Access) redirects DNS wherever the device is. It needs the organization's `OrgInfo.json` file, registers, then synchronizes regularly. Queries for domains of the internal domains list go to the local DNS servers, unencrypted, because Secure Access never receives them; a new entry reaches the clients within about an hour.
+On laptops, the **Umbrella Roaming Security** module of Cisco Secure Client (it keeps the Umbrella name in Secure Access) redirects DNS wherever the device is. It needs the organization's `OrgInfo.json` file, registers, then synchronizes regularly. Queries for domains of the internal domains list go to the local DNS servers, unencrypted, because Secure Access never receives them; a new entry reaches the clients within about an hour. The module also imports the DNS suffixes of the network adapters into this list, so a partner's domain can escape the policy in the partner's building. On Windows, `noAutoSuffix` set to 1 in `OrgInfo.json` turns this import off.
+
+The module is not supported on Windows Server.
 
 The status shown by the client is good exhibit material:
 
 | DNS status | Meaning |
 | --- | --- |
-| Encrypted | The resolvers are reached on UDP 443; queries are encrypted |
+| Encrypted | The resolvers are reached on port 443, normally UDP; queries are encrypted |
 | Protected | The resolvers are reached on UDP 53 but not on UDP 443: policy and reporting work, queries are not encrypted |
-| Open | The resolvers are reached on neither port: DNS returns to its original settings, **no protection** |
-| Disabled while on a trusted network, or full tunnel VPN active | Protection is suspended by design |
-| No OrgInfo.json | The profile is missing: no protection |
+| Open | The resolvers are reached on neither UDP port: DNS returns to its original settings, **no protection** |
+| Reserved | No active network connection yet |
+| Disabled while you are on a trusted network | The network is a trusted network **of the Cisco Secure Client VPN**: suspended by design |
+| Disabled while your VPN is active | Full tunnel VPN session: suspended by design |
+| Disabled | An administrator turned DNS protection off |
+| Not Required | One IP version has no suitable local DNS server, often IPv6 on a dual-stack network |
+| Agent Unavailable, No OrgInfo.json | The agent does not run, or its profile is missing: no protection |
 
-The **customer trusted network** option can also stop the redirection when a domain name you choose is found on the network; that name must resolve to a private RFC 1918 address. Use it for sites already protected by other means.
+On sites protected by other means, the **DNS backoff settings** stop the redirection:
+
+| Setting | Condition |
+| --- | --- |
+| Backoff behind Virtual appliance | The module detects a virtual appliance |
+| AnyConnect Trusted Network Detection | The VPN profile says that the network is trusted |
+| AnyConnect VPN Detection | A full tunnel VPN session is active |
+| DNS protected network | The public network is registered, its rule is above the one for roaming devices, and the local DNS server leaves through the same network |
+| Customer trusted network | The subdomain you enter resolves to a private RFC 1918 address |
 
 > **Exam trap.** "Protected" does not mean encrypted. If the requirement is that no one on the hotel network can read the queries, the status must be Encrypted, which needs UDP 443 to the resolvers.
 
@@ -141,7 +158,7 @@ DNS security protects only the queries it receives.
 | --- | --- |
 | A user configures another resolver | On the site firewall, allow DNS only to the Secure Access resolvers |
 | The browser uses DNS over HTTPS (DoH) with a third-party provider | Block the **Encrypted DNS** content category |
-| DoH configured with the IP address of the provider | A firewall rule: no name is resolved, so a DNS policy has nothing to block |
+| DoH, or DNS over TLS (TCP 853), sent to a fixed IP address | A firewall rule: no name is resolved, so a DNS policy has nothing to block |
 | VPN or proxy services | Block the **Personal VPN** and **Filter Avoidance** content categories, and the DNS Tunneling VPN threat category |
 
 Cisco's description of Encrypted DNS gives the reason: the encryption hides the destination and passes the request through a third party. Cisco's Umbrella notes explain the effect of blocking the DoH provider's name: the browser cannot find its DoH server and returns to the DNS of the system, where the policy applies.
@@ -156,8 +173,8 @@ When the firewall blocks other DNS servers, let the roaming module reach the Sec
 - DNS security decides on names, for every application; paths, files and content need the web gateway and decryption.
 - Site: register the public address and use both Secure Access resolvers, without any other server. Roaming device: Umbrella Roaming Security module.
 - A dynamic IPv4 address must be updated in Secure Access; IPv6 must be static.
-- Two virtual appliances per site separate internal from public names; clients must query them directly to be identified.
-- Status: Encrypted (UDP 443), Protected (UDP 53, not encrypted), Open (not protected).
+- At least two virtual appliances per site separate internal from public names; clients must query them directly, without NAT, to be identified.
+- Status: Encrypted (port 443), Protected (UDP 53, not encrypted), Open (not protected).
 - Threat categories go in the security profile (Malware, Command Control Callbacks and Phishing Attacks by default); content categories and destination lists go in the rule.
 - A domain covers its subdomains; put the exception above the block.
 - Block other resolvers on the firewall and block the Encrypted DNS category against DNS over HTTPS.

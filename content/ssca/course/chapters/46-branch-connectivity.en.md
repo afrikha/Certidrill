@@ -65,6 +65,7 @@ What to check when you read such a configuration:
 
 - `identity local email` carries the **tunnel ID** given by Secure Access, and `pre-shared-key` its passphrase. The keyring, the profile and the `tunnel destination` name the address of the same hub.
 - `ip tcp adjust-mss 1350` keeps the packets within the limit of the tunnel.
+- If the branch device is behind a NAT device, use an email identity. For Threat Defense, it is the only possible one in this case.
 - The tunnel interface has **no NAT**: the traffic sent to Secure Access must keep its internal source addresses.
 
 Policy-based routing then selects the traffic:
@@ -97,7 +98,7 @@ SD-WAN Manager talks to Secure Access through its API and creates the tunnels fo
 
 **Configuration**, in a policy group for the secure service edge:
 
-1. Add a **tracker**. It sends probes through the tunnel and measures reachability and latency, so that a tunnel that is up but useless is not kept.
+1. Choose the **tracker**. It sends probes through the tunnel and measures reachability and latency, so that a tunnel that is up but useless is not kept. A default tracker checks the connection to the secure service edge; add your own to test a specific service.
 2. Add the **tunnels**: up to 8 active and 8 backup. **Auto** selects the nearest region.
 3. Define the **high availability** pairs, active and backup.
 4. Deploy, then **redirect** the traffic, with one of two methods:
@@ -107,7 +108,7 @@ SD-WAN Manager talks to Secure Access through its API and creates the tunnels fo
 | **Service route** | In the service VPN, a prefix whose service is **SSE** | Everything toward a prefix, for example `0.0.0.0/0`, goes to Secure Access |
 | **Traffic policy** | A rule with match criteria, action **Accept** and **Secure Service Edge** | Only some traffic goes there, for example by protocol or source |
 
-In the traffic policy, an option to fall back to routing decides what happens if the tunnel is unavailable. With it, traffic follows the ordinary routing table, so users keep the internet but may lose the inspection of Secure Access.
+In the traffic policy, the option **Fail Back to Routing** decides what happens if the tunnel is unavailable. With it, traffic follows the ordinary routing table, so users keep the internet but may lose the inspection of Secure Access.
 
 `show sse all` on the router gives the state of the tunnels, `show endpoint-tracker` the result of the probes.
 
@@ -128,6 +129,7 @@ Other points for the exam:
 - Only the subnets enabled for **VPN mode** are advertised to Secure Access.
 - The subnets of all sites must be **unique**.
 - Do not enable the IPv4 default route toward an MX hub in the settings of a spoke: it carries internet traffic to that hub and defeats the cloud default route. An MX hub as **exit hub** is not supported with this integration.
+- Traffic between two MX **hubs** stays on their Auto VPN mesh: control it with the MX firewall, not with the access rules.
 
 **IPsec VPN peer.** Without the integration, the MX can connect to a tunnel group like any IKEv2 device: public address of the hub, tunnel ID as local ID, passphrase, and `0.0.0.0/0` as route. Meraki's guide sets the tunnel group to NAT, outbound only. This serves access **from** the branch to the internet, not connections toward the branch. The peer can **fail over directly to the internet** when both tunnels are down. ECMP is not supported.
 
@@ -143,7 +145,9 @@ Other points for the exam:
 | Reach only private applications through Secure Access | Routes for these applications only; internet stays local |
 | Let remote users reach servers in the branch | Networks declared in the tunnel group, return routes for `100.64.0.0/10` and the VPN pools (chapter 45) |
 
-Two rules apply to all four. The device must reach the addresses of the Secure Access hubs **outside** the tunnel, through the WAN. And what the branch sends directly to the internet is not protected by Secure Access: it needs rules on the branch device (chapter 34).
+With BGP, Secure Access advertises all known routes to every tunnel group and accepts all prefixes by default. **BGP route filters** per tunnel group limit both directions, for example for a partner. **Equal to** matches the prefix alone, **Less than** also the smaller ones inside it.
+
+Two rules apply to all four requirements. The device must reach the addresses of the Secure Access hubs **outside** the tunnel, through the WAN. And what the branch sends directly to the internet is not protected by Secure Access: it needs rules on the branch device (chapter 34).
 
 On Threat Defense, Cisco's example for private access uses policy-based routing: the access list matches the protected network as source, and the zero trust range and the VPN pool as destinations. Only the answers to Secure Access users enter the tunnel; the rest of the site does not change.
 
@@ -155,7 +159,7 @@ By default, Secure Access knows the tunnel, not the person. Choose the most prec
 | Source in the rule | What it represents | What you need |
 | --- | --- | --- |
 | **Network tunnel group** | The whole branch | Nothing more |
-| **Internal network** | A subnet, for example the guest or printer network | An internal network object associated with the tunnel group |
+| **Internal network** | A subnet, for example the guest or printer network, in **internet access rules** | An internal network object associated with the tunnel group; private addresses visible, without NAT |
 | **User or group** | A person | Users provisioned and authenticated by SAML for web traffic (chapter 42) |
 
 **Recognizing the user after sign-in.** The web gateway needs a way to connect each request to the authenticated user:
@@ -165,9 +169,9 @@ By default, Secure Access knows the tunnel, not the person. Choose the most prec
 | **IP surrogate** | The user's private address is visible to Secure Access and belongs to one person: tunnel **without** NAT |
 | **Cookie surrogate** | The address is hidden by NAT or shared by several users |
 
-IP surrogates require HTTPS inspection. For a network of shared virtual desktops, exclude it with the **Internal Network bypass** option: it then uses cookies.
+IP surrogates require HTTPS inspection, and browsers that keep their cookies. For a network of shared virtual desktops, define an internal network, then add it to the **Internal Network bypass** option: it then uses cookies.
 
-**Private applications.** When you add a private resource, branch connections to it are possible, but a private access rule must still allow them, with the tunnel group or a branch address as source. Add an IPS profile to the rule. **Endpoint posture is not evaluated** for traffic from a branch, even for a known user.
+**Private applications.** When you add a private resource, branch connections to it are possible, but a private access rule must still allow them, with the tunnel group, a branch address or a user as source. The sources of private access rules do not include internal network objects: enter the subnet as a CIDR block. Add an IPS profile to the rule. **Endpoint posture is not evaluated** for traffic from a branch, even for a known user.
 
 > **Exam trap.** "Only laptops with an encrypted disk may open this application, also from the branch." A rule for the tunnel group cannot check the disk. Use zero trust access on the device, in the office as at home.
 
@@ -192,5 +196,5 @@ IP surrogates require HTTPS inspection. For a network of shared virtual desktops
 - Catalyst SD-WAN: API credentials, DNS, tracker, then a service route (by prefix) or a traffic policy (by criteria). The fallback to routing favors availability over inspection.
 - Meraki: enrolled spokes receive a default route to the cloud hub; hubs do not until you enable it. An exit hub is not supported.
 - Direct internet traffic from the branch escapes Secure Access.
-- Rule sources go from the tunnel group to the internal network to the user. IP surrogates need visible, unshared addresses.
+- Internet access rule sources go from the tunnel group to the internal network to the user; a private access rule takes the CIDR block instead of the internal network. IP surrogates need visible, unshared addresses.
 - Posture is not evaluated for branch traffic.

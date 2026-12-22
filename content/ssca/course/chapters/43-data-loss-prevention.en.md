@@ -15,7 +15,7 @@ Ask where the data is when the control must act.
 | Sensitive data in prompts to generative AI, or in the answers | **AI Guardrails** | Decryption (chapter 33) |
 | Outgoing cloud email | **Email** | The integration with Secure Email Threat Defense |
 
-Violations of all rule types are listed in the **Data Loss Prevention Report**, in one Events view; a Discovery tab shows the files found by scans.
+Violations of all rule types are listed in the **Data Loss Prevention Report**, in one Events view; a Discovery tab shows the files found by scans. The **Event Actor**, whose operation caused the violation, can be different from the **File Owner**.
 
 > **Exam trap.** An unmanaged computer at home shares a file from the company's OneDrive with an outsider. No traffic crosses Secure Access, so no Real Time rule can act. The SaaS API rule acts in the tenant, whatever device was used.
 
@@ -39,6 +39,8 @@ A rule selects **data classifications**; a classification combines **data identi
 
 Then add **exclusions**, for example a test card number used in your documentation. An identifier that is both included and excluded is excluded. An exclusion removes the matched content, not the whole document.
 
+**Thresholds.** The **Threshold** of an identifier counts all occurrences, the **Unique Threshold** counts different values: a number repeated ten times counts for ten or for one. With proximity keywords, the threshold must be reached **and** at least one occurrence must be near a keyword.
+
 **EDM, in order:**
 
 1. Create the identifier from a small CSV file with **sample data only**, and choose the type of each field.
@@ -55,10 +57,10 @@ The field types, the primary field and the matching conditions are locked once t
 | Level | Match required |
 | --- | --- |
 | High | 80 % or more |
-| Medium | 60 % |
-| Low | 20 % |
+| Medium | 60 % or more |
+| Low | 20 % or more |
 
-Running the indexer again on an existing IDM **replaces** the previous index, so give it the old and the new paths together.
+Running the indexer again on an existing IDM **replaces** the previous index, so give it the old and the new paths together. In monitor mode, the indexer runs in the background, looks for changes every ten minutes and updates the index.
 
 > **Exam trap.** The EDM identifier cannot be added to the classification. Its status is still Data Not Indexed: the template exists, but the indexer has not processed the real records.
 
@@ -71,12 +73,12 @@ Running the indexer again on an existing IDM **replaces** the previous index, so
 | --- | --- | --- |
 | Severity | Importance of the event | It reflects the risk; the action is a separate choice |
 | Where to search | Content (default), file name, or either | Only content includes text extracted from images |
-| Files | Labels, size, included or excluded types | Label names are case-sensitive; use the name, not the display name |
+| Files | Labels, size, included or excluded types | Label names are case-sensitive; use the name, not the display name. Size alone applies whatever the content |
 | Identities | The sources the rule applies to | Endpoint channels accept Active Directory users and groups only |
 | Destinations to include | All destinations, or selected lists, applications, private resources, endpoint channels | All destinations does not include the endpoint channels |
 | Destinations to exclude | Lists, applications, private resources | An exclusion always overrides an inclusion |
 | Action | Monitor or Block | For endpoint channels, the user can be allowed to override with a justification |
-| Notifications | Pop-up and email | Allowing an override makes the pop-up mandatory |
+| Notifications | Pop-up and email | Allowing an override makes the pop-up mandatory. No email for a network or tunnel identity: only its IP address is known |
 
 With **All destinations**, choose what is scanned:
 
@@ -97,7 +99,7 @@ Action                 Monitor                         Block
 
 Rule A measures: it reports possible card data everywhere except on the payment site. Rule B is precise enough to block, because it recognizes only records of the company.
 
-**Endpoint channels.** The global settings of the DLP policy decide what the module does when it is in error or its cloud scan fails: **fail-close** blocks the operation, **fail-open** allows it. The same page sets up to three languages for text recognition in images. A change can take about 30 minutes to reach the computers.
+**Endpoint channels.** The global settings of the DLP policy decide what the module does when it is in error or its cloud scan fails: **fail-close** blocks the operation, **fail-open** allows it, for all channels or for each one. The same page sets up to three languages for text recognition in images. A change can take about 30 minutes to reach the computers.
 
 > **Exam trap.** The DLP rule covers the finance group, but decryption is enabled only in the access rule of the sales group. Uploads by finance over HTTPS are never inspected. Correct the access rule, not the classification.
 
@@ -112,16 +114,16 @@ A file is scanned when its **content** or its **sharing** changes, and the actio
 
 | Action | Effect | Where |
 | --- | --- | --- |
-| Monitor | Records an event | All platforms |
-| Revoke Access | Removes the sharing; the file stays | File storage platforms such as Box, Dropbox, Google Drive, OneDrive and SharePoint |
-| Quarantine | Moves the file to a quarantine folder of the administrator who authorized the tenant and leaves a text file in its place | The same platforms, and some others |
+| Monitor | Records an event | All platforms; the only action for AWS S3, Azure Storage, GitHub, Jira, Confluence and Outlook |
+| Revoke Access | Removes the sharing you select; the file stays | **Google Drive and Dropbox**: external users, internal users, public link, link for the whole organization. **OneDrive and SharePoint**: the two links only. **Box**: the public link only |
+| Quarantine | Moves the file to a quarantine folder of the administrator who authorized the tenant and leaves a text file in its place | These five platforms; also Teams, Salesforce and ServiceNow, in their own way |
 | Delete | Removes the item | Some messaging platforms only |
 
 A file restored from quarantine that still violates the rule is quarantined again: correct the file, or exclude the user or domain, before restoring it.
 
 **Discovery scan.** A SaaS API rule reacts to changes, so old files that nobody touches need a scan. It inspects the files modified in the date range you choose. Start it about 24 hours after the authorization, so that all users are known. Only one scan runs at a time.
 
-> **Exam trap.** "External partners must lose access, but the owner must keep working on the file" is **Revoke Access**. Quarantine takes the file away from its owner too.
+> **Exam trap.** "External partners must lose access, but the owner must keep working on the file" is **Revoke Access** on Google Drive or Dropbox. Quarantine takes the file away from its owner too. For OneDrive, the documented options remove links, not the access of a named partner.
 
 <!-- section: dlp-tuning | objectives: 4.3.1 -->
 ## Tuning and troubleshooting
@@ -138,8 +140,9 @@ Start with **Monitor**, read the events, tune the classification, then change th
 | Missed detection | Reason |
 | --- | --- |
 | Nothing is detected on HTTPS sites | No decryption for these identities, a Do Not Decrypt entry or a bypass (chapter 42) |
-| Encrypted or password-protected files pass | Their content cannot be read: files protected by rights management or by an encrypting sensitivity label are allowed by default. Use the file type **Password Protected**, or the label |
-| A rule on executables with a classification never triggers | No text can be extracted from binary executables: use the file type alone |
+| Encrypted or password-protected files pass | Their content cannot be read: files protected by rights management or by an encrypting sensitivity label are allowed by default. Use the file type **Password Protected**, the label, or a search in the file name |
+| A rule on executables with a classification never triggers | No text can be extracted from **binary** executables (`.exe`, `.jar`): use the file type alone. Scripts such as `.sh` are text and can match |
+| A machine learning identifier finds nothing in a web form | These identifiers do not work on form data |
 | CSV or TXT files of a private resource are not scanned | Not supported for private resources |
 | The end of a very large file is not seen | Only the first 50 MB of text is scanned (5 MB in a discovery scan) |
 | An archive is only partly inspected | Limits of 100 embedded files and 10 levels |
@@ -156,5 +159,5 @@ Start with **Monitor**, read the events, tune the classification, then change th
 - Exclusions of destinations override inclusions; All destinations does not include endpoint channels.
 - Fail-close blocks and fail-open allows when the endpoint module is in error or its cloud scan fails.
 - SaaS API scans when a file or its sharing changes, not when folder permissions change.
-- Revoke Access keeps the file in place; Quarantine moves it.
+- Revoke Access keeps the file in place, and removes named users on Google Drive and Dropbox only; Quarantine moves the file.
 - Monitor first, tune, then Block.

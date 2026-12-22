@@ -73,10 +73,13 @@ An **internet access rule** (logic: chapter 34) accepts individual applications,
 
 From the App Discovery report, **Control this app** adds an application to application lists. Only the lists that a rule already uses are offered. An application without a control link cannot be blocked this way.
 
+Secure Access inspects 3 to 10 packets before it identifies an application: a few packets can pass even with a Block rule.
+
 **Advanced application controls** keep the application open and block activities:
 
 - **Upload**, **Download**, **Post/Share** and **Delete**, depending on the application.
-- They work only in a rule whose action is **Allow**. They have no effect with **Block**, **Warn** or **Isolate**.
+- They appear only if the destinations name an application that supports them, individually or in an application list. A whole category is not enough.
+- They work only in a rule whose action is **Allow**, not with **Block**, **Warn** or **Isolate**.
 - **Decryption** must be enabled in the rule's security profile, the site must not be on its Do Not Decrypt list, and its domain must not bypass the web proxy (chapter 42).
 - The user sees an error in the application, not a block page.
 
@@ -136,19 +139,23 @@ Many SaaS applications use the same domains for all their customers. A rule that
 
 **How it works.** Microsoft documents its mechanism, tenant restrictions: a proxy adds an HTTP header to the sign-in requests, with the permitted tenants (version 1) or the reference of a policy managed in Microsoft Entra (version 2). Microsoft then refuses the sign-in to other tenants. Consequences:
 
-- The traffic must cross the web gateway, with **decryption** enabled in the rule's security profile.
+- The traffic must cross the web gateway, with **decryption** enabled in the rule's security profile. Microsoft 365 Compatibility does not disturb the control: the Microsoft sign-in domains are still decrypted.
 - The **provider** refuses, not Secure Access. In Activity Search, a tenant control event is therefore shown as **Allowed**.
 
 The profile is selected in the security controls of an internet access rule. A rule without a specific profile uses the default **Global Tenant Controls** profile.
 
 **Personal accounts.** Restricting Microsoft 365 tenants does not stop consumer accounts such as Outlook.com. Version 1 has a separate toggle, **Block Personal Microsoft 365 accounts**. For Google, control exists only at the level of the domain, not of individual Gmail accounts.
 
+**Partners and guests.** Microsoft refuses every tenant that is not in the profile, even one where your users are invited as guests: add the partner's tenant to the permitted ones.
+
+**YouTube.** A direct link to a video that is not permitted opens the block page. A click on a suggested video gives only an error in the player.
+
 > **Exam trap.** For "company tenant yes, other tenants no", neither an application block nor a domain list works: both tenants share the same domains. Use a tenant control profile with decryption.
 
 <!-- section: connected-tenants | objectives: 4.4.1 -->
 ## Functions that connect to your tenants
 
-These functions start with the same step: a full administrator **authorizes** the tenant in Secure Access, through the platform's own sign-in page. No traffic has to be redirected.
+These functions start with the same step: a full administrator **authorizes** the tenant in Secure Access, through the platform's own sign-in page. No traffic has to be redirected. For Microsoft 365, the account must be a licensed Global Admin and audit logging must be enabled. An application cannot be added to an authorized Microsoft 365 tenant: revoke the authorization, then authorize all the applications together.
 
 **Third-party applications.** With one consent (OAuth), a user can give an external application access to protected resources, such as files. The **Third-Party Apps** report covers Microsoft 365 and Google Drive and shows:
 
@@ -165,7 +172,7 @@ These functions start with the same step: a full administrator **authorizes** th
 
 - New and changed files are scanned as soon as the tenant is authorized. Existing files are scanned in a second phase, which starts a week later.
 - **Monitor** exists for every platform. **Quarantine** exists for Microsoft 365, Google, Box, Dropbox, ServiceNow and Salesforce; in the storage platforms, it moves the file to a folder of the administrator who authorized the tenant and removes the collaborators. **Delete** exists for Webex and Slack.
-- In Outlook, only the primary inbox is covered.
+- In Outlook, only the primary inbox is covered, with **Monitor** only.
 
 > **Exam trap.** The web gateway scans a file while a user transfers it. It does not see a malicious file that a partner placed directly in a shared folder. Cloud Malware protection does.
 
@@ -179,6 +186,7 @@ These functions start with the same step: a full administrator **authorizes** th
 | Users sign in to another tenant | Decryption; tenant control profile of the matching rule |
 | Tenant controls block, but the log says Allowed | Normal: the provider refuses |
 | The App Risk Profile option is missing | The destination contains no internet application |
+| The advanced controls are missing | No named application that supports them in the destinations |
 | A blocked third-party application comes back in Google | Normal between two scans; block it in the Google administration for a permanent effect |
 
 <!-- section: key-points -->

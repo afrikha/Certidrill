@@ -26,7 +26,7 @@ Private applications run in data centers and in virtual networks at cloud provid
 
 Connectors belong to a **connector group**, and private resources are assigned to the group. Design rules:
 
-- Create one group per data center, virtual network or security zone. Do not stretch a group over several sites.
+- Create one group per data center, virtual network or security zone. Do not stretch a group over several sites. Overlapping sites therefore each have their own group, with resources opened by FQDN.
 - All connectors of a group run in the same type of environment (AWS, Azure, VMware or Docker), with the same instance type, so that the load is balanced correctly.
 - **Every** connector must reach **every** resource assigned to its group.
 - Choose the Secure Access **region** closest to the resources. It cannot be changed later: create another group instead.
@@ -44,13 +44,15 @@ Connectors belong to a **connector group**, and private resources are assigned t
 ## Deploying connectors
 
 1. **Open the firewall, outbound only.** UDP 443 (DTLS) and TCP 443 (TLS) to the Secure Access region, and TCP 443 to the management services. No inbound rule is required.
-2. **Create the group**: name, region, environment, throughput. Optionally, give **alternate DNS servers** for some domains if the connectors must not use their default server for them.
+2. **Create the group**: name, region, environment, throughput. Optionally, give **alternate DNS servers** for some domains if the connectors must not use their default server for them. Wildcards and `.local` names are not supported there.
 3. **Copy the provisioning key.** It is valid for **14 days** and serves only to register new connectors. When it expires, deployed connectors continue to work.
 4. **Deploy the instances** from the official image: marketplace image in AWS and Azure, template in VMware, container on a dedicated Linux host. Supply the key at deployment. Never clone an instance. Avoid snapshots, which may contain an old certificate.
 5. **Confirm** each connector in Secure Access. It cannot be used before. Check its origin IP address first, to be sure that it is yours.
 6. **Assign the private resources** to the group, then test with an enrolled device.
 
 A connector has one network interface and uses IPv4 only.
+
+**Updates.** Secure Access updates the connector software automatically, one connector at a time, and you can define upgrade windows. It never updates the operating system of the virtual machine: deploy a connector from the latest image and delete the old one. The certificate is renewed automatically, but a connector that is shut down during the two weeks before the expiry must be replaced.
 
 **DTLS and TLS from the same address.** The two connections must leave with the same source IP address. If UDP 443 is blocked, or if the address translation gives them different addresses, the connector falls back to TLS and throughput drops sharply. In AWS, enable **Auto-Assign Public IP** on the instance for this reason.
 
@@ -102,8 +104,10 @@ A tunnel that is up does not prove that both sides know the routes.
 | Option | Use it when | Restrictions |
 | --- | --- | --- |
 | **Static routing** | Few, stable networks | You list the site's prefixes in the tunnel group; no default route |
-| **Dynamic routing (BGP)** | Many networks, several tunnels, automatic failover | Different AS numbers on each side; do not advertise a default route to Secure Access |
-| **NAT** | The site's addresses overlap with another network | Replaces static and BGP routing; without destination mappings, outbound traffic only; no ECMP |
+| **Dynamic routing (BGP)** | Many networks, several tunnels, automatic failover | Different AS numbers on each side: Secure Access uses 32644 by default, or 64512 in organizations created before November 2025; do not advertise a default route to Secure Access |
+| **NAT** | The site's addresses overlap with another network | Replaces static and BGP routing; without destination mappings, outbound traffic only; no ECMP for **private access** |
+
+With NAT mappings, the direction decides which address you write in private resources and rules: the **translated** CIDR for Secure Access → Site, the **original** CIDR for Site → Secure Access.
 
 **From Secure Access to the site.** Declare the site's networks, as static routes or with BGP. If its sources use addresses outside the private ranges (RFC 1918), add them too as client-reachable prefixes: the return traffic to them is not routed by default.
 
@@ -113,7 +117,12 @@ A tunnel that is up does not prove that both sides know the routes.
 - the **IP pools** of remote access VPN users;
 - the **system IP pool**, the source of RADIUS requests (chapter 47).
 
-With BGP, Secure Access advertises the routes to its services and VPN pools; with static routing, you write them.
+With static routing, you write these routes. With BGP, Secure Access advertises them:
+
+- A VPN pool is advertised in parts of /22 at most, and each part only when a data center uses it.
+- **Summary subnets** replace many routes with one; an override keeps the details for a chosen tunnel group.
+- Secure Access accepts 10,000 routes per BGP peer. Beyond, it resets the session: aggregate your prefixes.
+- AWS Site-to-Site VPN requires BGP. For Azure, enter private RFC 1918 addresses as BGP peers in the tunnel group.
 
 ```text
 Data center router, static routing
@@ -135,13 +144,13 @@ Zero trust users reach the application, VPN users do not. Their packets arrive, 
 | Event | Time to switch |
 | --- | --- |
 | The tunnel or the BGP session is closed cleanly | Immediate |
-| Silent failure | The shorter of the DPD timeout (156 seconds at most, fixed) and the BGP hold timer (90 seconds by default, negotiable) |
+| Silent failure | The shorter of the DPD timeout of Secure Access (156 seconds at most, fixed) and the BGP hold timer (90 seconds by default). You can shorten only the second |
 
 A device that detects a failure should close the tunnel: the other side then does not wait.
 
 **Choosing the path with BGP.** Secure Access makes the AS path longer on the secondary tunnels, so your routers prefer the primary. In the other direction, two routers in **active/active** advertise the same AS path length. In **active/standby**, the standby router advertises a longer path (AS path prepending).
 
-**More than 1 Gbps.** Several tunnels of the same group share the load with **ECMP**: up to 10 per hub. Each needs its own combination of source IP address and UDP source port. ECMP does not work across two groups. Build as many secondary tunnels as primary ones, otherwise the backup has less capacity.
+**More than 1 Gbps.** Several tunnels of the same group share the load with **ECMP**: up to 10 per hub. Each needs its own combination of source IP address and UDP source port. ECMP does not work across two groups, nor for private access in a group that uses NAT. Build as many secondary tunnels as primary ones, otherwise the backup has less capacity.
 
 **One prefix, one group.** Do not advertise the same prefix from two tunnel groups. This design needs a specific function, **multi-region backhaul**, which Cisco support enables and which requires BGP.
 
@@ -151,15 +160,18 @@ A device that detects a failure should close the tunnel: the other side then doe
 | Object and status | Meaning |
 | --- | --- |
 | Tunnel group **Unestablished** | Created, never deployed |
-| Tunnel group **Connected** | At least one tunnel is active |
+| Tunnel group **Inactive** | Deployed, but no traffic received yet |
+| Tunnel **Active**, group **Connected** | Secure Access receives traffic; no hub is down |
 | Tunnel group **Warning** | One hub has no active tunnel: traffic passes, redundancy is lost |
 | Tunnel group **Disconnected** | No active tunnel on either hub |
-| Connector **Expired** | Secure Access could not validate it at renewal: deploy a new one, delete the old one |
+| Connector **Expired** | Its certificate was not renewed: deploy a new one, delete the old one |
+| Connector group **Overloaded** | Average CPU load above 70 %: add connectors |
+| Connector group **Unestablished** | It still lacks a connector or a private resource |
 
 | Symptom | Check |
 | --- | --- |
 | Connector throughput is half of what was expected | DTLS: UDP 443 open, same origin address as TLS |
-| Users cannot reach one resource, others work | Resource assigned to the group; route and firewall between **each** connector and the resource |
+| Users cannot reach one resource, others work | Resource assigned to the group; route and firewall between **each** connector and the resource. The reachability test needs one FQDN or IP address, TCP and one port |
 | The tunnel is never established | IKEv2, tunnel ID of the right hub, passphrase |
 | The tunnel is up, no answer from the servers | Return routes: `100.64.0.0/10`, VPN pools |
 
@@ -174,5 +186,5 @@ If the path is healthy, look at the private access rules (chapter 34).
 - Provisioning key: 14 days, for new connectors only. Confirm each connector. Revoke a compromised one.
 - Tunnels: IKEv2, pre-shared key, AES-GCM, one child security association, 1,390-byte inner packets, 1 Gbps each, two hubs.
 - Route `100.64.0.0/10` and the VPN pools back into the tunnel; no default route toward Secure Access.
-- NAT in the tunnel group solves overlapping addresses, but removes static and BGP routing and ECMP.
+- NAT in the tunnel group solves overlapping addresses, but replaces static and BGP routing, and excludes ECMP for private access.
 - **Warning** means that traffic passes without redundancy.
