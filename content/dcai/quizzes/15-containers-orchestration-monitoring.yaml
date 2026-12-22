@@ -1,0 +1,372 @@
+chapter: 15-containers-orchestration-monitoring
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcai-qz-15-01
+    objective: "1.5.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An administrator prepares a new bare-metal Linux server that will run training jobs in containers. The container images come from the data science team and must not be modified.
+
+        Where must the NVIDIA GPU driver be installed?
+    body:
+      options:
+        - { id: a, text: { en: "In the image of each container" } }
+        - { id: b, text: { en: "On the host operating system" } }
+        - { id: c, text: { en: "In the baseboard management controller" } }
+        - { id: d, text: { en: "On the image registry server" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Containers share the kernel of the host, so the GPU driver belongs to the host. The NVIDIA Container Toolkit then makes the GPUs and this driver visible inside the containers. An image holds only the application and its user-space libraries.
+      options:
+        a: { en: "A container has no kernel of its own in which a driver could run." }
+        c: { en: "This controller manages the hardware. It gives no container access to a GPU." }
+        d: { en: "The registry stores and distributes images. It takes no part in their execution." }
+    references:
+      - title: "Installing the NVIDIA Container Toolkit"
+        url: https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dcai-qz-15-02
+    objective: "1.5.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Slurm cluster contains GPU nodes for training and other nodes for data preparation. The administrator wants two separate job queues, one for each group of nodes, each with its own time limit.
+
+        Which Slurm entity should the administrator define for each group?
+    body:
+      options:
+        - { id: a, text: { en: "A namespace" } }
+        - { id: b, text: { en: "A job step" } }
+        - { id: c, text: { en: "A partition" } }
+        - { id: d, text: { en: "A replica" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A Slurm partition groups nodes into a logical set and acts as a job queue. It has its own limits, such as the job size, the job duration and the permitted users.
+      options:
+        a: { en: "Namespaces divide a Kubernetes cluster. Slurm does not use them to group nodes." }
+        b: { en: "A job step is a set of tasks inside a job, usually started by `srun`." }
+        d: { en: "A replica is one of the identical pods of a Kubernetes Deployment." }
+    references:
+      - title: "Slurm Workload Manager - Overview"
+        url: https://slurm.schedmd.com/overview.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dcai-qz-15-03
+    objective: "1.5.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        DCGM Exporter runs on every GPU node of a Kubernetes cluster, and Prometheus stores its metrics. The team sees the utilization of each GPU, but not which pod uses it. The GPUs are not shared.
+
+        What should the team do?
+    body:
+      options:
+        - { id: a, text: { en: "Enable the Kubernetes option of DCGM Exporter" } }
+        - { id: b, text: { en: "Reduce the scrape interval of Prometheus for the exporters" } }
+        - { id: c, text: { en: "Run the active DCGM diagnostics on every node" } }
+        - { id: d, text: { en: "Set the MIG strategy of the nodes to `mixed`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          With its Kubernetes mapping, DCGM Exporter adds the pod, the namespace and the container to each GPU metric. The team can then see which workload uses a GPU and which one keeps a GPU without using it.
+      options:
+        b: { en: "Prometheus would store more samples of the same metrics, still without the name of the pod." }
+        c: { en: "Active diagnostics test the health of the GPUs and need exclusive access to them. They do not identify workloads." }
+        d: { en: "This setting changes the resource names of MIG instances. The GPUs are not shared here." }
+    references:
+      - title: "Install DCGM Exporter"
+        url: https://docs.nvidia.com/datacenter/dcgm/latest/installation/install-dcgm-exporter.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dcai-qz-15-04
+    objective: "1.5.4"
+    difficulty: 2
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A team moves the components of an AI platform to Kubernetes.
+
+        Match each component with the Kubernetes object that fits best. Each object can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: dep, text: { en: "Deployment" } }
+        - { id: ds, text: { en: "DaemonSet" } }
+        - { id: job, text: { en: "Job" } }
+        - { id: cm, text: { en: "ConfigMap" } }
+        - { id: sts, text: { en: "StatefulSet" } }
+      targets:
+        - { id: t1, text: { en: "A fine-tuning run that ends when the model is adapted" } }
+        - { id: t2, text: { en: "Identical inference servers that can replace each other" } }
+        - { id: t3, text: { en: "A metrics exporter that must run on each GPU node" } }
+        - { id: t4, text: { en: "A database whose pods each keep their identity and volume" } }
+    answer:
+      mapping: { t1: job, t2: dep, t3: ds, t4: sts }
+    explanation:
+      correct:
+        en: |
+          A Job runs to completion and then stops. A Deployment keeps a number of interchangeable replicas running. A DaemonSet places one pod on every node, or on every node of a chosen group. A StatefulSet gives each pod a stable identity and links it to its own persistent volume.
+      options:
+        cm: { en: "A ConfigMap stores settings, such as a time-slicing configuration. It does not run any pod." }
+    references:
+      - title: "Workload Management"
+        url: https://kubernetes.io/docs/concepts/workloads/controllers/
+
+  # ------------------------------------------------------------------ 5
+  - id: dcai-qz-15-05
+    objective: "1.5.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Kubernetes node has eight H100 GPUs, managed by the NVIDIA GPU Operator with the MIG strategy `single`. The administrator applies the `1g.10gb` profile to all of them, which creates seven instances on each GPU.
+
+        What does the node advertise afterward?
+    body:
+      options:
+        - { id: a, text: { en: "`nvidia.com/gpu: 8`" } }
+        - { id: b, text: { en: "`nvidia.com/mig-1g.10gb: 8`" } }
+        - { id: c, text: { en: "`nvidia.com/mig-1g.10gb: 56`" } }
+        - { id: d, text: { en: "`nvidia.com/gpu: 56`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          With the `single` strategy, the device plugin presents each MIG instance as an ordinary `nvidia.com/gpu`, so the node shows 8 × 7 = 56 of them. Manifests stay valid, but their meaning changes: a pod that requests one `nvidia.com/gpu` now receives an instance with 10 GB, not a whole GPU.
+      options:
+        a: { en: "The resource name is right, but it now counts the instances and no longer the physical GPUs." }
+        b: { en: "The name by profile belongs to the `mixed` strategy, and the number would count instances, not GPUs." }
+        c: { en: "The number is right. The name with the profile appears with the `mixed` strategy." }
+    references:
+      - title: "GPU Operator with MIG"
+        url: https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-operator-mig.html
+      - title: "MIG Support in Kubernetes"
+        url: https://docs.nvidia.com/datacenter/cloud-native/kubernetes/latest/index.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dcai-qz-15-06
+    objective: "1.5.4"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A researcher prepares a batch script for a training job on four nodes. The script contains one `srun` command, which starts one process per GPU. The Slurm cluster is busy, and no nodes are free at the moment.
+
+        Put the five events of this job in the correct order. One event in the list does not take place.
+    body:
+      count: 5
+      actions:
+        - { id: tasks, text: { en: "`srun` launches the training processes on the four nodes" } }
+        - { id: pending, text: { en: "The job waits in the queue of its partition" } }
+        - { id: copy, text: { en: "Slurm copies the training dataset to the local drives of the nodes" } }
+        - { id: script, text: { en: "The batch script starts on one of the allocated nodes" } }
+        - { id: submit, text: { en: "`sbatch` transfers the script, and the job receives an ID" } }
+        - { id: alloc, text: { en: "The controller allocates four nodes to the job" } }
+    answer: { sequence: [submit, pending, alloc, script, tasks] }
+    explanation:
+      correct:
+        en: |
+          `sbatch` returns as soon as the controller has the script and has given the job an ID. The job then waits until all its resources are available. After the allocation, Slurm runs a single copy of the script, on one of the allocated nodes. Only the `srun` command in the script starts processes on all four nodes.
+      options:
+        copy: { en: "Apart from the batch script, Slurm does not move user files. The nodes read the dataset from shared storage, or the script itself copies it." }
+    references:
+      - title: "Slurm Workload Manager - sbatch"
+        url: https://slurm.schedmd.com/sbatch.html
+      - title: "Slurm Workload Manager - Quick Start User Guide"
+        url: https://slurm.schedmd.com/quickstart.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dcai-qz-15-07
+    objective: "1.5.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A hosting provider has a server with two GPUs. Each GPU supports up to seven MIG instances, passthrough and every type of vGPU. The provider must serve 14 small customers at the same time. Each customer needs GPU memory and compute units that are reserved in hardware, so that the load of the others has no influence. The provider can install the server with or without a hypervisor.
+
+        Which two designs meet the requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Bare metal: 14 containers, with seven time-slicing replicas per GPU" } }
+        - { id: b, text: { en: "Bare metal: 14 containers, each with its own MIG instance" } }
+        - { id: c, text: { en: "Hypervisor: 14 virtual machines, each with a time-sliced vGPU" } }
+        - { id: d, text: { en: "Hypervisor: 14 virtual machines, each with a MIG-backed vGPU" } }
+        - { id: e, text: { en: "Hypervisor: 14 virtual machines, with GPU passthrough" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          Only MIG reserves compute units and a memory path in hardware, and two GPUs give 2 × 7 = 14 instances. MIG does not depend on a hypervisor: containers can use the instances on bare metal, and a MIG-backed vGPU gives an instance to a virtual machine.
+      options:
+        a: { en: "The replicas of a GPU share its memory without any limit and take turns on its compute units." }
+        c: { en: "Each virtual machine has its own part of the memory, but all of them take turns on the same compute units. Latency and throughput depend on the neighbors." }
+        e: { en: "Passthrough dedicates a physical GPU to one virtual machine. Two GPUs serve two customers." }
+    references:
+      - title: "Virtual GPU Types for Supported GPUs"
+        url: https://docs.nvidia.com/ai-enterprise/release-8/latest/infra-software/vgpu/reference/index.html
+      - title: "Time-Slicing GPUs in Kubernetes"
+        url: https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-sharing.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dcai-qz-15-08
+    objective: "1.5.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A synchronous training job uses 32 GPUs in four servers. All the GPUs exchange their gradients at the end of each step, and the next step starts only after this exchange. The job has become twice as slow. The exhibit combines the values of several monitoring tools during the job.
+
+        Which two conclusions do the values support? (Choose two.)
+    exhibits:
+      - id: mon
+        title: { en: "Values during the training job" }
+        body: |
+          ```text
+          Source            Metric                       GPU 5 of     31 other
+                                                         server 3     GPUs
+          DCGM              Memory used                  71 GB        71 GB
+          DCGM              Temperature                  91 C         62-66 C
+          nvidia-smi        HW Thermal Slowdown          Active       Not Active
+          Intersight        PCIe lanes in use / max.     16 / 16      16 / 16
+          Training log      Own computation per step     640 ms       310 ms
+          Nexus Dashboard   PFC pauses, drops            0            0
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The gradients of the job cross a congested backend link" } }
+        - { id: b, text: { en: "In every step, 31 GPUs wait for GPU 5 of server 3" } }
+        - { id: c, text: { en: "The model no longer fits in the memory of GPU 5 of server 3" } }
+        - { id: d, text: { en: "GPU 5 of server 3 has lost a part of its PCIe bandwidth" } }
+        - { id: e, text: { en: "GPU 5 of server 3 runs at a reduced clock because of heat" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          HW Thermal Slowdown means that the core clocks are reduced by a factor of two or more because the temperature is too high. This matches a computation of 640 ms instead of 310 ms. The job is synchronous, so the 31 other GPUs finish early and wait. The cooling of server 3 must be examined first; more bandwidth or more storage would change nothing.
+      options:
+        a: { en: "The switches report neither PFC pauses nor drops. The delay comes before the exchange, in the computation of one GPU." }
+        c: { en: "The memory use is the same on all 32 GPUs, and the job runs. A lack of memory would stop it with an error." }
+        d: { en: "The PCIe link uses 16 lanes of 16, as on the other GPUs." }
+    references:
+      - title: "nvidia-smi - NVIDIA System Management Interface program"
+        url: https://docs.nvidia.com/deploy/nvidia-smi/
+      - title: "Cisco Data Center Networking Solutions: Addressing the Challenges of AI/ML Infrastructure"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-addressing-ai-ml-network-challenges.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dcai-qz-15-09
+    objective: "1.5.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The NVIDIA Run:ai Scheduler, with its default behavior, manages the node pool of the exhibit. All the projects are within their quotas. A project submits a training workload with one pod of eight GPUs, which is also within its quota.
+
+        What does the scheduler try first?
+    exhibits:
+      - id: pool
+        title: { en: "Node pool: four nodes with eight GPUs each" }
+        body: |
+          ```text
+          Node   Running workload          GPUs in use   GPUs free
+          1      A (one pod, preemptible)  2             6
+          2      B (one pod, preemptible)  2             6
+          3      C (one pod, preemptible)  2             6
+          4      D (one pod, preemptible)  2             6
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Use gang scheduling to give the pod GPUs of two different nodes" } }
+        - { id: b, text: { en: "Reclaim the over-quota GPUs of the project that uses the most" } }
+        - { id: c, text: { en: "Reschedule a running workload on another node to empty one node" } }
+        - { id: d, text: { en: "Keep the pod pending until one of the four workloads has ended" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          24 GPUs are free, but a pod needs all its GPUs on one node, and no node has eight. The scheduler first tries a consolidation: it moves preemptible workloads so that they occupy fewer nodes, provided that they can be placed again immediately. Any of the four workloads fits in the six free GPUs of another node, which leaves a complete node for the new pod.
+      options:
+        a: { en: "Gang scheduling places several pods together or not at all. It cannot spread one pod over two nodes." }
+        b: { en: "Reclaiming is the next attempt, if a consolidation fails. Here, no project uses GPUs over its quota." }
+        d: { en: "The workload is within its quota, and the running workloads are preemptible. The scheduler acts before it leaves the pod pending." }
+    references:
+      - title: "How the Scheduler Works"
+        url: https://docs.nvidia.com/run-ai/self-hosted/documentation/platform-management/runai-scheduler/scheduling/how-the-scheduler-works
+
+  # ------------------------------------------------------------------ 10
+  - id: dcai-qz-15-10
+    objective: "1.5.4"
+    difficulty: 3
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        An engineer submits a Kubernetes Job for batch inference with `parallelism: 12`. Its pods are independent and start as soon as they are placed. The exhibits show the relevant lines of the pod template and the state of the nodes. CPU and memory are sufficient, no other pod is waiting, and nothing is preempted.
+
+        How many pods of this Job can run now?
+    exhibits:
+      - id: pod
+        title: { en: "Pod template (extract)" }
+        body: |
+          ```text
+          nodeSelector:
+            accelerator: h200
+          resources:
+            limits:
+              nvidia.com/gpu: 2
+          ```
+      - id: nodes
+        title: { en: "State of the nodes" }
+        body: |
+          ```text
+          Node   Label accelerator   nvidia.com/gpu            Other GPU resource
+                                     allocatable / requested
+          n1     h200                8 / 5                     none
+          n2     h200                8 / 0                     none
+          n3     h100                8 / 0                     none
+          n4     h200                8 / 7                     none
+          n5     h200                0 / 0                     nvidia.com/mig-1g.18gb: 56 free
+          n6     h200                8 / 1                     none
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "8 pods" } }
+        - { id: b, text: { en: "9 pods" } }
+        - { id: c, text: { en: "11 pods" } }
+        - { id: d, text: { en: "12 pods" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The node selector excludes n3, and n5 offers only MIG resources, which the pod does not request. The free GPUs are 3, 8, 1 and 7 on n1, n2, n4 and n6. The two GPUs of a pod must be on the same node, so these nodes accept 1, 4, 0 and 3 pods: 8 in total. The four other pods stay Pending.
+      options:
+        b: { en: "This divides the 19 free GPUs of the H200 nodes by two. It would combine single GPUs of different nodes in one pod." }
+        c: { en: "This rounds up on each node (2 + 4 + 1 + 4). A pod never starts with one GPU instead of the two that it requests." }
+        d: { en: "This also places four pods on n3, whose label does not match the node selector." }
+    references:
+      - title: "Schedule GPUs"
+        url: https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/
+      - title: "GPU Operator with MIG"
+        url: https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-operator-mig.html
