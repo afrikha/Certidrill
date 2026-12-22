@@ -1,0 +1,402 @@
+chapter: 46-linux-container-networking
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcnauto-qz-46-01
+    objective: "4.7.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer runs `tcpdump -nni bond0` on a container host. The pings of the containers appear, but nothing shows in which VLAN they leave the host.
+
+        Which option should the engineer add to the command?
+    body:
+      options:
+        - { id: a, text: "`-v`" }
+        - { id: b, text: "`-X`" }
+        - { id: c, text: "`-Q out`" }
+        - { id: d, text: "`-e`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The 802.1Q tag is in the Ethernet header, and `tcpdump` doesn't print this header by default. `-e` displays it on each line, with the MAC addresses, the EtherType and the VLAN ID.
+      options:
+        a: { en: "`-v` adds details of the upper protocols, such as the TTL and the length of the IP packet. The VLAN stays hidden." }
+        b: { en: "`-X` prints the data of the packet in hexadecimal and ASCII, without its link-level header." }
+        c: { en: "`-Q out` keeps only the packets that the interface sends. It changes the selection, not the display." }
+    references:
+      - title: "tcpdump(1) man page | TCPDUMP & LIBPCAP"
+        url: https://www.tcpdump.org/manpages/tcpdump.1.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dcnauto-qz-46-02
+    objective: "4.7.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        On a bridge that filters VLANs, an engineer prepares the port of a new container with `bridge vlan add dev veth-c4 vid 10 pvid untagged`.
+
+        What is the role of the keyword `pvid`?
+    body:
+      options:
+        - { id: a, text: { en: "It removes the tag from frames that go to the container." } }
+        - { id: b, text: { en: "It places untagged frames from the container in VLAN 10." } }
+        - { id: c, text: { en: "It deletes the other VLANs from the list of the port." } }
+        - { id: d, text: { en: "It adds VLAN 10 to the uplink of the bridge." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `pvid` acts on input: a frame that enters the port without a tag belongs to this VLAN. A container normally sends untagged frames, so its port needs a PVID.
+      options:
+        a: { en: "This is the role of `untagged`, which acts on output. An access port needs both keywords." }
+        c: { en: "The port keeps its other VLANs. This is why a separate command deletes VLAN 1 from an access port." }
+        d: { en: "The command concerns only the port named after `dev`. The uplink needs its own `bridge vlan add`." }
+    references:
+      - title: "bridge(8) - Linux manual page"
+        url: https://man7.org/linux/man-pages/man8/bridge.8.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dcnauto-qz-46-03
+    objective: "4.7.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The container `c1` can't open a connection to a server in another subnet. Its default gateway is 10.1.10.1. Just after a new attempt, `ip neigh show` in the container displays this line:
+
+        `10.1.10.1 dev eth0 FAILED`
+
+        What should the engineer examine first?
+    body:
+      options:
+        - { id: a, text: { en: "The Layer 2 path from `c1` to its gateway" } }
+        - { id: b, text: { en: "The return route from the server to `c1`" } }
+        - { id: c, text: { en: "The address translation rules of the host" } }
+        - { id: d, text: { en: "The firewall in front of the remote server" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `FAILED` means that the container sent its ARP requests and received no valid reply. It doesn't know the MAC address of its gateway, so no packet has left for the server yet. The fault is between the veth pair and the gateway: VLAN, bridge port, bond or leaf trunk.
+      options:
+        b: { en: "A missing return route loses the replies of the server. The gateway itself would still answer ARP." }
+        c: { en: "Translation applies to IP packets that the host routes. Here, the resolution of the gateway fails before that." }
+        d: { en: "A remote firewall has no effect on the ARP exchange inside the subnet of the container." }
+    references:
+      - title: "ip-neighbour(8) — Linux manual page"
+        url: https://man7.org/linux/man-pages/man8/ip-neighbour.8.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dcnauto-qz-46-04
+    objective: "4.7.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A container host has two uplinks to `Leaf101`. Its administrator has set the bond to the mode `balance-xor`, and this mode must not change.
+
+        How should the network engineer configure the two ports of `Leaf101`?
+    body:
+      options:
+        - { id: a, text: "`channel-group 10 mode active`" }
+        - { id: b, text: "`channel-group 10 mode passive`" }
+        - { id: c, text: "`channel-group 10 mode on`" }
+        - { id: d, text: { en: "As two trunks, without a channel group" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `balance-xor` distributes the frames over both links but doesn't use LACP. The switch must group the ports in a static port channel, which is the mode `on` of NX-OS.
+      options:
+        a: { en: "`active` starts an LACP negotiation. The host doesn't answer, so the channel doesn't form. This setting goes with `802.3ad`." }
+        b: { en: "`passive` waits for LACP packets, and a bond in `balance-xor` sends none." }
+        d: { en: "Without a channel, the switch could learn the same MAC addresses on two ports in turn. Independent ports suit `active-backup`, `balance-tlb` and `balance-alb`." }
+    references:
+      - title: "Linux Ethernet Bonding Driver HOWTO — The Linux Kernel documentation"
+        url: https://docs.kernel.org/networking/bonding.html
+      - title: "Cisco Nexus 9000 Series NX-OS Interfaces Configuration Guide, Release 10.6(x) - Configuring Port Channels [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/interfaces/cisco-nexus-9000-series-nx-os-interfaces-configuration-guide-release-106x/m_configuring_port_channels_93x.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dcnauto-qz-46-05
+    objective: "4.7.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Containers use the Docker driver `macvlan` with the parent interface `eth0.50`. They reach their gateway and all the servers of VLAN 50, except one address: 10.1.50.20, which is the address of their own host on `eth0.50`. Other servers reach 10.1.50.20 without any problem.
+
+        What explains this behavior?
+    body:
+      options:
+        - { id: a, text: { en: "The leaf port accepts only one MAC address, that of the host." } }
+        - { id: b, text: { en: "The host needs a published port to accept these connections." } }
+        - { id: c, text: { en: "The subinterface removes the tag that the host expects to see." } }
+        - { id: d, text: { en: "A `macvlan` container can't communicate directly with its host." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          This restriction comes from the Linux kernel and isn't a fault. Containers on a `macvlan` network reach the rest of the VLAN, but not the host through its parent interface. If they need the host, a second network, for example of the type `bridge`, gives them a path.
+      options:
+        a: { en: "Such a limit would also cut the traffic of the containers to the other servers and to the gateway." }
+        b: { en: "Published ports give access to containers behind a Docker bridge network. They play no role in a connection to the host." }
+        c: { en: "The subinterface removes tag 50 for the whole VLAN, and the other servers reach the host through it." }
+    references:
+      - title: "Macvlan network driver"
+        url: https://docs.docker.com/engine/network/drivers/macvlan/
+
+  # ------------------------------------------------------------------ 6
+  - id: dcnauto-qz-46-06
+    objective: "4.7.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Containers `c1` and `c2` run on `host1`, and `c8` runs on `host2`. All three are in VLAN 10. Both hosts have the same MTU values and are connected to the same leaf pair, each one with its own port channel. The application sends packets of 9000 bytes, and its transfers between `c1` and `c8` stop. The exhibit shows the tests.
+
+        Which change solves the problem?
+    exhibits:
+      - id: ex1
+        title: { en: "Tests from c1 and MTU values of host1" }
+        body: |
+          ```text
+          c1# ping -M do -c 3 -s 8972 10.1.10.12      (c2)
+          3 packets transmitted, 3 received, 0% packet loss
+          c1# ping -M do -c 3 -s 1472 10.1.10.18      (c8)
+          3 packets transmitted, 3 received, 0% packet loss
+          c1# ping -M do -c 3 -s 8972 10.1.10.18      (c8)
+          3 packets transmitted, 0 received, 100% packet loss
+
+          host1# ip -o link | awk '{print $2,$4,$5}'
+          eth0: mtu 9000
+          eth1: mtu 9000
+          bond0: mtu 9000
+          br0: mtu 9000
+          veth-c1@if2: mtu 9000
+          veth-c2@if2: mtu 9000
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Set the MTU of `eth0` to 9028 in `c1` and `c8`" } }
+        - { id: b, text: { en: "Set an MTU of 9216 on the leaf port channels" } }
+        - { id: c, text: { en: "Set the MTU of `eth0` to 1500 in `c1` and `c8`" } }
+        - { id: d, text: { en: "Set an MTU of 9216 on `br0` of both hosts" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A ping of 8972 bytes makes a packet of 9000 bytes with the headers. It crosses the veth pairs and the bridge to `c2`, and the whole host side has an MTU of 9000. Only the switches remain. A Layer 2 interface of NX-OS has an MTU of 1500 bytes by default and drops larger frames, without a message to the sender. The port channels to both hosts need the jumbo MTU.
+      options:
+        a: { en: "The 28 bytes of headers are already in the packet of 9000 bytes. A higher MTU in the containers doesn't change what the network accepts." }
+        c: { en: "The transfers would work, but with small packets. The application must send packets of 9000 bytes." }
+        d: { en: "`br0` already accepts these packets, as the test to `c2` shows. The loss is outside the hosts." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Interfaces Configuration Guide, Release 10.6(x) - Configuring Basic Interface Parameters [Cisco Nexus 9000 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/interfaces/cisco-nexus-9000-series-nx-os-interfaces-configuration-guide-release-106x/m_configuring_basic_interface_parameters_93x.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dcnauto-qz-46-07
+    objective: "4.7.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        On a host, the bridge `br0` filters VLANs. Its port `bond0` carries VLAN 10 with a tag. Its port `veth-c1`, configured with `vid 10 pvid untagged`, connects the container `c1`. The ARP reply of the gateway arrives from the leaf, and `br0` has already learned the MAC address of `c1`.
+
+        Which five operations bring this reply to `c1`, and in which order? Move the appropriate operations from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: strip, text: { en: "`br0` removes tag 10, because of a flag of `veth-c1`." } }
+        - { id: pvid, text: { en: "The PVID of `veth-c1` places the reply in VLAN 10." } }
+        - { id: lookup, text: { en: "`br0` finds the MAC address of `c1` in VLAN 10 and selects its port." } }
+        - { id: member, text: { en: "A member of the bond receives the reply with tag 10." } }
+        - { id: ns, text: { en: "The reply enters the namespace of `c1` by the other end of the veth pair." } }
+        - { id: sub, text: { en: "The subinterface `bond0.10` removes tag 10." } }
+        - { id: allowed, text: { en: "`br0` verifies that VLAN 10 is in the list of `bond0`." } }
+    answer:
+      sequence: [member, allowed, lookup, strip, ns]
+    explanation:
+      correct:
+        en: |
+          The bond gives the tagged frame to the bridge. The bridge first applies the VLAN list of the input port, then looks for the destination in the MAC table of that VLAN. Only then does it know the output port, whose flag `untagged` removes the tag. The veth pair then carries the untagged frame into the namespace of the container.
+      options:
+        pvid: { en: "The PVID classifies untagged frames that enter a port. The reply enters by `bond0`, with a tag, and leaves by `veth-c1`." }
+        sub: { en: "`bond0.10` belongs to the other design, with one bridge for each VLAN. Here, `bond0` itself is a port of the bridge." }
+    references:
+      - title: "bridge(8) - Linux manual page"
+        url: https://man7.org/linux/man-pages/man8/bridge.8.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dcnauto-qz-46-08
+    objective: "4.7.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        In the correct configuration of a host, `br0` filters VLANs. Its port `bond0` has the PVID 1, untagged, and VLANs 10 and 20 with a tag. `veth-c1` is an access port of VLAN 10, and `veth-c3` an access port of VLAN 20.
+
+        On four hosts of this type, `c1` receives no reply to its ARP requests. An engineer captures these requests on `veth-c1`, `veth-c3` and `bond0`. They always appear on `veth-c1`.
+
+        Match each result on the two other interfaces with its cause. Each cause can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: nofilter, text: { en: "`vlan_filtering` is 0 on `br0`" } }
+        - { id: default, text: { en: "`veth-c1` still has its initial PVID" } }
+        - { id: wrongpvid, text: { en: "VLAN 20 is the PVID of `veth-c1`" } }
+        - { id: uplink, text: { en: "VLAN 10 is missing on `bond0`" } }
+        - { id: leaf, text: { en: "VLAN 10 is missing on the leaf trunk" } }
+      targets:
+        - { id: t1, text: { en: "Nothing on `bond0`, nothing on `veth-c3`" } }
+        - { id: t2, text: { en: "Tag 10 on `bond0`, nothing on `veth-c3`" } }
+        - { id: t3, text: { en: "No tag on `bond0`, nothing on `veth-c3`" } }
+        - { id: t4, text: { en: "No tag on `bond0`, request also on `veth-c3`" } }
+    answer:
+      mapping: { t1: uplink, t2: leaf, t3: default, t4: nofilter }
+    explanation:
+      correct:
+        en: |
+          A broadcast leaves by all the ports of its VLAN. If VLAN 10 isn't on `bond0`, the request stays in the bridge. If it leaves with tag 10, the host did its work and the next place to examine is the leaf. A port that keeps its initial PVID 1 puts the request in VLAN 1, which `bond0` sends without a tag and `veth-c3` doesn't carry. Without VLAN filtering, the bridge ignores the table and sends the untagged request to every port, `veth-c3` included.
+      options:
+        wrongpvid: { en: "The request would be in VLAN 20. It would appear on `veth-c3` and leave `bond0` with tag 20, which matches none of the results." }
+    references:
+      - title: "bridge(8) - Linux manual page"
+        url: https://man7.org/linux/man-pages/man8/bridge.8.html
+      - title: "Ethernet Bridging — The Linux Kernel documentation"
+        url: https://docs.kernel.org/networking/bridge.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dcnauto-qz-46-09
+    objective: "4.7.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The container `c1` (10.1.10.11, VLAN 10) receives no reply from the server 10.1.50.20. Its gateway 10.1.10.1 is on the leaf pair, which is connected to `bond0`. The exhibit shows the state of the host while the ping runs. A technician proposes to replace the cable of `eth0`.
+
+        Which two conclusions does the exhibit support? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Neighbor of c1, bond and captures during the ping" }
+        body: |
+          ```text
+          c1# ip neigh show
+          10.1.10.1 dev eth0 lladdr 4a:8a:38:80:9d:3e REACHABLE
+
+          host1# grep -A2 'Active Aggregator' /proc/net/bonding/bond0
+          Active Aggregator Info:
+                  Aggregator ID: 1
+                  Number of ports: 2
+
+          host1# tcpdump -enni eth0 vlan 10 and icmp
+          (nothing)
+          host1# tcpdump -enni eth1 vlan 10 and icmp
+          vlan 10, p 0, ethertype IPv4 (0x0800), 10.1.10.11 > 10.1.50.20: ICMP echo request
+          host1# tcpdump -enni bond0 vlan 10 and icmp
+          vlan 10, p 0, ethertype IPv4 (0x0800), 10.1.10.11 > 10.1.50.20: ICMP echo request
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "`eth0` has left the active aggregator, so part of the flows is lost." } }
+        - { id: b, text: { en: "The silence of `eth0` is normal: the hash sends this flow by `eth1`." } }
+        - { id: c, text: { en: "The leaf trunk drops VLAN 10 before the request reaches the gateway." } }
+        - { id: d, text: { en: "`veth-c1` keeps the tag on the replies, so `c1` ignores them." } }
+        - { id: e, text: { en: "VLAN 10 works up to the gateway: next, check routing and the server." } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          The bond has two ports in its active aggregator, so both links work. A single flow uses a single member, here `eth1`. The gateway is `REACHABLE`, so ARP crosses VLAN 10 in both directions. The request leaves with the correct tag and no reply comes back to `bond0`: the fault is beyond the gateway, for example a route, a filter or the server.
+      options:
+        a: { en: "The active aggregator has two ports. The bond would show one port if `eth0` were outside it." }
+        c: { en: "The gateway is on the leaf pair and answers ARP in VLAN 10, so the trunk carries this VLAN." }
+        d: { en: "No reply reaches `bond0`, so `veth-c1` has nothing to send. With this fault, `c1` wouldn't accept the ARP reply of the gateway either." }
+    references:
+      - title: "Linux Ethernet Bonding Driver HOWTO — The Linux Kernel documentation"
+        url: https://docs.kernel.org/networking/bonding.html
+      - title: "ip-neighbour(8) — Linux manual page"
+        url: https://man7.org/linux/man-pages/man8/ip-neighbour.8.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dcnauto-qz-46-10
+    objective: "4.7.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A host uses one bridge for each VLAN, without VLAN filtering. Its uplink `eth0` goes to `Leaf101` and `eth1` to `Leaf102`, in ports configured with `channel-group 10 mode active`. The containers of VLAN 20 work. The new container `c7`, in VLAN 30, must reach its gateway on the leaf pair, where VLAN 30 and its interface are already configured. Both uplinks must also carry traffic. The exhibits show the host and the leafs.
+
+        Which three changes are required? (Choose three.)
+    exhibits:
+      - id: host
+        title: { en: "Host" }
+        body: |
+          ```text
+          # bridge link show
+          veth-c3@if2: ... master br20 state forwarding
+          bond0.20@bond0: ... master br20 state forwarding
+          bond0.30@bond0: ... master br20 state forwarding
+          veth-c7@if2: ... master br30 state forwarding
+
+          # ip -d link show bond0.30 | grep vlan
+              vlan protocol 802.1Q id 30 <REORDER_HDR>
+
+          # grep -E 'Mode|Number' /proc/net/bonding/bond0
+          Bonding Mode: IEEE 802.3ad Dynamic link aggregation
+                  Number of ports: 1
+          ```
+      - id: leafs
+        title: { en: "Leaf pair" }
+        body: |
+          ```text
+          Leaf101# show running-config interface port-channel 10
+          interface port-channel10
+            switchport mode trunk
+            switchport trunk allowed vlan 10,20
+            vpc 10
+
+          Leaf102# show running-config interface port-channel 10
+          interface port-channel10
+            switchport mode trunk
+            switchport trunk allowed vlan 10,20
+            vpc 11
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Attach `bond0.30` to the bridge `br30`" } }
+        - { id: b, text: { en: "Set VLAN 30 as the PVID of `veth-c7`, untagged" } }
+        - { id: c, text: { en: "Use the same vPC number on the two leafs" } }
+        - { id: d, text: { en: "Set VLAN 30 as the native VLAN of the two trunks" } }
+        - { id: e, text: { en: "Allow VLAN 30 on the trunks of the two leafs" } }
+        - { id: f, text: { en: "Change the mode of the bond to `balance-xor`" } }
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: |
+          `bond0.30` is a port of `br20`, so `br30` has no uplink and `c7` is alone on its bridge. After this correction, the frames leave with tag 30, which the trunks of the leafs don't allow yet. The vPC number must be identical on both peers for the two links to form one LACP channel. Here the numbers are 10 and 11, and the bond uses a single port.
+      options:
+        b: { en: "`br30` doesn't filter VLANs, so the VLAN list of its ports has no effect. The subinterface adds the tag." }
+        d: { en: "The host sends VLAN 30 with a tag. With this change, the leafs would send it untagged, and `bond0.30` would not receive the replies." }
+        f: { en: "The leafs use LACP, and `balance-xor` doesn't. The bond already has the correct mode." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Interfaces Configuration Guide, Release 10.6(x) - Configuring vPCs [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/interfaces/cisco-nexus-9000-series-nx-os-interfaces-configuration-guide-release-106x/m_configuring_vpcs_9x.html
+      - title: "Cisco Nexus 9000 Series NX-OS Interfaces Configuration Guide, Release 10.6(x) - Configuring Layer 2 Interfaces [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/interfaces/cisco-nexus-9000-series-nx-os-interfaces-configuration-guide-release-106x/m_configuring_layer_2_interfaces_9x.html
