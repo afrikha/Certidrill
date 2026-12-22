@@ -5,40 +5,37 @@ difficulty: 2
 status: draft
 stem:
   en: |
-    A detection rule finds scheduled tasks that are created from the command line. It works on the servers and never fires on the workstations. An analyst creates a harmless test task on WS-118 and finds the event in the SIEM.
+    A detection rule finds scheduled tasks that are created with `schtasks.exe /create`. It needs the program name and the command line of event 4688. The team creates a harmless test task on ten computers of each group. The rule fires only for the servers.
 
     What should be changed?
 exhibits:
   - id: ex1
-    title: { en: "Conditions of the rule (field names already adapted to event 4688)" }
+    title: { en: "Events 4688 received from the test computers" }
     body: |
       ```text
-      New Process Name       ends with  \schtasks.exe
-      Process Command Line   contains   /create
-      ```
-  - id: ex2
-    title: { en: "Event 4688 on WS-118" }
-    body: |
-      ```text
-      Creator Process Name:   C:\Windows\System32\cmd.exe
-      New Process Name:       C:\Windows\System32\schtasks.exe
-      Process Command Line:
+      Group                 Event for schtasks.exe   Command line in the event
+      Servers               10 of 10                 10 of 10
+      Workstations, Nice    10 of 10                  0 of 10
+      Laptops                0 of 10                  -
+
+      All the groups send their other security events to the SIEM.
+      The local Security log of a laptop has no event 4688 either.
       ```
 body:
   options:
-    - { id: a, text: { en: "The first condition, to use the creator process" } }
-    - { id: b, text: { en: "The severity of the rule, from medium to high" } }
-    - { id: c, text: { en: "The audit policy, to record the command line" } }
-    - { id: d, text: { en: "The search period of the rule, to 24 hours" } }
+    - { id: a, text: { en: "The conditions of the rule, so that it no longer needs the event 4688" } }
+    - { id: b, text: { en: "Nice: audit process creation. Laptops: include the command line" } }
+    - { id: c, text: { en: "Nice: include the command line. Laptops: audit process creation" } }
+    - { id: d, text: { en: "The search period of the rule, so that late events are found" } }
 answer:
   optionId: c
 explanation:
   correct:
-    en: "The rule needs the text `/create`, but the field is empty in the event. By default, event 4688 doesn't contain the command line: a policy must include it in process creation events. The repair is on the workstations, not in the rule."
+    en: "Two policies are involved. \"Audit Process Creation\" produces event 4688, and the laptops don't have this event at all. \"Include command line in process creation events\" fills the command line, which is empty in Nice. This second policy isn't enabled by default. For the laptops, it must be added after the first one, because it has no effect alone."
   options:
-    a: { en: "The creator process is `cmd.exe`. The first condition already matches the event." }
-    b: { en: "The severity ranks the alerts of a rule that fires. It doesn't change what matches." }
-    d: { en: "The event is in the SIEM, but its content can't match, whatever the period is." }
+    a: { en: "The rule works on the servers with this event. The data of the two other groups is incomplete." }
+    b: { en: "The Nice computers already produce the event. On the laptops, the command line setting has no effect without the event." }
+    d: { en: "The local log of a laptop has no event 4688 either. The missing data was never recorded." }
 references:
-  - title: "4688(S) A new process has been created. - Windows 10 | Microsoft Learn"
-    url: https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4688
+  - title: "Command line process auditing"
+    url: https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/component-updates/command-line-process-auditing
