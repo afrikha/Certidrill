@@ -3,41 +3,42 @@ objective: "3.1.1"
 type: single
 difficulty: 3
 status: draft
+shuffle: false
 stem:
   en: |
-    RoCEv2 jobs are slow in a two-tier Nexus 9000 fabric. No packet is dropped. The exhibit shows how much the PFC counters increased in 60 seconds, on the ports where they changed.
+    The no-drop queue of a leaf port toward a GPU server sends less than expected, although packets always wait in it. The adapter of the server sends PFC pause frames for this class. The exhibit gives the measurements and the rules of the pause timer.
 
-    Where does the congestion start?
+    During what share of the time do these pause frames stop the queue?
 exhibits:
   - id: ex1
-    title: { en: "Increase of the PFC counters in 60 seconds" }
+    title: { en: "Pause frames received on the port" }
     body: |
       ```text
-      Switch     Port      Neighbor    RxPPP    TxPPP
-      Leaf-1     Eth1/3    Host-3          0    46980
-      Leaf-1     Eth1/49   Spine-1     48210        0
-      Spine-1    Eth1/1    Leaf-1          0    48210
-      Spine-1    Eth1/4    Leaf-4      51377        0
-      Leaf-4     Eth1/49   Spine-1         0    51377
-      Leaf-4     Eth1/7    Host-47     96120        0
+      Port speed                 400 Gbps
+      Pause frames received      5,000 per second, evenly spaced
+      Timer in each frame        65,535 quanta (the maximum)
+      One quantum                time to send 512 bits at the port speed
+      Frames with a timer of 0   none
+      End of a pause             when the timer expires, or at a
+                                 frame with a timer of 0
       ```
 body:
   options:
-    - { id: a, text: { en: "Host-3, which sends more traffic than Leaf-1 can forward" } }
-    - { id: b, text: { en: "Host-47, which cannot absorb the traffic that it receives" } }
-    - { id: c, text: { en: "Spine-1, which receives pauses and sends the same number" } }
-    - { id: d, text: { en: "The link from Spine-1 to Leaf-4, which has too little bandwidth" } }
+    - { id: a, text: { en: "About 5%" } }
+    - { id: b, text: { en: "About 42%" } }
+    - { id: c, text: { en: "About 84%" } }
+    - { id: d, text: { en: "100%" } }
 answer: { optionId: b }
 explanation:
   correct:
     en: |
-      RxPPP counts pauses received and TxPPP pauses sent. From Leaf-1, the ports with a growing RxPPP lead to Spine-1, then to Leaf-4, then to Eth1/7, where Host-47 sends pauses. Host-47 is the last device of the chain: nothing pauses it, and it pauses its leaf. Check its adapter and its PCIe path.
+      One pause lasts 65,535 x 512 bits / 400 Gbps = 83.9 microseconds. The frames arrive every 200 microseconds, so each pause ends before the next one begins. The queue is stopped for 83.9 / 200 = 42% of the time. The number of pause frames alone does not give this share: it also depends on the timer and on the port speed.
   options:
-    a: { en: "Leaf-1 sends pauses to Host-3 (TxPPP). Host-3 is slowed down as a consequence, at the other end of the chain." }
-    c: { en: "Spine-1 only passes the pressure on: it is paused by Leaf-4, its buffers fill, and it pauses Leaf-1." }
-    d: { en: "A link without enough bandwidth fills the buffer of Spine-1, but Leaf-4 would then have no reason to send pauses to Spine-1." }
+    a: { en: "This divides the result by 8. The quantum is given in bits and the port speed in bits per second, so no conversion is needed." }
+    c: { en: "83.9 is the length of one pause in microseconds. It must be compared with the 200 microseconds between two frames." }
+    d: { en: "No frame with a timer of 0 arrives, but a pause also ends when its timer expires. The queue then sends until the next frame." }
 references:
-  - title: "Cisco Data Center Networking Blueprint for AI/ML Applications - Cisco"
-    url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-data-center-networking-blueprint-for-ai-ml-applications.html
-  - title: "RoCE Storage Implementation over NX-OS VXLAN Fabrics - Cisco"
-    url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/roce-storage-implementation-over-nxos-vxlan-fabrics.html
+  - title: "802.1Qbb – Priority-based Flow Control"
+    url: https://1.ieee802.org/dcb/802-1qbb/
+  - title: "Cisco Nexus 9000 Series NX-OS Quality of Service Configuration Guide, Release 10.6(x) - Configuring Priority Flow Control [Cisco Nexus 9000 Series Switches] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/m-configuring-priority-flow-control.html
