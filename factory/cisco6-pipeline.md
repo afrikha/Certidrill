@@ -33,6 +33,7 @@ Started 2026-12-15, after wave 5 was merged (PR #58), under the owner's standing
 | Q-ensdwi-4a | OK : 55 questions (brouillon), validate 0 problème ; direction par défaut « all » à confirmer en FIX |
 | Q-ensdwi-3a | OK : 38 questions (brouillon), validate 0 problème ; « no port-hop » à vérifier en FIX |
 | Q-ensdwi-2b | OK : 50 questions (brouillon), validate 0 problème ; CTORGNMMIS côté edge à vérifier en FIX |
+| Q-ensdwi-5b | OK : 48 questions (brouillon), validate 0 problème ; unité du Shaping Rate à vérifier en FIX |
 
 ## Review / FIX notes
 - ENSDWI Umbrella vs Secure Access : les guides Catalyst SD-WAN documentent à la fois l'intégration Cisco Umbrella et l'intégration Cisco Secure Access (depuis 20.13.1 / 17.13.1a) ; R-cisco-12 confirme qu'Umbrella n'est pas renommé côté SD-WAN, alors que le profil ENCOR parle de « Secure Access DNS Defense (formerly Umbrella DNS) ». Décision orchestrateur : écrire les deux noms tels que les guides SD-WAN les emploient ; aucune réponse ne doit dépendre du choix entre ces noms.
@@ -51,3 +52,4 @@ Started 2026-12-15, after wave 5 was merged (PR #58), under the owner's standing
 - Q-ensdwi-4a : seule la référence de commandes donne `all` comme direction par défaut d'une data policy ; la passe FIX vérifiera les questions qui en dépendent. Chevauchement des site lists et préférence dans une TLOC list (la plus haute ou la plus basse gagne) : sources contradictoires, aucune réponse n'en dépend.
 - Q-ensdwi-3a : le mot-clé IOS XE `no port-hop` reste à vérifier sur la référence de commandes (passe FIX) ; syntaxe CLI de la préférence de chemin du transport gateway différente selon deux pages Cisco, la question tg-path-preference n'utilise que les noms de champs.
 - Q-ensdwi-2b : aucun exemple Cisco ne montre CTORGNMMIS consigné côté edge (la tech note 214509 le montre sur le Validator) ; la passe FIX vérifiera les questions qui le placent côté edge.
+- Q-ensdwi-5b : unité kbps du champ Shaping Rate non confirmée sur une page 26.x (à vérifier en FIX) ; PLP non configurable sur IOS XE selon Cisco alors que `exceed remark` met la PLP à high, aucune réponse n'en dépend.
