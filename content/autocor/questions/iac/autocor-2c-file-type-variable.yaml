@@ -1,0 +1,42 @@
+id: autocor-2c-file-type-variable
+objective: "2.3.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The prevalidation job in the exhibit checks that RESTCONF answers on R1 before a deployment. The device certificate is signed by an internal CA. The security team wants the PEM certificate of that CA managed in the GitLab project settings, not in the repository, so that it can be replaced without a commit. The `curl` option `--cacert` expects the path of a certificate file.
+
+    How should the team provide `RESTCONF_CA`?
+exhibits:
+  - id: job
+    title: { en: "restconf-check job" }
+    body: |
+      ```text
+      restconf-check:
+        stage: prevalidation
+        script:
+          - >
+            curl --fail --cacert "$RESTCONF_CA"
+            -u "$RESTCONF_USER:$RESTCONF_PASS"
+            -H "Accept: application/yang-data+json"
+            https://r1.example.com/restconf/data/ietf-interfaces:interfaces
+      ```
+body:
+  options:
+    - { id: a, text: { en: "A project CI/CD variable of type Variable whose value is the PEM certificate" } }
+    - { id: b, text: { en: "A project CI/CD variable of type File whose value is the PEM certificate" } }
+    - { id: c, text: { en: "An entry under `variables:` in `.gitlab-ci.yml` whose value is the PEM certificate" } }
+    - { id: d, text: { en: "A project CI/CD variable with Masked visibility whose value is the PEM certificate" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      For a File type variable, the runner saves the value to a temporary file and sets the environment variable to the path of that file. `--cacert "$RESTCONF_CA"` therefore receives a file path, which is what `curl` expects, and the certificate is maintained in the project settings.
+  options:
+    a: { en: "A Variable type variable expands to the certificate text itself, which `curl` would try to open as a file name." }
+    c: { en: "The value would be committed to the repository, and variables defined in `.gitlab-ci.yml` cannot be of type File." }
+    d: { en: "A masked value must be a single line without spaces, which a multi-line PEM certificate is not; masking also does not turn the value into a file." }
+references:
+  - title: "CI/CD variables | GitLab Docs"
+    url: https://docs.gitlab.com/ci/variables/

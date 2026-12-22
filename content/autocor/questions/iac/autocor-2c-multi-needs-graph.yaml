@@ -1,0 +1,55 @@
+id: autocor-2c-multi-needs-graph
+objective: "2.3.1"
+type: multi
+difficulty: 2
+status: draft
+stem:
+  en: |
+    In the pipeline in the exhibit, `render` takes 1 minute and `build-docs` takes 15 minutes. Both jobs upload artifacts.
+
+    Which two statements about the `lint` job are true? (Choose two.)
+exhibits:
+  - id: ci
+    title: { en: "Part of .gitlab-ci.yml" }
+    body: |
+      ```text
+      render:
+        stage: build
+        script:
+          - ansible-playbook render.yml
+        artifacts:
+          paths: [build/]
+
+      build-docs:
+        stage: build
+        script:
+          - python build_docs.py --output docs-site
+        artifacts:
+          paths: [docs-site/]
+
+      lint:
+        stage: prevalidation
+        needs: [render]
+        script:
+          - ansible-lint site.yml
+      ```
+body:
+  choose: 2
+  options:
+    - { id: a, text: { en: "`lint` starts as soon as `render` has finished, without waiting for `build-docs`." } }
+    - { id: b, text: { en: "`lint` downloads the artifacts of both `render` and `build-docs`." } }
+    - { id: c, text: { en: "`lint` downloads only the artifacts of `render`." } }
+    - { id: d, text: { en: "`lint` waits for `build-docs`, because `needs` only selects which artifacts are downloaded." } }
+    - { id: e, text: { en: "`dependencies: [render]` must be added to `lint` to stop the download of the `build-docs` artifacts." } }
+answer: { optionIds: [a, c] }
+explanation:
+  correct:
+    en: |
+      `needs` lets a job run earlier than its stage order: `lint` starts when the jobs it needs have finished, not when the whole build stage has. A job that uses `needs` downloads artifacts only from the jobs listed in `needs`.
+  options:
+    b: { en: "Downloading the artifacts of all earlier-stage jobs is the behavior without `needs` or `dependencies`." }
+    d: { en: "`needs` changes the start order as well as the artifact downloads; `dependencies` is the keyword that only filters artifacts." }
+    e: { en: "`needs` already limits the downloads, and GitLab documents that `dependencies` must not be combined with `needs` in the same job." }
+references:
+  - title: "CI/CD YAML syntax reference | GitLab Docs"
+    url: https://docs.gitlab.com/ci/yaml/

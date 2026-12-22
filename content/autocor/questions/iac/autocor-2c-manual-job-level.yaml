@@ -1,0 +1,46 @@
+id: autocor-2c-manual-job-level
+objective: "2.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A team adds a manual approval to its pipeline with the jobs in the exhibit. A pipeline for the default branch reaches the deploy stage, and nobody runs `deploy-production`.
+
+    What happens next?
+exhibits:
+  - id: ci
+    title: { en: "Part of .gitlab-ci.yml" }
+    body: |
+      ```text
+      deploy-production:
+        stage: deploy
+        script:
+          - ansible-playbook site.yml -i inventory/production.yml
+        when: manual
+
+      verify-production:
+        stage: post-validation
+        script:
+          - pyats run job tests/ospf_job.py --testbed-file testbed/production.yaml
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The pipeline is blocked at the deploy stage until someone runs `deploy-production`." } }
+    - { id: b, text: { en: "`verify-production` is skipped, and the pipeline ends as canceled." } }
+    - { id: c, text: { en: "The pipeline fails, because a manual job that does not run counts as failed." } }
+    - { id: d, text: { en: "`verify-production` starts without waiting, and the pipeline can succeed without a deployment." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      A job-level `when: manual` creates an optional manual job: its `allow_failure` defaults to `true`, so the pipeline does not wait for it. The post-validation job runs at once and validates a network that was never changed. To block the pipeline, write `when: manual` inside `rules` (where `allow_failure` defaults to `false`) or add `allow_failure: false`.
+  options:
+    a: { en: "That is the behavior of a blocking manual job, which requires `when: manual` inside `rules` or `allow_failure: false`." }
+    b: { en: "An optional manual job that is not run does not stop the later stages, and nothing cancels the pipeline." }
+    c: { en: "A pipeline can succeed even if its optional manual jobs never run or fail, because `allow_failure` is `true` for them." }
+references:
+  - title: "Control how jobs run | GitLab Docs"
+    url: https://docs.gitlab.com/ci/jobs/job_control/
+  - title: "CI/CD YAML syntax reference | GitLab Docs"
+    url: https://docs.gitlab.com/ci/yaml/

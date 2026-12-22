@@ -1,0 +1,35 @@
+id: autocor-2c-order-terraform-pipeline
+objective: "2.3.1"
+type: ordering
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A network team builds a GitLab CE pipeline that manages Catalyst 9000 switches with Terraform. The remote backend holds the state. The change that reviewers approve must be exactly the change applied, and the pipeline must prove afterwards that nothing is left pending.
+
+    Which four jobs should the pipeline run in sequence? To answer, move the appropriate jobs from the list of jobs to the answer area and arrange them in the correct order.
+body:
+  count: 4
+  actions:
+    - { id: apply-auto, text: { en: "Run `terraform apply -input=false -auto-approve`, which computes and applies a new plan." } }
+    - { id: validate, text: { en: "Run `terraform init -input=false` and `terraform validate`." } }
+    - { id: drift, text: { en: "Run `terraform plan -input=false -detailed-exitcode` and expect exit code 0." } }
+    - { id: plan, text: { en: "Run `terraform plan -input=false -out=tfplan` and upload `tfplan` as an artifact." } }
+    - { id: cache, text: { en: "Save `tfplan` in the cache so that the next pipeline can reuse it." } }
+    - { id: apply, text: { en: "After a manual start on the default branch, run `terraform apply -input=false tfplan`." } }
+answer:
+  sequence: [validate, plan, apply, drift]
+explanation:
+  correct:
+    en: |
+      Initialisation and validation come first, because they touch nothing and fail fast. The saved plan is created next and passed as an artifact, so the manual deploy job applies exactly what reviewers saw, without a new prompt. Finally, `-detailed-exitcode` returns 0 only when no change is pending, which proves that the routers match the configuration.
+  options:
+    apply-auto:
+      en: "A new plan computed at apply time may differ from the reviewed one; applying the saved plan avoids that."
+    cache:
+      en: "Cache is not guaranteed and is meant for dependencies; the plan goes to the deploy job of the same pipeline as an artifact."
+references:
+  - title: "terraform plan command reference | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/cli/commands/plan
+  - title: "terraform apply command reference | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/cli/commands/apply

@@ -1,0 +1,50 @@
+id: autocor-2c-tfplan-artifacts
+objective: "2.3.1"
+type: single
+difficulty: 1
+status: draft
+stem:
+  en: |
+    A pipeline manages IOS XE devices with Terraform with the jobs in the exhibit. The `apply` job in the deploy stage must run `terraform apply -input=false tfplan` with exactly the plan file that reviewers saw in the `plan` job.
+
+    What should the team add to the `plan` job?
+exhibits:
+  - id: ci
+    title: { en: "Part of .gitlab-ci.yml" }
+    body: |
+      ```text
+      plan:
+        stage: prevalidation
+        script:
+          - terraform init -input=false
+          - terraform plan -input=false -out=tfplan
+
+      apply:
+        stage: deploy
+        script:
+          - terraform init -input=false
+          - terraform apply -input=false tfplan
+        rules:
+          - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+            when: manual
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`cache:paths` with `tfplan`" } }
+    - { id: b, text: { en: "`artifacts:paths` with `tfplan`" } }
+    - { id: c, text: { en: "`variables` with `TF_PLAN: tfplan`" } }
+    - { id: d, text: { en: "`environment` with `name: tfplan`" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      Each job starts in a fresh environment, so a file created by one job must be passed explicitly. Declaring `tfplan` under `artifacts:paths` uploads it to GitLab, and jobs of later stages download it by default, so `apply` uses the reviewed plan.
+  options:
+    a: { en: "Cache is an optimization that is not guaranteed to be present; it is meant for downloaded dependencies, not for results that a later job must receive." }
+    c: { en: "A variable only passes a string; the plan file itself stays in the `plan` job's environment and is lost when the job ends." }
+    d: { en: "`environment` records deployments to a named target; it does not transfer files between jobs." }
+references:
+  - title: "Job artifacts | GitLab Docs"
+    url: https://docs.gitlab.com/ci/jobs/job_artifacts/
+  - title: "terraform plan command reference | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/cli/commands/plan

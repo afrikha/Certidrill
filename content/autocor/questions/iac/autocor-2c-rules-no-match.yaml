@@ -1,0 +1,41 @@
+id: autocor-2c-rules-no-match
+objective: "2.3.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The `dry-run` job in the exhibit runs a check mode play against production. An engineer pushes a commit to the branch `feature/ospf-cost`. No merge request is open for that branch, and the project creates branch pipelines for every push.
+
+    What happens to the `dry-run` job in the pipeline created by this push?
+exhibits:
+  - id: ci
+    title: { en: "dry-run job" }
+    body: |
+      ```text
+      dry-run:
+        stage: prevalidation
+        script:
+          - ansible-playbook site.yml -i inventory/production.yml --check --diff
+        rules:
+          - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+          - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The job is added to the pipeline and runs with `when: on_success`." } }
+    - { id: b, text: { en: "The job is not added to the pipeline." } }
+    - { id: c, text: { en: "The job is added as a manual job that someone must start." } }
+    - { id: d, text: { en: "The pipeline is not created, because no rule of the job matches." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      Rules are evaluated in order, and if no rule matches, the job is not added to the pipeline. A push to a feature branch without a merge request creates a branch pipeline: `CI_PIPELINE_SOURCE` is `push`, not `merge_request_event`, and the branch is not the default branch.
+  options:
+    a: { en: "`on_success` is the `when` value of a matching rule that sets none; here no rule matches." }
+    c: { en: "A job becomes manual only through `when: manual`, which none of these rules sets." }
+    d: { en: "Job `rules` decide only whether this job is added; whether the pipeline itself is created is controlled by `workflow:rules`, and the other jobs still run." }
+references:
+  - title: "Specify when jobs run with rules | GitLab Docs"
+    url: https://docs.gitlab.com/ci/jobs/job_rules/

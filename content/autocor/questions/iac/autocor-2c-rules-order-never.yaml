@@ -1,0 +1,45 @@
+id: autocor-2c-rules-order-never
+objective: "2.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A project runs a nightly scheduled pipeline on the default branch. Its `drift-check` job must keep running every night. The `deploy-production` job in the exhibit must stay a blocking manual job in push pipelines of the default branch, but it must never be added to scheduled pipelines. Today the nightly pipelines stop at the deploy stage, waiting for someone to run `deploy-production`.
+
+    Which change meets the requirements?
+exhibits:
+  - id: ci
+    title: { en: "deploy-production job" }
+    body: |
+      ```text
+      deploy-production:
+        stage: deploy
+        script:
+          - terraform apply -input=false tfplan
+        rules:
+          - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+            when: manual
+          - if: $CI_PIPELINE_SOURCE == "schedule"
+            when: never
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add a `workflow:rules` entry with `if: $CI_PIPELINE_SOURCE == \"schedule\"` and `when: never`." } }
+    - { id: b, text: { en: "Add `allow_failure: true` to the `deploy-production` job." } }
+    - { id: c, text: { en: "Change `when: never` to `when: on_failure` in the second rule." } }
+    - { id: d, text: { en: "Move the `schedule` rule with `when: never` above the default branch rule." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      Rules are evaluated in order and the first match decides. A scheduled pipeline on the default branch is a branch pipeline, so `CI_COMMIT_BRANCH` equals `CI_DEFAULT_BRANCH` and the first rule adds the job as a blocking manual job; the `never` rule is never reached. Placed first, the `schedule` rule excludes the job from scheduled pipelines, and push pipelines still reach the manual rule.
+  options:
+    a: { en: "`workflow:rules` with `when: never` stops the whole scheduled pipeline from being created, so `drift-check` would no longer run." }
+    b: { en: "With `allow_failure: true` the nightly pipeline would no longer wait, but the job would still be added to scheduled pipelines, and the push pipelines would lose their blocking gate." }
+    c: { en: "The second rule is never evaluated for these pipelines, because the first rule already matches; changing its `when` value has no effect." }
+references:
+  - title: "Specify when jobs run with rules | GitLab Docs"
+    url: https://docs.gitlab.com/ci/jobs/job_rules/
+  - title: "CI/CD YAML syntax reference | GitLab Docs"
+    url: https://docs.gitlab.com/ci/yaml/
