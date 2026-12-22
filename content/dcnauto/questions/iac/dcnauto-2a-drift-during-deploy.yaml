@@ -1,0 +1,50 @@
+id: dcnauto-2a-drift-during-deploy
+objective: "2.1.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The exhibit shows two jobs that run in different pipelines. Some nights, `drift` reports VLANs that are missing on several leaf switches. When an engineer starts it again half an hour later, it reports no difference. On each of these nights, a long deployment was in progress.
+
+    Which change removes these false alarms?
+exhibits:
+  - id: ex1
+    title: { en: ".gitlab-ci.yml (extract)" }
+    body: |
+      ```text
+      deploy:
+        stage: deploy
+        resource_group: dc1
+        rules:
+          - if: $CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE == "push"
+        script:
+          - ansible-playbook -i inventory.yml site.yml
+
+      drift:
+        stage: drift
+        rules:
+          - if: $CI_PIPELINE_SOURCE == "schedule"
+        script:
+          - ansible-playbook -i inventory.yml site.yml --check --diff
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Move `drift` to the `deploy` stage." } }
+    - { id: b, text: { en: "Add `resource_group: dc1` to `drift`." } }
+    - { id: c, text: { en: "Add `resource_group: drift` to `drift`." } }
+    - { id: d, text: { en: "Remove `--check` from the `drift` script." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      The check reads the switches while the deployment is only half done, so it sees VLANs that have not been created yet. Jobs with the same resource group never run at the same time, even in different pipelines: `drift` then waits for the end of `deploy`.
+  options:
+    a: { en: "Stages order the jobs of one pipeline; these two jobs belong to different pipelines." }
+    c: { en: "A different resource group does not exclude the `deploy` job, so both can still run together." }
+    d: { en: "The job would then change the switches, at the same time as the deployment." }
+references:
+  - title: "Resource group | GitLab Docs"
+    url: https://docs.gitlab.com/ci/resource_groups/
+  - title: "Validating tasks: check mode and diff mode — Ansible Community Documentation"
+    url: https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_checkmode.html

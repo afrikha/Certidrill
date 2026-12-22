@@ -1,0 +1,52 @@
+id: dcnauto-2a-bgp-inner-loop
+objective: "2.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A template generates the BGP configuration of a border leaf. In the result, both VRFs contain the neighbor 10.254.0.1 of the default VRF, and their own neighbors are missing.
+
+    Which tag should replace the inner `for` tag?
+exhibits:
+  - id: ex1
+    title: { en: "Data" }
+    body: |
+      ```text
+      asn: 65001
+      neighbors: [{ip: 10.254.0.1, asn: 65001}]
+      vrfs:
+        TENANT-A: {neighbors: [{ip: 192.0.2.1, asn: 65101}]}
+        TENANT-B: {neighbors: [{ip: 192.0.2.5, asn: 65102}]}
+      ```
+  - id: ex2
+    title: { en: "Template" }
+    body: |
+      ```text
+      router bgp {{ asn }}
+      {% for vrf, conf in vrfs | dictsort %}
+        vrf {{ vrf }}
+      {% for n in neighbors %}
+          neighbor {{ n.ip }}
+            remote-as {{ n.asn }}
+      {% endfor %}
+      {% endfor %}
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`{% for n in vrf.neighbors %}`" } }
+    - { id: b, text: { en: "`{% for n in vrfs.neighbors %}`" } }
+    - { id: c, text: { en: "`{% for n in conf.neighbors %}`" } }
+    - { id: d, text: { en: "`{% for n in neighbors.vrf %}`" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      In the outer loop, `vrf` receives the key and `conf` the value of each item. The neighbors of a VRF are therefore in `conf.neighbors`. The name `neighbors` alone refers to the variable at the top level of the data, which is the same at each iteration.
+  options:
+    a: { en: "`vrf` is the key, a string such as `TENANT-A`: it has no neighbors, and the inner loop prints nothing." }
+    b: { en: "`vrfs` contains the names of the VRFs; none of them is called `neighbors`." }
+    d: { en: "`neighbors` is the list of the default VRF, and it has no attribute `vrf`." }
+references:
+  - title: "Template Designer Documentation — Jinja Documentation (3.1.x)"
+    url: https://jinja.palletsprojects.com/en/stable/templates/

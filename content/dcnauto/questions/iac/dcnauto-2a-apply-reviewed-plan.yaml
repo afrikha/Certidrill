@@ -1,0 +1,46 @@
+id: dcnauto-2a-apply-reviewed-plan
+objective: "2.1.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The exhibit shows two jobs of the same pipeline. An engineer reads the plan in the first job, then starts `deploy` a few hours later. Last week, `deploy` also reverted an EPG setting that a colleague had modified on the APIC after the plan was displayed. This change was not in the plan that the engineer had read.
+
+    Which modification ensures that `deploy` performs only the actions of the plan that was read?
+exhibits:
+  - id: ex1
+    title: { en: ".gitlab-ci.yml (extract)" }
+    body: |
+      ```text
+      plan:
+        stage: plan
+        script:
+          - terraform plan -input=false
+
+      deploy:
+        stage: deploy
+        when: manual
+        script:
+          - terraform apply -input=false -auto-approve
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Remove `-auto-approve`, so that Terraform asks for a confirmation in the `deploy` job." } }
+    - { id: b, text: { en: "Add `-detailed-exitcode` to the `plan` job, and start `deploy` only on exit code 2." } }
+    - { id: c, text: { en: "Run `terraform plan` a second time in the `deploy` job, just before `terraform apply`." } }
+    - { id: d, text: { en: "Save the plan with `-out` in the first job, and give this file to `terraform apply`." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      Without a plan file, `terraform apply` computes a new plan from the situation at that moment, so it can contain actions that nobody has read. With a saved plan, it performs the operations of that plan. The file must be handed from one job to the next as an artifact and protected, because it can contain sensitive values in clear text.
+  options:
+    a: { en: "A CI job has nobody at the prompt, and the confirmation would still concern a new plan." }
+    b: { en: "The exit code tells that changes exist, not which ones; `apply` would still compute a new plan." }
+    c: { en: "The second plan is displayed when the job is already running, and `apply` still computes its own." }
+references:
+  - title: "terraform apply command reference | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/cli/commands/apply
+  - title: "terraform plan command reference | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/cli/commands/plan
