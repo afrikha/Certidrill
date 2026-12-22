@@ -23,23 +23,24 @@ An EtherChannel is an 802.3ad logical interface, called a **port-channel interfa
 | --- | --- |
 | EtherChannels per device | Up to 48, depending on the interfaces of the model |
 | Active member interfaces | Up to 8 per channel group (16 on the ISA 3000) |
-| Members | Same type and speed; the first interface added sets the properties |
+| Members | Same type and speed; the first interface added sets the properties. RJ-45 and SFP ports can't be mixed |
+| Member failure | Traffic is rebalanced over the remaining members |
 | Member configuration | Remove the name of an interface before you add it to the group |
-| LACP mode | **Active** (default and recommended) or **On** (no LACP); **Passive** isn't available on Secure Firewall and Firepower hardware |
+| LACP mode | **Active** (default and recommended) or **On** (no LACP); **Passive** exists on the ISA 3000 only |
 | LACP rate (3100, 4200, 6100) | **Normal** (slow) by default, or **Fast** |
-| Load balancing | Hash of the source and destination IP addresses |
+| Load balancing | Hash of the source and destination IP addresses; other criteria on the ISA 3000 only |
 | MAC address | One address shared by all the members |
 
 Where the EtherChannel is created depends on the platform:
 
 - **Secure Firewall appliances** (3100, 4200 and 6100, for example): in the Management Center, on the interfaces page of the device.
-- **Firepower 4100/9300**: in the chassis software (**FXOS**), not in the Management Center.
+- **Firepower 4100/9300**: in the chassis software (**FXOS**), not in the Management Center. It stays suspended (Active) or down (On) until it is assigned to a logical device.
 - **Firewall Threat Defense Virtual**: EtherChannels can't be added.
 - **Firepower 1010 and Secure Firewall 1210/1220**: switch ports and VLAN interfaces can't be members.
 
 **LACP or On.** With Active, the two ends exchange LACP messages and check the configuration of each link. With **On**, nothing is negotiated or checked, no standby interface can replace a failed one, and the other end must also be On. Cisco recommends Active for data EtherChannels. The exception is the cluster control link, where On is recommended.
 
-**Switch side.** Members of one EtherChannel can go to two switches that act as one (VSS or vPC). The device drops LACP messages that carry a VLAN tag: remove native VLAN tagging (`vlan dot1Q tag native`) on the switch ports that face the firewall.
+**Switch side.** Members of one EtherChannel can go to two switches that act as one (VSS or vPC), not to two independent switches. The device drops LACP messages that carry a VLAN tag: remove native VLAN tagging (`vlan dot1Q tag native`) on the switch ports that face the firewall.
 
 > **Exam trap.** The hash uses addresses, not load. A single large transfer between two hosts stays on **one** member link, so an EtherChannel of four links doesn't make one flow four times faster.
 
@@ -47,7 +48,7 @@ Where the EtherChannel is created depends on the platform:
 ## EtherChannels with high availability, and verification
 
 - **One EtherChannel per firewall.** For an Active/Standby pair connected to a VSS or vPC pair, create a separate EtherChannel on the switches for each unit. If the links of both units shared one, the switches would also send traffic to the standby unit.
-- **As failover or state link**, an EtherChannel is accepted, but only **one** member interface is used at a time, to prevent out-of-order packets: you gain redundancy, not bandwidth. The same EtherChannel, with the same members, must exist on both units, and it can't be modified while it is the failover link.
+- **As failover or state link**, an EtherChannel is accepted, but only **one** member interface is used at a time, to prevent out-of-order packets: you gain redundancy, not bandwidth. The same EtherChannel, with the same members, must exist on both units, and it can't be modified while it is the failover link: disable high availability temporarily first.
 - **In an inline set**, an EtherChannel can be a member interface; ports with hardware bypass can't join an EtherChannel (chapter 12).
 
 To configure one: enable the member interfaces and leave them without a name; add the EtherChannel with an ID; select the members; set the LACP mode and rate; give the port-channel its name, zone and address; enable it, because port-channel interfaces are **disabled by default** on Firepower and Secure Firewall models; save and deploy.
@@ -67,7 +68,7 @@ To see which member a given flow uses, `show port-channel 1 load-balance hash-re
 <!-- section: ecmp-zones | objectives: 1.3.3 -->
 ## Equal-cost multipath routing with ECMP zones
 
-Equal-cost routes have the same destination and the same metric. Threat Defense accepts them in two cases:
+Equal-cost routes have the same destination and the same metric. A more specific route wins over them, whatever its metric. Threat Defense accepts them in two cases:
 
 - **On one interface**: up to 8 equal-cost static or dynamic routes, toward different gateways. No zone is needed.
 - **On several interfaces**: only if these interfaces belong to the same **ECMP zone**. Without a zone, the Management Center refuses a second static route with the same destination and metric on another interface.
@@ -76,7 +77,7 @@ An ECMP zone, a *traffic zone* in some Cisco texts, brings three things:
 
 1. **Load balancing** over up to 8 equal-cost routes across up to 8 interfaces of the zone. The path is chosen with a hash of the source and destination addresses, incoming interface, protocol and ports.
 2. **Asymmetric routing**: return traffic may arrive on another interface of the zone and still match the connection. Without the zone, the SYN-ACK that returns on the second ISP interface is denied as `Deny TCP (no connection)`.
-3. **Rerouting** through the other paths when one becomes unavailable.
+3. **Rerouting**: when a path is lost, established connections move to another interface of the zone without interruption. Without a zone, a flow whose path is lost is closed after 15 seconds by default.
 
 | Rule | Detail |
 | --- | --- |

@@ -33,7 +33,7 @@ A device registered to the Management Center gets its interface configuration th
 
 1. **Name** (up to 48 characters) and **Enabled**. Physical data interfaces are disabled by default.
 2. **Security Zone.** The zone must be of type **Routed**. An interface belongs to one security zone at most, but to several interface groups.
-3. **IPv4 address**: static, DHCP or PPPoE. High availability, clustering and loopback interfaces accept static addresses only.
+3. **IPv4 address**: static, DHCP (select the option to obtain the default route from the server, or add a static one) or PPPoE (the provider asks for a username and password). High availability, clustering and loopback interfaces accept static addresses only.
 4. **IPv6**, if needed. With IPv4 and IPv6 on the same interface (dual stack), configure a default route for each.
 5. **MTU**, 1500 bytes by default.
 
@@ -46,7 +46,7 @@ A `/31` mask is accepted on a point-to-point routed link, but it leaves no room 
 <!-- section: transparent-bridge-groups | objectives: 1.1.2 -->
 ## Bridge groups and BVIs in transparent mode
 
-A **bridge group** is a set of interfaces that the device bridges instead of routing. Each group has a **Bridge Virtual Interface (BVI)** whose IP address belongs to the connected subnet. The device uses that address as the source of the packets it originates from the bridge group. It is not a next hop for users.
+A **bridge group** is a set of interfaces that the device bridges instead of routing. Each group has a **Bridge Virtual Interface (BVI)** whose IP address belongs to the connected subnet. The device uses that address as the source of the packets it originates from the bridge group. It is not a next hop for users. Only NAT makes it one: the upstream router needs a static route to mapped addresses that are outside the connected subnet, and this route points to the BVI address.
 
 Rules for bridge groups:
 
@@ -54,7 +54,7 @@ Rules for bridge groups:
 - Members need a name and a zone of type **Switched**, and no IP address of their own. The BVI itself can't be placed in a security zone, so access rules match on the members' zones.
 - Every bridge group needs a BVI address in the same subnet as its members. A host mask (`/32`) is refused.
 - In transparent mode, avoid subnets with fewer than three host addresses, such as `/30`: the device drops ARP packets to the first and last addresses of the subnet.
-- Each directly connected network must be on a single subnet; secondary networks aren't supported.
+- Each directly connected network must be on a single subnet; secondary networks aren't supported, so only traffic on the BVI's network passes.
 - The dedicated Management interface can't be a member.
 
 The device still needs routes for the traffic it originates toward remote networks, such as syslog. In transparent mode, a static route names a **member interface**, never the BVI.
@@ -87,7 +87,7 @@ The "Management System IP Address" is the BVI address, not that of the dedicated
 | IPv6 neighbor discovery and router solicitation | Can be passed with access rules | Access control policy |
 | ARP | Passes in both directions **without** an access rule | ARP inspection |
 | BPDUs (spanning tree) | Pass, to prevent loops | Cisco recommends exempting them from advanced inspection with a FlexConfig EtherType ACL that trusts them |
-| BFD echo packets | Dropped | No option |
+| BFD echo packets | Dropped: same source and destination address, like a LAND attack | No option |
 
 The destination MAC address must also be acceptable. Besides ordinary unicast frames, only these pass: the broadcast address, the IPv4 multicast range `0100.5E00.0000` to `0100.5EFE.FFFF`, the IPv6 multicast range `3333.0000.0000` to `3333.FFFF.FFFF`, and the BPDU address `0100.0CCC.CCCD`.
 
@@ -114,10 +114,10 @@ Inside a bridge group, the egress interface comes from a lookup of the **destina
 - secondary connections of some protocols, such as VoIP and TFTP, when the endpoint is at least one hop away;
 - NAT, when the endpoint is at least one hop away.
 
-Member interfaces learn MAC addresses by default, and a dynamic entry expires after **five minutes**. Unlike a switch, the device doesn't flood a frame whose destination is unknown: it sends an ARP request or a ping to locate the destination, and the **original packet is dropped**.
+Member interfaces learn MAC addresses by default, and a dynamic entry expires after **five minutes**. Unlike a switch, the device doesn't flood a frame whose destination is unknown: it sends an ARP request (directly connected destination) or a ping (remote destination) to locate it, and the **original packet is dropped**.
 
 - A **static MAC entry** guards against spoofing: traffic that uses this address but arrives on another interface is dropped.
-- If you turn off **Enable MAC Learning** without adding static entries, no traffic passes.
+- If you turn off **Enable MAC Learning** without adding static entries, no traffic passes. A static ARP entry also adds a static MAC entry.
 
 **ARP inspection** works on bridge groups only. The device compares the MAC address, IP address and source interface of each ARP packet with its static ARP entries:
 
@@ -167,7 +167,7 @@ Check the current mode with `show firewall`. A device in routed mode answers:
 Firewall mode: Router
 ```
 
-A device managed by the on-box Device Manager can't be switched to transparent mode: that manager requires routed mode. Both units of a high availability pair must run the same mode.
+A device managed by the on-box Device Manager can't be switched to transparent mode: that manager requires routed mode. Enter `configure manager delete` first, then change the mode, then `configure manager add`. Both units of a high availability pair must run the same mode.
 
 > **Exam trap.** The change is not a policy that you deploy. Reject any answer that keeps the device registered or its interface configuration.
 

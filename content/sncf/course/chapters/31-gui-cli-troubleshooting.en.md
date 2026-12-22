@@ -13,7 +13,7 @@ Troubleshooting a Threat Defense device means choosing the right place to look. 
 | What does the device do with this packet? | Packet Tracer, `show` commands | Real state of routes, NAT, connections |
 | Is the Management Center itself cut off from the device? | Device CLI by SSH or console | The GUI shows only the last known state |
 
-Two habits save time. Compare the time of the fault with the **deployment history**. And change one thing at a time: a temporary Trust or Allow rule for one test host, placed at the top, says more than a policy opened for everyone.
+Compare the time of the fault with the **deployment history**, and change one thing at a time: a temporary Trust or Allow rule for one test host, placed at the top, says more than a policy opened for everyone.
 
 > **Exam trap.** No connection event does not prove that the packet was allowed, nor that it never arrived. Check the logging of the rule and of the **default action** (often not logged) before concluding.
 
@@ -25,19 +25,19 @@ The **notifications** area (Message Center) has four tabs: **Deployments**, **Up
 | Tool | Use it to |
 | --- | --- |
 | Deployment preview | Compare pending policy and object changes with the deployed ones, before deploying |
-| Deployment history | See who deployed what and when, open the **transcript** of a failed job, compare versions, roll back |
+| Deployment history | See who deployed what and when in the last 30 days, open the **transcript** of a failed job, compare versions, roll back |
 | Health monitor | Read each device's CPU, memory, interfaces, connections, Snort and **ASP drops** over time, and run the health modules on demand |
 | Connection, Security Intelligence, intrusion, file and unified events | Find the rule or signature that acted |
 | Packet Capture and Packet Tracer | Capture or simulate traffic on a device without opening an SSH session |
 | Snort 3 profiling (CPU and rules) | Find an inspector or an intrusion rule that uses too much CPU (Threat Defense 7.6 or later) |
 | Threat Defense CLI page | Run `ping`, `traceroute` and some `show` commands from the browser |
-| Troubleshooting files | Generate the archive that Cisco TAC asks for, from the health monitor of the device |
+| Troubleshooting files | Generate the archive that Cisco TAC asks for, from the health monitor of the device; do it **before** you change anything, at a time of low traffic |
 
-The Threat Defense CLI page is limited to those commands: `show access-list` works, `show access-control-policy` returns an error. For anything else, open an SSH session.
+On the Threat Defense CLI page, `show access-list` works but `show access-control-policy` returns an error. For anything else, open an SSH session.
 
 **Deployment messages.** A validation **error** blocks the deployment; a **warning** does not, and you choose whether to ignore it. In the transcript of a failed deployment, the **CLI Apply** section shows the commands sent and the device's answers: read it before trying again.
 
-**Rollback** returns a device to one of its last 10 earlier deployed versions. It interrupts traffic: connections are closed and routing tables reset. The policies in the Management Center do not change, so the device is marked out-of-date and the next deployment sends the **faulty change again** unless you correct it first.
+**Rollback** returns a device to one of its last 10 earlier deployed versions. It interrupts traffic: connections are closed and routing tables reset. The policies in the Management Center do not change, so the device is marked out-of-date and the next deployment sends the **faulty change again** unless you correct it first. A new deployment is also needed before another rollback. Snort binaries and the geolocation database are not reverted.
 
 > **Exam trap.** After a rollback the problem returns at the next deployment. The rollback repaired the device, not the policy.
 
@@ -51,7 +51,7 @@ The Threat Defense CLI page is limited to those commands: `show access-list` wor
 | Expert mode | `admin@firepower:~$` | `expert` | Linux shell, only for a documented procedure or with Cisco TAC |
 | FXOS | `firepower#` | `connect fxos` | Chassis: hardware, physical interfaces |
 
-`exit` returns to the previous mode. The prompt `firepower#` looks like an ASA, but you cannot configure policies, NAT or routes from it: configuration comes from the manager.
+`exit` returns to the previous mode. The prompt `firepower#` looks like an ASA, but you cannot configure policies, NAT or routes from it: configuration comes from the manager. The exception is `configure recovery-config` (version 7.7 or later), for selected changes when the management connection is lost.
 
 Output can be filtered with `| include`, `| exclude`, `| begin` or `| grep`, without quotation marks:
 
@@ -60,9 +60,9 @@ Output can be filtered with `| include`, `| exclude`, `| begin` or `| grep`, wit
 > show running-config nat
 ```
 
-`show running-config` displays what the manager deployed to the data plane; it does not contain intrusion or file policies. Do not run it **during a deployment**: Cisco warns that it can make the deployment fail.
+`show running-config` displays what the manager deployed to the data plane; it does not contain intrusion or file policies, which `show access-control-config` names. Do not run it **during a deployment**: Cisco warns that it can make the deployment fail.
 
-> **Exam trap.** `ping 10.20.8.5` uses the **data** interfaces first; `ping system 10.20.8.5` uses the **Management** interface. To test the path to the Management Center from a dedicated Management interface, only the second is right. `traceroute system` follows the same logic.
+> **Exam trap.** `ping 10.20.8.5` uses the **data** interfaces first; `ping system 10.20.8.5` uses the **Management** interface. To test the path to the Management Center from a dedicated Management interface, only the second is right. `traceroute system` follows the same logic. `dig` uses only the Management interface and its DNS servers; for FQDN objects, `show dns` shows what the data plane resolved.
 
 <!-- section: lina-snort | objectives: 3.1.1 -->
 ## Two engines: Lina and Snort
@@ -76,9 +76,9 @@ Output can be filtered with `| include`, `| exclude`, `| begin` or `| grep`, wit
 | Access control **Block** with network and port conditions only | Drops the first packet | Never sees it |
 | Access control **Block** with an application or URL condition | Permits, and sends to Snort | Blocks once the application is identified, after a few packets |
 | **Allow** | Permits, and sends to Snort | Inspects the connection |
-| **Trust** | Permits | Little or no inspection |
+| **Trust** | With Security Intelligence enabled, permits and sends the first packets to Snort; otherwise trusts | Checks the first packets, or sees nothing |
 
-This explains two surprises. `show access-list` shows a **permit** for an application Block rule, because the decision belongs to Snort. And a capture shows a TCP handshake that completes before an application is blocked, because Snort needs data to identify it.
+This explains two surprises. `show access-list` shows a **permit** for an application Block rule, because the decision belongs to Snort. And a capture shows a TCP handshake that completes before an application is blocked, because Snort needs data to identify it. The same happens to a simple Block rule placed **below** an application or URL rule that can match the same connection: the first packets go to Snort. Place simple rules first.
 
 > **Exam trap.** To count the matches of an access control or prefilter rule, use `show rule hits`. `show access-list` counts the low-level entries generated from the rules, which do not correspond one to one.
 
@@ -93,7 +93,7 @@ This explains two surprises. `show access-list` shows a **permit** for an applic
 | `show nat detail` | Which NAT rule translates, with which addresses and how many hits? |
 | `show route` | Which next hop do the data interfaces use? |
 | `show asp drop` | Why does Lina drop packets? |
-| `show snort statistics` | How many packets did Snort pass or block? |
+| `show snort statistics` | How many packets reached Snort or bypassed it, and how many flows did it block? |
 | `show snort instances` | Are the Snort processes running? |
 | `show disk-manager` | Which storage area is full? |
 
@@ -109,9 +109,9 @@ Flow drop:
 ```
 
 - `acl-drop`: a rule enforced by Lina, that is a prefilter Block or a Block with only network and port conditions.
-- `nat-rpf-failed`: the two directions of the connection match different NAT rules. Correct the rule order or the missing exemption.
+- `nat-rpf-failed`: the two directions of the connection match different NAT rules. Correct the rule order or the missing exemption, or make the client use the mapped address of the server, not the real one.
 
-If `acl-drop` does not increase but the blocked packets in `show snort statistics` do, the block comes from Snort: go to the events, then to the engine debug.
+In `show snort statistics`, **Blocked Packets** were blocked in the data plane and never reached Snort; **Blacklisted Flows** are the flows that Snort dropped. If `acl-drop` does not increase but Blacklisted Flows does, the block comes from Snort: go to the events, then to the engine debug. Packets *bypassed* (Snort Down or Snort Busy) passed without inspection.
 
 In `show conn`, the **N** flag means that Snort inspects the connection:
 
@@ -151,14 +151,16 @@ The device and the Management Center communicate through an encrypted tunnel (**
 1. `show managers`: which Management Center is the device registered to?
 2. `show network`: address, gateway and state of the Management interface.
 3. `ping system` with the Management Center's address: basic reachability.
-4. `sftunnel-status-brief`: state of the control and event channels, registration, last disconnection and its reason.
+4. `sftunnel-status-brief`: state of the control channel (A: policies, state) and of the event channel (B: events), registration, last disconnection and its reason.
 5. TCP 8305 allowed in both directions on every firewall between them.
 
 | Finding | Likely cause |
 | --- | --- |
-| Registration never completes | Different registration key; different or missing NAT ID when one side has no address the other can reach |
+| Registration never completes | Different registration key (`Failed to authenticate peer` in the log); different or missing NAT ID when one side has no address the other can reach |
+| `SSL handshake failed` in the log, but TCP 8305 is open | A link on the path has a smaller MTU, and the tunnel packets can't be fragmented: lower the MTU with `configure network mtu` |
 | Connection lost just after a deployment, manager reached through a **data interface** | The deployment changed that interface or its route: `configure policy rollback` on the device restores the previous deployment |
 | Device connected, no events | Event channel down, logging not sent to the Management Center, or disk full |
+| Health alert "Drain of unprocessed events" | Too much logging: log at the end of connections only, not at both ends |
 
 > **Exam trap.** Do not delete and add the manager again as a first step. `configure manager delete` returns the device's configuration to the factory default.
 
@@ -168,7 +170,7 @@ The device and the Management Center communicate through an encrypted tunnel (**
 - GUI: configured, deployed and logged state. CLI: live state. Check deployment and logging before the packets.
 - The browser CLI runs only `ping`, `traceroute` and some `show` commands; SSH gives the rest.
 - Rollback changes the device, not the policy: correct the policy before the next deployment.
-- Modes: `>`, diagnostic CLI with `system support diagnostic-cli`, `expert` with TAC, `connect fxos`. No policy configuration at the CLI.
+- Modes: `>`, diagnostic CLI with `system support diagnostic-cli`, `expert` with TAC, `connect fxos`. Policies are never configured at the CLI.
 - Lina drops for prefilter Block and network or port Block rules (`acl-drop`); Snort drops for application, URL, intrusion and file decisions.
 - `show rule hits` for rules, `show conn` N flags for Snort, `show asp drop` for Lina drops, `ping system` for the Management interface.
 - Isolate step by step from ingress to network analysis, with a test limited to one host.

@@ -60,7 +60,9 @@ The right answer depends on the platform.
 | Cluster | VMware and KVM only | AWS, Azure and GCP |
 | Automatic scaling | Not listed | AWS, Azure, GCP and OCI |
 
-Virtual clusters have up to 16 nodes, use **individual interfaces** in **routed mode** only, and carry the cluster control link over VXLAN. In a private cloud, the limit is four hosts with four instances each, and external routers share the traffic (ECMP or policy-based routing). In a public cloud, the load balancer of the provider does it, for example AWS Gateway Load Balancer. All nodes use the same performance tier, and FTDv5 and FTDv10 do not work with the AWS and Azure Gateway Load Balancers.
+Virtual clusters have up to 16 nodes, use **individual interfaces** in **routed mode** only, and carry the cluster control link over VXLAN. They don't support remote access VPN: for a redundant gateway on a hypervisor, choose a failover pair. In a private cloud, the limit is four hosts with four instances each, and external routers share the traffic (ECMP or policy-based routing). In a public cloud, the load balancer of the provider does it, for example AWS Gateway Load Balancer. All nodes use the same performance tier, and FTDv5 and FTDv10 do not work with the AWS and Azure Gateway Load Balancers.
+
+On a vSphere standard switch, set **promiscuous mode**, **MAC address changes** and **forged transmits** to **Accept**: failover moves the MAC address between the units. VMware HA isn't supported.
 
 > **Exam trap.** "Two Threat Defense Virtual instances in Azure must provide high availability": a failover pair is the tempting wrong answer. Choose a cluster behind a load balancer.
 
@@ -74,6 +76,8 @@ The Management Center Virtual has the same interface as the appliance. Its licen
 | Memory | 32 GB | 64 GB |
 | Event storage | 250 GB | 2.2 TB |
 | Maximum event rate | 5,000 per second | 12,000 per second |
+
+A high event rate can therefore require FMCv300 even for a few devices.
 
 It runs on hypervisors (VMware, KVM, Hyper-V, Nutanix and others) and in public clouds (AWS, Azure, GCP, OCI, Alibaba Cloud). The smaller sizes run in all these clouds, FMCv300 only in AWS, Azure and OCI.
 
@@ -106,7 +110,7 @@ It runs on hypervisors (VMware, KVM, Hyper-V, Nutanix and others) and in public 
 
 The device needs outbound access to the cloud on TCP 443 and 8305. This helps branch offices: the device opens the connection, so you do not have to publish a manager in your data center.
 
-**Onboarding or migrating.** A device that you simply onboard loses most of its policies and all its objects from the previous manager; its interface configuration stays. The **migration** from an on-premises Management Center (version 7.2 or later) keeps most policies and objects.
+**Onboarding or migrating.** Onboarding fails while an on-premises Management Center still manages the device. If you delete the device there and then onboard it, its interface configuration stays, but its policies must be configured again. The **migration** from an on-premises Management Center (version 7.2 or later) keeps most policies and objects: onboard that Management Center to Security Cloud Control, start a migration job for the devices, test during the evaluation period, then commit the change or revert it.
 
 <!-- section: cloud-events | objectives: 1.4.1 -->
 ## Where the events go
@@ -142,5 +146,5 @@ In the last case, the device has two managers with different jobs: the cloud-del
 - Public cloud: no failover pair, use a cluster (AWS, Azure, GCP). Private cloud: failover, or a cluster on VMware and KVM.
 - Management Center Virtual: licensed for 2, 10, 25 or 300 devices; no high availability with FMCv2; the manager role change is manual.
 - Cloud-delivered manager: Cisco operates it, up to 2,000 devices, version 7.2 or later, onboarding by registration key or by serial number.
-- Onboarding drops most policies; migration keeps most of them.
+- Onboarding resets the policies of the device; migration keeps most of them.
 - Events are a separate choice: SaaS, on-premises appliances, or an analytics-only Management Center.

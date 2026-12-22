@@ -15,7 +15,7 @@ An IPS-only interface bypasses many firewall checks and supports only the IPS se
 
 Not available on IPS-only interfaces: DHCP server, relay and client, routing, NAT, VPN, QoS, TCP Intercept, application inspection by the firewall engine, NetFlow and VXLAN.
 
-Only **physical interfaces and EtherChannels** can be passive or members of an inline set. VLAN interfaces and other virtual interfaces can't.
+Only **physical interfaces and EtherChannels** can be passive or members of an inline set. VLAN interfaces and other virtual interfaces can't. A cluster with individual interfaces doesn't support IPS-only interfaces.
 
 | Requirement | Answer |
 | --- | --- |
@@ -35,7 +35,7 @@ A passive deployment watches traffic "without participating in the flow of data"
 To configure a **passive** interface, edit the physical interface or EtherChannel of the device in the Management Center:
 
 1. Set **Mode** to **Passive** and check **Enabled**.
-2. Enter a **Name** and choose a **Security Zone**. Zones are typed: a zone holds interfaces of one type, so a passive interface can't share a zone with routed interfaces.
+2. Enter a **Name** and choose a **Security Zone**. Zones are typed: a zone holds interfaces of one type, so a passive interface can't share a zone with routed interfaces. If two passive interfaces each see one direction of the same traffic, put both in the **same zone**.
 3. Set the **MTU** if the mirrored frames are larger than the 1500-byte default.
 4. Save, make sure that the access control policy applies intrusion inspection to this traffic, and deploy.
 
@@ -49,6 +49,8 @@ ERSPAN interfaces exist only when the device is in **routed** firewall mode.
 
 What a passive deployment changes in policies and events:
 
+- A zone with passive interfaces can only be a **source** zone in a rule: no traffic leaves the device through it.
+- A Snort restart doesn't interrupt the monitored traffic, which is only left uninspected for that time.
 - A **Block** rule doesn't block anything. The Management Center may refuse to deploy an inline configuration to a passive device, or accept it; in that case "passive devices do not enforce traffic actions".
 - One connection that the policy tries to block can produce **several beginning-of-connection events**, because the connection is never really stopped.
 
@@ -86,7 +88,7 @@ Inline-set ips-inline
 
 This output shows the default Snort behavior, no link state propagation (one interface is up although its peer is down), and a set that really blocks: tap mode is off and the bridge group ID isn't 0.
 
-**Asymmetric traffic.** If a flow leaves through one pair and returns through another, a set with a single pair sees half of it. Put all the pairs that carry the two directions into the **same inline set**: the system then recognizes both directions as one flow.
+**Asymmetric traffic.** If a flow leaves through one pair and returns through another, a set with a single pair sees half of it. Put all the pairs that carry the two directions into the **same inline set**: the system then recognizes both directions as one flow. Fragments of one packet that arrive on different pairs are still not reassembled, and are dropped.
 
 By default, inline set interfaces run with **TCP state bypass**, which tolerates incomplete flows. Two features silently disable this default: TLS server identity discovery and a decryption policy. After that, asymmetric TCP traffic can be dropped with the reason `tcp-not-syn`.
 
@@ -107,7 +109,7 @@ In tap mode, the device stays cabled inline, but it forwards the original packet
 | `show interface` | `IPS Interface-Mode: inline` | `IPS Interface-Mode: inline-tap` |
 | Snort fail open | Available | Not available |
 
-A packet trace in tap mode is explicit: `Access-list would have dropped, but packet forwarded due to inline-tap`.
+"Would have dropped" has other possible causes on an inline set: an intrusion policy in **Detection** mode, or a connection that timed out. A packet trace in tap mode is explicit: `Access-list would have dropped, but packet forwarded due to inline-tap`.
 
 The usual method is to install the device in tap mode, tune the policy from the "would have dropped" events, then clear **Tap Mode** and deploy. No recabling is needed, which a passive deployment can't offer. The cost: tap mode "significantly impacts" performance, depending on the traffic.
 
@@ -137,7 +139,7 @@ Its limits are favorite exam details: not supported in **high availability** mod
 
 > **Exam trap.** A Snort failure that triggers fail open does **not** trigger hardware bypass, and Snort fail open does nothing during a power failure. Match the option to the failure in the stem: process, power or link.
 
-> **Exam trap.** Fail open favors availability over security. During fail open, features that depend on Snort, such as application control and deep inspection, stop working. If the requirement is "no uninspected packet, ever", clear **Down** as well and accept the outage.
+> **Exam trap.** Fail open favors availability over security. During fail open, features that depend on Snort, such as application control and deep inspection, stop working. If traffic must not pass uninspected while Snort is down, clear **Down** as well and accept the outage. After a restart, Snort inspects new connections, but not those that already existed.
 
 <!-- section: key-points -->
 ## Key points

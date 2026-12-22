@@ -17,7 +17,7 @@ Three consequences are easy to miss:
 
 - **Creating or breaking the pair restarts Snort on both devices**, which briefly interrupts inspection.
 - When you form the pair, you choose a **primary peer** and a **secondary peer**. If the two configurations conflict, the primary's settings win. Choosing the wrong primary overwrites the configuration you wanted to keep.
-- Failover encryption configured while the manager is in evaluation mode uses DES. Register the licenses first, so that both units use the same strong encryption.
+- Failover encryption configured while the manager is in evaluation mode uses DES. After registration, a unit changes to AES when it reboots, and the peers can then no longer communicate. Register the licenses first.
 
 High availability is not supported on Threat Defense Virtual in public clouds such as AWS and Azure (clustering is the answer there, see the virtual appliances chapter), nor between two modules of the same Firepower 9300 chassis. A device cannot be in a pair and in a cluster at the same time.
 
@@ -35,9 +35,9 @@ High availability is not supported on Threat Defense Virtual in public clouds su
 
 Rules for the links:
 
-- The failover link never shares an interface with user traffic.
+- The failover link never shares an interface with user traffic. It can't be a subinterface, except one defined on the chassis in multi-instance mode.
 - Sharing one interface for both links saves ports, but Cisco advises separate interfaces for large configurations and busy networks. The guide also warns that a shared link can lead to split brain if the connection fails while the standby is still synchronizing its configuration.
-- If you use an EtherChannel for the failover link, only one member is active at a time, to avoid out-of-order packets.
+- If you use an EtherChannel for the failover link, only one member is active at a time, to avoid out-of-order packets. If it fails, the next one is used.
 - Keep latency on the state link under 10 ms if possible, and never above 250 ms.
 - Connect the link through a switch with no other device in that VLAN, or with a direct cable. With a direct cable, a failure takes the port down on both units: harder to troubleshoot.
 - Do not carry the failover link and the data interfaces through the same switch: one switch failure would then break both.
@@ -51,7 +51,7 @@ Rules for the links:
 
 The active unit always uses the active IP addresses and the primary unit's MAC addresses. At a failover, the standby takes both over, so neighboring devices keep their ARP entries.
 
-- A **standby IP address** on each interface is optional but recommended. Without it, the active unit cannot send tests to the standby interface: it can only track its own link state.
+- A **standby IP address** on each interface is optional but recommended. Without it, the active unit cannot send tests to the standby interface: it can only track its own link state, and `show failover` shows the peer address 0.0.0.0 and `Normal (Waiting)`.
 - **Virtual MAC addresses** (active and standby) avoid one specific interruption: a secondary unit that boots alone uses its own MAC addresses, then changes to the primary's when the primary comes back.
 - In a bridge group, the switch port toward the new active unit can stay blocked for 30 to 50 seconds while spanning tree converges. Enable PortFast on access ports, or adjust the interface hold time or monitoring when PortFast is impossible.
 
@@ -84,7 +84,7 @@ Access control decisions persist for established connections, provided that the 
 | Only on a data interface | No failover; the failover link is marked failed and must be repaired quickly |
 | Nowhere | The standby becomes active and marks the peer failed |
 
-**Interface health.** Monitoring is on by default for all **named physical interfaces**. When hellos stop on a monitored interface, the unit runs tests in this order: link up or down, network activity, ARP, then broadcast ping. A failed interface causes a failover only if the threshold is reached **and** the active unit has more failed interfaces than the standby. If both units lose the same VLAN, no failover happens. By default, one failed interface is enough; **Interface Failure Threshold** changes the number or percentage.
+**Interface health.** Monitoring is on by default for all **named physical interfaces**. When hellos stop on a monitored interface, the unit runs tests in this order: link up or down, network activity, ARP, then broadcast ping. A failed interface causes a failover only if the threshold is reached **and** the active unit has more failed interfaces than the standby. An interface that fails on both units goes to the **Unknown** state and doesn't count, so losing the same VLAN on both causes no failover. By default, one failed interface is enough; **Interface Failure Threshold** changes the number or percentage.
 
 **Other triggers** on the active unit: more than 50 % of Snort instances down, or a disk more than 90 % full.
 
@@ -108,14 +108,14 @@ At startup, a unit that finds an active peer becomes standby. If both start toge
 | Goal | Action | Effect |
 | --- | --- | --- |
 | Move traffic to the other unit | **Switch Active Peer** in the Management Center | Planned failover |
-| Stop failover for maintenance | `configure high-availability suspend` | The pair configuration stays, monitoring stops |
+| Stop failover for maintenance | `configure high-availability suspend` | The pair configuration stays, failover stops. On the active unit, the command suspends both units; on the standby, only that unit |
 | Restart failover | `configure high-availability resume` | Failover works again |
 | Return to two standalone devices | **Break** (**Force Break** if the standby does not answer) | Failover configuration is erased on both; the active unit keeps passing traffic |
-| Move the pair to another manager | **Unregister** | The pair stays formed and keeps passing traffic; policies must be applied again after registration |
+| Move the pair to another manager | **Unregister** | The pair stays formed and keeps passing traffic. Add only the primary unit to the new manager, which discovers the secondary, then apply the policies again |
 
-After a suspension, use `resume` rather than a reload. A suspended standby that reloads can start as active with the same IP addresses as its peer, which duplicates addresses on the network.
+After a suspension, use `resume` rather than a reload. Suspension is temporary, and a unit that reloads normally joins the pair again by itself. But if the disabled failover state was saved, a standby that reloads starts as active with the same IP addresses as its peer. Unlike `suspend`, `configure high-availability disable` removes the pair configuration.
 
-To replace a failed unit without a backup, use **Force Break**, unregister the dead device, register the new one and form the pair again. Give the surviving unit the role it had: if the replacement becomes primary, its empty configuration would win.
+To replace a failed unit without a backup, use **Force Break**, unregister the dead device, register the new one and form the pair again. Make the surviving unit the **primary** peer of the new pair, even if it was the secondary: if the replacement were primary, its empty configuration would win.
 
 <!-- section: verify | objectives: 1.3.2 -->
 ## Verify and troubleshoot
@@ -137,11 +137,12 @@ The primary is active. The secondary is failed because its `OUTSIDE` interface h
 | Reason or symptom | Likely cause |
 | --- | --- |
 | `Ifc Failure`, `Interface check` | Monitored interface down: check cable, switch port and VLAN |
-| `Comm Failure`, `HELLO not heard from peer` | Failover link down, or peer without power or crashed |
+| `Comm Failure`, `HELLO not heard from peer` with `failover link down` | Peer without power or hardware failure, or failover link down |
+| `HELLO not heard from peer` with `failover link up, no response from peer` | The Lina process of the peer crashed |
 | `Inspection engine in other unit has failed due to snort failure` | More than half of the Snort instances down on that unit |
 | `Inspection engine failure due to disk failure` | Disk more than 90 % full |
-| Interface permanently **Waiting** | The peers do not hear each other on that VLAN, for example a wrong access VLAN on one switch port |
-| Standby cannot join because of a replication error | `show failover config-sync errors all`, correct the change, then resume |
+| Interface permanently **Waiting** | No standby IP address, or the peers do not hear each other on that VLAN, for example a wrong access VLAN on one switch port |
+| Standby cannot join because of a replication error | `show failover config-sync errors all`, then `failover reset` on the active unit; if that fails, correct the change and enable failover again |
 
 <!-- section: key-points -->
 ## Key points

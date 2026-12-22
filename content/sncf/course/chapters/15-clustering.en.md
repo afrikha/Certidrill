@@ -15,6 +15,8 @@ For example, 8 nodes of 10 Gbps give about 64 Gbps, not 80. The two options excl
 
 All nodes must be the same model with the same interfaces and modules, in the same firewall mode, domain and group, and must run the same software version except during an upgrade. Each node consumes its own copy of the feature licenses, but clustering itself needs no license. The nodes must be managed through their **Management interface**: manager access on a data interface is not supported. Container instances of multi-instance mode are not supported on these models.
 
+To create a cluster, register each device as a standalone device, add the cluster (control node with its cluster control link, then the data nodes), configure the data interfaces, and deploy.
+
 <!-- section: control-data-nodes | objectives: 1.3.5 -->
 ## Control node and data nodes
 
@@ -33,7 +35,7 @@ One node is the **control node**; all others are **data nodes**. Both roles pass
 
 There is one exception to step 4: after a split brain (two control nodes that find each other again), the control node with the best priority keeps the role.
 
-> **Exam trap.** Changing the priority of a data node to 1 does not make it the control node. To move the role, Cisco recommends disabling clustering on the current control node, waiting for the election, then enabling it again. Forcing the role with **Change Role to Control** drops all connections of centralized features.
+> **Exam trap.** Changing the priority of a data node to 1 does not make it the control node. To move the role, Cisco recommends disabling clustering on the current control node, waiting for the election, then enabling it again. You can also force the role with **Change Role to Control**. Both methods drop all connections of centralized features.
 
 <!-- section: cluster-control-link | objectives: 1.3.5 -->
 ## Cluster control link
@@ -75,7 +77,7 @@ All data interfaces of a cluster use the same type.
 | Inline sets and passive interfaces | Supported | Not supported |
 | Threat Defense Virtual | Not supported | The only choice |
 
-With a spanned EtherChannel, both directions of a connection should reach the same node. Use a symmetric hash on the switch (source and destination IP address, with or without ports), and avoid a hash that uses the VLAN: a VLAN differs on the inside and the outside. The switch side is one normal port channel; a redundant switch pair must act as one switch (vPC, StackWise Virtual). NAT breaks the symmetry anyway, because the addresses are not the same on both sides.
+With a spanned EtherChannel, both directions of a connection should reach the same node. Use a symmetric hash on the switch (source and destination IP address, with or without ports), and avoid a hash that uses the VLAN: a VLAN differs on the inside and the outside. The switch side is one normal port channel, common to all nodes: a member that isn't in it is suspended, flag `(s)` in `show port-channel summary`. A redundant switch pair must act as one switch (vPC, StackWise Virtual). NAT breaks the symmetry anyway, because the addresses are not the same on both sides.
 
 With individual interfaces and ECMP, prefer a **dynamic routing protocol** to static routes: a static route keeps sending traffic to a failed node unless it is tracked.
 
@@ -93,7 +95,7 @@ For each connection, the nodes have different roles:
 
 In a normal asymmetric TCP flow, the SYN arrives at node A, which becomes the owner. The SYN-ACK arrives at node B. Node B reads the owner's identity in the SYN cookie, becomes a forwarder and sends the packet to A. For other packets, node B asks the director.
 
-Cisco's guides disagree on one detail. The connection role sections describe this forwarding, and so does the Firepower 4100/9300 guide for every misplaced packet. The "new connection ownership" paragraph of the 3100/4200/6100 and virtual guides says instead that packets that arrive at another node are dropped. The design rule is the same in both cases: make the load balancing symmetric, because forwarders cost bandwidth on the cluster control link.
+Cisco's guides disagree on one detail: the connection role sections describe this forwarding, but a paragraph on new connection ownership says that packets that arrive at another node are dropped. The design rule is the same: make the load balancing symmetric, because forwarders cost bandwidth on the cluster control link.
 
 When a node fails, the other nodes take over its connections. As in a failover pair, **decrypted TLS sessions are reset**, because the decryption state is not synchronized.
 
@@ -110,9 +112,9 @@ A **centralized** feature runs only on the control node. The other nodes send it
 | IGMP and PIM control plane | High availability | SNMP: poll the local address of each node |
 | Some inspections: DCERPC, ESMTP, NetBIOS, PPTP, RSH, SQLNET, SUNRPC, TFTP, XDMCP | Integrated routing and bridging; UCAPL/CC mode | |
 
-With individual interfaces, **each node runs its own routing process** instead of one process on the control node.
+With spanned interfaces, an external router sees one neighbor, and detects a restart when the control node changes; OSPF Non-Stop Forwarding addresses this. With individual interfaces, **each node runs its own routing process**, with a router ID from a cluster pool: the external router sees one neighbor per node.
 
-NAT has more limits: extended PAT and round-robin assignment for a PAT pool are not supported, and interface PAT is not supported on individual interfaces. If a dynamic PAT pool is small, each node receives few ports, and one node can run out while others still have free ports.
+NAT has more limits: extended PAT and round-robin assignment for a PAT pool are not supported, and interface PAT is not supported on individual interfaces. The port blocks are divided evenly, so with a small dynamic PAT pool each node receives few ports.
 
 Site-to-site VPN has an optional **distributed mode**, on Secure Firewall 4200 and 6100 only: IKEv2, routed mode, spanned EtherChannels, and a Carrier license on every node. Each session has an active and a backup copy on two nodes. In public clouds, site-to-site VPN is not supported in a cluster at all.
 
@@ -121,15 +123,16 @@ Site-to-site VPN has an optional **distributed mode**, on Secure Firewall 4200 a
 <!-- section: health-rejoin | objectives: 1.3.5 -->
 ## Health monitoring and automatic rejoin
 
-Nodes exchange heartbeats on the cluster control link; a node silent for the hold time (**3 seconds** by default) is removed. Each node also monitors its interfaces, Snort and disk usage. If all ports of a logical interface fail on one node while the same interface is still up on others, that node leaves the cluster. The **cluster control link itself is always monitored**. A node that leaves shuts down its data interfaces.
+Nodes exchange heartbeats on the cluster control link; a node silent for the hold time (**3 seconds** by default) is removed. Each node also monitors its interfaces, Snort and disk usage. If all ports of a logical interface fail on one node while the same interface is still up on others, that node leaves the cluster; one failed member link of an EtherChannel isn't enough. The **cluster control link itself is always monitored**. A node that leaves shuts down its data interfaces.
 
 | Reason for leaving | Automatic rejoin by default |
 | --- | --- |
 | Cluster control link failed after the node joined | Every 5 minutes, without limit |
 | Cluster control link failed during the first join | None: repair it, then enable clustering again manually |
 | Data interface failed | 3 attempts, after 5, 10 and 20 minutes, then clustering is disabled |
+| Configuration deployment failed on this data node only | None: enable clustering again manually |
 
-Disable the interface health check before a planned topology change, such as adding a switch, then enable it again.
+Disable the interface health check before a planned topology change, such as adding a switch, and the monitoring of the interfaces that you disable, then enable it again.
 
 Useful Threat Defense CLI commands:
 
@@ -141,7 +144,7 @@ Useful Threat Defense CLI commands:
 > cluster exec show conn
 ```
 
-`show cluster info` shows the state of each node, its software version and its cluster control link address. `show cluster history` shows why a node left. `cluster exec` runs a command on all nodes: `cluster exec show conn` shows, with flags, which node owns a connection (`Y` director and backup, `y` backup only, `z` forwarder).
+`show cluster info` shows the state of each node (`CONTROL_NODE` or `DATA_NODE`; two control nodes mean a split brain), its software version and its cluster control link address. `show cluster history` shows why a node left. `show cluster conn` counts the connections in use on all nodes. `cluster exec` runs a command on all nodes: `cluster exec show conn` shows, with flags, which node owns a connection (`Y` director and backup, `y` backup only, `z` forwarder).
 
 <!-- section: key-points -->
 ## Key points

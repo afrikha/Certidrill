@@ -17,8 +17,9 @@ A flow with source NAT therefore shows the real address on the inside capture an
 | Empty | Empty | The packet never reached the firewall: check the path, VLAN or upstream routing |
 | Request present | Empty | The firewall dropped the packet or sent it out of another interface: trace the ingress capture |
 | Request present | Request present, no reply | The firewall forwarded it: check the server and the return path |
+| SYN/ACK and ACK repeated | The same packets | The ACK is lost beyond the firewall: capture near the server |
 
-If the trace says allow but nothing appears on the egress capture, look at the next hop: Cisco's data path guide names a missing ARP entry as the common cause.
+If the trace says allow but nothing appears on the egress capture, look at the next hop: Cisco's data path guide names a missing ARP entry as the common cause. In Packet Tracer, the drop reason is `(no-v4-adjacency) No valid V4 adjacency`.
 
 > **Exam trap.** A packet dropped by Lina, for example by a prefilter Block rule or a Block rule with only network and port conditions, never reaches Snort. It is visible in an ingress `capture` but not in `capture-traffic`.
 
@@ -117,14 +118,14 @@ Read it in this order:
 1. **Final action and drop reason**: did the packet pass, and if not, which engine stopped it?
 2. **The ACCESS-LIST phase.** `DROP` here is a Lina decision. `ALLOW` with "sent to snort" only means that Lina hands the packet over; it is not the final decision.
 3. **The SNORT phase.** It gives the application found so far, the access control rule ID and the verdict.
-4. **Route and NAT phases.** Look for an unexpected egress interface or translation.
+4. **Route and NAT phases.** Look for an unexpected egress interface or translation. The device looks for the egress interface in this order: existing connection, destination NAT, policy-based routing, routing table. So a `UN-NAT` phase with "NAT divert to egress interface" comes before the route, and `Found flow with id ..., using existing flow` means that an old connection keeps its path: clear it after a route or NAT change.
 
 > **Exam trap.** The first packets of the same flow show `pending rule-matching` with a pending application and `Verdict PASS`. Snort must see a few packets before it knows the application, so they pass although the rule blocks the application. Reading only `packet-number 1`, the SYN, would suggest that the flow is allowed.
 
 <!-- section: asp-drop | objectives: 3.3.1 -->
 ## Finding Lina drops
 
-`show asp drop` counts, by reason, the packets (`frame`) and connections (`flow`) dropped by the accelerated security path (ASP) of Lina. When a counter increases, capture the packets behind it:
+`show asp drop` counts, by reason, the packets (`frame`) and connections (`flow`) dropped by the accelerated security path (ASP) of Lina. Clear the counters with `clear asp drop`, repeat the test and see which one increases. Then capture the packets behind it:
 
 ```text
 > capture DROPS type asp-drop all
@@ -152,9 +153,9 @@ Action: drop
 Drop-reason: (acl-drop) Flow is denied by configured rule
 ```
 
-The `input` interface is where the packet would **enter**, and the addresses are those of the packet as it arrives there. For a connection from the Internet to a published server, use the outside interface and the server's mapped (public) address, not its real one.
+The `input` interface is where the packet would **enter**, and the addresses are those of the packet as it arrives there. A wrong input interface can give `(rpf-violated) Reverse-path verify failed`. For a ping, give the ICMP type and code between the addresses: `packet-tracer input INSIDE icmp 10.1.10.20 8 0 203.0.113.80`. For a connection from the Internet to a published server, use the outside interface and the server's mapped (public) address, not its real one.
 
-In the Management Center, choose the device, the ingress interface (not a VTI) and either **Use Protocol** (ICMP, TCP/UDP/SCTP, GRE, IPIP, ESP or raw IP) or a PCAP file. The unified events table can also open Packet Tracer from an event, filled with its addresses and protocol. The history keeps up to 100 traces, which can be run again after a change.
+In the Management Center, choose the device, the ingress interface (not a VTI) and either **Use Protocol** (ICMP, TCP/UDP/SCTP, GRE, IPIP, ESP or raw IP) or a PCAP file. The unified events table can also open Packet Tracer from an event, filled with its addresses and protocol. The history keeps up to 100 traces, which can be run again after a change; the audit log records each trace.
 
 Three options change the simulation:
 
@@ -162,7 +163,7 @@ Three options change the simulation:
 | --- | --- | --- |
 | Bypass security checks for the simulated packet | `bypass-checks` | Test the rest of the path without security checks stopping the packet |
 | Treat the simulated packet as IPsec/SSL VPN decrypted | `decrypted` | Test traffic that arrives through a VPN tunnel |
-| Allow the simulated packet to transmit from the device | `transmit` | Really send the packet out of the egress interface |
+| Allow the simulated packet to transmit from the device | `transmit` | Really send the packet out of the egress interface; without this option, it isn't sent |
 
 > **Exam trap.** A clear-text packet simulated on the outside interface from a VPN peer's private network does not represent tunnel traffic. Select the "decrypted" option to test what happens after decryption.
 
