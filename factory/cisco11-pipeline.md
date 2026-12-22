@@ -14,5 +14,6 @@ Set up on 2026-12-22, during the correction passes of wave 10, on the owner's in
 |---|---|
 | Orchestrator | wave 11 set up ; R-cisco-22 et R-cisco-23 lancés |
 | R-cisco-23 (ENCC) | v1.0 confirmée (texte de juillet 2025, renommée « Secure Cloud Connectivity »), aucune nouvelle version ; hôtes ajoutés à lib/vendors.ts ; tâche A-encc écrite |
+| R-cisco-22 (SSCA) | v2.0 confirmée (depuis le 27/08/2026, ex-SCAZT), aucune nouvelle version ; hôtes ajoutés à lib/vendors.ts ; tâche A-ssca écrite |
 
 ## Review / FIX notes

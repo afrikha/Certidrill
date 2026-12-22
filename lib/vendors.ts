@@ -212,6 +212,8 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "docs.nvidia.com", "networking-docs.nvidia.com", "mlcommons.org", "fio.readthedocs.io", "slurm.schedmd.com", "docs.redhat.com", "1.ieee802.org", "nvmexpress.org", "www.energystar.gov",
       // Cloud connectivity (ENCC): interconnection partners, and the FedRAMP scope of AWS and Google Cloud (2.3).
       "docs.megaport.com", "docs.equinix.com", "aws.amazon.com", "cloud.google.com",
+      // Secure cloud access (SSCA): Cilium and Tetragon (1.6), VMware vSphere (1.5), Cisco Identity Intelligence (2.1), FIDO2 (2.3).
+      "docs.cilium.io", "tetragon.io", "techdocs.broadcom.com", "docs.oort.io", "fidoalliance.org",
     ],
     // Shared hosts are not Cisco's: only the references these exams need count as documentation here
     // (learn.microsoft.com stays Microsoft's and docs.aws.amazon.com AWS's for vendorOfUrl, which localizes them).
@@ -231,16 +233,20 @@ export const VENDORS: Record<VendorKey, Vendor> = {
         "/en-us/azure/security/fundamentals/", "/en-us/azure/app-service/", "/en-us/purview/", "/en-us/sharepoint/",
         "/en-us/azure/vpn-gateway/", "/en-us/azure/virtual-wan/", "/en-us/azure/firewall/", "/en-us/azure/firewall-manager/", "/en-us/azure/virtual-network/", "/en-us/azure/route-server/",
         "/en-us/azure/architecture/reference-architectures/hybrid-networking/", "/en-us/azure/networking/", "/en-us/azure/compliance/", "/en-us/microsoft-365/networking/",
+        "/en-us/azure/web-application-firewall/", "/en-us/azure/ddos-protection/", "/en-us/azure/key-vault/", "/en-us/azure/defender-for-cloud/", "/en-us/azure/role-based-access-control/",
       ],
       "support.microsoft.com": ["/en-us/windows/", "/en-us/office/", "/en-us/topic/", "/en-us/onedrive/", "/en-us/outlook/"],
       // Apple user guides are under /guide/; Apple support articles are /en-us/<article id> (e.g. /en-us/102210).
       "support.apple.com": ["/guide/", "/en-us/"],
       "support.google.com": ["/android/", "/drive/", "/websearch/", "/googleplay/"],
       "man7.org": ["/linux/man-pages/"],
-      "docs.aws.amazon.com": ["/iam/", "/amazons3/", "/elasticloadbalancing/", "/directconnect/", "/security-ir/", "/awscloudtrail/", "/ebs/", "/vpc/", "/AWSEC2/", "/wellarchitected/", "/autoscaling/", "/vpn/", "/network-manager/", "/network-firewall/", "/whitepapers/latest/aws-vpc-connectivity-options/", "/interconnect/"],
+      "docs.aws.amazon.com": ["/iam/", "/amazons3/", "/elasticloadbalancing/", "/directconnect/", "/security-ir/", "/awscloudtrail/", "/ebs/", "/vpc/", "/AWSEC2/", "/wellarchitected/", "/autoscaling/", "/vpn/", "/network-manager/", "/network-firewall/", "/whitepapers/latest/aws-vpc-connectivity-options/", "/interconnect/", "/waf/", "/kms/", "/securityhub/", "/config/", "/guardduty/", "/AmazonCloudWatch/"],
       "aws.amazon.com": ["/compliance/"],
       "cloud.google.com": ["/security/compliance/"],
-      "docs.cloud.google.com": ["/network-connectivity/docs/", "/logging/docs/", "/vpc/docs/", "/firewall/docs/", "/nat/docs/", "/architecture/"],
+      "docs.cloud.google.com": ["/network-connectivity/docs/", "/logging/docs/", "/vpc/docs/", "/firewall/docs/", "/nat/docs/", "/architecture/", "/armor/docs/", "/kms/docs/", "/docs/security/", "/security-command-center/docs/", "/iam/docs/", "/monitoring/docs/", "/vpc-service-controls/docs/"],
+      "tetragon.io": ["/docs/"],
+      "techdocs.broadcom.com": ["/us/en/vmware-cis/"],
+      "fidoalliance.org": ["/specifications/"],
       "www.gnu.org": ["/software/bash/", "/software/diffutils/"],
       "github.com": ["/meraki/dashboard-api-python", "/ciscodevnet/", "/modelcontextprotocol/python-sdk", "/openconfig/public", "/openconfig/reference", "/openconfig/gnmi", "/openconfig/gnoi", "/mbj4668/pyang", "/yangmodels/yang", "/ktbyers/netmiko", "/open-gitops/documents"],
       "ktbyers.github.io": ["/netmiko/"],
@@ -261,7 +267,7 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "1.ieee802.org": ["/dcb/"],
       "www.energystar.gov": ["/products/data_center"],
       "oasis-open.github.io": ["/cti-documentation/"],
-      "docs.oasis-open.org": ["/cti/", "/cacao/"],
+      "docs.oasis-open.org": ["/cti/", "/cacao/", "/security/saml/"],
       "www.aicpa-cima.com": ["/resources/"],
       "www.nist.gov": ["/cyberframework"],
       "sigmahq.io": ["/docs/"],
