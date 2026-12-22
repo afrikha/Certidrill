@@ -5,41 +5,35 @@ difficulty: 3
 status: draft
 stem:
   en: |
-    An analyst reconstructs an attack on web server WWW1 from five sources, shown in the exhibit. All the clocks are synchronized, but the sources use different time zones.
+    An analyst examines five requests that one client sent to an NGINX server at the same time as other traffic. The exhibit shows the log format and the lines in the order of the file. The report must give the order in which the requests started, that is, when the server read their first bytes.
 
-    Arrange the five events in chronological order, starting with the earliest.
+    Arrange the five requests in the order in which they started, beginning with the earliest.
 exhibits:
   - id: ex1
-    title: { en: "Five records" }
+    title: { en: "NGINX log format and log" }
     body: |
       ```text
-      Source                   Time stamp                    Event
-      WWW1, Apache access log  [18/Nov/2026:02:14:07 +0100]  POST /upload.php
-      WWW1, process log        2026-11-17 20:14:49 (UTC-5)   shell started by httpd
-      Proxy, NGINX access log  [18/Nov/2026:01:13:58 +0000]  GET /upload.php
-      Firewall                 2026-11-18 01:15:20 (UTC)     WWW1 connects to 198.51.100.88
-      SIEM                     2026-11-18T03:16:05+02:00     alert about WWW1
+      log_format timing '$msec $request_time $status "$request"';
+
+      1794964512.310  0.110 200 "GET /help HTTP/1.1"
+      1794964534.900 30.100 200 "POST /upload.php HTTP/1.1"
+      1794964536.060  0.060 200 "GET /uploads/img_0412.php HTTP/1.1"
+      1794964551.000 40.500 200 "GET /export HTTP/1.1"
+      1794964552.020  0.020 302 "GET /logout HTTP/1.1"
       ```
 body:
   count: 5
   actions:
-    - id: alert
-      text: { en: "The SIEM raises an alert about WWW1." }
-    - id: post
-      text: { en: "The Apache log records `POST /upload.php`." }
-    - id: conn
-      text: { en: "The firewall records a connection from WWW1 to 198.51.100.88." }
-    - id: get
-      text: { en: "The NGINX log records `GET /upload.php`." }
-    - id: proc
-      text: { en: "The process log records a shell started by httpd." }
+    - { id: help, text: { en: "`GET /help`" } }
+    - { id: export, text: { en: "`GET /export`" } }
+    - { id: logout, text: { en: "`GET /logout`" } }
+    - { id: script, text: { en: "`GET /uploads/img_0412.php`" } }
+    - { id: upload, text: { en: "`POST /upload.php`" } }
 answer:
-  sequence: [get, post, proc, conn, alert]
+  sequence: [upload, export, help, script, logout]
 explanation:
   correct:
-    en: "The offset shows the difference from UTC, so it is subtracted: 02:14:07 +0100 is 01:14:07 UTC, and 03:16:05 +02:00 is 01:16:05 UTC. The local time of the process log, 20:14:49 at UTC-5, is 01:14:49 UTC on 18 November. In UTC the order is 01:13:58, 01:14:07, 01:14:49, 01:15:20 and 01:16:05."
+    en: "`$msec` is the time of the log write, at the end of the request, and `$request_time` is the time since the first bytes were read. The start is the difference. Without the common first digits, the results are 504.800 for the upload, 510.500 for the export, 512.200 for the help page, 536.000 for the script and 552.000 for the logout. The order of the lines would place the upload and the export too late in the timeline."
 references:
-  - title: "Log Files - Apache HTTP Server Version 2.4"
-    url: https://httpd.apache.org/docs/2.4/logs.html
   - title: "Module ngx_http_log_module"
     url: https://nginx.org/en/docs/http/ngx_http_log_module.html

@@ -5,37 +5,40 @@ difficulty: 3
 status: draft
 stem:
   en: |
-    An application server can be reached only through an NGINX proxy, whose address is 10.0.5.10. An analyst investigates an unauthorized export. The exhibit shows the configuration of the proxy and the record of the application server.
+    Clients on the internet connect directly to an NGINX server, without a proxy in front of it. An analyst investigates the request in the exhibit. The address 10.0.5.20 belongs to an administration computer that was switched off at that time. The logs are complete, and the clocks are synchronized.
 
-    Which address opened the connection to the proxy for this request?
+    What explains the address in the access log?
 exhibits:
   - id: ex1
-    title: { en: "Proxy configuration and application record" }
+    title: { en: "Configuration and logs (extracts)" }
     body: |
       ```text
-      NGINX    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+      NGINX configuration
+        set_real_ip_from  0.0.0.0/0;
+        real_ip_header    X-Forwarded-For;
 
-      Application server
-        connection from   10.0.5.10
-        X-Forwarded-For   192.0.2.10, 198.51.100.77
-        request           POST /admin/export
+      NGINX access log, combined format
+        10.0.5.20 - - [19/Nov/2026:02:41:33 +0000] "POST /admin/export HTTP/1.1" 200 90112 "-" "Mozilla/5.0"
+
+      Firewall, only connection to the server at 02:41:33 UTC
+        198.51.100.77:50914 -> server:443   allowed, no address translation
       ```
 body:
   options:
-    - { id: a, text: { en: "10.0.5.10" } }
-    - { id: b, text: { en: "192.0.2.10" } }
-    - { id: c, text: { en: "198.51.100.77" } }
-    - { id: d, text: { en: "It cannot be known, because the client controls the whole header" } }
+    - { id: a, text: { en: "NGINX wrote the address of its own interface, because the request arrived through TLS." } }
+    - { id: b, text: { en: "The firewall replaced the address of the client before the request reached NGINX." } }
+    - { id: c, text: { en: "NGINX copied the address from a header that the client at 198.51.100.77 sent." } }
+    - { id: d, text: { en: "The attacker forged 10.0.5.20 as the source address of the packets of the TCP session." } }
 answer: { optionId: c }
 explanation:
   correct:
-    en: "The variable `$proxy_add_x_forwarded_for` takes the header sent by the client and appends `$remote_addr`, the address that connected to the proxy. The last value was therefore written by the proxy and can be trusted. The first one may be false, and must not be reported as the source without another proof."
+    en: "The realip module replaces the client address with the value of the header named in `real_ip_header`, if the connection comes from a trusted address. Here `0.0.0.0/0` trusts every IPv4 client, so anybody can choose the address that appears in the log. The list must contain only the addresses of known proxies. The variable `$realip_remote_addr` keeps the original address and can be added to the log format."
   options:
-    a: { en: "This is the proxy itself, which opened the connection to the application server." }
-    b: { en: "This value was already in the header that the client sent. The client can write any address there." }
-    d: { en: "The client controls only what it sent. The proxy adds the last address itself, from the connection that it received." }
+    a: { en: "The first field is the client address, not the address of the server. TLS does not change it." }
+    b: { en: "The firewall log states that no address was translated." }
+    d: { en: "The answers would have gone to 10.0.5.20, so no session could be established. The firewall saw 198.51.100.77." }
 references:
-  - title: "Module ngx_http_proxy_module"
-    url: https://nginx.org/en/docs/http/ngx_http_proxy_module.html
   - title: "Module ngx_http_realip_module"
     url: https://nginx.org/en/docs/http/ngx_http_realip_module.html
+  - title: "Module ngx_http_log_module"
+    url: https://nginx.org/en/docs/http/ngx_http_log_module.html
