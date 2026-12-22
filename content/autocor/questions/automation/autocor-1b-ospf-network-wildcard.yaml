@@ -1,0 +1,51 @@
+id: autocor-1b-ospf-network-wildcard
+objective: "1.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    R1 must run OSPF process 1 in area 0 on its link 10.0.12.0/30. The engineer writes the exhibit, and a reviewer rejects it.
+
+    Which change should the engineer make?
+exhibits:
+  - id: ex1
+    title: { en: "Terraform configuration (extract)" }
+    body: |
+      ```text
+      resource "iosxe_ospf" "core" {
+        process_id = 1
+        router_id  = "10.255.0.1"
+        networks = [
+          {
+            ip       = "10.0.12.0"
+            wildcard = "255.255.255.252"
+            area     = "0"
+          }
+        ]
+      }
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Replace `wildcard` with `mask = \"255.255.255.252\"`." } }
+    - { id: b, text: { en: "Set `wildcard = \"0.0.0.3\"`." } }
+    - { id: c, text: { en: "Set `area = \"0.0.0.0\"`." } }
+    - { id: d, text: { en: "Set `ip = \"10.0.12.1\"`." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |-
+      A `networks` entry of `iosxe_ospf` maps to `network <ip> <wildcard> area <area>`. 255.255.255.252 is a subnet mask; as wildcard bits it would match almost every address. The /30 link needs `wildcard = "0.0.0.3"`, which gives `network 10.0.12.0 0.0.0.3 area 0`.
+  options:
+    a:
+      en: |-
+        A `networks` entry has no `mask` argument; `wildcard` is required and holds wildcard bits.
+    c:
+      en: |-
+        Area 0 and area 0.0.0.0 are the same backbone area. The problem is the wildcard.
+    d:
+      en: |-
+        With the wrong wildcard, the entry still matches far more than the link. The network address 10.0.12.0 was already correct.
+references:
+  - title: "terraform-provider-iosxe/docs/resources/ospf.md at main · CiscoDevNet/terraform-provider-iosxe · GitHub"
+    url: https://github.com/CiscoDevNet/terraform-provider-iosxe/blob/main/docs/resources/ospf.md

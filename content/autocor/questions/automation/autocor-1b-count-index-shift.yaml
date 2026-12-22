@@ -1,0 +1,51 @@
+id: autocor-1b-count-index-shift
+objective: "1.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    VLAN 10 is retired, so an engineer changes the default in the exhibit to `[20, 30]`. Instead of only removing VLAN 10, the plan proposes changes to `iosxe_vlan.site[0]` and `iosxe_vlan.site[1]` and the destruction of `iosxe_vlan.site[2]`.
+
+    Which design avoids this behaviour for future edits?
+exhibits:
+  - id: ex1
+    title: { en: "Terraform configuration (extract)" }
+    body: |
+      ```text
+      variable "site_vlans" {
+        type    = list(number)
+        default = [10, 20, 30]
+      }
+
+      resource "iosxe_vlan" "site" {
+        count   = length(var.site_vlans)
+        vlan_id = var.site_vlans[count.index]
+      }
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Use `for_each` over the VLAN IDs as a set of strings, with `vlan_id = each.key`, so that each instance is keyed by its VLAN ID." } }
+    - { id: b, text: { en: "Add `lifecycle { create_before_destroy = true }` to the resource." } }
+    - { id: c, text: { en: "Keep `count` and sort the list in descending order." } }
+    - { id: d, text: { en: "Run the plan with `-target=iosxe_vlan.site[0]`." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |-
+      With `count`, instances are identified by their index, so removing the first element makes every following instance take a new value. `for_each` identifies instances by key, for example `iosxe_vlan.site["20"]`, so removing VLAN 10 removes only its instance. Existing instances can be moved to their new keys with `moved` blocks during the migration.
+  options:
+    b:
+      en: |-
+        The instances are still identified by their index, so removing an element still shifts every following VLAN.
+    c:
+      en: |-
+        Removing an element from the middle or the end of a sorted list still shifts the indexes of other VLANs.
+    d:
+      en: |-
+        `-target` is for exceptional recovery only; it does not change how instances are identified, and it can leave drift.
+references:
+  - title: "for_each reference | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/language/meta-arguments/for_each
+  - title: "moved block reference for the Terraform configuration language | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/language/block/moved

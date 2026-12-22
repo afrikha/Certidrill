@@ -1,0 +1,46 @@
+id: autocor-1b-snmp-delete-mode-all
+objective: "1.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    For months, Terraform has managed only the SNMP location and contact of SW1 with the resource in the exhibit. The communities, trap hosts and SNMPv3 users of SW1 are configured by the security team outside Terraform. The asset data now moves to another tool, so an engineer deletes the block and applies.
+
+    What is the result on SW1?
+exhibits:
+  - id: ex1
+    title: { en: "Terraform configuration (extract)" }
+    body: |
+      ```text
+      resource "iosxe_snmp_server" "asset" {
+        location = "Building A, room 012"
+        contact  = "noc@example.com"
+      }
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Only `snmp-server location` and `snmp-server contact` are removed." } }
+    - { id: b, text: { en: "The whole SNMP server configuration is removed, including the communities, hosts and users of the security team." } }
+    - { id: c, text: { en: "Nothing changes, because Terraform only forgets a resource whose block is deleted." } }
+    - { id: d, text: { en: "The apply fails because `delete_mode` must be set before a resource can be destroyed." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |-
+      Deleting a resource block destroys the object, and for `iosxe_snmp_server` the destroy follows `delete_mode`, whose default `all` deletes the entire YANG container that the resource manages. The team should have set `delete_mode = "attributes"` and applied before deleting the block, so that only the location and contact were removed, or used a `removed` block with `destroy = false`.
+  options:
+    a:
+      en: |-
+        That is the behaviour of `delete_mode = "attributes"`, which the resource does not set.
+    c:
+      en: |-
+        Deleting a block destroys the object. Forgetting it requires a `removed` block with `destroy = false` or `terraform state rm`.
+    d:
+      en: |-
+        `delete_mode` is optional; when it is omitted, its default value applies.
+references:
+  - title: "terraform-provider-iosxe/docs/guides/destroying_resources.md at main · CiscoDevNet/terraform-provider-iosxe · GitHub"
+    url: https://github.com/CiscoDevNet/terraform-provider-iosxe/blob/main/docs/guides/destroying_resources.md
+  - title: "terraform-provider-iosxe/docs/resources/snmp_server.md at main · CiscoDevNet/terraform-provider-iosxe · GitHub"
+    url: https://github.com/CiscoDevNet/terraform-provider-iosxe/blob/main/docs/resources/snmp_server.md

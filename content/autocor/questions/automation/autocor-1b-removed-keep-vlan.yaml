@@ -1,0 +1,50 @@
+id: autocor-1b-removed-keep-vlan
+objective: "1.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An engineer deleted the `iosxe_vlan.legacy` block because the team will no longer manage VLAN 99 with Terraform. VLAN 99 must stay configured on SW1, because a third-party appliance still uses it. The exhibit shows the resulting plan.
+
+    What should the engineer do before applying?
+exhibits:
+  - id: ex1
+    title: { en: "terraform plan output (extract)" }
+    body: |
+      ```text
+        # iosxe_vlan.legacy will be destroyed
+        # (because iosxe_vlan.legacy is not in configuration)
+        - resource "iosxe_vlan" "legacy" {
+            - name    = "LEGACY" -> null
+            - vlan_id = 99 -> null
+          }
+
+      Plan: 0 to add, 0 to change, 1 to destroy.
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Run `terraform apply -refresh-only` before the normal apply." } }
+    - { id: b, text: { en: "Run `terraform plan -replace=iosxe_vlan.legacy`." } }
+    - { id: c, text: { en: "Set `delete_mode = \"attributes\"` in the provider block." } }
+    - { id: d, text: { en: "Add a `removed` block for `iosxe_vlan.legacy` whose `lifecycle` block sets `destroy = false`." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |-
+      Deleting a resource block makes Terraform destroy the object, because the configuration is the desired state. A `removed` block with `destroy = false` removes the VLAN from the state without destroying it, so Terraform stops managing VLAN 99 and the VLAN stays on SW1.
+  options:
+    a:
+      en: |-
+        A refresh-only apply only updates the state from the device. The next normal plan still destroys the VLAN.
+    b:
+      en: |-
+        `-replace` forces the replacement of a resource that is in the configuration. It does not stop Terraform from managing the VLAN.
+    c:
+      en: |-
+        `delete_mode` is a resource attribute, not a provider attribute, and `iosxe_vlan` does not expose it.
+references:
+  - title: "removed block reference | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/language/block/removed
+  - title: "terraform state rm command reference | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/cli/commands/state/rm

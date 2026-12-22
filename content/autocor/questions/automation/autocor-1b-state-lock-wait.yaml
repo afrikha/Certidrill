@@ -1,0 +1,55 @@
+id: autocor-1b-state-lock-wait
+objective: "1.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Two merge requests are merged a minute apart, and both pipelines start an apply job for the same root module. The state is stored in a remote backend that supports locking. While the first job is still applying, the second job fails with the exhibit.
+
+    What should the team do?
+exhibits:
+  - id: ex1
+    title: { en: "Log of the second apply job (extract)" }
+    body: |
+      ```text
+      Error: Error acquiring the state lock
+
+      Lock Info:
+        ID:        9afefc07-c9f7-9f65-6b1b-3c4eaa288933
+        Operation: OperationTypeApply
+        Who:       gitlab-runner@runner02
+        Version:   1.17.3
+        Created:   2026-12-22 07:21:05.657412974 +0000 UTC
+
+      Terraform acquires a state lock to protect the state from being written
+      by multiple users at the same time. Please resolve the issue above and try
+      again. For most commands, you can disable locking with the "-lock=false"
+      flag, but this is not recommended.
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Let the first apply finish, then rerun the second job, optionally with `-lock-timeout` so that it waits for the lock." } }
+    - { id: b, text: { en: "Run `terraform force-unlock 9afefc07-c9f7-9f65-6b1b-3c4eaa288933` and rerun the second job." } }
+    - { id: c, text: { en: "Rerun the second job with `-lock=false`." } }
+    - { id: d, text: { en: "Move the state to a local backend so that each job keeps its own copy." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |-
+      Terraform locks the state automatically for every operation that could write it, and the second job correctly refused to run while the first one held the lock. The lock is released when the first apply ends; `-lock-timeout` makes a run retry for a while. `force-unlock` is only for a lock left behind by a failed run, never for a lock held by another active run.
+  options:
+    b:
+      en: |-
+        The lock belongs to a run that is still writing the state. Unlocking it would let two writers change the state at the same time.
+    c:
+      en: |-
+        Disabling locking is dangerous when another run is active, which is exactly the case here.
+    d:
+      en: |-
+        Separate state copies lead to conflicting states and lost updates; the remote backend with locking is the right design.
+references:
+  - title: "State: Locking | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/language/state/locking
+  - title: "terraform plan command reference | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/cli/commands/plan
