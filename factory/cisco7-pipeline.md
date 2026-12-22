@@ -63,6 +63,7 @@ Started 2026-12-22, while PR #60 (wave 6) was waiting for CI, on the owner's ins
 | DCACI banque complète | OK : 683 questions (brouillon), content:validate 0 problème 0 avertissement, check-cert 0, simulate 10 examens sans manque (591/683 vues), minutes.py appliqué ; tâches FIX (6 banque + cours) et QZ (23) générées |
 | FIX-dcaci-bank-forwarding | OK : 7 questions corrigées, content:validate 0 problème ; corrections de chapitre signalées pour FIX-dcaci-course dans le rapport |
 | FIX-dcaci-bank-external | OK : 6 questions corrigées, content:validate 0 problème ; corrections de chapitre signalées pour FIX-dcaci-course dans le rapport |
+| FIX-dcaci-bank-integrations | OK : 6 questions corrigées, content:validate 0 problème ; corrections de chapitre signalées pour FIX-dcaci-course dans le rapport |
 
 ## Review / FIX notes
 - DCCOR, chapitre 17 et questions liées : SCVMM et vPod présentés comme pris en charge, à vérifier (rapport A-dcaci).
