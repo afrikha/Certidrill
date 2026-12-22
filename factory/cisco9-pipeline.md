@@ -69,6 +69,7 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 | Q-cbrcor-1d | 51 questions, 0 problème |
 | Q-cbrcor-1e | 37 questions, 0 problème |
 | FIX-cbrfir-bank-techniques | 137 questions relues, 5 quasi-doublons réécrits, 5 faits ou formulations corrigés, références revues dans 38 fichiers ; 0 problème |
+| QZ-cbrfir-21 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 
 ## Review / FIX notes
 
