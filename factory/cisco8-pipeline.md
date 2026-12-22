@@ -52,6 +52,7 @@ Started 2026-12-22, while PR #61 (wave 7) was waiting for CI, on the owner's ins
 | Q-ensld-2b | OK : 53 questions (brouillon), validate 0 problème ; VACL (2 questions) à ajouter au chapitre 23 |
 | Q-sncf-2d | OK : 57 questions (brouillon), validate 0 problème ; sorties CLI assemblées et compteurs NAT à relire en FIX ; 9 points à ajouter au cours |
 | Q-ensld-3c | OK : 44 questions (brouillon), validate 0 problème ; valeurs par défaut SD-WAN d'un guide ancien, à vérifier en FIX |
+| Q-ensld-3b | OK : 46 questions (brouillon), validate 0 problème ; exception fail-close de GET VPN et ordre de migration déduits du guide |
 
 ## Review / FIX notes
 - ENSLD, à éviter dans les questions (sources en désaccord, anciennes ou déduites) : valeur par défaut d'auto-summary EIGRP ; préférence ULA ou IPv4 (RFC 10076) ; nombre de VRF en VRF-lite et de routeurs par VLAN WAN ; fenêtre anti-rejeu maximale et délai OMP ; multipath-relax sur IOS XE ; ICMP avec NAT64 à états ; NSR OSPF sur StackWise Virtual ; nombre maximal d'instances MST ; délai Fast PoE ; puissance UPOE à l'équipement.
