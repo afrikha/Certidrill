@@ -11,10 +11,12 @@ NIST SP 800-70 Rev. 5 (May 2026) calls the document you need a **security config
 | CIS Benchmarks | Center for Internet Security, by community consensus | A private company wants vendor-independent settings for operating systems, cloud platforms, databases or network devices |
 | STIG (Security Technical Implementation Guide) | DISA, for the US Department of Defense | A contract or regulation demands it, or the environment needs the strictest settings for a precise product and version |
 | Vendor guides | The vendor: Microsoft security baselines, Cisco IOS XE hardening guide | You want settings the vendor supports, or no other checklist exists |
+| SCuBA baselines and assessment tools | CISA | You configure Microsoft 365 or Google Workspace |
 | NIST SP 800-123 | NIST | You need the **method** for securing a server, not product settings |
+| NIST SP 800-190, SP 800-82 | NIST | The subject is containers (800-190) or operational technology (800-82) |
 | NIST SP 800-53 (CM-6, CM-7) | NIST | You need the **control** that requires secure settings and least functionality |
 
-For US federal civilian agencies, SP 800-70 gives an order: government checklists first (NIST, then DISA, NSA or CISA), then the vendor's, then others in the repository. Other organizations choose according to their contracts and risk tolerance.
+For US federal civilian agencies, SP 800-70 gives an order: government checklists first (NIST, then DISA, NSA or CISA), then the vendor's, then others in the repository. Other organizations choose according to their contracts and risk tolerance. A military checklist is generally a high-water mark: test and tailor each setting before you use it elsewhere.
 
 CIS Benchmarks contain **profiles**:
 
@@ -34,7 +36,7 @@ A checklist is a starting point. SP 800-70 describes the sequence:
 3. **Tailor** it, and document each deviation with its justification and risk acceptance.
 4. Test on non-production systems that match the production configuration.
 5. Back up the configuration, then deploy, starting with a pilot.
-6. Verify the settings, then monitor for drift.
+6. Verify the settings, then monitor for drift. When a new version of the checklist appears, compare it with the previous one and assess the changes before you deploy them.
 
 Many scanners compare a system with a benchmark. Read this extract, a worksheet prepared by the analyst from such a scan:
 
@@ -99,7 +101,7 @@ D     Lab workstations (12)        No       6.9        No   Available  None
 
 The worksheet doesn't show whether A was already attacked, or whether other vulnerable systems are missing from the inventory. Unknown assets are never patched.
 
-After deployment, verify: scan again, or check the running version, because a patch that waits for a reboot protects nothing. Useful metrics follow the same logic: the percentage patched **before the deadline**, with mean and median time, by importance of the asset and of the vulnerability. "92 % of systems patched" says little if the missing 8 % are the exposed ones.
+After deployment, verify: scan again, or check the running version, because a patch that waits for a reboot protects nothing. Then keep monitoring: a server restored from an older backup loses the patch, and a scan without credentials misses vulnerabilities. Useful metrics follow the same logic: the percentage patched **before the deadline**, with mean and median time, by importance of the asset and of the vulnerability. "92 % of systems patched" says little if the missing 8 % are the exposed ones.
 
 > **Exam trap.** "Install the patch immediately on all production servers" and "wait for the monthly cycle" are the two extreme distractors. For an exploited flaw on an exposed asset, the usual answer is an accelerated deployment that keeps a brief test and a rollback plan.
 
@@ -148,16 +150,16 @@ line vty 0 4
  transport input ssh
 ```
 
-Here `no vstack` disables Smart Install and `transport input ssh` excludes Telnet. Other commands depend on the network: `no service dhcp` breaks a device that relays DHCP, and `no cdp enable` belongs on interfaces toward untrusted networks rather than on every link.
+Here `no vstack` disables Smart Install; a network that uses it only for zero-touch installation disables it afterward. `transport input ssh` excludes Telnet: apply it to **all** the vty lines of the device, not only 0 to 4. Other commands depend on the network: `no service dhcp` breaks a device that relays DHCP, and `no cdp enable` belongs on interfaces toward untrusted networks rather than on every link.
 
-> **Exam trap.** Read the role in the stem. The Print Spooler is a good service to disable on a web server and a bad one on a print server. SMBv1 should go, but SMBv2 and SMBv3 should stay enabled on a file server.
+> **Exam trap.** Read the role in the stem. The Print Spooler is a good service to disable on a web server and a bad one on a print server. SMBv1 should go, but SMBv2 and SMBv3 should stay enabled on a file server. They share the same stack, so disabling SMBv2 also disables SMBv3.
 
 <!-- section: disabling-safely | objectives: 2.7.1 -->
 ## Disabling a service safely
 
 1. **Identify** the service, its owner and its business purpose.
-2. **Find dependencies**: `Get-Service -Name <name> -DependentServices` on Windows, `systemctl list-dependencies --reverse <unit>` on Linux, plus the applications that call it over the network.
-3. **Measure real use** before cutting. For SMBv1, enable auditing with `Set-SmbServerConfiguration -AuditSmb1Access $true`; each attempt then appears as event 3000 in the `Microsoft-Windows-SMBServer\Audit` log and names the clients to migrate.
+2. **Find dependencies**: `Get-Service -Name <name> -DependentServices` on Windows, `systemctl list-dependencies --reverse <unit>` on Linux (only units loaded in memory), plus the applications that call it over the network.
+3. **Measure real use** before cutting. Cover the whole business cycle, because a quarterly transfer may not appear in 30 days, and set aside the connections of your own scanner. For SMBv1, enable auditing with `Set-SmbServerConfiguration -AuditSmb1Access $true`; each attempt then appears as event 3000 in the `Microsoft-Windows-SMBServer\Audit` log and names the clients to migrate.
 4. **Test**, plan the rollback and get the change approved.
 5. **Disable**, or better, remove.
 6. **Verify** on the host and from the network that the port is closed and the application works.
@@ -172,7 +174,9 @@ On Linux with systemd, the verbs are not equivalent:
 | `systemctl disable --now` | Both of the above |
 | `systemctl mask` | Links the unit to `/dev/null`: no start possible, even manual |
 
-When a risky service can't be disabled, because a machine still needs it, reduce its reach: allow only the required peers, put it in its own segment, watch its logs and set an end date. During an incident, disabling may destroy evidence, so collect the running processes and connections first.
+A stopped service can start again if another unit, such as a socket, triggers it: stop and disable that unit too.
+
+When a risky service can't be disabled, because a machine still needs it, reduce its reach: allow only the required peers, put it in its own segment, watch its logs and set an end date. During an incident, disabling may destroy evidence, so collect the network connections and the running processes first.
 
 > **Exam tip.** "What should the analyst do **first**?" about an unknown service on a critical server usually means identify its function and dependencies. "What is the **best long-term** action?" means remove it and correct the baseline.
 

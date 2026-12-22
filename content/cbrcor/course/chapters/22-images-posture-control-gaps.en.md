@@ -10,12 +10,12 @@ A machine image is a static unit with an operating system, its settings and inst
 | Same start for every machine | No forgotten step, no difference between two administrators |
 | No unprotected period | The server is patched and configured **before** it reaches the production network |
 | Faster recovery | After an incident, rebuild from a known good image instead of cleaning |
-| Easier detection of drift | Any difference from the image is a question to ask |
+| Easier detection of drift | Compare each difference with the approved changes. Host name and agent identity are expected differences; an approved patch missing from the image means that the image must be updated |
 | Evidence for audits | One tested, versioned, approved artifact |
 
 The image is one implementation of the **baseline configuration** of NIST SP 800-53 (CM-2): documented, formally reviewed, under change control, updated when components change, with previous versions kept for rollback.
 
-What an image does **not** do: it does not patch machines that are already running, does not replace network controls or monitoring, and does not stay secure alone. An image that was perfect in March contains nine months of known vulnerabilities in December.
+What an image does **not** do: it does not patch machines that are already running, even when they restart (replace them in batches or patch them in place), does not replace network controls or monitoring, and does not stay secure alone. An image that was perfect in March contains nine months of known vulnerabilities in December.
 
 > **Exam trap.** One mistake in a golden image is copied to every machine. That is why the image is tested, signed and protected like source code, with few people allowed to publish it.
 
@@ -26,7 +26,7 @@ What an image does **not** do: it does not patch machines that are already runni
 2. **Patch** in an isolated build network. SP 800-123 keeps new servers there until patching and configuration are finished.
 3. **Harden** from a recognized benchmark: remove what is not needed, set accounts and authentication, set permissions, enable logs. Document each deviation and its reason.
 4. **Install** the agents and tools every machine needs.
-5. **Clean**: no password, private key, token, command history or unique identifier in the image.
+5. **Clean**: no password, private key, SSH host key, token, command history or unique identifier in the image. On Windows, Sysprep must run **before** the capture; running it after the deployment isn't a supported repair.
 6. **Test**: configuration check, vulnerability scan, then a functional test. A failed check stops the pipeline.
 7. **Sign, version and publish** to a restricted registry or catalog.
 8. **Deploy** only approved versions, **monitor**, rebuild on a schedule and after a critical fix, **retire** old versions.
@@ -52,7 +52,7 @@ build {
 Three findings for a reviewer:
 
 - **Script 05 puts a secret in the image.** Everyone who can read or start the image gets it, and changing the password requires a rebuild. Inject secrets when the machine starts, from a secret manager.
-- **Nothing tests the result.** Add a compliance check and a scan after script 04. The shell provisioner accepts exit code 0 by default, so a check that returns another code fails the build.
+- **Nothing tests the result.** Add a compliance check and a scan after script 04. The shell provisioner accepts exit code 0 by default, so a check that returns another code fails the build, and a script that always ends with `exit 0` never stops it.
 - **The order is right:** patch, reduce, harden, install. Provisioner blocks run in the order written, and the scripts of one block in the order listed.
 
 Machine-specific values such as host name, certificates and agent identity also belong to the first start. An agent cloned with its identity makes fifty servers look like one in the console.
@@ -65,7 +65,7 @@ Machine-specific values such as host name, certificates and agent identity also 
 | Critical fix, stateless web servers behind a load balancer | Fix the image, test, replace the servers progressively |
 | Critical fix, one database server with local state | Patch in place after a test, **and** update the image |
 | An administrator fixed a setting by hand on one server | Put the change in the image source, or it disappears at the next deployment |
-| Servers still launch from a version with a known flaw | Withdraw that version, update the deployment templates, then replace what runs |
+| Servers still launch from a version with a known flaw | Withdraw that version, update the deployment templates, then replace what runs. In AWS, a template can still launch an image that is only marked as deprecated |
 | Container has a vulnerable library | Rebuild the image and redeploy; do not patch inside the running container |
 
 Containers push the idea further. SP 800-190 recommends immutable operation, a non-privileged user, no SSH service in the container, base layers from trusted sources, secrets outside the image, signature checks before execution and quality gates that stop non-compliant images. It also warns about tags: `latest` is only a label and guarantees nothing. Deploy a precise version.
@@ -84,7 +84,7 @@ The security posture of an asset is its real state of protection today, compared
 | 3. Collect the current state | Versions, settings, open ports, accounts, agent status, logs received |
 | 4. Compare | List of deviations and vulnerabilities |
 | 5. Validate | False positives removed, checks that did not run identified |
-| 6. Rate the risk | Severity **with** exposure, exploitation, criticality and existing controls |
+| 6. Rate the risk | Severity **with** exposure, exploitation, criticality and existing, tested controls; the level given by the scanner is only a start |
 | 7. Report and treat | Action, owner, date, or a documented exception |
 | 8. Repeat | Continuous or periodic check, and after each important change |
 
@@ -94,10 +94,11 @@ SP 800-53A uses three assessment methods. **Examine** documents, settings and lo
 
 | Technique | Sees | Misses |
 | --- | --- | --- |
-| Scan without credentials | Open ports, exposed services, some versions, from the point of view of the network | Local settings, missing patches with no network trace |
+| Scan without credentials | Open ports, exposed services, some versions, from the point of view of the network | Local settings, missing patches with no network trace. False positive if the vendor backported a fix without changing the version in the banner |
 | Scan with credentials | Installed packages, patches, local configuration | Whether the asset can be reached from outside |
 | Agent | Continuous state, also when the laptop is away | Devices that can't run it: printers, IoT, appliances |
-| Configuration compliance check | Differences from a baseline | Vulnerabilities in custom code, business logic |
+| Passive discovery (traffic capture) | Active devices and their exchanges, with no packet sent to fragile equipment | Devices that stay silent during the capture |
+| Configuration compliance check | Differences from a baseline | Vulnerabilities in custom code and business logic; a vulnerability scan has the same limit, so test a custom application separately |
 
 > **Exam trap.** Compliant does not mean secure, and "0 vulnerabilities" may mean that the scan had no credentials. Check how the result was obtained before you report it.
 
@@ -122,7 +123,7 @@ Score shown on the dashboard: 91%
 - `notchecked`: the engine did not evaluate the rule. Verify it another way.
 - `notapplicable`: the rule does not concern this system.
 
-What it proves: one real deviation, on an exposed asset. What it does not prove: that the kernel is patched or the disk encrypted; the 91% hides both. Next: run the check again with the right privileges, verify encryption by hand, and correct remote root access first because the server is exposed and critical.
+What it proves: one real deviation, on an exposed asset. What it does not prove: that the kernel is patched or the disk encrypted. In the XCCDF scoring models, `error` counts as a rule that did not pass, so it lowers the score, while `notchecked` and `notapplicable` are left out: 91% says nothing about the encryption. Next: run the check again with the right privileges, verify encryption by hand, and correct remote root access first because the server is exposed and critical.
 
 Posture can also decide access. Cisco Identity Services Engine moves an endpoint from *unknown* to *compliant* or *noncompliant* after its posture check, and a compliant endpoint that fails a periodic reassessment becomes noncompliant. The authorization policy can then give each state different access: full, or limited to remediation servers.
 
@@ -153,9 +154,9 @@ SIEM, file server logs      Real time             No event for 41 days
 Backup restore test         Every 6 months        Last test 19 months ago
 ```
 
-Reading it line by line gives six findings; reading it as a **path** shows the real problem. A supplier password, without a second factor, reaches the file servers, where no agent and no log would show the theft. VPN logs would record a successful login that looks normal.
+Reading it line by line gives six findings; reading it as a **path** shows the real problem. A supplier password, without a second factor, reaches the file servers, where no agent and no log would show the theft. VPN logs would record a successful login that looks normal. When several paths share one point, a change at that point can be worth more than a change at the entry of one path.
 
-Priority: multifactor for the 14 accounts (fast, stops the entry), restrict the supplier pool to its application, restore the file server logs, then install the agents. The restore test limits the damage of ransomware and is planned next.
+Priority: multifactor for the 14 accounts (fast, stops the entry), restrict the supplier pool to its application, restore the file server logs, then install the agents. The restore test limits the damage of ransomware and is planned next. Check also that multifactor has no way around it: a legacy mail protocol such as IMAP that accepts the password alone must be blocked.
 
 > **Exam trap.** Buying a tool is seldom the best answer to a coverage, configuration or operation gap. Extending and repairing what exists usually comes first.
 

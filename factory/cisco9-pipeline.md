@@ -149,6 +149,7 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 | QZ-cbrcor-45 | 10 (dragdrop 2, multi 1, ordering 1, single 6), 0 problème |
 | FIX-cbrcor-bank-automation | OK : 221 questions relues, 24 modifiées (2 quasi-doublons réécrits, 5 corrections de fond, dont les compteurs Ansible, 17 références) ; ajouts à reporter dans les chapitres 41 et 42 |
 | FIX-cbrcor-course-3 | OK : chapitres 28, 29, 210, 211, 212 corrigés (syslog sur TLS, pulvérisation de mots de passe, délais d’approbation sans source retirés, captures et flux) ; 2 211 à 2 600 mots (wc -w) |
+| FIX-cbrcor-course-2 | OK : chapitres 22 à 27 corrigés (score XCCDF, detection_filter, protection des secrets à l’envoi, DLP) ; quiz 26 cite SharePoint et Purview ; 2 362 à 2 722 mots (wc -w), au-dessus de la cible de 2 200 ; quelques phrases sont des déductions, marquées dans le rapport |
 
 ## Review / FIX notes
 

@@ -40,11 +40,11 @@ CISA proposes four phases, repeated for each application or environment rather t
 | Administration of switches and firewalls | Separate management network, ideally out of band |
 | SIEM, backup and security tools | Isolated segment, so that an attacker in production can't reach them |
 
-**Private VLANs** separate hosts inside one subnet. An isolated port reaches only promiscuous ports, usually the gateway; ports of the same community VLAN can talk to each other.
+**Private VLANs** separate hosts inside one subnet. An isolated port reaches only promiscuous ports, usually the gateway; ports of the same community VLAN can talk to each other. The isolation is at Layer 2 only: the gateway can still route between two isolated hosts, unless an access list on the primary VLAN interface denies it.
 
 **Cisco TrustSec** replaces addresses with groups: **classification** assigns a security group tag (SGT) to a user or device when it connects, **propagation** carries the tag through the network (inline or with SXP), and **enforcement** applies a security group ACL according to source and destination tags. The policy "employees can't reach payment servers" stays the same when addresses change.
 
-Segmentation also serves compliance. The PCI Security Standards Council states that segmenting the cardholder data environment (CDE) is **not** a PCI DSS requirement, but it can reduce the scope of the assessment. The test is strict: an out-of-scope system must be unable to affect the security of the CDE, even if an attacker has administrative access to it. A jump server or a patch server that connects to the CDE is therefore in scope.
+Segmentation also serves compliance. The PCI Security Standards Council states that segmenting the cardholder data environment (CDE) is **not** a PCI DSS requirement, but it can reduce the scope of the assessment. The test is strict: an out-of-scope system must be unable to affect the security of the CDE, even if an attacker has administrative access to it. A jump server or a patch server that connects to the CDE is therefore in scope. Check indirect paths too: a shared service that both zones use must not give access from one to the other.
 
 > **Exam tip.** The order matters in a stem: map the flows **before** writing deny rules. A policy deployed in blocking mode without that step causes an outage, and the usual reaction is a permit-any rule that cancels the project.
 
@@ -65,7 +65,7 @@ interface Vlan20
  ip access-group USERS-IN in
 ```
 
-Entries are read from top to bottom and the first match decides, so the specific permits come before the deny. Line 10 lets clients request an address. Line 50 allows everything outside 10.20.0.0/16: this policy limits lateral movement but does **not** filter outbound traffic. And because the list sits on the routed interface, two workstations of VLAN 20 still reach each other directly.
+Entries are read from top to bottom and the first match decides, so the specific permits come before the deny. Line 10 lets clients request an address; its source is `any` because a client without an address sends from 0.0.0.0. Line 50 allows everything outside 10.20.0.0/16: this policy limits lateral movement but does **not** filter outbound traffic. And because the list sits on the routed interface, two workstations of VLAN 20 still reach each other directly.
 
 ```text
 Dec 15 14:02:41.118: %SEC-6-IPACCESSLOGP: list USERS-IN denied tcp 10.20.20.57(50122) -> 10.20.40.11(445), 1 packet
@@ -95,6 +95,8 @@ NIST SP 800-41 Rev. 1 recommends **deny by default**: block all inbound and outb
 | WAF | HTTP requests to **your** application | Protecting a published web application | Not a general firewall |
 | DNS filtering | The domain requested | Early block, also for devices without an agent | Direct connections to an address escape it |
 
+A stateless line that permits the replies of a server also permits a new session that uses the same ports. A stateful firewall accepts a reply only if it belongs to a session in its table.
+
 **Egress filtering** is the control most often missing. It stops compromised hosts from reaching command servers, sending data out or taking part in attacks on others. Useful rules:
 
 - Only the internal resolvers may send DNS to the internet; only the mail gateway may send SMTP.
@@ -122,7 +124,7 @@ Attacks inside a VLAN never cross a firewall, so the switch must stop them.
 | Spoofed source address on an access port | IP Source Guard | Permits only the address in the binding table |
 | Spoofed source address on a routed interface | Unicast RPF | Checks that the source is reachable: strict mode through the same interface, loose mode through any |
 
-DAI and IP Source Guard depend on DHCP snooping. A printer with a static address has no binding: give it a static entry or an ARP ACL instead of disabling the control for the VLAN. Prefer loose uRPF where routing is asymmetric, because strict mode would drop legitimate packets.
+DAI and IP Source Guard depend on DHCP snooping. The bindings are lost when the switch reloads, unless the DHCP snooping database agent saves them. A printer with a static address has no binding: give it a static entry or an ARP ACL instead of disabling the control for the VLAN. Prefer loose uRPF where routing is asymmetric, because strict mode would drop legitimate packets.
 
 ```text
 Dec 15 14:06:12.204: %SW_DAI-4-DHCP_SNOOPING_DENY: 1 Invalid ARPs (Req) on Gi1/0/12, vlan 20.
@@ -142,7 +144,7 @@ A router or firewall sees all the traffic, so its compromise cancels every other
 
 | Plane | Protects | Examples |
 | --- | --- | --- |
-| Management | Administration of the device | SSH version 2 only, AAA with command authorization and accounting, SNMPv3 with `priv`, access lists on management, central logging, authenticated NTP |
+| Management | Administration of the device | SSH version 2 only, AAA with command authorization and accounting, SNMPv3 with `priv` (`auth` authenticates the packets but doesn't encrypt them), access lists on management, central logging, authenticated NTP |
 | Control | The processor and the routing decisions | Control plane policing, authenticated routing protocols, `no ip redirects`, `no ip proxy-arp` |
 | Data | The traffic that crosses the device | Infrastructure ACLs, anti-spoofing, `no ip source-route`, `ip options drop` |
 

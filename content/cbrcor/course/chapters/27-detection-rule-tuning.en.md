@@ -52,7 +52,7 @@ A good exception answers four questions:
 | Firewall | Broad permit rules, logs of every internet scan | Tighten or remove unused rules; log the rules you will really use | "Permit any" to stop complaints |
 | IPS | Rules for software you don't run | Disable the rules for absent or patched software, correct the network variables | Bypassing inspection for a whole subnet |
 | EDR | A backup or database program scanned constantly | Process exclusion with a full path | Excluding all of `C:\`, or interpreters such as `python` or `bash` |
-| Email security | A supplier's messages in quarantine | Exception for that sender, valid only when authentication passes | Allowing a domain by its visible From address |
+| Email security | A supplier's messages in quarantine | Exception for that sender, valid only when DMARC passes (SPF or DKIM passes for a domain aligned with the visible From address) | Allowing a domain by its visible From address |
 | DLP | Any 16 digits treated as a card number | Validation of the digits, nearby keywords, minimum count | Exempting a department |
 | WAF | One form field blocked | Exclude that parameter from that one rule | Turning the WAF to monitoring only |
 | SIEM | One rule creates half of the queue | Better logic, throttle, or a contribution to a risk score | Closing the alerts in bulk every morning |
@@ -65,6 +65,8 @@ For intrusion rules, Cisco documents each option with its cost:
 - A Snort **pass** rule stops one detection for one host while its other traffic is still inspected, but it is written by hand and must be maintained.
 
 Cisco Secure Endpoint guidance follows the same logic. Prefer process exclusions to path or wildcard ones, use as few wildcards as possible, document why each exclusion exists, and move a compromised computer to a policy **without** exclusions.
+
+For a SIEM rule that is weak alone, a risk score is often the best choice: each match adds points to the user or host, and one alert is raised when the total exceeds a limit.
 
 **Prevention needs more caution than detection.** A new blocking rule starts in alert mode; you compare its matches with normal traffic and move to blocking when they are confirmed abnormal.
 
@@ -82,7 +84,7 @@ alert tcp $EXTERNAL_NET any -> $HOME_NET 22 (
 ```
 
 - `flow` limits the rule to client traffic on an established connection, `content` looks for the SSH banner.
-- `detection_filter` is evaluated **last**. It requires many matches (30 in 60 seconds here) from the same source before the rule generates an event. A rule can have only one.
+- `detection_filter` is evaluated **last**. The rate must be **exceeded**: here, the rule generates an event only after more than 30 matches in 60 seconds from the same source, all destinations together. A rule can have only one.
 - `rev:2` shows that the rule was changed: the `sid` stays, `rev` goes up by one.
 
 **An event proves** that one source opened many SSH connections in a minute. **It doesn't prove** that passwords failed (the rule never reads the result) or that someone got in. **Next**: read the authentication log of the target.
@@ -143,6 +145,12 @@ Work from the data to the alert, and stop at the first broken link:
 | 6 | Does the search run, over the right period? | Disabled, skipped, window too short |
 | 7 | Is the alert hidden? | Throttle, suppression, exception too broad |
 
+For step 5, three classic errors:
+
+- One event can't have two event IDs. A failure followed by a success needs a **correlation** of two rules.
+- In Snort 3, `http_uri` holds the decoded URI. Text in percent-encoded form is found only in `http_raw_uri`.
+- To match a server's response, reverse the header of the rule and use `flow:to_client`.
+
 Example: the Sigma rule above works on servers with Sysmon and never fires on workstations that only send the Windows Security log. The converted searches show the difference:
 
 ```text
@@ -177,13 +185,13 @@ BR-LYON-03              1260             1510             1984
 
 - **Proves**: events from `BR-LYON-03` become searchable 21 to 33 minutes after they occur. Each one arrives when its 15-minute window has already been searched, so the detection never sees it.
 - **Does not prove**: the cause. A slow link or an overloaded forwarder gives a variable delay. A constant 3,600 seconds suggests a time zone error, and a negative delay a timestamp in the future.
-- **Next**: search a longer, overlapping window and throttle the duplicates, or search by index time; then repair the forwarder.
+- **Next**: search a longer, overlapping window and throttle the duplicates, or search by index time, which can slow the search and change its logic; then repair the forwarder. The window must cover the greatest delay plus the interval between two runs, and the throttle must last longer than the window.
 
 | Symptom | First thing to check |
 | --- | --- |
 | The same event alerts several times | Overlapping windows without a throttle |
 | One alert, then silence, although other hosts are attacked | Throttle grouped on too few fields: group by user **and** host |
-| Silence for every host after the first alert | Throttle on a field that the search does not return: it is null everywhere, so all results look identical |
+| Silence for every host after the first alert | Throttle on a field that the search does not return: it is null everywhere, so all results look identical. After `stats`, only the counted fields and the fields of `BY` remain |
 | Gaps when the platform is busy | Runs skipped by the scheduler: in Splunk, continuous scheduling never skips a run, real-time scheduling can |
 | Alerts stop after an application upgrade | New log format, fields no longer extracted |
 

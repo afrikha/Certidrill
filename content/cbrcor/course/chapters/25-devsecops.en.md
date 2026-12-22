@@ -34,7 +34,7 @@ NIST's Secure Software Development Framework (SSDF, SP 800-218 version 1.1) give
 
 Three confusions decide many questions:
 
-- **SAST or DAST?** SAST needs the code and no running application. DAST needs a running application and no code. For a purchased product without source code, only DAST is possible.
+- **SAST or DAST?** SAST needs the code and no running application. DAST needs a running application and no code. For a purchased product without source code, SAST isn't possible; DAST is. A DAST result is worth its coverage: if the sign-in fails, only the public pages are tested.
 - **SAST or SCA?** SAST reads **your** code, SCA lists **other people's** code and compares it with vulnerability databases. "Which applications contain the vulnerable library?" is an SCA question, or a search in the SBOMs.
 - **Dependency or container scanning?** The first reads manifests and lock files in the repository; the second reads what is installed in the image, operating system included. GitLab's documentation recommends both.
 
@@ -99,7 +99,7 @@ Interpretation: a merge into `main` that adds one new critical SAST finding need
 <!-- section: secrets | objectives: 2.10.1 -->
 ## Secrets in code: prevent, detect, respond
 
-OWASP's guidance is categorical: secrets are never hardcoded in repositories or pipeline configuration files. The recommendation is a secrets manager, with short-lived credentials limited to the job. NIST SP 800-204D adds **push protection**, which refuses the commit before the secret reaches the server:
+OWASP's guidance is categorical: secrets are never hardcoded in repositories or pipeline configuration files. The recommendation is a secrets manager, with short-lived credentials limited to the job. NIST SP 800-204D adds **push protection**, which refuses the push before the secret reaches the server. It examines the changes of each commit, so a later commit that deletes the secret isn't enough:
 
 ```text
 remote: PUSH BLOCKED: Secrets detected in code changes
@@ -134,15 +134,17 @@ The pipeline can deploy to production, so it is a target. NIST SP 800-204D and t
 | Pipeline account with too many rights | Least privilege per job, short-lived credentials, separate credentials for test and production | More identities to manage |
 | Compromised build server | Hardened, isolated build environment | Build servers follow the same patching and monitoring as production |
 | Modified artifact | Signature and provenance; deploy only what the trusted build produced | Key management; unsigned images are refused, even in an emergency |
-| Vulnerable or malicious dependency | Pinned versions, verified hashes, approved registry, SCA | Pinned versions must be updated on purpose, or they become old and vulnerable |
+| Vulnerable or malicious dependency | Pinned versions, verified hashes, SCA, and one private registry: otherwise a public package with the same name can replace an internal one | Pinned versions must be updated on purpose, or they become old and vulnerable |
 | Unknown components | An SBOM for each release | It must be stored and searched to be useful |
 | Drift | Changes only through the repository; compare the declared and real states | Emergency changes must return to the code |
 
-An **SBOM** is an inventory, not a vulnerability report. SP 800-204D says it clearly: SBOMs alone can't be used for vulnerability management, because they only list the components. Their value appears on the day a library flaw is announced: the question "where do we use it?" takes minutes instead of days.
+An **SBOM** is an inventory, not a vulnerability report. SP 800-204D says it clearly: SBOMs alone can't be used for vulnerability management, because they only list the components. A component missing from an SBOM is not proof that it is absent from the software. Their value appears on the day a library flaw is announced: the question "where do we use it?" takes minutes instead of days.
+
+If a build installed a compromised package, block the version, replace the secrets that the build could read, rebuild on a clean runner, check the SBOM, then deploy.
 
 Scan results also expire. An image that was clean in June may contain a known critical flaw in December without a single change. SP 800-204D therefore asks for evidence of a **recent** scan before deployment.
 
-> **Exam trap.** A signature proves **who** produced the artifact and that it was not modified. It doesn't prove that it contains no vulnerability. The signed image of a vulnerable application is authentic and vulnerable.
+> **Exam trap.** A signature proves **who** produced the artifact and that it was not modified. It doesn't prove that it contains no vulnerability. The signed image of a vulnerable application is authentic and vulnerable. The proof of origin also holds only while the key is safe: after the compromise of a build server, revoke the key and build again from the verified source on a clean server.
 
 <!-- section: recommendations | objectives: 2.10.1 -->
 ## From the scenario to the recommendation
@@ -157,7 +159,7 @@ Scan results also expire. An image that was clean in June may contain a known cr
 | Hotfixes are applied directly in production | Fast path through the same pipeline, with reduced but not removed checks | Accepting the drift |
 | The security team learns of projects one week before release | Security in the design phase, threat model for sensitive projects | A larger review team at the end |
 
-The operations and SOC side of the loop matters too. Applications should send useful security logs in a format the SIEM can parse, without tokens or passwords in them. The SOC must also know about deployments: a new version explains many "anomalies". In return, incidents feed the backlog, and the root cause becomes a new test. The SSDF includes this last step: analyze the causes of vulnerabilities over time and change the process so that they don't recur.
+The operations and SOC side of the loop matters too. Applications should send useful security logs in a format the SIEM can parse, without tokens or passwords in them. If the events of one session must be linked, log a hash of the session value, not the value. The SOC must also know about deployments: a new version explains many "anomalies". In return, incidents feed the backlog, and the root cause becomes a new test. The SSDF includes this last step: analyze the causes of vulnerabilities over time and change the process so that they don't recur.
 
 Measure the result with a few indicators: time to fix by severity, the share of findings detected before production, the number of expired exceptions, the false positive rate. Counting raw findings only rewards noise.
 
