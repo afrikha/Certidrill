@@ -46,6 +46,7 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 | C-cbrcor-6 | 4 chapitres, 0 problème ; les 32 chapitres de CBRCOR sont écrits |
 | Q-cbrfir-2b | 45 questions, 0 problème |
 | Q-cbrfir-3b | 38 questions, 0 problème |
+| Q-cbrfir-2c | 43 questions, 0 problème |
 
 ## Review / FIX notes
 
@@ -67,3 +68,4 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 - Q-cbrfir-1c: the correct answer is the longest option in 17 of 34 single questions (random would be about 9): rebalance lengths in the correction pass.
 - Umbrella DNS log, column order (ch. 37): C-cbrfir-6 gives it, C-cbrfir-4 and -5 could not read the page: the course correction pass confirms it on a source or removes the order. PowerShell, Sysinternals and Plaso commands of ch. 25 and 26 were not run: check them on the documentation.
 - IOC / IOA: only one Cisco page separates them (NIST says "indicator"): test clear cases only (trace left by a compromise against behavior in progress).
+- CBRFIR ch. 25: Secure Network Analytics record limits and the Secure Endpoint AND/OR filter rule could not be confirmed by Q-cbrfir-2c: confirm on a source or remove.
