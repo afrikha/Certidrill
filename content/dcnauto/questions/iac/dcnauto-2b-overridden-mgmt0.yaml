@@ -1,0 +1,53 @@
+id: dcnauto-2b-overridden-mgmt0
+objective: "2.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Git holds the only authorized gateway addresses of N9K-1. The task in the exhibit must remove the address of every VLAN interface that is not in Git, such as Vlan20. Ansible reaches the switch through the address of mgmt0. A check mode run returns the commands in the second exhibit.
+
+    Which change makes the task safe and still meets the requirement?
+exhibits:
+  - id: task
+    title: { en: "Playbook task" }
+    body: |
+      ```yaml
+      - name: Gateway addresses from Git
+        cisco.nxos.nxos_l3_interfaces:
+          config:
+            - name: Vlan10
+              ipv4:
+                - address: 10.1.10.1/24
+          state: overridden
+      ```
+  - id: cmds
+    title: { en: "First commands returned in check mode" }
+    body: |
+      ```text
+      "commands": [
+          "interface Vlan20",
+          "no ip address 10.1.20.1/24",
+          "interface mgmt0",
+          "no ip address 192.0.2.11/24",
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Change the state to `replaced` and keep the current `config` list." } }
+    - { id: b, text: { en: "Change the state to `merged` and add Vlan20 to the `config` list." } }
+    - { id: c, text: { en: "Keep the state and run the play with `serial: 1` and `--diff`." } }
+    - { id: d, text: { en: "Keep the state and add mgmt0 with its address to the `config` list." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      `overridden` makes the whole Layer 3 interface configuration of the switch match the list, and mgmt0 is part of that resource. Without an entry for mgmt0, the task removes the address that Ansible uses. Adding mgmt0 with its current address removes that command, while Vlan20, which is still not listed, loses its address as required.
+  options:
+    a: { en: "`replaced` acts only on the interfaces in the list. mgmt0 is safe, but Vlan20 keeps its unauthorized address." }
+    b: { en: "`merged` never removes an address, and adding Vlan20 to the list would authorize it." }
+    c: { en: "These settings limit the number of switches changed at once and show the changes. N9K-1 would still lose the mgmt0 address." }
+references:
+  - title: "Network Resource Modules — Ansible Community Documentation"
+    url: https://docs.ansible.com/projects/ansible/latest/network/user_guide/network_resource_modules.html
+  - title: "cisco.nxos.nxos_l3_interfaces module – L3 interfaces resource module — Ansible Community Documentation"
+    url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/nxos/nxos_l3_interfaces_module.html

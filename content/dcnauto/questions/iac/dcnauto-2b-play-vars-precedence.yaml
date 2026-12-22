@@ -1,0 +1,51 @@
+id: dcnauto-2b-play-vars-precedence
+objective: "2.3.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    All leaf switches use an uplink MTU of 9216, except N9K-2, which needs 9000. The exhibit shows the start of the play and the file for N9K-2. After a run, the uplink of N9K-2 is set to 9216.
+
+    Which change gives N9K-2 an MTU of 9000 and keeps 9216 for the other leaf switches?
+exhibits:
+  - id: play
+    title: { en: "leafs.yml" }
+    body: |
+      ```yaml
+      - name: Uplink settings
+        hosts: leafs
+        gather_facts: false
+        vars:
+          uplink_mtu: 9216
+        tasks:
+          - name: Uplink MTU
+            cisco.nxos.nxos_interfaces:
+              config:
+                - name: Ethernet1/49
+                  mtu: "{{ uplink_mtu }}"
+      ```
+  - id: hv
+    title: { en: "host_vars/N9K-2.yml" }
+    body: |
+      ```yaml
+      uplink_mtu: 9000
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Run the playbook with the option `-e uplink_mtu=9000`." } }
+    - { id: b, text: { en: "Move `uplink_mtu: 9000` from `host_vars/N9K-2.yml` to `group_vars/all.yml`." } }
+    - { id: c, text: { en: "Move `uplink_mtu: 9216` from the play to `group_vars/leafs.yml`." } }
+    - { id: d, text: { en: "Set `gather_facts: true` in the play so that host variables are loaded." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      Variables in the `vars` section of a play take precedence over `host_vars`, so 9216 wins on every switch. In `group_vars/leafs.yml`, the same value becomes a default for the group, and host variables override group variables. N9K-2 then uses 9000, and the other switches use 9216.
+  options:
+    a: { en: "Extra variables always win, so every leaf switch would get 9000." }
+    b: { en: "`group_vars/all.yml` has a lower precedence than `host_vars`. The value in the play would still win on every switch." }
+    d: { en: "Host variables are loaded without fact gathering. They are read here, but the play variable overrides them." }
+references:
+  - title: "Using variables — Ansible Community Documentation"
+    url: https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_variables.html

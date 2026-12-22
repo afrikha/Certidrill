@@ -1,0 +1,49 @@
+id: dcnauto-2b-loop-overridden
+objective: "2.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Ports Ethernet1/1 to Ethernet1/3 of N9K-1 are switched ports without trunk settings. An engineer runs the task in the exhibit once, and each iteration reports `changed`.
+
+    What is the result on the switch?
+exhibits:
+  - id: task
+    title: { en: "Playbook task" }
+    body: |
+      ```yaml
+      - name: Server trunks
+        cisco.nxos.nxos_l2_interfaces:
+          config:
+            - name: "{{ item }}"
+              mode: trunk
+              cdp_enable: true
+              trunk:
+                allowed_vlans: 110,120
+          state: overridden
+        loop:
+          - Ethernet1/1
+          - Ethernet1/2
+          - Ethernet1/3
+      ```
+body:
+  options:
+    - { id: a, text: { en: "All three ports are trunks that allow VLANs 110 and 120." } }
+    - { id: b, text: { en: "Only Ethernet1/1 is a trunk that allows VLANs 110 and 120." } }
+    - { id: c, text: { en: "None of the three ports is a trunk that allows VLANs 110 and 120." } }
+    - { id: d, text: { en: "Only Ethernet1/3 is a trunk that allows VLANs 110 and 120." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      Each iteration is a separate call of the module, with a `config` list that contains one port. `overridden` makes the whole resource match that list, so the second call removes the trunk settings of Ethernet1/1, and the third call removes those of Ethernet1/2. Only the last port keeps its settings. The task should pass the three ports in one `config` list, without `loop`.
+  options:
+    a: { en: "This would be the result with `merged` or `replaced`, which do not touch ports outside the list." }
+    b: { en: "Ethernet1/1 is configured by the first iteration, then cleared by the second one." }
+    c: { en: "No iteration follows the third one, so nothing clears Ethernet1/3." }
+references:
+  - title: "Network Resource Modules — Ansible Community Documentation"
+    url: https://docs.ansible.com/projects/ansible/latest/network/user_guide/network_resource_modules.html
+  - title: "cisco.nxos.nxos_l2_interfaces module – L2 interfaces resource module — Ansible Community Documentation"
+    url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/nxos/nxos_l2_interfaces_module.html
