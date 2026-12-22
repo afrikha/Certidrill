@@ -90,6 +90,7 @@ Started 2026-12-22, while PR #60 (wave 6) was waiting for CI, on the owner's ins
 | QZ-enauto-25 | 10 (dragdrop 2, multi 2, ordering 1, single 5), 0 problème |
 | QZ-dcaci-42 | 10 (dragdrop 1, multi 3, single 6), 0 problème |
 | QZ-enauto-24 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
+| FIX-enauto-bank-operations | OK : 12 questions corrigées, aucune erreur sur les questions ; mdt-receivers tranché (obsolète, désactivé par défaut à partir de 17.18.1) ; corrections de chapitre signalées pour FIX-enauto-course dans le rapport |
 
 ## Review / FIX notes
 - DCCOR, chapitre 17 et questions liées : SCVMM et vPod présentés comme pris en charge, à vérifier (rapport A-dcaci).
@@ -98,3 +99,4 @@ Started 2026-12-22, while PR #60 (wave 6) was waiting for CI, on the owner's ins
 - ISE : OpenAPI activée par défaut depuis la version 3.4 (guide 3.5) ; le chapitre 35 d'ENAUTO dit que les deux services sont désactivés. À corriger en FIX, et à vérifier dans les autres cours Cisco qui citent l'API d'ISE.
 - ENAUTO, enauto-3f-te-time-range-400 : la question emploie from/to pour l'API ThousandEyes v7, la page de l'API dit startDate/endDate (rapport Q-enauto-4b). À trancher dans FIX-enauto-bank-controller.
 - CML 2.11 propose des images d'AP et de client sans fil (rapport Q-enauto-4a) : corriger le chapitre 41 d'ENAUTO et toute phrase contraire dans les autres cours.
+- ENAUTO, enauto-2c-ans-backup-missing : l'explication de l'option d dit que la collecte de facts standard n'est pas adaptée à IOS XE ; à corriger avec le chapitre 24 dans FIX-enauto-course (rapport QZ-enauto-24).

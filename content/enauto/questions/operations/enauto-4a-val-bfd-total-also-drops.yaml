@@ -5,7 +5,7 @@ difficulty: 3
 status: draft
 stem:
   en: |
-    A new control policy is applied in SD-WAN Manager, and its job is successful. The script in the exhibit then checks the edges and prints `PASS` for all of them. However, the users of R11 can't reach six branches any more. Before the change, R11 had 18 BFD sessions, all up. It now has 12, all up.
+    A new control policy is applied in SD-WAN Manager, and its job is successful. The script in the first exhibit then checks router R11 and prints `PASS`, but the users of R11 can't reach six branches any more. The second exhibit compares the replies that the script received before and after the change.
 
     Which change makes the script detect this problem?
 exhibits:
@@ -13,30 +13,35 @@ exhibits:
     title: { en: "Post-check" }
     body: |
       ```python
-      # devices: records returned by GET /dataservice/device
-      for d in devices:
-          if d["personality"] == "vedge":
-              ok = (d["reachability"] == "reachable"
-                    and d["bfdSessionsUp"] == d["bfdSessions"])
-              print(d["host-name"], "PASS" if ok else "FAIL")
+      r = manager.call("GET", "/device/bfd/sessions",
+                       params={"deviceId": "10.255.0.11"})
+      sessions = r["data"]
+      ok = all(s["state"] == "up" for s in sessions)
+      print("R11", "PASS" if ok else "FAIL")
+      ```
+  - id: rep
+    title: { en: "Replies for R11 (summary)" }
+    body: |
+      ```text
+      Time              Sessions in data   state "up"
+      Before the change               18           18
+      After the change                12           12
       ```
 body:
   options:
-    - { id: a, text: { en: "Compare `bfdSessionsUp` with the value saved before the change" } }
-    - { id: b, text: { en: "Also require that `controlConnections` is greater than zero for each edge" } }
-    - { id: c, text: { en: "Run the loop only when the job of the policy has ended successfully" } }
-    - { id: d, text: { en: "Test `bfdSessionsUp > 0` in place of the equality with `bfdSessions`" } }
+    - { id: a, text: { en: "Save the list of sessions before the change, and require that each of them is still present and up" } }
+    - { id: b, text: { en: "Also require that all the control connections of R11 are up" } }
+    - { id: c, text: { en: "Run the check only when the job of the policy has ended successfully" } }
+    - { id: d, text: { en: "Replace `all()` with `any()`, so that the check is true when a session is up" } }
 answer: { optionId: a }
 explanation:
   correct:
     en: |
-      A policy that filters the TLOC routes of other edges removes the tunnels to them. The total number of sessions drops with the number of active sessions, so 12 out of 12 looks perfect. Only a baseline shows that six sessions are missing.
+      The script tests only the sessions that the reply contains. Six sessions of the first reply are missing from the second one, and the 12 others are up, so `all()` returns `True`. The script can find a missing session only if it knows which sessions existed before the change.
   options:
-    b: { en: "The control connections can stay up while a policy removes tunnels. R11 is reachable and receives the policy." }
-    c: { en: "The job was already successful. This condition doesn't change what the loop calculates." }
-    d: { en: "This test is weaker. With 12 sessions, R11 would still pass." }
+    b: { en: "The control connections go to the control components, not to the branches. They can be up while the tunnels to six branches are missing." }
+    c: { en: "The job was already successful. This condition doesn't change what the check calculates." }
+    d: { en: "This test is weaker. It would return `True` with a single session up." }
 references:
-  - title: "Device Inventory - Cisco Catalyst SD-WAN Manager API, Release 26.2 - Cisco DevNet"
-    url: https://developer.cisco.com/docs/sdwan/device-inventory/
-  - title: "List All Devices - Cisco Catalyst SD-WAN Manager API, Release 26.2 - Cisco DevNet"
-    url: https://developer.cisco.com/docs/sdwan/list-all-devices/
+  - title: "Device Realtime Monitoring - Cisco Catalyst SD-WAN Manager API, Release 26.2 - Cisco DevNet"
+    url: https://developer.cisco.com/docs/sdwan/device-realtime-monitoring/
