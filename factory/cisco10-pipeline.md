@@ -65,6 +65,7 @@ Set up on 2026-12-22, while the CBRCOR bank of wave 9 was being written, on the 
 | QZ-dcnauto-34 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | QZ-dcnauto-35 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | QZ-dcnauto-36 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
+| QZ-dcnauto-14 | 10 (dragdrop 2, multi 2, ordering 1, single 5), 0 problème |
 
 ## Review / FIX notes
 - DCNAUTO, chapter 37 (NX-API REST): the login, the query options, the `sys/bd` payload and DELETE rest on search extracts, because developer.cisco.com answers its documentation pages with the DevNet home page. Questions of 3.6.1: only on what the NX-OS Programmability Guide 10.6(x) states (chapters NX-API CLI, NX-API REST, Developer Sandbox), or reopen the DevNet pages first. No question on the default state of NX-API, on the format of chunked output, on template annotations or with Python template code. DCNAUTO, reports C-dcnauto-*: read their "Doubts" before writing questions.
@@ -85,3 +86,4 @@ Set up on 2026-12-22, while the CBRCOR bank of wave 9 was being written, on the 
 - DCNAUTO bank, for the correction pass: an explanation states the documented behavior, never "in a test against simulated switches" or how we checked it (`dcnauto-2c-tn-selected-overrides-managed`); that fact belongs in the report. Chapter additions asked by the question batches are listed under "Chapter to complete / correct" in each Q-dcnauto-* report.
 - `shuffle: false` belongs at the level of the question; inside `body` it has no effect. Corrected in cbrcor (3), dcnauto (3) and dcai; 58 older questions of 25 other certifications have the same defect (separate task proposed to the owner).
 - To mention in SPECS-CISCO-10 (other certification, not edited): `dccor-2c-endpoint-drift` expects the profile to become Inconsistent after a change of the Syslog policy on a node in Intersight Managed Mode; the Help Center excludes BIOS, Boot Order, Storage, Virtual Media and Syslog from drift detection in this mode (https://intersight.com/help/saas/configure/servers). Its answer c looks wrong.
+- DCNAUTO quizzes, for the course correction pass: 36-09 (order of two base templates) and 36-10 (variable keeps the entered value after a refused assignment) rest on deductions: give the rule in the stem. Same treatment for every quiz question that a QZ-* report lists as deduced.
