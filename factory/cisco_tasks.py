@@ -68,9 +68,15 @@ TOPIC_WEIGHTS = {"ccna": {
     "1.1": 0.8, "1.2": 1.1, "1.3": 1.1, "2.1": 1.1, "2.2": 1.1, "2.3": 0.7, "2.4": 1.1,
     "3.1": 1.4, "3.2": 0.6, "3.3": 1.0, "4.1": 1.2, "4.2": 0.6, "4.3": 1.2,
     "5.1": 1.2, "5.2": 1.0, "5.3": 0.8, "5.4": 1.0,
+}, "ssca": {
+    "1.1": 1.5, "1.2": 1.6, "1.3": 3.6, "1.4": 1.8, "1.5": 0.9, "1.6": 1.3,
+    "2.1": 0.7, "2.2": 0.9, "2.3": 1.4, "2.4": 1.1, "2.5": 1.0, "2.6": 1.9,
+    "3.1": 0.9, "3.2": 1.0, "3.3": 0.8, "3.4": 1.0, "3.5": 0.7, "3.6": 2.8, "3.7": 4.75,
+    "4.1": 1.0, "4.2": 1.3, "4.3": 1.1, "4.4": 0.9, "4.5": 1.9, "4.6": 3.8,
+    "5.1": 1.1, "5.2": 1.0, "5.3": 0.9, "5.4": 1.0,
 }}
 # Share of each lettered sub-topic inside its topic, when they must not be equal (default 1.0).
-OBJECTIVE_WEIGHT = {"encc": {"3.1.1": 1.2, "3.1.3": 0.9, "3.1.4": 0.9, "3.3.1": 1.3, "3.3.2": 0.9, "3.3.3": 0.8, "4.1.1": 1.2, "4.1.2": 0.8, "5.1.1": 1.1, "5.1.3": 0.9, "5.3.1": 1.1, "5.3.2": 0.9}, "dcai": {"3.1.1": 1.5, "3.1.3": 1.1, "3.1.4": 0.9}, "dcaci": {"1.6.1": 0.6, "1.6.2": 0.5, "1.6.3": 0.8, "1.6.4": 1.1, "1.6.5": 1.2, "1.6.6": 1.7, "1.6.7": 1.1}, "sncf": {"1.3.1": 0.7, "1.3.2": 1.5, "1.3.3": 0.8, "1.3.4": 0.8, "1.3.5": 1.2, "2.2.1": 1.6, "2.2.2": 0.8, "2.2.3": 0.9, "2.2.4": 0.7, "2.5.2": 1.2, "2.5.3": 0.9, "2.5.4": 1.1, "2.5.5": 0.8}}.get(cert, {})
+OBJECTIVE_WEIGHT = {"ssca": {"1.3.2": 1.1, "1.3.3": 0.7, "1.3.4": 0.8, "1.4.1": 0.8, "1.4.2": 0.4, "1.4.3": 0.6, "2.6.1": 0.9, "3.6.1": 1.5, "3.6.2": 1.3, "3.7.1": 0.8, "3.7.2": 1.1, "3.7.3": 0.8, "3.7.4": 0.9, "3.7.5": 1.15, "4.5.1": 1.2, "4.5.2": 0.7, "4.6.1": 1.1, "4.6.2": 0.7, "4.6.3": 0.7, "4.6.4": 1.3}, "encc": {"3.1.1": 1.2, "3.1.3": 0.9, "3.1.4": 0.9, "3.3.1": 1.3, "3.3.2": 0.9, "3.3.3": 0.8, "4.1.1": 1.2, "4.1.2": 0.8, "5.1.1": 1.1, "5.1.3": 0.9, "5.3.1": 1.1, "5.3.2": 0.9}, "dcai": {"3.1.1": 1.5, "3.1.3": 1.1, "3.1.4": 0.9}, "dcaci": {"1.6.1": 0.6, "1.6.2": 0.5, "1.6.3": 0.8, "1.6.4": 1.1, "1.6.5": 1.2, "1.6.6": 1.7, "1.6.7": 1.1}, "sncf": {"1.3.1": 0.7, "1.3.2": 1.5, "1.3.3": 0.8, "1.3.4": 0.8, "1.3.5": 1.2, "2.2.1": 1.6, "2.2.2": 0.8, "2.2.3": 0.9, "2.2.4": 0.7, "2.5.2": 1.2, "2.5.3": 0.9, "2.5.4": 1.1, "2.5.5": 0.8}}.get(cert, {})
 # Other certifications: equal weight per topic unless set here.
 TOPIC_WEIGHT = TOPIC_WEIGHTS.get(cert, {})
 # Pipeline file of each wave (default: wave 2).
@@ -104,6 +110,11 @@ EXTRA = {"dcnauto": (
     "ENSDWI teaches SD-WAN, ENCOR and ENARSI teach BGP, OSPF and IPsec, ENSLD the private connections to the cloud (grep `content/{ensdwi,encor,enarsi,ensld}/`): stay on the connection to a cloud, a SaaS or a secure internet gateway, and do not copy their text or their questions. "
     "Take the tunnel parameters, limits and behavior of the cloud side from the provider's page, the IOS XE syntax from the 17.x guides, with strong algorithms only (no 3DES, MD5 or DH group 2). Give in the stem or exhibit every provider value that decides. "
     "A configuration that spans the two ends must agree on both (addresses, ASN, keys, proposals). If a site refuses access, don't work around it: use another accepted source and note it."
+), "ssca": (
+    "Read `factory/reports/A-ssca.md` first (facts checked, doubts, which chapter owns a shared subject) and the names and versions of `factory/reports/R-cisco-22.md` (quotes marked [WF] or [WS]: check them on the page). "
+    "SCOR and SISE teach the basics of cloud security, SSE, Duo, certificates and posture (grep `content/{scor,sise}/`): go to the configuration of each function, and do not copy their text or their questions. "
+    "Secure Access, Duo, Secure Workload, XDR and Splunk are configured in a GUI: describe the steps in prose with option names in bold, without depending on a menu path, a licence name or a product version; show settings, rules, logs and reports as small tables with documented fields only. "
+    "Defensive content only: no working phishing or exploit material. If a site refuses access, don't work around it: use another accepted source and note it."
 )}.get(cert, "")
 
 
@@ -193,6 +204,8 @@ if mode == "write":
             s += "\nThreat Defense is configured in the Management Center: describe the steps in prose (option names in bold; menu paths only as a help, they changed in 10.0), and use the Threat Defense CLI only for `show`, `packet-tracer`, `capture` and `system support` commands in ```` ```text ```` blocks with the device prompt; every option, action, default value, limit and command checked on the Cisco 10.x guides or the Threat Defense command reference.\n"
         elif t.startswith("C-") and DESIGN:
             s += "\nThis is a design course: for each technology say which requirement it meets, its limits, its cost and its failure modes, with a decision table and one worked example (requirements, options, choice, why the others fail). Use IOS XE extracts in ```` ```text ```` blocks only when a few lines make a design point; every command, limit, timer and default value checked on the Cisco configuration guide or design guide.\n"
+        elif t.startswith("C-") and cert == "ssca":
+            pass  # EXTRA says how to show the GUI products
         elif t.startswith("C-") and CYBER:
             s += "\nShow evidence as a real analyst sees it, in ```` ```text ```` blocks (log lines, events, tool output, rules, requests), only in layouts and with fields, options and event numbers seen on the tool's documentation; then say what it proves, what it does not prove and what to do next. Every step order, definition and default value checked on the standard or documentation it comes from.\n"
         elif t.startswith("C-"):
