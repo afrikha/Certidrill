@@ -1,0 +1,41 @@
+id: autocor-3d-aetest-keyerror
+objective: "3.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The post-change AEtest script contains the test in the exhibit. After a change, R1 still has a FULL neighbor on GigabitEthernet2 but no OSPF neighbor at all on GigabitEthernet3, so the parsed structure has no `GigabitEthernet3` key under `interfaces`.
+
+    What result does AEtest give to the `gi3_neighbor_full` section?
+exhibits:
+  - id: code
+    title: { en: "ospf_checks.py (extract)" }
+    body: |
+      ```text
+      class OspfNeighbors(aetest.Testcase):
+          @aetest.test
+          def gi3_neighbor_full(self, testbed):
+              parsed = testbed.devices["R1"].parse("show ip ospf neighbor")
+              nbrs = parsed["interfaces"]["GigabitEthernet3"]["neighbors"]
+              state = nbrs["192.0.2.3"]["state"]
+              assert state.startswith("FULL"), f"Neighbor state is {state}"
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Failed, because the neighbor state is not FULL and the assertion is not met." } }
+    - { id: b, text: { en: "Skipped, because the section ends before it reaches the assertion." } }
+    - { id: c, text: { en: "Passed, because no assertion failed and a section passes by default." } }
+    - { id: d, text: { en: "Errored, because the missing key raises a `KeyError` that the test does not handle." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      AEtest maps exceptions to results: an `AssertionError` gives Failed, while any other unhandled `Exception`, such as the `KeyError` raised by `parsed["interfaces"]["GigabitEthernet3"]`, gives Errored. The assertion line is never reached. Either result lowers the success rate, so the job still fails, but the report points to a code error rather than a failed check; the test should handle the missing key and call `self.failed()` with a reason.
+  options:
+    a: { en: "Failed is the result of a failed assertion; here the code raises `KeyError` before the `assert` line runs." }
+    b: { en: "Skipped is given only when the test calls `self.skipped()` (or a skip condition applies); an exception is not a skip." }
+    c: { en: "The default Passed result applies only when the section ends without an exception or a result call; this one raises an exception." }
+references:
+  - title: "Section Results — pyATS Documentation"
+    url: https://pubhub.devnetcloud.com/media/pyats/docs/aetest/results.html

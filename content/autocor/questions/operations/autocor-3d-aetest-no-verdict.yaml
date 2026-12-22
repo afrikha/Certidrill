@@ -1,0 +1,46 @@
+id: autocor-3d-aetest-no-verdict
+objective: "3.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A change pipeline runs the AEtest test in the exhibit with `pyats run job`. After a change, one OSPF neighbor of R2 stayed in the INIT state. The log shows the neighbor in the "Not FULL" message, yet the job exited with code 0 and the pipeline continued. `logger` is a standard Python logger.
+
+    What is the cause?
+exhibits:
+  - id: code
+    title: { en: "ospf_checks.py (extract)" }
+    body: |
+      ```text
+          @aetest.test
+          def all_full(self, testbed):
+              not_full = []
+              for name, device in testbed.devices.items():
+                  parsed = device.parse("show ip ospf neighbor")
+                  for intf, data in parsed["interfaces"].items():
+                      for nbr, info in data["neighbors"].items():
+                          if not info["state"].startswith("FULL"):
+                              not_full.append(f"{name} {intf} {nbr}")
+              logger.info("Not FULL: %s", not_full)
+      ```
+body:
+  options:
+    - { id: a, text: { en: "A section passes by default; the test logs the list but never calls `self.failed()` or asserts that it is empty." } }
+    - { id: b, text: { en: "The IOS XE parser returns states in lower case, such as `init/drother`, so `startswith(\"FULL\")` never matches." } }
+    - { id: c, text: { en: "Easypy exits with code 0 when at least half of the sections pass, and only one neighbor failed here." } }
+    - { id: d, text: { en: "Only sections of the `CommonSetup` class change the job result; tests in a `Testcase` are informational." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      The default result of every AEtest section is Passed, even if the section checks nothing. A section only fails when an assertion fails or when the code calls `self.failed()`. The test must end with something like `if not_full: self.failed("Not FULL: " + ", ".join(not_full))`; the success rate then drops below 100 % and Easypy exits with code 1.
+  options:
+    b: { en: "The IOS XE parser keeps the state as the device prints it (for example `FULL/DR` or `INIT/DROTHER`), and the log shows that the INIT neighbor was detected." }
+    c: { en: "Easypy exits with 0 only when the success rate is 100 %; any lower rate gives code 1. The problem is that no section failed." }
+    d: { en: "Test sections of a `Testcase` are the main source of results; their failures roll up to the testcase and the job." }
+references:
+  - title: "Section Results — pyATS Documentation"
+    url: https://pubhub.devnetcloud.com/media/pyats/docs/aetest/results.html
+  - title: "Behavior & Flow — pyATS Documentation"
+    url: https://pubhub.devnetcloud.com/media/pyats/docs/easypy/behavior.html

@@ -1,0 +1,54 @@
+id: autocor-3d-validate-missing-key
+objective: "3.4.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The first job of a change pipeline checks the testbed file before any snapshot. The exhibit shows the file and the output of the check.
+
+    What must the engineer change so that the check succeeds?
+exhibits:
+  - id: tb
+    title: { en: "testbed.yaml (lines 7-18) and check output" }
+    body: |
+      ```text
+      devices:
+        R1:
+          os: iosxe
+          type: router
+          connections:
+            cli:
+              protocol: ssh
+              ip: 192.0.2.11
+        R2:
+          os: iosxe
+          type: router
+          ip: 192.0.2.12
+
+      $ pyats validate testbed testbed.yaml
+      Errors
+      ------
+       - Missing keys:
+        "connections"  parent: [devices.R2] (testbed.yaml line:15 column:3)
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Under R2, replace the `ip` key with a `connections` block, for example `cli` with `protocol: ssh` and `ip: 192.0.2.12`." } }
+    - { id: b, text: { en: "Under R2, add a `platform` key, for example `platform: cat8000v`, so that the schema can select the connection plugin." } }
+    - { id: c, text: { en: "Run the check again with `--connect` so that pyATS discovers how to reach R2 and adds the connection to the file." } }
+    - { id: d, text: { en: "Run the check again with `--no-lint`, because the error comes from the YAML linter and not from the testbed schema." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      The topology schema requires a `connections` block for each device: it describes how pyATS reaches the device (connection name, protocol, address). R2 has an `ip` key directly under the device, which is not where the schema expects it, so the check reports the missing `connections` key with its parent `devices.R2`.
+  options:
+    b: { en: "`platform` is optional; a missing platform only produces a warning, not the missing-key error shown." }
+    c: { en: "`--connect` tries `device.connect()` on devices that are already described; it does not write connection data into the file." }
+    d: { en: "`--no-lint` skips YAML style linting only; the missing key is a schema error and would still be reported." }
+references:
+  - title: "pyats validate — pyATS Documentation"
+    url: https://pubhub.devnetcloud.com/media/pyats/docs/cli/pyats_validate.html
+  - title: "Topology Schema — pyATS Documentation"
+    url: https://pubhub.devnetcloud.com/media/pyats/docs/topology/schema.html
