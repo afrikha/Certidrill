@@ -1,0 +1,39 @@
+id: encc-3b-sig-pmtud-acl
+objective: "3.1.4"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Users of R58 reach the internet through Cisco Secure Access. TCP applications work, but a UDP application that sends large datagrams with the DF bit set fails. A packet capture on Tunnel58 shows that Secure Access returns ICMP Fragmentation Needed messages (type 3, code 4), but the hosts never receive them. The exhibit shows the ACL applied inbound on Tunnel58.
+
+    Which change solves the problem?
+exhibits:
+  - id: ex1
+    title: { en: "ACL FROM-SIG, inbound on Tunnel58" }
+    body: |
+      ```text
+      ip access-list extended FROM-SIG
+       10 permit tcp any 172.24.0.0 0.0.255.255 established
+       20 permit udp any 172.24.0.0 0.0.255.255
+       100 deny ip any any log
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add `30 permit icmp any 172.24.0.0 0.0.255.255 0 0`" } }
+    - { id: b, text: { en: "Add `30 permit icmp any 172.24.0.0 0.0.255.255 3 4`" } }
+    - { id: c, text: { en: "Add `110 permit icmp any 172.24.0.0 0.0.255.255 3 4`" } }
+    - { id: d, text: { en: "Lower the value of `ip tcp adjust-mss` on the tunnel interface" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "Path MTU discovery depends on the ICMP Fragmentation Needed messages. For protocols other than TCP, Secure Access relies on it, so these messages must reach the local network. Here the `deny` line drops them. The new line gives the ICMP type 3 and code 4 of these messages, and it must come before line 100."
+  options:
+    a: { en: "Type 0 is the echo reply, the answer to a ping. The Fragmentation Needed messages would still match the `deny` line." }
+    c: { en: "The router reads the lines in order. Line 100 drops the messages before line 110 is evaluated." }
+    d: { en: "The MSS exists only in TCP. The failing application uses UDP." }
+references:
+  - title: "Establish an IPsec Tunnel"
+    url: https://securitydocs.cisco.com/docs/csa/olh/120419.dita
+  - title: "Resolve IPv4 Fragmentation, MTU, MSS, and PMTUD Issues with GRE and IPsec"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/generic-routing-encapsulation-gre/25885-pmtud-ipfrag.html

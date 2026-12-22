@@ -1,0 +1,52 @@
+id: encc-3b-c8k-default-identity
+objective: "3.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An on-premises router, R19, connects to C8KV2, a Catalyst 8000V in Google Cloud. IKE authentication fails because R19 finds no IKEv2 profile that matches the identity of the peer. The configuration of C8KV2 cannot change. The exhibits show both ends.
+
+    Which change on R19 solves the problem?
+exhibits:
+  - id: ex1
+    title: { en: "Settings of C8KV2" }
+    body: |
+      ```text
+      External address (translated by Google Cloud)   203.0.113.90
+      Address of GigabitEthernet1                     10.140.0.5
+      identity local command in the IKEv2 profile     None
+      IKE identity sent                               Address 10.140.0.5
+      ```
+  - id: ex2
+    title: { en: "R19 configuration (extract)" }
+    body: |
+      ```text
+      crypto ikev2 keyring KR-GCP
+       peer C8KV2
+        address 203.0.113.90
+      crypto ikev2 profile PROF-GCP
+       match identity remote address 203.0.113.90 255.255.255.255
+       keyring local KR-GCP
+      interface Tunnel19
+       tunnel destination 203.0.113.90
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Set `tunnel destination 10.140.0.5` on interface Tunnel19" } }
+    - { id: b, text: { en: "Set `identity local address 10.140.0.5` in the IKEv2 profile" } }
+    - { id: c, text: { en: "Set `address 10.140.0.5` for the peer C8KV2 in the keyring" } }
+    - { id: d, text: { en: "Match the remote identity `address 10.140.0.5` in the IKEv2 profile" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "With a pre-shared key and no `identity local` command, an IOS XE router uses its IP address as its identity. C8KV2 knows only its private address, so it sends 10.140.0.5, while its packets arrive from 203.0.113.90. The profile of R19 must match the identity that is received, not the source address of the packets."
+  options:
+    a: { en: "The private address cannot be reached over the internet. The tunnel destination must remain the external address." }
+    b: { en: "This changes the identity that R19 sends. The problem is the identity that R19 expects from C8KV2." }
+    c: { en: "The keyring address is the IKE endpoint, which R19 sees as 203.0.113.90. The profile would still not match." }
+references:
+  - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - Configuring Internet Key Exchange Version 2 [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-cfg-ikev2-flex.html
+  - title: "RFC 7296: Internet Key Exchange Protocol Version 2 (IKEv2)"
+    url: https://www.rfc-editor.org/rfc/rfc7296.html

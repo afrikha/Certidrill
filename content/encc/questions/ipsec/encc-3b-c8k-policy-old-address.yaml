@@ -1,0 +1,47 @@
+id: encc-3b-c8k-policy-old-address
+objective: "3.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A site changes its ISP. The WAN address of R73 was 192.0.2.10 and is now 198.51.100.73. The Catalyst 8000V in AWS has the new address of R73 in its keyring and tunnel destination, and it accepts only AES-GCM-256. The tunnel no longer comes up: the Catalyst 8000V receives from R73 only the default IOS XE proposal, with AES-CBC-256. The exhibit shows the configuration of R73.
+
+    Which change should the engineer make on R73?
+exhibits:
+  - id: ex1
+    title: { en: "R73 configuration (extract)" }
+    body: |
+      ```text
+      crypto ikev2 proposal PROP-CLOUD
+       encryption aes-gcm-256
+       prf sha256
+       group 19
+      crypto ikev2 policy POL-CLOUD
+       match address local 192.0.2.10
+       proposal PROP-CLOUD
+      crypto ikev2 profile PROF-CLOUD
+       match identity remote fqdn c8k-aws.example.com
+       identity local fqdn r73.example.com
+      interface GigabitEthernet0/0/0
+       ip address 198.51.100.73 255.255.255.252
+      interface Tunnel73
+       tunnel source GigabitEthernet0/0/0
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Change the local identity in the IKEv2 profile to 198.51.100.73" } }
+    - { id: b, text: { en: "Change the encryption in the IKEv2 proposal to AES-CBC-256" } }
+    - { id: c, text: { en: "Change the tunnel source on interface Tunnel73 to 192.0.2.10" } }
+    - { id: d, text: { en: "Change the local address in the IKEv2 policy to 198.51.100.73" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "The policy POL-CLOUD applies only to negotiations from 192.0.2.10. With the new WAN address, R73 no longer selects it, so PROP-CLOUD is not offered and the peer receives the default proposal. The `match address local` statement must have the address that the tunnel now uses."
+  options:
+    a: { en: "The FQDN identity does not depend on the ISP. The negotiation also fails before the identities are exchanged." }
+    b: { en: "The Catalyst 8000V accepts only AES-GCM-256, which PROP-CLOUD already contains." }
+    c: { en: "This address no longer exists on R73. The interface name already gives the new address." }
+references:
+  - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - Configuring Internet Key Exchange Version 2 [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-cfg-ikev2-flex.html
