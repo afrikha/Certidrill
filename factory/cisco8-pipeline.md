@@ -64,6 +64,7 @@ Started 2026-12-22, while PR #61 (wave 7) was waiting for CI, on the owner's ins
 | FIX-ensld-bank-routing | OK : 171 questions relues, 9 corrigées sur le fond ou les sources, 65 titres de références complétés, aucune réponse changée ; content:validate 0 |
 | Q-sncf-4b | OK : 50 questions (brouillon), validate 0 problème ; banque SNCF complète (683) ; confinement ISE fondé sur une note de la version 6.1, à vérifier en FIX |
 | QZ-ensld-11 | 10 (dragdrop 2, multi 1, single 7), 0 problème |
+| QZ-sncf-12 | 10 (dragdrop 1, multi 3, ordering 1, single 5), 0 problème |
 
 ## Review / FIX notes
 - ENSLD, à éviter dans les questions (sources en désaccord, anciennes ou déduites) : valeur par défaut d'auto-summary EIGRP ; préférence ULA ou IPv4 (RFC 10076) ; nombre de VRF en VRF-lite et de routeurs par VLAN WAN ; fenêtre anti-rejeu maximale et délai OMP ; multipath-relax sur IOS XE ; ICMP avec NAT64 à états ; NSR OSPF sur StackWise Virtual ; nombre maximal d'instances MST ; délai Fast PoE ; puissance UPOE à l'équipement.
