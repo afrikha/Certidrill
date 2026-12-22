@@ -78,6 +78,7 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 | FIX-cbrfir-bank-response | 205 questions relues, 20 modifiées sur le fond (longueurs rééquilibrées, 1 quasi-doublon réécrit), 105 références revues ; 0 problème |
 | QZ-cbrfir-26 | 10 (dragdrop 1, multi 1, ordering 1, single 7), 0 problème |
 | QZ-cbrfir-31 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
+| QZ-cbrfir-32 | 10 (dragdrop 1, multi 3, ordering 1, single 5), 0 problème |
 
 ## Review / FIX notes
 
