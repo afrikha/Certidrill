@@ -35,6 +35,7 @@ Set up on 2026-12-22, during the correction passes of wave 11, on the owner's in
 | C-sdsi-7 | chapitres 35, 36, 41, 42 (au plus 2 169 mots) ; cours SDSI complet, check-cert 0 problème ; aucune page officielle lisible pour CMMC, le texte du RGPD et HHS (accès refusé, non contourné) |
 | Q-enna-3a | 55 questions (40 single, 9 multi, 4 dragdrop, 2 ordering), 0 problème |
 | Q-enna-3b | 46 questions (33 single, 8 multi, 3 dragdrop, 2 ordering), 0 problème ; un identifiant « no » lu comme un booléen, corrigé en « norec » |
+| Q-enna-3c | 50 questions (37 single, 8 multi, 3 dragdrop, 2 ordering), 0 problème |
 
 ## Review / FIX notes
 - A-sdsi, for the writers: no question on the difference between incident handling and incident response tools, on whether FedRAMP or CMMC is a regulatory or an industry document, or on signatures that could wait (NIST IR 8547 calls their migration urgent too: the stem gives the deciding fact). HIPAA, CMMC, ISO/IEC 27001 and the GDPR text have no page that can be read from here: scope only, given in the stem, or a distractor. A stem on Duo Push says which push (standard, or with proximity verification).
