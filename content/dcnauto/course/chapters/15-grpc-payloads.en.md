@@ -133,7 +133,7 @@ In the real message, `json_val` has the type `bytes`: it contains JSON **text**.
 | `.../BD-list[fabEncap=vlan-100]/name` | `"WEB"` (a bare JSON string, with its quotes) |
 | `/System/bd-items/bd-items` | `{"BD-list": [{"fabEncap": "vlan-100", "name": "WEB"}]}` |
 
-In the third form the list is inside the value, so it becomes a JSON **array**, and each entry carries its key. The value never repeats the last element of the path: `{"BD-list": {"name": "WEB"}}` under the first path is wrong.
+In the third form the list is inside the value, so it becomes a JSON **array**, and each entry carries its key as an ordinary member. A list inside a list follows the same rule: `{"If-list": [{"id": "lo10", "addr-items": {"Addr-list": [{"addr": "10.1.1.1/32"}]}}]}`. The value never repeats the last element of the path: `{"BD-list": {"name": "WEB"}}` under the first path is wrong.
 
 The same method gives an access port. The list is `/System/intf-items/phys-items/PhysIf-list[id=eth1/10]`, on a port that is already in Layer 2 mode:
 
@@ -203,7 +203,7 @@ The same path and value give very different results with `update` and `replace`.
 | In `replace` | The name changes; `accEncap` is not in the value and has no default, so the VNI is **removed** |
 | Path alone in `delete` | The VLAN is removed; `delete` takes a path and no value |
 
-A `replace` one level higher, on the `bd-items` container, removes every VLAN that the value does not list.
+A `replace` one level higher, on the `bd-items` container, removes every VLAN that the value does not list. A leaf that has a default goes back to it: after a `replace` of a port without `accessVlan`, the access VLAN is `vlan-1` again.
 
 Encoding rules on NX-OS:
 
@@ -219,7 +219,7 @@ Encoding rules on NX-OS:
 
 Cisco YANG Suite is a free web application, installed with Docker or `pip`. It explores modules, and it is also a client that talks to devices. Its additional plugins include a gNMI client for `Capabilities`, `Get`, `Set` and `Subscribe`.
 
-1. **Setup, Device profile**: address, credentials, protocol, and for gNMI the TLS certificates.
+1. **Setup, Device profile**: address, credentials and protocols. Enable NETCONF to download the modules, and gNMI, which is off by default, with its TLS certificates.
 2. **Setup, YANG files and repositories**: upload the modules, or download them from the device over NETCONF.
 3. **Setup, YANG module sets**: choose the modules that you want to load together. Large native models need several gigabytes of memory.
 4. **Explore, YANG**: search a node, then read its path, type, keys and description.

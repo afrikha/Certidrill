@@ -1,4 +1,4 @@
-With `cisco.nxos`, one task acts on many switches. With a controller, the target is one API: the playbook describes objects of the fabric, and the controller programs the switches. Topic 2.3 expects you to construct such a playbook for the APIC with `cisco.aci`, and to choose the right collection for Cisco Nexus Dashboard. This chapter uses `cisco.aci` 3.0.0 and assumes the network-centric model (one VLAN, one bridge domain, one endpoint group). Requests and recaps come from runs of the collection against a simulated APIC API.
+With `cisco.nxos`, one task acts on many switches. With a controller, the target is one API: the playbook describes objects of the fabric, and the controller programs the switches. Topic 2.3 expects you to construct such a playbook for the APIC with `cisco.aci`, and to choose the right collection for Cisco Nexus Dashboard. This chapter uses `cisco.aci` 3.0.0 and assumes the network-centric model (one VLAN, one bridge domain, one endpoint group).
 
 <!-- section: apic-access | objectives: 2.3.2 -->
 ## Reaching the APIC
@@ -57,7 +57,7 @@ Each module manages one class of the ACI object model. Its arguments name the ob
 | Contract used by the EPG | `aci_epg_to_contract` | `fvRsCons`, `fvRsProv` |
 | Any other object | `aci_rest` | Any |
 
-Ansible does not compute dependencies: tasks run as written. Create parents before children, and targets before the relations that point to them. Deletion goes the other way, and removing a parent removes everything below it.
+Ansible does not compute dependencies: tasks run as written. Create parents before children, and targets before the relations that point to them. Deletion goes the other way. An object exists only below its parent, so a deleted tenant takes its VRFs, bridge domains and EPGs with it.
 
 <!-- section: apic-playbook | objectives: 2.3.2 -->
 ## A complete playbook for network-centric VLANs
@@ -150,7 +150,7 @@ POST /api/mo/uni/tn-PROD/ap-NETWORK/epg-VLAN110-EPG/rspathAtt-[topology/pod-1/pr
 Points that questions test in such a playbook:
 
 - `interface_type` decides the path: `switch_port` (one leaf, `interface: "1/5"`), `port_channel` (one leaf, policy group name) or `vpc` (two leafs, policy group name).
-- The domain, its VLAN pool and the interface policy group must exist: this playbook only refers to them.
+- The domain, its VLAN pool (`aci_vlan_pool`, `aci_vlan_pool_encap_block`, `aci_domain_to_vlan_pool`) and the interface policy group must exist: this playbook only refers to them.
 - `scope: public` allows an L3Out to advertise the subnet; the APIC default is `private`.
 - `arp_flooding: true` and `l2_unknown_unicast: flood` reproduce a classic VLAN; the APIC defaults are no ARP flooding and hardware proxy.
 
@@ -160,10 +160,10 @@ Points that questions test in such a playbook:
 | `state` | Action |
 | --- | --- |
 | `present` (default) | Creates the object, or updates the properties given in the task |
-| `absent` | Deletes the object and its children; `ok` if it does not exist |
+| `absent` | Deletes the object, with what is below it; `ok` if it does not exist |
 | `query` | Reads one object, or all objects of the class when the name is omitted; never changes anything |
 
-For `present`, the module reads the object, compares it with the arguments, posts only the difference and reads it again. Properties you omit are left alone. Suppose that someone disabled ARP flooding on an existing bridge domain and this task runs:
+For `present`, the module reads the object, compares it with the arguments, posts only the difference and reads it again. Properties you omit are left alone. Some arguments are not properties but the **key** of the object: the gateway for a subnet, the path for a static binding. A new value there creates a second object, and the old one needs its own task with `state: absent`. Suppose that someone disabled ARP flooding on an existing bridge domain and this task runs:
 
 ```yaml
 - name: Restore ARP flooding
@@ -180,7 +180,7 @@ For `present`, the module reads the object, compares it with the arguments, post
 {"fvBD": {"attributes": {"arpFlood": "yes"}}}
 ```
 
-Check mode is supported. The complete playbook returned `ok=8 changed=8` with `--check` (no POST sent), the same recap on the real run, and `ok=8 changed=0` on the next one.
+Check mode is supported. On an APIC without these objects, the complete playbook gives `ok=8 changed=8` with `--check`, without any POST, then the same recap on the real run. The next run must give `ok=8 changed=0`.
 
 > **Exam trap.** `merged`, `replaced` and `overridden` do not exist in `cisco.aci`. There is also no purge: removing VLAN 120 from `segments` leaves its bridge domain and EPG on the APIC, and the run reports `changed=0`. To remove them, a task must name them with `state: absent`.
 
@@ -206,7 +206,7 @@ Search for a dedicated module first: `cisco.aci` has more than 250. `aci_rest` s
 | Check mode | Accurate | Sends nothing and always reports `changed` |
 | Error in a property name | Rejected by Ansible | Found by the APIC |
 
-Do not put `status: created` in the content: the second run would then fail, because the object already exists.
+Do not put `status: created` in the content: the task would no longer be idempotent. The documentation recommends `status: modified`.
 
 <!-- section: nexus-dashboard | objectives: 2.3.2 -->
 ## Collections for Nexus Dashboard
@@ -229,11 +229,13 @@ ansible-galaxy collection install cisco.nd cisco.dcnm
 
 `cisco.dcnm` keeps the old product name, but it is the collection for the Fabric Controller function of Nexus Dashboard 4.x. Its logic differs from `cisco.aci` in three ways:
 
-- **States** are those of resource modules: `merged` (default), `replaced`, `overridden`, `deleted` and `query`. In `dcnm_network` or `dcnm_vrf`, `overridden` removes from the fabric every network or VRF that is not listed.
+- **States** are those of resource modules: `merged` (default), `replaced`, `overridden`, `deleted` and `query`. In `dcnm_network` or `dcnm_vrf`, `overridden` removes from the fabric every network or VRF that is not listed. `replaced` also detaches a listed network from a switch that is no longer in its `attach` list; `merged` does not.
 - **Scope** is a fabric: tasks name the `fabric`, and VRF and network entries carry an `attach` list with the switches.
 - **Deployment** is a separate step. `deploy` defaults to `true`; with `deploy: false`, the object is saved in Nexus Dashboard but the switches do not receive it.
 
-> **Exam trap.** On a fabric managed by the Fabric Controller, do not configure the VLANs of a leaf directly with `cisco.nxos`. The controller holds the intent: it reports the switch as out of sync, and its next deployment can undo the change. Automate the controller.
+Two arguments cause surprises. A Layer 2 network needs `is_l2only: true` and no `vrf_name` in `dcnm_network`. In `dcnm_policy`, `create_additional_policy` defaults to `true`, so each run adds an identical policy unless you set it to `false`.
+
+> **Exam trap.** On a fabric managed by the Fabric Controller, do not configure the VLANs of a leaf directly with `cisco.nxos`. The controller holds the intent: it reports the switch as out of sync when the change conflicts with it, and its next deployment can undo the change. With strict configuration compliance, configuration that the intent doesn't mention is also reported. Automate the controller.
 
 <!-- section: key-points -->
 ## Key points

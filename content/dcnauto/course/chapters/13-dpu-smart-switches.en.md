@@ -63,7 +63,7 @@ NX-OS has a specific role for this split. `netsecops-admin` exists only on these
 1. Install the software. One NX-OS image contains the software of the switch and of the DPUs.
 2. Configure the network as usual: VRFs, VLANs, interfaces.
 3. Enable `feature service-acceleration` and wait until the DPUs are online (`show module`).
-4. Create a loopback for the Hypershield agent: an IPv4 `/32` address in the **default VRF**, reachable from the controller through a routed front-panel port.
+4. Create a loopback for the Hypershield agent: an IPv4 `/32` address in the **default VRF**, reachable from the controller through a routed front-panel port. IPv6 isn't supported for this connection, and no control protocol of the switch can use the address.
 5. Declare it as the source interface of the service.
 6. Obtain a token from Hypershield and register the switch, with an EXEC command.
 7. List the VRFs and VLANs to redirect.
@@ -98,7 +98,7 @@ Redirection is a choice per **VRF** (routed traffic) and per **VLAN** (bridged t
 | Traffic to the switch itself or from its supervisor, control protocols | No |
 | Management VRF | No, and it can't be listed |
 
-With several DPUs, the switch must send both directions of a connection to the same one, because the state is there. The default mode, **symmetric hash**, does this and spreads the flows over all DPUs. A pinning mode can attach a VRF or a VLAN to one DPU, but the guide of the first release keeps it for tests, not for production. Filtering between two VRFs works with symmetric hash only.
+With several DPUs, the switch must send both directions of a connection to the same one, because the state is there. The default mode, **symmetric hash**, does this and spreads the flows over all DPUs. A pinning mode can attach a VRF or a VLAN to one DPU, but the guide of the first release keeps it for tests, not for production. Filtering between two VRFs works with symmetric hash only. The mode can be changed only while the firewall isn't in service.
 
 The state of the service is visible in one command:
 
@@ -121,7 +121,7 @@ Services:
 
 This output shows a danger rather than a neutral state. VRF `blue` and VLAN 100 are listed, but the firewall is out of service, so their unicast traffic is **dropped**. It passes only when the service is in service **and** a Hypershield rule permits it. When everything is ready, the firewall is `in-service`, the VRF and the VLAN are `forwarding ready`, and the affinity shows the DPUs used, for example `1-4`.
 
-> **Exam trap.** A listed VRF fails closed. Listing a production VRF before the controller connection and the rules are ready cuts its traffic. `no in-service` isn't a bypass either: the listed VRFs and VLANs go back to the dropped state shown above.
+> **Exam trap.** A listed VRF fails closed. Listing a production VRF before the controller connection and the rules are ready cuts its traffic. `no in-service` isn't a bypass either: the listed VRFs and VLANs go back to the dropped state shown above. In this state, the routing protocols of the listed VRFs change their advertisements, so that the network uses another path.
 
 <!-- section: high-availability | objectives: 1.3.1 -->
 ## High availability
@@ -130,10 +130,10 @@ The state of the connections lives in one switch, so a server connected to two s
 
 - exactly two peers, with the same hardware and the same software;
 - the same load-balancing mode, service VRFs and service VLANs on both;
-- IPv4 connectivity between them in the default VRF, on direct links;
+- IPv4 connectivity between them in the default VRF, on direct links of at least 25G, not through a routed or VXLAN fabric;
 - clocks synchronized with NTP or PTP.
 
-If the firewall service of one switch isn't available, its network paths are disabled and the traffic goes to the peer. Without synchronization, an asymmetric flow, which leaves through one switch and returns through the other, can be dropped.
+If the firewall service of one switch isn't available, its network paths are disabled and the traffic goes to the peer. If the peers lose contact, or if no pair is configured, each switch works as an independent firewall. Without synchronization, an asymmetric flow, which leaves through one switch and returns through the other, can be dropped.
 
 <!-- section: automation | objectives: 1.3.1 -->
 ## What automation can reach
@@ -144,7 +144,7 @@ The NX-OS side is ordinary configuration, so the tools of this course apply. In 
 | --- | --- |
 | Enable the feature | `fm-items/serviceacceleration-items/adminSt` |
 | State of each DPU (`online`, `failed`, `power-down`...) | `sas-items/dpu-items/inst-items/Inst-list[moduleNum]/ext-items/state` |
-| Firewall `in-service` or `out-of-service` | `fwpolicy-items/adminState`, in an entry of `sas-items/svc-items/svcinst-items/SvcInstance-list` |
+| Firewall `in-service` or `out-of-service` | `fwpolicy-items/adminState` (requested) and `operState` (real, read-only), in an entry of `sas-items/svc-items/svcinst-items/SvcInstance-list` |
 | Redirected VRFs | `fwpolicy-items/ipvrf-items/dom-items/Dom-list` |
 | Redirected VLANs | `fwpolicy-items/bd-items/vlan-items/Vlan-list` |
 

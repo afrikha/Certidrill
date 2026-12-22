@@ -42,13 +42,13 @@ Relations are objects too, with a name in `Rs`. `fvRsCtx` links a bridge domain 
 <!-- section: tenant-vrf | objectives: 1.2.1 -->
 ## Tenant and VRF
 
-A **tenant** is an administrative container. Network-centric projects often use one user tenant for the whole former network. The tenant `common` is special: its objects can be used by the other tenants, and when a name isn't found in the current tenant, ACI looks for it in `common`.
+A **tenant** is an administrative container. Network-centric projects often use one user tenant for the whole former network. The tenant `common` is special: its objects can be used by the other tenants, and when a name isn't found in the current tenant, ACI looks for it in `common`. A local object therefore hides an object of `common` with the same name, such as a filter called `default`.
 
 A **VRF** is a routing table and an address space. Points to remember:
 
 - Every bridge domain must be linked to a VRF, **even a pure Layer 2 one**, because the object model requires it.
 - Keep the VRFs of the source network: one VRF in, one VRF out. Two bridge domains of the same VRF can be routed to each other without any routing protocol.
-- The property `pcEnfPref` says whether contracts apply in the VRF. Its default is `enforced`.
+- The property `pcEnfPref` says whether contracts apply in the VRF. Its default is `enforced`. The same property on an EPG (`fvAEPg`) has another meaning: `enforced` isolates the endpoints of the EPG from each other.
 
 An application profile (`fvAp`) is only a folder for EPGs. In this design, one profile such as `NETWORK` holds all of them.
 
@@ -65,7 +65,7 @@ The defaults of a bridge domain suit a fabric that knows its endpoints. During a
 | Unicast routing | `unicastRoute` | `yes` | `no` | `yes` |
 | Subnet | `fvSubnet` | None | None | The gateway address |
 
-With `proxy` (hardware proxy), a leaf sends a frame for an unknown MAC address to the spine, which drops it if it doesn't know the address either. A silent host behind the old switches then disappears. `flood` behaves like a classic VLAN.
+With `proxy` (hardware proxy), a leaf sends a frame for an unknown MAC address to the spine, which drops it if it doesn't know the address either. A silent host behind the old switches then disappears. `flood` behaves like a classic VLAN. The ARP flooding option applies only if unicast routing is enabled on the bridge domain: without routing, ACI floods ARP requests whatever its value.
 
 The usual order is:
 
@@ -105,6 +105,8 @@ On the old network, two VLANs of one VRF exchanged traffic freely once they had 
 | vzAny | The VRF's EPG collection provides **and** consumes a permit-all contract | All EPGs of the VRF, present and future | Add specific EPG-to-EPG contracts or a redirection to a firewall |
 
 The design guide finds the last two more flexible. With vzAny, more specific rules win over the general one, so you can add an allow list and then a deny for one pair of EPGs without touching the others. vzAny also uses few entries in the policy TCAM.
+
+To leave an unenforced VRF without an interruption, prepare the permit-all contract on vzAny first, set the VRF to `enforced`, check the traffic, then add the specific contracts.
 
 The vocabulary of a contract:
 

@@ -48,7 +48,7 @@ Three views of the same VLAN can disagree:
 
 **Drift** means that the actual state has moved away from the desired state. Typical causes are a CLI change during an incident, a second tool that writes to the same objects, or a deployment that failed halfway.
 
-A Terraform plan with a detailed exit code turns drift into something that a program can test. Here the desired state contains a VLAN that is not deployed (test with the built-in `terraform_data` resource, output shortened):
+A Terraform plan with a detailed exit code turns drift into something that a program can test. Here the desired state contains a VLAN that is not deployed (the built-in `terraform_data` resource stands for the VLAN, output shortened):
 
 ```text
 $ terraform plan -detailed-exitcode
@@ -69,9 +69,9 @@ What each method can see is a classic question:
 | Ansible check mode, `state: overridden` | Yes | Yes, for the resource of that module |
 | Comparison of the complete intended and running configurations | Yes | Yes |
 
-Cisco Nexus Dashboard makes the last comparison for the switches of its fabrics, and marks them In-Sync or Out-of-Sync. If a fabric belongs to a controller, automate the controller. A CLI change on one of its switches, even from a well-written playbook, is drift for the controller.
+Cisco Nexus Dashboard compares the switches of its fabrics with its own intent, and marks a switch Out-of-Sync when a change **conflicts** with it. By default, it ignores most of the additional configuration that the intent doesn't mention; strict configuration compliance also covers that. It deploys no correction automatically: a user deploys the pending configuration. If a fabric belongs to a controller, automate the controller, not its switches.
 
-> **Exam trap.** "The plan shows no changes, but VLAN 666 is on the switch" is not a Terraform bug. Nobody declared or imported that VLAN, so Terraform does not manage it.
+> **Exam trap.** "The plan shows no changes, but VLAN 666 is on the switch" is not a Terraform bug. Nobody declared or imported that VLAN, so Terraform does not manage it. The opposite case: a VLAN that is declared but not imported is a new object for Terraform, so the plan proposes to create it although it exists.
 
 <!-- section: gitops-principles | objectives: 2.1.1 -->
 ## The four GitOps principles
@@ -152,9 +152,9 @@ drift:
 ```
 
 - `resource_group` prevents two jobs of the same group from running at the same time, so a drift check never reads a fabric in the middle of a deployment.
-- `deploy` computes a new plan. If the fabric changed after the review, it can differ from the plan that the reviewers read.
+- `deploy` computes a new plan. If the fabric changed after the review, it can differ from the plan that the reviewers read. To apply exactly that plan, save it with `terraform plan -out` and give the file to `terraform apply`.
 - The `drift` job fails on exit code 2, and the failure is the alert. It changes nothing.
-- A scheduled pipeline runs with the permissions of the owner of the schedule: when that person leaves, the check can stop.
+- A scheduled pipeline runs with the permissions of the owner of the schedule: when that account is blocked, the schedule can become inactive, and no pipeline with the source `schedule` appears any more. A maintainer must take ownership of it.
 - The Terraform state must be in a shared backend with locking, not in the runner and not in Git. State and saved plans can contain secrets in clear text.
 
 > **Exam tip.** Requirements that point to pull: "no inbound connection to the management network", "the CI platform must not hold device credentials", "manual changes are corrected automatically". Requirements that point to push: "deploy only in the approved window", "a person approves each deployment".
@@ -163,7 +163,7 @@ drift:
 ## The life of a change, and the way back
 
 1. An engineer creates a branch and edits **data**, for example one more VLAN in `vlans.yaml`.
-2. The merge request starts the checks: syntax, rules on the data (VLAN in range, unique VNI), and a plan. Reviewers read the plan as well as the file.
+2. The merge request starts the checks: syntax (schema), rules on the meaning of the data (VLAN in range, unique VNI), and a plan. Reviewers read the plan as well as the file.
 3. A second person approves. The branch is protected, so nobody can push to it directly.
 4. The merge changes the desired state. The pipeline or the agent applies it.
 5. Tests after the change compare the network with what was expected: VLAN active, neighbors up, no new errors.
@@ -173,7 +173,7 @@ drift:
 | The last change causes an incident | `git revert` of the merge, then the normal pipeline | Correct the switch only: the next run brings the problem back |
 | Somebody had to use the CLI at 3 a.m. | Put the change in Git the next day, or let the automation remove it | Leave the difference in place |
 | The change cut the management access | A protection on the device: `configure replace` with `commit-timeout`, or a NETCONF confirmed commit | Rely on `git revert`: the pipeline cannot reach the switch any more |
-| Two teams want to manage the same VRF | One owner for each object, in one repository | Two tools that undo each other's work |
+| Two teams manage the same VRF, which appears and disappears with their runs | One owner for each object, in one repository | Two tools that undo each other's work |
 
 A revert creates a **new** desired state, equal to the old one; the history keeps both commits. An object that was destroyed is created again, but learned state, such as MAC and ARP tables, must be learned again.
 

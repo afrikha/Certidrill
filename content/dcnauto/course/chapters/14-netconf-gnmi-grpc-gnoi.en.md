@@ -43,7 +43,7 @@ A session starts with a `hello` from each side that lists capabilities. The serv
 | `create-subscription` | Receives event notifications in the session |
 | `close-session`, `kill-session` | End your session, or someone else's |
 
-NX-OS has three datastores: **running**, **candidate** and **startup**. A change in the candidate has no effect until `commit`. A **confirmed commit** goes back to the previous configuration unless a second `commit` arrives in time; the default is 600 seconds.
+NX-OS has three datastores: **running**, **candidate** and **startup**. A change in the candidate has no effect until `commit`. A **confirmed commit** goes back to the previous configuration unless a second `commit` arrives in time; the default is 600 seconds. It also goes back if the session ends, unless the commit contains `persist`: any session can then confirm it with the same value in `persist-id`.
 
 `create` fails if the node already exists and `merge` does not. `delete` fails if the node is absent and `remove` does not.
 
@@ -80,7 +80,7 @@ gRPC lets a client call a method on a server as if it were a local function. The
 | Client streaming | A stream of requests, one response | gNOI `File.Put` |
 | Bidirectional streaming | Both sides stream | gNMI `Subscribe` |
 
-A client can set a **deadline** (otherwise it may wait for a long time) and send **metadata**, key-value pairs next to the message. gNMI uses metadata for the username and the password.
+A client can set a **deadline** (otherwise it may wait for a long time) and send **metadata**, key-value pairs next to the message. gNMI uses metadata for the username and the password. When the deadline passes, the client gets `DEADLINE_EXCEEDED`. That doesn't prove that nothing happened: a `Set` may have been applied, so read the configuration again.
 
 On the switch, prepare a certificate, then enable the agent:
 
@@ -102,7 +102,7 @@ N9K-1(config)# grpc gnmi max-concurrent-calls 16
 | Client certificate | Not required | `grpc client root certificate <trustpoint>` turns on certificate authentication of clients |
 | Concurrent gNMI calls | 8 | 1 to 16, per VRF |
 
-Changing the port or the certificate can restart the gRPC server, which drops the active subscriptions. Check the result with `show grpc gnmi service statistics`: VRF, address and port, validity dates of the certificate.
+Changing the port, the certificate or the root certificate for clients can restart the gRPC server, which drops the active subscriptions. Check the result with `show grpc gnmi service statistics`: VRF, address and port, validity dates of the certificate.
 
 > **Exam trap.** "gNMI worked yesterday in the lab, and today every client reports a certificate error" is the one-day default certificate, not a gNMI problem. The fix is `grpc certificate` with an imported trustpoint. Reading "Not running - Initializing... Port not available or certificate invalid" leads to the same check.
 
@@ -120,7 +120,7 @@ Changing the port or the certificate can restart the gRPC server, which drops th
 
 **Get.** The `type` field asks for `ALL` (the default), `CONFIG` or `STATE`. `Get` is meant for small sets of data; for a large table, the specification recommends `Subscribe` in `ONCE` mode.
 
-**Set.** One `SetRequest` is one transaction: everything succeeds, or the switch returns to its original state. There is no candidate datastore and no `lock`. The specification applies the fields in a fixed order, whatever the order in your script: `delete`, `replace`, then `update`. An optional extension adds a **commit confirmed**: the change is rolled back unless a second `Set`, without data, confirms it before the duration expires. No other `Set` is accepted meanwhile.
+**Set.** One `SetRequest` is one transaction: everything succeeds, or the switch returns to its original state. There is no candidate datastore and no `lock`. The specification applies the fields in a fixed order, whatever the order in your script: `delete`, `replace`, then `update`. An optional extension adds a **commit confirmed**: the change is rolled back unless a second `Set`, without data, confirms it before the duration expires. The confirmation carries the identifier of the first `Set`, and a cancel action goes back at once. No other `Set` is accepted meanwhile.
 
 | Set field | Effect on nodes you do not mention |
 | --- | --- |
@@ -142,7 +142,7 @@ gNOI covers what is neither configuration nor telemetry. It is a family of small
 | Service | RPCs supported on NX-OS | Use and limits |
 | --- | --- | --- |
 | `System` | `Ping`, `Traceroute`, `Time`, `Reboot`, `RebootStatus`, `CancelReboot`, `SwitchControlProcessor`, `SetPackage` | Reachability tests, delayed reload, supervisor switchover, image or RPM on bootflash |
-| `OS` | `Activate`, `Verify` | Activate an image already on the switch, then check the running version. `Install` is **not** supported |
+| `OS` | `Activate`, `Verify` | `Activate` installs an image already on the switch and **reboots** it; `Verify` then gives the running version. `Install` is **not** supported |
 | `Cert` | `LoadCertificate` | `Rotate` and `Install` are **not** supported |
 | `File` | `Get`, `Put`, `Stat`, `Remove` | `Get` up to 32 MB; `Put` up to 3.5 GB, to bootflash only |
 | `FactoryReset` | `Start` | Erases the switch but must keep the current boot image |

@@ -37,7 +37,7 @@ NX-OS stores its configuration and state in the **Data Management Engine** (DME)
 | Object `phys-[eth1/5]` | Entry `PhysIf-list[id='eth1/5']` |
 | Property `descr`, `adminSt`, `accessVlan` | Leaf with the same name |
 
-So `sys/intf/phys-[eth1/5]` becomes `/System/intf-items/phys-items/PhysIf-list[id='eth1/5']`. This excerpt comes from `pyang -f tree` run on the published module; lines were removed at the dots:
+So `sys/intf/phys-[eth1/5]` becomes `/System/intf-items/phys-items/PhysIf-list[id='eth1/5']`. This is an excerpt of the tree that `pyang -f tree` prints for the published module, with lines removed at the dots:
 
 ```text
 module: Cisco-NX-OS-device
@@ -117,15 +117,15 @@ OpenConfig requests are translated to NX-OS objects, and the translation has vis
 The public OpenConfig module describes an ideal device. Cisco publishes a **deviation module** next to each one, such as `cisco-nx-openconfig-interfaces-deviations`, and the `hello` message names it. It contains statements like this one:
 
 ```text
-deviation /oc-if:interfaces/oc-if:interface/oc-if:hold-time/oc-if:config/oc-if:up {
+deviation /oc-if:interfaces/oc-if:interface/oc-if:state/oc-if:counters/oc-if:last-clear {
   deviate not-supported;
 }
 ```
 
-Load it with the public module to see the tree that the switch really offers:
+Load it with the public module to see the tree without the unsupported nodes (lines removed at the dots):
 
 ```bash
-pyang -p . -f tree --tree-path interfaces/interface/hold-time \
+pyang -p . -f tree --tree-path interfaces/interface/state/counters \
   --deviation-module cisco-nx-openconfig-interfaces-deviations.yang \
   openconfig-interfaces.yang
 ```
@@ -134,16 +134,17 @@ pyang -p . -f tree --tree-path interfaces/interface/hold-time \
 module: openconfig-interfaces
   +--rw interfaces
      +--rw interface* [name]
-        +--rw hold-time
-           +--rw config
-           |  +--rw down?   uint32
-           +--ro state
-              +--ro down?   uint32
+        +--ro state
+           +--ro counters
+              ...
+              +--ro out-errors?          oc-yang:counter64
+              +--ro in-unknown-protos?   oc-yang:counter64
+              ...
 ```
 
-Without the deviation module, the same command also prints `up` in both containers. A payload with `up` is valid against the public model and invalid on this switch.
+Without the deviation module, the same command also prints `last-clear`, between these two leaves. A request for `last-clear` is valid against the public model, but this switch doesn't support it. The rule is the same for a writable leaf: a payload that contains an unsupported node is invalid on the switch.
 
-Each NX-OS release comes with one collection of models, published per release in the `YangModels/yang` repository, under `vendor/cisco/nx`. NX-OS doesn't keep older versions for compatibility. Before an upgrade, compare the two directories: paths can be added, change type or disappear. If an OpenConfig path disappears, use the device model instead.
+Each NX-OS release comes with one collection of models, published per release in the `YangModels/yang` repository, under `vendor/cisco/nx`. NX-OS doesn't keep older versions for compatibility. Before an upgrade, compare the two directories: paths can be added, change type or disappear. For example, `tcp-flags` in `openconfig-acl` gave way to `explicit-tcp-flags` in release 10.6(3)F, so a tool that manages both releases must adapt its payload to the revision that each switch announces. If an OpenConfig path disappears, use the device model instead.
 
 <!-- section: same-intent | objectives: 1.1.1 -->
 ## One intent, several paths

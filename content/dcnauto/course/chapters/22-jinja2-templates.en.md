@@ -1,4 +1,4 @@
-Topic 2.2 asks you to **construct** configuration templates with Jinja2. The exam gives data in YAML and a template, then asks for the output, the missing line or the reason why the switch rejects the result. Jinja only produces text: it does not know that the text is NX-OS configuration. Everything that makes the text correct for a Nexus switch, such as the order of commands, the indentation and the VLAN list format, is your work. All outputs in this chapter come from real runs with Jinja 3.1.
+Topic 2.2 asks you to **construct** configuration templates with Jinja2. The exam gives data in YAML and a template, then asks for the output, the missing line or the reason why the switch rejects the result. Jinja only produces text: it does not know that the text is NX-OS configuration. Everything that makes the text correct for a Nexus switch, such as the order of commands, the indentation and the VLAN list format, is your work.
 
 <!-- section: data-and-rendering | objectives: 2.2.1 -->
 ## From the data to the configuration
@@ -49,7 +49,7 @@ A template has three kinds of tags: `{{ value }}` prints, `{% statement %}` cont
 | Default (`Undefined`) | `ip address ` with nothing after it: the error appears on the switch, in the middle of the change |
 | `StrictUndefined` | `UndefinedError: 'dict object' has no attribute 'gateway'`: nothing is sent |
 
-> **Exam trap.** A template that renders without an error is not necessarily correct. With the default setting, a misspelled variable produces an incomplete command. Even `{% if not v.gateway %}` works silently with the default class and fails with the strict one; `{% if v.gateway is defined %}` works with both.
+> **Exam trap.** A template that renders without an error is not necessarily correct. With the default setting, a misspelled variable produces an incomplete command. Even `{% if not v.gateway %}` works silently with the default class and fails with the strict one; `{% if v.gateway is defined %}` works with both. A key with the value `null` is defined, and it prints `None`.
 
 <!-- section: loops-nx-os | objectives: 2.2.1 -->
 ## Loops over VLANs, SVIs and interfaces
@@ -127,7 +127,7 @@ router bgp {{ bgp.asn }}
 {% endfor %}
 ```
 
-> **Exam trap.** A variable changed with `set` inside a loop loses its value when the iteration ends. `{% set last = none %}` before the loop and `{% set last = v.id %}` in it still print `None` afterwards. Create `{% set ns = namespace(last=none) %}` and change `ns.last`: the result is `200`.
+> **Exam trap.** A variable changed with `set` inside a loop loses its value when the iteration ends. `{% set last = none %}` before the loop and `{% set last = v.id %}` in it still print `None` afterwards. Create `{% set ns = namespace(last=none) %}` and change `ns.last`: the result is `200`. An `if` block has no scope of its own: a variable set in it is visible after it.
 
 <!-- section: conditionals | objectives: 2.2.1 -->
 ## Conditionals
@@ -170,7 +170,8 @@ interface Ethernet1/11
 | --- | --- |
 | The key exists | `s.vpc is defined` |
 | The key exists and is true | `n.bfd \| default(false)` |
-| One value of a list | `role in ["leaf", "border"]` |
+| One value of a list | `role in ["leaf", "border"]` (`role == "leaf" or "border"` is always true) |
+| A key of a dictionary that may be absent | `(p.qos \| default({})).mtu \| default(1500)` |
 | Choice inside a line | `{{ "trunk" if ... else "access" }}` |
 | At least one VLAN with a gateway | `vlans \| selectattr("gateway", "defined") \| list` |
 
@@ -241,8 +242,12 @@ A filter takes the value on its left. Several filters run from left to right.
 | All VRFs, once each | `vlans \| map(attribute="vrf", default="default") \| unique \| join(",")` | `TENANT-A,default` |
 | Address without the prefix length | `uplinks["Ethernet1/49"].ip.split("/")[0]` | `10.254.1.1` |
 | Value if the key is absent | `mtu \| default(9216)` | `9216` |
-| Value if the text is absent or empty | `desc \| default("UNUSED", true)` | `UNUSED` |
+| Value if the text is absent or empty (`true` also replaces `false`, 0 and `null`) | `desc \| default("UNUSED", true)` | `UNUSED` |
+| Numbers stored as text, in numeric order | `["110", "20"] \| map("int") \| sort \| join(",")` | `20,110` |
+| Several lines, all indented | `text \| indent(2, first=true)` | Without `first=true`, the first line isn't indented |
 | Groups of a fixed size | `[10, 20, 30, 40, 50] \| batch(2) \| list` | `[[10, 20], [30, 40], [50]]` |
+
+`map("int")` applies the filter to each item. Without it, `sort` compares text character by character, and 110 comes before 20. In the same way, `length` counts the items of a list but the characters of a text.
 
 Without `join`, Python's notation goes to the switch: `switchport trunk allowed vlan [110, 100]`, which NX-OS rejects.
 
@@ -278,6 +283,7 @@ If you do write a list by hand, `{{ "," if not loop.last }}` avoids the comma af
 | --- | --- |
 | `{% macro svi(vlan, mtu=9216) %}` | A block that you call like a function: `{{ svi(v) }}` |
 | `{% include "ntp.j2" %}` | Inserts another template, which **sees** the current variables |
+| `{% extends "leaf.j2" %}` | Starts from a base template and replaces its `{% block %}` parts; `{{ super() }}` prints the content of the base block |
 | `{% import "macros.j2" as m %}` | Loads macros: `{{ m.svi(v) }}`; they **do not see** the variables unless you add `with context` |
 
 A macro ends with its own newline, so calls in a loop leave an empty line between two blocks. `{%- endfor %}` is right in that case, unlike in the VLAN template.

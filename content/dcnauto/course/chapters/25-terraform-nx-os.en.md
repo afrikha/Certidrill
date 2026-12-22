@@ -1,4 +1,4 @@
-Topic 2.4 asks you to **construct a Terraform plan**. On the exam, that means completing HCL for a provider and its resources, and predicting what `terraform plan` will propose. This chapter covers the device side: the `CiscoDevNet/nxos` provider, which configures Nexus switches one by one through NX-API. The Terraform workflow and HCL basics are assumed. Examples use provider 0.24.2 and Terraform 1.17; the plans are real outputs, produced against a simulated NX-API REST endpoint. HCL and plans are shown as `text` blocks.
+Topic 2.4 asks you to **construct a Terraform plan**. On the exam, that means completing HCL for a provider and its resources, and predicting what `terraform plan` will propose. This chapter covers the device side: the `CiscoDevNet/nxos` provider, which configures Nexus switches one by one through NX-API. The Terraform workflow and HCL basics are assumed. Examples use provider 0.24.2 and Terraform 1.17. HCL and plans are shown as `text` blocks.
 
 <!-- section: provider | objectives: 2.4.1 -->
 ## The provider block
@@ -42,7 +42,7 @@ provider "nxos" {
 
 Keep credentials out of the files: the pipeline exports `NXOS_USERNAME` and `NXOS_PASSWORD`. While the provider is at version 0.x, a minor release can change resources, so constrain it to the patch level (`~> 0.24.0`) and commit `.terraform.lock.hcl`.
 
-Provider aliases (`provider = nxos.leaf1`) also work, but each switch needs its own block and its own copy of the resources, because `for_each` cannot choose an alias. With `devices`, one `for_each` covers the fabric. For a staged change, set `managed = false` on a device, or list only some names in `selected_devices`: the others are skipped and their state is frozen.
+Provider aliases (`provider = nxos.leaf1`) also work, but each switch needs its own block and its own copy of the resources, because `for_each` cannot choose an alias. With `devices`, one `for_each` covers the fabric. For a staged change, set `managed = false` on a device, or list only some names in `selected_devices`: the others are skipped and their state is frozen. `selected_devices` takes precedence: when it is set, the `managed` flags are ignored. Write `device` in every resource: without a `url`, the provider uses the first entry of `devices` as its default.
 
 <!-- section: resources | objectives: 2.4.1 -->
 ## Resources that follow the switch model
@@ -125,7 +125,7 @@ resource "nxos_physical_interface" "leaf" {
 
 Values are those of the DME, not of the CLI: `Layer2` instead of `switchport`, `admin_state = "up"` instead of `no shutdown`, `vxlan-10110` for a VNI, a distinguished name for the VRF.
 
-`depends_on` appears more often here than with other providers. Terraform finds an order by following references, and nothing in `nxos_bridge_domain` refers to the feature that it needs. The same applies to `vrf_dn`: it is a literal string, so Terraform cannot see the VRF behind it.
+`depends_on` appears more often here than with other providers. Terraform finds an order by following references, and nothing in `nxos_bridge_domain` refers to the feature that it needs. The same applies to `vrf_dn`: it is a literal string, so Terraform cannot see the VRF behind it. The same dependencies give the reverse order on destroy: the VLAN interface goes first, then the VRF and the feature.
 
 <!-- section: read-plan | objectives: 2.4.1 -->
 ## Reading the plan
@@ -184,6 +184,8 @@ Now remove the `vlan-120` line and plan again. For one leaf:
 Plan: 0 to add, 2 to change, 0 to destroy.
 ```
 
+Renaming a resource block changes its address, so the plan destroys the old instances and creates new ones. A `moved` block, with `from` and `to`, renames them in the state instead, and nothing changes on the switch.
+
 > **Exam trap.** `0 to destroy` does not mean that nothing is deleted. The resource is updated, but the VLAN inside its map **is removed** from both switches. Read the lines marked `-` inside a `~` resource before you approve.
 
 <!-- section: ownership | objectives: 2.4.1 -->
@@ -193,7 +195,7 @@ The state records what you declared, and the provider compares only that with th
 
 - A VLAN 130 created by hand and absent from the code produces `No changes`. Terraform does not remove it.
 - A declared value changed by hand appears as `~` with both values, and `apply` restores the declared one.
-- An entry removed from a map is deleted from the switch.
+- An entry removed from a map is deleted from the switch, whatever the `deletion_policy`: this policy concerns only the destruction of the resource.
 
 The difference matters most on **destroy**, or when a resource block is deleted from the code. `deletion_policy`, on the provider or on one resource, decides:
 
@@ -208,7 +210,7 @@ The difference matters most on **destroy**, or when a resource block is deleted 
 <!-- section: import-save | objectives: 2.4.1 -->
 ## Existing switches and the startup configuration
 
-To take over a configured switch, import before you apply. These resources cover a whole area, so there is no object name to give: the identity is only the device, and it is empty with a single-device provider.
+To take over a configured switch, import before you apply. These resources cover a whole area, so there is no object name to give: the identity is only the device. It is empty with a single-device provider:
 
 ```text
 import {
@@ -217,7 +219,16 @@ import {
 }
 ```
 
-The equivalent command is `terraform import nxos_bridge_domain.leaf ""`. With a `devices` list, use the device name as the import ID. The following plan can be alarming: every VLAN that you did not declare is marked `-`. The provider prints the explanation:
+The equivalent command is `terraform import nxos_bridge_domain.leaf ""`. With a `devices` list, the identity names the device, and a resource with `for_each` also needs the key of the instance:
+
+```text
+import {
+  to       = nxos_bridge_domain.leaf["N9K-2"]
+  identity = { device = "N9K-2" }
+}
+```
+
+`id = "N9K-2"` is the equivalent import ID. The following plan can be alarming: every VLAN that you did not declare is marked `-`. The provider prints the explanation:
 
 ```text
 Plan: 1 to import, 0 to add, 1 to change, 0 to destroy.

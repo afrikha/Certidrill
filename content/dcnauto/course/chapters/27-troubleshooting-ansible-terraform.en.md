@@ -14,7 +14,7 @@ Name the stage before you change anything: a correct fix at the wrong stage chan
 | Device or controller logic | Message of the switch or of the APIC | Same, quoted by the provider |
 | Wrong result, no error | `changed` on every run, or `ok` on a wrong device | Unexpected `~`, `-` or `+`, or `No changes` on a wrong device |
 
-> **Exam trap.** A clean `terraform plan` does not prove that the switch is reachable. When the state holds no resource yet, the `nxos` provider has nothing to refresh: the plan prints `1 to add` even with a wrong URL, and the connection error comes at `apply`. The `aci` provider logs in to the APIC earlier, so its plan fails at once.
+> **Exam trap.** A clean `terraform plan` does not prove that the switch is reachable. When the state holds no resource yet, the `nxos` provider has nothing to refresh: the plan prints `1 to add` even with a wrong URL, and the connection error comes at `apply`. The `aci` provider contacts the APIC while it starts: it reads the class `topSystem` to find the release, so its plan fails at once. If the release is given in `apic_version` (`ACI_APIC_VERSION`), it skips this request.
 
 <!-- section: ansible-connection | objectives: 2.5.1 -->
 ## Ansible: connection and credential failures
@@ -85,8 +85,8 @@ ok: [N9K-1] => {
 
 | Symptom | Likely cause |
 | --- | --- |
-| `changed` at every run | Abbreviated lines, a line the switch rewrites or does not display |
-| `ok`, extra objects remain | `merged` used where `replaced` or `overridden` was meant |
+| `changed` at every run | Abbreviated lines, a line the switch rewrites (`110,111,112` becomes `110-112`) or does not display |
+| `ok`, extra objects remain | `merged` or `replaced` used where `overridden` was meant: `replaced` rewrites only the listed objects |
 | Objects of another team vanish | `overridden` with a partial list |
 | Correct until the next reload | Running configuration never saved (`save_when` of `nxos_config`) |
 | `value of config parameter must not be empty for state merged` | Empty variable or wrong indentation under `config` |
@@ -100,6 +100,7 @@ ok: [N9K-1] => {
 | `Inconsistent dependency lock file` | Provider added or changed since the last `terraform init`: run it again |
 | `An argument named "bridge_domainz" is not expected here` | Misspelled argument |
 | `Reference to undeclared resource` | Wrong type or name in a reference |
+| `Data for topSystem class could not be retrieved` | The APIC account may not read this class, for example with a role limited to one tenant: set `apic_version` |
 | `Username must be provided for the ACI provider` | Credentials set neither in the provider block nor in `ACI_USERNAME`; the job may not export its secrets |
 | `dial tcp 192.0.2.11:443: connect: connection refused` | On NX-OS: no `feature nxapi`, or wrong `url`. Terraform uses NX-API REST, not SSH |
 
@@ -144,18 +145,18 @@ Two valid answers: `terraform apply` restores the intent, or you put `APP-OLD` i
 | Object exists, never managed | Plans `+ create` | `terraform import` or an `import` block, then align the configuration until the plan is empty |
 | `Error acquiring the state lock` | Another run holds the lock | Wait or use `-lock-timeout`; `terraform force-unlock` with the lock ID only if that run is dead |
 | Commands sent by `nxos_cli` | No drift ever detected: the resource cannot read them back | Use a modelled resource, or `nxos_dme` |
-| Resource block deleted from the file | Plans `- destroy` | `removed` block or `terraform state rm` to stop managing without deleting |
+| Resource block deleted from the file | Plans `- destroy` | To stop managing without deleting: a `removed` block with `lifecycle { destroy = false }`, which the plan shows, or `terraform state rm` |
 
 An `nxos` resource often covers a whole branch: `nxos_bgp` owns the BGP configuration. With the default `deletion_policy = "delete"`, destroying it also removes neighbors that Terraform never declared. `reset` removes only what the resource created, and `retain` leaves the switch untouched.
 
 > **Exam trap.** The same extra VLAN 99 gives three results. Ansible `merged`: `ok`, it stays. Ansible `overridden`: `changed`, it is deleted. Terraform `nxos_bridge_domain`: `No changes`, it stays.
 
-> **Exam trap.** Two owners make endless drift. If a nightly playbook and a Terraform run both set the description of the same port, each run reports a change and undoes the other. Give every object one owner; increasing the run frequency or deleting the state does not help.
+> **Exam trap.** Two owners make endless drift. If a nightly playbook and a Terraform run both set the description of the same port, each run reports a change and undoes the other. On ACI, the annotation is enough: `orchestrator:ansible` against `orchestrator:terraform`. Give every object one owner; increasing the run frequency or deleting the state does not help.
 
 <!-- section: terraform-dependencies | objectives: 2.5.1 -->
 ## Terraform: ordering and dependencies
 
-Terraform creates resources in parallel (10 operations at a time by default) unless a reference orders them. The order of the blocks in the file means nothing. Typical symptom: the first `apply` fails because a parent object or a feature is missing, and the second one succeeds.
+Terraform creates resources in parallel (10 operations at a time by default) unless a reference orders them. The order of the blocks in the file means nothing. Typical symptom: the first `apply` fails because a parent object or a feature is missing, and the second one succeeds. Terraform does not roll back: what was created stays, in the state too, and the next plan contains only the rest.
 
 ```text
 resource "nxos_feature" "leaf" {
@@ -174,7 +175,7 @@ No attribute of `nxos_ospf` refers to the feature, so without `depends_on` both 
 
 `terraform graph` prints the edges Terraform knows. `Error: Cycle:` followed by resource names means that they refer to each other: remove one of the references. `-target` is for recovery, not for repairing an order problem in every run.
 
-Ansible has the opposite model: tasks run in file order, so a VLAN task placed after the interface task that uses it is corrected by moving it. A handler runs at the end of the play, and not at all on a host where a later task failed, unless `--force-handlers` is set.
+Ansible has the opposite model: tasks run in file order, so a VLAN task placed after the interface task that uses it is corrected by moving it. A handler runs at the end of the play, and not at all on a host where a later task failed, unless `--force-handlers` is set. At the next run, the first task reports `ok` and notifies nothing, so the handler, for example a save, never runs.
 
 <!-- section: debug-tools | objectives: 2.5.1 -->
 ## Collecting more evidence
