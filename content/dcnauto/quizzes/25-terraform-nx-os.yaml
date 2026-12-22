@@ -1,0 +1,482 @@
+chapter: 25-terraform-nx-os
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcnauto-qz-25-01
+    objective: "2.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        With the provider `CiscoDevNet/nxos`, an engineer wants to create the Layer 2 VLAN 110 on a leaf switch, give it a name and map it to a VNI.
+
+        Which resource should the engineer use?
+    body:
+      options:
+        - { id: a, text: "`nxos_svi_interface`" }
+        - { id: b, text: "`nxos_vrf`" }
+        - { id: c, text: "`nxos_bridge_domain`" }
+        - { id: d, text: "`nxos_physical_interface`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The provider follows the object model of the switch, where a VLAN is a bridge domain. The map `bridge_domains` of `nxos_bridge_domain` holds one entry per VLAN, with the name in `name` and the VNI in `access_encap`. The provider has no resource named `nxos_vlan`.
+      options:
+        a: { en: "This resource manages the Layer 3 VLAN interface (`interface Vlan110`), not the VLAN itself." }
+        b: { en: "This resource manages VRF instances. A VRF can have a Layer 3 VNI, but it doesn't create a VLAN." }
+        d: { en: "This resource manages Ethernet ports. It can put a port in a VLAN, but it doesn't name the VLAN or map it to a VNI." }
+    references:
+      - title: "terraform-provider-nxos/docs/resources/bridge_domain.md at main · CiscoDevNet/terraform-provider-nxos · GitHub"
+        url: https://github.com/CiscoDevNet/terraform-provider-nxos/blob/main/docs/resources/bridge_domain.md
+
+  # ------------------------------------------------------------------ 2
+  - id: dcnauto-qz-25-02
+    objective: "2.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A pipeline runs `terraform plan -out=leafs.tfplan`. A network engineer reads the plan and approves it.
+
+        Which command must the pipeline run next, so that the switches receive only the approved changes?
+    body:
+      options:
+        - { id: a, text: "`terraform apply -auto-approve`" }
+        - { id: b, text: "`terraform apply leafs.tfplan`" }
+        - { id: c, text: "`terraform apply -refresh-only`" }
+        - { id: d, text: "`terraform plan leafs.tfplan`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          When `terraform apply` receives a saved plan file, it performs the operations of this file. It computes no new plan and asks for no confirmation, because the file itself is the approved decision.
+      options:
+        a: { en: "Without a plan file, Terraform computes a new plan and applies it unread. The plan can differ from the approved one if the code or the switches changed." }
+        c: { en: "This mode only updates the state with what is on the switches. It sends no configuration change." }
+        d: { en: "`terraform plan` never changes a device, and it doesn't execute a saved plan." }
+    references:
+      - title: "terraform apply command reference | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/cli/commands/apply
+
+  # ------------------------------------------------------------------ 3
+  - id: dcnauto-qz-25-03
+    objective: "2.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        One `nxos` provider block lists 12 leaf switches in `devices`, and each resource uses `for_each` with `device = each.key`. `N9K-7` is under repair this week. The other 11 switches must receive the daily changes, and the state of `N9K-7` must be kept as it is until the repair ends.
+
+        What should the engineer do?
+    body:
+      options:
+        - { id: a, text: { en: "Set `managed = false` in the entry of `N9K-7` in `devices`" } }
+        - { id: b, text: { en: "Set `deletion_policy = \"retain\"` in the provider block" } }
+        - { id: c, text: { en: "Remove `N9K-7` from the set that `for_each` uses in the resources" } }
+        - { id: d, text: { en: "Set `retries = 0` in the provider block for the week" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `managed` is an attribute of each entry in `devices`, with the default value `true`. With `false`, the provider freezes the device: it applies no change to it and preserves its state. When the repair ends, the engineer removes the flag, and the next apply brings the switch up to date.
+      options:
+        b: { en: "The deletion policy decides what happens when a resource is destroyed. The daily changes would still be sent to `N9K-7`." }
+        c: { en: "The instances of `N9K-7` would no longer be in the configuration, so Terraform would plan to destroy them and remove them from the state." }
+        d: { en: "This argument sets the number of retries of a REST call. Terraform would still try to change `N9K-7`, and the apply would end with an error." }
+    references:
+      - title: "terraform-provider-nxos/docs/guides/manage_multiple_devices.md at main · CiscoDevNet/terraform-provider-nxos · GitHub"
+        url: https://github.com/CiscoDevNet/terraform-provider-nxos/blob/main/docs/guides/manage_multiple_devices.md
+
+  # ------------------------------------------------------------------ 4
+  - id: dcnauto-qz-25-04
+    objective: "2.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The resource of the exhibit is applied on `N9K-1`, and the plan is empty. Then an operator uses the CLI of the switch to rename VLAN 110 to `FRONT` and to create VLAN 130. The `.tf` files don't change.
+
+        What does the next `terraform plan` propose?
+    exhibits:
+      - id: cfg
+        title: { en: "main.tf (excerpt)" }
+        body:
+          en: |
+            ```text
+            resource "nxos_bridge_domain" "leaf" {
+              bridge_domains = {
+                "vlan-110" = { name = "WEB" }
+                "vlan-120" = { name = "APP" }
+              }
+            }
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "To rename VLAN 110 to `WEB` and to delete VLAN 130" } }
+        - { id: b, text: { en: "To keep the name `FRONT` and to add VLAN 130 to the state" } }
+        - { id: c, text: { en: "No change, because the configuration files are the same" } }
+        - { id: d, text: { en: "To rename VLAN 110 to `WEB`, without a line for VLAN 130" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The provider compares only what the configuration declares with the switch. The name of VLAN 110 is declared, so the plan shows `"FRONT" -> "WEB"` and an apply restores `WEB`. VLAN 130 is not declared, so Terraform ignores it: it stays on the switch and doesn't appear in the plan.
+      options:
+        a: { en: "The resource doesn't remove VLANs that nobody declared. Only an entry that leaves the map is deleted." }
+        b: { en: "A plan proposes to bring the switch back to the configuration. It doesn't adopt manual changes or new objects." }
+        c: { en: "Terraform reads the switch before it plans, so a declared value that was changed by hand is detected even if the code is the same." }
+    references:
+      - title: "terraform-provider-nxos/docs/guides/deletion_policy.md at main · CiscoDevNet/terraform-provider-nxos · GitHub"
+        url: https://github.com/CiscoDevNet/terraform-provider-nxos/blob/main/docs/guides/deletion_policy.md
+      - title: "terraform-provider-nxos/docs/resources/bridge_domain.md at main · CiscoDevNet/terraform-provider-nxos · GitHub"
+        url: https://github.com/CiscoDevNet/terraform-provider-nxos/blob/main/docs/resources/bridge_domain.md
+
+  # ------------------------------------------------------------------ 5
+  - id: dcnauto-qz-25-05
+    objective: "2.4.1"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A security review examines the provider block of the exhibit before it goes to a Git repository that several teams can read. The review sets two rules: no secret in the repository, and no session with a switch whose certificate can't be verified.
+
+        Which two changes should the engineer make? (Choose two.)
+    exhibits:
+      - id: prov
+        title: { en: "provider.tf" }
+        body:
+          en: |
+            ```text
+            provider "nxos" {
+              username = "svc-terraform"
+              password = "S3cret-Example"
+              devices = [
+                { name = "N9K-1", url = "https://192.0.2.11" },
+                { name = "N9K-2", url = "https://192.0.2.12" },
+              ]
+            }
+            ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Move `username` and `password` from the provider block to each entry of `devices`" } }
+        - { id: b, text: { en: "Remove `username` and `password`, and export `NXOS_USERNAME` and `NXOS_PASSWORD` in the pipeline" } }
+        - { id: c, text: { en: "Add `retries = 0`, so that a certificate that can't be verified stops the run" } }
+        - { id: d, text: { en: "Add `insecure = false` to the provider block" } }
+        - { id: e, text: { en: "Replace the IP addresses with host names, so that the provider verifies the certificates" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          The provider reads the account from `NXOS_USERNAME` and `NXOS_PASSWORD`, so the repository doesn't need to contain it. The argument `insecure` defaults to `true`, which means that the HTTPS client accepts any certificate: it must be set to `false` to enforce the verification.
+      options:
+        a: { en: "An entry of `devices` accepts its own account, but the password would still be in the repository." }
+        c: { en: "`retries` is the number of retries for REST API calls. It has no influence on the verification of the certificate." }
+        e: { en: "A host name can match the name in a certificate, but with the default `insecure = true` the provider doesn't verify the certificate at all." }
+    references:
+      - title: "terraform-provider-nxos/docs/index.md at main · CiscoDevNet/terraform-provider-nxos · GitHub"
+        url: https://github.com/CiscoDevNet/terraform-provider-nxos/blob/main/docs/index.md
+
+  # ------------------------------------------------------------------ 6
+  - id: dcnauto-qz-25-06
+    objective: "2.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The team doesn't use the VLAN resource of `N9K-2` yet: the VLANs of this switch were created with the CLI, and the state contains only the instance of `N9K-1`. The exhibit shows the configuration. An engineer must bring the existing VLANs of `N9K-2` under the management of Terraform.
+
+        Which `import` block should the engineer add?
+    exhibits:
+      - id: cfg
+        title: { en: "main.tf (excerpt)" }
+        body:
+          en: |
+            ```text
+            provider "nxos" {
+              devices = [
+                { name = "N9K-1", url = "https://192.0.2.11" },
+                { name = "N9K-2", url = "https://192.0.2.12" },
+              ]
+            }
+
+            resource "nxos_bridge_domain" "leaf" {
+              for_each       = toset(["N9K-1", "N9K-2"])
+              device         = each.key
+              bridge_domains = var.vlans
+            }
+            ```
+    body:
+      options:
+        - id: a
+          text:
+            en: |
+              ```text
+              import {
+                to       = nxos_bridge_domain.leaf["N9K-2"]
+                identity = {}
+              }
+              ```
+        - id: b
+          text:
+            en: |
+              ```text
+              import {
+                to       = nxos_bridge_domain.leaf["N9K-2"]
+                identity = { device = "N9K-2" }
+              }
+              ```
+        - id: c
+          text:
+            en: |
+              ```text
+              import {
+                to = nxos_bridge_domain.leaf["N9K-2"]
+                id = "sys/bd"
+              }
+              ```
+        - id: d
+          text:
+            en: |
+              ```text
+              import {
+                to       = nxos_bridge_domain.leaf
+                identity = { device = "N9K-2" }
+              }
+              ```
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The resource covers all the VLANs of a switch, so the only thing to identify is the device. With a `devices` list, the identity contains the device name. Because the resource uses `for_each`, `to` must also give the address of one instance, with its key. `id = "N9K-2"` would be equivalent to this identity.
+      options:
+        a: { en: "An empty identity is for a provider with a single device. Here it designates the default device, `N9K-1`, so the VLANs of the wrong switch would be read into the instance of `N9K-2`." }
+        c: { en: "`sys/bd` is the value that Terraform displays in the attribute `id`, but the import identifier of this resource is the device name. No device has the name `sys/bd`." }
+        d: { en: "`nxos_bridge_domain.leaf` is the whole resource. With `for_each`, an import needs the address of one instance." }
+    references:
+      - title: "terraform-provider-nxos/docs/guides/importing_resources.md at main · CiscoDevNet/terraform-provider-nxos · GitHub"
+        url: https://github.com/CiscoDevNet/terraform-provider-nxos/blob/main/docs/guides/importing_resources.md
+
+  # ------------------------------------------------------------------ 7
+  - id: dcnauto-qz-25-07
+    objective: "2.4.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        The configuration of the exhibit manages the gateway of VLAN 110 on one switch. All the resources are in the state. An engineer runs `terraform destroy`.
+
+        In which order does Terraform destroy the five resources? To answer, move all the resources from the list to the answer area and arrange them in the correct order, from the first one destroyed to the last one.
+    exhibits:
+      - id: cfg
+        title: { en: "main.tf (arguments shortened)" }
+        body:
+          en: |
+            ```text
+            resource "nxos_ipv4" "gw" {
+              depends_on = [nxos_svi_interface.gw]
+            }
+            resource "nxos_feature" "base" {
+              interface_vlan = "enabled"  # and hsrp
+            }
+            resource "nxos_svi_interface" "gw" {
+              depends_on = [nxos_bridge_domain.web]
+            }
+            resource "nxos_hsrp" "gw" {
+              depends_on = [nxos_ipv4.gw]
+            }
+            resource "nxos_bridge_domain" "web" {
+              depends_on = [nxos_feature.base]
+            }
+            ```
+    body:
+      count: 5
+      actions:
+        - { id: feat, text: "`nxos_feature.base`" }
+        - { id: ip, text: "`nxos_ipv4.gw`" }
+        - { id: bd, text: "`nxos_bridge_domain.web`" }
+        - { id: hsrp, text: "`nxos_hsrp.gw`" }
+        - { id: svi, text: "`nxos_svi_interface.gw`" }
+    answer:
+      sequence: [hsrp, ip, svi, bd, feat]
+    explanation:
+      correct:
+        en: |
+          The order of the blocks in the file has no effect: the dependencies decide. They give the creation order feature, bridge domain, VLAN interface, IPv4 address, HSRP. Dependencies apply to the destruction too, in the opposite direction: a resource is destroyed only after the resources that depend on it. HSRP, on which nothing depends, goes first, and the features go last.
+    references:
+      - title: "Create resource dependencies | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/tutorials/configuration-language/dependencies
+      - title: "depends_on reference | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/language/meta-arguments/depends_on
+
+  # ------------------------------------------------------------------ 8
+  - id: dcnauto-qz-25-08
+    objective: "2.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        On Monday, a pipeline added VLAN 120 to two leaf switches, and `show vlan` displayed it on both. On Wednesday, a power failure restarted `N9K-2`. On Thursday, the pipeline runs a plan with the same code. The exhibit shows the two outputs. No person and no other tool has changed the switches.
+
+        What explains the plan of Thursday?
+    exhibits:
+      - id: out
+        title: { en: "Pipeline outputs (excerpts)" }
+        body:
+          en: |
+            ```text
+            Monday
+            Apply complete! Resources: 0 added, 2 changed, 0 destroyed.
+
+            Thursday
+              # nxos_bridge_domain.leaf["N9K-2"] will be updated in-place
+              ~ resource "nxos_bridge_domain" "leaf" {
+                  ~ bridge_domains = {
+                      + "vlan-120" = {
+                          + access_encap = "vxlan-10120"
+                          + name         = "APP"
+                        },
+                        # (1 unchanged element hidden)
+                    }
+                }
+            Plan: 0 to add, 1 to change, 0 to destroy.
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "The provider compares the state with the startup configuration, which never contained VLAN 120" } }
+        - { id: b, text: { en: "Terraform lost the state of `N9K-2` during the restart, so it wants to create the VLANs again" } }
+        - { id: c, text: { en: "The apply changed only the running configuration, and the switch restarted without VLAN 120" } }
+        - { id: d, text: { en: "The default deletion policy removed VLAN 120 from `N9K-2` when the switch became unreachable" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The provider writes to the running configuration and doesn't save it. After the restart, `N9K-2` loaded a startup configuration without VLAN 120, and the refresh found that the declared VLAN is missing. An apply creates it again, but the configuration must also be saved, for example with the action `nxos_save_config`. `N9K-1` has the same unsaved configuration, and it would lose the VLAN at its next restart.
+      options:
+        a: { en: "The provider reads the live objects of the switch. If it read the startup configuration, the plan would show the change on `N9K-1` too." }
+        b: { en: "The state isn't stored on the switch. Without a state, the plan would create the whole resource with `1 to add`, and VLAN 110 would appear too." }
+        d: { en: "This policy applies when Terraform destroys a resource. An unreachable switch doesn't start a destroy." }
+    references:
+      - title: "terraform-provider-nxos/docs/actions/save_config.md at main · CiscoDevNet/terraform-provider-nxos · GitHub"
+        url: https://github.com/CiscoDevNet/terraform-provider-nxos/blob/main/docs/actions/save_config.md
+      - title: "terraform plan command reference | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/cli/commands/plan
+
+  # ------------------------------------------------------------------ 9
+  - id: dcnauto-qz-25-09
+    objective: "2.4.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A switch had a BGP instance with the neighbor 10.0.0.1, configured with the CLI. A team then created the resource of the exhibit with one of the three policies, without an import. All three neighbors are now on the switch.
+
+        Match each policy and operation with the BGP neighbors that remain on the switch. Consider each case alone. Each result can be used once or not at all.
+    exhibits:
+      - id: cfg
+        title: { en: "main.tf (excerpt)" }
+        body:
+          en: |
+            ```text
+            resource "nxos_bgp" "leaf" {
+              deletion_policy = "<policy>"
+              asn             = "65001"
+              vrfs = {
+                "default" = {
+                  peers = {
+                    "10.0.0.5" = { remote_asn = "65004" }
+                    "10.0.0.6" = { remote_asn = "65005" }
+                  }
+                }
+              }
+            }
+            ```
+    body:
+      reuse: false
+      items:
+        - { id: only1, text: { en: "10.0.0.1 only" } }
+        - { id: none, text: { en: "No neighbor, and no BGP instance" } }
+        - { id: tf, text: { en: "10.0.0.5 and 10.0.0.6" } }
+        - { id: all, text: { en: "10.0.0.1, 10.0.0.5 and 10.0.0.6" } }
+        - { id: minus6, text: { en: "10.0.0.1 and 10.0.0.5" } }
+      targets:
+        - { id: t1, text: { en: "Policy `retain`: the entry `10.0.0.6` is removed from `peers`, then `terraform apply` runs" } }
+        - { id: t2, text: { en: "Policy `delete`: `terraform destroy` runs" } }
+        - { id: t3, text: { en: "Policy `retain`: `terraform destroy` runs" } }
+        - { id: t4, text: { en: "Policy `reset`: `terraform destroy` runs" } }
+    answer:
+      mapping: { t1: minus6, t2: none, t3: all, t4: only1 }
+    explanation:
+      correct:
+        en: |
+          On destroy, `delete` removes the BGP instance with everything below it, including the neighbor that Terraform never declared. `reset` deletes only what the resource created and keeps the instance that existed before. `retain` leaves the switch unchanged. The policy concerns the destruction of the resource: an entry that leaves a map such as `peers` is an update, and it is deleted from the switch whatever the policy.
+      options:
+        tf: { en: "No operation removes only the neighbor that was configured with the CLI. Terraform ignores it, or deletes it together with the whole instance." }
+    references:
+      - title: "terraform-provider-nxos/docs/guides/deletion_policy.md at main · CiscoDevNet/terraform-provider-nxos · GitHub"
+        url: https://github.com/CiscoDevNet/terraform-provider-nxos/blob/main/docs/guides/deletion_policy.md
+
+  # ------------------------------------------------------------------ 10
+  - id: dcnauto-qz-25-10
+    objective: "2.4.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An engineer reviews the code of the exhibit before its first run. The provider has a `devices` list with `N9K-1` and `N9K-2`, two new switches where only the management access and NX-API are configured, and no `url` argument. A single `terraform apply` must create the interface `Vlan110` in the VRF `TENANT-A` on both switches, with an order that Terraform guarantees.
+
+        Which three corrections must the engineer make in the resource `nxos_svi_interface`? (Choose three.)
+    exhibits:
+      - id: cfg
+        title: { en: "main.tf (excerpt)" }
+        body:
+          en: |
+            ```text
+            resource "nxos_feature" "leaf" {
+              for_each       = toset(["N9K-1", "N9K-2"])
+              device         = each.key
+              interface_vlan = "enabled"
+            }
+            resource "nxos_vrf" "leaf" {
+              for_each = toset(["N9K-1", "N9K-2"])
+              device   = each.key
+              vrfs     = { "TENANT-A" = {} }
+            }
+            resource "nxos_svi_interface" "leaf" {
+              for_each       = toset(["N9K-1", "N9K-2"])
+              svi_interfaces = { "vlan110" = { admin_state = "up", vrf_dn = "TENANT-A" } }
+            }
+            ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Write the key of the map as `\"vlan-110\"`" } }
+        - { id: b, text: { en: "Write the VRF as `vrf_dn = \"sys/inst-TENANT-A\"`" } }
+        - { id: c, text: { en: "Write the state as `admin_state = \"enabled\"`" } }
+        - { id: d, text: { en: "Add the argument `device = each.key`" } }
+        - { id: e, text: { en: "Write `for_each = [\"N9K-1\", \"N9K-2\"]`" } }
+        - { id: f, text: { en: "Add `depends_on = [nxos_feature.leaf, nxos_vrf.leaf]`" } }
+    answer: { optionIds: [b, d, f] }
+    explanation:
+      correct:
+        en: |
+          `vrf_dn` expects the distinguished name of the VRF, `sys/inst-TENANT-A`. Without `device`, both instances go to the first entry of `devices`, so `N9K-2` would get no interface: `for_each` alone doesn't select a switch. No argument refers to the other two resources, so Terraform would start the three in parallel, and `depends_on` is needed to create the feature and the VRF first.
+      options:
+        a: { en: "`vlan-110` is the key of a VLAN in `nxos_bridge_domain`. A VLAN interface uses its interface identifier, `vlan110`." }
+        c: { en: "`enabled` is the value of the attributes of `nxos_feature`. The administrative state of a VLAN interface is `up` or `down`." }
+        e: { en: "`for_each` accepts a map or a set of strings. A list in square brackets is refused, so `toset` is needed." }
+    references:
+      - title: "terraform-provider-nxos/docs/resources/svi_interface.md at main · CiscoDevNet/terraform-provider-nxos · GitHub"
+        url: https://github.com/CiscoDevNet/terraform-provider-nxos/blob/main/docs/resources/svi_interface.md
+      - title: "terraform-provider-nxos/docs/index.md at main · CiscoDevNet/terraform-provider-nxos · GitHub"
+        url: https://github.com/CiscoDevNet/terraform-provider-nxos/blob/main/docs/index.md
