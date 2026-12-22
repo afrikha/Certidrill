@@ -1,0 +1,45 @@
+id: dcnauto-1a-nc-script-bd-without-gw
+objective: "1.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A Python script generates bridge domains for a network-centric migration. The exhibit shows its main part.
+
+    What does the script generate for VLAN 20?
+exhibits:
+  - id: ex1
+    title: {en: "Extract of the script"}
+    body: |
+      ```text
+      def bd(vid, gw=None):
+          kids = [{"fvRsCtx": {"attributes": {"tnFvCtxName": "PROD"}}}]
+          if gw:
+              kids.append({"fvSubnet": {"attributes": {"ip": gw}}})
+          return {"fvBD": {"attributes": {
+              "name": f"BD_V{vid}", "unkMacUcastAct": "flood",
+              "unicastRoute": "yes" if gw else "no"}, "children": kids}}
+
+      payload = [bd(10, "10.1.10.1/24"), bd(20)]
+      ```
+body:
+  options:
+    - {id: a, text: {en: "A Layer 2 bridge domain, without a relation to a VRF"}}
+    - {id: b, text: {en: "A routed bridge domain, with an empty `fvSubnet` object"}}
+    - {id: c, text: {en: "A Layer 2 bridge domain, linked to the VRF `PROD`"}}
+    - {id: d, text: {en: "No bridge domain, because the gateway is missing"}}
+answer: {optionId: c}
+explanation:
+  correct:
+    en: |
+      The call `bd(20)` leaves `gw` at `None`. The function then sets `unicastRoute` to `no` and doesn't add the subnet, so the fabric only switches this former VLAN. The relation to the VRF is always present: Cisco ACI requires it, even for a bridge domain that only switches.
+  options:
+    a: {en: "The relation `fvRsCtx` is always in the list `kids`, with or without a gateway."}
+    b: {en: "Without a gateway, `unicastRoute` is `no` and the function adds no `fvSubnet`."}
+    d: {en: "The parameter `gw` has the default value `None`, so the call is valid."}
+references:
+  - title: "terraform-provider-aci/docs/resources/bridge_domain.md at develop · CiscoDevNet/terraform-provider-aci · GitHub"
+    url: https://github.com/CiscoDevNet/terraform-provider-aci/blob/develop/docs/resources/bridge_domain.md
+  - title: "Cisco Application Centric Infrastructure (ACI) Design Guide - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-application-centric-infrastructure-design-guide.html
