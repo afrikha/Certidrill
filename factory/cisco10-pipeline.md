@@ -16,5 +16,6 @@ Set up on 2026-12-22, while the CBRCOR bank of wave 9 was being written, on the 
 | Orchestrator | tâche A-dcnauto écrite, lancée |
 | R-cisco-21 | OK : DCAI v1.0 (février 2026), première version, rien d’annoncé ; anglais seulement ; 4 domaines 20/30/30/20 %, 18 sujets et 35 sous-sujets ; hôtes NVIDIA, MLCommons, fio, Slurm, OpenShift, IEEE DCB, NVMe, Energy Star et chemins Kubernetes ajoutés |
 | Orchestrator | tâche A-dcai écrite, en file |
+| A-dcnauto | OK : 5 domaines, 29 objectifs, 28 chapitres ; 2.3 et 2.4 coupés en équipements / contrôleurs ; poids par sujet et consignes propres dans cisco_tasks.py ; 7 tâches de cours et 15 lots de questions écrits (683 questions) |
 
 ## Review / FIX notes

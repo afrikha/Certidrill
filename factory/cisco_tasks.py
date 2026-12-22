@@ -54,6 +54,11 @@ TOPIC_WEIGHTS = {"ccna": {
     "2.2": 0.8, "2.5": 0.8, "2.10": 1.1, "2.14": 1.8, "2.16": 0.9, "2.18": 1.2, "2.20": 1.1, "2.23": 1.4, "2.24": 1.1, "2.25": 1.2,
     "3.1": 0.9, "3.2": 1.1, "3.3": 2.8, "3.4": 0.8, "3.6": 1.1, "3.10": 1.2,
     "4.2": 1.2, "4.3": 1.2, "4.4": 0.8, "4.7": 0.9, "4.12": 0.8, "4.13": 0.9,
+}, "dcnauto": {
+    "1.1": 1.1, "1.2": 1.1, "1.3": 0.7, "1.4": 1.2, "1.5": 0.9,
+    "2.1": 0.9, "2.2": 1.2, "2.3": 1.8, "2.4": 1.8, "2.5": 1.2,
+    "3.1": 1.2, "3.2": 0.9, "3.3": 1.7, "3.4": 0.8, "3.5": 1.0, "3.6": 1.1,
+    "4.1": 0.6, "4.2": 0.9, "4.3": 1.0, "4.4": 1.2, "4.5": 0.9, "4.6": 1.1, "4.7": 1.3,
 }}
 # Share of each lettered sub-topic inside its topic, when they must not be equal (default 1.0).
 OBJECTIVE_WEIGHT = {"dcaci": {"1.6.1": 0.6, "1.6.2": 0.5, "1.6.3": 0.8, "1.6.4": 1.1, "1.6.5": 1.2, "1.6.6": 1.7, "1.6.7": 1.1}, "sncf": {"1.3.1": 0.7, "1.3.2": 1.5, "1.3.3": 0.8, "1.3.4": 0.8, "1.3.5": 1.2, "2.2.1": 1.6, "2.2.2": 0.8, "2.2.3": 0.9, "2.2.4": 0.7, "2.5.2": 1.2, "2.5.3": 0.9, "2.5.4": 1.1, "2.5.5": 0.8}}.get(cert, {})
@@ -73,6 +78,14 @@ FIREWALL = cert in ("sncf",)
 # Security operations, forensics and incident response: analysis of evidence, defensive content only.
 CYBER = cert in ("cbrcor", "cbrfir")
 DEFENSIVE = "**Defensive content only** (see the profile): recognize, investigate, preserve, contain, harden, automate, report. No working malicious code or complete payload, no method to attack, evade detection or destroy evidence, no way to exploit a named vulnerability, no real sample or live malicious address; invented hosts, users and hashes, documentation address ranges, `example.com` / `.net` / `.org`."
+
+# Points proper to one certification, added to its C-, Q- and QZ- tasks.
+EXTRA = {"dcnauto": (
+    "Read `factory/reports/A-dcnauto.md` (facts checked, pages that contradict themselves, sources) and the names and versions of `factory/reports/R-cisco-20.md` first. "
+    "AUTOCOR, ENAUTO, DCCOR and DCACI already teach some of these subjects on other platforms (grep `content/{autocor,enauto,dccor,dcaci}/`): stay on NX-OS, Nexus Dashboard and ACI, and do not copy their text or their questions. "
+    "Run every Python script, Jinja2 template and shell command that can run without a device, in your scratch folder, and paste the real output; check playbooks and HCL against the module or resource page. "
+    "The Terraform Registry only renders with JavaScript: read it with the pre-installed Chromium (Playwright), or read the provider documentation on github.com/CiscoDevNet. If a site refuses access, don't work around it: use another accepted source and note it."
+)}.get(cert, "")
 
 
 def questions():
@@ -167,6 +180,8 @@ if mode == "write":
             s += "\nEvery command, option, API call and default value (IOS XE, Windows, macOS, Linux, Python, Ansible, security tools…) checked on its official documentation.\n"
         if CYBER:
             s += f"\n{DEFENSIVE}\n"
+        if EXTRA:
+            s += f"\n{EXTRA}\n"
         s += (f"\nCurrent names and retired products: last bullet of `factory/profiles/{cert}.md`. Verify facts on {DOCS} with WebFetch (today is {TODAY}); "
               f"before writing questions, grep the stems already in `content/{cert}/questions/` and test different decisions. "
               f"Report doubts in `factory/reports/<task id>.md`. **Final answer: ONE line** (count or files, check result, main doubt).\n")
@@ -195,7 +210,7 @@ Write `content/{cert}/quizzes/{cid}.yaml`: 10 questions, ids `{short}-qz-{num}-0
 - Read first and do NOT repeat the mock-exam questions of these objectives (grep the codes in `content/{cert}/questions/`, all subfolders): a different decision, a different trap, different wording.
 - {TYPES} Positions 6–10 use at least two formats among {', '.join(formats)}.
 - Positions 1–5: difficulty 1→2, consolidation of what the chapter teaches. Positions 6–10: difficulty 3, as hard as the hardest real {title} questions (exhibits welcome), 10 = hardest.
-- Facts current on {TODAY}, verified with WebFetch on {DOCS}; references only to pages you fetched; never a retired product as the correct answer.{chr(10) + '- ' + DEFENSIVE if CYBER else ''}
+- Facts current on {TODAY}, verified with WebFetch on {DOCS}; references only to pages you fetched; never a retired product as the correct answer.{chr(10) + '- ' + DEFENSIVE if CYBER else ''}{chr(10) + '- ' + EXTRA if EXTRA else ''}
 
 Check: `npx tsx factory/check-quiz.ts {cert} {cid}` → 0 problem(s), no warning. Then reread as a candidate (increasing difficulty, giveaways, ambiguity, subnetting arithmetic) and re-run the check.
 
