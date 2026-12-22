@@ -70,7 +70,7 @@ Swapping rules 2 and 3 blocks Marketing too.
 - **OR and AND.** Several sources, or several destinations, are combined with OR. AND exists for some combinations, for example a user **and** a registered network, or a destination **and** a service object.
 - **Composite entries.** IP addresses, ranges, ports and protocols can be typed directly in a rule. In an internet access rule they support only Allow and Block, a rule accepts at most 10 composite sources and 10 composite destinations, and they cannot be reused in another rule: prefer configured components. In a private access rule, destinations typed this way are not decrypted (chapter 32).
 - **Rule defaults and global settings.** New rules start with the IPS profile, security profile and tenant controls of the **rule defaults**, which can be changed in each rule. **Global settings** apply to every rule and cannot be changed per rule.
-- **Decryption and order.** Some conditions are visible only after decryption. The traffic is then evaluated again from the top, so the rule that causes decryption must stand above the rules that depend on it (chapter 42).
+- **Decryption and order.** Some conditions are visible only after decryption. Put the rule that depends on them on top, and a broader rule with decryption enabled below it: the broader rule causes decryption, then the traffic is evaluated again from the top (chapter 42).
 - **Names.** Destination lists that contain domain names work only if DNS lookups go through Secure Access.
 
 **Zero trust access** adds a step before the rules. In the default enforcement mode, **Most Specific Match**, Secure Access first selects the single most specific private resource for the request; only rules with this resource can match.
