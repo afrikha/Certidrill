@@ -105,6 +105,7 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 | Q-cbrcor-2c | 56 questions, 0 problème |
 | Q-cbrcor-3a | 56 questions, 0 problème |
 | Q-cbrcor-2e | 53 questions, 0 problème |
+| Q-cbrcor-2d | 53 questions, 0 problème |
 
 ## Review / FIX notes
 
