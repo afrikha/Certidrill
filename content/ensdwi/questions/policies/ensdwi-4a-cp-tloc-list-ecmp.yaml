@@ -1,0 +1,53 @@
+id: ensdwi-4a-cp-tloc-list-ecmp
+objective: "4.1.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Two hubs, 10.255.0.1 and 10.255.0.2, both reach the data center prefix 10.50.0.0/16. The policy in the exhibit is active, both hub TLOCs are up, and the spokes have BFD sessions to both.
+
+    How do the spokes forward traffic to 10.50.0.0/16?
+exhibits:
+  - id: ex1
+    title: { en: "Configuration on the SD-WAN Controllers" }
+    body: |
+      ```text
+      policy
+        lists
+          site-list spokes
+            site-id 100-199
+          prefix-list dc-prefixes
+            ip-prefix 10.50.0.0/16
+          tloc-list dc-hubs
+            tloc 10.255.0.1 color mpls encap ipsec preference 100
+            tloc 10.255.0.2 color mpls encap ipsec preference 100
+        control-policy via-dc-hubs
+          sequence 10
+            match route
+              prefix-list dc-prefixes
+            action accept
+              set tloc-list dc-hubs
+          default-action accept
+      apply-policy
+        site-list spokes control-policy via-dc-hubs out
+      ```
+body:
+  options:
+    - { id: a, text: { en: "They send all of it to 10.255.0.1, the first TLOC in the list, and use 10.255.0.2 only if it fails." } }
+    - { id: b, text: { en: "They share it between both hub TLOCs, because both entries have the same preference." } }
+    - { id: c, text: { en: "They send all of it to 10.255.0.2, because the higher system IP address wins a tie." } }
+    - { id: d, text: { en: "They send it directly to the data center TLOCs, because a TLOC list is used only by data policies." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "When a TLOC list is used in an accept action and several of its TLOCs are available, the TLOC with the highest preference is used; when two or more share the highest preference, traffic is sent among them in an ECMP fashion. Both hubs have preference 100, so the spokes load-balance between them."
+  options:
+    a: { en: "The order of entries in the list does not rank the TLOCs; their preference does." }
+    c: { en: "The system IP address is not a tie-breaker for TLOC list entries; equal preferences give ECMP." }
+    d: { en: "`set tloc-list` is an action of centralized control policy too; here it replaces the next hop of the matched routes." }
+references:
+  - title: "Configure centralized policies | Centralized Policy | Cisco Catalyst SD-WAN Policies Configuration Guide, Release 26.x and Later - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/policies/policies-configuration-guide/sd-wan-centralized-policy/config-centralized-policies.html
+  - title: "Cisco Catalyst SD-WAN Command Reference - Configuration Commands [Cisco SD-WAN] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/command/sdwan-cr-book/config-cmd.html

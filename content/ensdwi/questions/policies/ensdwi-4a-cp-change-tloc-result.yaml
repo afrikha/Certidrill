@@ -1,0 +1,51 @@
+id: ensdwi-4a-cp-change-tloc-result
+objective: "4.1.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Edge1 is the only router at site 1. The router at site 2 (system IP 10.255.2.1) advertises 10.20.1.0/24 with its mpls TLOC. A hub router at site 100 has the TLOC 10.255.0.1, color mpls. The policy in the exhibit is active on the SD-WAN Controllers.
+
+    Which statement describes the result?
+exhibits:
+  - id: ex1
+    title: { en: "Configuration on the SD-WAN Controllers" }
+    body: |
+      ```text
+      policy
+        lists
+          prefix-list east-prefixes
+            ip-prefix 10.20.1.0/24
+          site-list west-sites
+            site-id 1
+        control-policy change-tloc
+          sequence 10
+            match route
+              prefix-list east-prefixes
+              site-id 2
+            action accept
+              set tloc 10.255.0.1 color mpls encap ipsec
+          default-action accept
+      apply-policy
+        site-list west-sites control-policy change-tloc out
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Edge1 sends traffic for 10.20.1.0/24 to the hub TLOC 10.255.0.1, and the hub forwards it to site 2." } }
+    - { id: b, text: { en: "Edge1 sends traffic for 10.20.1.0/24 directly to 10.255.2.1, because `set tloc` changes only TLOC routes." } }
+    - { id: c, text: { en: "Edge1 drops traffic for 10.20.1.0/24, because the hub TLOC must be defined in a TLOC list first." } }
+    - { id: d, text: { en: "Edge1 sends traffic for 10.20.1.0/24 to the hub, and site 2 sends its traffic for site 1 to the hub too." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "Applied outbound to `west-sites`, the policy changes the copy of the route that the Controllers send to site 1: the route for 10.20.1.0/24 from site 2 now carries the hub TLOC as its next hop. Edge1 installs that route and sends the traffic to the hub, which knows the real TLOC of site 2 and forwards it."
+  options:
+    b: { en: "The sequence matches an OMP route (`match route`), and `set tloc` replaces that route's next-hop TLOC." }
+    c: { en: "`set tloc` accepts an address, color and encapsulation directly; a TLOC list is only needed for `set tloc-list`." }
+    d: { en: "Site 2 is not in `west-sites`, so the routes the Controllers send to site 2 are unchanged and site 2 still sends directly to site 1." }
+references:
+  - title: "Centralized policies configuration examples | Centralized Policy | Cisco Catalyst SD-WAN Policies Configuration Guide, Release 26.x and Later - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/policies/policies-configuration-guide/sd-wan-centralized-policy/centralized_data_policy_configuration_examples_12228.html
+  - title: "Policy architecture | Policy Overview | Cisco Catalyst SD-WAN Policies Configuration Guide, Release 26.x and Later - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/policies/policies-configuration-guide/policy_overview_12221/cisco_policy_framework_basics_12219.html

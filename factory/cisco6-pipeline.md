@@ -30,6 +30,7 @@ Started 2026-12-15, after wave 5 was merged (PR #58), under the owner's standing
 | Q-ensdwi-3b | OK : 45 questions (brouillon), validate 0 problème ; défauts VRRP, OSPF externe et Track OMP contradictoires, évités |
 | Q-ensdwi-5a | OK : 54 questions (brouillon), validate 0 problème ; forme « policy static sgt » sans trusted à confirmer en FIX |
 | Q-ensdwi-6b | OK : 34 questions (brouillon), validate 0 problème ; 250 ou 100 sessions simultanées selon la page, aucune réponse n'en dépend |
+| Q-ensdwi-4a | OK : 55 questions (brouillon), validate 0 problème ; direction par défaut « all » à confirmer en FIX |
 
 ## Review / FIX notes
 - ENSDWI Umbrella vs Secure Access : les guides Catalyst SD-WAN documentent à la fois l'intégration Cisco Umbrella et l'intégration Cisco Secure Access (depuis 20.13.1 / 17.13.1a) ; R-cisco-12 confirme qu'Umbrella n'est pas renommé côté SD-WAN, alors que le profil ENCOR parle de « Secure Access DNS Defense (formerly Umbrella DNS) ». Décision orchestrateur : écrire les deux noms tels que les guides SD-WAN les emploient ; aucune réponse ne doit dépendre du choix entre ces noms.
@@ -45,3 +46,4 @@ Started 2026-12-15, after wave 5 was merged (PR #58), under the owner's standing
 - AUTOCOR : chapitre 22 (2.3, construire le pipeline) placé avant le 23 (2.2, diagnostiquer) ; 3.1 et 3.2 partagent le chapitre 31. Code LLM : nom du modèle lu dans la configuration, jamais de nom de modèle commercial. Les agents AUTOCOR peuvent exécuter git ou Python dans un dossier jetable de leur scratch, jamais dans le dépôt.
 - Q-ensdwi-6a : Cisco a renommé le Link SLA Report en Link Performance Report en 26.2.1 ; le chapitre 61 dit encore Link SLA. À corriger en passe FIX (nom actuel, ancien nom en « formerly »).
 - Q-ensdwi-5a : content/ensdwi/questions/security/ensdwi-5a-ts-trusted-off.yaml montre `policy static sgt 2` sans `trusted`, forme absente du guide Cisco (qui ne montre que la ligne avec `trusted`). La passe FIX doit confirmer cette forme sur la référence de commandes, ou réécrire la question.
+- Q-ensdwi-4a : seule la référence de commandes donne `all` comme direction par défaut d'une data policy ; la passe FIX vérifiera les questions qui en dépendent. Chevauchement des site lists et préférence dans une TLOC list (la plus haute ou la plus basse gagne) : sources contradictoires, aucune réponse n'en dépend.

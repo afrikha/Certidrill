@@ -1,0 +1,52 @@
+id: ensdwi-4a-cp-outbound-copy-scope
+objective: "4.1.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Two hub routers serve the data center at site 100: the west hub (TLOC 10.255.0.1, mpls) and the east hub (TLOC 10.255.0.2, mpls). Both hubs advertise the same data center prefixes with the same attributes. West branches are sites 1–49 and east branches sites 50–99. The policy in the exhibit is active. West branches now use the west hub only, but routers at sites 50–99 still use both hubs.
+
+    Why do the east branches still use both hubs?
+exhibits:
+  - id: ex1
+    title: { en: "Configuration on the SD-WAN Controllers" }
+    body: |
+      ```text
+      policy
+        lists
+          site-list west-sites
+            site-id 1-49
+          site-list east-sites
+            site-id 50-99
+          tloc-list west-hub-tlocs
+            tloc 10.255.0.1 color mpls encap ipsec
+        control-policy prefer-west-hub
+          sequence 10
+            match tloc
+              tloc-list west-hub-tlocs
+            action accept
+              set preference 50
+          default-action accept
+      apply-policy
+        site-list west-sites control-policy prefer-west-hub out
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`set preference` changes OMP routes only, so the policy has no effect on the hub TLOCs." } }
+    - { id: b, text: { en: "Outbound control policies are executed by the routers of the site list, which do not share the result." } }
+    - { id: c, text: { en: "The policy is applied outbound to `west-sites` only, so only the copies sent to sites 1–49 are modified." } }
+    - { id: d, text: { en: "The east hub TLOC must also be in a TLOC list before the Controllers can compare the two hubs." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "An outbound control policy modifies a copy of each route or TLOC as the Controller sends it to the routers of the site list; the original in the Controller's table is unchanged. Only sites 1–49 receive the west hub TLOC with the higher preference. `east-sites` is defined but no policy is applied to it, so sites 50–99 still see both hubs as equal; a second policy applied out to `east-sites` would be needed to steer them."
+  options:
+    a: { en: "The sequence matches TLOCs, and preference is a TLOC attribute that a control policy can set; the west branches already show the effect." }
+    b: { en: "Control policies are executed on the Controllers, never on the routers." }
+    d: { en: "Only the TLOC to be modified needs to be matched; the routers compare the modified preference with the unmodified one." }
+references:
+  - title: "Centralized policies configuration examples | Centralized Policy | Cisco Catalyst SD-WAN Policies Configuration Guide, Release 26.x and Later - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/policies/policies-configuration-guide/sd-wan-centralized-policy/centralized_data_policy_configuration_examples_12228.html
+  - title: "Cisco Cisco Catalyst SD-WAN Controller policy operation | Policy Overview | Cisco Catalyst SD-WAN Policies Configuration Guide, Release 26.x and Later - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/policies/policies-configuration-guide/policy_overview_12221/vsmart-policy-operation.html
