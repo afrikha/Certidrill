@@ -1,0 +1,420 @@
+chapter: 31-congestion-control
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcai-qz-31-01
+    objective: "3.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The leaf uplinks of an AI fabric are full during the whole training job, because the servers send more traffic than the uplinks can carry. ECN and PFC work as designed, and no packet is lost, but the job is slow.
+
+        Which measure removes the cause?
+    body:
+      options:
+        - { id: a, text: { en: "Raise the WRED thresholds of the RoCEv2 queue" } }
+        - { id: b, text: { en: "Add uplinks, so that the fabric becomes non-blocking" } }
+        - { id: c, text: { en: "Give the RoCEv2 queue a larger weight on the uplinks" } }
+        - { id: d, text: { en: "Enable PFC on more classes of the uplinks" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          PFC, ECN and ETS decide which traffic waits. None of them adds bandwidth. When the offered traffic is permanently larger than the uplinks, the design needs more capacity: Cisco recommends a non-blocking fabric for GPU traffic, with ECN and PFC for the bursts that remain.
+      options:
+        a: { en: "Higher thresholds mark later and make the queues longer. The uplinks stay full." }
+        c: { en: "A weight shares the link between classes. It does not make the link larger." }
+        d: { en: "More no-drop classes pause more traffic, so more senders wait." }
+    references:
+      - title: "Cisco Data Center Networking Blueprint for AI/ML Applications - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-data-center-networking-blueprint-for-ai-ml-applications.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dcai-qz-31-02
+    objective: "3.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Ethernet1/3 of a leaf switch connects a GPU server. In the output of `show interface priority-flow-control`, the TxPPP counter of this port increases quickly, and RxPPP stays at 0.
+
+        What does this mean?
+    body:
+      options:
+        - { id: a, text: { en: "The server cannot absorb the traffic that the switch sends to it" } }
+        - { id: b, text: { en: "The switch drops the no-drop traffic that it receives from the server" } }
+        - { id: c, text: { en: "The server and the switch do not agree on the no-drop priority" } }
+        - { id: d, text: { en: "The switch asks the server to pause the no-drop class for a moment" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          TxPPP counts the priority pause frames that the switch sends on this port. The switch cannot forward the no-drop traffic of the server fast enough, so it pauses the server. The congested port is another port of the switch, or a device behind it.
+      options:
+        a: { en: "In that case the server would send the pauses, and RxPPP would increase." }
+        b: { en: "Pause frames exist to avoid drops. This output does not show any drop." }
+        c: { en: "A failed negotiation shows PFC as `Off` in the `Oper` column. It does not make the switch send pauses." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Quality of Service Configuration Guide, Release 10.6(x) - Configuring Priority Flow Control [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/m-configuring-priority-flow-control.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dcai-qz-31-03
+    objective: "3.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        To speed up a training job, an engineer raises the weight of the RoCEv2 queue from 60 to 90 percent on all the ports of a fabric. The job takes exactly as long as before. The exhibit shows the busiest port during the job, before and after the change.
+
+        Why does the change have no effect?
+    exhibits:
+      - id: port
+        title: { en: "Busiest 400 Gbps port" }
+        body: |
+          ```text
+                                      Before      After
+          Weight of the RoCEv2 queue  60 %        90 %
+          Use of the port             40 %        40 %
+          Highest queue depth         12 KB       12 KB
+          Drops and PFC pauses        0           0
+          Strict-priority queue       not used    not used
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "RoCEv2 could already use the bandwidth that the other queues left free" } }
+        - { id: b, text: { en: "A weight is a maximum, and the job never reached its first limit" } }
+        - { id: c, text: { en: "The new weight applies only after PFC has sent its first pause" } }
+        - { id: d, text: { en: "The scheduler ignores the weights on a queue that uses ECN" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A weight guarantees a minimum share when several queues compete. When the other classes do not use their part, RoCEv2 can take it. This port is only 40 percent busy, so no queue was waiting for bandwidth, and the reason for the job time is elsewhere.
+      options:
+        b: { en: "`bandwidth percent` gives a minimum, not a maximum. A cap is configured with `shape`." }
+        c: { en: "Scheduling and PFC are independent. The weights do not wait for a pause." }
+        d: { en: "ECN and a weight are normally configured in the same queue class, and both work." }
+    references:
+      - title: "802.1Qaz – Enhanced Transmission Selection"
+        url: https://1.ieee802.org/dcb/802-1qaz/
+      - title: "Cisco Nexus 9000 Series NX-OS Quality of Service Configuration Guide, Release 10.6(x) - Configure Queuing and Scheduling [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/m-configuring-queuing-and-scheduling.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dcai-qz-31-04
+    objective: "3.1.1"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An egress queue uses `random-detect minimum-threshold 950 kbytes maximum-threshold 3000 kbytes drop-probability 7 weight 0 ecn`. Its depth stays near 2,000 KB. The queue receives packets from new servers, which set the ECN-capable bits, and from old servers, which do not. The command `congestion-control random-detect forward-nonecn` is not configured.
+
+        Which two results should the engineer expect? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "All the packets of the new servers are marked CE" } }
+        - { id: b, text: { en: "Some packets of the new servers are marked CE" } }
+        - { id: c, text: { en: "Some packets of the old servers are dropped" } }
+        - { id: d, text: { en: "Some packets of the old servers are marked CE" } }
+        - { id: e, text: { en: "The switch sends CNPs to the new servers" } }
+    answer: { optionIds: [ b, c ] }
+    explanation:
+      correct:
+        en: |
+          The depth is between the two thresholds, so WRED selects a small share of the packets. If a selected packet is ECN-capable, the switch marks it and forwards it. If it is not, marking is impossible and WRED drops it.
+      options:
+        a: { en: "Every ECN-capable packet is marked only when the depth is above the maximum threshold of 3,000 KB." }
+        d: { en: "A packet that does not announce ECN support is never marked. WRED can only drop it." }
+        e: { en: "The switch only marks. The receiver of the marked packets sends the CNPs." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Quality of Service Configuration Guide, Release 10.6(x) - Configure Queuing and Scheduling [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/m-configuring-queuing-and-scheduling.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dcai-qz-31-05
+    objective: "3.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The PFC watchdog has shut the no-drop queue of a port toward a GPU server. The switch uses an interval of 200 ms and an auto-restore multiplier of 10. The faulty adapter of the server still sends pause frames for this class, about one every second.
+
+        What happens to the queue?
+    body:
+      options:
+        - { id: a, text: { en: "It is restored after 2 seconds, and shut again at the next pause frame" } }
+        - { id: b, text: { en: "It stays shut, because pause frames arrive in every restore interval" } }
+        - { id: c, text: { en: "It is restored after 200 ms, because one frame per second is not a storm" } }
+        - { id: d, text: { en: "It stays shut until the switch reloads, whatever the adapter sends" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The restore interval is 200 ms x 10 = 2 seconds. The watchdog restores the queue only after a complete interval without PFC frames. Here, each interval of 2 seconds contains pause frames, so the timer starts again each time.
+      options:
+        a: { en: "The timer alone does not restore the queue. The interval must also be free of pause frames." }
+        c: { en: "200 ms is the polling interval. The restore time is this value multiplied by the auto-restore multiplier." }
+        d: { en: "No reload is necessary. The queue comes back after 2 seconds without pause frames, or with the `recover` command." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Quality of Service Configuration Guide, Release 10.6(x) - Configuring Priority Flow Control [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/m-configuring-priority-flow-control.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dcai-qz-31-06
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A Nexus 9300-GX2 leaf switch uses the PFC watchdog. The exhibit shows the global settings and the commands entered on four ports, in the order in which they were entered. The adapters of the four servers fail and send PFC pause frames without interruption.
+
+        Match each port with what happens to its no-drop queue. Each result can be used once or not at all.
+    exhibits:
+      - id: wd
+        title: { en: "Watchdog configuration" }
+        body: |
+          ```text
+          priority-flow-control watch-dog-interval on
+          priority-flow-control watch-dog interval 200
+          priority-flow-control watch-dog shutdown-multiplier 3
+          priority-flow-control auto-restore multiplier 10
+
+          Ethernet1/1   priority-flow-control watch-dog-interval on interface-multiplier 4
+          Ethernet1/2   priority-flow-control watch-dog-interval on interface-multiplier 4
+                        priority-flow-control watch-dog-interval on
+          Ethernet1/3   priority-flow-control watch-dog-interval on disable-action
+          Ethernet1/4   priority-flow-control watch-dog-interval on interface-multiplier 1
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: t200, text: { en: "It is shut after 200 ms" } }
+        - { id: t600, text: { en: "It is shut after 600 ms" } }
+        - { id: t800, text: { en: "It is shut after 800 ms" } }
+        - { id: t2000, text: { en: "It is shut after 2,000 ms" } }
+        - { id: t2400, text: { en: "It is shut after 2,400 ms" } }
+        - { id: log, text: { en: "It is not shut, and the switch writes a syslog message" } }
+      targets:
+        - { id: p1, text: { en: "Ethernet1/1" } }
+        - { id: p2, text: { en: "Ethernet1/2" } }
+        - { id: p3, text: { en: "Ethernet1/3" } }
+        - { id: p4, text: { en: "Ethernet1/4" } }
+    answer:
+      mapping: { p1: t800, p2: t600, p3: log, p4: t200 }
+    explanation:
+      correct:
+        en: |
+          An interface multiplier replaces the global shutdown multiplier: 200 x 4 = 800 ms on Ethernet1/1, and 200 x 1 = 200 ms on Ethernet1/4. On Ethernet1/2, the second command does not repeat the interface multiplier, which disables it, so the global value applies again: 200 x 3 = 600 ms. With `disable-action`, the switch reports the stuck queue and does not shut it.
+      options:
+        t2000: { en: "200 ms x 10 is the auto-restore time, which matters after the queue has been shut." }
+        t2400: { en: "The two multipliers are never multiplied together (200 x 3 x 4). The interface value replaces the global one." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Quality of Service Configuration Guide, Release 10.6(x) - Configuring Priority Flow Control [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/m-configuring-priority-flow-control.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dcai-qz-31-07
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        An 800 Gbps port uses the egress policy of the exhibit. Queue 7 sends 20 Gbps. The three other queues have more traffic than the port can send. The scheduler gives the bandwidth that a queue cannot use to the queues that still wait, in proportion to their weights.
+
+        How much bandwidth does the RoCEv2 queue (queue 3) get?
+    exhibits:
+      - id: pol
+        title: { en: "Egress queuing policy" }
+        body: |
+          ```text
+          policy-map type queuing AI-OUT
+            class type queuing c-out-8q-q7
+              priority level 1
+            class type queuing c-out-8q-q3
+              bandwidth remaining percent 70
+            class type queuing c-out-8q-q1
+              bandwidth remaining percent 20
+              shape min 0 gbps max 100 gbps
+            class type queuing c-out-8q-q-default
+              bandwidth remaining percent 10
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "546 Gbps" } }
+        - { id: b, text: { en: "560 Gbps" } }
+        - { id: c, text: { en: "595 Gbps" } }
+        - { id: d, text: { en: "602 Gbps" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The priority queue leaves 780 Gbps. Queue 1 has a right to 20 percent, or 156 Gbps, but its shaper stops it at 100 Gbps. The 680 Gbps that remain go to queue 3 and the default queue in the ratio 70 to 10: 680 x 70 / 80 = 595 Gbps for queue 3, and 85 Gbps for the default queue.
+      options:
+        a: { en: "This is 70 percent of 780 Gbps. It ignores the 56 Gbps that queue 1 cannot use because of its shaper." }
+        b: { en: "This is 70 percent of the 800 Gbps of the port. `bandwidth remaining` applies after the priority queue, and the shaper frees more bandwidth." }
+        d: { en: "This gives the whole 56 Gbps to queue 3. The default queue is waiting too, so it receives 7 Gbps of them." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Quality of Service Configuration Guide, Release 10.6(x) - Configure Queuing and Scheduling [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/m-configuring-queuing-and-scheduling.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dcai-qz-31-08
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The leaf switches of a cluster are lossless on every port except Ethernet1/5 of Leaf-2. During bursts, the RoCEv2 packets that arrive on this port are dropped, and the switch never pauses the server. All the servers send only RoCEv2, untagged, with DSCP 24. Ethernet1/5 was used by another project before. The exhibit shows its configuration.
+
+        Which change corrects the problem?
+    exhibits:
+      - id: cfg
+        title: { en: "Extract of the configuration of Leaf-2" }
+        body: |
+          ```text
+          policy-map type qos AI-IN
+            class DSCP24
+              set qos-group 3
+          policy-map type qos LAB-IN
+            class DSCP24
+              set qos-group 4
+          policy-map type network-qos AI-NQ
+            class type network-qos c-8q-nq3
+              pause pfc-cos 3
+          system qos
+            service-policy type qos input AI-IN
+            service-policy type network-qos AI-NQ
+          interface Ethernet1/5
+            service-policy type qos input LAB-IN
+            priority-flow-control mode on
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Apply the policy AI-NQ to Ethernet1/5 as well" } }
+        - { id: b, text: { en: "Set the PFC mode of Ethernet1/5 to `auto`" } }
+        - { id: c, text: { en: "Change `set qos-group 3` to `set qos-group 4` in AI-IN" } }
+        - { id: d, text: { en: "Remove the policy LAB-IN from Ethernet1/5" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A QoS policy on an interface takes precedence over the system policy. On Ethernet1/5, LAB-IN puts DSCP 24 in qos-group 4, which is not a no-drop class. For untagged frames, the PFC priority also comes from this qos-group. Without LAB-IN, the port uses AI-IN, and the packets enter qos-group 3 as on the other ports.
+      options:
+        a: { en: "The network-qos policy is already active for the whole switch. It makes qos-group 3 lossless, not the packets that go to qos-group 4." }
+        b: { en: "PFC is already forced on. The packets are in the wrong class, whatever the mode is." }
+        c: { en: "This moves the traffic of all the other ports out of the no-drop class too." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Quality of Service Configuration Guide, Release 10.6(x) - Configuring Priority Flow Control [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/m-configuring-priority-flow-control.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dcai-qz-31-09
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        GPU servers and storage arrays share the no-drop queue 3 on the ports of CloudScale leaf switches. Some packets of the arrays are dropped, although PFC is active on all the ports. The arrays use PFC but cannot set the ECN-capable bits. The traffic of the arrays must become lossless, and the ECN control of the GPU traffic must continue. The exhibit shows the queue.
+
+        Which two changes, each on its own, meet these requirements? (Choose two.)
+    exhibits:
+      - id: q3
+        title: { en: "Queue 3 on the busiest port, which carries only this class" }
+        body: |
+          ```text
+          random-detect minimum-threshold 950 kbytes maximum-threshold 3000 kbytes
+            drop-probability 7 weight 0 ecn
+
+          Highest queue depth           2,400 KB
+          WRED Drop Pkts                0
+          WRED Non ECN Drop Pkts        51,204
+          PFC pauses sent by the switch 0
+
+          As the congestion grows, PFC acts after the WRED maximum
+          threshold and before the queue limit.
+          The platform supports a second no-drop class.
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Let the packets without ECN bypass WRED: `congestion-control random-detect forward-nonecn`" } }
+        - { id: b, text: { en: "Remove the keyword `ecn` from the `random-detect` command of queue 3" } }
+        - { id: c, text: { en: "Raise the `bandwidth remaining` value of queue 3 on the leaf ports" } }
+        - { id: d, text: { en: "Move the arrays to a second no-drop class, with its own queue and without WRED" } }
+        - { id: e, text: { en: "Add `afd queue-desired 1500 kbytes ecn` to queue 3, next to WRED" } }
+    answer: { optionIds: [ a, d ] }
+    explanation:
+      correct:
+        en: |
+          The counter shows the reason: WRED drops the packets that it cannot mark, long before PFC acts. With `forward-nonecn`, these packets ignore the WRED thresholds, and PFC pauses the senders before the queue is full. In a second no-drop queue without WRED, only PFC controls the arrays. In both cases, WRED still marks the GPU packets.
+      options:
+        b: { en: "WRED would then drop the packets of the GPU servers too, instead of marking them." }
+        c: { en: "The port carries only this class, so queue 3 already has all the bandwidth." }
+        e: { en: "AFD and WRED cannot be used at the same time in a system. AFD could also drop packets that it cannot mark." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Quality of Service Configuration Guide, Release 10.6(x) - Configure Queuing and Scheduling [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/m-configuring-queuing-and-scheduling.html
+      - title: "Cisco Nexus 9000 Series NX-OS Quality of Service Configuration Guide, Release 10.6(x) - Configuring Priority Flow Control [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/m-configuring-priority-flow-control.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dcai-qz-31-10
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    shuffle: false
+    stem:
+      en: |
+        An engineer proposes five changes for Nexus 9300-GX leaf switches that run NX-OS 10.6(x). Today, queue 3 is the no-drop queue of RoCEv2 (DSCP 24, untagged) and uses WRED with ECN. The exhibit describes the changes.
+
+        Which two changes must the reviewer reject because the switch does not support them? (Choose two.)
+    exhibits:
+      - id: plan
+        title: { en: "Change plan" }
+        body: |
+          ```text
+          1  Servers without DCBXP: `priority-flow-control mode on` on their ports
+          2  Backup queue 1: `afd queue-desired 1500 kbytes ecn`, while queue 3
+             keeps WRED with ECN
+          3  Links of 300 m to the second hall: ingress queuing policy with
+             `pause buffer-size`, `pause threshold` and `resume threshold`
+          4  Multicast stream that distributes datasets: mark it with DSCP 24,
+             so that it becomes lossless too
+          5  Storage queue 2: `bandwidth remaining percent 20` and
+             `shape min 0 gbps max 100 gbps` in the same class
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Change 1" } }
+        - { id: b, text: { en: "Change 2" } }
+        - { id: c, text: { en: "Change 3" } }
+        - { id: d, text: { en: "Change 4" } }
+        - { id: e, text: { en: "Change 5" } }
+    answer: { optionIds: [ b, d ] }
+    explanation:
+      correct:
+        en: |
+          Only one of AFD and WRED can be used in a system, even if they are in different queues, so change 2 is not possible while queue 3 uses WRED. In change 4, DSCP 24 sends the stream to the no-drop queue, and broadcast, unknown unicast and multicast traffic is not supported there.
+      options:
+        a: { en: "The mode `on` exists for hosts that support PFC but not DCBXP." }
+        c: { en: "For cables longer than 100 meters, these thresholds are mandatory, and they belong to an ingress queuing policy." }
+        e: { en: "Shaping is independent of the bandwidth setting in the same policy map. The class gets a minimum share and a maximum rate." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Quality of Service Configuration Guide, Release 10.6(x) - Configuring Priority Flow Control [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/m-configuring-priority-flow-control.html
+      - title: "Cisco Nexus 9000 Series NX-OS Quality of Service Configuration Guide, Release 10.6(x) - Configure Queuing and Scheduling [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/m-configuring-queuing-and-scheduling.html
