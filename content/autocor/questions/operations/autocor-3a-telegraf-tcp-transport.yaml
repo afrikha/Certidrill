@@ -1,0 +1,39 @@
+id: autocor-3a-telegraf-tcp-transport
+objective: "3.1.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An engineer copied a Telegraf configuration from an IOS XR lab to receive telemetry from SW1, an IOS XE 17.18 switch. SW1's subscription is valid and its receiver line is `receiver ip address 10.10.20.50 57000 protocol grpc-tcp`. A TCP connection from SW1 to the port can be opened, but the receiver keeps cycling through its states and the connection is never accepted for telemetry.
+
+    Which change fixes the problem?
+exhibits:
+  - id: telegraf
+    title: { en: "/etc/telegraf/telegraf.conf (extract) on 10.10.20.50" }
+    body: |
+      ```text
+      [[inputs.cisco_telemetry_mdt]]
+        transport = "tcp"
+        service_address = ":57000"
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Change the receiver line on SW1 to `protocol tcp` so that it matches the plugin." } }
+    - { id: b, text: { en: "Set `transport = \"grpc\"` in the plugin, because IOS XE dials out with gRPC." } }
+    - { id: c, text: { en: "Add `tls_cert` and `tls_key` to the plugin, because the TCP transport requires TLS." } }
+    - { id: d, text: { en: "Change `service_address` to `\"127.0.0.1:57000\"`, the documented default of the plugin." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      The Telegraf MDT plugin supports two transports: `grpc` (dial-out from IOS XE 16.10 and later, IOS XR and NX-OS) and `tcp` (dial-out from IOS XR only). An IOS XE `grpc-tcp` receiver needs the `grpc` transport. With the wrong listener type at the port, IOS XE cannot make the connection active, which shows as a receiver that keeps cycling; the guide's advice is to check the collector type.
+  options:
+    a: { en: "`grpc-tcp` and `grpc-tls` are the receiver protocols IOS XE uses for gRPC dial-out; it has no raw TCP telemetry transport to match." }
+    c: { en: "The plugin supports TLS only with the `grpc` transport, and TLS is optional; adding certificates does not fix the wrong transport." }
+    d: { en: "The loopback default accepts no connection from the network, which would add a second problem without fixing the transport." }
+references:
+  - title: "Cisco Model-Driven Telemetry (MDT) Input Plugin"
+    url: https://docs.influxdata.com/telegraf/v1/input-plugins/cisco_telemetry_mdt/
+  - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - Model-driven telemetry [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/model-driven-telemetry.html

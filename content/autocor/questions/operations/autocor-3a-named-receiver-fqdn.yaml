@@ -1,0 +1,40 @@
+id: autocor-3a-named-receiver-fqdn
+objective: "3.1.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The exhibit shows R1's configured subscription. The collector will move between data centers, and its address will change in DNS under the name `collector.example.com`. R1 must follow the DNS name without further edits to the subscription.
+
+    What should the engineer configure on R1?
+exhibits:
+  - id: config
+    title: { en: "R1# show running-config | section telemetry" }
+    body: |
+      ```text
+      telemetry ietf subscription 101
+       encoding encode-kvgpb
+       filter xpath /memory-ios-xe-oper:memory-statistics/memory-statistic
+       stream yang-push
+       update-policy periodic 6000
+       receiver ip address 10.10.20.50 57000 protocol grpc-tcp
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Replace the address in the `receiver ip address` line with `collector.example.com` and keep `protocol grpc-tcp`." } }
+    - { id: b, text: { en: "Keep the `receiver ip address` line and add `receiver name` pointing to the DNS name as a second receiver." } }
+    - { id: c, text: { en: "Add `ip host collector.example.com 10.10.20.50` and keep the `receiver ip address` line unchanged." } }
+    - { id: d, text: { en: "Define named receiver `COLL1` with `host name collector.example.com 57000` and `protocol grpc-tcp`; use `receiver name COLL1`." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      IOS XE accepts an FQDN for a gRPC receiver only through a named receiver: a standalone `telemetry receiver protocol` object with `host name <fqdn> <port>` and the protocol, referenced from the subscription with `receiver name`. The name is resolved when the connection is set up, so a DNS change needs no edit to the subscription.
+  options:
+    a: { en: "The legacy `receiver ip address` form takes an IP address; FQDN support requires a named receiver." }
+    b: { en: "Legacy and named receivers cannot be mixed in one subscription, and only the first receiver of a subscription is used anyway." }
+    c: { en: "A static host entry pins the name to the old address, so R1 would not follow the DNS change, and the subscription still uses the IP address." }
+references:
+  - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - Model-driven telemetry [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/model-driven-telemetry.html
