@@ -30,6 +30,7 @@ Started 2026-12-22, while PR #61 (wave 7) was waiting for CI, on the owner's ins
 | C-sncf-2 | OK : chapitres 14, 15, 16, 21 (EN), check-cert 0 problème ; paquet reçu par un nœud non propriétaire : guides en désaccord, à éviter |
 | C-sncf-1 | OK : chapitres 00, 11, 12, 13 (EN), check-cert 0 problème ; profil corrigé : l'accès distant VPN est une authentification active, trafic non IP hors ARP non documenté en 10.x ; espacement des sorties CLI à relire |
 | C-ensld-7 | OK : chapitres 51, 52, 53 (EN), check-cert 0 problème ; YANG Patch contradictoire selon le guide 17.18.x, non enseigné, à éviter dans les questions |
+| C-sncf-3 | OK : chapitres 22 à 25 (EN), check-cert 0 problème ; listes Security Intelligence, objets sinkhole et jeux de variables lus dans les guides 7.x : à recontrôler en FIX |
 
 ## Review / FIX notes
 - ENSLD, à éviter dans les questions (sources en désaccord, anciennes ou déduites) : valeur par défaut d'auto-summary EIGRP ; préférence ULA ou IPv4 (RFC 10076) ; nombre de VRF en VRF-lite et de routeurs par VLAN WAN ; fenêtre anti-rejeu maximale et délai OMP ; multipath-relax sur IOS XE ; ICMP avec NAT64 à états ; NSR OSPF sur StackWise Virtual ; nombre maximal d'instances MST ; délai Fast PoE ; puissance UPOE à l'équipement.
