@@ -1,0 +1,39 @@
+id: encc-2b-central-egress-vpc-isolation
+objective: "2.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Twelve application VPCs reach the internet through NAT gateways in a central egress VPC. They must not communicate with one another. The exhibit shows the two transit gateway route tables. A test shows that VPC A reaches VPC B: the packet goes to the egress VPC, whose routes send it back to the transit gateway.
+
+    Which change isolates the VPCs and keeps their internet access?
+exhibits:
+  - id: ex
+    title: { en: "Transit gateway route tables" }
+    body: |
+      ```text
+      Table     Associated with     CIDR                          Target
+      -------   -----------------   ---------------------------   ----------
+      RT-APP    Application VPCs    0.0.0.0/0                     Egress VPC
+      RT-EGR    Egress VPC          10.81.0.0/16 (VPC A)          VPC A
+                                    10.82.0.0/16 (VPC B)          VPC B
+                                    ... one route per VPC         ...
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Remove the routes of the application VPCs from RT-EGR" } }
+    - { id: b, text: { en: "Associate the application VPCs with RT-EGR" } }
+    - { id: c, text: { en: "Add a blackhole route for 10.0.0.0/8 to RT-EGR" } }
+    - { id: d, text: { en: "Add a blackhole route for 10.0.0.0/8 to RT-APP" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "The packet from VPC A to VPC B matches only the default route in RT-APP. A blackhole route for the private range is more specific than 0.0.0.0/0, so the transit gateway drops this traffic at the entrance. Traffic to public addresses still matches the default route, and the replies use RT-EGR."
+  options:
+    a: { en: "The replies from the internet use these routes to come back to the application VPCs." }
+    b: { en: "This table has a direct route to each VPC, so the VPCs would communicate, and it has no default route." }
+    c: { en: "The /16 routes of this table are more specific, so the blackhole route would not match the traffic." }
+references:
+  - title: "How AWS Transit Gateway works - Amazon VPC"
+    url: https://docs.aws.amazon.com/vpc/latest/tgw/how-transit-gateways-work.html
