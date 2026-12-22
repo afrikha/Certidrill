@@ -5,40 +5,38 @@ difficulty: 2
 status: draft
 stem:
   en: |
-    A troubleshooting service runs the function in the exhibit with a target that operators type in a chat room. During a review, a colleague says that the target must still be escaped for shell metacharacters such as `;` before the function goes into production.
+    A troubleshooting service runs the function in the exhibit with a target that operators type in a chat room. Operators are only meant to trace IP addresses. A reviewer notes that no shell is started, but still refuses the function.
 
-    Which statement is correct?
+    Which weakness remains, and how should it be fixed?
 exhibits:
   - id: code
     title: { en: "trace.py" }
     body: |
       ```text
-      import ipaddress
       import subprocess
 
 
       def trace(target: str) -> str:
-          addr = ipaddress.ip_address(target)
-          result = subprocess.run(["traceroute", "-n", str(addr)],
+          result = subprocess.run(["traceroute", "-n", target],
                                   capture_output=True, text=True, timeout=60)
           return result.stdout
       ```
 body:
   options:
-    - { id: a, text: { en: "No shell is started, so each list item reaches traceroute as one argument, and ip_address() already rejects any value that is not an IP address" } }
-    - { id: b, text: { en: "subprocess.run() starts /bin/sh by default, so a `;` in the target would still start a second command unless it is escaped" } }
-    - { id: c, text: { en: "The timeout argument is what prevents injection, because the child process is killed after 60 seconds" } }
-    - { id: d, text: { en: "The function is safe only after check=True is added, because CalledProcessError stops any injected command" } }
+    - { id: a, text: { en: "A value that starts with a hyphen is read by `traceroute` as an option; accept only values that `ipaddress.ip_address()` parses" } }
+    - { id: b, text: { en: "A semicolon in the value still starts a second command; put the value between single quotes in the list" } }
+    - { id: c, text: { en: "`capture_output=True` passes the value through a pipe that a shell reads; let the command write to the terminal" } }
+    - { id: d, text: { en: "The exit code is ignored, so an injected command goes unnoticed; add `check=True` to stop it from running" } }
 answer: { optionId: a }
 explanation:
   correct:
-    en: "`subprocess` never calls a shell implicitly (`shell` defaults to `False`): with a list of arguments, metacharacters are passed to the program as plain characters. In addition, `ipaddress.ip_address()` raises `ValueError` for anything that is not an IPv4 or IPv6 address, which is the allowlist validation OWASP recommends next to parameterized calls."
+    en: "A list of arguments without a shell stops shell injection, but the program still interprets the value it receives: OWASP calls this argument injection and asks to validate the arguments as well. `ipaddress.ip_address()` raises `ValueError` for anything that is not an IPv4 or IPv6 address, which rejects options and meets the stated need."
   options:
-    b: { en: "A shell is used only when `shell=True` is passed; the default is `False`." }
-    c: { en: "The timeout limits how long the command may run; it does not control how the arguments are interpreted." }
-    d: { en: "`check=True` raises `CalledProcessError` after a non-zero exit code; it has no effect on how the command line is built." }
+    b: { en: "Without a shell, a semicolon is a plain character inside one argument; added quotes would become part of the target and break the trace." }
+    c: { en: "`capture_output=True` only collects the output streams of the program; it does not start a shell." }
+    d: { en: "`check=True` raises an exception after the program has ended with a non-zero code; it does not control the arguments." }
 references:
-  - title: "subprocess — Subprocess management"
-    url: https://docs.python.org/3/library/subprocess.html
   - title: "OS Command Injection Defense - OWASP Cheat Sheet Series"
     url: https://cheatsheetseries.owasp.org/cheatsheets/OS_Command_Injection_Defense_Cheat_Sheet.html
+  - title: "subprocess — Subprocess management — Python 3.15.3 documentation"
+    url: https://docs.python.org/3/library/subprocess.html
