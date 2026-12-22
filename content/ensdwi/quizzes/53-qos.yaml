@@ -1,0 +1,417 @@
+chapter: 53-qos
+questions:
+  - id: ensdwi-qz-53-01
+    objective: "5.4.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The WAN interface of Edge1 has a Shaping Rate below its line rate. A packet is scheduled to be sent, but the token bucket of the shaper is empty.
+
+        What does the shaper do with the packet?
+    body:
+      options:
+        - { id: a, text: { en: "It drops the packet immediately, because the configured rate is exceeded" } }
+        - { id: b, text: { en: "It sends the packet at once with a lower DSCP in the outer header" } }
+        - { id: c, text: { en: "It holds the packet until tokens are available again" } }
+        - { id: d, text: { en: "It moves the packet to queue 0, which is not subject to the shaper" } }
+    answer:
+      optionId: c
+    explanation:
+      correct:
+        en: "A shaper adds tokens to its bucket at a fixed rate, and each transmitted packet removes a token. When no token is left, the packet waits. This delay keeps the aggregate egress rate of the interface under the configured value."
+      options:
+        a: { en: "Acting on excess traffic at once is the behavior of a policer with `exceed drop`, not of a shaper." }
+        b: { en: "A shaper does not mark packets. The outer DSCP is written by a rewrite rule." }
+        d: { en: "The forwarding class decides the queue, not the shaper. Queue 0 also runs inside the shaped rate, because the QoS map is a child policy of the shaper." }
+    references:
+      - title: "Cisco Catalyst SD-WAN Forwarding and QoS Configuration Guide, Release 26.x and Later - Forwarding and QoS [Cisco SD-WAN] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/forwarding-qos/forwarding-qos-guide/forwarding-qos.html
+
+  - id: ensdwi-qz-53-02
+    objective: "5.4.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        SD-WAN Manager pushes a QoS map to an IOS XE Catalyst SD-WAN router. An engineer reads the generated `class-map match-any Queue3` on the router.
+
+        Which match statement selects the packets whose forwarding class is mapped to queue 3?
+    body:
+      options:
+        - { id: a, text: "`match qos-group 3`" }
+        - { id: b, text: "`match dscp 3`" }
+        - { id: c, text: "`match precedence 3`" }
+        - { id: d, text: "`match cos 3`" }
+    answer:
+      optionId: a
+    explanation:
+      correct:
+        en: "On IOS XE, the forwarding class of a packet is carried inside the router as a qos-group. The class map of each queue matches the qos-group with the number of the queue, and the policy map then schedules that class."
+      options:
+        b: { en: "DSCP can be a match condition of the policy that assigns the forwarding class. The generated queue classes do not look at it." }
+        c: { en: "IP precedence is a field of the packet header. The queue classes match the internal qos-group." }
+        d: { en: "The 802.1p CoS is a Layer 2 marking that a rewrite rule can write on egress. It does not select the output queue here." }
+    references:
+      - title: "Cisco Catalyst SD-WAN Forwarding and QoS Configuration Guide, Release 26.x and Later - Forwarding and QoS [Cisco SD-WAN] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/forwarding-qos/forwarding-qos-guide/forwarding-qos.html
+
+  - id: ensdwi-qz-53-03
+    objective: "5.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        Edge2 connects to its provider through a 1 Gbps port. The exhibit shows the QoS policy applied outbound on this port. All queues are congested.
+
+        Which minimum bandwidth does the class Queue3 receive?
+    exhibits:
+      - id: ex1
+        title: { en: "Edge2" }
+        body: |
+          ```text
+          Edge2# show sdwan running-config
+          policy-map BRANCH-QOS
+           class Queue0
+            priority percent 20
+           !
+           class Queue3
+            bandwidth percent 15
+           !
+           class class-default
+            bandwidth percent 65
+          !
+          policy-map shape_GigabitEthernet0/0/1
+           class class-default
+            service-policy BRANCH-QOS
+            shape average 40000000
+          ```
+    body:
+      options:
+        - { id: a, text: "4.8 Mbps" }
+        - { id: b, text: "6 Mbps" }
+        - { id: c, text: "15 Mbps" }
+        - { id: d, text: "150 Mbps" }
+    answer:
+      optionId: b
+    explanation:
+      correct:
+        en: "The QoS map runs as a child policy of the shaper, so its percentages apply to the shaped rate. The shaper is set to 40,000,000 bps, that is 40 Mbps, and 15 percent of 40 Mbps is 6 Mbps."
+      options:
+        a: { en: "4.8 Mbps is 15 percent of the 32 Mbps left after the priority class. `bandwidth percent` is a share of the whole shaped rate, not of the remainder." }
+        c: { en: "15 is a percentage in this policy, not a rate in Mbps." }
+        d: { en: "150 Mbps is 15 percent of the 1 Gbps line rate. The parent shaper limits the interface to 40 Mbps." }
+    references:
+      - title: "Cisco Catalyst SD-WAN Forwarding and QoS Configuration Guide, Release 26.x and Later - Forwarding and QoS [Cisco SD-WAN] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/forwarding-qos/forwarding-qos-guide/forwarding-qos.html
+
+  - id: ensdwi-qz-53-04
+    objective: "5.4.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer attaches a localized policy with Cloud QoS and a QoS map to the device template of Edge3. The engineer then creates a new Cisco VPN Interface Ethernet feature template, selects the QoS map in its ACL/QoS section, and saves it. SD-WAN Manager pushes the configuration of the device template without errors, but the WAN interface of Edge3 has no output service policy.
+
+        What is the most likely cause?
+    body:
+      options:
+        - { id: a, text: { en: "The feature template has no Rewrite Rule, which is required to use a QoS map" } }
+        - { id: b, text: { en: "The centralized data policy that sets the forwarding classes is not activated" } }
+        - { id: c, text: { en: "The feature template does not have Per-tunnel QoS set to On in its Tunnel section" } }
+        - { id: d, text: { en: "The new feature template is not used by the device template of Edge3" } }
+    answer:
+      optionId: d
+    explanation:
+      correct:
+        en: "The localized policy only defines the QoS map. The WAN interface feature template binds the map to the interface, and this setting takes effect only when that feature template is part of the device template attached to the router. A saved feature template alone changes nothing on Edge3."
+      options:
+        a: { en: "The rewrite policy is an optional step. A QoS map works without it." }
+        b: { en: "Without this policy, traffic would not be sorted into the queues, but the service policy would still be present on the interface." }
+        c: { en: "Per-tunnel QoS is a separate feature for hub-to-spoke topologies. An interface QoS map does not depend on it." }
+    references:
+      - title: "Cisco Catalyst SD-WAN Forwarding and QoS Configuration Guide, Release 26.x and Later - Forwarding and QoS [Cisco SD-WAN] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/forwarding-qos/forwarding-qos-guide/forwarding-qos.html
+
+  - id: ensdwi-qz-53-05
+    objective: "5.4.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The WAN port of Edge4 is an 802.1Q subinterface toward a metro Ethernet provider. The provider switches forward frames without MPLS and prioritize them only on the 802.1p value, which must be 5 for voice. The exhibit shows the rewrite rule applied to the subinterface.
+
+        Which line must be used for the class VOICE instead?
+    exhibits:
+      - id: ex1
+        title: { en: "Edge4" }
+        body: |
+          ```text
+          policy
+          rewrite-rule METRO
+            class VOICE low dscp 46
+          ```
+    body:
+      options:
+        - { id: a, text: "`class VOICE low dscp 46 layer-2-cos 5`" }
+        - { id: b, text: "`class VOICE low mpls-exp-topmost 5`" }
+        - { id: c, text: "`class VOICE low dscp 5`" }
+        - { id: d, text: "`class VOICE queue 5`" }
+    answer:
+      optionId: a
+    explanation:
+      correct:
+        en: "The current rule writes only the DSCP of the outer IP header, which the provider switches do not read. The `layer-2-cos` keyword makes the same rule also write the 802.1p CoS value of the frame."
+      options:
+        b: { en: "`mpls-exp-topmost` writes the EXP value of an MPLS label, for carrier supporting carrier designs. This provider does not use MPLS." }
+        c: { en: "DSCP 5 is still a marking in the IP header, not an 802.1p value." }
+        d: { en: "This line belongs to the class map. It would send voice to output queue 5 of Edge4 and would mark nothing." }
+    references:
+      - title: "Cisco Catalyst SD-WAN Forwarding and QoS Configuration Guide, Release 26.x and Later - Forwarding and QoS [Cisco SD-WAN] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/forwarding-qos/forwarding-qos-guide/forwarding-qos.html
+      - title: "Cisco IOS XE Catalyst SD-WAN Qualified Command Reference Guide - Policy Commands [Cisco SD-WAN] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/command/iosxe/qualified-cli-command-reference-guide/m-policy-commands.html
+
+  - id: ensdwi-qz-53-06
+    objective: "5.4.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Edge5 runs Cisco IOS XE Catalyst SD-WAN Release 17.15.1a or later. Guest hosts in 10.30.0.0/24 are connected to its service-side interface GigabitEthernet0/0/3. Uploads from the guests must be limited to 20 Mbps, and the excess must be dropped. The engineer commits the configuration in the exhibit and applies GUEST-ACL to GigabitEthernet0/0/3 in the outbound direction. Guest uploads are not limited at all.
+
+        Which two changes are required to meet the requirement? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Edge5" }
+        body: |
+          ```text
+          Edge5(config)# policy
+          Edge5(config-policy)# policer GUEST-20M
+          Edge5(config-policy-GUEST-20M)# rate 20000
+          Edge5(config-policy-GUEST-20M)# burst 15000
+          Edge5(config-policy-GUEST-20M)# exceed drop
+          !
+          Edge5(config-policy)# access-list GUEST-ACL
+          Edge5(config-access-list-GUEST-ACL)# sequence 10
+          Edge5(config-sequence-10)# match
+          Edge5(config-match)# source-ip 10.30.0.0/24
+          Edge5(config-match)# exit
+          Edge5(config-sequence-10)# action accept
+          Edge5(config-action)# policer GUEST-20M
+          Edge5(config-access-list-GUEST-ACL)# default-action accept
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Set `rate 20000000` in the policer" } }
+        - { id: b, text: { en: "Set `burst 625000` in the policer, to cover 250 ms of guest traffic" } }
+        - { id: c, text: { en: "Set `exceed remark` in the policer" } }
+        - { id: d, text: { en: "Apply GUEST-ACL to GigabitEthernet0/0/3 in the inbound direction" } }
+        - { id: e, text: { en: "Attach GUEST-20M to the WAN interface, without an access list" } }
+    answer:
+      optionIds: [a, d]
+    explanation:
+      correct:
+        en: "Uploads enter Edge5 through GigabitEthernet0/0/3 with a guest source address. The outbound access list sees only packets toward the guests, so nothing matches; it must be applied inbound. The policer rate is in bits per second: 20000 would limit guests to 20 kbps as soon as the access list matches, so 20 Mbps needs 20000000."
+      options:
+        b: { en: "Since Release 17.15.1a, the policer calculates a burst from a 250 ms tolerance and uses it when the configured burst is lower. At 20 Mbps, it raises 15000 to 625,000 bytes by itself, so no change is required." }
+        c: { en: "The excess must be dropped, and `exceed drop` already does this. `exceed remark` would let the excess pass." }
+        e: { en: "Policers cannot be applied directly to interfaces on IOS XE Catalyst SD-WAN devices. A localized access list references them." }
+    references:
+      - title: "Cisco IOS XE Catalyst SD-WAN Qualified Command Reference Guide - Policy Commands [Cisco SD-WAN] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/command/iosxe/qualified-cli-command-reference-guide/m-policy-commands.html
+      - title: "Cisco Catalyst SD-WAN Forwarding and QoS Configuration Guide, Release 26.x and Later - Forwarding and QoS [Cisco SD-WAN] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/forwarding-qos/forwarding-qos-guide/forwarding-qos.html
+
+  - id: ensdwi-qz-53-07
+    objective: "5.4.3"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A logistics company runs a hub-and-spoke Catalyst SD-WAN overlay with IOS XE Catalyst SD-WAN routers. The design team lists five bandwidth requirements.
+
+        Match each requirement with the tool that meets it. Each tool can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: shaper, text: { en: "Shaping Rate of the WAN interface" } }
+        - { id: policer, text: { en: "Policer in a localized access list" } }
+        - { id: share, text: { en: "Bandwidth % of a queue in the QoS map" } }
+        - { id: tunnel, text: { en: "Per-tunnel QoS" } }
+        - { id: adaptive, text: { en: "Adaptive QoS" } }
+        - { id: rewrite, text: { en: "Rewrite rule" } }
+      targets:
+        - { id: t1, text: { en: "Backups of a branch must never exceed 30 Mbps, even when the link is idle, and all other traffic must keep its full rate" } }
+        - { id: t2, text: { en: "Inventory traffic must keep 25 percent of a congested link, and it may use more when other queues are empty" } }
+        - { id: t3, text: { en: "A branch has a 1 Gbps port and a fixed 300 Mbps contract: all its egress traffic together must stay under the contract rate" } }
+        - { id: t4, text: { en: "The hub has a 5 Gbps link: it must not overrun the 20 Mbps circuit of one branch, and it must keep sending to the others at their own rates" } }
+        - { id: t5, text: { en: "The capacity of the LTE circuit of a branch changes during the day: the egress rate limit must follow it between 10 and 40 Mbps" } }
+    answer:
+      mapping: { t1: policer, t2: share, t3: shaper, t4: tunnel, t5: adaptive }
+    explanation:
+      correct:
+        en: "A policer enforces a maximum rate on the traffic that its access list matches. The Bandwidth % of a queue is a minimum share during congestion and not a cap. The interface shaper limits the aggregate egress rate to one fixed value. Per-tunnel QoS on the hub shapes each spoke session separately. Adaptive QoS on the spoke moves its WAN interface shaper between a minimum and a maximum as losses are measured."
+      options:
+        rewrite: { en: "A rewrite rule marks the outer header on egress. It neither limits nor guarantees a rate." }
+    references:
+      - title: "Cisco Catalyst SD-WAN Forwarding and QoS Configuration Guide, Release 26.x and Later - Forwarding and QoS [Cisco SD-WAN] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/forwarding-qos/forwarding-qos-guide/forwarding-qos.html
+      - title: "Cisco Catalyst SD-WAN Forwarding and QoS Configuration Guide, Release 26.x and Later - Adaptive QoS [Cisco SD-WAN] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/forwarding-qos/forwarding-qos-guide/adaptive-qos.html
+
+  - id: ensdwi-qz-53-08
+    objective: "5.4.6"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        Hub1 has the per-tunnel QoS hub role, with a QoS map and a shaping rate on its WAN interface. A new branch router, Edge7, receives a WAN interface template with Per-tunnel QoS set to On, the aggregator set to Off, and a value in Bandwidth Downstream. No other router changes.
+
+        Which four events occur, in order, until Hub1 protects the circuit of Edge7? To answer, move the appropriate events from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 4
+      actions:
+        - { id: probe, text: { en: "Hub1 measures the capacity of the Edge7 circuit with BFD packets." } }
+        - { id: reflect, text: { en: "The SD-WAN Controller advertises the TLOC route of Edge7 to Hub1." } }
+        - { id: hold, text: { en: "Hub1 holds the excess packets toward Edge7 in the queues of that session." } }
+        - { id: publish, text: { en: "Edge7 sends its TLOC route with the downstream bandwidth to the SD-WAN Controller." } }
+        - { id: police, text: { en: "Edge7 polices the packets that it receives above its downstream bandwidth." } }
+        - { id: build, text: { en: "Hub1 creates the shaper and the bandwidth remaining ratio for the session with Edge7." } }
+    answer:
+      sequence: [publish, reflect, build, hold]
+    explanation:
+      correct:
+        en: "A spoke publishes its downstream bandwidth per TLOC route through OMP, and OMP routes reach the hub through the Controller. From this value, the hub sets up the shaper, the queues and the bandwidth remaining ratio of the session automatically. Traffic above the rate then waits on the hub, before it can overrun the branch circuit."
+      options:
+        probe: { en: "The hub does not measure the circuit of a spoke. It uses the value configured on the spoke and learned through OMP." }
+        police: { en: "Per-tunnel QoS acts on the hub in the egress direction. Dropping on the spoke would come after the packets had already used the branch circuit." }
+    references:
+      - title: "Cisco Catalyst SD-WAN Forwarding and QoS Configuration Guide, Release 26.x and Later - Per-Tunnel QoS [Cisco SD-WAN] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/forwarding-qos/forwarding-qos-guide/per-tunnel-qos.html
+
+  - id: ensdwi-qz-53-09
+    objective: "5.4.6"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Edge6 is a spoke with adaptive QoS on its internet interface. The upstream shaping rate has a minimum of 10,000 kbps, a maximum of 40,000 kbps and a default of 20,000 kbps. Voice was degraded for two minutes, although it uses queue 0 and stays below its share. The exhibit shows the adaptation history; the newest entry is first.
+
+        Which change lets the queues of Edge6 protect voice the next time the circuit behaves like this?
+    exhibits:
+      - id: ex1
+        title: { en: "Edge6" }
+        body: |
+          ```text
+          Edge6# show platform software sdwan qos adapt history GigabitEthernet0/0/4
+          SDWAN upstream adaptive QoS
+          Interface: GigabitEthernet0/0/4
+          Adaptive QoS History:
+          TIME                LOCAL-LOSS WAN-LOSS TOTAL-OFFER THROUGHPUT ADAPT SHAPE-RATE
+                                                  (pps)       (kbps)           (kbps)
+          2026-12-08T09:40:44 73.9%      0.0%     34952       13091      UP    16100
+          2026-12-08T09:39:44 79.9%      0.0%     34952       10091      UP    13100
+          2026-12-08T09:38:44 80.1%      0.0%     34952       9990       UP    10100
+          2026-12-08T09:37:44 80.1%      29.4%    34952       9990       DOWN  10000
+          2026-12-08T09:36:44 80.1%      29.4%    34952       9990       DOWN  10000
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Raise the maximum upstream rate, so that the shaper drops fewer packets locally" } }
+        - { id: b, text: { en: "Raise the WAN loss threshold, so that the shaper starts to adapt down earlier" } }
+        - { id: c, text: { en: "Lower the minimum upstream rate, so that the shaper can go below 10,000 kbps" } }
+        - { id: d, text: { en: "Raise the default upstream rate, so that each adapt period starts from a higher value" } }
+    answer:
+      optionId: c
+    explanation:
+      correct:
+        en: "At 09:36 and 09:37, 29.4 percent of the packets sent were lost in the WAN, so the circuit carried only about 7,000 kbps. The algorithm asked for DOWN, but the shaper was already at the configured minimum of 10,000 kbps. Edge6 therefore sent more than the circuit could carry, and the provider dropped packets without regard to their class. With a lower minimum, the excess waits or is dropped on Edge6, where queue 0 is served first."
+      options:
+        a: { en: "The shaper was at its minimum, far from the maximum. A higher limit would only push more traffic into a circuit that was already losing packets." }
+        b: { en: "A higher threshold makes the algorithm tolerate more WAN loss. It would react later, not earlier, and 29.4 percent is already far above the 0.2 percent default." }
+        d: { en: "The algorithm recalculates the rate from the last cycle. The problem is the lower limit of the range, and a higher default would send even more traffic." }
+    references:
+      - title: "Cisco Catalyst SD-WAN Forwarding and QoS Configuration Guide, Release 26.x and Later - Adaptive QoS [Cisco SD-WAN] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/forwarding-qos/forwarding-qos-guide/adaptive-qos.html
+
+  - id: ensdwi-qz-53-10
+    objective: "5.4.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        ERP servers in 10.20.8.0/24 send packets with DSCP 0 to Edge8. LAN-IN is applied inbound on their service-side interface. WAN-MARK and the policy map WAN-QOS are applied to the WAN interface, and no centralized data policy is active. The provider confirms that the ERP packets arrive from Edge8 with an outer DSCP of 26. When the WAN link is congested, ERP is as slow as ordinary web traffic.
+
+        Which two statements are correct? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Edge8, localized policy" }
+        body: |
+          ```text
+          policy
+           class-map
+            class VOICE queue 0
+            class BULK queue 1
+            class ERP queue 3
+           access-list LAN-IN
+            sequence 10
+             match
+              source-ip 10.20.8.0/24
+             !
+             action accept
+              class ERP
+           !
+           rewrite-rule WAN-MARK
+            class ERP low dscp 26
+          ```
+      - id: ex2
+        title: { en: "Edge8, QoS policy map" }
+        body: |
+          ```text
+          policy-map WAN-QOS
+           class Queue0
+            priority percent 20
+           !
+           class Queue1
+            random-detect
+            bandwidth percent 40
+           !
+           class class-default
+            bandwidth percent 40
+           !
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The ERP packets have no forwarding class until a centralized data policy with a QoS sequence is activated" } }
+        - { id: b, text: { en: "The ERP packets are scheduled in class-default, because the policy map has no class for queue 3" } }
+        - { id: c, text: { en: "The ERP packets get their own queue if LAN-IN is also applied outbound on the WAN interface" } }
+        - { id: d, text: { en: "The ERP packets reach the remote LAN with DSCP 26, because WAN-MARK rewrites the original header" } }
+        - { id: e, text: { en: "The outer DSCP of 26 shows that LAN-IN assigns the class ERP to the packets of the servers" } }
+    answer:
+      optionIds: [b, e]
+    explanation:
+      correct:
+        en: "The servers send DSCP 0, and only the ERP entry of WAN-MARK writes 26, so the packets do have the class ERP. This class is mapped to queue 3, but the QoS map defines only queues 0 and 1 and the default class. Packets that match no queue class fall into class-default and compete with web traffic. The fix is to add queue 3 to the QoS map."
+      options:
+        a: { en: "A localized access list can also set the forwarding class. The DSCP written by the rewrite rule proves that it does so here." }
+        c: { en: "An access list applied outbound cannot change the QoS classification. Classification is already correct; the queue is missing." }
+        d: { en: "A rewrite rule overwrites the DSCP of the outer IP header only. The original packet keeps DSCP 0 inside the tunnel." }
+    references:
+      - title: "Cisco Catalyst SD-WAN Forwarding and QoS Configuration Guide, Release 26.x and Later - Forwarding and QoS [Cisco SD-WAN] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/forwarding-qos/forwarding-qos-guide/forwarding-qos.html
+      - title: "Cisco IOS XE Catalyst SD-WAN Qualified Command Reference Guide - Policy Commands [Cisco SD-WAN] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/command/iosxe/qualified-cli-command-reference-guide/m-policy-commands.html
