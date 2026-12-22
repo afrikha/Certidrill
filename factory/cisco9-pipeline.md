@@ -123,6 +123,7 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 | QZ-cbrcor-26 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | QZ-cbrcor-210 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | Q-cbrcor-4a | 38 questions, 0 problème |
+| Q-cbrcor-4c | 50 questions, 0 problème |
 
 ## Review / FIX notes
 
@@ -155,3 +156,4 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 - CBRCOR bank, for the correction passes: (1) processes: recalculate every CVSS v4.0 or v3.1 score printed in a stem or exhibit with the official FIRST calculator code or lookup, above all cbrcor-3f-tri-*; (2) techniques: check cbrcor-2b-seg-pci-out-of-scope and cbrcor-2d-dm-pci-tiers against PCI DSS v4.0.1 or a PCI SSC page, or make the stem name the document; (3) most batches are above 30 % for the longest option: 3a 51 %, 3f 49 %, 2e 42 %, 2c 37 %.
 - Password spraying (CBRCOR, techniques and course): cbrcor-2f-tt-brute-force-level answers Brute Force because the log does not record the passwords, while other questions and ch. 32 call one attempt per account spraying. Decision: the bank must have one line. Many accounts with one or two attempts each are described as "consistent with password spraying"; credential stuffing only when the stem says that the pairs come from another breach. Rewrite 2f-tt-brute-force-level so that the stem excludes the doubt (for example several passwords on one account = Password Guessing, or a stem that gives the origin of the passwords), and align ch. 212 and ch. 32.
 - `/en-us/purview/` and `/en-us/sharepoint/` are accepted since 2026-12-22. CBRCOR quiz 26 can now cite its best sources: question 5 https://learn.microsoft.com/en-us/sharepoint/control-access-from-unmanaged-devices , question 7 https://learn.microsoft.com/en-us/purview/dlp-overview-plan-for-dlp (to replace or add in the course correction pass, two references at most).
+- automation: cbrcor-4a-py-regex-dots uses 110.1.1.5, a real public address, outside the documentation ranges. Replace it, for example by 10.121.5.9, which the pattern 10.1.1.5 with unescaped dots also matches (check by running it), and adapt the explanation.
