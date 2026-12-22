@@ -1,0 +1,391 @@
+chapter: 24-ansible-controllers
+questions:
+  - id: dcnauto-qz-24-01
+    objective: "2.3.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The tenant `LAB` contains two VRFs, five bridge domains and twenty EPGs. All of them were created with `cisco.aci` modules. An engineer runs one task, `cisco.aci.aci_tenant` with `tenant: LAB` and `state: absent`.
+
+        What is the result on the APIC?
+    body:
+      options:
+        - { id: a, text: { en: "The task fails because the tenant still contains objects." } }
+        - { id: b, text: { en: "The tenant and all the objects below it are deleted." } }
+        - { id: c, text: { en: "Only the tenant is deleted, and its objects move to `common`." } }
+        - { id: d, text: { en: "The objects are deleted, and the empty tenant stays." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The APIC stores its objects in a tree. When an object is deleted, everything below it is deleted too. One task therefore removes the VRFs, the bridge domains and the EPGs with their tenant."
+      options:
+        a: { en: "The APIC doesn't require an empty tenant. This is why `state: absent` on a tenant needs care." }
+        c: { en: "`common` is a predefined tenant for shared objects. The APIC never moves the objects of a deleted tenant to it." }
+        d: { en: "`absent` applies to the object that the module manages, here the tenant itself." }
+    references:
+      - title: "cisco.aci.aci_tenant module – Manage tenants (fv:Tenant)"
+        url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/aci/aci_tenant_module.html
+  - id: dcnauto-qz-24-02
+    objective: "2.3.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company has two ACI sites. The Orchestrator function of Cisco Nexus Dashboard deploys the same schema to both. An engineer wants to manage the schemas and their templates with Ansible.
+
+        Which collection should the playbook use?
+    body:
+      options:
+        - { id: a, text: "`cisco.dcnm`" }
+        - { id: b, text: "`cisco.aci`" }
+        - { id: c, text: "`cisco.nxos`" }
+        - { id: d, text: "`cisco.mso`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "`cisco.mso` manages the objects of the Orchestrator function, such as schemas and templates that cover several ACI sites. Its name comes from the former product name, Multi-Site Orchestrator."
+      options:
+        a: { en: "This collection manages the NX-OS fabrics of the Fabric Controller function, not ACI schemas." }
+        b: { en: "This collection talks to the APIC of one fabric. Objects created there aren't part of an Orchestrator schema." }
+        c: { en: "This collection configures individual NX-OS switches. An ACI fabric isn't configured switch by switch." }
+    references:
+      - title: "cisco.mso.mso_schema_template module – Manage templates in schemas"
+        url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/mso/mso_schema_template_module.html
+  - id: dcnauto-qz-24-03
+    objective: "2.3.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A play uses the HTTPAPI connection for one ACI fabric with three APICs. Each task must run once for the fabric. If the first APIC doesn't answer, the play must use the second one, and then the third one.
+
+        How should the inventory describe the APICs?
+    body:
+      options:
+        - { id: a, text: { en: "One host whose `ansible_host` lists the three addresses" } }
+        - { id: b, text: { en: "Three hosts in the group, each one with its own address" } }
+        - { id: c, text: { en: "Three hosts in the group, and `serial: 1` in the play" } }
+        - { id: d, text: { en: "One host with the first address, and `delegate_to: localhost`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "The HTTPAPI plugin of `cisco.aci` accepts a list of APICs, separated by commas, for a single Ansible host. It tries them in the order of the list until one of them completes the task."
+      options:
+        b: { en: "Ansible would run every task on the three hosts, so the same change would be sent three times to the same fabric. A failed host would not be replaced by another one." }
+        c: { en: "`serial: 1` runs the hosts one after the other, but each one still runs all the tasks." }
+        d: { en: "`delegate_to: localhost` belongs to the local execution, where each module receives one `host`. It doesn't add a second APIC." }
+    references:
+      - title: "ansible-aci/docs/optimizing.md at develop · CiscoDevNet/ansible-aci · GitHub"
+        url: https://github.com/CiscoDevNet/ansible-aci/blob/master/docs/optimizing.md
+  - id: dcnauto-qz-24-04
+    objective: "2.3.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A play runs its `cisco.aci` tasks on `localhost`. For all tasks, `module_defaults` contains a valid `username` and `password`, and also `private_key` and `certificate_name` from an earlier test. The security team removes the certificate from the APIC user. Since then, every task has failed with an authentication error.
+
+        What explains the failure?
+    body:
+      options:
+        - { id: a, text: { en: "The APIC locks the password of a user who has no certificate." } }
+        - { id: b, text: { en: "The modules need both the password and the signature." } }
+        - { id: c, text: { en: "The modules use the private key and ignore the password." } }
+        - { id: d, text: { en: "The password is accepted only with the HTTPAPI connection." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "When a task receives both, the private key wins: the modules sign each request and never log in with the password. Without the certificate, the APIC can't verify the signature. The solution is to remove `private_key` and `certificate_name`, or to attach the certificate again."
+      options:
+        a: { en: "The certificate and the password are independent credentials. Removing one doesn't lock the other." }
+        b: { en: "Each method works alone. The options are documented as mutually exclusive." }
+        d: { en: "With local execution, `username` and `password` are ordinary arguments of each module. The module then logs in for each task." }
+    references:
+      - title: "cisco.aci.aci_rest module – Direct access to the Cisco APIC REST API"
+        url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/aci/aci_rest_module.html
+  - id: dcnauto-qz-24-05
+    objective: "2.3.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        `Leaf101` belongs to an NX-OS fabric that the Fabric Controller function of Cisco Nexus Dashboard manages. In Nexus Dashboard, the MTU of Ethernet1/7 is 9216. A playbook sets it to 1500 directly on the switch with `cisco.nxos.nxos_interfaces`. Nexus Dashboard then marks the switch as Out-of-Sync. The new MTU must be permanent.
+
+        What should the engineer do?
+    body:
+      options:
+        - { id: a, text: { en: "Save the configuration of the switch with `cisco.nxos.nxos_config`." } }
+        - { id: b, text: { en: "Set the MTU in the fabric with `cisco.dcnm.dcnm_interface`." } }
+        - { id: c, text: { en: "Run the same task again with `state: overridden`." } }
+        - { id: d, text: { en: "Set the MTU with the `cisco.aci.aci_rest` module." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "Nexus Dashboard compares the running configuration with its intent. As long as the intent says 9216, the pending configuration returns the port to 9216 at the next deployment. The change must be made in the controller, which `cisco.dcnm` automates."
+      options:
+        a: { en: "The startup configuration would contain 1500, but the intent would still be 9216 and the switch would stay Out-of-Sync." }
+        c: { en: "Another state sends other commands to the switch. It changes nothing in Nexus Dashboard, and it could reset the other interfaces." }
+        d: { en: "This module calls the API of an APIC. This fabric runs NX-OS and has no APIC." }
+    references:
+      - title: "Configuration Compliance, Release 4.3.1"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nd/4x/articles-431/configuration-compliance.html
+  - id: dcnauto-qz-24-06
+    objective: "2.3.2"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A company installs a new VXLAN EVPN fabric with Nexus 9000 switches. The switches have a management address, and nothing exists yet in Cisco Nexus Dashboard for this fabric. A playbook must describe the fabric in the controller, up to a routed network that is attached to ports of two leaf switches. Each task may refer only to objects that exist already. The controller must hold the complete intent.
+
+        Which four tasks should the playbook contain? Select the four tasks and arrange them in the correct order.
+    body:
+      actions:
+        - { id: s1, text: { en: "`cisco.dcnm.dcnm_network`: create the network and attach it to the leaf ports" } }
+        - { id: s2, text: { en: "`cisco.nxos.nxos_vlans`: create the VLAN of the network on the two leafs" } }
+        - { id: s3, text: { en: "`cisco.dcnm.dcnm_inventory`: add the switches with their roles" } }
+        - { id: s4, text: { en: "`cisco.aci.aci_vrf`: create the VRF of the tenant" } }
+        - { id: s5, text: { en: "`cisco.dcnm.dcnm_fabric`: create the fabric with its type and its BGP AS number" } }
+        - { id: s6, text: { en: "`cisco.dcnm.dcnm_vrf`: create the VRF and attach it to the two leafs" } }
+        - { id: s7, text: { en: "`cisco.mso.mso_schema_template`: create a template for the fabric" } }
+      count: 4
+    answer: { sequence: [s5, s3, s6, s1] }
+    explanation:
+      correct:
+        en: |
+          - All the other tasks name the fabric, so it comes first.
+          - The switches must be in the inventory of the fabric before anything can be attached to them.
+          - The routed network names its VRF, so the VRF comes before the network.
+          - The network comes last, with the switches and ports in its `attach` list.
+      options:
+        s2: { en: "The controller deploys the VLAN of the network. A direct change on the leafs isn't part of its intent." }
+        s4: { en: "`cisco.aci` manages an ACI fabric through the APIC. This fabric runs NX-OS." }
+        s7: { en: "`cisco.mso` manages the schemas of the Orchestrator function for ACI sites." }
+    references:
+      - title: "ansible-dcnm/docs/cisco.dcnm.dcnm_network_module.rst at main · CiscoDevNet/ansible-dcnm · GitHub"
+        url: https://github.com/CiscoDevNet/ansible-dcnm/blob/main/docs/cisco.dcnm.dcnm_network_module.rst
+      - title: "ansible-dcnm/docs/cisco.dcnm.dcnm_inventory_module.rst at main · CiscoDevNet/ansible-dcnm · GitHub"
+        url: https://github.com/CiscoDevNet/ansible-dcnm/blob/main/docs/cisco.dcnm.dcnm_inventory_module.rst
+  - id: dcnauto-qz-24-07
+    objective: "2.3.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Before a maintenance window, an engineer runs the two tasks in the first exhibit with the option `--check`. The second exhibit shows the output. The credentials come from `module_defaults`.
+
+        Which two conclusions are correct? (Choose two.)
+    exhibits:
+      - id: tasks
+        title: { en: "Tasks" }
+        body:
+          en: |
+            ```yaml
+            - name: Bridge domain of VLAN 110
+              cisco.aci.aci_bd:
+                tenant: PROD
+                bd: VLAN110-BD
+                arp_flooding: true
+
+            - name: COOP accepts authenticated messages only
+              cisco.aci.aci_rest:
+                method: post
+                path: /api/mo/uni/fabric/pol-default.json
+                content:
+                  coopPol:
+                    attributes:
+                      type: strict
+            ```
+      - id: output
+        title: { en: "Output with --check (shortened)" }
+        body:
+          en: |
+            ```text
+            TASK [Bridge domain of VLAN 110] *********************
+            ok: [localhost]
+            TASK [COOP accepts authenticated messages only] ******
+            changed: [localhost]
+            PLAY RECAP *******************************************
+            localhost  : ok=2  changed=1  unreachable=0  failed=0
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "The COOP policy on the APIC isn't `strict` at the moment." } }
+        - { id: b, text: { en: "The COOP task gives no information about the current policy." } }
+        - { id: c, text: { en: "The second task has already changed the COOP policy." } }
+        - { id: d, text: { en: "The bridge domain exists and already floods ARP requests." } }
+        - { id: e, text: { en: "The bridge domain doesn't exist, so the first task did nothing." } }
+      choose: 2
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: "In check mode, `aci_rest` sends nothing and always reports `changed`, so the result is the same whether the policy is already `strict` or not. A dedicated module reads the object and compares it with its arguments. The `ok` of `aci_bd` therefore proves that the bridge domain exists with this property."
+      options:
+        a: { en: "This may be true, but the output doesn't prove it. A query of the class or a GET request without `--check` would show the current value." }
+        c: { en: "Check mode sends no POST request, so the APIC wasn't modified." }
+        e: { en: "For a missing bridge domain, `state: present` would report `changed`, because the module would have to create it." }
+    references:
+      - title: "cisco.aci.aci_rest module – Direct access to the Cisco APIC REST API"
+        url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/aci/aci_rest_module.html
+      - title: "cisco.aci.aci_bd module – Manage Bridge Domains (BD) objects (fv:BD)"
+        url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/aci/aci_bd_module.html
+  - id: dcnauto-qz-24-08
+    objective: "2.3.2"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A team automates an ACI fabric, an NX-OS fabric managed by Cisco Nexus Dashboard and some Nexus switches without a controller. The team writes one task for each requirement.
+
+        Match each requirement with the module and state of its task. Each item can be used once or not at all.
+    body:
+      items:
+        - { id: i1, text: "`aci_bd`, `state: overridden`" }
+        - { id: i2, text: "`dcnm_network`, `state: overridden`" }
+        - { id: i3, text: "`aci_bd`, `state: absent`" }
+        - { id: i4, text: "`nxos_vlans`, `state: overridden`" }
+        - { id: i5, text: "`aci_bd`, `state: query`" }
+        - { id: i6, text: "`dcnm_network`, `state: merged`" }
+      targets:
+        - { id: t1, text: { en: "Nexus Dashboard fabric: delete every network that isn't in the list of the task" } }
+        - { id: t2, text: { en: "ACI fabric: delete `VLAN120-BD`, which was removed from the variables of the playbook" } }
+        - { id: t3, text: { en: "Switch without a controller: delete every VLAN that isn't in the list of the task" } }
+        - { id: t4, text: { en: "ACI fabric: return all the bridge domains of a tenant, to compare them with the list in Git" } }
+      reuse: false
+    answer: { mapping: { t1: i2, t2: i3, t3: i4, t4: i5 } }
+    explanation:
+      correct:
+        en: |
+          - The modules of `cisco.dcnm` and the resource modules of `cisco.nxos` have `overridden`, which removes what the list doesn't contain. The first acts on a fabric, the second on one switch.
+          - The modules of `cisco.aci` know only `present`, `absent` and `query`. A task must name the bridge domain to delete.
+          - `query` without the name of the bridge domain returns all those of the tenant and changes nothing.
+      options:
+        i1: { en: "This state doesn't exist in `cisco.aci`, so Ansible rejects the task." }
+        i6: { en: "`merged` adds or updates networks. It never deletes the others." }
+    references:
+      - title: "ansible-dcnm/docs/cisco.dcnm.dcnm_network_module.rst at main · CiscoDevNet/ansible-dcnm · GitHub"
+        url: https://github.com/CiscoDevNet/ansible-dcnm/blob/main/docs/cisco.dcnm.dcnm_network_module.rst
+      - title: "cisco.aci.aci_bd module – Manage Bridge Domains (BD) objects (fv:BD)"
+        url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/aci/aci_bd_module.html
+  - id: dcnauto-qz-24-09
+    objective: "2.3.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Two teams add networks to the fabric `DC2`, which Cisco Nexus Dashboard manages. The network `STORAGE` is attached to the switches 192.0.2.21 and 192.0.2.22. The storage team deletes the entry of 192.0.2.22 from its file and runs the task in the exhibit. The run succeeds, but the network stays attached to both switches.
+
+        The task must detach `STORAGE` from 192.0.2.22 and leave the networks of the other team alone. What should the storage team change?
+    exhibits:
+      - id: task
+        title: { en: "Task after the change of the file" }
+        body:
+          en: |
+            ```yaml
+            - name: Networks of the storage team
+              cisco.dcnm.dcnm_network:
+                fabric: DC2
+                state: merged
+                config:
+                  - net_name: STORAGE
+                    vrf_name: PROD
+                    vlan_id: 140
+                    gw_ip_subnet: 10.1.140.1/24
+                    deploy: true
+                    attach:
+                      - ip_address: 192.0.2.21
+                        ports: [Ethernet1/9]
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Set `state: overridden` and keep the current `config` list." } }
+        - { id: b, text: { en: "Set `state: deleted` and keep the current `config` list." } }
+        - { id: c, text: { en: "Set `deploy: true` in the `attach` entry of 192.0.2.21." } }
+        - { id: d, text: { en: "Set `state: replaced` and keep the current `config` list." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "`merged` only adds or updates, so a missing `attach` entry has no effect. With `replaced`, each network of the list becomes exactly what the task describes, including its attachments. Networks that aren't in the list aren't touched."
+      options:
+        a: { en: "`STORAGE` would be detached from 192.0.2.22, but `overridden` also deletes every network that isn't in the list, including those of the other team." }
+        b: { en: "This state removes the network `STORAGE` from the fabric, so it would also disappear from 192.0.2.21." }
+        c: { en: "`deploy` already has this value by default. It sends the attachments of the list to the switches and doesn't remove a missing one." }
+    references:
+      - title: "ansible-dcnm/docs/cisco.dcnm.dcnm_network_module.rst at main · CiscoDevNet/ansible-dcnm · GitHub"
+        url: https://github.com/CiscoDevNet/ansible-dcnm/blob/main/docs/cisco.dcnm.dcnm_network_module.rst
+  - id: dcnauto-qz-24-10
+    objective: "2.3.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The first exhibit describes the objects of the tenant `PROD` on an APIC. An engineer modifies an existing playbook and runs the tasks in the second exhibit. All tasks succeed. The credentials come from `module_defaults`.
+
+        Which three statements describe the tenant after the run? (Choose three.)
+    exhibits:
+      - id: before
+        title: { en: "Objects before the run" }
+        body:
+          en: |
+            ```text
+            Bridge domain VLAN110-BD
+              description: Web servers
+              ARP flooding: no      L2 unknown unicast: proxy
+              subnet: 10.1.110.1/24, private
+            Bridge domain VLAN120-BD
+            EPG VLAN110-EPG   bridge domain VLAN110-BD
+              static port: Leaf103, eth1/5, VLAN 110
+            EPG VLAN120-EPG   bridge domain VLAN120-BD
+            ```
+      - id: tasks
+        title: { en: "Tasks" }
+        body:
+          en: |
+            ```yaml
+            - cisco.aci.aci_bd:
+                {tenant: PROD, bd: VLAN110-BD, arp_flooding: true}
+            - cisco.aci.aci_bd_subnet:
+                {tenant: PROD, bd: VLAN110-BD, gateway: 10.2.110.1, mask: 24, scope: public}
+            - cisco.aci.aci_static_binding_to_epg:
+                {tenant: PROD, ap: NETWORK, epg: VLAN110-EPG, encap_id: 110,
+                 interface_type: switch_port, pod_id: 1, leafs: 103, interface: "1/6"}
+            - cisco.aci.aci_epg:
+                {tenant: PROD, ap: NETWORK, epg: VLAN120-EPG, state: absent}
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "`VLAN110-BD` has two subnets, 10.1.110.1/24 and 10.2.110.1/24." } }
+        - { id: b, text: { en: "`VLAN110-EPG` has one static port, eth1/6 of Leaf103." } }
+        - { id: c, text: { en: "`VLAN110-BD` floods ARP requests and still has its description." } }
+        - { id: d, text: { en: "`VLAN120-BD` was deleted together with `VLAN120-EPG`." } }
+        - { id: e, text: { en: "`VLAN110-EPG` has two static ports, eth1/5 and eth1/6 of Leaf103." } }
+        - { id: f, text: { en: "The scope of the subnet 10.1.110.1/24 is now `public`." } }
+      choose: 3
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: |
+          - A property that is missing from an `aci_bd` task isn't modified, so the description stays.
+          - The gateway identifies a subnet. A task with another gateway creates a second subnet and doesn't touch the first one.
+          - In the same way, the path identifies a static port. The task for eth1/6 adds a port, and eth1/5 stays.
+
+          To replace an object of this kind, the playbook also needs a task with `state: absent` for the old one.
+      options:
+        b: { en: "The task doesn't know that eth1/5 was used before. Only `state: absent` for this path would remove it." }
+        d: { en: "The bridge domain isn't below the EPG in the object tree. The EPG only has a relation to it, so the bridge domain stays." }
+        f: { en: "`scope: public` applies to the subnet of the task, 10.2.110.1/24. The old subnet stays private." }
+    references:
+      - title: "cisco.aci.aci_bd_subnet module – Manage Subnets (fv:Subnet)"
+        url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/aci/aci_bd_subnet_module.html
+      - title: "cisco.aci.aci_static_binding_to_epg module – Bind static paths to EPGs (fv:RsPathAtt)"
+        url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/aci/aci_static_binding_to_epg_module.html
