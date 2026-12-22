@@ -1,0 +1,40 @@
+id: sdsi-2b-one-identity-per-namespace
+objective: "2.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An online shop runs its services in a mesh with mutual TLS. Only `cart` may create a charge, and all other calls to `payment` must be refused. The exhibit shows the authorization rule and the log. A test shows that `reviews` can create a charge too.
+
+    What should the design change?
+exhibits:
+  - id: exhibit
+    title: { en: "Rule and log of `payment`" }
+    body: |
+      ```text
+      Rule:  allow  shop/default  ->  payment  POST /charges
+             deny   any other call
+
+      Caller   Identity in the certificate   Request         Result
+      cart     shop/default                  POST /charges   allowed
+      reviews  shop/default                  POST /charges   allowed
+      search   shop/default                  GET  /charges   denied
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Move `payment` to its own namespace, and allow calls from the namespace `shop`" } }
+    - { id: b, text: { en: "Limit the rule to the network address of the running instance of `cart`" } }
+    - { id: c, text: { en: "Give each service its own identity, and name the one of `cart` in the rule" } }
+    - { id: d, text: { en: "Shorten the lifetime of the certificates, and renew them automatically" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "The rule works as written, but `cart` and `reviews` present the same identity, the default one of their namespace. Each microservice needs its own identity before a policy can tell them apart."
+  options:
+    a: { en: "`reviews` is in the namespace `shop` as well, so it would still be allowed." }
+    b: { en: "Addresses change when instances are replaced, so the rule would soon refuse `cart` or accept another service." }
+    d: { en: "The two services would still present the same identity." }
+references:
+  - title: "SP 800-204A, Building Secure Microservices-based Applications Using Service-Mesh Architecture"
+    url: https://csrc.nist.gov/pubs/sp/800/204/a/final
