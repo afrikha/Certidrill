@@ -38,6 +38,7 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 | C-cbrcor-4 | 4 chapitres, 0 problème |
 | C-cbrcor-3 | 4 chapitres, 0 problème |
 | C-cbrcor-5 | 4 chapitres, 0 problème |
+| C-cbrcor-8 | 4 chapitres, 0 problème |
 
 ## Review / FIX notes
 
