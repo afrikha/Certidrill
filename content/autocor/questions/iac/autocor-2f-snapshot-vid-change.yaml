@@ -1,0 +1,45 @@
+id: autocor-2f-snapshot-vid-change
+objective: "2.6.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A NetBox event rule sends a webhook with the default body whenever a VLAN object is updated. The receiver must start the VLAN deployment pipeline only when the VLAN ID changes; edits to other fields, such as the description, must not start it. The exhibit shows an extract of one request body.
+
+    Which test should the receiver apply to the parsed body `payload`?
+exhibits:
+  - id: body
+    title: { en: "Webhook request body (extract)" }
+    body: |
+      ```text
+      {
+        "event": "updated",
+        "object_type": "ipam.vlan",
+        "data": {"id": 42, "vid": 120, "name": "VOICE", "description": "Voice VLAN"},
+        "snapshots": {
+          "prechange": {"vid": 20, "name": "VOICE", "description": "Voice"},
+          "postchange": {"vid": 120, "name": "VOICE", "description": "Voice VLAN"}
+        },
+        "request": {"method": "PATCH", "path": "/api/ipam/vlans/42/", "user": "jdoe"},
+        "object_change_ids": [918]
+      }
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`payload[\"event\"] == \"updated\"`" } }
+    - { id: b, text: { en: "`payload[\"snapshots\"][\"prechange\"][\"vid\"] != payload[\"snapshots\"][\"postchange\"][\"vid\"]`" } }
+    - { id: c, text: { en: "`payload[\"request\"][\"method\"] == \"PATCH\"`" } }
+    - { id: d, text: { en: "`len(payload[\"object_change_ids\"]) > 0`" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      The default webhook body carries `snapshots` with the object's `prechange` and `postchange` state. Comparing `vid` in the two snapshots tells the receiver whether the VLAN ID itself changed, so a description-only edit is ignored.
+  options:
+    a: { en: "Every update of a VLAN has the event `updated`, including description-only edits." }
+    c: { en: "The HTTP method of the original change is `PATCH` for any partial update, whatever field it touched." }
+    d: { en: "Every saved change has object change records, so this test is true for description edits too." }
+references:
+  - title: "Webhooks | NetBox Labs Docs"
+    url: https://netboxlabs.com/docs/netbox/integrations/webhooks/

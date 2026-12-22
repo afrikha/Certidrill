@@ -1,0 +1,47 @@
+id: autocor-3b-listener-respect-level
+objective: "3.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A deployment must send every INFO and higher record to syslog and only ERROR and CRITICAL records to the on-call chat webhook. With the code in the exhibit, syslog is correct, but the chat channel also receives every "device done" INFO record.
+
+    Which change fixes the chat channel without losing records on syslog?
+exhibits:
+  - id: code
+    title: { en: "logging_setup.py" }
+    body: |
+      ```text
+      logger = logging.getLogger("netauto.deploy")
+      logger.setLevel(logging.INFO)
+
+      syslog = logging.handlers.SysLogHandler(address=("10.10.20.60", 514))
+      webhook = WebhookHandler(os.environ["ALERT_WEBHOOK_URL"])
+      webhook.setLevel(logging.ERROR)
+
+      log_queue = queue.Queue(-1)
+      listener = logging.handlers.QueueListener(log_queue, syslog, webhook)
+      logger.addHandler(logging.handlers.QueueHandler(log_queue))
+      listener.start()
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Set the level of the `QueueHandler` to `logging.ERROR`" } }
+    - { id: b, text: { en: "Set the logger level to `logging.ERROR`" } }
+    - { id: c, text: { en: "Create the listener with `respect_handler_level=True`" } }
+    - { id: d, text: { en: "Also add the webhook handler to the logger with `logger.addHandler(webhook)`" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      `QueueListener` defaults to `respect_handler_level=False`, which passes every dequeued record to every handler, whatever the handler's level. With `respect_handler_level=True`, the listener compares each record with each handler's level, so the webhook only gets ERROR and above while syslog keeps INFO.
+  options:
+    a: { en: "The `QueueHandler` feeds both destinations, so INFO records would no longer reach syslog either." }
+    b: { en: "The logger would discard INFO records before they reach the queue, so syslog would lose them." }
+    d: { en: "The webhook would then receive ERROR records twice (directly and through the listener), and the listener would still pass it the INFO records." }
+references:
+  - title: "logging.handlers — Logging handlers — Python 3.15.3 documentation"
+    url: https://docs.python.org/3/library/logging.handlers.html
+  - title: "Logging cookbook — Python 3.15.3 documentation"
+    url: https://docs.python.org/3/howto/logging-cookbook.html

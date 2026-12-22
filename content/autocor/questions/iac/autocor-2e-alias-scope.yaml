@@ -1,0 +1,49 @@
+id: autocor-2e-alias-scope
+objective: "2.5.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The `report` service of the exhibit is configured to connect to `inventory-db:5432`, and the name does not resolve. `db` is running and listens on port 5432.
+
+    Why does the name fail to resolve, and which hostname works for `report`?
+exhibits:
+  - id: compose
+    title: { en: "compose.yaml" }
+    body: |
+      ```text
+      services:
+        db:
+          image: registry.example.com/netops/inventory-db:4.2
+          networks:
+            backend:
+              aliases:
+                - inventory-db
+            mgmt:
+        report:
+          image: registry.example.com/netops/report:0.4.0
+          networks: [mgmt]
+      networks:
+        backend:
+          internal: true
+        mgmt:
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Aliases apply only to the first network a service lists; `inventory-db` works once `mgmt` is listed first." } }
+    - { id: b, text: { en: "Aliases on an internal network are hidden; `inventory-db` works once `internal: true` is removed." } }
+    - { id: c, text: { en: "The alias is declared on `backend` only; on `mgmt`, `report` reaches the database at `db`." } }
+    - { id: d, text: { en: "Aliases need a `links` entry in the client; `inventory-db` works once `report` lists `links: [db]`." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      `aliases` declares alternative hostnames for a service on one network: they are network-scoped. `db` has the alias `inventory-db` on `backend` only, and `report` is only on `mgmt`, where `db` is known by its service name. Use `db`, or add the alias under the `mgmt` entry of `db` as well.
+  options:
+    a: { en: "The alias is tied to the network it is declared under, not to the position of the network in the list." }
+    b: { en: "`report` is not on `backend` at all, so removing `internal` changes nothing for it; `internal` only cuts outside connectivity." }
+    d: { en: "Aliases work without links; a link would add the hostname `db`, not `inventory-db`." }
+references:
+  - title: "Container specification"
+    url: https://docs.docker.com/reference/compose-file/container-spec/

@@ -1,0 +1,44 @@
+id: autocor-1f-urllib3-forcelist-429
+objective: "1.6.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An engineer mounts the retry policy in the exhibit on a Requests session that reads an inventory API with GET requests. When the rate limit is exceeded, the API answers 429 without a `Retry-After` header, and the script stops at once at `resp.raise_for_status()` with `429 Client Error`.
+
+    Which change makes the session back off and retry these responses?
+exhibits:
+  - id: code
+    title: { en: "Retry policy" }
+    body: |
+      ```text
+      from requests import Session
+      from requests.adapters import HTTPAdapter
+      from urllib3.util import Retry
+
+      retries = Retry(total=5, backoff_factor=1,
+                      status_forcelist=[502, 503, 504])
+      session = Session()
+      session.mount("https://", HTTPAdapter(max_retries=retries))
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add `respect_retry_after_header=True`, so that urllib3 computes the missing `Retry-After` value." } }
+    - { id: b, text: { en: "Add `allowed_methods={\"GET\"}`, because GET is not in the default `allowed_methods` set." } }
+    - { id: c, text: { en: "Raise `total` to 10, because five attempts are too few for a rate limit." } }
+    - { id: d, text: { en: "Add `429` to `status_forcelist`, so that this status triggers a retry with the backoff delay." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      urllib3 retries a response when its status is in `status_forcelist`, or when the status is 413, 429 or 503 and the response carries `Retry-After`. These 429 responses have no such header and 429 is not in the list, so the response goes straight to the script. Once 429 is listed, urllib3 waits for the time computed from `backoff_factor` and sends the GET again.
+  options:
+    a: { en: "This argument is already True by default, and it only applies to a `Retry-After` header that the server sends." }
+    b: { en: "The default `allowed_methods` are DELETE, GET, HEAD, OPTIONS, PUT and TRACE, so GET can already be retried." }
+    c: { en: "The 429 is not retried at all with this policy, so a higher maximum changes nothing." }
+references:
+  - title: "Utilities - urllib3 2.8.1 documentation"
+    url: https://urllib3.readthedocs.io/en/stable/reference/urllib3.util.html
+  - title: "Advanced Usage — Requests 2.34.2 documentation"
+    url: https://requests.readthedocs.io/en/latest/user/advanced/

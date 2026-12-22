@@ -1,0 +1,41 @@
+id: ensdwi-2b-ctl-manager-core-ports
+objective: "2.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    SD-WAN Manager runs on a 16-vCPU virtual machine at 198.51.100.10. The data center firewall permits only UDP 12346 and TCP 23456 toward this address. Some WAN Edge routers connect to SD-WAN Manager, but most of them, such as Edge7, do not. All routers connect to the SD-WAN Controllers. The exhibit shows the connection history of Edge7 (error legend omitted).
+
+    Why does Edge7 fail to connect to SD-WAN Manager?
+exhibits:
+  - id: hist
+    title: { en: "Edge7# show sdwan control connection-history" }
+    body: |
+      ```text
+                                                                             PEER                      PEER
+      PEER     PEER     PEER             SITE        DOMAIN PEER             PRIVATE  PEER             PUBLIC                                   LOCAL      REMOTE     REPEAT
+      TYPE     PROTOCOL SYSTEM IP        ID          ID     PRIVATE IP       PORT     PUBLIC IP        PORT    LOCAL COLOR      STATE           ERROR      ERROR      COUNT ORGANIZATION            DOWNTIME
+      ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+      vmanage  dtls     10.255.255.1     1           0      198.51.100.10    12446    198.51.100.10    12446   biz-internet     connect         DCONFAIL   NOERR      412   Example-Corp            2026-12-21T16:31:44+0000
+      vmanage  dtls     10.255.255.1     1           0      198.51.100.10    12446    198.51.100.10    12446   biz-internet     connect         DCONFAIL   NOERR      388   Example-Corp            2026-12-21T16:02:09+0000
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Edge7 tries TLS toward SD-WAN Manager, so the firewall must also permit TCP 23556." } }
+    - { id: b, text: { en: "Port hopping on Edge7 moved its connection to the next base port after the first failure." } }
+    - { id: c, text: { en: "Edge7 has `port-offset 100` configured, so every one of its connections uses port 12446." } }
+    - { id: d, text: { en: "SD-WAN Manager uses a different DTLS port on each core, and the firewall blocks UDP 12446." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "SD-WAN Manager uses eight cores for control connections, each with its own base port: DTLS 12346, 12446, 12546 and so on up to 13046, and TLS 23456 to 24156. Only the Core0 ports are permitted, so the routers handled by the other cores fail; Edge7 is told to use port 12446 (Core1), which this firewall drops, so its DTLS attempts fail with DCONFAIL."
+  options:
+    a: { en: "The history shows DTLS on port 12446; TLS is not in use here." }
+    b: { en: "Port hopping changes the router's own port in steps of 20 (12346, 12366, 12386...); the peer port 12446 belongs to SD-WAN Manager." }
+    c: { en: "The port offset ranges from 0 to 19, so 100 is not a valid value." }
+references:
+  - title: "Ports used by Cisco Catalyst SD-WAN devices running multiple vCPUs | Firewall Ports for Cisco Catalyst SD-WAN Deployments | Cisco Catalyst SD-WAN Onboarding Guide, Release 26.x and Later - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/onboarding/sdwan-onboarding-guide/firewall-ports-for-deployments/ports-used-by-cisco-sd-wan-devices-running-multiple-vcpus.html
+  - title: "Cisco IOS XE Catalyst SD-WAN Qualified Command Reference Guide - System Commands [Cisco SD-WAN] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/command/iosxe/qualified-cli-command-reference-guide/m-system-commands.html

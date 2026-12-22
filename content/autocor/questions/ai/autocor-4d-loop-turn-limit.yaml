@@ -1,0 +1,44 @@
+id: autocor-4d-loop-turn-limit
+objective: "4.4.1"
+type: single
+difficulty: 1
+status: draft
+stem:
+  en: |
+    A network agent prints the value returned by the function in the exhibit. `run_tool_calls()` executes the calls that the model requested and appends their results to `history`. Most questions print the model's answer, but one ambiguous question prints `None` after several successful tool calls.
+
+    What is the cause?
+exhibits:
+  - id: code
+    title: { en: "Agent loop" }
+    body: |
+      ```text
+      MAX_TOOL_TURNS = 5
+
+
+      async def ask(client: Client, history: list[dict], tools: list[dict]) -> str:
+          for _ in range(MAX_TOOL_TURNS):
+              reply = await chat_completion(history, tools)
+              history.append({"role": "assistant", **reply})
+              if not reply["tool_calls"]:
+                  return reply["content"]
+              await run_tool_calls(client, history, reply["tool_calls"])
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The model gave a final answer, but the loop dropped it because the reply had no tool calls" } }
+    - { id: b, text: { en: "The results of the tool calls are missing from the history, so the function has no text to return" } }
+    - { id: c, text: { en: "The turn limit was reached before a final answer, and no statement after the loop returns a message" } }
+    - { id: d, text: { en: "`MAX_TOOL_TURNS` cancelled the last tool call while it was running, and its result became `None`" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      The `for` loop stops a model that keeps requesting tools after five rounds, which is what a turn limit is for. The function then ends without a `return`, and Python returns `None`. A statement after the loop, such as `return "Stopped: tool-call limit reached."`, tells the operator why there is no answer; the MCP client tutorial also reports that it stopped after `MAX_TOOL_TURNS`.
+  options:
+    a: { en: "A reply without tool calls is the final answer, and the function returns its text in that case." }
+    b: { en: "The stem says that `run_tool_calls()` appends the results; the returned text comes from the model's reply, not from the history." }
+    d: { en: "The constant only limits the number of rounds; it does not interrupt a call. A timeout on `call_tool()` would do that." }
+references:
+  - title: Build an MCP client - Model Context Protocol
+    url: https://modelcontextprotocol.io/docs/develop/build-client

@@ -1,0 +1,46 @@
+id: autocor-2b-service-alias
+objective: "2.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Integration tests use a RESTCONF mock that runs as a GitLab CI/CD service, as shown in the exhibit. Every test fails with a connection error to `localhost:8443`. The mock listens on port 8443 inside its container.
+
+    Which change fixes the job?
+exhibits:
+  - id: job
+    title: { en: "Job definition and log (excerpt)" }
+    body: |
+      ```text
+      integration-tests:
+        stage: prevalidation
+        image: python:3.12-slim
+        services:
+          - registry.example.com/netops/restconf-mock:1.4
+        variables:
+          RESTCONF_URL: "https://localhost:8443"
+        script:
+          - pip install -r requirements.txt
+          - pytest tests/integration
+
+      FAILED tests/integration/test_vlans.py::test_get_vlans - requests.exceptions.ConnectionError: HTTPSConnectionPool(host='localhost', port=8443): Max retries exceeded with url: /restconf/data/Cisco-IOS-XE-native:native/vlan (Caused by NewConnectionError("HTTPSConnection(host='localhost', port=8443): Failed to establish a new connection: [Errno 111] Connection refused"))
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Give the service `alias: restconf-mock` and set `RESTCONF_URL` to `https://restconf-mock:8443`." } }
+    - { id: b, text: { en: "Add `pull_policy: always` to the service, so that the runner pulls the mock before each job." } }
+    - { id: c, text: { en: "Move `RESTCONF_URL` into the service's own `variables`, so that the mock receives the address." } }
+    - { id: d, text: { en: "Move the service to `default:services`, so that the mock starts before the job's container." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      A service runs in its own container, which the job reaches by hostname, not through `localhost`. Without an alias the hostnames are derived from the image name (tag stripped, slashes replaced by `__` or `-`); an explicit `alias` gives a clear, valid hostname that the tests can use.
+  options:
+    b: { en: "The service was pulled and started; the tests connect to the wrong host." }
+    c: { en: "Service variables are passed only to the service container, so the tests would lose the URL." }
+    d: { en: "`default:services` starts the same service the same way; the tests still target `localhost`." }
+references:
+  - title: "Services | GitLab Docs"
+    url: https://docs.gitlab.com/ci/services/

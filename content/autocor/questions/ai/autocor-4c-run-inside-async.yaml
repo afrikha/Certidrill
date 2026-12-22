@@ -1,0 +1,42 @@
+id: autocor-4c-run-inside-async
+objective: "4.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A FastMCP server must load its device list asynchronously from the source of truth before it starts serving. The developer writes the code in the exhibit, and the script stops with the error shown.
+
+    How should the developer start the server?
+exhibits:
+  - id: code
+    title: { en: "server_main.py (extract) and error" }
+    body: |
+      ```text
+      async def main() -> None:
+          await load_inventory()  # fills DEVICES from the source of truth
+          mcp.run(transport="http", port=8000)
+
+
+      asyncio.run(main())
+
+      RuntimeError: Already running asyncio in this thread
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Replace the call with `asyncio.run(mcp.run(transport=\"http\", port=8000))`." } }
+    - { id: b, text: { en: "Replace the call with `await mcp.run_async(transport=\"http\", port=8000)`." } }
+    - { id: c, text: { en: "Wrap `asyncio.run(main())` in an `if __name__ == \"__main__\":` block." } }
+    - { id: d, text: { en: "Replace the call with `mcp.run()`, so that the server uses stdio." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      `run()` creates and manages its own event loop, so it cannot be called from code that already runs in one, such as an `async` function started by `asyncio.run()`. Inside async code, the server is started with `await mcp.run_async(...)`, which accepts the same transport options.
+  options:
+    a: { en: "This still calls `run()` inside the running loop, and `run()` does not return an awaitable to pass to `asyncio.run()`." }
+    c: { en: "The guard only controls whether the script runs on import; `run()` would still be called inside the running loop." }
+    d: { en: "The transport is not the cause; `run()` with stdio also starts its own event loop and fails the same way." }
+references:
+  - title: "Running Your Server - FastMCP"
+    url: https://gofastmcp.com/docs/deployment/running-server

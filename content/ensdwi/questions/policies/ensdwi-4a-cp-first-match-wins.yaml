@@ -1,0 +1,54 @@
+id: ensdwi-4a-cp-first-match-wins
+objective: "4.1.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Branches are sites 100–199. The policy in the exhibit is meant to raise the preference of branch routes and to stop the lab prefix 10.99.0.0/16, which site 150 advertises, from leaving site 150. After activation, every site still receives 10.99.0.0/16.
+
+    Why is the lab prefix still advertised?
+exhibits:
+  - id: ex1
+    title: { en: "Configuration on the SD-WAN Controllers" }
+    body: |
+      ```text
+      policy
+        lists
+          site-list branches
+            site-id 100-199
+          prefix-list lab-prefixes
+            ip-prefix 10.99.0.0/16
+        control-policy branch-routes
+          sequence 10
+            match route
+              site-list branches
+            action accept
+              set preference 100
+          sequence 20
+            match route
+              prefix-list lab-prefixes
+            action reject
+          default-action accept
+      apply-policy
+        site-list branches control-policy branch-routes in
+      ```
+body:
+  options:
+    - { id: a, text: { en: "An inbound control policy cannot reject routes; only an outbound policy can." } }
+    - { id: b, text: { en: "Sequence 20 also needs `site-id 150` in its match before it can reject the prefix." } }
+    - { id: c, text: { en: "The `default-action accept` statement overrides the reject action of sequence 20." } }
+    - { id: d, text: { en: "Sequence 10 matches the route first, so evaluation stops and sequence 20 is never checked." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "Sequences are evaluated from the lowest number, and the first sequence whose conditions match applies its action; no later sequence is checked. The lab prefix comes from site 150, which is in `branches`, so sequence 10 accepts it with preference 100. The reject sequence must be numbered lower than the sequence that accepts all branch routes."
+  options:
+    a: { en: "Inbound policies can reject routes: a rejected route is discarded before it enters the Controller's route table." }
+    b: { en: "The prefix list alone matches the route; the extra site condition would not change the fact that sequence 10 matches first." }
+    c: { en: "The default action applies only to routes that match no sequence." }
+references:
+  - title: "Best practice for Cisco Catalyst SD-WAN Controller policy processing and application | Policy Overview | Cisco Catalyst SD-WAN Policies Configuration Guide, Release 26.x and Later - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/policies/policies-configuration-guide/policy_overview_12221/understand-vsmart-policy-processing-application.html
+  - title: "Configure centralized policies | Centralized Policy | Cisco Catalyst SD-WAN Policies Configuration Guide, Release 26.x and Later - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/policies/policies-configuration-guide/sd-wan-centralized-policy/config-centralized-policies.html

@@ -1,0 +1,43 @@
+id: autocor-4c-put-replaces-entry
+objective: "4.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A reviewer checks the write tool in the exhibit before it is enabled on a FastMCP server. The docstring promises that the tool changes only the description of the interface.
+
+    Which change makes the code keep that promise?
+exhibits:
+  - id: code
+    title: { en: "set_description tool (extract)" }
+    body: |
+      ```text
+      @mcp.tool(tags={"write"})
+      def set_description(device: str, interface: str, description: str) -> str:
+          """Set the description of one interface; other settings stay unchanged."""
+          url = (f"https://{DEVICES[device]}/restconf/data/"
+                 f"ietf-interfaces:interfaces/interface={quote(interface, safe='')}")
+          body = {"ietf-interfaces:interface": {"name": interface, "description": description}}
+          resp = requests.put(url, json=body, headers=HEADERS, auth=AUTH, timeout=10)
+          resp.raise_for_status()
+          return f"Description set on {device} {interface}."
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add an `Accept: application/yang-data+json` header to `HEADERS`." } }
+    - { id: b, text: { en: "Replace `requests.put` with `requests.post` on the same URL." } }
+    - { id: c, text: { en: "Add `annotations={\"idempotentHint\": True}` to the decorator." } }
+    - { id: d, text: { en: "Replace `requests.put` with `requests.patch`, which merges the body into the entry." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      In RESTCONF (RFC 8040), PUT creates or replaces the target data resource: the interface entry would be replaced by a body that holds only its name and description, so its other settings would be lost (or the device would refuse the body, because the mandatory `type` leaf is missing). A plain PATCH merges the body into the existing entry, which changes the description and leaves the rest as it is.
+  options:
+    a: { en: "The `Accept` header only selects the response format; the request would still replace the entry." }
+    b: { en: "POST creates a child resource; it does not update an existing interface entry." }
+    c: { en: "An annotation is a hint for clients; it does not change what the request does on the device." }
+references:
+  - title: "RFC 8040: RESTCONF Protocol"
+    url: https://www.rfc-editor.org/rfc/rfc8040.html

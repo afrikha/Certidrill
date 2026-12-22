@@ -1,0 +1,45 @@
+id: autocor-4b-loop-no-cap
+objective: "4.2.1"
+type: single
+difficulty: 1
+status: draft
+stem:
+  en: |
+    The exhibit shows the tool-calling loop of a network assistant; `chat_completion()` sends the messages to the LLM whose name is read from `LLM_MODEL`. One night, an ambiguous request kept the assistant calling tools for hours, and the monthly LLM budget was exhausted.
+
+    Which risk does the code expose, and which change addresses it?
+exhibits:
+  - id: code
+    title: { en: "Agent loop (extract)" }
+    body: |
+      ```text
+      async def ask(client, messages, tools):
+          while True:
+              reply = await chat_completion(messages, tools)
+              messages.append({"role": "assistant", **reply})
+              if not reply["tool_calls"]:
+                  return reply["content"]
+              for call in reply["tool_calls"]:
+                  result = await client.call_tool(call["name"], call["arguments"],
+                                                  raise_on_error=False)
+                  messages.append({"role": "tool", "tool_call_id": call["id"],
+                                   "content": result.content[0].text})
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Excessive permissions; give the MCP server a read-only account on every device" } }
+    - { id: b, text: { en: "Prompt injection; add a rule to the system prompt that forbids repeated tool calls" } }
+    - { id: c, text: { en: "Sensitive information disclosure; redact the tool results before they are sent to the model" } }
+    - { id: d, text: { en: "Unbounded consumption; cap the number of tool turns and set timeouts and budgets" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      The `while True` loop has no maximum number of tool turns, so a model that keeps requesting tools runs without limit: OWASP's unbounded consumption, including denial of wallet on pay-per-use services. Capping tool turns, setting timeouts and enforcing rate limits and budgets bound the cost of a runaway session.
+  options:
+    a: { en: "Read-only credentials limit what tools can change, not how many times the loop calls them." }
+    b: { en: "Nothing indicates injected text, and a prompt rule would not bound the loop; the limit must be in code." }
+    c: { en: "Redaction protects data sent to the model; it does not stop the loop from running." }
+references:
+  - title: "OWASP LLM10: 2025 Unbounded Consumption"
+    url: https://genai.owasp.org/llmrisk/llm102025-unbounded-consumption/

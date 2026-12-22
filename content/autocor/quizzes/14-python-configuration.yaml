@@ -1,0 +1,422 @@
+chapter: 14-python-configuration
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: autocor-qz-14-01
+    objective: "1.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Python script for asset management must print one figure: how many network devices are in the Cisco Catalyst Center inventory. `api` is an authenticated `DNACenterAPI` object.
+
+        Which single call returns this figure?
+    body:
+      options:
+        - { id: a, text: "`api.devices.get_device_list(offset=1, limit=1)`" }
+        - { id: b, text: "`api.devices.get_device_interface_count()`" }
+        - { id: c, text: "`api.devices.get_device_config_count()`" }
+        - { id: d, text: "`api.devices.get_device_count()`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `get_device_count()` calls `GET /dna/intent/api/v1/network-device/count` and returns the number of network devices, without reading the device records page by page.
+      options:
+        a: { en: "This call returns the record of the first device, not the size of the inventory." }
+        b: { en: "This call counts the interfaces of the devices, not the devices." }
+        c: { en: "This call counts the device configurations that the controller holds, not the devices." }
+    references:
+      - title: "Get Device Count - Cisco Catalyst Center API 3.1.6 - Cisco DevNet"
+        url: https://developer.cisco.com/docs/catalyst-center/get-device-count/
+
+  # ------------------------------------------------------------------ 2
+  - id: autocor-qz-14-02
+    objective: "1.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The switch ACL of a Meraki network contains six user-defined rules. A script calls `dashboard.switch.updateNetworkSwitchAccessControlLists(NETWORK_ID, rules=[])`, and the call succeeds.
+
+        What is the effect on the ACL?
+    body:
+      options:
+        - { id: a, text: { en: "Nothing changes, because the call contains no rule to add." } }
+        - { id: b, text: { en: "The six rules are deleted, and only the default rule still applies." } }
+        - { id: c, text: { en: "Nothing changes, and the call returns the six current rules." } }
+        - { id: d, text: { en: "The six rules stay in the list, but they are disabled." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The update sends the complete list of user-defined rules, and this list replaces the existing one. An empty array therefore clears all the rules. The default rule is never part of the list, so it still applies.
+      options:
+        a: { en: "The call does not add rules to the existing ones: the list that it sends becomes the ACL." }
+        c: { en: "Reading the rules is the job of `getNetworkSwitchAccessControlLists()`; this call is an update." }
+        d: { en: "The rules that are missing from the list are removed, not kept in a disabled state." }
+    references:
+      - title: "Update Network Switch Access Control Lists - Meraki Dashboard API v1 - Cisco Meraki Developer Hub"
+        url: https://developer.cisco.com/meraki/api-v1/update-network-switch-access-control-lists/
+
+  # ------------------------------------------------------------------ 3
+  - id: autocor-qz-14-03
+    objective: "1.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An ncclient script changes an interface description on router R2, which has the candidate datastore enabled. It performs three steps: `edit_config(target="candidate", ...)`, then `get_config(source="running", ...)` to check the new description, then `commit()`. The check reports the old description on every run, although `show running-config` displays the new one after the script ends.
+
+        How should the engineer correct the script?
+    body:
+      options:
+        - { id: a, text: { en: "Perform the `get_config()` check after `commit()`." } }
+        - { id: b, text: { en: "Call `validate(source=\"candidate\")` before the check." } }
+        - { id: c, text: { en: "Set `default_operation=\"replace\"` in `edit_config()`." } }
+        - { id: d, text: { en: "Call `discard_changes()` before the check." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The edit changes only the candidate datastore. The running configuration keeps the old description until `commit()` applies the candidate, so a check of the running datastore proves the change only when it comes after the commit.
+      options:
+        b: { en: "`validate()` checks the content of the candidate, but it does not copy it to the running configuration." }
+        c: { en: "The default operation decides how the edit modifies the candidate. The running datastore would still be unchanged at the time of the check, and `replace` would endanger the rest of the configuration." }
+        d: { en: "`discard_changes()` resets the candidate to the running configuration, so the new description would be lost." }
+    references:
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - NETCONF Protocol [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/netconf_protocol.html
+      - title: "operations – Everything RPC — ncclient 0.7.1.dev3+gc024b8a4f documentation"
+        url: https://ncclient.readthedocs.io/en/latest/operations.html
+
+  # ------------------------------------------------------------------ 4
+  - id: autocor-qz-14-04
+    objective: "1.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The function in the exhibit reads the Cisco Catalyst Center inventory, which contains exactly 1,500 devices. When `offset` is beyond the last device, the call succeeds and `page.response` is an empty list.
+
+        ```text
+        def inventory(page_size=500):
+            offset = 1
+            while True:
+                page = api.devices.get_device_list(offset=offset, limit=page_size)
+                for dev in page.response:
+                    yield dev.hostname, dev.serialNumber
+                if len(page.response) < page_size:
+                    break
+                offset += page_size
+        ```
+
+        How many times does `inventory()` call `get_device_list()` to read the whole inventory?
+    body:
+      shuffle: false
+      options:
+        - { id: a, text: { en: "2" } }
+        - { id: b, text: { en: "3" } }
+        - { id: c, text: { en: "4" } }
+        - { id: d, text: { en: "1,500" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The calls with offsets 1, 501 and 1001 each return 500 devices, a full page, so the loop continues. The fourth call, with offset 1501, returns an empty list: 0 is less than 500, and the loop ends. When the total is a multiple of the page size, this kind of loop needs one more call to discover the end.
+      options:
+        a: { en: "Two calls read only 1,000 devices, and both pages are full, so the loop does not stop there." }
+        b: { en: "Three calls read all the devices, but the third page is full. The function cannot know that it was the last one and asks for another page." }
+        d: { en: "The offset advances by 500 devices after each call, not by one device." }
+    references:
+      - title: "Get Device list - Cisco Catalyst Center API 3.1.6 - Cisco DevNet"
+        url: https://developer.cisco.com/docs/catalyst-center/get-device-list/
+
+  # ------------------------------------------------------------------ 5
+  - id: autocor-qz-14-05
+    objective: "1.4.1"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A script calls the function in the exhibit as `set_interface(port["name"], port["description"])` for two ports of an intent file: ports 1/0/20 and 1/0/21 of switch SW4. Both ports already have the description given in the file. Port 1/0/21 is enabled. The security team shut down port 1/0/20 yesterday.
+
+        ```text
+        def set_interface(name, description, enabled=True):
+            url = f"{BASE}/ietf-interfaces:interfaces/interface={quote(name, safe='')}"
+            resp = session.get(url, timeout=10)
+            resp.raise_for_status()
+            intf = resp.json()["ietf-interfaces:interface"][0]
+            if intf.get("description") == description and intf.get("enabled") == enabled:
+                return "unchanged"
+            body = {"ietf-interfaces:interface": [
+                {"name": name, "description": description, "enabled": enabled}]}
+            session.patch(url, json=body, timeout=10).raise_for_status()
+            return "changed"
+        ```
+
+        Which two results does the run produce? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Port 1/0/20 stays shut down, because its description is already correct." } }
+        - { id: b, text: { en: "Port 1/0/20 is enabled again by a PATCH request." } }
+        - { id: c, text: { en: "Port 1/0/20 loses the settings that the PATCH body does not contain." } }
+        - { id: d, text: { en: "Port 1/0/21 receives a PATCH request that contains the same values." } }
+        - { id: e, text: { en: "Port 1/0/21 is reported as `unchanged` after a single GET request." } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          The call does not pass `enabled`, so the function uses its default value, `True`. On port 1/0/20 the current value is `False`: the comparison fails, and the PATCH sends `"enabled": true`, which cancels the shutdown of the security team. On port 1/0/21 both values match, so the function returns before the PATCH. A safer script takes the administrative state from the intent file.
+      options:
+        a: { en: "The condition needs both values to match. The description matches, but `enabled` does not." }
+        c: { en: "PATCH merges the body into the interface and keeps the other settings; PUT would remove them." }
+        d: { en: "The function returns `unchanged` before it builds a body, because the description and `enabled` already match." }
+    references:
+      - title: "RFC 8040: RESTCONF Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc8040.html
+
+  # ------------------------------------------------------------------ 6
+  - id: autocor-qz-14-06
+    objective: "1.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Python script manages the VLANs of 90 IOS XE switches with ncclient and the candidate datastore. The exhibit shows its `CONFIG` string, which lists every approved VLAN. After the commit, the native `vlan` container of each switch must hold exactly these VLANs: today, some switches lack VLAN 20, and others have old VLANs whose IDs are unknown to the team. This container holds only VLAN entries, and the rest of the configuration must not change. The switches follow RFC 6241.
+
+        ```text
+        <config>
+          <native xmlns="http://cisco.com/ns/yang/Cisco-IOS-XE-native">
+            <vlan>
+              <vlan-list xmlns="http://cisco.com/ns/yang/Cisco-IOS-XE-vlan">
+                <id>10</id><name>USERS</name>
+              </vlan-list>
+              <vlan-list xmlns="http://cisco.com/ns/yang/Cisco-IOS-XE-vlan">
+                <id>20</id><name>VOICE</name>
+              </vlan-list>
+            </vlan>
+          </native>
+        </config>
+        ```
+
+        Which combination of `default_operation` argument and NETCONF `operation` attribute meets the requirements with one `edit_config()` call?
+    body:
+      options:
+        - { id: a, text: { en: "`default_operation=\"replace\"`, and no `operation` attribute in `CONFIG`" } }
+        - { id: b, text: { en: "`default_operation=\"merge\"`, and `operation=\"replace\"` on each `vlan-list` element" } }
+        - { id: c, text: { en: "`default_operation=\"merge\"`, and `operation=\"replace\"` on the `vlan` element" } }
+        - { id: d, text: { en: "`default_operation=\"none\"`, and `operation=\"create\"` on each `vlan-list` element" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The `operation` attribute applies to the element that carries it. With `replace` on `vlan`, the content of this container becomes exactly what `CONFIG` contains: the missing VLAN is created and the unlisted ones disappear. The elements above it follow the default operation, `merge`, so the other parts of the configuration are not touched.
+      options:
+        a: { en: "The default operation covers the whole `<config>` content: the candidate would be reduced to these two VLANs, and the rest of the configuration would be removed at the commit." }
+        b: { en: "Each replacement is limited to one list entry, VLAN 10 or VLAN 20. The old VLANs, which the edit never mentions, would stay." }
+        d: { en: "`create` returns an error with the tag `data-exists` when the entry is already there, and the old VLANs would stay in any case." }
+    references:
+      - title: "RFC 6241: Network Configuration Protocol (NETCONF)"
+        url: https://www.rfc-editor.org/rfc/rfc6241.html
+      - title: "operations – Everything RPC — ncclient 0.7.1.dev3+gc024b8a4f documentation"
+        url: https://ncclient.readthedocs.io/en/latest/operations.html
+
+  # ------------------------------------------------------------------ 7
+  - id: autocor-qz-14-07
+    objective: "1.4.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A script changes the OSPF hello and dead intervals on both ends of the link between R1 and R2. The automation server is connected to R1 and reaches R2 only through this link, with a route learned by OSPF. The script opens one NETCONF session to each router, and both sessions survive an interruption of a few seconds. Both routers have the candidate datastore enabled and handle confirmed commits as RFC 6241 defines them. The work must follow these rules:
+
+        - Each router checks its new configuration before any router applies its own.
+        - The script sends nothing to R2 while the timers of the two routers differ.
+        - If the adjacency does not come back, or if the script fails, both routers return to the old timers without any other action.
+
+        Which five steps should the script perform, in order? To answer, move the appropriate steps from the list of steps to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: check, text: { en: "Check on R1 that the adjacency with R2 is full with the new timers" } }
+        - { id: perm2, text: { en: "Call `commit()` on R2 only" } }
+        - { id: conf1, text: { en: "Call `commit(confirmed=True, timeout=\"180\")` on R1" } }
+        - { id: final, text: { en: "Call `commit()` on both routers" } }
+        - { id: edit, text: { en: "Call `edit_config()` and `validate()` for the candidate of both routers" } }
+        - { id: discard, text: { en: "Call `discard_changes()` on both routers" } }
+        - { id: conf2, text: { en: "Call `commit(confirmed=True, timeout=\"180\")` on R2" } }
+    answer:
+      sequence: [edit, conf2, conf1, check, final]
+    explanation:
+      correct:
+        en: |
+          Both candidates are edited and validated first, while nothing has changed on the network. R2 must commit before R1: at that moment the timers are still equal. After it, the timers differ, but the script only needs R1, which it reaches directly. When R1 commits, the timers match again and the adjacency can return. The two confirmed commits undo the change if the check fails or the script stops; the final `commit()` on each router makes it permanent.
+      options:
+        perm2: { en: "A commit without `confirmed=True` is permanent at once. If the adjacency did not come back, R2 would keep the new timers and stay unreachable." }
+        discard: { en: "`discard_changes()` only resets the candidate. Before the commits it would remove the prepared change, and after them it has nothing to undo in the running configuration." }
+    references:
+      - title: "RFC 6241: Network Configuration Protocol (NETCONF)"
+        url: https://www.rfc-editor.org/rfc/rfc6241.html
+      - title: "RFC 2328: OSPF Version 2"
+        url: https://www.rfc-editor.org/rfc/rfc2328.html
+
+  # ------------------------------------------------------------------ 8
+  - id: autocor-qz-14-08
+    objective: "1.4.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A script sets the same description on the uplink of many switches with the loop in the exhibit. `body` is correct for every switch, and `session` holds the RESTCONF headers, the credentials and the CA file that verifies the device certificates.
+
+        ```text
+        for name, url in uplinks.items():
+            try:
+                resp = session.get(url, timeout=10)
+                resp.raise_for_status()
+                intf = resp.json()["ietf-interfaces:interface"][0]
+                if intf.get("description") == DESCRIPTION:
+                    print(name, "unchanged")
+                    continue
+                session.patch(url, json=body, timeout=10)
+                print(name, "changed")
+            except requests.HTTPError:
+                print(name, "rejected")
+            except requests.Timeout:
+                print(name, "no answer")
+        ```
+
+        Match each situation with the result for that switch. Consider each situation on its own. Each result can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: changed, text: { en: "The script prints `changed`." } }
+        - { id: unchanged, text: { en: "The script prints `unchanged`." } }
+        - { id: rejected, text: { en: "The script prints `rejected`." } }
+        - { id: noanswer, text: { en: "The script prints `no answer`." } }
+        - { id: silent, text: { en: "The script prints nothing for this switch and continues with the next one." } }
+        - { id: stop, text: { en: "The script ends with a traceback, and the next switches are not processed." } }
+      targets:
+        - id: t1
+          text: { en: "The GET returns another description, and the switch answers the PATCH with 400 Bad Request." }
+        - id: t2
+          text: { en: "The GET returns another description, and the switch sends no answer to the PATCH." }
+        - id: t3
+          text: { en: "The switch presents a certificate that the CA file of the session cannot verify." }
+        - id: t4
+          text: { en: "The switch answers the GET with 404 Not Found." }
+    answer:
+      mapping: { t1: changed, t2: noanswer, t3: stop, t4: rejected }
+    explanation:
+      correct:
+        en: |
+          Requests raises no exception for a 4xx or 5xx status by itself. The script calls `raise_for_status()` after the GET, so a 404 is reported as `rejected`, but not after the PATCH, so a refused change is reported as `changed`. A PATCH without an answer raises a `requests.Timeout` after 10 seconds. A certificate that cannot be verified raises `requests.exceptions.SSLError`, which is neither an `HTTPError` nor a `Timeout`: no clause catches it, and the whole run stops.
+      options:
+        unchanged: { en: "This line needs a successful GET that returns the wanted description, which happens in none of the situations." }
+        silent: { en: "Every path of the loop prints a line, except an exception that no clause catches, and such an exception ends the script." }
+    references:
+      - title: "Developer Interface — Requests 2.34.2 documentation"
+        url: https://requests.readthedocs.io/en/latest/api/
+      - title: "Quickstart — Requests 2.34.2 documentation"
+        url: https://requests.readthedocs.io/en/latest/user/quickstart/
+
+  # ------------------------------------------------------------------ 9
+  - id: autocor-qz-14-09
+    objective: "1.4.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A script must block SSH from the camera VLAN 10.1.30.0/24 to the servers in 10.1.10.0/24 on Meraki MS switches. It runs every night. It reads the user-defined rules of the switch ACL into the list `rules`, calls `rules.append(DENY_SSH)` and sends `rules` with `updateNetworkSwitchAccessControlLists()`. After two nights, the ACL is as in the exhibit, and the cameras can still open SSH sessions to the servers.
+
+        ```text
+        #  policy  protocol  source         destination    dst port
+        1  allow   udp       any            10.1.10.53/32  53
+        2  allow   any       10.1.30.0/24   10.1.10.0/24   any
+        3  deny    any       10.1.40.0/24   10.1.10.0/24   any
+        4  deny    tcp       10.1.30.0/24   10.1.10.0/24   22
+        5  deny    tcp       10.1.30.0/24   10.1.10.0/24   22
+        ```
+
+        The ACL must block these sessions and contain the new rule only once, however many times the script runs. All the other rules must stay in place. The team first removes rules 4 and 5 by hand.
+
+        Which two changes to the script are required? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Create the client with `maximum_retries=1`, so that a repeated request cannot add the rule again." } }
+        - { id: b, text: { en: "Look for an identical rule in `rules`, and send the update only if there is none." } }
+        - { id: c, text: { en: "Send `rules=[DENY_SSH]`, so that the dashboard adds only the new rule to the ACL." } }
+        - { id: d, text: { en: "Call `rules.insert(0, DENY_SSH)` in place of `rules.append(DENY_SSH)`." } }
+        - { id: e, text: { en: "Create the client with `simulate=True`, so that the later runs do not modify the ACL." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          The switch applies the first rule that matches a packet. Rule 2 allows all traffic from the cameras to the servers, so a deny rule placed after it never matches; at index 0, it is evaluated first. The second copy comes from the second run, which added the rule without checking whether it was already there. Comparing before writing makes the script safe to run every night.
+      options:
+        a: { en: "The copies come from separate runs, not from retries. A retry sends the same complete list again, which gives the same ACL." }
+        c: { en: "The list that is sent replaces the whole ACL, so rules 1 to 3 would be deleted." }
+        e: { en: "With `simulate=True`, the client sends no PUT request at all, so the script would never add the rule to the ACL." }
+    references:
+      - title: "Update Network Switch Access Control Lists - Meraki Dashboard API v1 - Cisco Meraki Developer Hub"
+        url: https://developer.cisco.com/meraki/api-v1/update-network-switch-access-control-lists/
+      - title: "Configuring ACLs - Cisco Meraki Documentation"
+        url: https://documentation.meraki.com/Switching/MS_-_Switches/Design_and_Configure/Configuration_Guides/Layer_3_Switching/Configuring_ACLs
+
+  # ------------------------------------------------------------------ 10
+  - id: autocor-qz-14-10
+    objective: "1.4.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A script moves routers to a new OSPF design with the code in the exhibit. `ospf_ok()` returns `True` only when all the expected neighbors are in the FULL state. On router R7, every NETCONF operation succeeds, but `ospf_ok()` returns `False`. The routers follow RFC 6241, and nobody else changes their configuration.
+
+        ```text
+        with m.locked("candidate"):
+            m.edit_config(target="candidate", config=OSPF_CONFIG)
+            m.validate(source="candidate")
+            m.commit(confirmed=True, timeout="300")
+            time.sleep(60)
+            if not ospf_ok(m):
+                m.discard_changes()
+                log.error("%s: check failed, rolled back", host)
+            m.commit()
+            log.info("%s: finished", host)
+        ```
+
+        Which two statements are correct? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "R7 returns to its previous OSPF configuration as soon as `discard_changes()` runs." } }
+        - { id: b, text: { en: "R7 returns to its previous OSPF configuration 300 seconds after the confirmed commit." } }
+        - { id: c, text: { en: "R7 still has the new OSPF configuration one hour after the end of the script." } }
+        - { id: d, text: { en: "If `m.discard_changes()` were removed, R7 would return to its previous OSPF configuration." } }
+        - { id: e, text: { en: "If the last two lines were placed in an `else` block, R7 would return to its previous OSPF configuration." } }
+    answer: { optionIds: [c, e] }
+    explanation:
+      correct:
+        en: |
+          After the confirmed commit, the running configuration already contains the new design. `discard_changes()` only makes the candidate equal to the running configuration, so it undoes nothing, and the log message is wrong. The script then reaches the last `commit()`, which confirms the pending commit and makes the change permanent. In an `else` block, that `commit()` would not run after a failed check, and R7 would restore its previous configuration when the timeout expires or when the session closes, whichever comes first.
+      options:
+        a: { en: "`discard_changes()` acts on the candidate datastore only. It does not cancel a confirmed commit." }
+        b: { en: "The timeout has an effect only if no confirming commit arrives. Here the last `commit()` arrives after about 60 seconds." }
+        d: { en: "The last `commit()` would still run and confirm the change. That call is the problem, not `discard_changes()`." }
+    references:
+      - title: "RFC 6241: Network Configuration Protocol (NETCONF)"
+        url: https://www.rfc-editor.org/rfc/rfc6241.html
+      - title: "operations – Everything RPC — ncclient 0.7.1.dev3+gc024b8a4f documentation"
+        url: https://ncclient.readthedocs.io/en/latest/operations.html

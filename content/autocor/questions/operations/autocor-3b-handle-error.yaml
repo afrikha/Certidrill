@@ -1,0 +1,45 @@
+id: autocor-3b-handle-error
+objective: "3.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A deployment script logs to a file handler and to a custom webhook handler whose `emit()` catches every exception and calls `self.handleError(record)`. During a run, the webhook endpoint is unreachable, and stderr shows the output in the exhibit. `logging.raiseExceptions` keeps its default value.
+
+    What happened?
+exhibits:
+  - id: output
+    title: { en: "stderr" }
+    body: |
+      ```text
+      --- Logging error ---
+      Traceback (most recent call last):
+        File "/opt/netauto/alerts.py", line 21, in emit
+          resp = self.session.post(self.url, json=payload, timeout=self.timeout)
+        ...
+      requests.exceptions.ConnectTimeout: HTTPSConnectionPool(host='alerts.example.com', port=443): ...
+      Call stack:
+        File "/opt/netauto/deploy.py", line 88, in <module>
+          log.error("SW4: commit failed")
+      Message: 'SW4: commit failed'
+      Arguments: ()
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The exception was raised again after the report, so the deployment stopped at line 88" } }
+    - { id: b, text: { en: "The record was put back on the handler's queue and will be posted when the endpoint answers" } }
+    - { id: c, text: { en: "`handleError()` printed the report; the deployment went on, and only the webhook copy of the record was lost" } }
+    - { id: d, text: { en: "The logging system disabled every handler of the logger for the rest of the run" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      `handleError()` is meant to be called when `emit()` fails. With `raiseExceptions` at its default `True`, it prints the traceback and the record details to stderr, as in the exhibit; with `False`, it ignores the error silently. In both cases the exception does not reach the code that logged, so the run continues and the file handler still writes the record.
+  options:
+    a: { en: "`handleError()` reports the error but does not raise it into the caller; `raiseExceptions` only decides whether the report is printed." }
+    b: { en: "A `logging.Handler` keeps no retry queue; the failed post is simply lost unless the handler implements a retry itself." }
+    d: { en: "A failed emit affects only that call of that handler; the other handlers and later records are processed normally." }
+references:
+  - title: "logging — Logging facility for Python — Python 3.15.3 documentation"
+    url: https://docs.python.org/3/library/logging.html

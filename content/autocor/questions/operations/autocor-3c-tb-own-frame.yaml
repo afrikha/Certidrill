@@ -1,0 +1,48 @@
+id: autocor-3c-tb-own-frame
+objective: "3.3.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A VLAN synchronization script stopped during the nightly run and printed the traceback in the exhibit (library paths shortened). The engineer wants to start from the line of the team's own code that made the failing call.
+
+    Which frame should the engineer look at first?
+exhibits:
+  - id: tb
+    title: { en: "Traceback (final block)" }
+    body: |
+      ```text
+      Traceback (most recent call last):
+        File "/opt/netauto/sync_vlans.py", line 14, in <module>
+          sync(load_vlans("vlans.yml"))
+        File "/opt/netauto/sync_vlans.py", line 12, in sync
+          push_vlan(vlan)
+        File "/opt/netauto/sync_vlans.py", line 7, in push_vlan
+          resp = session.put(url, json={"Cisco-IOS-XE-vlan:vlan-list": [vlan]}, timeout=(5, 30))
+        File ".../site-packages/requests/sessions.py", line 726, in put
+          return self.request("PUT", url, data=data, **kwargs)
+        File ".../site-packages/requests/adapters.py", line 742, in send
+          raise ReadTimeout(e, request=request)
+      requests.exceptions.ReadTimeout: HTTPSConnectionPool(host='198.51.100.21', port=443): Read timed out. (read timeout=30)
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`sync_vlans.py`, line 14, because the first frame printed is where the failure started" } }
+    - { id: b, text: { en: "`sync_vlans.py`, line 12, because the loop decides which VLAN is sent to the device" } }
+    - { id: c, text: { en: "`sync_vlans.py`, line 7, because it is the last frame of the script before the library frames" } }
+    - { id: d, text: { en: "`adapters.py`, line 742, because it is the frame that raised the exception" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      Python prints the most recent call last, so the frames run from the entry point down to the line that raised. Reading upward from the exception, the first frame in the team's own code is line 7 of `push_vlan`, the `session.put()` call that waited longer than the 30-second read timeout. Everything below it is library code that only reports what happened to that call.
+  options:
+    a: { en: "Line 14 is the outermost frame, the entry point of the script; it is the oldest call on the stack, not the call that failed." }
+    b: { en: "Line 12 only calls `push_vlan()`; the request that timed out is made one frame deeper, at line 7." }
+    d: { en: "The `adapters.py` frame is inside Requests: it converts the low-level timeout into `ReadTimeout`, but the engineer cannot fix the script there." }
+references:
+  - title: "8. Errors and Exceptions — Python 3.15.3 documentation"
+    url: https://docs.python.org/3/tutorial/errors.html
+  - title: "Advanced Usage — Requests 2.34.2 documentation"
+    url: https://requests.readthedocs.io/en/latest/user/advanced/

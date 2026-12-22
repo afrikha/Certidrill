@@ -1,0 +1,43 @@
+id: autocor-3f-au-webhook-compare
+objective: "3.6.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An internal monitoring platform sends alerts to an automation webhook. It signs each POST with an HMAC-SHA256 of the body, computed with a shared secret, and sends the hexadecimal signature in a header. The receiver checks the signature with the function in the exhibit. A reviewer rejects the last line of the function.
+
+    Why, and what should replace it?
+exhibits:
+  - id: code
+    title: { en: "signature.py" }
+    body: |
+      ```text
+      import hashlib
+      import hmac
+      import os
+
+      SECRET = os.environ["WEBHOOK_SECRET"].encode()
+
+
+      def is_authentic(body: bytes, received_sig: str) -> bool:
+          expected = hmac.new(SECRET, body, hashlib.sha256).hexdigest()
+          return expected == received_sig
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Hex strings must be compared as bytes: `return expected.encode() == received_sig.encode()`" } }
+    - { id: b, text: { en: "Hex digits can arrive in either case: `return expected.lower() == received_sig.lower()`" } }
+    - { id: c, text: { en: "SHA-256 is not accepted by `hmac.new()`: compute the signature with `hashlib.md5` instead" } }
+    - { id: d, text: { en: "`==` can reveal timing information: `return hmac.compare_digest(expected, received_sig)`" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "The Python documentation recommends `hmac.compare_digest()` instead of `==` when a computed digest is compared with an externally supplied one, because `compare_digest()` avoids content-based short-circuiting and so reduces the exposure to timing attacks. The HMAC computation itself is correct."
+  options:
+    a: { en: "Comparing bytes with `==` short-circuits in the same way; the encoding does not change the timing exposure." }
+    b: { en: "This still uses `==`, so the timing issue remains; `hexdigest()` already returns lowercase hexadecimal digits." }
+    c: { en: "`hmac.new()` accepts any digest name usable by `hashlib.new()`, including SHA-256; MD5 would weaken the signature." }
+references:
+  - title: "hmac — Keyed-Hashing for Message Authentication — Python 3.15.3 documentation"
+    url: https://docs.python.org/3/library/hmac.html

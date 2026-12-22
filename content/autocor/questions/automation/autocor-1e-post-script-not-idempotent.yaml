@@ -1,0 +1,42 @@
+id: autocor-1e-post-script-not-idempotent
+objective: "1.5.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An engineer wrote a Python script that sends a RESTCONF POST to each IOS XE switch to create a standard loopback interface. The exhibit shows two runs. The team now wants the standard enforced every night on 200 switches, with safe reruns and a report of switches that differ from the standard.
+
+    Which change best meets the new requirements?
+exhibits:
+  - id: runs
+    title: { en: "Script output" }
+    body: |
+      ```text
+      $ python3 add_loopback.py
+      sw01 POST /restconf/data/ietf-interfaces:interfaces -> 201 Created
+      sw02 POST /restconf/data/ietf-interfaces:interfaces -> 201 Created
+      $ python3 add_loopback.py
+      sw01 POST /restconf/data/ietf-interfaces:interfaces -> 409 Conflict
+      sw02 POST /restconf/data/ietf-interfaces:interfaces -> 409 Conflict
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Catch the 409 responses in the script and treat them as success" } }
+    - { id: b, text: { en: "Run the same script every hour instead of every night" } }
+    - { id: c, text: { en: "Describe the standard declaratively in an IaC tool and report drift in check or plan mode" } }
+    - { id: d, text: { en: "Replace the script with a workflow that sends the same POST from an HTTP activity" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      RESTCONF POST creates a resource and fails with 409 Conflict if it already exists (RFC 8040), so the imperative script is not idempotent and cannot tell whether an existing interface matches the standard. A declarative IaC definition describes the end state, changes nothing when the device already matches, and its check or plan mode reports the switches that differ.
+  options:
+    a: { en: "Ignoring 409 makes reruns quiet, but an existing interface with wrong settings is never detected or corrected." }
+    b: { en: "Running a non-idempotent script more often only produces more 409 errors and still reports no differences." }
+    d: { en: "Moving the same POST into a workflow keeps the same create-only behaviour and gives no drift report." }
+references:
+  - title: "RFC 8040: RESTCONF Protocol"
+    url: https://www.rfc-editor.org/rfc/rfc8040.html
+  - title: "Manage resource drift | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/tutorials/state/resource-drift

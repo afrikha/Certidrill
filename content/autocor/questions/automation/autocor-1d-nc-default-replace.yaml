@@ -1,0 +1,41 @@
+id: autocor-1d-nc-default-replace
+objective: "1.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A reviewer reads the call in the exhibit, where `CONFIG` contains only one `ietf-interfaces` interface entry with a new description, and no element carries an `operation` attribute. The script then validates and commits the candidate on a production router.
+
+    Why does the reviewer reject the change?
+exhibits:
+  - id: code
+    title: { en: "Python code" }
+    body: |
+      ```text
+      with m.locked("candidate"):
+          m.edit_config(target="candidate", config=CONFIG,
+                        default_operation="replace")
+          m.validate(source="candidate")
+          m.commit()
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`replace` changes only the description leaf, so the other leaves of the interface keep stale values" } }
+    - { id: b, text: { en: "`replace` requires the `:rollback-on-error` capability, which IOS XE does not advertise" } }
+    - { id: c, text: { en: "The `<config>` content would replace the whole candidate, removing the rest of the configuration at commit" } }
+    - { id: d, text: { en: "`replace` is valid only with `target=\"running\"`, so the edit is refused" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      In RFC 6241, the `default-operation` `replace` makes the `<config>` parameter completely replace the configuration in the target datastore. With one interface entry, the candidate would hold almost nothing, and the commit would push that to the running configuration. The default `merge` (or no `default_operation` at all) is what a description change needs.
+  options:
+    a: { en: "`replace` acts on the whole datastore, not on a single leaf; the risk is losing configuration, not keeping stale values." }
+    b: { en: "`:rollback-on-error` is needed by `error_option=\"rollback-on-error\"`, not by a default operation." }
+    d: { en: "`default_operation` applies to whatever datastore is the target, the candidate included." }
+references:
+  - title: "RFC 6241: Network Configuration Protocol (NETCONF)"
+    url: https://www.rfc-editor.org/rfc/rfc6241.html
+  - title: "operations – Everything RPC — ncclient 0.7.1.dev3+gc024b8a4f documentation"
+    url: https://ncclient.readthedocs.io/en/latest/operations.html

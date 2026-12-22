@@ -1,0 +1,48 @@
+id: autocor-3d-diff-neighbor-removed
+objective: "3.4.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A change request says "set the OSPF cost of GigabitEthernet2 on R1 to 100". The pipeline took `pyats learn ospf` snapshots before and after the change and compared them. The exhibit shows the diff file for R1.
+
+    What should the engineer conclude?
+exhibits:
+  - id: diff
+    title: { en: "diff/diff_ospf_iosxe_R1_ops.txt (top lines omitted)" }
+    body: |
+      ```text
+      --- pre/ospf_iosxe_R1_ops.txt
+      +++ post/ospf_iosxe_R1_ops.txt
+       info:
+        vrf:
+         default:
+      ...
+                interfaces:
+                 GigabitEthernet2:
+      -           cost: 10
+      +           cost: 100
+      -           neighbors:
+      -            10.0.0.2:
+      -             neighbor_router_id: 10.0.0.2
+      -             state: full
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The change succeeded: the diff contains only the cost change that the request asked for." } }
+    - { id: b, text: { en: "The cost change is expected, but neighbor 10.0.0.2 on GigabitEthernet2 is gone after the change and must be investigated." } }
+    - { id: c, text: { en: "The cost change is expected, and neighbor 10.0.0.2 on GigabitEthernet2 appeared after the change as a side effect." } }
+    - { id: d, text: { en: "The diff is incomplete because `--list-order` was not used, so the neighbor lines cannot be interpreted." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      Lines that start with `-` are values of the pre-snapshot that are missing or modified in the post-snapshot. The cost pair (10 then 100) matches the request; the `neighbors` block appears only with `-`, so the FULL adjacency with 10.0.0.2 on GigabitEthernet2 no longer exists. `pyats diff` reports differences without judging them: every difference that the change request does not explain is a finding.
+  options:
+    a: { en: "The neighbor block is also a difference, and the request does not explain the loss of an adjacency." }
+    c: { en: "An appearing neighbor would be shown with `+` lines; `-` lines are values that were in the pre-snapshot." }
+    d: { en: "`--list-order` only makes list comparisons ignore element order; the neighbors here are dictionary keys, and the diff is readable as it is." }
+references:
+  - title: "Genie Diff — Genie Documentation"
+    url: https://pubhub.devnetcloud.com/media/genie-docs/docs/cli/genie_diff.html

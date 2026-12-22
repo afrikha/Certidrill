@@ -1,0 +1,42 @@
+id: autocor-2b-job-absent-rules
+objective: "2.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A merge request from the branch `feature/ospf-area` triggers a pipeline. The `verify-production` job shown in the exhibit does not appear anywhere in the pipeline graph: it is not skipped, failed or pending.
+
+    Why?
+exhibits:
+  - id: ci
+    title: { en: ".gitlab-ci.yml (excerpt)" }
+    body: |
+      ```text
+      verify-production:
+        stage: post-validation
+        script:
+          - pyats run job tests/ospf_job.py --testbed-file testbed/production.yaml
+        rules:
+          - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      ```
+body:
+  options:
+    - { id: a, text: { en: "No rule matches in this pipeline, so GitLab does not add the job to it." } }
+    - { id: b, text: { en: "The deploy stage has no successful job, so GitLab removes the later jobs." } }
+    - { id: c, text: { en: "No runner with matching tags is online, so GitLab hides the job until one is." } }
+    - { id: d, text: { en: "The job waits for a manual approval, and such jobs are hidden in merge requests." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      GitLab evaluates `rules` when it creates the pipeline; the first matching rule decides, and when no rule matches the job is not added at all. A merge request pipeline for a feature branch does not satisfy `$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH`, so the job is absent by design. Missing jobs are usually explained by `rules` or `workflow:rules`.
+  options:
+    b: { en: "A job that cannot run because of an earlier stage still appears in the graph, as skipped." }
+    c: { en: "A job without a matching runner appears in the pipeline and stays pending; it is not hidden." }
+    d: { en: "The job has no `when: manual`, and manual jobs are shown in the pipeline with a play button." }
+references:
+  - title: "Specify when jobs run with rules | GitLab Docs"
+    url: https://docs.gitlab.com/ci/jobs/job_rules/
+  - title: "Debugging CI/CD pipelines | GitLab Docs"
+    url: https://docs.gitlab.com/ci/debugging/

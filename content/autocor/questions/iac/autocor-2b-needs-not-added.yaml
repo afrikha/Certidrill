@@ -1,0 +1,51 @@
+id: autocor-2b-needs-not-added
+objective: "2.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    To save runner time, an engineer adds the `rules` shown in the exhibit to the `render` job. On the next push to a feature branch, GitLab creates no pipeline and reports:
+
+    `'lint' job needs 'render' job, but it was not added to the pipeline`
+
+    The `lint` job must still run on every branch; it does not use the rendered files. Which change meets the requirement?
+exhibits:
+  - id: ci
+    title: { en: ".gitlab-ci.yml (excerpt)" }
+    body: |
+      ```text
+      render:
+        stage: build
+        script:
+          - ansible-playbook render.yml
+        artifacts:
+          paths:
+            - build/
+        rules:
+          - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+      lint:
+        stage: prevalidation
+        needs: [render]
+        script:
+          - ansible-lint site.yml
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Move `lint` to the `build` stage, so that it runs in parallel with `render`." } }
+    - { id: b, text: { en: "Add `allow_failure: true` to `render`, so that its absence does not block `lint`." } }
+    - { id: c, text: { en: "Change the dependency of `lint` to `needs: [{job: render, optional: true}]`." } }
+    - { id: d, text: { en: "Add `when: always` to `lint`, so that it runs whatever happens to `render`." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      When no rule of `render` matches, the job is not added to the pipeline, and a job that `needs` it makes pipeline creation fail. With `optional: true`, `lint` starts once its other needs are met (here immediately) when `render` is absent, and still waits for `render` when it is present.
+  options:
+    a: { en: "The stage does not matter: `lint` still needs a job that is not in the pipeline." }
+    b: { en: "`allow_failure` applies to a job that runs and fails; it does not add an excluded job to the pipeline." }
+    d: { en: "`when: always` changes when a job runs relative to earlier stages; the `needs` error remains." }
+references:
+  - title: "CI/CD YAML syntax reference | GitLab Docs"
+    url: https://docs.gitlab.com/ci/yaml/

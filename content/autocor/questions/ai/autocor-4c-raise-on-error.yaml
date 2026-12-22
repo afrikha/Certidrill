@@ -1,0 +1,39 @@
+id: autocor-4c-raise-on-error
+objective: "4.3.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A GitLab CI job runs the test in the exhibit to confirm that the tool `get_interfaces` works. The RESTCONF account that the job uses has expired, so the device answers every request with HTTP 401 and the tool raises an exception. The test still passes.
+
+    Which change makes the test fail when the tool fails?
+exhibits:
+  - id: code
+    title: { en: "test_tools.py (extract)" }
+    body: |
+      ```text
+      async def test_get_interfaces() -> None:
+          async with Client(mcp) as client:
+              result = await client.call_tool("get_interfaces", {"device": "R1"},
+                                              raise_on_error=False)
+              print(result.data)
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add `timeout=10` to the `call_tool()` call." } }
+    - { id: b, text: { en: "Remove `raise_on_error=False` from the `call_tool()` call." } }
+    - { id: c, text: { en: "Create the server with `mask_error_details=False`." } }
+    - { id: d, text: { en: "Print `result.content` instead of `result.data`." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      With `raise_on_error=False`, a failed tool does not raise: the client returns a result whose `is_error` is `True` and whose `data` is `None`, and nothing in this test checks it. By default, `call_tool()` raises `ToolError` when the tool fails, which makes the test fail. Keeping the argument and adding `assert not result.is_error` would also work.
+  options:
+    a: { en: "The tool fails quickly, so no timeout expires; the call still returns an error result that nobody checks." }
+    c: { en: "Masking only changes the text of the error message; the call still returns without raising." }
+    d: { en: "The test would print the error message, but printing text never makes a test fail." }
+references:
+  - title: "Calling Tools - FastMCP"
+    url: https://gofastmcp.com/docs/clients/tools

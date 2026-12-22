@@ -1,0 +1,38 @@
+id: autocor-2d-start-no-wait
+objective: "2.4.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The exhibit shows the start of a lab test script that uses `virl2_client` 2.11. Each pipeline run fails because the playbook reports the lab routers unreachable. When the engineer reruns only the playbook 15 minutes later against the same lab, it succeeds.
+
+    Which change fixes the script?
+exhibits:
+  - id: code
+    title: { en: "ci/lab_test.py (excerpt)" }
+    body: |
+      ```text
+      client = ClientLibrary(ssl_verify=os.environ["CA_BUNDLE"])
+      lab = client.import_lab_from_path("cml/topology.yaml", title=lab_title)
+      lab.start(wait=False)
+      subprocess.run(["ansible-playbook", "site.yml", "-i", "inventory/lab.yml"], check=True)
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Call `lab.wait_until_lab_converged()` between `lab.start()` and the playbook" } }
+    - { id: b, text: { en: "Call `lab.wipe(wait=True)` instead of `lab.start(wait=False)`" } }
+    - { id: c, text: { en: "Pass `check=False` to `subprocess.run()` so that the job tolerates unreachable hosts" } }
+    - { id: d, text: { en: "Add `--forks 1` to the `ansible-playbook` command so that hosts are contacted one at a time" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      `start(wait=False)` returns as soon as the controller accepts the start request, while virtual IOS XE nodes still need minutes to boot. `wait_until_lab_converged()` polls the controller until every node has booted (and raises `RuntimeError` on timeout). Leaving `wait` at its default in `start()` would have the same effect.
+  options:
+    b: { en: "Wiping deletes node state and does not start the lab; the playbook would then have no running routers at all." }
+    c: { en: "This hides the failure instead of testing the change: the job would pass without having configured anything." }
+    d: { en: "Serial execution does not wait for the routers to finish booting; early tasks would still fail." }
+references:
+  - title: "virl2_client.models package — virl2_client  documentation"
+    url: https://pubhub.devnetcloud.com/media/virl2-client/docs/latest/api/virl2_client.models.html

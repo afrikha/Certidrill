@@ -1,0 +1,39 @@
+id: autocor-2e-interp-required
+objective: "2.5.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The prevalidation stage of a pipeline runs `docker compose config -q` on the file in the exhibit. The CI job does not define `NETBOX_TOKEN`, and the repository has no `.env` file.
+
+    What happens?
+exhibits:
+  - id: compose
+    title: { en: "compose.yaml" }
+    body: |
+      ```text
+      services:
+        sync:
+          image: registry.example.com/netops/sync:2.0.1
+          environment:
+            NETBOX_TOKEN: ${NETBOX_TOKEN:?NETBOX_TOKEN must be set}
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Compose prints a warning, sets `NETBOX_TOKEN` to an empty string and exits with code 0." } }
+    - { id: b, text: { en: "Compose sets `NETBOX_TOKEN` to the text `NETBOX_TOKEN must be set` and exits with code 0." } }
+    - { id: c, text: { en: "Compose stops with an error that contains `NETBOX_TOKEN must be set` and exits with a non-zero code." } }
+    - { id: d, text: { en: "Compose skips the `sync` service, validates the rest of the file and exits with code 0." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      `${VAR:?error}` marks the variable as required: if it is unset or empty, interpolation fails with an error that includes the message. Compose 5.7 prints `required variable NETBOX_TOKEN is missing a value: NETBOX_TOKEN must be set` and exits with code 1, so the pipeline stage fails before anything is deployed.
+  options:
+    a: { en: "The warning and empty string are the behavior of `${VAR}` without default or error message." }
+    b: { en: "After `:?`, the text is the error message, not a default value; a default uses `:-`." }
+    d: { en: "An interpolation error makes the whole project invalid; Compose does not skip services." }
+references:
+  - title: "Interpolation"
+    url: https://docs.docker.com/reference/compose-file/interpolation/

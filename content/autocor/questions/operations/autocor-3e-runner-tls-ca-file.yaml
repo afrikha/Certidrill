@@ -1,0 +1,37 @@
+id: autocor-3e-runner-tls-ca-file
+objective: "3.5.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The internal GitLab server `gitlab.example.com` now presents a certificate issued by the enterprise CA. The GitLab Runner in the exhibit stops picking up jobs and logs `x509: certificate signed by unknown authority`. The file `/etc/gitlab-runner/certs/example-ca.crt` on the runner host contains the issuing CA and root CA certificates.
+
+    What should the engineer change?
+exhibits:
+  - id: cfg
+    title: { en: "/etc/gitlab-runner/config.toml (extract)" }
+    body: |
+      ```text
+      [[runners]]
+        name = "lab-runner"
+        url = "https://gitlab.example.com"
+        executor = "docker"
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Copy `example-ca.crt` to `/etc/gitlab/trusted-certs` on the runner host and run `gitlab-ctl reconfigure`." } }
+    - { id: b, text: { en: "Add `tls-ca-file = \"/etc/gitlab-runner/certs/example-ca.crt\"` to the `[[runners]]` section." } }
+    - { id: c, text: { en: "Copy the private key of the GitLab server to the runner host and reference it as `tls-ca-file`." } }
+    - { id: d, text: { en: "Change `url` to `http://gitlab.example.com`, so that the runner no longer checks a certificate." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "GitLab Runner trusts a custom CA through `tls-ca-file`, set at registration with `--tls-ca-file` or in the `[[runners]]` section of `config.toml`. The file holds the CA certificates (with intermediates if needed), not the GitLab server's own certificate or key."
+  options:
+    a: { en: "`/etc/gitlab/trusted-certs` and `gitlab-ctl reconfigure` belong to the GitLab Linux package on the server, not to GitLab Runner." }
+    c: { en: "A CA file contains public CA certificates; a server's private key must never be copied to other hosts." }
+    d: { en: "Dropping TLS exposes the runner token and job traffic; with an `https://` external URL, the NGINX of GitLab does not listen on port 80 by default." }
+references:
+  - title: "Self-signed certificates or custom Certification Authorities | GitLab Docs"
+    url: https://docs.gitlab.com/runner/configuration/tls-self-signed/

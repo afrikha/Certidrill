@@ -1,0 +1,43 @@
+id: autocor-4d-raise-on-error
+objective: "4.4.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An operator mistypes a device name, and the agent stops with the output in the exhibit. The conversation is lost. The `get_interfaces` tool raises `ToolError` for a device that is not in its inventory.
+
+    The requirement is that a failed tool call is reported to the model, which can then correct its arguments or explain the problem, without stopping the agent. Which change meets the requirement?
+exhibits:
+  - id: out
+    title: { en: "Agent output" }
+    body: |
+      ```text
+      > Is GigabitEthernet1 enabled on R9?
+      Traceback (most recent call last):
+        ...
+        File "/opt/netagent/agent.py", line 41, in ask
+          result = await client.call_tool(call["name"], call["arguments"])
+        ...
+      fastmcp.exceptions.ToolError: Unknown device R9. Read inventory://devices.
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Call `call_tool()` with `raise_on_error=False` and send the result text back as the tool result" } }
+    - { id: b, text: { en: "Create the server with `mask_error_details=True` so that tool failures stop raising exceptions" } }
+    - { id: c, text: { en: "Change the tool to return an empty list for unknown devices instead of raising `ToolError`" } }
+    - { id: d, text: { en: "Catch `ToolError` around `asyncio.run(main())` and start the agent again after the error" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      By default the FastMCP client raises `ToolError` when a tool reports a failure. With `raise_on_error=False` it returns the result instead, with `is_error` set and the message in its content, so the loop can append "Unknown device R9..." as the tool result. The MCP specification says clients should give tool execution errors to the model so that it can self-correct.
+  options:
+    b: { en: "`mask_error_details` hides the details of unexpected exceptions; `ToolError` messages are still sent, and the client still raises on a failed call by default." }
+    c: { en: "An empty list hides the error: the model could report that R9 has no interfaces instead of noticing the wrong device name." }
+    d: { en: "Restarting the whole agent loses the conversation history, and the model never learns why the call failed." }
+references:
+  - title: Calling Tools - FastMCP
+    url: https://gofastmcp.com/docs/clients/tools
+  - title: Tools - Model Context Protocol
+    url: https://modelcontextprotocol.io/specification/2026-07-28/server/tools

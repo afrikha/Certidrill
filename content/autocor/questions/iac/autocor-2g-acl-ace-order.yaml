@@ -1,0 +1,48 @@
+id: autocor-2g-acl-ace-order
+objective: "2.7.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The ACL `MGMT-IN` must reject SSH from the host 192.0.2.66 while accepting SSH from the rest of 192.0.2.0/24. An engineer sends the `aces` object in the exhibit, and SSH from 192.0.2.66 is still accepted. The `ace` list of `ietf-access-control-list` is `ordered-by user`.
+
+    Which change meets the requirement?
+exhibits:
+  - id: aces
+    title: { en: "Excerpt of the request body" }
+    body: |
+      ```text
+      "aces": {
+        "ace": [
+          {"name": "permit-ssh-net",
+           "matches": {"ipv4": {"source-ipv4-network": "192.0.2.0/24"},
+                       "tcp": {"destination-port": {"port": 22}}},
+           "actions": {"forwarding": "accept"}},
+          {"name": "deny-ssh-host",
+           "matches": {"ipv4": {"source-ipv4-network": "192.0.2.66/32"},
+                       "tcp": {"destination-port": {"port": 22}}},
+           "actions": {"forwarding": "reject"}}
+        ]
+      }
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Rename the ACEs so that `deny-ssh-host` sorts before `permit-ssh-net` alphabetically" } }
+    - { id: b, text: { en: 'Add `"priority": 1` to the `deny-ssh-host` entry' } }
+    - { id: c, text: { en: "Place the `deny-ssh-host` object before `permit-ssh-net` in the `ace` array" } }
+    - { id: d, text: { en: "Move `deny-ssh-host` into a second ACL attached after `MGMT-IN` in the same `acl-set` array" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      For an `ordered-by user` list, RFC 7951 keeps the array order as the entry order, and the ACEs are evaluated in that order. The host entry must come first; otherwise the /24 entry matches 192.0.2.66 before the reject entry is reached.
+  options:
+    a: { en: "Names are keys, not a sort order: the server keeps the order the client gives for an `ordered-by user` list." }
+    b: { en: "The ACE has no `priority` leaf in RFC 8519; the server rejects an unknown member." }
+    d: { en: "The accept entry for the /24 in `MGMT-IN` still matches 192.0.2.66 first; splitting the ACL does not change the order inside it." }
+references:
+  - title: "RFC 7951: JSON Encoding of Data Modeled with YANG"
+    url: https://www.rfc-editor.org/rfc/rfc7951.html
+  - title: "RFC 8519: YANG Data Model for Network Access Control Lists (ACLs)"
+    url: https://www.rfc-editor.org/rfc/rfc8519.html

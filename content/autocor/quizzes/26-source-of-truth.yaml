@@ -1,0 +1,410 @@
+chapter: 26-source-of-truth
+questions:
+  - id: autocor-qz-26-01
+    objective: "2.6.1"
+    type: single
+    difficulty: 1
+    status: draft
+    stem:
+      en: |
+        NetBox, the source of truth of a company, records interface GigabitEthernet1/0/10 of SW5 in VLAN 20. On SW5, `show interfaces GigabitEthernet1/0/10 switchport` reports access VLAN 30. The design has not changed.
+
+        Which term describes this difference between NetBox and SW5?
+    body:
+      options:
+        - { id: a, text: { en: "Reconciliation" } }
+        - { id: b, text: { en: "Drift" } }
+        - { id: c, text: { en: "Intended state" } }
+        - { id: d, text: { en: "Operational state" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Drift is a difference between the intended state, held by the source of truth (VLAN 20), and the operational state, reported by the device (VLAN 30). NetBox represents the desired state of the network, so a value read on a switch does not replace its record.
+      options:
+        a: { en: "Reconciliation is the action that brings the two states together again, for example a new pipeline run, not the difference itself." }
+        c: { en: "The intended state is one side of the comparison: VLAN 20, as recorded in NetBox." }
+        d: { en: "The operational state is the other side of the comparison: VLAN 30, as reported by SW5." }
+    references:
+      - title: "Introduction to NetBox | NetBox Labs Docs"
+        url: https://netboxlabs.com/docs/netbox/introduction/
+
+  - id: autocor-qz-26-02
+    objective: "2.6.1"
+    type: single
+    difficulty: 1
+    status: draft
+    stem:
+      en: |
+        An administrator has added a custom field named `maintenance_window` to the device model in NetBox. A script must list only the devices for which this field has the value `sunday`.
+
+        Which REST API request should the script send?
+    body:
+      options:
+        - { id: a, text: { en: "`GET /api/dcim/devices/?maintenance_window=sunday`" } }
+        - { id: b, text: { en: "`GET /api/dcim/devices/?tag=maintenance_window`" } }
+        - { id: c, text: { en: "`GET /api/dcim/devices/?custom_fields=sunday`" } }
+        - { id: d, text: { en: "`GET /api/dcim/devices/?cf_maintenance_window=sunday`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          To filter a list endpoint on a custom field, NetBox expects the prefix `cf_` before the name of the field. The parameter can be combined with built-in filters such as `status` or `site`.
+      options:
+        a: { en: "Built-in attributes are filtered by their own name; a custom field needs the `cf_` prefix." }
+        b: { en: "This request selects devices that carry a tag with the slug `maintenance_window`. A tag is a label, not the value of a custom field." }
+        c: { en: "`custom_fields` is the name of the object that holds the values in the JSON representation; the filter names one field, with the `cf_` prefix." }
+    references:
+      - title: "REST API Filtering | NetBox Labs Docs"
+        url: https://netboxlabs.com/docs/netbox/reference/filtering/
+
+  - id: autocor-qz-26-03
+    objective: "2.6.1"
+    type: single
+    difficulty: 2
+    status: draft
+    stem:
+      en: |
+        An engineer builds an Ansible inventory from NetBox with the file in the exhibit. A play must run only on the devices of the site whose slug is `branch12`.
+
+        Which value should the `hosts` keyword of the play have?
+    exhibits:
+      - id: inventory
+        title: { en: "netbox_inventory.yml" }
+        body: |
+          ```text
+          plugin: netbox.netbox.nb_inventory
+          api_endpoint: https://netbox.example.com
+          validate_certs: true
+          group_by:
+            - sites
+          device_query_filters:
+            - has_primary_ip: 'true'
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "`branch12`" } }
+        - { id: b, text: { en: "`site_branch12`" } }
+        - { id: c, text: { en: "`sites_branch12`" } }
+        - { id: d, text: { en: "`sites`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The file does not set `plurals`, whose default is `true`. The plugin then uses the plural grouping names, so the group of the site is `sites_` followed by its slug: `sites_branch12`. With `plurals: false`, `group_by` would list `site` and the group would be `site_branch12`.
+      options:
+        a: { en: "The plugin puts the grouping name before the slug unless `group_names_raw` is set to `true`, which this file does not do." }
+        b: { en: "The singular form is used only when the file sets `plurals: false`, with `site` in `group_by`." }
+        d: { en: "`sites` is the grouping key given to `group_by`; the plugin creates one group per site, named after the key and the slug." }
+    references:
+      - title: "netbox.netbox.nb_inventory inventory – NetBox inventory source — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/collections/netbox/netbox/nb_inventory_inventory.html
+
+  - id: autocor-qz-26-04
+    objective: "2.6.1"
+    type: single
+    difficulty: 2
+    status: draft
+    stem:
+      en: |
+        All access switches of a company, at every site, need the same AAA settings: a nested structure with server groups, server addresses and timeouts. Ansible playbooks must read the settings from NetBox as structured data. The settings must be maintained in one place, and a switch documented later with the role `access-switch` must receive them without extra work.
+
+        How should the team store the settings in NetBox?
+    body:
+      options:
+        - { id: a, text: { en: "In a config context assigned to the role `access-switch`" } }
+        - { id: b, text: { en: "In a custom field of type JSON filled in on each access switch" } }
+        - { id: c, text: { en: "In a tag named `aaa` applied to each access switch" } }
+        - { id: d, text: { en: "In a config template assigned to the role `access-switch`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A config context holds any data that can be expressed in JSON and applies to every device that matches its assignment. Assigned to the role, it is edited once, and each device that has the role receives the data, including devices added later.
+      options:
+        b: { en: "A JSON custom field can hold the structure, but its value is stored on each device, so the same settings would be entered and updated on every switch." }
+        c: { en: "A tag labels objects and helps to filter them; it cannot hold a nested structure." }
+        d: { en: "A config template is Jinja2 code that produces configuration text. It consumes context data; it does not give playbooks structured settings to read." }
+    references:
+      - title: "Context Data | NetBox Labs Docs"
+        url: https://netboxlabs.com/docs/netbox/features/context-data/
+      - title: "Custom Fields | NetBox Labs Docs"
+        url: https://netboxlabs.com/docs/netbox/customization/custom-fields/
+
+  - id: autocor-qz-26-05
+    objective: "2.6.1"
+    type: single
+    difficulty: 2
+    status: draft
+    stem:
+      en: |
+        A NetBox event rule must start a pipeline through a webhook when a device is updated. The CI service rejects any request whose body is not exactly in the format of the exhibit, where `SW12` is the name of the updated device. The team does not want to run a program between NetBox and the CI service.
+
+        What should the team configure in NetBox?
+    exhibits:
+      - id: body
+        title: { en: "Request body that the CI service accepts" }
+        body: |
+          ```text
+          {"ref": "main", "variables": {"DEVICE": "SW12"}}
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Action data on the event rule that contains the two keys" } }
+        - { id: b, text: { en: "A Jinja2 body template on the webhook that builds this JSON" } }
+        - { id: c, text: { en: "An additional header on the webhook that contains the device name" } }
+        - { id: d, text: { en: "Conditions on the event rule that match the name of the device" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Without a body template, NetBox sends its own JSON object with `event`, `data`, `snapshots` and other keys, which the CI service rejects. A body template replaces this default body, and Jinja2 expressions such as `{{ data['name'] }}` insert values of the changed object, so the message has the format that the receiver expects.
+      options:
+        a: { en: "Action data passes additional data when the rule runs; it does not turn the default body into the required document." }
+        c: { en: "Headers can be templated too, but a header leaves the body unchanged, and the CI service would still reject the default body." }
+        d: { en: "Conditions decide whether the rule triggers for an object; they do not shape the request that is sent." }
+    references:
+      - title: "Webhooks | NetBox Labs Docs"
+        url: https://netboxlabs.com/docs/netbox/integrations/webhooks/
+      - title: "EventRule | NetBox Labs Docs"
+        url: https://netboxlabs.com/docs/netbox/models/extras/eventrule/
+
+  - id: autocor-qz-26-06
+    objective: "2.6.1"
+    type: ordering
+    difficulty: 3
+    status: draft
+    stem:
+      en: |
+        Switch SW21 has the role `access-switch` and is at site `par-01`, which belongs to region `europe`. Its only tag is `automation`. SW21 has local context data, and NetBox also contains the active config contexts in the exhibit. An engineer who debugs an unexpected value wants to know how NetBox builds the context data of SW21.
+
+        Which four sources does NetBox merge for SW21, from the first one applied to the last one? To answer, move the appropriate sources from the list of sources to the answer area and arrange them in the correct order.
+    exhibits:
+      - id: contexts
+        title: { en: "Config contexts in NetBox" }
+        body: |
+          ```text
+          Name              Weight  Assigned to
+          par-01-services   1000    Site: par-01
+          lyo-02-services   1500    Site: lyo-02
+          access-base       2000    Role: access-switch
+          pci-logging       2500    Tag: pci
+          europe-defaults   3000    Region: europe
+          ```
+    body:
+      count: 4
+      actions:
+        - { id: europe, text: { en: "`europe-defaults`" } }
+        - { id: local, text: { en: "The local context data of SW21" } }
+        - { id: pci, text: { en: "`pci-logging`" } }
+        - { id: site, text: { en: "`par-01-services`" } }
+        - { id: lyo, text: { en: "`lyo-02-services`" } }
+        - { id: role, text: { en: "`access-base`" } }
+    answer:
+      sequence: [ site, role, europe, local ]
+    explanation:
+      correct:
+        en: |
+          Only the contexts whose assignment matches SW21 apply: its site, its role and its region. NetBox merges them by increasing weight, whatever the kind of object they are assigned to, so the regional context (3000) is applied after the site context (1000) and overrides its conflicting values. Local context data has no weight: it is always merged last and wins.
+      options:
+        pci: { en: "This context is assigned to the tag `pci`, which SW21 does not carry, so it is not part of its context data." }
+        lyo: { en: "This context is assigned to another site, `lyo-02`, so it does not apply to a switch at `par-01`." }
+    references:
+      - title: "Context Data | NetBox Labs Docs"
+        url: https://netboxlabs.com/docs/netbox/features/context-data/
+      - title: "Configuration Contexts | NetBox Labs Docs"
+        url: https://netboxlabs.com/docs/netbox/models/extras/configcontext/
+
+  - id: autocor-qz-26-07
+    objective: "2.6.1"
+    type: dragdrop
+    difficulty: 3
+    status: draft
+    stem:
+      en: |
+        In a company, NetBox is authoritative for VLANs and IP addresses, and YAML files in Git, changed through merge requests, are authoritative for ACL entries. Cisco Catalyst Center is authoritative for the campus fabric of building A. For all devices outside the fabric, a pipeline reads NetBox and Git and makes the VLANs, addresses and ACLs identical to these sources: anything they do not define is removed.
+
+        A scheduled comparison reports four differences. Match each difference with the action that resolves it. Each action can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: rerun, text: { en: "Run the pipeline again without changing any source" } }
+        - { id: git, text: { en: "Merge a reviewed change of the YAML files, then run the pipeline" } }
+        - { id: netbox, text: { en: "Correct the record in NetBox, then run the pipeline" } }
+        - { id: controller, text: { en: "Apply the intended value through Catalyst Center" } }
+        - { id: import, text: { en: "Import the running configurations as the new intended state" } }
+      targets:
+        - id: t1
+          text: { en: "R2, outside the fabric, has an ACL entry added by hand in an incident; the security team has approved keeping it" }
+        - id: t2
+          text: { en: "SW3, outside the fabric, has VLAN 99, added by hand; the review concludes that it must not exist" }
+        - id: t3
+          text: { en: "An edge switch of building A has an SNMP setting changed by hand; the design has not changed" }
+        - id: t4
+          text: { en: "R4, outside the fabric, has the address of the approved design; the source holds another address because of a typing error" }
+    answer:
+      mapping: { t1: git, t2: rerun, t3: controller, t4: netbox }
+    explanation:
+      correct:
+        en: |
+          First decide which side is right, then act on the authoritative source of that data. The ACL entry of R2 is now intended, so it must enter the YAML files, or the next run removes it. VLAN 99 is not intended and NetBox is right, so a run removes it. For R4, the device is right and the NetBox record is wrong, so the record is corrected before a run pushes the wrong address. The fabric has its own authoritative source, Catalyst Center; the pipeline does not cover it.
+      options:
+        import: { en: "Importing the running configurations would accept every difference, VLAN 99 included, and turn the source of truth into a copy of the operational state. NetBox strongly discourages the automated import of live network state." }
+    references:
+      - title: "Introduction to NetBox | NetBox Labs Docs"
+        url: https://netboxlabs.com/docs/netbox/introduction/
+      - title: "Introduction - Cisco Catalyst Center API 3.1.6 - Cisco DevNet"
+        url: https://developer.cisco.com/docs/catalyst-center/
+
+  - id: autocor-qz-26-08
+    objective: "2.6.1"
+    type: multi
+    difficulty: 3
+    status: draft
+    stem:
+      en: |
+        An Ansible inventory is built from the file in the first exhibit. The second exhibit lists all the devices recorded in NetBox; there are no virtual machines. A config context that applies to every device defines the list `ntp_servers`. The plugin sends the filters of both lists to the device endpoint of NetBox in one request.
+
+        Which three statements about the resulting inventory are true? (Choose three.)
+    exhibits:
+      - id: inventory
+        title: { en: "netbox_inventory.yml" }
+        body: |
+          ```text
+          plugin: netbox.netbox.nb_inventory
+          api_endpoint: https://netbox.example.com
+          config_context: true
+          plurals: false
+          query_filters:
+            - status: active
+          device_query_filters:
+            - has_primary_ip: 'true'
+            - role: access
+            - role: distribution
+          ```
+      - id: devices
+        title: { en: "Devices in NetBox" }
+        body: |
+          ```text
+          Name  Role (slug)    Status   Primary IP
+          SW1   access         active   10.1.1.11/24
+          SW2   distribution   active   10.1.1.12/24
+          SW3   access         planned  10.1.1.13/24
+          SW4   access         active   (none)
+          R1    router         active   10.1.1.1/24
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "SW3 is in the inventory, because its role and its primary IP address match" } }
+        - { id: b, text: { en: "SW2 is in the inventory, because either of the two `role` values is accepted" } }
+        - { id: c, text: { en: "Ansible connects to SW1 at the address 10.1.1.11" } }
+        - { id: d, text: { en: "SW4 is in the inventory, and Ansible connects to it by its name" } }
+        - { id: e, text: { en: "A task reads the NTP servers of SW1 as `{{ config_context.ntp_servers }}`" } }
+        - { id: f, text: { en: "The inventory has no hosts, because no device has two roles" } }
+    answer: { optionIds: [b, c, e] }
+    explanation:
+      correct:
+        en: |
+          Both filter lists are passed to the device query. Different parameters narrow the result, and the repeated `role` accepts either value, so a device must be active, have a primary IP address and be an access or a distribution switch: only SW1 and SW2 qualify. The plugin sets `ansible_host` to the primary IP address without its prefix length. `flatten_config_context` keeps its default, `false`, so the context stays under the variable `config_context`.
+      options:
+        a: { en: "`query_filters` applies to devices as well as to virtual machines, so the planned switch SW3 is excluded by `status: active`." }
+        d: { en: "`has_primary_ip: 'true'` excludes SW4, which has no primary IP address, whatever its role and its status." }
+        f: { en: "Several values of a field such as `role`, which holds one value per device, are combined with OR. AND applies to fields that can hold several values, such as tags." }
+    references:
+      - title: "netbox.netbox.nb_inventory inventory – NetBox inventory source — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/collections/netbox/netbox/nb_inventory_inventory.html
+      - title: "REST API Filtering | NetBox Labs Docs"
+        url: https://netboxlabs.com/docs/netbox/reference/filtering/
+
+  - id: autocor-qz-26-09
+    objective: "2.6.1"
+    type: single
+    difficulty: 3
+    status: draft
+    stem:
+      en: |
+        Site `campus-01` has 80 VLANs in NetBox, which runs with its default settings, and SW1 already carries exactly these 80 VLANs. The script in the exhibit writes the file that a playbook passes to `cisco.ios.ios_vlans`. The playbook uses `state: merged` and has worked for months. To remove VLANs that are created by hand, an engineer wants to change the state to `overridden`.
+
+        What should the engineer conclude before making this change?
+    exhibits:
+      - id: script
+        title: { en: "export_vlans.py (extract)" }
+        body: |
+          ```text
+          resp = session.get(
+              f"{NETBOX_URL}/api/ipam/vlans/",
+              params={"site": "campus-01"},
+              timeout=10,
+          )
+          resp.raise_for_status()
+          vlans = [
+              {"vlan_id": v["vid"], "name": v["name"]}
+              for v in resp.json()["results"]
+          ]
+          with open("vlans.json", "w") as f:
+              json.dump(vlans, f)
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The change is safe: NetBox and SW1 hold the same 80 VLANs, so the next run changes nothing" } }
+        - { id: b, text: { en: "The change is safe if a `merged` task runs first with the same file, so that no VLAN is lost" } }
+        - { id: c, text: { en: "The change has no effect: `overridden` updates the listed VLANs and leaves the others on SW1" } }
+        - { id: d, text: { en: "The script must first follow the `next` links: the next run would delete 30 intended VLANs" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A NetBox list endpoint returns 50 objects per page by default, and the script reads only the first page, so the file holds 50 of the 80 VLANs. With `merged`, the missing 30 were simply left alone, which hid the error. `overridden` makes the VLANs of the switch match the file, so it would remove the 30 VLANs that the file omits. Following `next` until it is null gives the complete list.
+      options:
+        a: { en: "NetBox and SW1 do agree, but the playbook does not compare them: it uses the file, which holds only the first page of 50 VLANs." }
+        b: { en: "The `merged` task would use the same incomplete file, and `overridden` would then remove the 30 VLANs that the file does not list." }
+        c: { en: "This describes `merged`. `overridden` also removes the VLANs that the provided configuration does not list." }
+    references:
+      - title: "REST API Overview | NetBox Labs Docs"
+        url: https://netboxlabs.com/docs/netbox/integrations/rest-api/
+      - title: "cisco.ios.ios_vlans module – Resource module to configure VLANs. — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/ios/ios_vlans_module.html
+
+  - id: autocor-qz-26-10
+    objective: "2.6.1"
+    type: multi
+    difficulty: 3
+    status: draft
+    stem:
+      en: |
+        A NetBox event rule on devices, for the "Object updated" event and without conditions, sends a signed webhook with the default body. The receiver checks the signature and starts a pipeline for the device. As its last step, the pipeline writes the current date and time to the custom field `last_validated` of the device with a `PATCH` request. It uses the account `svc-pipeline`, which nothing else uses. After one edit by an engineer, the log in the exhibit keeps growing.
+
+        A change of the intended data of a device by an engineer must still start a pipeline, and `last_validated` must still be written. Which two changes would each stop the repeated runs? (Choose two.)
+    exhibits:
+      - id: log
+        title: { en: "Receiver log (SW12 is an active device)" }
+        body: |
+          ```text
+          10:02:11 updated dcim.device SW12 user=jdoe          signature=ok -> pipeline 901
+          10:04:37 updated dcim.device SW12 user=svc-pipeline  signature=ok -> pipeline 902
+          10:07:02 updated dcim.device SW12 user=svc-pipeline  signature=ok -> pipeline 903
+          10:09:28 updated dcim.device SW12 user=svc-pipeline  signature=ok -> pipeline 904
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Add a condition to the event rule so that it triggers only for devices whose status is active" } }
+        - { id: b, text: { en: "Have the receiver ignore signed requests whose `request.user` is `svc-pipeline`" } }
+        - { id: c, text: { en: "Have the pipeline write `last_validated` through the GraphQL API of NetBox" } }
+        - { id: d, text: { en: "Have the pipeline send a complete representation of the device with `PUT`" } }
+        - { id: e, text: { en: "Have the receiver compare the two `snapshots` and act only if intended data has changed" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          The write-back of the pipeline is itself an update of the device, so it triggers the event rule and starts the next run. The receiver can break the loop with data that NetBox puts in the body. `request.user` names the author of the change, and only the pipeline uses `svc-pipeline`. The `prechange` and `postchange` snapshots show what changed: after a write-back, no intended data differs. Changes by engineers pass both tests, and the write-back continues.
+      options:
+        a: { en: "SW12 is active, so the condition is met by the write-back as well as by the engineer's edit, and the loop continues." }
+        c: { en: "The NetBox GraphQL API is read-only, so `last_validated` could no longer be written; changes go through the REST API." }
+        d: { en: "`PUT` and `PATCH` both modify the device, so either request produces an \"Object updated\" event and another run." }
+    references:
+      - title: "Webhooks | NetBox Labs Docs"
+        url: https://netboxlabs.com/docs/netbox/integrations/webhooks/
+      - title: "EventRule | NetBox Labs Docs"
+        url: https://netboxlabs.com/docs/netbox/models/extras/eventrule/

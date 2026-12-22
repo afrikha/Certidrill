@@ -1,0 +1,439 @@
+chapter: 13-restconf
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: autocor-qz-13-01
+    objective: "1.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A firewall between the automation server and router R1 permits only TCP ports 22 and 830, because all existing scripts use the CLI or NETCONF. A new script will use RESTCONF. R1 is configured with `restconf` and `ip http secure-server`, and the HTTPS port keeps its default value.
+
+        Which additional traffic must the firewall permit to R1?
+    body:
+      options:
+        - { id: a, text: { en: "None, because RESTCONF uses the NETCONF session on port 830" } }
+        - { id: b, text: { en: "TCP port 80, because RESTCONF runs over HTTP" } }
+        - { id: c, text: { en: "TCP port 443, because RESTCONF runs over HTTPS" } }
+        - { id: d, text: { en: "None, because RESTCONF runs over SSH on port 22" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          RESTCONF uses HTTP methods over TLS, and the `https` scheme has the default port 443. On IOS XE, `ip http secure-server` provides this HTTPS listener and `restconf` enables the interface behind it.
+      options:
+        a: { en: "NETCONF is a separate feature with its own SSH transport on port 830. RESTCONF does not share its sessions." }
+        b: { en: "RESTCONF requires HTTPS. The configured listener is the secure server, not the HTTP server on port 80." }
+        d: { en: "SSH carries the CLI and NETCONF. RESTCONF requests are HTTP messages and never use an SSH session." }
+    references:
+      - title: "RFC 8040: RESTCONF Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc8040.html
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - RESTCONF Protocol [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/restconf_protocol.html
+
+  # ------------------------------------------------------------------ 2
+  - id: autocor-qz-13-02
+    objective: "1.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        In a YANG module, a container holds both configuration nodes and `config false` nodes such as counters. A client with full read access sends a GET on this container under `/restconf/data`, without any query parameter.
+
+        According to RFC 8040, which descendant nodes of the container does the server return?
+    body:
+      options:
+        - { id: a, text: { en: "The configuration nodes and the `config false` nodes" } }
+        - { id: b, text: { en: "The configuration nodes only" } }
+        - { id: c, text: { en: "The `config false` nodes only" } }
+        - { id: d, text: { en: "The direct child nodes only, whatever their type" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `/restconf/data` is one combined tree of configuration and state data. When the `content` parameter is absent, its value is `all`, so both kinds of nodes are returned. The client adds `content=config` or `content=nonconfig` when it wants only one kind.
+      options:
+        b: { en: "This is the result of `content=config`, which the client did not send." }
+        c: { en: "This is the result of `content=nonconfig`, which the client did not send." }
+        d: { en: "The number of levels is limited only by the `depth` parameter, whose default value is `unbounded`." }
+    references:
+      - title: "RFC 8040: RESTCONF Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc8040.html
+
+  # ------------------------------------------------------------------ 3
+  - id: autocor-qz-13-03
+    objective: "1.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script must reset an interface of router R1 by calling the `default` RPC of the Cisco-IOS-XE-rpc module, which R1 implements. The same account and the same headers work for every request that the script sends under `/restconf/data`. The exhibit shows the failing call.
+
+        What is the cause of the failure?
+    exhibits:
+      - id: call
+        title: { en: "Request and response status" }
+        body: |
+          ```text
+          GET /restconf/operations/Cisco-IOS-XE-rpc:default HTTP/1.1
+          Host: r1.example.com
+          Accept: application/yang-data+json
+
+          HTTP/1.1 405 Method Not Allowed
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The RPC must be addressed under `/restconf/data`, like the other resources of its module" } }
+        - { id: b, text: { en: "The server cannot produce the encoding that the `Accept` header asks for" } }
+        - { id: c, text: { en: "The account has no write access, which every operation resource requires" } }
+        - { id: d, text: { en: "An operation resource does not support GET; it is invoked with POST" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          An RPC is an operation resource under `/restconf/operations`, and only POST invokes it. RFC 8040 requires the server to answer a GET on such a resource with 405 Method Not Allowed. The script must send a POST with the RPC input in the body.
+      options:
+        a: { en: "`/restconf/data` holds data nodes. An RPC is not a data node, and its path `/restconf/operations/Cisco-IOS-XE-rpc:default` is correct." }
+        b: { en: "An unacceptable `Accept` value gives 406 Not Acceptable, and the same header works for the other requests." }
+        c: { en: "Missing rights give 401, 403 or 404, not 405, which concerns the method." }
+    references:
+      - title: "RFC 8040: RESTCONF Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc8040.html
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - RESTCONF Protocol [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/restconf_protocol.html
+
+  # ------------------------------------------------------------------ 4
+  - id: autocor-qz-13-04
+    objective: "1.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A security team keeps the approved entries of the extended ACL MGMT-IN in a file. After each run of a script, MGMT-IN must contain exactly these entries on every router. Today, some routers do not have the ACL, and others have it with obsolete entries. The other ACLs of the routers must not change. `<acl>` stands for `/restconf/data/Cisco-IOS-XE-native:native/ip/access-list`.
+
+        Which single request, sent to every router, meets the requirement?
+    body:
+      options:
+        - { id: a, text: { en: "PATCH to `<acl>/Cisco-IOS-XE-acl:extended=MGMT-IN` with the approved ACL in the body" } }
+        - { id: b, text: { en: "PUT to `<acl>/Cisco-IOS-XE-acl:extended=MGMT-IN` with the approved ACL in the body" } }
+        - { id: c, text: { en: "PUT to `<acl>` with an `access-list` container that holds only the approved ACL" } }
+        - { id: d, text: { en: "POST to `<acl>` with the approved ACL in the body" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          PUT creates the target resource when it does not exist and replaces it entirely when it does, so obsolete entries disappear in both cases. The target is the single list instance MGMT-IN, so the other ACLs are outside the scope of the replacement.
+      options:
+        a: { en: "PATCH merges: it keeps the obsolete entries, and it does not create MGMT-IN on the routers that do not have it." }
+        c: { en: "The target is the whole `access-list` container, so this PUT removes every other ACL of the router." }
+        d: { en: "POST creates the ACL only where it is missing. Where MGMT-IN exists, it fails with 409 Conflict and the obsolete entries stay." }
+    references:
+      - title: "RFC 8040: RESTCONF Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc8040.html
+
+  # ------------------------------------------------------------------ 5
+  - id: autocor-qz-13-05
+    objective: "1.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A client library written for Cisco IOS XE routers must also support an appliance from another vendor. The appliance implements RFC 8040 and the ietf-interfaces module. The exhibit shows the first exchange with the appliance.
+
+        Which path must the library use to read the interfaces of the appliance?
+    exhibits:
+      - id: discovery
+        title: { en: "Discovery request and response" }
+        body: |
+          ```text
+          GET /.well-known/host-meta HTTP/1.1
+          Host: fw1.example.com
+          Accept: application/xrd+xml
+
+          HTTP/1.1 200 OK
+          Content-Type: application/xrd+xml
+
+          <XRD xmlns='http://docs.oasis-open.org/ns/xri/xrd-1.0'>
+              <Link rel='restconf' href='/api/restconf'/>
+          </XRD>
+          ```
+    body:
+      options:
+        - { id: a, text: "/restconf/data/ietf-interfaces:interfaces" }
+        - { id: b, text: "/api/restconf/ietf-interfaces:interfaces" }
+        - { id: c, text: "/api/restconf/data/ietf-interfaces:interfaces" }
+        - { id: d, text: "/.well-known/restconf/data/ietf-interfaces:interfaces" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The `href` of the `restconf` link is the root of the API, and the client must use it as the first part of every later path. The datastore is always the `data` resource under this root, followed by the module-qualified top-level node.
+      options:
+        a: { en: "`/restconf` is the root on IOS XE. This appliance announces another root, so the library must not hard-code the value." }
+        b: { en: "The root is right, but the `data` resource is missing between the root and the top-level node." }
+        d: { en: "`/.well-known/host-meta` serves only to discover the root. It is not a prefix of the API." }
+    references:
+      - title: "RFC 8040: RESTCONF Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc8040.html
+
+  # ------------------------------------------------------------------ 6
+  - id: autocor-qz-13-06
+    objective: "1.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An asset management server exposes its inventory through RESTCONF. The exhibit shows the tree diagram of its model, where `ex-fin` is the prefix of the module example-finance. A script must read the cost center of the asset whose `site` is `Lyon/DC1` and whose `position` is `R12,U30`.
+
+        Which URI should the script use?
+    exhibits:
+      - id: tree
+        title: { en: "YANG tree diagram" }
+        body: |
+          ```text
+          module: example-assets
+            +--rw assets
+               +--rw asset* [site position]
+                  +--rw position              string
+                  +--rw site                  string
+                  +--rw serial?               string
+                  +--rw ex-fin:cost-center?   string
+          ```
+    body:
+      options:
+        - { id: a, text: "/restconf/data/example-assets:assets/asset=R12%2CU30,Lyon%2FDC1/example-finance:cost-center" }
+        - { id: b, text: "/restconf/data/example-assets:assets/asset=Lyon%2FDC1,R12%2CU30/example-finance:cost-center" }
+        - { id: c, text: "/restconf/data/example-assets:assets/asset=Lyon%2FDC1,R12%2CU30/ex-fin:cost-center" }
+        - { id: d, text: "/restconf/data/example-assets:assets/asset=Lyon%2FDC1,R12,U30/example-finance:cost-center" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The key values follow the order of the `key` statement, shown in brackets as `[site position]`, and a literal comma separates them. Inside a value, `/` becomes `%2F` and a comma becomes `%2C`. The leaf `cost-center` comes from another module, so the URI qualifies it with the module name example-finance, not with the prefix of the diagram.
+      options:
+        a: { en: "The values follow the order in which the leaves are listed, not the order of the `key` statement, so the server looks for a site named `R12,U30`." }
+        c: { en: "`ex-fin` is a prefix used in the tree diagram. A RESTCONF URI uses the module name, example-finance." }
+        d: { en: "The comma of `R12,U30` is not encoded, so the server reads three key values where the list has two keys." }
+    references:
+      - title: "RFC 8040: RESTCONF Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc8040.html
+      - title: "RFC 8340: YANG Tree Diagrams"
+        url: https://www.rfc-editor.org/rfc/rfc8340.html
+
+  # ------------------------------------------------------------------ 7
+  - id: autocor-qz-13-07
+    objective: "1.3.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        In a lab, the native `vlan` container of a switch holds only two `vlan-list` entries: VLAN 10 (USERS) and VLAN 20 (VOICE). Before each test, the switch is put back in this state. `<vlan>` stands for `/restconf/data/Cisco-IOS-XE-native:native/vlan`, and the exhibit shows the three bodies used. The server follows RFC 8040.
+
+        Match each request with the VLANs in the container after the request. Each result can be used once or not at all.
+    exhibits:
+      - id: bodies
+        title: { en: "Request bodies" }
+        body: |
+          ```text
+          BODY-1
+          {"Cisco-IOS-XE-native:vlan":
+            {"Cisco-IOS-XE-vlan:vlan-list": [{"id": 30, "name": "IOT"}]}}
+
+          BODY-2
+          {"Cisco-IOS-XE-vlan:vlan-list": [{"id": 30, "name": "IOT"}]}
+
+          BODY-3
+          {"Cisco-IOS-XE-vlan:vlan-list": [{"id": 20, "name": "LAB"}]}
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: r1, text: { en: "10 (USERS), 20 (VOICE)" } }
+        - { id: r2, text: { en: "10 (USERS), 20 (LAB)" } }
+        - { id: r3, text: { en: "30 (IOT)" } }
+        - { id: r4, text: { en: "10 (USERS), 20 (VOICE), 30 (IOT)" } }
+        - { id: r5, text: { en: "20 (LAB)" } }
+        - { id: r6, text: { en: "10 (USERS), 30 (IOT)" } }
+      targets:
+        - { id: t1, text: { en: "PUT to `<vlan>` with BODY-1" } }
+        - { id: t2, text: { en: "PATCH to `<vlan>` with BODY-1" } }
+        - { id: t3, text: { en: "PATCH to `<vlan>/Cisco-IOS-XE-vlan:vlan-list=30` with BODY-2" } }
+        - { id: t4, text: { en: "PUT to `<vlan>/Cisco-IOS-XE-vlan:vlan-list=20` with BODY-3" } }
+    answer:
+      mapping: { t1: r3, t2: r4, t3: r1, t4: r2 }
+    explanation:
+      correct:
+        en: |
+          The method applies to the resource in the URI. A PUT on the container replaces all its content, so only VLAN 30 remains, while a PATCH on the container merges VLAN 30 with the existing entries. A PATCH on `vlan-list=30` fails, because PATCH never creates its target, and the VLANs do not change. A PUT on `vlan-list=20` replaces that entry only, so VLAN 10 stays.
+      options:
+        r5: { en: "Only VLAN 20 would remain if BODY-3 replaced the whole list. The target of the PUT is one list entry, so VLAN 10 is not affected." }
+        r6: { en: "No request replaces VLAN 20 with VLAN 30. A list entry keeps its key, and the PUT on the container removes both existing VLANs." }
+    references:
+      - title: "RFC 8040: RESTCONF Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc8040.html
+      - title: "yang/vendor/cisco/xe/17181/Cisco-IOS-XE-vlan.yang at main · YangModels/yang · GitHub"
+        url: https://github.com/YangModels/yang/blob/main/vendor/cisco/xe/17181/Cisco-IOS-XE-vlan.yang
+
+  # ------------------------------------------------------------------ 8
+  - id: autocor-qz-13-08
+    objective: "1.3.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        On router R1, the extended ACL OLD-EDGE filters inbound traffic on GigabitEthernet0/0/1 and must be renamed NEW-EDGE. The name is the key of the `extended` list. A RESTCONF script does the work under these conditions:
+
+        - The entries of the ACL are stored only on R1.
+        - At every moment, the interface must refer to an ACL that exists and contains all the entries.
+        - OLD-EDGE may be deleted only after the script has read back that the interface refers to NEW-EDGE.
+
+        Which five steps should the script perform? To answer, move the appropriate steps from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: delold, text: { en: "Send a DELETE on `extended=OLD-EDGE`" } }
+        - { id: getacl, text: { en: "Send a GET on `extended=OLD-EDGE` and keep its entries" } }
+        - { id: patchname, text: { en: "Send a PATCH to `extended=OLD-EDGE` with the name NEW-EDGE in the body" } }
+        - { id: patchif, text: { en: "Send a PATCH to the interface entry with NEW-EDGE as the inbound ACL name" } }
+        - { id: postacl, text: { en: "Send a POST to the `access-list` container with an ACL named NEW-EDGE and the saved entries" } }
+        - { id: delgroup, text: { en: "Send a DELETE on the `access-group` container of the interface" } }
+        - { id: getif, text: { en: "Send a GET on the interface entry and check its inbound ACL name" } }
+    answer:
+      sequence: [getacl, postacl, patchif, getif, delold]
+    explanation:
+      correct:
+        en: |
+          Neither PUT nor PATCH can change a key, so a rename is a copy followed by a deletion. The script reads the entries, creates the complete ACL under the new name, and only then points the interface to it. A PATCH merges the new ACL name and keeps the other settings of the interface. After the read-back confirms the change, nothing refers to OLD-EDGE and the script can delete it.
+      options:
+        patchname: { en: "The key in the body must equal the key in the URI, so the server rejects this request. It cannot rename the ACL." }
+        delgroup: { en: "Without its `access-group`, the interface is not filtered, which breaks the second condition. The PATCH replaces the name directly." }
+    references:
+      - title: "RFC 8040: RESTCONF Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc8040.html
+      - title: "yang/vendor/cisco/xe/17181/Cisco-IOS-XE-acl.yang at main · YangModels/yang · GitHub"
+        url: https://github.com/YangModels/yang/blob/main/vendor/cisco/xe/17181/Cisco-IOS-XE-acl.yang
+
+  # ------------------------------------------------------------------ 9
+  - id: autocor-qz-13-09
+    objective: "1.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An engineer reviews the log of a RESTCONF script that ran against switch SW1. SW1 has an interface GigabitEthernet1/0/12, and nobody else changed its configuration during the run. Line 6 carries an `If-Match` header with an ETag that the script had stored the day before. The log shortens the first part of each path to `...` and shows only the list part of each body. The server follows RFC 8040.
+
+        Which two conclusions are correct? (Choose two.)
+    exhibits:
+      - id: log
+        title: { en: "Script log" }
+        body: |
+          ```text
+          1 GET   .../vlan/Cisco-IOS-XE-vlan:vlan-list=40           404
+          2 PUT   .../vlan/Cisco-IOS-XE-vlan:vlan-list=40           201
+              [{"id": 40, "name": "CAMERAS", "remote-span": [null]}]
+          3 PUT   .../vlan/Cisco-IOS-XE-vlan:vlan-list=40           204
+              [{"id": 40, "name": "CCTV"}]
+          4 PATCH .../interface/GigabitEthernet=1/0/12              404
+              [{"name": "1/0/12", "description": "Camera 7"}]
+          5 POST  .../ip/access-list                                409
+              [{"name": "GUEST-IN", "access-list-seq-rule": [...]}]
+          6 PATCH .../router-ospf/ospf/process-id=1                 412
+              [{"id": 1, "router-id": "10.255.0.7"}]
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The path of line 1 names the wrong module, so the script could not read VLAN 40" } }
+        - { id: b, text: { en: "VLAN 40 is now named CCTV and is not a remote SPAN VLAN" } }
+        - { id: c, text: { en: "Line 4 needs PUT instead of PATCH, because PATCH does not create its target" } }
+        - { id: d, text: { en: "Line 6 changed the router ID, and the 412 only reports that the stored ETag is old" } }
+        - { id: e, text: { en: "SW1 already had an ACL GUEST-IN, whose entries may differ from those of the script" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          Line 2 creates VLAN 40, and line 3 replaces the whole entry, so `remote-span`, which its body omits, is removed. On line 5, 409 Conflict means that the POST found an existing ACL GUEST-IN and changed nothing, so the entries on SW1 are the earlier ones, whatever the script sent.
+      options:
+        a: { en: "Lines 2 and 3 succeed on the same path, so the module name is right. The 404 only shows that VLAN 40 did not exist yet." }
+        c: { en: "The interface exists. The problem is the key: its slashes must be written `1%2F0%2F12`, or the server reads extra path levels. A PUT to the same URI would not fix that." }
+        d: { en: "412 Precondition Failed means that the `If-Match` condition was false and that the server did not apply the edit." }
+    references:
+      - title: "RFC 8040: RESTCONF Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc8040.html
+      - title: "yang/vendor/cisco/xe/17181/Cisco-IOS-XE-vlan.yang at main · YangModels/yang · GitHub"
+        url: https://github.com/YangModels/yang/blob/main/vendor/cisco/xe/17181/Cisco-IOS-XE-vlan.yang
+
+  # ------------------------------------------------------------------ 10
+  - id: autocor-qz-13-10
+    objective: "1.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A script must change two `network` statements of OSPF process 1 on router R1, as shown in the exhibit. The process has other statements, which the script does not know and must not remove. In the model, the `network` list is keyed by `ip` and `wildcard`, in that order, and `area` is an ordinary leaf. `<p1>` stands for `/restconf/data/Cisco-IOS-XE-native:native/router/Cisco-IOS-XE-ospf:router-ospf/ospf/process-id=1`, and the server follows RFC 8040.
+
+        Which three requests, sent one after the other, produce the required result? (Choose three.)
+    exhibits:
+      - id: change
+        title: { en: "Required change (extract of the process)" }
+        body: |
+          ```text
+          Current statements
+            network 10.0.12.0 0.0.0.3 area 0
+            network 10.0.13.0 0.0.0.255 area 0
+
+          Required statements
+            network 10.0.12.0 0.0.0.3 area 10
+            network 10.0.13.0 0.0.0.3 area 0
+          ```
+    body:
+      choose: 3
+      options:
+        - id: a
+          text:
+            en: |
+              PATCH to `<p1>/network=10.0.12.0,0.0.0.3` with `{"Cisco-IOS-XE-ospf:network": [{"ip": "10.0.12.0", "wildcard": "0.0.0.3", "area": 10}]}`
+        - id: b
+          text:
+            en: |
+              PATCH to `<p1>/network=10.0.13.0,0.0.0.255` with `{"Cisco-IOS-XE-ospf:network": [{"ip": "10.0.13.0", "wildcard": "0.0.0.3", "area": 0}]}`
+        - id: c
+          text:
+            en: |
+              PUT to `<p1>` with a `process-id` entry that contains `id` 1 and the two required `network` entries
+        - id: d
+          text:
+            en: |
+              DELETE of `<p1>/network=10.0.13.0,0.0.0.255`
+        - id: e
+          text:
+            en: |
+              POST to `<p1>` with `{"Cisco-IOS-XE-ospf:network": [{"ip": "10.0.13.0", "wildcard": "0.0.0.3", "area": 0}]}`
+        - id: f
+          text:
+            en: |
+              DELETE of `<p1>/network=10.0.13.0`
+    answer: { optionIds: [a, d, e] }
+    explanation:
+      correct:
+        en: |
+          The area is not a key, so a PATCH on the existing entry `10.0.12.0,0.0.0.3` changes it in place. The wildcard mask is part of the key, and no method can change a key: the script must delete the entry `10.0.13.0,0.0.0.255` and create a new one with a POST to its parent, the process. None of these requests touches the other statements of the process.
+      options:
+        b: { en: "The wildcard in the body differs from the key in the URI. RFC 8040 requires them to be the same, so this request cannot turn one entry into the other." }
+        c: { en: "The PUT replaces the whole process entry. The statements that the body omits, which the script does not know, would be removed." }
+        f: { en: "Every key must be given in the URI. With only `ip`, the path does not identify an entry of this two-key list." }
+    references:
+      - title: "RFC 8040: RESTCONF Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc8040.html
+      - title: "yang/vendor/cisco/xe/17181/Cisco-IOS-XE-ospf.yang at main · YangModels/yang · GitHub"
+        url: https://github.com/YangModels/yang/blob/main/vendor/cisco/xe/17181/Cisco-IOS-XE-ospf.yang

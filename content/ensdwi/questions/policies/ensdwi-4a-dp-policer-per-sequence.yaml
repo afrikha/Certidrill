@@ -1,0 +1,56 @@
+id: ensdwi-4a-dp-policer-per-sequence
+objective: "4.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Edge1 shows the policy in the exhibit. Guest users at the site send 8 Mbps of HTTPS traffic and 8 Mbps of other traffic at the same time, with no bursts.
+
+    How much of this guest traffic does the data policy forward?
+exhibits:
+  - id: ex1
+    title: { en: "Policy received by Edge1" }
+    body: |
+      ```text
+      Edge1# show sdwan policy from-vsmart
+      from-vsmart data-policy guest-limit
+       direction from-service
+       vpn-list guest
+        sequence 10
+         match
+          destination-port 443
+         action accept
+          set
+           policer guest-pol
+        sequence 20
+         action accept
+          set
+           policer guest-pol
+        default-action accept
+      from-vsmart policer guest-pol
+       rate   10000000
+       burst  1000000
+       exceed drop
+      from-vsmart lists vpn-list guest
+       vpn 30
+      ```
+body:
+  options:
+    - { id: a, text: { en: "10 Mbps, because both sequences share the 10 Mbps of the policer." } }
+    - { id: b, text: { en: "All 16 Mbps, because each sequence that uses the policer is policed separately." } }
+    - { id: c, text: { en: "Only the 8 Mbps of HTTPS, because sequence 20 has no match condition." } }
+    - { id: d, text: { en: "All 16 Mbps, but the traffic above 10 Mbps is forwarded with a high PLP." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "For an access list or a data policy, even when the same policer object is used in several sequences, each sequence is policed separately. The HTTPS flow is limited to 10 Mbps by sequence 10 and the other traffic to 10 Mbps by sequence 20, so both 8 Mbps streams are forwarded."
+  options:
+    a: { en: "The policer is not shared across sequences: each sequence gets its own 10 Mbps." }
+    c: { en: "A sequence with no match condition matches every packet, so sequence 20 catches the remaining guest traffic." }
+    d: { en: "Neither stream exceeds 10 Mbps in its own sequence, and the exceed action is drop, not remark." }
+references:
+  - title: "Configure centralized policies | Centralized Policy | Cisco Catalyst SD-WAN Policies Configuration Guide, Release 26.x and Later - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/policies/policies-configuration-guide/sd-wan-centralized-policy/config-centralized-policies.html
+  - title: "Cisco IOS XE Catalyst SD-WAN Qualified Command Reference Guide - Troubleshooting Commands [Cisco SD-WAN] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/command/iosxe/qualified-cli-command-reference-guide/m-troubleshooting-commands.html

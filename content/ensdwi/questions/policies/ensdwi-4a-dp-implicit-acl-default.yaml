@@ -1,0 +1,57 @@
+id: ensdwi-4a-dp-implicit-acl-default
+objective: "4.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Edge1 has the configuration in the exhibit on its biz-internet transport interface. The access list is meant to allow SSH management only from 198.51.100.10 and drop everything else that arrives on the interface. A public DNS resolver sends DNS packets to the tunnel interface address of Edge1.
+
+    What happens to these DNS packets?
+exhibits:
+  - id: ex1
+    title: { en: "Configuration on Edge1" }
+    body: |
+      ```text
+      policy
+       access-list wan-in
+        sequence 10
+         match
+          source-ip      198.51.100.10/32
+          protocol       6
+         !
+         action accept
+         !
+        !
+        default-action drop
+       !
+      !
+      sdwan
+       interface GigabitEthernet1
+        tunnel-interface
+         encapsulation ipsec
+         color biz-internet
+         allow-service dns
+         allow-service icmp
+         no allow-service sshd
+        exit
+        access-list wan-in in
+       exit
+      ```
+body:
+  options:
+    - { id: a, text: { en: "They are dropped by the default action of `wan-in`, which overrides the implicit ACL." } }
+    - { id: b, text: { en: "They are dropped, because an explicit ACL replaces all implicit ACLs on a tunnel interface." } }
+    - { id: c, text: { en: "They are accepted only if a sequence of `wan-in` matches UDP port 53 with `action accept`." } }
+    - { id: d, text: { en: "They are accepted, because DNS is allowed by the implicit ACL and `wan-in` denies it only in its default action." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "When traffic matches both an implicit ACL (the `allow-service` settings of the tunnel interface) and an explicit ACL, an explicit sequence decides, but an explicit default action does not override an allowed service. DNS is allowed and no sequence of `wan-in` drops it, so the DNS packets are accepted; blocking them would need a sequence that matches DNS and drops it."
+  options:
+    a: { en: "A deny that comes only from the default action loses against an implicit ACL that allows the service." }
+    b: { en: "Explicit and implicit ACLs both apply; their combination follows Cisco's precedence table." }
+    c: { en: "No accept sequence is needed: the allowed service already accepts DNS when the explicit ACL denies it only by default." }
+references:
+  - title: "Configure localized policy using classic policies | Localized policy | Cisco Catalyst SD-WAN Policies Configuration Guide, Release 26.x and Later - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/policies/policies-configuration-guide/local-policy/configuring_localized_control_policy_12225.html

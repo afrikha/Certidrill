@@ -1,0 +1,49 @@
+id: autocor-2e-network-mode
+objective: "2.5.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A syslog relay must use the network stack of the Docker host. The engineer writes the service in the exhibit, and validation fails.
+
+    Which change fixes the file and keeps the requirement?
+exhibits:
+  - id: compose
+    title: { en: "compose.yaml" }
+    body: |
+      ```text
+      services:
+        syslog:
+          image: registry.example.com/netops/syslog-relay:3.0.2
+          network_mode: host
+          networks:
+            - mgmt
+      networks:
+        mgmt:
+      ```
+  - id: out
+    title: { en: "Terminal" }
+    body: |
+      ```text
+      $ docker compose config -q
+      service syslog declares mutually exclusive `network_mode` and `networks`: invalid compose project
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Replace `network_mode: host` with `network_mode: bridge`, and keep the `networks` entry." } }
+    - { id: b, text: { en: "Remove the `networks` attribute from the `syslog` service." } }
+    - { id: c, text: { en: "Add `external: true` to the `mgmt` network, so that it can be combined with host mode." } }
+    - { id: d, text: { en: "Move `network_mode: host` under the `mgmt` entry of the top-level `networks` element." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      `network_mode: host` gives the container raw access to the host's network interfaces, and Compose rejects any service that declares both `network_mode` and `networks`. Removing `networks` from the service keeps host networking and makes the file valid; the unused `mgmt` network can be removed too.
+  options:
+    a: { en: "Bridge mode does not use the host's network stack, and `network_mode` still conflicts with `networks`." }
+    c: { en: "The conflict is between two service attributes; marking the network external does not lift it." }
+    d: { en: "`network_mode` is a service attribute; the top-level `networks` element has no such key." }
+references:
+  - title: "Container specification"
+    url: https://docs.docker.com/reference/compose-file/container-spec/

@@ -1,0 +1,54 @@
+id: autocor-1b-manual-commit-reuse
+objective: "1.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An engineer wants all VLAN and interface changes of a run to be committed to R2 as one transaction. R2 has `netconf-yang feature candidate-datastore` configured. The plan fails as shown in the exhibit.
+
+    Which change fixes the error and keeps one transaction per run?
+exhibits:
+  - id: ex1
+    title: { en: "Provider block and terraform plan output" }
+    body: |
+      ```text
+      provider "iosxe" {
+        host             = "192.0.2.22"
+        auto_commit      = false
+        reuse_connection = false
+      }
+
+      Error: Invalid Configuration
+
+      Manual commit mode (auto_commit=false) requires connection reuse
+      (reuse_connection=true). Without connection reuse, staged candidate
+      configuration changes would be lost when connections close between resource
+      operations. Either set auto_commit=true or reuse_connection=true.
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Set `auto_commit = true` and keep `reuse_connection = false`." } }
+    - { id: b, text: { en: "Remove `netconf-yang feature candidate-datastore` from R2." } }
+    - { id: c, text: { en: "Remove `reuse_connection = false` and add an `iosxe_commit` resource that depends on the changed resources." } }
+    - { id: d, text: { en: "Add an `iosxe_save_config` resource and keep the provider block unchanged." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |-
+      Manual commit mode (`auto_commit = false`) stages changes in the candidate datastore across several resource operations, so the provider requires `reuse_connection = true`, which is the default. With connection reuse restored, an `iosxe_commit` resource that depends on the other resources commits everything that was staged as one transaction.
+  options:
+    a:
+      en: |-
+        The error disappears, but every resource then commits its own changes, so the run is no longer one transaction.
+    b:
+      en: |-
+        Without the candidate datastore the provider edits the running configuration directly, so nothing can be staged; the provider block would also stay invalid.
+    d:
+      en: |-
+        The provider block stays invalid. `iosxe_save_config` copies the running configuration to startup; it does not commit staged changes.
+references:
+  - title: "terraform-provider-iosxe/docs/guides/netconf.md at main · CiscoDevNet/terraform-provider-iosxe · GitHub"
+    url: https://github.com/CiscoDevNet/terraform-provider-iosxe/blob/main/docs/guides/netconf.md
+  - title: "terraform-provider-iosxe/docs/resources/commit.md at main · CiscoDevNet/terraform-provider-iosxe · GitHub"
+    url: https://github.com/CiscoDevNet/terraform-provider-iosxe/blob/main/docs/resources/commit.md

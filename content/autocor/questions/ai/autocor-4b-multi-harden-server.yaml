@@ -1,0 +1,54 @@
+id: autocor-4b-multi-harden-server
+objective: "4.2.1"
+type: multi
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The exhibit shows an MCP server that a change agent uses to configure IOS XE routers. The administrative account has privilege level 15 on every router. The server is reachable from the corporate network.
+
+    Which three changes reduce the risks of this server? (Choose three.)
+exhibits:
+  - id: code
+    title: { en: "change_bot.py" }
+    body: |
+      ```text
+      import os, requests
+      from fastmcp import FastMCP
+
+      mcp = FastMCP("change-bot")
+      AUTH = (os.environ["ADMIN_USER"], os.environ["ADMIN_PASSWORD"])
+
+      @mcp.tool
+      def restconf_patch(device: str, path: str, payload: dict) -> int:
+          """PATCH any RESTCONF data path on any device."""
+          resp = requests.patch(f"https://{device}/restconf/data/{path}", json=payload,
+                                headers={"Content-Type": "application/yang-data+json"},
+                                auth=AUTH, timeout=10)
+          return resp.status_code
+
+      mcp.run(transport="http", host="0.0.0.0", port=8000)
+      ```
+body:
+  choose: 3
+  options:
+    - { id: a, text: { en: "Configure an auth provider so that only clients with tokens issued for this server can call its tools" } }
+    - { id: b, text: { en: "Replace restconf_patch with narrow tools, such as set_description, whose parameters are typed and constrained" } }
+    - { id: c, text: { en: "Add annotations={\"destructiveHint\": False} so that clients ask for fewer confirmations" } }
+    - { id: d, text: { en: "Use a device account authorized only for the changes that the tools make instead of privilege 15" } }
+    - { id: e, text: { en: "Add the sentence 'Only use this tool for approved changes' to the docstring" } }
+    - { id: f, text: { en: "Move the server from port 8000 to port 8443" } }
+answer: { optionIds: [a, b, d] }
+explanation:
+  correct:
+    en: |
+      FastMCP defaults to `auth=None`, so on HTTP anyone who reaches the port can call the tool: an auth provider fixes that. The open-ended `restconf_patch` tool (any device, any path, any payload) is excessive functionality, and a privilege-15 account is excessive permissions; narrow typed tools and a least-privilege account limit what a manipulated model can change.
+  options:
+    c: { en: "An annotation is an untrusted hint, and claiming the tool is not destructive would only remove a safeguard." }
+    e: { en: "Docstring wording guides the model but enforces nothing; injected text can override it." }
+    f: { en: "A different port is still reachable and still unauthenticated." }
+references:
+  - title: "LLM06:2025 Excessive Agency - OWASP Gen AI Security Project"
+    url: https://genai.owasp.org/llmrisk/llm062025-excessive-agency/
+  - title: "Authentication - FastMCP"
+    url: https://gofastmcp.com/docs/servers/auth/authentication

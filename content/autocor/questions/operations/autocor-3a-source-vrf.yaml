@@ -1,0 +1,40 @@
+id: autocor-3a-source-vrf
+objective: "3.1.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The exhibit shows a subscription on R1. The collector 10.10.20.50 is reachable only through R1's management interface GigabitEthernet0, which is in the VRF `Mgmt-intf`; the global routing table has no route to it. The receiver never reaches the `connected` state.
+
+    Which change should the engineer make?
+exhibits:
+  - id: config
+    title: { en: "R1# show running-config | section telemetry" }
+    body: |
+      ```text
+      telemetry ietf subscription 101
+       encoding encode-kvgpb
+       filter xpath /memory-ios-xe-oper:memory-statistics/memory-statistic
+       stream yang-push
+       update-policy periodic 6000
+       receiver ip address 10.10.20.50 57000 protocol grpc-tcp
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add `source-vrf Mgmt-intf` to the subscription." } }
+    - { id: b, text: { en: "Change the receiver protocol to `grpc-tls`." } }
+    - { id: c, text: { en: "Change the update policy to `on-change`." } }
+    - { id: d, text: { en: "Add `gnxi` and `gnxi secure-server` to the global configuration." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      The subscription's `source-vrf` names the VRF R1 uses to reach the receiver; connection setup resolves the VRF first, then the destination and source addresses. Without it, R1 looks for 10.10.20.50 in the global table, where no route exists, so the connection cannot be set up. The IOS XE guide's own example uses `source-vrf Mgmt-intf`.
+  options:
+    b: { en: "TLS changes encryption, not the routing table used to reach the receiver; the connection would fail the same way." }
+    c: { en: "The update policy decides when data is sent, not how the receiver is reached." }
+    d: { en: "These commands enable the gNMI server for dial-in; this is a gRPC dial-out subscription." }
+references:
+  - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - Model-driven telemetry [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/model-driven-telemetry.html

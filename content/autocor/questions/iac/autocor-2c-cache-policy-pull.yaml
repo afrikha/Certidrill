@@ -1,0 +1,48 @@
+id: autocor-2c-cache-policy-pull
+objective: "2.3.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A pipeline has one `install-deps` job in the build stage that refreshes a Python package cache with the key `pip-deps`. Five jobs in the prevalidation stage, configured like `unit-tests` in the exhibit, use the same cache key and only read the packages. Each of these five jobs currently spends time uploading the unchanged cache at the end of the job.
+
+    Which setting should the team add to the `cache` of the five prevalidation jobs?
+exhibits:
+  - id: ci
+    title: { en: "Part of .gitlab-ci.yml" }
+    body: |
+      ```text
+      install-deps:
+        stage: build
+        script:
+          - pip install --target vendor/ -r requirements.txt
+        cache:
+          key: pip-deps
+          paths: [vendor/]
+      unit-tests:
+        stage: prevalidation
+        script:
+          - PYTHONPATH=vendor python -m pytest tests/unit
+        cache:
+          key: pip-deps
+          paths: [vendor/]
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`policy: push`" } }
+    - { id: b, text: { en: "`untracked: true`" } }
+    - { id: c, text: { en: "`policy: pull`" } }
+    - { id: d, text: { en: "`key: $CI_JOB_NAME`" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      `cache:policy` defaults to `pull-push`: the job downloads the cache when it starts and uploads it when it ends. With `policy: pull`, the five jobs download the cache that `install-deps` maintains and skip the upload.
+  options:
+    a: { en: "`policy: push` does the opposite: the job uploads the cache without downloading it, so the five jobs would lose the packages they need." }
+    b: { en: "`untracked: true` adds all untracked files to the cache, which makes the upload larger." }
+    d: { en: "A key per job name gives each job its own cache, so the jobs would no longer read the packages that `install-deps` stores under `pip-deps`." }
+references:
+  - title: "CI/CD YAML syntax reference | GitLab Docs"
+    url: https://docs.gitlab.com/ci/yaml/

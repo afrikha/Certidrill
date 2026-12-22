@@ -1,0 +1,421 @@
+chapter: 31-telemetry-logging
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: autocor-qz-31-01
+    objective: "3.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        In a model-driven telemetry architecture, which component defines the names, types and hierarchy of the data that a subscription can select on a device?
+    body:
+      options:
+        - { id: a, text: { en: "The encoding, such as kvGPB" } }
+        - { id: b, text: { en: "The time-series database" } }
+        - { id: c, text: { en: "The YANG data models" } }
+        - { id: d, text: { en: "The transport protocol, such as gRPC" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Telemetry is called model-driven because the data that a device can stream is described by YANG models. The filter of a subscription is a path in one of these models, for example `/memory-ios-xe-oper:memory-statistics/memory-statistic`.
+      options:
+        a: { en: "The encoding serializes the selected data for transport. It does not decide which data exists." }
+        b: { en: "The database stores the values after the collector has decoded them. The device does not depend on its schema." }
+        d: { en: "The transport protocol carries the encoded updates between the device and the collector, whatever they contain." }
+    references:
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - Model-driven telemetry [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/model-driven-telemetry.html
+
+  # ------------------------------------------------------------------ 2
+  - id: autocor-qz-31-02
+    objective: "3.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A backup script contains only one line of logging setup: `logging.basicConfig(format="%(levelname)s %(message)s")`. Its `logging.warning()` messages appear on the console, but its `logging.info()` messages never do.
+
+        Why are the INFO messages missing?
+    body:
+      options:
+        - { id: a, text: { en: "The root logger has the level WARNING by default" } }
+        - { id: b, text: { en: "INFO messages can be written only to a file handler" } }
+        - { id: c, text: { en: "The format string has no `%(asctime)s` field" } }
+        - { id: d, text: { en: "INFO messages stay in a queue until the script ends" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The default level is WARNING, so records below it (INFO is 20, WARNING is 30) are not processed. Adding `level=logging.INFO` to the `basicConfig()` call makes the INFO messages appear.
+      options:
+        b: { en: "A level is not tied to a destination. A console handler prints INFO records when the levels allow it." }
+        c: { en: "The format decides what a line shows, not which records are logged. A format without a date is valid." }
+        d: { en: "The console handler writes at once. A queue is used only when a `QueueHandler` is configured." }
+    references:
+      - title: "Logging guide — Python 3.15.3 documentation"
+        url: https://docs.python.org/3/howto/logging.html
+
+  # ------------------------------------------------------------------ 3
+  - id: autocor-qz-31-03
+    objective: "3.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team adds a collector for its IOS XE 17.18 routers. The routers may not open any session toward the collector, and no subscription may be added to their configuration. The collector can decode only XML, and it must receive pushed updates instead of polling.
+
+        Which design meets these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "The collector opens a gNMI session to each router and sends a `Subscribe` RPC" } }
+        - { id: b, text: { en: "Each router has a `telemetry ietf subscription` with a `grpc-tcp` receiver" } }
+        - { id: c, text: { en: "The collector sends a RESTCONF GET with `Accept: application/yang-data+xml` every minute" } }
+        - { id: d, text: { en: "The collector opens a NETCONF session to each router and sends an `establish-subscription` RPC" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A dynamic (dial-in) subscription is created by the collector inside the session that it opens, so the router starts no connection and stores no subscription in its configuration. Over NETCONF, the updates are pushed in XML.
+      options:
+        a: { en: "The direction is right, but gNMI telemetry on IOS XE uses JSON_IETF or PROTO, which this collector cannot decode." }
+        b: { en: "This is dial-out: the subscription is in the configuration, the router opens the session, and the encoding is kvGPB." }
+        c: { en: "The data is in XML, but the collector polls the routers. RESTCONF GET requests are not pushed updates." }
+    references:
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - Model-driven telemetry [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/model-driven-telemetry.html
+
+  # ------------------------------------------------------------------ 4
+  - id: autocor-qz-31-04
+    objective: "3.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer adds a configured subscription to SW1 with `stream yang-notif-native` and an on-change policy. One hour later, the subscription is valid and its receiver is `connected`. The internal statistics of the subscription show no record sent and no drop, and the collector has received nothing.
+
+        What should the engineer check first?
+    body:
+      options:
+        - { id: a, text: { en: "Whether the collector host has enough CPU to process the stream" } }
+        - { id: b, text: { en: "Whether the event that the notification reports has occurred on SW1" } }
+        - { id: c, text: { en: "Whether a firewall blocks the port of the receiver" } }
+        - { id: d, text: { en: "Whether the update period is longer than one hour" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The `yang-notif-native` stream sends an update only when the event described by the notification happens. A connected receiver with nothing sent and nothing dropped is normal until then, so the engineer should confirm that an event occurred, or trigger one.
+      options:
+        a: { en: "A collector that is too slow makes the drop count rise while the receiver is connected. Here, nothing was dropped." }
+        c: { en: "The receiver is `connected`, so the session with the collector is established and the port is not blocked." }
+        d: { en: "An on-change subscription has no period. `yang-notif-native` does not support periodic policies." }
+    references:
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - Model-driven telemetry [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/model-driven-telemetry.html
+
+  # ------------------------------------------------------------------ 5
+  - id: autocor-qz-31-05
+    objective: "3.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A change runner logs only through `SysLogHandler(address=("10.10.20.60", 514))`. During a run, the congested WAN link to 10.10.20.60 discarded some packets. About 30 records are missing on the server, but the runner reported no logging error. Auditors require a complete record of each run, even if the path to the server fails.
+
+        What explains the silent loss, and what should the team add?
+    body:
+      options:
+        - { id: a, text: { en: "The records had the facility `user`, which servers may discard; set `facility` to `LOG_LOCAL5`" } }
+        - { id: b, text: { en: "The handler raised exceptions that Python hides by default; set `logging.raiseExceptions` to `True`" } }
+        - { id: c, text: { en: "The handler uses UDP, which does not report lost datagrams; add a rotating file handler on the host" } }
+        - { id: d, text: { en: "The handler discards records when the server is slow; add a `QueueHandler` in front of it" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          By default, `SysLogHandler` sends UDP datagrams. UDP gives no delivery guarantee, and a datagram lost in transit is reported to neither side, so the script cannot know. A local rotating file, sized for the retention that the auditors need, keeps every record whatever happens on the network, while syslog remains the central copy.
+      options:
+        a: { en: "The facility helps the server sort messages. It does not protect a datagram on a congested link." }
+        b: { en: "`raiseExceptions` is already `True` by default. The handler had no exception to report, because sending a UDP datagram succeeds even if it is lost later." }
+        d: { en: "The packets were lost on the WAN link, not in the handler. A queue moves the sending to another thread but still sends the same datagrams." }
+    references:
+      - title: "logging.handlers — Logging handlers — Python 3.15.3 documentation"
+        url: https://docs.python.org/3/library/logging.handlers.html
+      - title: "RFC 5426: Transmission of Syslog Messages over UDP"
+        url: https://www.rfc-editor.org/rfc/rfc5426.html
+
+  # ------------------------------------------------------------------ 6
+  - id: autocor-qz-31-06
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A hospital streams data from its IOS XE switches through gRPC dial-out to Telegraf, which writes to InfluxDB. Grafana shows the dashboards. To help with diagnosis, Telegraf also writes every metric to a local file. On four different days, a dashboard panel stops updating, and the team records what it observes.
+
+        Drag each part of the architecture on the left to the observation that points to it on the right. Each part can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: xpath, text: { en: "The XPath filter of the subscription" } }
+        - { id: path, text: { en: "The network path to the collector, or its listening port" } }
+        - { id: capacity, text: { en: "The processing capacity of the collector" } }
+        - { id: output, text: { en: "The link between Telegraf and InfluxDB" } }
+        - { id: panel, text: { en: "The data source or the query in Grafana" } }
+        - { id: encoding, text: { en: "The encoding set in the subscription" } }
+      targets:
+        - { id: t1, text: { en: "The receiver is `connected`; the drop count rises, but the count of sent records does not" } }
+        - { id: t2, text: { en: "The local file receives correct new metrics; a manual database query returns no new point" } }
+        - { id: t3, text: { en: "The subscription is valid; its receiver alternates between `resolving` and `connecting`" } }
+        - { id: t4, text: { en: "A manual database query returns correct points, up to the last minute" } }
+    answer:
+      mapping: { t1: capacity, t2: output, t3: path, t4: panel }
+    explanation:
+      correct:
+        en: |
+          Each observation shows the last stage that works. A connected receiver with rising drops means that the collector cannot keep up. Correct metrics in the local file prove that the device, the session and the decoding are good, so the fault is between Telegraf and the database. A receiver that alternates between `resolving` and `connecting` never gets a session, which points to reachability. When the database holds fresh points, only the visualization stage is left.
+      options:
+        xpath: { en: "A wrong filter would make the subscription invalid or select no data. In every observation, the subscription is valid or data has gone through it." }
+        encoding: { en: "Data that reaches the file or the database was decoded correctly, and the encoding does not explain drops or a session that never opens." }
+    references:
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - Model-driven telemetry [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/model-driven-telemetry.html
+      - title: "InfluxDB v2.x Output Plugin"
+        url: https://docs.influxdata.com/telegraf/v1/output-plugins/influxdb_v2/
+
+  # ------------------------------------------------------------------ 7
+  - id: autocor-qz-31-07
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Telegraf must collect interface counters from SW1, an IOS XE 17.18 switch, with gNMI dial-in. The exhibit shows both sides. No metric arrives. The team has confirmed these points:
+
+        - Telegraf can reach TCP port 9339 on SW1, and the credentials, `origin` and `path` are correct.
+        - The certificate in GNMI-TP is valid for 10.10.10.1. The CA that issued it is in `/etc/telegraf/ca.pem`, and no other file on the Telegraf host contains this CA.
+        - The Telegraf plugin uses TLS only when `tls_enable` is true or another TLS option is set.
+
+        Which two changes are required? (Choose two.)
+    exhibits:
+      - id: gnmi
+        title: { en: "SW1 configuration and telegraf.conf (extracts)" }
+        body: |
+          ```text
+          gnxi
+          gnxi secure-trustpoint GNMI-TP
+          gnxi secure-server
+          !
+          [[inputs.gnmi]]
+            addresses = ["10.10.10.1:9339"]
+            username = "${GNMI_USER}"
+            password = "${GNMI_PASSWORD}"
+            encoding = "bytes"
+            [[inputs.gnmi.subscription]]
+              origin = "openconfig-interfaces"
+              path = "/interfaces/interface/state/counters"
+              subscription_mode = "sample"
+              sample_interval = "10s"
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "On SW1, add a `telemetry ietf subscription` whose receiver is the Telegraf host" } }
+        - { id: b, text: { en: "In Telegraf, set `encoding` to `\"json_ietf\"`" } }
+        - { id: c, text: { en: "In Telegraf, set `sample_interval` to `\"1000\"`, the value in centiseconds" } }
+        - { id: d, text: { en: "On SW1, add `gnxi secure-client-auth`" } }
+        - { id: e, text: { en: "In Telegraf, set `tls_ca` to `\"/etc/telegraf/ca.pem\"`" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          `gnxi secure-server` accepts only TLS sessions, and the exhibit sets no TLS option, so Telegraf connects without TLS. Setting `tls_ca` turns TLS on and lets Telegraf verify the certificate of SW1. The `bytes` encoding is valid for the plugin, but IOS XE does not support it: a subscription needs JSON_IETF or PROTO.
+      options:
+        a: { en: "A configured subscription is dial-out. With gNMI dial-in, the subscription is created by the RPC that Telegraf sends." }
+        c: { en: "Centiseconds are the unit of `update-policy periodic` on IOS XE. Telegraf expects a duration such as `\"10s\"`, which is already correct." }
+        d: { en: "This command makes SW1 authenticate a client certificate. It adds a condition that Telegraf does not meet and fixes neither problem." }
+    references:
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - gNMI Protocol [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/gnmi.html
+      - title: "gNMI (gRPC Network Management Interface) Input Plugin"
+        url: https://docs.influxdata.com/telegraf/v1/input-plugins/gnmi/
+
+  # ------------------------------------------------------------------ 8
+  - id: autocor-qz-31-08
+    objective: "3.2.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        The exhibit shows the alerting part of a deployment script. The logger `log` has the level INFO, and `logging.raiseExceptions` keeps its default value. A device fails, the script calls `log.error("SW2: push failed")`, and the chat service answers the webhook with HTTP 503.
+
+        What happens to this record? To answer, move the six steps that occur from the list to the answer area and arrange them in the correct order.
+    exhibits:
+      - id: code
+        title: { en: "alerting.py (extract)" }
+        body: |
+          ```python
+          class WebhookHandler(logging.Handler):
+              def emit(self, record):
+                  try:
+                      resp = requests.post(URL, timeout=5,
+                                           json={"text": self.format(record)})
+                      resp.raise_for_status()
+                  except Exception:
+                      self.handleError(record)
+
+          webhook = WebhookHandler(level=logging.ERROR)
+          q = queue.Queue(-1)
+          log.addHandler(QueueHandler(q))
+          listener = QueueListener(q, webhook, respect_handler_level=True)
+          listener.start()
+          ```
+    body:
+      count: 6
+      actions:
+        - { id: retry, text: { en: "The listener puts the record back in the queue for a new attempt" } }
+        - { id: post, text: { en: "`emit()` sends the record to the webhook as a JSON POST" } }
+        - { id: enqueue, text: { en: "`QueueHandler` puts the record in the queue without waiting for the webhook" } }
+        - { id: raise, text: { en: "`raise_for_status()` raises an exception for the 503 response" } }
+        - { id: logger, text: { en: "The logger compares ERROR with its level, INFO, and accepts the record" } }
+        - { id: stop, text: { en: "The exception reaches the deployment code and stops the script" } }
+        - { id: report, text: { en: "`handleError()` prints the error on stderr, and the alert is lost" } }
+        - { id: listen, text: { en: "The listener thread takes the record and checks it against the level of the webhook handler" } }
+    answer:
+      sequence: [logger, enqueue, listen, post, raise, report]
+    explanation:
+      correct:
+        en: |
+          The logger checks its own level first, then its only handler, `QueueHandler`, puts the record in the queue. On its own thread, the listener takes the record and, because of `respect_handler_level=True`, compares its level with that of the webhook handler. `emit()` posts it, `raise_for_status()` turns the 503 into an exception, and `handleError()` reports it on stderr. Nothing in this design sends the alert again.
+      options:
+        retry: { en: "`QueueListener` has no retry function. A record that has been taken from the queue is not put back when a handler fails." }
+        stop: { en: "`emit()` catches the exception and runs on the listener thread, so the deployment code never sees it." }
+    references:
+      - title: "logging.handlers — Logging handlers — Python 3.15.3 documentation"
+        url: https://docs.python.org/3/library/logging.handlers.html
+      - title: "logging — Logging facility for Python — Python 3.15.3 documentation"
+        url: https://docs.python.org/3/library/logging.html
+
+  # ------------------------------------------------------------------ 9
+  - id: autocor-qz-31-09
+    objective: "3.2.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        The exhibit shows the whole logging setup of an automation package. `file_h`, `syslog_h` and `webhook_h` are working handlers that write to a local file, a syslog server and a chat webhook. No filter is used, and `propagate` keeps its default value on every logger.
+
+        Drag each set of destinations on the left to the call that produces it on the right. Each set can be used once or not at all.
+    exhibits:
+      - id: setup
+        title: { en: "logging_setup.py" }
+        body: |
+          ```python
+          file_h.setLevel(logging.DEBUG)
+          syslog_h.setLevel(logging.WARNING)
+          webhook_h.setLevel(logging.ERROR)
+
+          base = logging.getLogger("netauto")
+          base.setLevel(logging.INFO)
+          for handler in (file_h, syslog_h, webhook_h):
+              base.addHandler(handler)
+
+          logging.getLogger("netauto.api").setLevel(logging.DEBUG)
+          logging.getLogger("netauto.tls").setLevel(logging.ERROR)
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: none, text: { en: "No destination" } }
+        - { id: file, text: { en: "File only" } }
+        - { id: filesys, text: { en: "File and syslog" } }
+        - { id: sysweb, text: { en: "Syslog and webhook" } }
+        - { id: all, text: { en: "File, syslog and webhook" } }
+      targets:
+        - { id: t1, text: { en: "`logging.getLogger(\"netauto.deploy\").warning(\"SW2: retry\")`" } }
+        - { id: t2, text: { en: "`logging.getLogger(\"netauto.api\").debug(\"GET /restconf/data\")`" } }
+        - { id: t3, text: { en: "`logging.getLogger(\"netauto.tls\").warning(\"certificate expires soon\")`" } }
+        - { id: t4, text: { en: "`logging.getLogger(\"netauto.api\").error(\"409 in-use\")`" } }
+    answer:
+      mapping: { t1: filesys, t2: file, t3: none, t4: all }
+    explanation:
+      correct:
+        en: |
+          Only the logger that receives the call checks its effective level. The record then goes to the handlers of `netauto`, whose own level (INFO) is not checked again. `netauto.deploy` inherits INFO, so its warning passes and reaches the file and syslog. `netauto.api` accepts DEBUG, and only the file handler takes it. `netauto.tls` accepts only ERROR and above, so its warning is dropped at once. The error of `netauto.api` satisfies all three handlers.
+      options:
+        sysweb: { en: "The file handler accepts DEBUG and above, so a record that reaches the other two handlers is always in the file too." }
+    references:
+      - title: "logging — Logging facility for Python — Python 3.15.3 documentation"
+        url: https://docs.python.org/3/library/logging.html
+      - title: "Logging guide — Python 3.15.3 documentation"
+        url: https://docs.python.org/3/howto/logging.html
+
+  # ------------------------------------------------------------------ 10
+  - id: autocor-qz-31-10
+    objective: "3.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A script pushes a change to 400 switches. During the last run, a routing fault made 180 switches fail. The chat service received one POST per failure, answered most of them with HTTP 429, and the on-call engineer missed the alert. The exhibit shows the current code. `WebhookHandler` posts each record that it receives and has the level ERROR by default.
+
+        The new version must meet these requirements:
+
+        - The syslog server receives one record per failed switch, and each of these records starts with `<171>`.
+        - The chat receives exactly one message per run with failures, which gives the change ID and the number of failed switches.
+
+        Which three changes, applied together, meet the requirements? (Choose three.)
+    exhibits:
+      - id: code
+        title: { en: "deploy.py (extract)" }
+        body: |
+          ```python
+          log = logging.getLogger("netauto.deploy")
+          log.setLevel(logging.INFO)
+          syslog = SysLogHandler(address=("10.10.20.60", 514))
+          webhook = WebhookHandler(os.environ["ALERT_WEBHOOK_URL"])
+          log.addHandler(syslog)
+          log.addHandler(webhook)
+
+          failed = 0
+          for switch in switches:
+              try:
+                  push(switch)
+              except PushError as exc:
+                  failed += 1
+                  log.error("%s: %s", switch, exc)
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Run `webhook` in a `QueueListener`, fed by a `QueueHandler` on `log`" } }
+        - { id: b, text: { en: "Add `webhook.setLevel(logging.CRITICAL)`" } }
+        - { id: c, text: { en: "Replace `log.error` with `log.warning` in the loop" } }
+        - { id: d, text: { en: "Add `facility=SysLogHandler.LOG_LOCAL5` to `syslog`" } }
+        - { id: e, text: { en: "Replace `logging.INFO` with `logging.CRITICAL` in `log.setLevel()`" } }
+        - { id: f, text: { en: "After the loop, add `if failed: log.critical(\"%s: %d switches failed\", change_id, failed)`" } }
+    answer: { optionIds: [b, d, f] }
+    explanation:
+      correct:
+        en: |
+          The PRI is facility × 8 + severity: 171 is 21 × 8 + 3, that is local5 with the severity error. The records of the loop must therefore stay at ERROR and use `LOG_LOCAL5`, because the default facility, user (1), gives `<11>`. Raising the webhook handler to CRITICAL keeps the individual errors out of the chat, and the summary logged once after the loop at CRITICAL is the only record that reaches it.
+      options:
+        a: { en: "The queue stops the script from waiting for the chat service, but the webhook still receives one POST per failed switch." }
+        c: { en: "A warning has the severity 4, so the records would start with `<172>` with local5, not with `<171>`." }
+        e: { en: "The logger would drop every ERROR record before any handler sees it, and syslog would lose the record of each failed switch." }
+    references:
+      - title: "logging.handlers — Logging handlers — Python 3.15.3 documentation"
+        url: https://docs.python.org/3/library/logging.handlers.html
+      - title: "RFC 5424: The Syslog Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc5424.html

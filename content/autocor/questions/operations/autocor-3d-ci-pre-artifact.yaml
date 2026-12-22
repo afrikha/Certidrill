@@ -1,0 +1,51 @@
+id: autocor-3d-ci-pre-artifact
+objective: "3.4.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The exhibit shows part of a `.gitlab-ci.yml` file (the `deploy` job is omitted). Each job runs in a fresh container on the runner. The `post_validation` job takes its snapshot, but `pyats diff` finds no `pre` directory.
+
+    Which change fixes the pipeline?
+exhibits:
+  - id: ci
+    title: { en: ".gitlab-ci.yml (extract)" }
+    body: |
+      ```text
+      stages:
+        - prevalidation
+        - deploy
+        - post-validation
+
+      pre_snapshot:
+        stage: prevalidation
+        script:
+          - pyats learn ospf interface --testbed-file testbed.yaml --output pre
+
+      post_validation:
+        stage: post-validation
+        script:
+          - pyats learn ospf interface --testbed-file testbed.yaml --output post
+          - pyats diff pre post --output diff
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add `cache:` with `paths: [pre/]` to both jobs so that the runner keeps the baseline between the two jobs." } }
+    - { id: b, text: { en: "Add `dependencies: []` to `post_validation` so that it receives the files of every earlier job." } }
+    - { id: c, text: { en: "Add `artifacts:` with `paths: [pre/]` to `pre_snapshot`, so later-stage jobs download the baseline." } }
+    - { id: d, text: { en: "Move the pre-snapshot command into a `before_script:` of `post_validation` so that both snapshots run in one job." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      Files created in a job are lost when the job ends unless they are declared as artifacts. Job artifacts are uploaded to GitLab, and by default jobs in later stages download all the artifacts of jobs in earlier stages into their working directory, so `post_validation` finds `pre/` next to its own `post/`.
+  options:
+    a: { en: "The cache is meant for files reused across pipelines, such as downloaded dependencies, and is safe to lose; artifacts are the documented way to pass files between jobs of the same pipeline." }
+    b: { en: "`dependencies: []` does the opposite: it prevents the job from downloading any artifacts." }
+    d: { en: "`before_script` runs in the post-validation stage, after the deploy job, so the baseline would be taken after the change and the diff would be meaningless." }
+references:
+  - title: "Job artifacts | GitLab Docs"
+    url: https://docs.gitlab.com/ci/jobs/job_artifacts/
+  - title: "CI/CD YAML syntax reference | GitLab Docs"
+    url: https://docs.gitlab.com/ci/yaml/

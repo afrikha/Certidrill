@@ -1,0 +1,41 @@
+id: autocor-4d-history-reset
+objective: "4.4.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An operator asks the agent "Is GigabitEthernet1 enabled on R1?" and gets a correct answer. The operator then asks "And on R2?", and the agent replies that it does not know which interface the operator means. The exhibit shows the agent's main function; `ask()` appends the question, the replies and the tool results to the `history` list it receives.
+
+    What should the engineer change so that follow-up questions work?
+exhibits:
+  - id: code
+    title: { en: "Main function" }
+    body: |
+      ```text
+      async def main() -> None:
+          env = {k: os.environ[k] for k in ("RESTCONF_USER", "RESTCONF_PASSWORD")}
+          transport = StdioTransport(command="python", args=["network_info.py"], env=env)
+          async with Client(transport) as client:
+              while (question := await asyncio.to_thread(input, "> ")) != "quit":
+                  history: list[dict] = []
+                  print(await ask(client, history, question))
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Increase `MAX_TOOL_TURNS` so the model can call tools to rebuild the context" } }
+    - { id: b, text: { en: "Send the tool definitions to the model again with every new question" } }
+    - { id: c, text: { en: "Open a new `Client` for every question so the server keeps the context" } }
+    - { id: d, text: { en: "Create `history` once, before the `while` loop, so every question reuses it" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      In this design the model keeps nothing between requests: the orchestrator stores the conversation and resends it. The exhibit creates an empty `history` for every question, so the second request contains only "And on R2?". Creating the list once, outside the loop, sends the earlier question and answer with the follow-up.
+  options:
+    a: { en: "Tool calls return device state, not the earlier question. The model cannot know which interface the operator meant if the history does not contain it." }
+    b: { en: "`ask()` already sends the tool definitions with each request; the missing piece is the earlier conversation, not the tools." }
+    c: { en: "The MCP server provides tools, resources and prompts; it does not keep the LLM conversation. A new client per question would also restart the stdio subprocess for nothing." }
+references:
+  - title: Build an MCP client - Model Context Protocol
+    url: https://modelcontextprotocol.io/docs/develop/build-client

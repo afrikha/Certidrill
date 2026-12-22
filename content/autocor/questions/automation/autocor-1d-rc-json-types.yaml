@@ -1,0 +1,46 @@
+id: autocor-1d-rc-json-types
+objective: "1.4.1"
+type: multi
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A script applies the same change to 80 IOS XE switches with the loop in the exhibit. The review sets three requirements: no other NETCONF session may edit the candidate datastore between the edit and the commit, a rejected change must not stay in the candidate, and a failure on one switch must not stop the others.
+
+    Which three changes meet the requirements? (Choose three.)
+exhibits:
+  - id: code
+    title: { en: "rollout.py (extract)" }
+    body: |
+      ```text
+      for host in hosts:
+          with manager.connect(host=host, port=830, username=USER,
+                               password=PASSWORD, hostkey_verify=True,
+                               device_params={"name": "iosxe"}) as m:
+              m.edit_config(target="candidate", config=CONFIG)
+              m.validate(source="candidate")
+              m.commit()
+      ```
+body:
+  choose: 3
+  options:
+    - { id: a, text: { en: "Replace `target=\"candidate\"` with `target=\"running\"`" } }
+    - { id: b, text: { en: "Run the edit, validate and commit calls inside `with m.locked(\"candidate\"):`" } }
+    - { id: c, text: { en: "Add `default_operation=\"replace\"` to `edit_config()`" } }
+    - { id: d, text: { en: "Call `m.discard_changes()` when one of the three calls raises `RPCError`" } }
+    - { id: e, text: { en: "Put the whole `for` loop inside one `try` block with `except Exception: pass`" } }
+    - { id: f, text: { en: "Catch the exceptions inside the `for` loop, log the host and continue with the next one" } }
+answer: { optionIds: [b, d, f] }
+explanation:
+  correct:
+    en: |
+      `locked()` locks the candidate on entry and unlocks it on exit, so no other session can edit it meanwhile. `discard_changes()` reverts the candidate to the running configuration, so the rejected edit is not committed later by another session. Handling the exceptions inside the loop limits a failure to its switch and lets the run report it.
+  options:
+    a: { en: "With the candidate datastore enabled, IOS XE does not allow NETCONF sessions to write the running datastore." }
+    c: { en: "This replaces the whole candidate with the few elements of `CONFIG` and would remove the rest of the configuration at commit." }
+    e: { en: "The first error would still leave the loop, so the remaining switches would be skipped, without any message." }
+references:
+  - title: "manager – High-level API — ncclient 0.7.1.dev3+gc024b8a4f documentation"
+    url: https://ncclient.readthedocs.io/en/latest/manager.html
+  - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - NETCONF Protocol [Cisco IOS XE 17] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/netconf_protocol.html

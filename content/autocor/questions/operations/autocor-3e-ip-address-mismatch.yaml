@@ -1,0 +1,39 @@
+id: autocor-3e-ip-address-mismatch
+objective: "3.5.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    R1 now presents a certificate issued by the enterprise CA, with the single SAN entry `DNS:r1.example.com`. The name resolves to 192.0.2.11 in the internal DNS. A script that trusts the enterprise root fails with the exhibit error.
+
+    What should the engineer do so that the script verifies R1 without weakening TLS?
+exhibits:
+  - id: err
+    title: { en: "Script error" }
+    body: |
+      ```text
+      >>> s.get("https://192.0.2.11/restconf/data/ietf-interfaces:interfaces", timeout=10)
+      requests.exceptions.SSLError: HTTPSConnectionPool(host='192.0.2.11', port=443):
+      Max retries exceeded with url: /restconf/data/ietf-interfaces:interfaces
+      (Caused by SSLError(SSLCertVerificationError(1, "[SSL: CERTIFICATE_VERIFY_FAILED]
+      certificate verify failed: IP address mismatch, certificate is not valid for
+      '192.0.2.11'. (_ssl.c:1035)")))
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Call `https://r1.example.com/restconf/...`, the name listed in the SAN of the certificate." } }
+    - { id: b, text: { en: "Add the issuing CA certificate to the bundle that the script passes to `verify`." } }
+    - { id: c, text: { en: "Reissue the certificate with `cn=192.0.2.11` as the subject and keep the same SAN entry." } }
+    - { id: d, text: { en: "Pass `verify=False` for calls by IP address and keep verification for calls by name." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "The chain is trusted; the failure is the identity check. The client connected to an IP address, and an IP reference must match an iPAddress entry of the SAN, which this certificate does not have. Connecting with the DNS name the certificate lists makes the check succeed."
+  options:
+    b: { en: "The error is an identity mismatch, not an unknown issuer: adding a CA does not change the names in the certificate." }
+    c: { en: "Clients match service identities against the SAN; the Common Name is not used to identify a service." }
+    d: { en: "`verify=False` accepts any certificate, so those calls lose server authentication entirely." }
+references:
+  - title: "RFC 9525: Service Identity in TLS"
+    url: https://www.rfc-editor.org/rfc/rfc9525

@@ -1,0 +1,28 @@
+id: autocor-3b-slow-webhook-queue
+objective: "3.2.1"
+type: single
+difficulty: 1
+status: draft
+stem:
+  en: |
+    A deployment script uses a custom handler that posts every ERROR record to a chat webhook. When the chat service is slow, each failed device adds several seconds to the run, because the handler posts from the thread that logs. Every alert must still be delivered, and the deployment must not wait for the webhook.
+
+    What should the engineer do?
+body:
+  options:
+    - { id: a, text: { en: "Attach a `QueueHandler` to the logger and let a `QueueListener` run the webhook handler" } }
+    - { id: b, text: { en: "Wrap the webhook handler in a `MemoryHandler` with a capacity of 100 records" } }
+    - { id: c, text: { en: "Raise the webhook handler level to `CRITICAL` so that it posts less often" } }
+    - { id: d, text: { en: "Replace the custom handler with `logging.handlers.HTTPHandler`" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      The logging cookbook's answer to handlers that block is to attach only a `QueueHandler` to the logger, which just puts the record on a queue, and to let a `QueueListener` pass the records to the slow handlers on its own background thread. Every record is still delivered, and the logging call returns at once.
+  options:
+    b: { en: "`MemoryHandler` only delays the posts: it flushes to its target in the thread that logs, when the buffer is full or an ERROR arrives, so the run still waits." }
+    c: { en: "ERROR alerts would no longer be sent, which breaks the requirement to deliver every alert." }
+    d: { en: "`HTTPHandler` also sends from the logging thread, and it posts URL-encoded fields, not the JSON a chat webhook expects." }
+references:
+  - title: "Logging cookbook — Python 3.15.3 documentation"
+    url: https://docs.python.org/3/howto/logging-cookbook.html

@@ -1,0 +1,48 @@
+id: autocor-2b-cache-protected
+objective: "2.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    To save time, a team installs Ansible collections only in feature branch pipelines and shares them through the cache shown in the exhibit. Feature branch pipelines pass. After the merge, the first pipeline on the protected branch `main` fails in `lint` with `couldn't resolve module/action 'cisco.ios.ios_config'`.
+
+    What is the cause, and what should the team change?
+exhibits:
+  - id: ci
+    title: { en: ".gitlab-ci.yml (excerpt)" }
+    body: |
+      ```text
+      default:
+        cache:
+          key: collections
+          paths: [collections/]
+          policy: pull
+      install-collections:
+        stage: build
+        script: [ansible-galaxy collection install -r requirements.yml -p ./collections]
+        cache:
+          key: collections
+          paths: [collections/]
+          policy: push
+        rules:
+          - if: $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The key must include `$CI_COMMIT_REF_SLUG`; then `main` would find the feature branch cache." } }
+    - { id: b, text: { en: "A cache is downloaded only by jobs in the stage that uploaded it; move `lint` to `build`." } }
+    - { id: c, text: { en: "`policy: pull` deletes the cache after the first job reads it; use `pull-push` in `lint`." } }
+    - { id: d, text: { en: "Protected and unprotected branches do not share caches; install the collections in every pipeline." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      By default, protected and non-protected branches do not share the cache (the key gets a protected or non-protected suffix), so `main` never sees the cache built on feature branches. More generally, cache is best effort and a job must work without it: install the collections in every pipeline (cache can still speed up downloads) or pass them as artifacts of the build job.
+  options:
+    a: { en: "A per-branch key makes `main` use its own key, which is still empty; it does not cross the protected boundary." }
+    b: { en: "Any job with the same cache key can download it, in any stage." }
+    c: { en: "`pull` downloads without uploading; it never deletes the cache." }
+references:
+  - title: "Caching in GitLab CI/CD | GitLab Docs"
+    url: https://docs.gitlab.com/ci/caching/

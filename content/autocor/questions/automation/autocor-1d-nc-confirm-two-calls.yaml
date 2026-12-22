@@ -1,0 +1,32 @@
+id: autocor-1d-nc-confirm-two-calls
+objective: "1.4.1"
+type: multi
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A pipeline changes a remote router that supports the `:candidate` and `:confirmed-commit:1.1` NETCONF capabilities. Job 1 edits the candidate with ncclient, sends a confirmed commit and then closes its session. Job 2 starts later in another container, runs the reachability checks and confirms the change over a new session. If job 2 never runs, the router must return to its previous configuration within 15 minutes.
+
+    Which two calls should the jobs send? (Choose two.)
+body:
+  choose: 2
+  options:
+    - { id: a, text: { en: "Job 1: `m.commit(confirmed=True, timeout=\"900\")`" } }
+    - { id: b, text: { en: "Job 1: `m.commit(confirmed=True, timeout=\"900\", persist=\"CHG-42\")`" } }
+    - { id: c, text: { en: "Job 2: `m.commit(persist_id=\"CHG-42\")`" } }
+    - { id: d, text: { en: "Job 2: `m.commit(persist=\"CHG-42\")`" } }
+    - { id: e, text: { en: "Job 2: `m.cancel_commit(persist_id=\"CHG-42\")`" } }
+answer: { optionIds: [b, c] }
+explanation:
+  correct:
+    en: |
+      A confirmed commit is normally tied to its session: RFC 6241 reverts it when the session ends. The `persist` token lets it survive the end of the session of job 1, for 900 seconds at most. Any session can then confirm it by sending a commit whose `persist_id` equals that token; without it, the router rolls back when the timeout expires.
+  options:
+    a: { en: "Without `persist`, the router reverts the change as soon as the session of job 1 ends, before job 2 can check it." }
+    d: { en: "`persist` sets the token when the confirmed commit starts; the confirming commit names an existing token with `persist_id`." }
+    e: { en: "This cancels the pending confirmed commit, so the router returns to its previous configuration." }
+references:
+  - title: "RFC 6241: Network Configuration Protocol (NETCONF)"
+    url: https://www.rfc-editor.org/rfc/rfc6241.html
+  - title: "operations – Everything RPC — ncclient 0.7.1.dev3+gc024b8a4f documentation"
+    url: https://ncclient.readthedocs.io/en/latest/operations.html

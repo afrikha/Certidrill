@@ -1,0 +1,76 @@
+id: ensdwi-4a-cp-wrong-site-list
+objective: "4.1.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Edge1 is at site 10 (system IP 10.255.10.1). Edge20 at site 20 (system IP 10.255.20.1) advertises 10.20.1.0/24 in VPN 1. Site 10 must reach this prefix through the hub, TLOC 10.255.0.1 color mpls. The SD-WAN Controllers are 10.255.255.11 and 10.255.255.12. After the policy in the first exhibit is activated, Edge1 shows the output in the second exhibit.
+
+    Why does Edge1 still use the TLOC of Edge20?
+exhibits:
+  - id: ex1
+    title: { en: "Configuration on the SD-WAN Controllers" }
+    body: |
+      ```text
+      policy
+        lists
+          site-list branch-10
+            site-id 10
+          prefix-list b20-lan
+            ip-prefix 10.20.1.0/24
+        control-policy via-hub
+          sequence 10
+            match route
+              prefix-list b20-lan
+              site-id 10
+            action accept
+              set tloc 10.255.0.1 color mpls encap ipsec
+          default-action accept
+      apply-policy
+        site-list branch-10 control-policy via-hub out
+      ```
+  - id: ex2
+    title: { en: "OMP routes on Edge1" }
+    body: |
+      ```text
+      Edge1# show sdwan omp routes
+
+      Code:
+      C   -> chosen
+      I   -> installed
+      Red -> redistributed
+      Rej -> rejected
+      L   -> looped
+      R   -> resolved
+      S   -> stale
+      Ext -> extranet
+      Inv -> invalid
+      Stg -> staged
+      IA  -> On-demand inactive
+      U   -> TLOC unresolved
+                                                  PATH                      ATTRIBUTE
+      VPN    PREFIX              FROM PEER        ID     LABEL    STATUS    TYPE       TLOC IP          COLOR            ENCAP  PREFERENCE
+      --------------------------------------------------------------------------------------------------------------------------------------
+      1      10.20.1.0/24        10.255.255.11    1      1003     C,I,R     installed  10.255.20.1      mpls             ipsec  -
+      1      10.20.1.0/24        10.255.255.12    1      1003     C,R       installed  10.255.20.1      mpls             ipsec  -
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`set tloc` can change only TLOC routes, so the policy must use `match tloc` instead of `match route`." } }
+    - { id: b, text: { en: "The policy must be applied out to a site list that contains site 20, the site that owns the prefix." } }
+    - { id: c, text: { en: "`site-id 10` matches only routes that site 10 originates, so the route from site 20 matches no sequence and the default action accepts it unchanged." } }
+    - { id: d, text: { en: "Outbound policies take effect only when the same policy is also applied inbound to the site that owns the prefix." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "Every condition of a match must be true, and the site in a route match is the site that originated the route, as in Cisco's change-tloc example, which matches `site-id 2` for routes from site 2. The route comes from site 20, so sequence 10 never matches, and `default-action accept` sends it to site 10 with its original TLOC 10.255.20.1, as both Controllers show. Removing the condition or matching `site-id 20` makes the Controllers rewrite the next hop."
+  options:
+    a: { en: "The prefix is an OMP route: `match route` with `set tloc` replaces its next-hop TLOC, as Cisco's change-tloc example does." }
+    b: { en: "An outbound policy changes only the copies sent to the routers of its site list; applied to site 20, it would change what site 20 receives, not what Edge1 receives." }
+    d: { en: "An outbound policy works on its own; nothing requires an inbound policy as well." }
+references:
+  - title: "Centralized policies configuration examples | Centralized Policy | Cisco Catalyst SD-WAN Policies Configuration Guide, Release 26.x and Later - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/policies/policies-configuration-guide/sd-wan-centralized-policy/centralized_data_policy_configuration_examples_12228.html
+  - title: "Troubleshoot OMP Route Instability in Failover Scenario - Cisco"
+    url: https://www.cisco.com/c/en/us/support/docs/routers/sd-wan/218089-troubleshoot-omp-route-instability-in-fa.html

@@ -1,0 +1,42 @@
+id: autocor-2d-client-version
+objective: "2.4.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A team upgrades its CML controller from release 2.10 to 2.11 to use the node CLI API. The runner image is unchanged and still contains `virl2-client` 2.10.1. R1 is booted, but the new script fails as shown in the exhibit.
+
+    Which change fixes the job?
+exhibits:
+  - id: log
+    title: { en: "Job log" }
+    body: |
+      ```text
+      $ python3 ci/check_ospf.py
+      Traceback (most recent call last):
+        File "/builds/netops/ospf/ci/check_ospf.py", line 14, in <module>
+          output = r1.run_cli_command("show ip ospf neighbor")
+                   ^^^^^^^^^^^^^^^^^^
+      AttributeError: 'Node' object has no attribute 'run_cli_command'
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Connect R1 to an external connector, so that the runner has an IP path to it" } }
+    - { id: b, text: { en: "Install a 2.11 release of `virl2-client` in the runner image" } }
+    - { id: c, text: { en: "Enable PATty on the controller and add a `serial:` tag to R1" } }
+    - { id: d, text: { en: "Call `r1.wait_until_converged()` before `run_cli_command()`" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      CML 2.11 introduced the node CLI API, and `Node.run_cli_command()` was added to the Python client with it. The `AttributeError` comes from the installed 2.10.1 library, whose `Node` class has no such method; upgrading the controller does not change the client in the image. The client version must be aligned with the controller.
+  options:
+    a: { en: "The script fails before it sends a request, and the CLI API uses the node's console on the controller, so it needs no IP path to R1." }
+    c: { en: "PATty exposes the console on a port of the CML server; it does not add a method to the Python library." }
+    d: { en: "Waiting for the node does not help: R1 is booted, and the method is missing from the class whatever the node's state." }
+references:
+  - title: "CML 2.11 Release Notes - Cisco Modeling Labs v2.11 - Cisco DevNet"
+    url: https://developer.cisco.com/docs/modeling-labs/cml-release-notes/
+  - title: "virl2-client/virl2_client/models/node.py at main · CiscoDevNet/virl2-client · GitHub"
+    url: https://github.com/CiscoDevNet/virl2-client/blob/main/virl2_client/models/node.py

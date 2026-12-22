@@ -1,0 +1,28 @@
+id: autocor-3b-custom-level-notice
+objective: "3.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A team adds a custom level to its deployment code with `logging.addLevelName(25, "NOTICE")` and logs each completed change with `log.log(25, ...)`. A `SysLogHandler` sends the records to the central server, which has a rule that writes every message whose severity is exactly notice (5) to a dedicated file, whatever its facility. The completed-change records never appear in that file, although the server receives them.
+
+    What is the cause, and how should the team fix it?
+body:
+  options:
+    - { id: a, text: { en: "The records arrive with severity informational (6), because levels between 20 and 29 are rounded down to INFO; use level 29 instead of 25" } }
+    - { id: b, text: { en: "The records arrive with severity warning (4), because `mapPriority()` maps level names it does not know to warning; override `mapPriority()` to return \"notice\" for NOTICE" } }
+    - { id: c, text: { en: "The records arrive with severity notice (5), but the trailing NUL byte breaks the server rule; set `append_nul` to `False` on the handler" } }
+    - { id: d, text: { en: "The records arrive with severity notice (5) but facility user, which the rule ignores; set the handler facility to `LOG_LOCAL5`" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      `SysLogHandler.mapPriority()` maps DEBUG, INFO, WARNING, ERROR and CRITICAL to the matching syslog names and every other level name to "warning", so NOTICE records leave with severity 4. The documentation says to override `mapPriority()` when custom levels are used; returning "notice" for NOTICE makes the PRI carry severity 5.
+  options:
+    a: { en: "The handler maps level names, not numeric ranges: no rounding takes place, and any unknown name becomes warning, whatever its number." }
+    c: { en: "The NUL byte does not change the PRI value; the severity in the PRI is already warning, so the rule cannot match." }
+    d: { en: "The stem says the rule matches whatever the facility; the problem is the severity, which is warning, not notice." }
+references:
+  - title: "logging.handlers — Logging handlers — Python 3.15.3 documentation"
+    url: https://docs.python.org/3/library/logging.handlers.html

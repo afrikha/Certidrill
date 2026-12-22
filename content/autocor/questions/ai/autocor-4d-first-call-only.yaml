@@ -1,0 +1,51 @@
+id: autocor-4d-first-call-only
+objective: "4.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An operator asks a network agent to compare GigabitEthernet1 on R1 and on R2. The first exhibit shows the reply that the LLM adapter returns, and the second shows how the agent processes a reply. The agent then sends the history to the model again.
+
+    What is wrong with the agent's processing?
+exhibits:
+  - id: reply
+    title: { en: "Reply returned by the adapter" }
+    body: |
+      ```text
+      {"content": "",
+       "tool_calls": [{"id": "c1", "name": "get_interfaces", "arguments": {"device": "R1"}},
+                      {"id": "c2", "name": "get_interfaces", "arguments": {"device": "R2"}}]}
+      ```
+  - id: code
+    title: { en: "Reply processing" }
+    body: |
+      ```text
+      async def process(client: Client, history: list[dict], reply: dict) -> str | None:
+          history.append({"role": "assistant", **reply})
+          if not reply["tool_calls"]:
+              return reply["content"]
+          call = reply["tool_calls"][0]
+          result = await client.call_tool(call["name"], call["arguments"], raise_on_error=False)
+          output = result.content[0].text if result.content else ""
+          history.append({"role": "tool", "tool_call_id": call["id"], "content": output})
+          return None
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The reply is invalid, because a model must request only one tool call per turn" } }
+    - { id: b, text: { en: "The two calls must first be merged into one call whose argument is a list of devices" } }
+    - { id: c, text: { en: "The tool results must be appended to the history before the assistant message" } }
+    - { id: d, text: { en: "Only the first requested call runs, so call `c2` for R2 never receives a result" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      A model can request several tool calls in one turn, and each one needs a result linked to its `id` before the model is called again. The code executes only `reply["tool_calls"][0]`, so R2 is never queried and call `c2` stays unanswered; the loop must iterate over every requested call.
+  options:
+    a: { en: "Several tool calls in one reply are normal, for example one per device; the agent loop must handle all of them." }
+    b: { en: "`get_interfaces` takes one device name, as its schema says. The agent executes the calls the model requested; it does not rewrite them." }
+    c: { en: "The assistant message that contains the tool calls comes first, and the results that answer it follow; the code has that order right." }
+references:
+  - title: Build an MCP client - Model Context Protocol
+    url: https://modelcontextprotocol.io/docs/develop/build-client

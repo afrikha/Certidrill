@@ -1,0 +1,48 @@
+id: autocor-1d-rc-method-facts
+objective: "1.4.1"
+type: multi
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Switch `SW1` runs IOS XE 17.18 and has VLAN 30 (`PRINTERS`) and VLAN 50 (`LAB`) in its native `vlan` container. An engineer calls the function in the exhibit with `intended = {30: "PRINTERS", 40: "CAMERAS"}` and the URL of that container.
+
+    Which two statements describe the result? (Choose two.)
+exhibits:
+  - id: code
+    title: { en: "sync_vlans.py (extract)" }
+    body: |
+      ```text
+      NATIVE, VLAN = "Cisco-IOS-XE-native:vlan", "Cisco-IOS-XE-vlan:vlan-list"
+
+      def sync_vlans(session, url, intended):
+          reply = session.get(url, timeout=10)
+          reply.raise_for_status()
+          current = {v["id"]: v.get("name") for v in reply.json()[NATIVE][VLAN]}
+          for vid, name in intended.items():
+              if current.get(vid) != name:
+                  body = {NATIVE: {VLAN: [{"id": vid, "name": name}]}}
+                  session.patch(url, json=body, timeout=10).raise_for_status()
+      ```
+body:
+  choose: 2
+  options:
+    - { id: a, text: { en: "The script sends two PATCH requests, one for each intended VLAN" } }
+    - { id: b, text: { en: "The script sends one PATCH request, for VLAN 40" } }
+    - { id: c, text: { en: "VLAN 50 is removed, because it is not in `intended`" } }
+    - { id: d, text: { en: "The PATCH fails, because VLAN 40 does not exist yet" } }
+    - { id: e, text: { en: "VLAN 50 stays configured" } }
+answer: { optionIds: [b, e] }
+explanation:
+  correct:
+    en: |
+      The function reads the current VLANs and writes only on a difference: VLAN 30 matches, and VLAN 40 is missing, so one PATCH is sent. The PATCH merges the new list entry into the existing `vlan` container. The loop runs over `intended` only, so VLAN 50 is neither compared nor deleted; removing undeclared VLANs would need an explicit DELETE.
+  options:
+    a: { en: "VLAN 30 already has the intended name, so the `if` test skips it." }
+    c: { en: "A PATCH merge deletes nothing, and the function contains no DELETE." }
+    d: { en: "The target of the PATCH is the `vlan` container, which exists; a merge can create new child entries in it." }
+references:
+  - title: "RFC 8040: RESTCONF Protocol"
+    url: https://www.rfc-editor.org/rfc/rfc8040.html
+  - title: "Built-in Types — Python 3.15.3 documentation"
+    url: https://docs.python.org/3/library/stdtypes.html

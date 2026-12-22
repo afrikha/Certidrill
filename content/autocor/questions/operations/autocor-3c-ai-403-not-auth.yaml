@@ -1,0 +1,37 @@
+id: autocor-3c-ai-403-not-auth
+objective: "3.3.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A script reads and then updates interfaces on R2 through RESTCONF, with the same HTTP basic credentials for both calls. The exhibit shows its log. A digital network assistant reviewing the log answers: "The password is wrong. Reset the account password and run the script again."
+
+    What is the accurate assessment?
+exhibits:
+  - id: log
+    title: { en: "Script log" }
+    body: |
+      ```text
+      09:14:02 GET   /restconf/data/ietf-interfaces:interfaces -> 200
+      09:14:03 PATCH /restconf/data/ietf-interfaces:interfaces/interface=Loopback10 -> 403
+      {"ietf-restconf:errors": {"error": [{"error-type": "protocol", "error-tag": "access-denied"}]}}
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The assistant is right: `access-denied` always means rejected credentials, and the GET succeeded only from a cached session" } }
+    - { id: b, text: { en: "The assistant is wrong: the PATCH body uses the wrong media type, which RESTCONF reports as `access-denied`" } }
+    - { id: c, text: { en: "The assistant is wrong: another session holds a lock on the running datastore, and the PATCH must be retried later" } }
+    - { id: d, text: { en: "The assistant is wrong: the account authenticated, as the GET shows, but it is not allowed to write" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      RESTCONF maps `access-denied` to 401 or 403. The GET a second earlier succeeded with the same credentials, so authentication works; 403 Forbidden on the PATCH means the server knows who the client is but refuses this operation. The fix is on the authorization side (the account's privilege or access-control rules for writes), not a password reset.
+  options:
+    a: { en: "Rejected or missing credentials produce 401 Unauthorized; the successful GET with the same credentials rules out a password problem." }
+    b: { en: "An unsupported request media type produces 415 Unsupported Media Type, not 403 with `access-denied`." }
+    c: { en: "A datastore lock is reported as 409 Conflict with the `lock-denied` or `in-use` error-tag." }
+references:
+  - title: "RFC 8040: RESTCONF Protocol"
+    url: https://www.rfc-editor.org/rfc/rfc8040.html

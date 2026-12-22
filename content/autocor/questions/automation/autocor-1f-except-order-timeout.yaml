@@ -1,0 +1,44 @@
+id: autocor-1f-except-order-timeout
+objective: "1.6.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An engineer wants read timeouts against the Meraki Dashboard API to be queued for a later retry, and every other failure to be logged and raised. Logs show that timeouts are logged as failures and never queued.
+
+    Why is `retry_later()` never called?
+exhibits:
+  - id: code
+    title: { en: "poller.py (extract)" }
+    body: |
+      ```text
+      try:
+          resp = session.get(url, timeout=(3.05, 30))
+          resp.raise_for_status()
+      except requests.RequestException as exc:
+          log.error("API call failed: %s", exc)
+          raise
+      except requests.Timeout:
+          retry_later(url)
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`requests.Timeout` is a subclass of `requests.RequestException`, and the first matching `except` clause handles the exception." } }
+    - { id: b, text: { en: "`raise_for_status()` converts every timeout into `requests.HTTPError`, which only the first clause can catch." } }
+    - { id: c, text: { en: "Requests raises the built-in `TimeoutError` for read timeouts, which neither of the two clauses catches." } }
+    - { id: d, text: { en: "A read timeout is raised only when `stream=True` is set, so the call fails with `ConnectionError` instead." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      Python tests the `except` clauses in order and runs at most one handler: the first clause whose class matches the exception. All exceptions that Requests raises inherit from `requests.RequestException`, including `requests.Timeout`, so the first clause always wins. The narrower `except requests.Timeout` clause must come before the broader one.
+  options:
+    b: { en: "`raise_for_status()` only looks at the status of a response that was received; a timeout is raised by `session.get()` before that line runs." }
+    c: { en: "Requests raises `requests.Timeout` (for example `requests.exceptions.ReadTimeout`), which the first clause catches, as the logs show." }
+    d: { en: "The read timeout applies to every request that has a `timeout` value; `stream=True` only defers the body download." }
+references:
+  - title: "8. Errors and Exceptions — Python 3.15.3 documentation"
+    url: https://docs.python.org/3/tutorial/errors.html
+  - title: "Quickstart — Requests 2.34.2 documentation"
+    url: https://requests.readthedocs.io/en/latest/user/quickstart/

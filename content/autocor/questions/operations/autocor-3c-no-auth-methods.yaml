@@ -1,0 +1,45 @@
+id: autocor-3c-no-auth-methods
+objective: "3.3.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An engineer reorganized a network inventory. The next run fails on every access switch, and the log shows `No authentication methods available` for each of them. The exhibit shows the new layout.
+
+    What is the cause?
+exhibits:
+  - id: tree
+    title: { en: "Inventory layout" }
+    body: |
+      ```text
+      inventory.ini
+        [access]
+        sw-a1 ansible_host=10.20.0.11
+        sw-a2 ansible_host=10.20.0.12
+
+      group_vars/all.yml        ansible_connection: ansible.netcommon.network_cli
+                                ansible_network_os: cisco.ios.ios
+      group_vars/switches.yml   ansible_user: automation
+                                ansible_password: "{{ vault_switch_password }}"
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The access switches belong to no group named `switches`, so the password variable never applies to them" } }
+    - { id: b, text: { en: "`group_vars/all.yml` takes precedence over the group file and removes the credentials it defines" } }
+    - { id: c, text: { en: "The switches reject password logins, so the automation account needs an SSH key instead" } }
+    - { id: d, text: { en: "`ansible_password` cannot reference a vaulted variable; the password must be written in the inventory" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      `No authentication methods available` means Ansible had neither a password nor a key to offer. Variables in `group_vars/switches.yml` apply only to hosts in a group named `switches`, and the switches are now only in `access`, so `ansible_password` is never set for them. Renaming the file to `group_vars/access.yml`, or making `access` a child of `switches`, restores the credentials.
+  options:
+    b: { en: "`all` has the lowest precedence of the group variables, and it does not define the credentials anyway; a more specific group would override it, not the reverse." }
+    c: { en: "A switch that refuses the password produces `Authentication failed`; here no authentication method was offered at all." }
+    d: { en: "A variable that references a vaulted value is the usual pattern; Ansible decrypts it when the vault password is supplied." }
+references:
+  - title: "Network Debug and Troubleshooting Guide — Ansible Community Documentation"
+    url: https://docs.ansible.com/projects/ansible/latest/network/user_guide/network_debug_troubleshooting.html
+  - title: "How to build your inventory — Ansible Community Documentation"
+    url: https://docs.ansible.com/projects/ansible/latest/inventory_guide/intro_inventory.html

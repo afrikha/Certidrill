@@ -1,0 +1,42 @@
+id: autocor-4d-client-context
+objective: "4.4.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A developer refactors the startup of a network agent into the function in the exhibit. When the agent starts, it fails with the error shown. The server script and its credentials have not changed.
+
+    What should the developer change?
+exhibits:
+  - id: code
+    title: { en: "Startup code and error" }
+    body: |
+      ```text
+      async def load_tools(env: dict[str, str]) -> list[dict]:
+          transport = StdioTransport(command="python", args=["network_info.py"], env=env)
+          client = Client(transport)
+          tools = await client.list_tools()
+          return [{"name": t.name, "description": t.description, "parameters": t.input_schema}
+                  for t in tools]
+
+      # RuntimeError: Client is not connected. Use the 'async with client:' context manager first.
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Pass the script with `Client(Path(\"network_info.py\"))` instead of building a transport" } }
+    - { id: b, text: { en: "Call the client's methods inside `async with client:`, which opens and closes the connection" } }
+    - { id: c, text: { en: "Call `mcp.run()` in the agent before `list_tools()` so that the server is listening" } }
+    - { id: d, text: { en: "Replace `await client.list_tools()` with `asyncio.run(client.list_tools())`" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      Every FastMCP client operation runs inside the `async with` context manager, which starts the stdio subprocess and the MCP connection and closes them at the end. Outside it the client is not connected. In a real agent, the conversation loop runs inside the same `async with` block so that the connection stays open.
+  options:
+    a: { en: "A `Path` source still creates a client that must be connected with `async with`, and it cannot receive the `env` the server needs." }
+    c: { en: "With stdio, the client launches the server as a subprocess when it connects; the agent does not run the server object itself." }
+    d: { en: "`asyncio.run()` cannot be called from a running event loop, and it would not connect the client either." }
+references:
+  - title: The FastMCP Client - FastMCP
+    url: https://gofastmcp.com/docs/clients/client

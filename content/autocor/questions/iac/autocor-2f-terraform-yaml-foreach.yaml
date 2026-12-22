@@ -1,0 +1,50 @@
+id: autocor-2f-terraform-yaml-foreach
+objective: "2.6.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A team keeps the VLANs of a switch in `vlans.yaml`, reviewed through merge requests, and Terraform reads the file as its source of truth. The file is a YAML list in which each item has a `vlan_id` and a `name`, for example `{vlan_id: 20, name: VOICE}`. `terraform plan` fails with the error in the exhibit.
+
+    Which `for_each` expression fixes the configuration and creates one `iosxe_vlan` instance per VLAN?
+exhibits:
+  - id: config
+    title: { en: "main.tf (extract) and plan output" }
+    body: |
+      ```text
+      locals {
+        vlans = yamldecode(file("${path.module}/vlans.yaml"))
+      }
+      resource "iosxe_vlan" "this" {
+        for_each = local.vlans
+        vlan_id  = each.value.vlan_id
+        name     = each.value.name
+      }
+
+      Error: Invalid for_each argument
+        local.vlans is tuple with 2 elements
+      The given "for_each" argument value is unsuitable: the "for_each" argument
+      must be a map, or set of strings, and you have provided a value of type
+      tuple.
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`for_each = toset(local.vlans)`" } }
+    - { id: b, text: { en: "`for_each = tomap(local.vlans)`" } }
+    - { id: c, text: { en: "`for_each = { for v in local.vlans : v.name => v }`" } }
+    - { id: d, text: { en: "`for_each = flatten(local.vlans)`" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      `yamldecode` turns a YAML sequence into a tuple, and `for_each` accepts only a map or a set of strings; it does not convert lists or tuples implicitly. The `for` expression builds a map keyed by VLAN name, so each instance gets a stable key such as `iosxe_vlan.this["VOICE"]` and `each.value` is the VLAN object.
+  options:
+    a: { en: "`toset` gives a set of objects, not a set of strings, so `for_each` still rejects it." }
+    b: { en: "`tomap` cannot convert a tuple of objects into a map; the function call itself fails." }
+    d: { en: "`flatten` returns a flat sequence, still a tuple, which `for_each` does not accept." }
+references:
+  - title: "for_each meta-argument reference | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/language/meta-arguments/for_each
+  - title: "yamldecode - Functions - Configuration Language | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/language/functions/yamldecode

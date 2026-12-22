@@ -1,0 +1,51 @@
+id: autocor-2e-default-network
+objective: "2.5.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    In the project of the exhibit, `api` reaches `db` without problem, but every call from `ui` to `http://api:8080` fails because the name `api` does not resolve.
+
+    What is the cause?
+exhibits:
+  - id: compose
+    title: { en: "compose.yaml" }
+    body: |
+      ```text
+      services:
+        ui:
+          image: registry.example.com/netops/portal:2.0.0
+          ports:
+            - "8443:8443"
+        api:
+          image: registry.example.com/netops/api:1.4.0
+          networks:
+            - backend
+        db:
+          image: registry.example.com/netops/inventory-db:4.2
+          networks:
+            - backend
+      networks:
+        backend:
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`ui` declares no networks, so it is attached only to the default network, which `api` does not join." } }
+    - { id: b, text: { en: "`ui` publishes a port, and a service with published ports is isolated from the project's other networks." } }
+    - { id: c, text: { en: "`api` publishes no port, and a service must publish its port before other services can resolve its name." } }
+    - { id: d, text: { en: "Networks declared at top level are internal by default, so only services attached to `backend` resolve names." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      A service without a `networks` attribute is attached to the implicit `default` network. A service that lists networks joins only those, so `api` and `db` are on `backend` and not on `default`. `ui` and `api` share no network; add `backend` to `ui`, or add `default` to the networks of `api`.
+  options:
+    b: { en: "Publishing ports concerns the host; it does not change which networks a container joins." }
+    c: { en: "Services on a shared network resolve each other by name and use container ports; no publication is needed." }
+    d: { en: "Compose networks provide external connectivity unless `internal: true` is set; the issue is the missing shared network." }
+references:
+  - title: "Container specification"
+    url: https://docs.docker.com/reference/compose-file/container-spec/
+  - title: "Networking in Compose"
+    url: https://docs.docker.com/compose/how-tos/networking/

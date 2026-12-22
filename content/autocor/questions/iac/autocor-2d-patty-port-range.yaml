@@ -1,0 +1,38 @@
+id: autocor-2d-patty-port-range
+objective: "2.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A CML 2.11 server runs PATty with its default service options. The exhibit shows three lab routers, all connected to the same NAT external connector, all with SSH enabled and all seen on `virbr0` in the last ten minutes. From the GitLab runner, SSH to the CML server on ports 2201 and 2202 reaches R1 and R2, but port 8023 is refused.
+
+    What is the cause?
+exhibits:
+  - id: tags
+    title: { en: "Lab nodes" }
+    body: |
+      ```text
+      Node  Connector  IPv4 address    Tags
+      R1    ext-nat    192.168.255.21  pat:2201:22
+      R2    ext-nat    192.168.255.22  pat:2202:22
+      R3    ext-nat    192.168.255.23  pat:8023:22
+      ```
+body:
+  options:
+    - { id: a, text: { en: "PATty reads node tags only when a node starts, so R3 must be restarted" } }
+    - { id: b, text: { en: "Outside port 8023 is above the default PATty range, so the tag is ignored" } }
+    - { id: c, text: { en: "TCP tags must name the protocol explicitly, as in `pat:tcp:8023:22`" } }
+    - { id: d, text: { en: "PATty forwards at most two node ports per external connector" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      PATty only accepts outside ports between a configured minimum and maximum, 2000–7999 by default, and silently ignores specifications outside that range. R3's tag uses 8023, so no forwarding rule is created; using a port such as 2203 or widening the range in the PATty service options fixes it.
+  options:
+    a: { en: "PATty scans node tags periodically and adds or removes forwarding rules without a node restart." }
+    c: { en: "For TCP, `pat:<outside-port>:<inside-port>` is valid and `pat:tcp:` is only an explicit alternative; R1 and R2 work with the short form." }
+    d: { en: "The PATty documentation sets no such per-connector limit; the failing mapping differs from the working ones only by its port number." }
+references:
+  - title: PATty Tool Mapping Configuration - Cisco Modeling Labs v2.11 - Cisco DevNet
+    url: https://developer.cisco.com/docs/modeling-labs/patty-tool-mapping-configuration/

@@ -1,0 +1,437 @@
+chapter: 25-docker-compose
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: autocor-qz-25-01
+    objective: "2.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Docker host has the address 198.51.100.20. One of its Compose services, `portal`, listens on TCP port 443 in its container and has the entry `ports: ["8443:443"]`. No firewall filters traffic.
+
+        Which URL opens the portal from an engineer's laptop on another network?
+    body:
+      options:
+        - { id: a, text: "`https://198.51.100.20:443`" }
+        - { id: b, text: "`https://portal:8443`" }
+        - { id: c, text: "`https://198.51.100.20:8443`" }
+        - { id: d, text: "`https://portal:443`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The short syntax is `HOST:CONTAINER`: container port 443 is published on host port 8443. The entry gives no host IP, so Docker binds all the interfaces of the host, and a client outside the host uses the host address with the host port.
+      options:
+        a: { en: "443 is the container port, on the right of the colon. The entry publishes it on host port 8443, not on host port 443." }
+        b: { en: "Docker's internal DNS resolves the service name `portal` only for containers on a shared network, not for a laptop." }
+        d: { en: "`portal:443` is what another container on the same network would use; the laptop cannot resolve the name." }
+    references:
+      - title: "Workload specification"
+        url: https://docs.docker.com/reference/compose-file/workload-spec/
+      - title: "Networking in Compose"
+        url: https://docs.docker.com/compose/how-tos/networking/
+
+  # ------------------------------------------------------------------ 2
+  - id: autocor-qz-25-02
+    objective: "2.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A repository holds a `compose.yaml` file and, next to it, a `playbooks` folder that engineers edit every day. The `runner` service must see the files of that folder under `/app/playbooks`.
+
+        Which entry should the `volumes` list of `runner` contain?
+    body:
+      options:
+        - { id: a, text: "`playbooks:/app/playbooks`" }
+        - { id: b, text: "`./playbooks:/app/playbooks`" }
+        - { id: c, text: "`/app/playbooks`" }
+        - { id: d, text: "`/app/playbooks:./playbooks`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The short syntax is `SOURCE:TARGET[:MODE]`. A source that starts with `.` is a host path, resolved from the folder of the Compose file, so this entry is a bind mount: the container sees the files that the engineers edit.
+      options:
+        a: { en: "Without `./`, `playbooks` is read as the name of a named volume, which must be declared at top level and is not the repository folder." }
+        c: { en: "A container path alone creates an anonymous volume managed by Docker, with no relation to the folder on the host." }
+        d: { en: "The two sides are reversed: the source, on the left, would be the host path `/app/playbooks`." }
+    references:
+      - title: "Container specification"
+        url: https://docs.docker.com/reference/compose-file/container-spec/
+
+  # ------------------------------------------------------------------ 3
+  - id: autocor-qz-25-03
+    objective: "2.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An integration job in a pipeline starts a test stack from a Compose file in which the `api` and `db` services both have a `healthcheck`. The next line of the job script runs the tests, so the command that starts the stack must return only when both services are healthy, and it must leave them running.
+
+        Which command should the job use?
+    body:
+      options:
+        - { id: a, text: "`docker compose up -d`" }
+        - { id: b, text: "`docker compose wait api db`" }
+        - { id: c, text: "`docker compose config -q`" }
+        - { id: d, text: "`docker compose up --wait`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          With `--wait`, `docker compose up` exits once the services are running or, when they have a healthcheck, healthy, and it leaves them running. The tests on the next line then find a stack that is ready.
+      options:
+        a: { en: "`-d` starts the containers in the background and returns without waiting for `api` and `db` to become healthy." }
+        b: { en: "`docker compose wait` starts nothing; it blocks until the containers of the named services stop." }
+        c: { en: "`config -q` only validates the Compose file; it creates no container." }
+    references:
+      - title: "docker compose up"
+        url: https://docs.docker.com/reference/cli/docker/compose/up/
+      - title: "docker compose wait"
+        url: https://docs.docker.com/reference/cli/docker/compose/wait/
+
+  # ------------------------------------------------------------------ 4
+  - id: autocor-qz-25-04
+    objective: "2.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A reviewer runs `docker compose config` on the project of a telemetry collector. The exhibit shows how the command renders the published port of the service.
+
+        Which short-syntax `ports` entry of `compose.yaml` produces this output?
+    exhibits:
+      - id: output
+        title: { en: "docker compose config (excerpt)" }
+        body: |
+          ```text
+              ports:
+                - mode: ingress
+                  host_ip: 192.0.2.10
+                  target: 57500
+                  published: "50051"
+                  protocol: tcp
+          ```
+    body:
+      options:
+        - { id: a, text: "`\"192.0.2.10:50051:57500\"`" }
+        - { id: b, text: "`\"192.0.2.10:57500:50051\"`" }
+        - { id: c, text: "`\"50051:192.0.2.10:57500\"`" }
+        - { id: d, text: "`\"50051:57500/tcp\"`" }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          In the long syntax, `target` is the container port, `published` the host port and `host_ip` the host address of the binding. The short syntax writes them as `HOST_IP:HOST_PORT:CONTAINER_PORT`. TCP is the default protocol, so it does not have to be written.
+      options:
+        b: { en: "This entry publishes container port 50051 on host port 57500: `target` and `published` would be swapped." }
+        c: { en: "The host IP comes first in the short syntax, before the host port; an address cannot stand between the two ports." }
+        d: { en: "The ports are right, but without a host IP the port is bound to all interfaces, and the output would show no `host_ip`." }
+    references:
+      - title: "Workload specification"
+        url: https://docs.docker.com/reference/compose-file/workload-spec/
+      - title: "docker compose config"
+        url: https://docs.docker.com/reference/cli/docker/compose/config/
+
+  # ------------------------------------------------------------------ 5
+  - id: autocor-qz-25-05
+    objective: "2.5.1"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A team renamed the service `db` to `inventory-db`, as the exhibit shows. Since then, `api` cannot resolve the hostname `db`, which it reads from `DB_HOST`. The value of `DB_HOST` and the service names must not change.
+
+        Which two changes each make the hostname `db` lead to the database again? (Choose two.)
+    exhibits:
+      - id: compose
+        title: { en: "compose.yaml" }
+        body: |
+          ```text
+          services:
+            api:
+              image: registry.example.com/netops/api:1.4.0
+              environment:
+                DB_HOST: db
+              networks:
+                backend:
+            inventory-db:
+              image: registry.example.com/netops/inventory-db:4.2
+              networks:
+                backend:
+          networks:
+            backend:
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Add `links: [\"db:inventory-db\"]` to `api`." } }
+        - { id: b, text: { en: "Add `aliases: [db]` under `backend` in `inventory-db`." } }
+        - { id: c, text: { en: "Add `depends_on: [inventory-db]` to `api`." } }
+        - { id: d, text: { en: "Add `aliases: [db]` under `backend` in `api`." } }
+        - { id: e, text: { en: "Add `links: [\"inventory-db:db\"]` to `api`." } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          Containers find each other by service name, so the name `db` disappeared with the rename. A network alias on `inventory-db` gives this service an extra hostname on `backend`. A link in the form `SERVICE:ALIAS` makes the linked service reachable from `api` at the alias. Both services already share `backend`, so either change is enough.
+      options:
+        a: { en: "The form is `SERVICE:ALIAS`. This entry links to a service named `db`, which no longer exists, so Compose rejects the file." }
+        c: { en: "`depends_on` orders the start of the services; it creates no hostname." }
+        d: { en: "An alias names the service that declares it: `db` would then lead to `api` itself, not to the database." }
+    references:
+      - title: "Define services in Docker Compose"
+        url: https://docs.docker.com/reference/compose-file/services/
+      - title: "Container specification"
+        url: https://docs.docker.com/reference/compose-file/container-spec/
+
+  # ------------------------------------------------------------------ 6
+  - id: autocor-qz-25-06
+    objective: "2.5.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A support engineer handles tickets about a telemetry project deployed with Docker Compose. The `tsdb` service listens on TCP port 8086 in its container and is published with `ports: ["18086:8086"]`.
+
+        Match each symptom with its cause. Each cause can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: refused, text: { en: "The client service uses the host port instead of the container port." } }
+        - { id: undeclared, text: { en: "The service lists a network that has no entry under the top-level `networks`." } }
+        - { id: expose, text: { en: "The service to be reached has no `expose` entry." } }
+        - { id: shortdep, text: { en: "The dependency is declared with the short syntax of `depends_on`." } }
+        - { id: external, text: { en: "The file declares a network with `external: true` that nobody created on this host." } }
+        - { id: noshare, text: { en: "The two services have no network in common." } }
+      targets:
+        - id: t1
+          text: { en: "`docker compose config -q` rejects the file on every machine, before any container is created." }
+        - id: t2
+          text: { en: "`docker compose config -q` accepts the file, but `docker compose up -d` fails on a new Docker host. The same file starts on the old host." }
+        - id: t3
+          text: { en: "`report` cannot resolve the name `tsdb`, although `api` resolves it and both `report` and `tsdb` are running." }
+        - id: t4
+          text: { en: "`api` resolves `tsdb`, but its connections are always refused. A laptop uses the same port number on the Docker host and succeeds." }
+        - id: t5
+          text: { en: "`api` logs a few refused connections to `tsdb` just after `docker compose up -d`, then works normally without any change." }
+    answer:
+      mapping: { t1: undeclared, t2: external, t3: noshare, t4: refused, t5: shortdep }
+    explanation:
+      correct:
+        en: |
+          A network that a service references without a top-level declaration makes the file itself invalid. An external network is valid in the file, but Compose does not create it, so `up` fails where it is missing. Name resolution fails when two services share no network. Between containers, the container port (8086) applies; 18086 exists only on the host. The short syntax of `depends_on` waits for the database container to start, not for the database to be ready, so the first connections can be refused.
+      options:
+        expose: { en: "A missing `expose` entry explains none of the symptoms: services on a shared network reach each other's container ports without it." }
+    references:
+      - title: "Networking in Compose"
+        url: https://docs.docker.com/compose/how-tos/networking/
+      - title: "Control startup and shutdown order in Compose"
+        url: https://docs.docker.com/compose/how-tos/startup-order/
+
+  # ------------------------------------------------------------------ 7
+  - id: autocor-qz-25-07
+    objective: "2.5.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The exhibit shows the Compose file of a telemetry stack that is already running. On the same Docker host, a second Compose project named `reports` has a service `builder` whose `networks` list contains only `data`. `builder` must query the database at `tsdb:8086`. The telemetry file must not change, and the database must not be published on the host.
+
+        What should the top-level `networks` element of the `reports` project contain?
+    exhibits:
+      - id: compose
+        title: { en: "/srv/telemetry/compose.yaml" }
+        body: |
+          ```text
+          name: telemetry
+          services:
+            tsdb:
+              image: registry.example.com/netops/tsdb:2.7.1
+              networks: [data]
+          networks:
+            data:
+          ```
+    body:
+      options:
+        - { id: a, text: "`data: { external: true }`" }
+        - { id: b, text: "`data: { driver: bridge }`" }
+        - { id: c, text: "`data: { external: true, name: telemetry_data }`" }
+        - { id: d, text: "`data: { external: true, name: telemetry_default }`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The first project creates its network under the name `telemetry_data`, because the project name prefixes it. The second project must join that existing network: `external: true` tells Compose not to create it, and `name` gives its real name on the host. Services on the same external network reach each other by service name, so `builder` reaches `tsdb:8086` without any published port.
+      options:
+        a: { en: "Without `name`, Compose looks for an existing network called exactly `data`. The network of the first project is called `telemetry_data`, so `up` fails." }
+        b: { en: "Compose would create a separate network, `reports_data`, for the second project; `tsdb` is not attached to it." }
+        d: { en: "`tsdb` lists its networks explicitly, so it joins `data` and not the default network of the project." }
+    references:
+      - title: "Networking in Compose"
+        url: https://docs.docker.com/compose/how-tos/networking/
+      - title: "Define and manage networks in Docker Compose"
+        url: https://docs.docker.com/reference/compose-file/networks/
+
+  # ------------------------------------------------------------------ 8
+  - id: autocor-qz-25-08
+    objective: "2.5.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        The project of the exhibit has never run on the Docker host. Its images define no healthcheck of their own. An operator runs `docker compose up -d`, and the command succeeds.
+
+        Which five events take place during the command, and in which order? To answer, move the appropriate events from the list to the answer area and arrange them in the order in which they occur.
+    exhibits:
+      - id: compose
+        title: { en: "compose.yaml (image lines omitted)" }
+        body: |
+          ```text
+          name: netops
+          services:
+            gateway:
+              depends_on: { api: { condition: service_healthy } }
+              networks: [backend, oob]
+            api:
+              links: ["tsdb:metrics"]
+              healthcheck: { test: ["CMD", "api-ready"] }
+              networks: [backend]
+            tsdb:
+              networks: [backend]
+          networks:
+            backend:
+            oob: { external: true, name: oob-net }
+          ```
+    body:
+      count: 5
+      actions:
+        - { id: gateway, text: { en: "The `gateway` container starts." } }
+        - { id: oob, text: { en: "Compose creates the network `oob-net`." } }
+        - { id: apiok, text: { en: "The `api` container is reported as healthy." } }
+        - { id: tsdb, text: { en: "The `tsdb` container starts." } }
+        - { id: tsdbok, text: { en: "The `tsdb` container is reported as healthy." } }
+        - { id: net, text: { en: "Compose creates the network `netops_backend`." } }
+        - { id: api, text: { en: "The `api` container starts." } }
+    answer:
+      sequence: [net, tsdb, api, apiok, gateway]
+    explanation:
+      correct:
+        en: |
+          Compose first creates the networks that belong to the project, here `netops_backend`. The link of `api` expresses an implicit dependency on `tsdb`, so `tsdb` starts before `api`. `gateway` depends on `api` with `condition: service_healthy`, so it starts only after the healthcheck of `api` has passed. The order of the services in the file plays no role.
+      options:
+        oob: { en: "`external: true` means that the network is managed outside the project. Compose never creates it; the command succeeds only because `oob-net` already exists." }
+        tsdbok: { en: "Neither the file nor the image defines a healthcheck for `tsdb`, so it has no health status. A link waits only until the linked service has started." }
+    references:
+      - title: "Control startup and shutdown order in Compose"
+        url: https://docs.docker.com/compose/how-tos/startup-order/
+      - title: "Define and manage networks in Docker Compose"
+        url: https://docs.docker.com/reference/compose-file/networks/
+
+  # ------------------------------------------------------------------ 9
+  - id: autocor-qz-25-09
+    objective: "2.5.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The Compose file of a monitoring stack has no `name` element, and nobody sets a project name on the command line or in the environment. Its `tsdb` service mounts `tsdb-data:/var/lib/tsdb`, and `tsdb-data:` is declared under the top-level `volumes` with no attribute. An engineer ran `docker compose down`, renamed the project folder from `netops` to `monitoring`, and ran `docker compose up -d` in it. The database is now empty. The exhibit shows the volumes of the host.
+
+        The engineer stops the stack with `docker compose down`. Which two changes, each made on its own before the next `docker compose up -d`, bring the former data back? (Choose two.)
+    exhibits:
+      - id: volumes
+        title: { en: "docker volume ls" }
+        body: |
+          ```text
+          DRIVER    VOLUME NAME
+          local     monitoring_tsdb-data
+          local     netops_tsdb-data
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Add `name: netops` at the top level of the Compose file." } }
+        - { id: b, text: { en: "Rename the volume to `netops_tsdb-data` in the service and under the top-level `volumes`." } }
+        - { id: c, text: { en: "Add `external: true` to `tsdb-data` under the top-level `volumes`." } }
+        - { id: d, text: { en: "Add `external: true` and `name: netops_tsdb-data` to `tsdb-data` under the top-level `volumes`." } }
+        - { id: e, text: { en: "Delete the volume `monitoring_tsdb-data` with `docker volume rm`." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          Without a `name` element, Compose takes the project name from the folder and prefixes the volume with it. The renamed folder made `monitoring_tsdb-data`, a new empty volume, while the data stayed in `netops_tsdb-data`. Setting the project name to `netops` restores the former volume name. Declaring the volume as external with its exact name makes Compose mount the existing volume, whatever the project is called.
+      options:
+        b: { en: "The key is still prefixed with the project name: Compose would create `monitoring_netops_tsdb-data`, another empty volume." }
+        c: { en: "Without `name`, Compose looks for a volume called exactly `tsdb-data`. None exists, so `up` returns an error." }
+        e: { en: "The project is still named `monitoring`, so the next `up` creates `monitoring_tsdb-data` again, empty." }
+    references:
+      - title: "Specify a project name"
+        url: https://docs.docker.com/compose/how-tos/project-name/
+      - title: "Define and manage volumes in Docker Compose"
+        url: https://docs.docker.com/reference/compose-file/volumes/
+
+  # ------------------------------------------------------------------ 10
+  - id: autocor-qz-25-10
+    objective: "2.5.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An engineer asks an AI assistant to review the Compose file of the exhibit before it is deployed on a Docker host with the address 192.0.2.10. In their containers, `collector` listens on TCP port 57400, `tsdb` on 8086 and `dashboard` on 3000. No firewall filters traffic.
+
+        Which three statements of the assistant are correct? (Choose three.)
+    exhibits:
+      - id: compose
+        title: { en: "compose.yaml (image lines omitted)" }
+        body: |
+          ```text
+          name: telemetry
+          services:
+            dashboard:
+              ports: ["127.0.0.1:3000:3000"]
+              networks: [uplink]
+            collector:
+              ports: ["192.0.2.10:57500:57400"]
+              links: ["tsdb:metrics"]
+              networks: [uplink, data]
+            tsdb:
+              networks: [data]
+          networks:
+            uplink:
+            data:
+              internal: true
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Routers must stream their telemetry to 192.0.2.10 on TCP port 57400." } }
+        - { id: b, text: { en: "`collector` can open connections to servers outside the Docker host." } }
+        - { id: c, text: { en: "`dashboard` can query the database at `metrics:8086`." } }
+        - { id: d, text: { en: "`dashboard` can connect to `collector:57400`." } }
+        - { id: e, text: { en: "An engineer's laptop can open the dashboards at `http://192.0.2.10:3000`." } }
+        - { id: f, text: { en: "Compose starts `tsdb` before `collector`." } }
+    answer: { optionIds: [b, d, f] }
+    explanation:
+      correct:
+        en: |
+          `collector` is attached to `data`, which is internal, but also to `uplink`, a normal network that keeps its access to outside networks. `dashboard` and `collector` share `uplink`, so `dashboard` reaches `collector` by service name on its container port, 57400. The link from `collector` to `tsdb` expresses an implicit dependency, so `tsdb` starts first even without `depends_on`.
+      options:
+        a: { en: "From outside, the host port applies: the entry publishes container port 57400 on port 57500 of 192.0.2.10." }
+        c: { en: "`metrics` is a link alias for `collector` only, and `dashboard` shares no network with `tsdb`: it cannot reach the database under any name." }
+        e: { en: "Port 3000 is published on 127.0.0.1 only, so the dashboards open from the Docker host itself, not through 192.0.2.10." }
+    references:
+      - title: "Networking in Compose"
+        url: https://docs.docker.com/compose/how-tos/networking/
+      - title: "Define services in Docker Compose"
+        url: https://docs.docker.com/reference/compose-file/services/

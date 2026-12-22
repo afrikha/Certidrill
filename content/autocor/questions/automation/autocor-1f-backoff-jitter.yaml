@@ -1,0 +1,30 @@
+id: autocor-1f-backoff-jitter
+objective: "1.6.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Two hundred collector containers poll the same REST API. After a short API outage, all of them receive 503 responses without `Retry-After` at the same moment. Each container retries after 1, 2, 4 and 8 seconds, and each retry wave fails again with 503.
+
+    Which change best spreads the load of the retries?
+body:
+  options:
+    - { id: a, text: { en: "Add a random delay (jitter) to each exponential backoff interval, so that the containers do not retry at the same moments." } }
+    - { id: b, text: { en: "Replace the exponential backoff with a fixed one-second interval, so that every container gets an answer sooner." } }
+    - { id: c, text: { en: "Remove the backoff and retry at once, so that each container gets through before the others." } }
+    - { id: d, text: { en: "Double the number of retries while keeping the same schedule, so that each container has more chances to succeed." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      Identical backoff schedules started at the same moment keep the clients synchronized, so each wave hits the recovering API at once. Exponential backoff with jitter adds a random component to each wait, which spreads the retries over time while still increasing the delay. urllib3 offers this with `backoff_jitter`, and custom code can add `random.uniform()` to the computed wait.
+  options:
+    b: { en: "A fixed short interval keeps all the containers synchronized and increases the request rate on an overloaded server." }
+    c: { en: "Immediate retries from 200 clients form the largest possible wave and prolong the outage." }
+    d: { en: "More retries on the same synchronized schedule repeat the same waves; the problem is timing, not the count." }
+references:
+  - title: "Utilities - urllib3 2.8.1 documentation"
+    url: https://urllib3.readthedocs.io/en/stable/reference/urllib3.util.html
+  - title: "RFC 9110: HTTP Semantics"
+    url: https://www.rfc-editor.org/rfc/rfc9110

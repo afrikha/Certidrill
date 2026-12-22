@@ -1,0 +1,50 @@
+id: autocor-2b-plan-in-cache
+objective: "2.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The manual `apply` job shown in the exhibit fails in some pipelines because the file `tfplan` does not exist when `terraform apply` runs. The `plan` job always succeeds.
+
+    Which change fixes the problem?
+exhibits:
+  - id: ci
+    title: { en: ".gitlab-ci.yml (excerpt)" }
+    body: |
+      ```text
+      plan:
+        stage: prevalidation
+        script:
+          - terraform init -input=false
+          - terraform plan -input=false -out=tfplan
+        cache: { key: tfplan, paths: [tfplan] }
+      apply:
+        stage: deploy
+        script:
+          - terraform init -input=false
+          - terraform apply -input=false tfplan
+        rules:
+          - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+            when: manual
+      ```
+body:
+  options:
+    - { id: a, text: { en: "In `plan`, replace `cache` with `artifacts:paths` listing `tfplan`, with a short `expire_in`." } }
+    - { id: b, text: { en: "In `apply`, add a `cache` with the same key and `policy: pull`, so it only downloads." } }
+    - { id: c, text: { en: "In `apply`, add `dependencies: [plan]`, so that the job downloads the cache of `plan`." } }
+    - { id: d, text: { en: "In `apply`, add `retry: 2`, so that the job runs again once the cache is available." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      Cache is a best-effort optimisation for dependencies: a job must work without it, and it may be missing (another runner, cleared cache, protected and unprotected branches not sharing it). A result that a later stage needs, such as a saved plan, belongs in artifacts. A saved plan holds sensitive values in clear text, so keep `expire_in` short.
+  options:
+    b: { en: "The file would still come from the cache, which is not guaranteed to be there." }
+    c: { en: "`dependencies` selects artifacts of earlier jobs; it has no effect on the cache." }
+    d: { en: "A retry downloads the same cache, or the same missing cache; the plan was never stored as an artifact." }
+references:
+  - title: "Caching in GitLab CI/CD | GitLab Docs"
+    url: https://docs.gitlab.com/ci/caching/
+  - title: "terraform plan command reference | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/cli/commands/plan

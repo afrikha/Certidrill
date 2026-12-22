@@ -1,0 +1,46 @@
+id: ensdwi-4b-simplified-nonspoke-bfd
+objective: "4.3.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A company uses simplified hub-and-spoke. Both SD-WAN Controllers show the line topology hub-and-spoke in show omp summary. Hub1 (system IP 10.255.0.1, site 1) is the only router with transport-gateway enable, and the branch routers (sites 101 to 199) have site-type spoke. Yesterday Edge9 (system IP 10.255.9.1), a new regional office at site 900, was onboarded with a configuration cloned from a data center router. The exhibit shows the BFD sessions of Edge1 at site 101.
+
+    Why does Edge1 now have BFD sessions with Edge9?
+exhibits:
+  - id: out
+    title: { en: "BFD sessions of Edge1" }
+    body: |
+      ```text
+      Edge1# show sdwan bfd sessions alt
+      *Sus = Suspend
+      *GREinUDP = GREinUDP encap
+      *EAAR  = Enhanced Application-Aware Routing
+      *NA  = Flag Not Set
+
+                                     SOURCE TLOC      REMOTE TLOC                     DST PUBLIC       DST PUBLIC
+      SYSTEM IP     SITE ID   STATE  COLOR            COLOR            SOURCE IP       IP               PORT     ENCAP  BFD-LD  FLAGS  UPTIME
+      ------------------------------------------------------------------------------------------------------------------------------------------
+      10.255.0.1    1         up     mpls             mpls             172.16.101.2    172.16.1.2       12346    ipsec  20011   NA     2:03:11:40
+      10.255.0.1    1         up     biz-internet     biz-internet     192.0.2.101     203.0.113.1      12346    ipsec  20012   NA     2:03:11:41
+      10.255.9.1    900       up     mpls             mpls             172.16.101.2    172.16.9.2       12346    ipsec  20013   NA     0:21:12:09
+      10.255.9.1    900       up     biz-internet     biz-internet     192.0.2.101     203.0.113.9      12346    ipsec  20014   NA     0:21:12:10
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Edge9 has no site-type spoke, so the Controllers advertise its TLOCs to the spokes like those of any non-spoke site" } }
+    - { id: b, text: { en: "Edge1 has lost its site-type spoke setting, so the Controllers now send it every TLOC of the overlay" } }
+    - { id: c, text: { en: "Hub1 re-originates the TLOCs of every site it learns, and Edge9 is the first site that is not a spoke" } }
+    - { id: d, text: { en: "Edge1 built an on-demand tunnel to Edge9 after traffic was sent to the regional office" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "With simplified hub-and-spoke, spokes receive the TLOCs and routes of the hubs, and also those of any site that is not a spoke. Edge9 was cloned from a data center configuration and has no site-type spoke, so the Controllers advertise its TLOCs to Edge1, which builds BFD sessions to it; the design is then no longer a true hub-and-spoke."
+  options:
+    b: { en: "If Edge1 were not a spoke, it would also have sessions with the other branches; the exhibit shows sessions only to Hub1 and Edge9." }
+    c: { en: "The transport gateway re-originates the routes of the spokes so that their traffic flows through it; it does not re-advertise TLOCs to spokes." }
+    d: { en: "On-demand tunnels are not supported in the simplified hub-and-spoke topology, because direct spoke-to-spoke tunnels are not supported in it." }
+references:
+  - title: "Hub-and-Spoke configuration | Hub-and-Spoke | Cisco Catalyst SD-WAN Network Topology, Releases 26.x and Later - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/network-topology/network-topology/hub-and-spoke-ref/hub-and-spoke-configuration.html

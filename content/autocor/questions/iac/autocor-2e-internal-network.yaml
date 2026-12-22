@@ -1,0 +1,46 @@
+id: autocor-2e-internal-network
+objective: "2.5.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The `collector` service of the exhibit must open gNMI dial-in sessions to routers in 198.51.100.0/24 and write the results to `tsdb`. It writes to `tsdb`, but every connection to the routers fails. `tsdb` must keep no access to outside networks.
+
+    Which change meets both requirements?
+exhibits:
+  - id: compose
+    title: { en: "compose.yaml" }
+    body: |
+      ```text
+      services:
+        collector:
+          image: registry.example.com/netops/collector:2.3.0
+          networks:
+            - telemetry
+        tsdb:
+          image: registry.example.com/netops/tsdb:2.7.1
+          networks:
+            - telemetry
+      networks:
+        telemetry:
+          internal: true
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add `ports: [\"57400:57400\"]` to `collector`, so that its gNMI sessions can leave the Docker host." } }
+    - { id: b, text: { en: "Remove `internal: true` from `telemetry`, and keep both services attached only to that network." } }
+    - { id: c, text: { en: "Add `network_mode: host` to `collector`, and keep its `networks` entry so that it still reaches `tsdb`." } }
+    - { id: d, text: { en: "Declare a second network without `internal`, and attach `collector` to both networks." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      `internal: true` creates an externally isolated network: containers attached only to it cannot reach outside networks. Attaching `collector` to a second, normal network gives it a path to the routers, while it keeps reaching `tsdb` on `telemetry`. `tsdb` stays only on the internal network, so it still has no outside access.
+  options:
+    a: { en: "`ports` publishes a container port on the host for incoming connections; it does not give outgoing connectivity." }
+    b: { en: "This gives outside access to `tsdb` as well, which the requirement forbids." }
+    c: { en: "Compose rejects a service that declares both `network_mode` and `networks`." }
+references:
+  - title: "Define and manage networks in Docker Compose"
+    url: https://docs.docker.com/reference/compose-file/networks/

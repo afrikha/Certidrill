@@ -1,0 +1,28 @@
+id: autocor-2b-drift-check
+objective: "2.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    On `main`, the `apply` job applies a saved plan to Cisco IOS XE routers and succeeds. The post-validation job then runs `terraform plan -input=false -detailed-exitcode` against the same state and configuration, and fails. Its log ends with `Plan: 0 to add, 1 to change, 0 to destroy.` for an interface description on R4.
+
+    What should the team conclude?
+body:
+  options:
+    - { id: a, text: { en: "Terraform could not read the state, so the backend must be repaired before the job is run again." } }
+    - { id: b, text: { en: "Exit code 2 is informational, so the job should list it in `allow_failure:exit_codes`." } }
+    - { id: c, text: { en: "The device still differs from the configuration; find the cause on R4 before closing the change." } }
+    - { id: d, text: { en: "A plan run without `-out` cannot be compared with the applied plan, so the job always fails." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      The plan succeeded and found a pending change, so `-detailed-exitcode` returned 2 and the drift check failed as designed. Right after a successful apply, this points to something outside the pipeline (an out-of-band change on R4, another automation) or a value that the device stores differently from the configuration; both need investigation, not silencing.
+  options:
+    a: { en: "A state or backend error returns code 1 without a plan summary; here the plan completed." }
+    b: { en: "In a drift check, code 2 is the signal the job exists to catch; allowing it hides the drift." }
+    d: { en: "A drift check compares the configuration with the real infrastructure; it does not need a saved plan." }
+references:
+  - title: "terraform plan command reference | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/cli/commands/plan

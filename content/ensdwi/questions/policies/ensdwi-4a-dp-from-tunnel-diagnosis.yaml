@@ -1,0 +1,49 @@
+id: ensdwi-4a-dp-from-tunnel-diagnosis
+objective: "4.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A data policy must count the packets that branch users in VPN 10 send to the data center servers in 10.50.0.0/16. Users at the site of Edge1 work with these servers all day, but the counter `to-dc` stays at zero. Edge1 shows the output in the exhibit.
+
+    Why does the counter stay at zero?
+exhibits:
+  - id: ex1
+    title: { en: "Policy received by Edge1" }
+    body: |
+      ```text
+      Edge1# show sdwan policy from-vsmart
+      from-vsmart data-policy dc-count
+       direction from-tunnel
+       vpn-list corp
+        sequence 10
+         match
+          destination-data-prefix-list dc-servers
+         action accept
+          count to-dc
+        default-action accept
+      from-vsmart lists vpn-list corp
+       vpn 10
+      from-vsmart lists data-prefix-list dc-servers
+       ip-prefix 10.50.0.0/16
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Counters increase only for the packets that a sequence drops, never for the packets it accepts." } }
+    - { id: b, text: { en: "With `default-action accept`, Edge1 skips the sequences and accepts all the VPN 10 traffic." } }
+    - { id: c, text: { en: "The policy is applied `from-tunnel`, so it never evaluates the packets that the users send." } }
+    - { id: d, text: { en: "A data prefix list cannot be used as a destination match condition in a centralized data policy." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "With the `from-tunnel` direction, the router evaluates only packets received from the overlay tunnels. Packets that users send to the data center come from the service side and are not evaluated, and the return traffic has the servers as source, not as destination. Applying the policy `from-service` (or `all`) makes sequence 10 count the user traffic."
+  options:
+    a: { en: "`count` works with both accept and drop actions." }
+    b: { en: "The default action applies only to packets that match no sequence; sequences are always evaluated first." }
+    d: { en: "Destination data prefix lists are a standard match condition of centralized data policy." }
+references:
+  - title: "Configure centralized policies | Centralized Policy | Cisco Catalyst SD-WAN Policies Configuration Guide, Release 26.x and Later - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/policies/policies-configuration-guide/sd-wan-centralized-policy/config-centralized-policies.html
+  - title: "Cisco IOS XE Catalyst SD-WAN Qualified Command Reference Guide - Troubleshooting Commands [Cisco SD-WAN] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/command/iosxe/qualified-cli-command-reference-guide/m-troubleshooting-commands.html

@@ -1,0 +1,51 @@
+id: autocor-3b-multi-webhook-handler-fix
+objective: "3.2.1"
+type: multi
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A reviewer checks the chat alert handler in the exhibit against three requirements: the webhook URL must not be stored in the Git repository, the handler must not hang when the chat service accepts the connection but stays silent, and a failed post must never raise an exception into the deployment.
+
+    Which three changes meet these requirements? (Choose three.)
+exhibits:
+  - id: code
+    title: { en: "chat_handler.py" }
+    body: |
+      ```text
+      import logging
+
+      import requests
+
+
+      class ChatHandler(logging.Handler):
+          def __init__(self):
+              super().__init__(level=logging.ERROR)
+              self.url = "https://chat.example.com/hooks/T00/B00/x7Kq"
+
+          def emit(self, record):
+              requests.post(self.url, json={"text": self.format(record)})
+      ```
+body:
+  choose: 3
+  options:
+    - { id: a, text: { en: "Read the URL with `os.environ[\"CHAT_WEBHOOK_URL\"]`" } }
+    - { id: b, text: { en: "Add `verify=False` to the `requests.post()` call" } }
+    - { id: c, text: { en: "Add `timeout=5` to the `requests.post()` call" } }
+    - { id: d, text: { en: "Replace the class with `logging.handlers.HTTPHandler(..., method=\"POST\")`" } }
+    - { id: e, text: { en: "Wrap the body of `emit()` in `try` / `except Exception:` that calls `self.handleError(record)`" } }
+    - { id: f, text: { en: "Set the handler level to `logging.CRITICAL`" } }
+answer: { optionIds: [a, c, e] }
+explanation:
+  correct:
+    en: |
+      Whoever holds a webhook URL can post to it, so it is a secret that comes from the runtime environment, not from the code. Requests never times out unless `timeout` is given; with `timeout=5`, it gives up after 5 seconds without a connection or without any data from the server (it is not a limit on the total duration). Catching exceptions in `emit()` and calling `handleError()` is the documented way for a handler to report a failure without raising it into the code that logged.
+  options:
+    b: { en: "Disabling certificate verification weakens security and has nothing to do with the three requirements." }
+    d: { en: "`HTTPHandler` sends URL-encoded record attributes rather than JSON, has no timeout argument, and would still need the URL from somewhere." }
+    f: { en: "Raising the level reduces the number of posts but leaves each post unbounded, unprotected and the URL in the code." }
+references:
+  - title: "Quickstart — Requests 2.34.2 documentation"
+    url: https://requests.readthedocs.io/en/latest/user/quickstart/
+  - title: "logging — Logging facility for Python — Python 3.15.3 documentation"
+    url: https://docs.python.org/3/library/logging.html

@@ -6,7 +6,7 @@ Prints the task ids."""
 import os, sys, subprocess, json, yaml
 
 ROOT = "/home/user/Certidrill"
-TODAY = "2026-12-15"
+TODAY = "2026-12-22"
 mode, cert = sys.argv[1], sys.argv[2]
 bp = yaml.safe_load(open(f"{ROOT}/content/{cert}/blueprint.yaml"))
 en_only = bp["certification"].get("languages", ["en", "fr"]) == ["en"]
@@ -38,8 +38,8 @@ TOPIC_WEIGHTS = {"ccna": {
 # Other certifications: equal weight per topic unless set here.
 TOPIC_WEIGHT = TOPIC_WEIGHTS.get(cert, {})
 # Pipeline file of each wave (default: wave 2).
-WAVE = {"encor": "cisco3", "enarsi": "cisco4", "scor": "cisco4", "sise": "cisco5", "dccor": "cisco5"}
-NETWORK = cert in ("ccna", "ccst-net", "encor", "enarsi", "sise")
+WAVE = {"encor": "cisco3", "enarsi": "cisco4", "scor": "cisco4", "sise": "cisco5", "dccor": "cisco5", "ensdwi": "cisco6", "autocor": "cisco6"}
+NETWORK = cert in ("ccna", "ccst-net", "encor", "enarsi", "sise", "ensdwi")
 # Data center: NX-OS (Nexus 9000) is the CLI of the exam, not IOS XE.
 NXOS = cert in ("dccor",)
 
@@ -66,13 +66,21 @@ def questions():
         # integer counts summing to dq (largest remainders)
         base = [[c, int(x)] for c, x in counts]; rest = dq - sum(x for _, x in base)
         for i in sorted(range(len(counts)), key=lambda i: counts[i][1] - int(counts[i][1]), reverse=True)[:rest]: base[i][1] += 1
-        ntasks = max(1, math.ceil(dq / 62)); target = dq / ntasks
-        chunks, cur, acc = [], [], 0
-        for o, c in base:
-            if cur and acc + c / 2 > target and len(chunks) < ntasks - 1:
-                chunks.append(cur); cur, acc = [], 0
-            cur.append((o, c)); acc += c
-        chunks.append(cur)
+        # Cut where the running total crosses each multiple of the target, so that large objectives
+        # do not all fall into the last batch; add batches until none exceeds 62 questions.
+        def split(ntasks):
+            target = dq / ntasks
+            chunks, cur, run = [], [], 0
+            for o, c in base:
+                if cur and run + c / 2 > target * (len(chunks) + 1) and len(chunks) < ntasks - 1:
+                    chunks.append(cur); cur = []
+                cur.append((o, c)); run += c
+            chunks.append(cur)
+            return chunks
+        ntasks = max(1, math.ceil(dq / 62))
+        chunks = split(ntasks)
+        while max(sum(c for _, c in ch) for ch in chunks) > 62 and ntasks < len(base):
+            ntasks += 1; chunks = split(ntasks)
         for j, ch in enumerate(chunks, 1):
             n = sum(c for _, c in ch); tid = f"Q-{cert}-{d['order']}{chr(96 + j)}"; prefix = f"{short}-{d['order']}{chr(96 + j)}-"
             tm = ", ".join(f"{t} {round(n * v / ms)}" for t, v in mix.items() if round(n * v / ms) > 0)

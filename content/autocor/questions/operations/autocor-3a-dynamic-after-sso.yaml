@@ -1,0 +1,39 @@
+id: autocor-3a-dynamic-after-sso
+objective: "3.1.1"
+type: single
+difficulty: 1
+status: draft
+stem:
+  en: |
+    A collector creates dynamic subscriptions on SW1, a Catalyst switch with redundant supervisors, by sending `establish-subscription` RPCs over NETCONF; the exhibit shows them before the event. After a stateful switchover (SSO) on SW1, the collector stops receiving updates, although NETCONF is reachable again on the new active supervisor.
+
+    What must happen for the updates to resume?
+exhibits:
+  - id: show
+    title: { en: "SW1# show telemetry ietf subscription all" }
+    body: |
+      ```text
+      Telemetry subscription brief
+        ID               Type        State       Filter type
+        --------------------------------------------------------
+        2147483648       Dynamic     Valid       xpath
+        2147483649       Dynamic     Valid       xpath
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Nothing: SW1 replays the dynamic subscriptions from its running configuration after the switchover." } }
+    - { id: b, text: { en: "An engineer must save the running configuration on SW1, because dynamic subscriptions persist only after `write memory`." } }
+    - { id: c, text: { en: "An engineer must run `clear telemetry subscription dynamic` on SW1 to release the old subscription IDs first." } }
+    - { id: d, text: { en: "The collector must open a new NETCONF session and send the `establish-subscription` RPCs again." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      Dynamic (dial-in) subscriptions exist only inside the session that created them. Established sessions are killed during a stateful switchover, so every dynamic subscription is lost and the subscriber must recreate it; this is why collectors that use dial-in must detect the session loss and resubscribe.
+  options:
+    a: { en: "Dynamic subscriptions are never part of the running configuration; only configured (dial-out) subscriptions are, and those reconnect after SSO." }
+    b: { en: "Saving the configuration applies to configured subscriptions; dynamic subscriptions are not stored in any configuration." }
+    c: { en: "The old subscriptions were removed with the killed sessions; clearing them is not needed and would not create new ones." }
+references:
+  - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - Model-driven telemetry [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/model-driven-telemetry.html

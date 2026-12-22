@@ -1,0 +1,433 @@
+chapter: 44-conversational-agent
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: autocor-qz-44-01
+    objective: "4.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An operator asks a network agent whether GigabitEthernet1 is up on R1. The model needs one tool call, `get_interfaces`, before it can answer. No request fails or is repeated.
+
+        How many requests does the agent send to the LLM for this question?
+    body:
+      options:
+        - { id: a, text: { en: "One: the model waits for the tool result, then completes the same reply" } }
+        - { id: b, text: { en: "Three: one to choose the tool, one to run it and one to write the answer" } }
+        - { id: c, text: { en: "Two: the first reply requests the tool, and the second one uses its result" } }
+        - { id: d, text: { en: "One per interface: the model reads each entry of the tool result separately" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The first request carries the question and the tool definitions, and the reply asks for `get_interfaces`. The agent executes the call through its MCP client, appends the result to the history and sends a second request. This time the model has what it needs, and its reply is the answer.
+      options:
+        a: { en: "The reply that asks for a tool is complete. The model sees the result only when the agent sends it in a new request." }
+        b: { en: "Running the tool is an exchange between the MCP client and the MCP server. It is not a request to the LLM." }
+        d: { en: "The whole tool result goes into one message of the history, whatever the number of interfaces." }
+    references:
+      - title: "Build an MCP client - Model Context Protocol"
+        url: https://modelcontextprotocol.io/docs/develop/build-client
+
+  # ------------------------------------------------------------------ 2
+  - id: autocor-qz-44-02
+    objective: "4.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A network agent respects the rules of its system prompt at the beginning of a session, then stops respecting them. The exhibit shows how it prepares each model request. `history` holds all the messages of the session except the system prompt. The LLM service processes only what each request contains.
+
+        What is the cause?
+    exhibits:
+      - id: code
+        title: { en: "Preparation of a model request" }
+        body: |
+          ```python
+          messages = list(history)
+          if len(history) == 1:  # first question of the session
+              messages.insert(0, SYSTEM)
+          reply = await chat_completion(messages, tools)
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "`list(history)` makes a copy, so the model does not receive the earlier questions" } }
+        - { id: b, text: { en: "Only the first request contains the system prompt, so later replies are produced without it" } }
+        - { id: c, text: { en: "The tool definitions sent with each request replace the rules of the system prompt" } }
+        - { id: d, text: { en: "`insert(0, SYSTEM)` puts the prompt before the question, where the model ignores it" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          In this design the model keeps nothing between two requests. As soon as `history` holds more than one message, the condition is false and the system prompt is no longer sent. The agent must put it at the head of every request, for example with `[SYSTEM, *history]`.
+      options:
+        a: { en: "A copy of the list contains the same messages, so the earlier questions are sent." }
+        c: { en: "Tool definitions describe what the model can call. They are sent next to the messages and replace none of them." }
+        d: { en: "The head of the message list is the intended place. The first replies, which do respect the rules, show that it works." }
+    references:
+      - title: "Build an MCP client - Model Context Protocol"
+        url: https://modelcontextprotocol.io/docs/develop/build-client
+
+  # ------------------------------------------------------------------ 3
+  - id: autocor-qz-44-03
+    objective: "4.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team turns its command-line network agent into a chat bot that serves several rooms. The exhibit shows the message handler. An operator in the campus room asks "Is it enabled?" about a port of SW1, and the bot answers about a router that the data center room is discussing.
+
+        Follow-up questions must keep working in each room, and no message of one room may be sent to the model for another room. Which change meets these requirements?
+    exhibits:
+      - id: code
+        title: { en: "Message handler" }
+        body: |
+          ```python
+          history: list[dict] = []
+
+
+          async def on_message(room_id: str, text: str) -> str:
+              return await ask(client, history, text)
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Keep one history per room, and pass to `ask()` the one that belongs to `room_id`" } }
+        - { id: b, text: { en: "Create an empty history in `on_message()`, and pass it to `ask()` for each message" } }
+        - { id: c, text: { en: "Open one MCP client per room, and pass to `ask()` the one that belongs to `room_id`" } }
+        - { id: d, text: { en: "Add `room_id` to each question, and tell the model to ignore the other rooms" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The orchestrator owns the memory. A single list for the whole process mixes the conversations, so "it" can refer to the device of another room. A dictionary of histories with `room_id` as the key keeps the context of each room, and each request contains the messages of one room only.
+      options:
+        b: { en: "The rooms would be separated, but every question would start without context, so \"Is it enabled?\" could no longer be understood." }
+        c: { en: "The MCP client carries tool calls. The conversation is in `history`, which the rooms would still share." }
+        d: { en: "The messages of all rooms would still be sent in every request. The second requirement would depend on the model, not on the code." }
+    references:
+      - title: "Build an MCP client - Model Context Protocol"
+        url: https://modelcontextprotocol.io/docs/develop/build-client
+
+  # ------------------------------------------------------------------ 4
+  - id: autocor-qz-44-04
+    objective: "4.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An operator asks a network agent to set the description of GigabitEthernet1/0/24 on SW1 to `AP-2`. The agent displays the text of the reply in the exhibit. Its log shows that this was the only model reply for the question. The agent changes devices only by executing the tool calls of a reply.
+
+        What happened on SW1?
+    exhibits:
+      - id: reply
+        title: { en: "Reply returned by the LLM adapter" }
+        body: |
+          ```json
+          {
+            "content": "Done. The description of GigabitEthernet1/0/24 is now AP-2.",
+            "tool_calls": []
+          }
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The description was changed, because the LLM service ran the tool before it replied" } }
+        - { id: b, text: { en: "The change is waiting, and the agent will apply it with the next question" } }
+        - { id: c, text: { en: "The description was changed, but the MCP server did not return a result" } }
+        - { id: d, text: { en: "Nothing was changed, because the model wrote a sentence and requested no tool" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A model acts on the network only through the calls that the agent executes. `tool_calls` is empty, so the agent treated the text as the final answer and executed nothing. The sentence is generated text, not evidence of a change. The log of executed calls and the state of the switch are.
+      options:
+        a: { en: "The LLM service has no connection to the MCP server in this design. The agent's MCP client executes the calls." }
+        b: { en: "The loop does not store any intention. Without a requested call, there is nothing to execute later." }
+        c: { en: "The server was never contacted, because the reply contains no call to forward to it." }
+    references:
+      - title: "Tools - Model Context Protocol"
+        url: https://modelcontextprotocol.io/specification/2026-07-28/server/tools
+      - title: "LLM09:2025 Misinformation - OWASP Gen AI Security Project"
+        url: https://genai.owasp.org/llmrisk/llm092025-misinformation/
+
+  # ------------------------------------------------------------------ 5
+  - id: autocor-qz-44-05
+    objective: "4.4.1"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A network agent has a `get_interfaces` tool, which returns the name, description and state of the interfaces of a device. It can also search an index of internal documents. An operator asks: "Does the description of GigabitEthernet1/0/24 on SW1 comply, right now, with the current revision of our port standard?"
+
+        Which two inputs should the agent base its answer on? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The running configuration of SW1 that was added to the index last Sunday" } }
+        - { id: b, text: { en: "The result of a `get_interfaces` call for SW1 made for this question" } }
+        - { id: c, text: { en: "The `get_interfaces` result for SW1 kept in the history since the morning" } }
+        - { id: d, text: { en: "The passage on port descriptions retrieved from the current port standard" } }
+        - { id: e, text: { en: "The description formats that the model saw most often in its training data" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          The question compares two things. What is configured now is live state, and only a tool call made now can show it. What should be configured is written in an internal document, which retrieval adds to the context. The model then compares the two and can cite both.
+      options:
+        a: { en: "A copy of last Sunday's configuration does not show later changes. The operator asks about the present state." }
+        c: { en: "The history keeps the result as it was in the morning. The description may have changed since then." }
+        e: { en: "An internal standard is not in the training data, and common formats do not say what this company requires." }
+    references:
+      - title: "LLM09:2025 Misinformation - OWASP Gen AI Security Project"
+        url: https://genai.owasp.org/llmrisk/llm092025-misinformation/
+      - title: "Tools - Model Context Protocol"
+        url: https://modelcontextprotocol.io/specification/2026-07-28/server/tools
+
+  # ------------------------------------------------------------------ 6
+  - id: autocor-qz-44-06
+    objective: "4.4.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Three teams have each written their own network agent. All the agents call the same MCP server, which sends RESTCONF requests to IOS XE switches with its own device account. Only the campus team's agent uses the write tools.
+
+        For each requirement, choose the single place where the control must be implemented so that the requirement is guaranteed without changing anything else. Each place can be used once, more than once, or not at all.
+    body:
+      reuse: true
+      items:
+        - { id: loop, text: { en: "The loop of the campus team's agent, where it executes tool calls" } }
+        - { id: adapter, text: { en: "The LLM adapter of the campus team's agent" } }
+        - { id: server, text: { en: "The code of the tools in the MCP server" } }
+        - { id: device, text: { en: "The authorization of the device account on the switches" } }
+        - { id: prompt, text: { en: "The system prompt of each agent" } }
+      targets:
+        - id: t1
+          text: { en: "SNMP community strings are removed from tool results, whichever agent made the call." }
+        - id: t2
+          text: { en: "A write call of the campus team's agent waits for a yes from the operator in its chat window." }
+        - id: t3
+          text: { en: "An attacker who controls the MCP server process still cannot change the routing configuration." }
+        - id: t4
+          text: { en: "When the LLM service answers 429, the campus team's agent waits for the announced delay and sends the same model request again, with no change to its loop." }
+        - id: t5
+          text: { en: "A VLAN ID outside 1 to 4094 never leaves for a switch, even if a fourth agent is added." }
+    answer:
+      mapping: { t1: server, t2: loop, t3: device, t4: adapter, t5: server }
+    explanation:
+      correct:
+        en: |
+          A rule that must hold for every present and future agent belongs in the component that they share, so redaction and argument validation go in the server's tools. The approval concerns one agent and its chat window, so it goes in the loop of that agent, before the call is executed. If the server itself is under an attacker's control, its code protects nothing: only the switches can still refuse, through the rights of the account. A 429 from the LLM service is a detail of the provider's API, which the adapter handles without any change to the loop.
+      options:
+        prompt: { en: "A system prompt influences the replies of the model but guarantees nothing. All five requirements need a control in code or on the devices." }
+    references:
+      - title: "LLM06:2025 Excessive Agency - OWASP Gen AI Security Project"
+        url: https://genai.owasp.org/llmrisk/llm062025-excessive-agency/
+      - title: "Tools - Model Context Protocol"
+        url: https://modelcontextprotocol.io/specification/2026-07-28/server/tools
+
+  # ------------------------------------------------------------------ 7
+  - id: autocor-qz-44-07
+    objective: "4.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The `allocate_prefix` tool of an MCP server reserves the next free /24 for a site in the IP address management (IPAM) system. An operator asked an agent for one prefix, but two are now reserved. The agent's log shows a call that timed out, then an identical call that succeeded. The IPAM had needed 40 seconds for the first one. The exhibit shows how the agent executes a call.
+
+        Which change prevents a double reservation, however slow the IPAM is?
+    exhibits:
+      - id: code
+        title: { en: "Agent loop (extract)" }
+        body: |
+          ```python
+          try:
+              result = await client.call_tool(
+                  call["name"], call["arguments"], timeout=30, raise_on_error=False)
+              output = result.content[0].text
+          except MCPError as exc:
+              if exc.code != REQUEST_TIMEOUT:
+                  raise
+              output = "Failed: no prefix was reserved. Try again."
+          history.append(
+              {"role": "tool", "tool_call_id": call["id"], "content": output})
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Set `timeout=60`, so that the tool has enough time to return its result to the agent" } }
+        - { id: b, text: { en: "Remove `raise_on_error=False`, so that the timeout is raised and the call is not repeated" } }
+        - { id: c, text: { en: "Return \"Outcome unknown\", and refuse to repeat the call until someone has checked the IPAM" } }
+        - { id: d, text: { en: "Append no message after a timeout, so that nothing invites the model to repeat the call" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A client timeout means that the agent stopped waiting, not that the work stopped. The MCP specification warns that a cancellation can arrive after the processing has completed. The agent told the model that nothing had been reserved, which it could not know, and the model logically tried again. For a write that is not idempotent, the agent must report an unknown outcome and block a second execution in code until the real state is known.
+      options:
+        a: { en: "This would have been enough for the 40-second case, but a slower answer brings the same defect back." }
+        b: { en: "The timeout already raises `MCPError`, with or without this argument, and the code catches it. `raise_on_error` applies to failures that the tool reports." }
+        d: { en: "The model would see its call without any result and could request it again. Nothing in the loop would refuse the second execution." }
+    references:
+      - title: "Calling Tools - FastMCP"
+        url: https://gofastmcp.com/docs/clients/tools
+      - title: "Cancellation - Model Context Protocol"
+        url: https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/cancellation
+
+  # ------------------------------------------------------------------ 8
+  - id: autocor-qz-44-08
+    objective: "4.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        To limit the size of its model requests, a network agent sends the system prompt followed by `history[-6:]`. Some requests are now refused with HTTP 400: the LLM service refuses a `tool` message when the request does not contain the `assistant` message that asked for this call.
+
+        A reply of the model can request several tool calls, and a question can take up to five tool turns. Every request must be accepted, and must contain the current question with all its tool calls and results. Three complete questions always fit in the context window. Which messages should the agent send after the system prompt?
+    body:
+      options:
+        - { id: a, text: { en: "The last 12 messages of the history instead of the last 6" } }
+        - { id: b, text: { en: "The last 6 messages, minus those that come before the first `user` message among them" } }
+        - { id: c, text: { en: "The last 6 messages that remain once all the `tool` messages are removed" } }
+        - { id: d, text: { en: "All the messages from the third most recent `user` message to the end" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A fixed number of messages can cut between a request for tools and its results. A question always starts with a `user` message, so a window that starts there never separates the two, and it always contains the whole current question. When the session has fewer than three questions, the agent sends the whole history. The stem guarantees that three questions fit in the context window.
+      options:
+        a: { en: "With two calls per reply, five tool turns already add 15 messages. The cut can still fall between a call and its results, and the current question can be lost." }
+        b: { en: "No result is separated from its call, but a question with several tool turns adds more than 6 messages. The window then contains no `user` message, and nothing is left to send." }
+        c: { en: "The service would no longer see a `tool` message without its call, but the model would never see any tool result, which the requirement excludes." }
+    references:
+      - title: "Build an MCP client - Model Context Protocol"
+        url: https://modelcontextprotocol.io/docs/develop/build-client
+
+  # ------------------------------------------------------------------ 9
+  - id: autocor-qz-44-09
+    objective: "4.4.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        An operator asks the agent in the exhibits to check GigabitEthernet1/0/24 on SW1 and to set its description. The first model reply requests two calls: `c1` (`get_interfaces`), then `c2` (`set_description`). The second reply requests `c3` (`set_description`), and the third contains only text. The operator types `yes` at the first prompt and `Y` at the second. Every call that reaches the server succeeds.
+
+        Which five messages does the agent append to `history` between the question and the final answer? To answer, move the appropriate messages from the list to the answer area and arrange them in the order in which they are appended.
+    exhibits:
+      - id: loop
+        title: { en: "Agent loop (body)" }
+        body: |
+          ```python
+          for _ in range(MAX_TOOL_TURNS):  # MAX_TOOL_TURNS = 5
+              reply = await chat_completion([SYSTEM, *history], tools)
+              history.append({"role": "assistant", **reply})
+              if not reply["tool_calls"]:
+                  return reply["content"]
+              for call in reply["tool_calls"]:
+                  output = await run_call(client, call)
+                  history.append(
+                      {"role": "tool", "tool_call_id": call["id"], "content": output})
+          ```
+      - id: run
+        title: { en: "Execution of a call" }
+        body: |
+          ```python
+          async def run_call(client: Client, call: dict) -> str:
+              if call["name"] == "set_description":
+                  answer = await asyncio.to_thread(input, f"Run {call}? [y/N] ")
+                  if answer.strip().lower() != "y":
+                      return "The operator rejected this change."
+              result = await client.call_tool(
+                  call["name"], call["arguments"], raise_on_error=False)
+              return result.content[0].text
+          ```
+    body:
+      count: 5
+      actions:
+        - { id: rej2, text: { en: "`tool` message for `c2`: \"The operator rejected this change.\"" } }
+        - { id: as3, text: { en: "`assistant` message that requests `c3`" } }
+        - { id: ok2, text: { en: "`tool` message for `c2`: the text returned by the server" } }
+        - { id: as12, text: { en: "`assistant` message that requests `c1` and `c2`" } }
+        - { id: ok3, text: { en: "`tool` message for `c3`: the text returned by the server" } }
+        - { id: usr, text: { en: "`user` message that contains the operator's `yes`" } }
+        - { id: ok1, text: { en: "`tool` message for `c1`: the text returned by the server" } }
+        - { id: rej3, text: { en: "`tool` message for `c3`: \"The operator rejected this change.\"" } }
+    answer:
+      sequence: [as12, ok1, rej2, as3, ok3]
+    explanation:
+      correct:
+        en: |
+          The loop appends the whole reply once, then one result per call, in the order of the calls. `c1` is a read and runs without a prompt. For `c2`, the code accepts only `y`, so `yes` is a refusal, and the refusal itself becomes the result of the call. The model sees it in the next request and asks for `c3`. `Y` becomes `y` after `lower()`, so this call runs. The rejection does not end the loop, and every requested call has its own result.
+      options:
+        ok2: { en: "`\"yes\"` is different from `\"y\"`, so the function returns before `call_tool()`. The server never receives `c2`." }
+        rej3: { en: "`strip().lower()` turns `Y` into `y`, which the test accepts." }
+        usr: { en: "The answer to the prompt stays in `run_call()`. Only the result of the call is added to the history." }
+    references:
+      - title: "Build an MCP client - Model Context Protocol"
+        url: https://modelcontextprotocol.io/docs/develop/build-client
+      - title: "Tools - Model Context Protocol"
+        url: https://modelcontextprotocol.io/specification/2026-07-28/server/tools
+
+  # ------------------------------------------------------------------ 10
+  - id: autocor-qz-44-10
+    objective: "4.4.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The agent in the exhibit receives a question about SW1 and SW2 and passes the same `history` list to `ask()` for every question of the session. `run_call()` asks the operator to approve each write, executes the call and returns its result as text. For this question, the model replies as follows:
+
+        1. Two calls to `get_interfaces`, one for each switch
+        2. One call to `set_description` for SW1
+        3. One call to `set_description` for SW2
+
+        The operator approves both writes, and every call succeeds. Which three statements are correct? (Choose three.)
+    exhibits:
+      - id: code
+        title: { en: "Agent loop" }
+        body: |
+          ```python
+          async def ask(client: Client, history: list[dict], question: str) -> str:
+              history.append({"role": "user", "content": question})
+              for _ in range(3):
+                  reply = await chat_completion([SYSTEM, *history], TOOLS)
+                  history.append({"role": "assistant", **reply})
+                  if not reply["tool_calls"]:
+                      return reply["content"]
+                  for call in reply["tool_calls"]:
+                      output = await run_call(client, call)
+                      history.append(
+                          {"role": "tool", "tool_call_id": call["id"], "content": output})
+              return "Stopped: tool-call limit reached."
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "The agent executes four tool calls for this question, although the loop is limited to three turns." } }
+        - { id: b, text: { en: "The limit stops the loop before the third reply is processed, so the description of SW2 is unchanged." } }
+        - { id: c, text: { en: "`ask()` returns the \"Stopped\" message, although the descriptions of both switches have been changed." } }
+        - { id: d, text: { en: "After the change on SW2, the agent sends a fourth model request that contains the result of this call." } }
+        - { id: e, text: { en: "If the operator asks another question, the model receives the result of the change on SW2 with it." } }
+        - { id: f, text: { en: "With `range(4)`, the model would always see the result of a write before `ask()` returns." } }
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: |
+          The limit counts model requests, not tool calls: the first reply contains two calls and the next two contain one each, so four calls run. The calls of the third reply are executed before the loop ends, so SW2 is changed, but no request is left to send this result to the model. `ask()` returns the fixed message, which wrongly suggests that the work was not done. The result stays in `history`, so it goes out with the next question. A better agent lists the executed writes in its stop message, or does not execute calls whose result it can no longer send.
+      options:
+        b: { en: "`range(3)` allows three complete turns. The calls of the third reply run inside the third turn." }
+        d: { en: "The loop has made its three requests, for the three replies listed. After the last tool call, it goes directly to the final `return`." }
+        f: { en: "A fourth turn would be enough for this question. In another one, the model could request a write in its fourth reply, with the same consequence." }
+    references:
+      - title: "Build an MCP client - Model Context Protocol"
+        url: https://modelcontextprotocol.io/docs/develop/build-client
+      - title: "OWASP LLM10: 2025 Unbounded Consumption"
+        url: https://genai.owasp.org/llmrisk/llm102025-unbounded-consumption/

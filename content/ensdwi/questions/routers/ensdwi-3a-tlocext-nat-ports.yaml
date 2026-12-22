@@ -1,0 +1,43 @@
+id: ensdwi-3a-tlocext-nat-ports
+objective: "3.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    At branch site 330, Edge1 has its own internet circuit on GigabitEthernet0/0/0 and uses a second internet provider through a Layer 2 TLOC extension on Edge2, which applies NAT overload on its internet interface. The firewall in front of the data center WAN Edge routers permits inbound UDP from branches only when the source port is in the range 12346 to 12445. Edge1's tunnels to the data center come up on biz-internet, but not on public-internet. The exhibit shows Edge1's local TLOC properties.
+
+    What is the cause?
+exhibits:
+  - id: ex1
+    title: { en: "Edge1" }
+    body: |
+      ```text
+      Edge1#show sdwan control local-properties
+      
+      PUBLIC          PUBLIC PRIVATE         PRIVATE                                 PRIVATE                              MAX   RESTRICT/           LAST         SPI TIME    NAT  VM
+      INTERFACE                IPv4            PORT   IPv4            IPv6                                    PORT    VS/VM COLOR            STATE CNTRL CONTROL/     LR/LB  CONNECTION   REMAINING   TYPE CON REG
+                                                                                                                                                         STUN                                              PRF IDs
+      -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+      GigabitEthernet0/0/0          203.0.113.10    12346  203.0.113.10    ::                                      12346    1/0  biz-internet     up     2      no/yes/no   No/No  0:00:00:15   0:11:42:53  N    5  Default
+      GigabitEthernet0/0/6.50       198.51.100.22   5063   192.168.50.2    ::                                      12346    1/1  public-internet  up     2      no/yes/no   No/No  0:00:00:11   0:11:42:53  N    5  Default
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The public-internet TLOC has no control connection, so Edge1 does not advertise it to the SD-WAN Controllers." } }
+    - { id: b, text: { en: "The public-internet TLOC is restricted, so it builds tunnels only to TLOCs with the same color." } }
+    - { id: c, text: { en: "NAT overload on Edge2 changes the extended TLOC's source port to 5063, which the data center firewall does not permit." } }
+    - { id: d, text: { en: "Edge1 advertises the private address 192.168.50.2 as the public address of the extended TLOC." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "Traffic of an extended TLOC is subject to NAT overload on the interface of the router that owns the public circuit. The Design Guide warns that these NAT overload ports can vary from 5062 to 6200, outside the usual 12346 range, which matters for inbound firewall rules at remote sites; the exhibit shows public port 5063 for GigabitEthernet0/0/6.50, so the data center firewall drops these packets."
+  options:
+    a: { en: "The exhibit shows the public-internet TLOC in the up state, like the biz-internet TLOC; nothing points to a missing control connection." }
+    b: { en: "The RESTRICT/CONTROL/STUN column reads no/yes/no, so the TLOC is not restricted." }
+    d: { en: "The exhibit shows the translated public address 198.51.100.22 and the private address 192.168.50.2 as separate values." }
+references:
+  - title: "Design Zone for Branch/WAN - Cisco Catalyst SD-WAN Design Guide - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/solutions/CVD/SDWAN/cisco-sdwan-design-guide.html
+  - title: "Configure Layer 3 TLOC Extension - Cisco"
+    url: https://www.cisco.com/c/en/us/support/docs/routers/sd-wan/220333-configure-layer-3-tloc-extension.html

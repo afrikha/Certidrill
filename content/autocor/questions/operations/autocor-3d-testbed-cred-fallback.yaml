@@ -1,0 +1,48 @@
+id: autocor-3d-testbed-cred-fallback
+objective: "3.4.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A change pipeline loads the testbed file in the exhibit. The variables `NET_USER`, `NET_PASS` and `R1_PASS` are set in the job environment.
+
+    Which credentials does pyATS use to log in to R2?
+exhibits:
+  - id: tb
+    title: { en: "testbed.yaml" }
+    body: |
+      ```text
+      testbed:
+        credentials:
+          default: {username: "%ENV{NET_USER}", password: "%ENV{NET_PASS}"}
+      devices:
+        R1:
+          os: iosxe
+          type: router
+          credentials:
+            default: {username: breakglass, password: "%ENV{R1_PASS}"}
+          connections: {cli: {protocol: ssh, ip: 192.0.2.11}}
+        R2:
+          os: iosxe
+          type: router
+          connections: {cli: {protocol: ssh, ip: 192.0.2.12}}
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The username `breakglass` with the value of `R1_PASS`, because R1's credentials are the last ones defined before R2." } }
+    - { id: b, text: { en: "None: pyATS prompts for a username and a password for R2, because R2 has no `credentials` block of its own." } }
+    - { id: c, text: { en: "The values of `NET_USER` and `NET_PASS`, because R2's credentials fall back to the testbed-level `default` credential." } }
+    - { id: d, text: { en: "None: loading fails with a schema error, because every device requires its own `credentials` block." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      Testbed-level credentials are the parent of every device's credentials: a lookup that a device cannot satisfy is done on the parent, and a named credential that is not found falls back to `default`. R2 defines none, so it uses the testbed `default` built from the two environment variables. R1 overrides `default` with its own values.
+  options:
+    a: { en: "Device credentials apply only to the device that defines them; R1's block does not affect R2." }
+    b: { en: "pyATS prompts only for `%ASK{}` values; a device without credentials inherits the testbed credentials." }
+    d: { en: "The device `credentials` block is optional in the topology schema; a device without one uses the testbed credentials." }
+references:
+  - title: "Topology Schema — pyATS Documentation"
+    url: https://pubhub.devnetcloud.com/media/pyats/docs/topology/schema.html

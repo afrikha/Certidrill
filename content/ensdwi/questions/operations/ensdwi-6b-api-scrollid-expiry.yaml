@@ -1,0 +1,35 @@
+id: ensdwi-6b-api-scrollid-expiry
+objective: "6.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A reporting job collects interface statistics from SD-WAN Manager with the requests in the exhibit. After the first page, the job writes the rows to a slow database and waits about 15 minutes before it sends the second request with the `scrollId` returned in the first response. The first request always works, but the second never returns the next page.
+
+    What is the cause?
+exhibits:
+  - id: req
+    title: { en: "Requests sent by the job" }
+    body: |
+      ```text
+      GET https://manager.example.com/dataservice/data/device/statistics/interfacestatistics?startDate=2026-12-21T00:00:00&endDate=2026-12-21T06:00:00
+      GET https://manager.example.com/dataservice/data/device/statistics/interfacestatistics?scrollId=<scrollId from the first response>
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The job exceeds the bulk API limit of 48 requests per minute." } }
+    - { id: b, text: { en: "The second request must also send `startId` set to the `endId` of the first page." } }
+    - { id: c, text: { en: "The `scrollId` expires 10 minutes after it is returned, so it is no longer valid." } }
+    - { id: d, text: { en: "Statistics requests are paged with `offset` and `limit`; `scrollId` is for configuration data." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "Bulk statistics responses return a `pageInfo` with a `scrollId` and `hasMoreData`, and the next page is requested with that `scrollId`. The `scrollId` expires 10 minutes after it is returned, so a 15-minute pause invalidates it. The job must fetch the next page within 10 minutes and write to the database afterward or in parallel."
+  options:
+    a: { en: "Two requests 15 minutes apart are far below 48 requests per minute." }
+    b: { en: "`startId` and `endId` page the bulk state API; the statistics API pages with `scrollId`." }
+    d: { en: "It is the reverse: configuration database queries use `offset` and `limit`, statistics queries use `scrollId` and `count`." }
+references:
+  - title: "Bulk API - Cisco Catalyst SD-WAN Manager API, Release 26.2 - Cisco DevNet"
+    url: https://developer.cisco.com/docs/sdwan/bulk-api/

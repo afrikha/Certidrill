@@ -1,0 +1,46 @@
+id: autocor-2g-python-str-body
+objective: "2.7.1"
+type: single
+difficulty: 1
+status: draft
+stem:
+  en: |
+    A script loads an interface definition from a YAML file that is already in YANG shape and sends it with the code in the exhibit. The device answers `400 Bad Request` with an error saying that the body is malformed. Logging the body shows `{'ietf-interfaces:interfaces': {'interface': [{'name': 'GigabitEthernet2', 'enabled': True, ...`.
+
+    Which change fixes the request?
+exhibits:
+  - id: code
+    title: { en: "Script excerpt" }
+    body: |
+      ```text
+      with open("intf.yaml", encoding="utf-8") as f:
+          body = yaml.safe_load(f)
+
+      resp = requests.patch(
+          url,
+          auth=auth,
+          headers={"Content-Type": "application/yang-data+json"},
+          data=str(body),
+          timeout=30,
+      )
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Replace `data=str(body)` with `data=json.dumps(body)`" } }
+    - { id: b, text: { en: "Replace `data=str(body)` with `data=yaml.dump(body)`" } }
+    - { id: c, text: { en: "Replace `data=str(body)` with `data=str(body).replace(\"'\", '\"')`" } }
+    - { id: d, text: { en: "Replace `yaml.safe_load(f)` with `yaml.load(f, Loader=yaml.Loader)`" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      `str()` produces the Python representation of the dictionary, with single quotes and `True`, which is not JSON. `json.dumps()` serializes the same structure as JSON (`"enabled": true`), matching the `application/yang-data+json` content type.
+  options:
+    b: { en: "`yaml.dump()` produces YAML text, which a server expecting `application/yang-data+json` cannot parse." }
+    c: { en: "Swapping quotes still leaves Python literals such as `True` and `None`, which are not valid JSON, and breaks on values that contain quotes." }
+    d: { en: "The YAML loading already works; `yaml.Loader` can build arbitrary Python objects from untrusted files and does not change the serialization problem." }
+references:
+  - title: "json — JSON encoder and decoder — Python 3.15.3 documentation"
+    url: https://docs.python.org/3/library/json.html
+  - title: "PyYAML Documentation"
+    url: https://pyyaml.org/wiki/PyYAMLDocumentation

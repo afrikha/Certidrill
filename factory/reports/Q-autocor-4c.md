@@ -1,0 +1,20 @@
+# Q-autocor-4c — 44 questions, objective 4.3.1 (FastMCP server), AUTOCOR, English only
+
+Date: 2026-12-22. Files: `content/autocor/questions/ai/autocor-4c-*.yaml` (44, all `status: draft`). The run was cut by a usage limit after 19 single questions; after the resume, the 25 missing ones (13 single, 7 multi, 3 dragdrop, 2 ordering) were written and the first 19 were kept as they were.
+
+- Types: single 32, multi 7 (six "Choose two.", one "Choose three."), dragdrop 3, ordering 2. Difficulty: 11 easy / 22 medium / 11 hard. Correct single options: 8 each on a, b, c and d. Exhibits (```text): 15 of 44.
+- Check: `CERT=autocor npx tsx factory/validate.ts --prefix autocor-4c-` → 44 files, 0 problem(s); `npm run content:validate -- --cert autocor --prefix autocor-4c-` → 0 problem(s), 0 warning(s).
+- Consistent with chapter 43 (same server `network-info`, `DEVICES`, `inventory://devices`, `get_interfaces`, `set_description`). No commercial model name, no AI vendor, no retired product name.
+
+## Verification
+
+- FastMCP 4.2.10 / MCP SDK 2.4.0 in a throw-away venv under the scratch folder: checked `**kwargs` refused at registration (`ValueError`), required parameters in the schema, docstring description and `name=` override, masked `KeyError` (generic message, `isError` true), `ToolError` message kept, `Field(ge, le)` validation returned as an `isError` result, `strict_input_validation=True` rejecting `"10"` for an `int`, `Depends()` parameter missing from the schema, `timeout=` on a tool, `{'result': 3}` structured content unwrapped in `.data`, dict result = structured content plus JSON text block, resource dict served as `text/plain` unless `mime_type` is set, template placeholder/parameter mismatch error (exact message used in the exhibit), `{path*}` spanning segments, templates absent from `resources/list`, `enable(tags=..., only=True)` then `disable(tags=...)` leaving only `get_interfaces`, prompt string argument `"5"` converted to `int`, `run()` inside `asyncio.run()` raising `RuntimeError: Already running asyncio in this thread`, stdio server with an auth provider starting and answering without a token.
+- Pages fetched (references): gofastmcp.com `/docs/` servers/tools, servers/resources, servers/prompts, servers/visibility, servers/context, servers/dependency-injection, servers/auth/authentication, deployment/running-server, deployment/http, cli/running, clients/client, clients/tools; modelcontextprotocol.io docs/learn/architecture, docs/learn/server-concepts, specification/2026-07-28 server/tools, basic/transports/stdio, basic/transports/streamable-http, schema (ToolAnnotations defaults); RFC 8040; docs.python.org `urllib.parse`. Titles are the pages' `<title>` values.
+
+## Doubts and decisions
+
+1. **Unknown tool name.** The MCP specification classifies an unknown tool as a protocol error (JSON-RPC), but FastMCP 4.2.10 returns it as a tool result with `isError: true` (`Unknown tool: '...'`), also for disabled tools. `autocor-4c-tool-execution-errors` is framed on the specification and does not use the unknown-tool case as an option, so no answer depends on the difference.
+2. **Sync tools and `timeout=`.** FastMCP waits for a synchronous tool in the thread pool to finish before reporting the timeout (checked: a 1 s timeout on a 2 s `sleep` returns after 2 s). `autocor-4c-tool-timeout` therefore uses an `async` tool.
+3. **`Client("file.py")`.** FastMCP 4 marks the inference of a stdio transport from a string path as deprecated (to be removed in FastMCP 5; pass a `Path` or `StdioTransport`). It appears only as a wrong option in `autocor-4c-client-in-memory` (it still launches a subprocess). Chapter 43 says a script path is accepted "with the same API"; the FIX pass may add the deprecation there.
+4. **Version-specific details** avoided as the C-autocor-6 note asks: no `initialize` vs `server/discover`, no sampling or elicitation, no session headers. `Args:` docstring parsing (FastMCP 3.2.4+) is only mentioned in an explanation, not tested.
+5. **Exhibits.** Python code is shown in ```text blocks (BRIEF-CISCO rule 5 and the task); the extracts omit imports already shown in chapter 43.

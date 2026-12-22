@@ -1,0 +1,41 @@
+id: autocor-1d-rc-acl-uri
+objective: "1.4.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A cleanup script removes entry 20 of the ACL `CAMERA-IN` from 60 IOS XE routers with the code in the exhibit. Some routers no longer have this entry: they answer 404 Not Found, and the script reports them as failed. The script must treat them as already clean, but it must still report every other error.
+
+    Which code should replace the last line?
+exhibits:
+  - id: code
+    title: { en: "cleanup_acl.py (extract)" }
+    body: |
+      ```text
+      for base in routers:
+          url = (f"{base}/Cisco-IOS-XE-native:native/ip/access-list/"
+                 "Cisco-IOS-XE-acl:extended=CAMERA-IN/access-list-seq-rule=20")
+          resp = session.delete(url, timeout=10)
+          resp.raise_for_status()
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`if resp.status_code == 204: resp.raise_for_status()`" } }
+    - { id: b, text: { en: "`if resp.status_code != 404: resp.raise_for_status()`" } }
+    - { id: c, text: { en: "`if not resp.ok: continue`" } }
+    - { id: d, text: { en: "`if resp.status_code == 404: resp.raise_for_status()`" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      The desired state is "the entry does not exist", so a 404 on a DELETE of that entry means that there is nothing left to do. Testing for this one status and calling `raise_for_status()` for all the others makes the cleanup safe to run again without hiding a 401, 403 or 500.
+  options:
+    a: { en: "`raise_for_status()` never raises for a 204, so no error would be reported at all." }
+    c: { en: "This skips the router silently after any 4xx or 5xx answer, including a refused login or a server fault." }
+    d: { en: "This inverts the test: it reports the routers that are already clean and hides all the other errors." }
+references:
+  - title: "RFC 8040: RESTCONF Protocol"
+    url: https://www.rfc-editor.org/rfc/rfc8040.html
+  - title: "Quickstart — Requests 2.34.2 documentation"
+    url: https://requests.readthedocs.io/en/latest/user/quickstart/

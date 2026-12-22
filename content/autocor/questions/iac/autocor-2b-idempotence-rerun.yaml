@@ -1,0 +1,39 @@
+id: autocor-2b-idempotence-rerun
+objective: "2.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Right after the deploy job, a post-validation job runs the same playbook a second time and fails if any host reports a change. The deploy run reported `changed=2` on both switches. The second run ends as shown in the exhibit, and the job fails.
+
+    What does the result indicate?
+exhibits:
+  - id: log
+    title: { en: "Second run (end)" }
+    body: |
+      ```text
+      $ ansible-playbook site.yml -i inventory/production.yml
+      ...
+      PLAY RECAP *********************************************************************
+      SW1                        : ok=4    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+      SW2                        : ok=4    changed=1    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+      ```
+body:
+  options:
+    - { id: a, text: { en: "A task changes SW2 on every run: it is not idempotent or SW2 does not keep the setting, so investigate it." } }
+    - { id: b, text: { en: "SW2 was unreachable during the second run, and Ansible counts unreachable hosts as changed." } }
+    - { id: c, text: { en: "The second run must use `--check`, because a normal run always reports changes right after a deploy." } }
+    - { id: d, text: { en: "SW1 is the problem: a second run after a successful deploy should report `changed=1` on each host." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      A converged, idempotent playbook reports `changed=0` when it runs again with the same data. SW2 reports a change again, so one of its tasks keeps applying something: a task that is not idempotent (for example a command whose text differs from the stored configuration) or a setting the device does not retain. The post-validation job caught it.
+  options:
+    b: { en: "The recap counts unreachable hosts in `unreachable`, which is 0 for SW2." }
+    c: { en: "An idempotent run reports no change after a deploy; that is the property the job tests." }
+    d: { en: "`changed=0` on SW1 is the expected result of a second run." }
+references:
+  - title: "Ansible playbooks — Ansible Community Documentation"
+    url: https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_intro.html

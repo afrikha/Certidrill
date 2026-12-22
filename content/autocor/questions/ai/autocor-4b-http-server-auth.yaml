@@ -1,0 +1,49 @@
+id: autocor-4b-http-server-auth
+objective: "4.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The exhibit shows an MCP server that will run on a server in the data center. AI agents running on several other hosts must reach it over the network. A security review must approve it before production.
+
+    Which change must be made before the server goes into production?
+exhibits:
+  - id: code
+    title: { en: "site_inventory.py" }
+    body: |
+      ```text
+      from fastmcp import FastMCP
+
+      mcp = FastMCP("site-inventory")
+
+
+      @mcp.tool(annotations={"readOnlyHint": True})
+      def list_sites() -> list[str]:
+          """Return the site names from the source of truth."""
+          return ["HQ", "BR1", "BR2"]
+
+
+      if __name__ == "__main__":
+          mcp.run(transport="http", host="0.0.0.0", port=8000)
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Change the host argument to 127.0.0.1 so that only trusted agents can connect" } }
+    - { id: b, text: { en: "Change the transport to stdio so that the agents launch the server themselves" } }
+    - { id: c, text: { en: "Configure an auth provider, such as a JWT verifier that checks issuer and audience, and serve it over TLS" } }
+    - { id: d, text: { en: "Add the openWorldHint annotation to every tool so that clients ask before calling them" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      FastMCP servers default to `auth=None`: on the HTTP transport, the endpoint accepts requests without bearer-token authentication, so any host that can reach port 8000 can call every tool. A server that must be reachable from other hosts needs authentication, for example a `JWTVerifier` that checks the issuer and the audience, and TLS to protect the tokens.
+  options:
+    a: { en: "Binding to 127.0.0.1 is the right default for a local server, but it would make this server unreachable for the agents on other hosts." }
+    b: { en: "With stdio, the client launches the server as a local subprocess; agents on other hosts could not use it." }
+    d: { en: "Annotations are hints that clients may ignore; they do not stop an unauthenticated caller." }
+references:
+  - title: "Authentication - FastMCP"
+    url: https://gofastmcp.com/docs/servers/auth/authentication
+  - title: "Streamable HTTP - Model Context Protocol"
+    url: https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http

@@ -1,0 +1,46 @@
+id: autocor-2b-detailed-exitcode-pre
+objective: "2.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The prevalidation job shown in the exhibit must show reviewers the proposed change and save it for the deploy job. It fails in every merge request that changes a device, and passes when a merge request changes only documentation.
+
+    What is the cause?
+exhibits:
+  - id: job
+    title: { en: "Job definition and log (end)" }
+    body: |
+      ```text
+      plan:
+        stage: prevalidation
+        script:
+          - terraform init -input=false
+          - terraform plan -input=false -detailed-exitcode -out=tfplan
+        artifacts:
+          paths:
+            - tfplan
+
+      Plan: 2 to add, 1 to change, 0 to destroy.
+
+      Saved the plan to: tfplan
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Terraform cannot save a plan with `-out` when the state is stored in a remote backend." } }
+    - { id: b, text: { en: "`-detailed-exitcode` returns 2 when the plan has changes, which fails this job." } }
+    - { id: c, text: { en: "The job needs `-input=true`, so that Terraform can accept the plan before saving it." } }
+    - { id: d, text: { en: "`terraform plan` returns 1 for any plan with changes unless `-auto-approve` is set." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      With `-detailed-exitcode`, `terraform plan` returns 0 for no changes, 1 for an error and 2 when the plan succeeded with changes; GitLab fails the job on any non-zero code. That is useful for a post-deployment drift check, but in a prevalidation job that is expected to propose changes, use plain `terraform plan -out=tfplan`.
+  options:
+    a: { en: "The log shows the plan was saved; remote state does not prevent `-out`." }
+    c: { en: "`-input=false` only stops prompts for input variables; a plan does not need to be accepted." }
+    d: { en: "`-auto-approve` belongs to `apply` and `destroy`; a successful plan exits with 0 unless `-detailed-exitcode` is used." }
+references:
+  - title: "terraform plan command reference | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/cli/commands/plan

@@ -1,0 +1,45 @@
+id: autocor-4d-transport-local-stdio
+objective: "4.4.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An engineer runs a personal network agent and its only MCP server on the same laptop. The engineer starts `network_info.py` in one terminal, where it keeps running, and then `agent.py` in another. The agent stops with the error in the exhibit.
+
+    What is the cause?
+exhibits:
+  - id: code
+    title: { en: "network_info.py, agent.py and the error" }
+    body: |
+      ```text
+      # network_info.py (end of file)
+      if __name__ == "__main__":
+          mcp.run()
+
+      # agent.py (extract)
+      async with Client("http://127.0.0.1:8000/mcp") as client:
+          tools = await client.list_tools()
+
+      # RuntimeError: Client failed to connect: All connection attempts failed
+      ```
+body:
+  options:
+    - { id: a, text: { en: "FastMCP serves MCP at the root path by default, so the URL must not end with `/mcp`" } }
+    - { id: b, text: { en: "The server refuses the connection because the client does not send a bearer token" } }
+    - { id: c, text: { en: "`run()` without a transport uses stdin and stdout, so nothing listens on port 8000" } }
+    - { id: d, text: { en: "The client must be created from the server object, because both run on the same laptop" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      `mcp.run()` uses the stdio transport by default: the server opens no port and expects a client to launch it as a subprocess. For a local server used by one agent, the agent can start it itself with `Client(StdioTransport(command="python", args=["network_info.py"]))`. The alternative is to keep the URL and start the server with `transport="http"`.
+  options:
+    a: { en: "The default path of FastMCP's HTTP transport is `/mcp`; a wrong path would give an HTTP error, not a failed connection." }
+    b: { en: "A missing token gives an HTTP 401 response from a server that is listening; here no connection is established." }
+    d: { en: "The in-memory client works only inside the same Python process; two local processes can use stdio or HTTP." }
+references:
+  - title: Running Your Server - FastMCP
+    url: https://gofastmcp.com/docs/deployment/running-server
+  - title: Client Transports - FastMCP
+    url: https://gofastmcp.com/docs/clients/transports

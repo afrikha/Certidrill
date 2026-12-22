@@ -1,0 +1,39 @@
+id: autocor-4c-stdio-print
+objective: "4.3.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A FastMCP server runs with `mcp.run()`, and the team's MCP host launches it as a subprocess. It worked until an engineer added the debugging line shown in the exhibit. Since then, the host reports that it received invalid messages from the server when the tool is called.
+
+    What is the cause, and what should the engineer do?
+exhibits:
+  - id: code
+    title: { en: "network_info.py (extract)" }
+    body: |
+      ```text
+      @mcp.tool
+      def get_interfaces(device: str) -> list[dict]:
+          """Return the name and admin state of every interface of a device."""
+          print(f"Querying {device}")
+          ...
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Synchronous tools cannot produce output; make the tool `async`." } }
+    - { id: b, text: { en: "stdout carries the MCP messages over stdio; write the debug output to stderr instead." } }
+    - { id: c, text: { en: "Tools that print require the HTTP transport; start the server with `transport=\"http\"`." } }
+    - { id: d, text: { en: "The host rejects the printed text as a second tool result; return it in the result instead." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      `run()` uses the stdio transport by default: the server reads JSON-RPC messages on stdin and writes them on stdout, and the specification says the server must not write anything to stdout that is not a valid MCP message. The `print()` text corrupts that stream. Logging to stderr (for example `print(..., file=sys.stderr)` or the `logging` module) is allowed and does not disturb the protocol.
+  options:
+    a: { en: "The problem is where the text is written, not whether the tool is synchronous; an `async` tool that prints to stdout breaks the stream the same way." }
+    c: { en: "Changing the transport for a debug line is not the fix; the stdio server only needs to keep stdout for protocol messages." }
+    d: { en: "The printed text is not a tool result at all: it is raw text mixed into the JSON-RPC stream on stdout." }
+references:
+  - title: "stdio - Model Context Protocol"
+    url: https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio

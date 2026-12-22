@@ -1,0 +1,39 @@
+id: autocor-3b-listener-stop
+objective: "3.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A short audit script logs through a `QueueHandler`, and a `QueueListener` sends the records to syslog. The script ends as shown in the exhibit. On the syslog server, the last records of each run, including the summary line, are often missing, while earlier records are complete.
+
+    Which change makes every record reach syslog?
+exhibits:
+  - id: code
+    title: { en: "audit.py (end of the script)" }
+    body: |
+      ```text
+      listener.start()
+      for device in devices:
+          audit(device)
+      log.info("audit finished: %d devices, %d findings", len(devices), findings)
+      sys.exit(0 if findings == 0 else 1)
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Create the queue with `queue.Queue(1000)` instead of an unbounded queue" } }
+    - { id: b, text: { en: "Call `listener.stop()` after the last log call and before `sys.exit()`" } }
+    - { id: c, text: { en: "Create the listener with `respect_handler_level=True`" } }
+    - { id: d, text: { en: "Call `flush()` on the `QueueHandler` before `sys.exit()`" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      The listener processes the queue on a background thread. The documentation warns that if `stop()` is not called before the application exits, some records may still be on the queue and are never processed. `stop()` asks the thread to finish the queue and waits for it. A `with listener:` block, available since Python 3.14, does the same when the block ends.
+  options:
+    a: { en: "A bounded queue does not make the listener process the remaining records; `put_nowait()` would even raise an exception when the queue is full." }
+    c: { en: "This only makes the listener honour each handler's level; it does not wait for queued records at exit." }
+    d: { en: "The `QueueHandler` hands records to the queue immediately; flushing it does not make the listener thread empty the queue." }
+references:
+  - title: "logging.handlers — Logging handlers — Python 3.15.3 documentation"
+    url: https://docs.python.org/3/library/logging.handlers.html

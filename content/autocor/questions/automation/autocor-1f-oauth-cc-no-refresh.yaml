@@ -1,0 +1,41 @@
+id: autocor-1f-oauth-cc-no-refresh
+objective: "1.6.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An automation service calls an IT service management API that is protected by an OAuth 2.0 authorization server compliant with RFC 6749. The service uses the client credentials grant. It works for one hour, then the code in the exhibit raises `KeyError: 'refresh_token'`.
+
+    How should the service renew its access when the token expires?
+exhibits:
+  - id: code
+    title: { en: "itsm_client.py (extract)" }
+    body: |
+      ```text
+      def get_token():
+          resp = requests.post("https://auth.example.com/token",
+                               data={"grant_type": "client_credentials"},
+                               auth=(CLIENT_ID, CLIENT_SECRET), timeout=(3.05, 30))
+          resp.raise_for_status()
+          body = resp.json()
+          return body["access_token"], body["refresh_token"], body["expires_in"]
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Switch the token request to `grant_type=password` with a user account, so that the response includes a refresh token." } }
+    - { id: b, text: { en: "Keep sending the expired access token, because the resource server extends it while the client is active." } }
+    - { id: c, text: { en: "Send `grant_type=refresh_token` with the old access token in place of the missing refresh token." } }
+    - { id: d, text: { en: "Request a new access token with the same client credentials grant before `expires_in` elapses." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      RFC 6749 says that a refresh token SHOULD NOT be included in the response to a client credentials request, so the code must not expect one. The client can simply authenticate again at the token endpoint with `grant_type=client_credentials`; a robust client caches the token with its `expires_in` and requests a new one shortly before it expires, or once after a 401 `invalid_token` response.
+  options:
+    a: { en: "The password grant makes the service handle a user's password, and RFC 6749 makes the refresh token optional for it; renewing with the client credentials grant needs neither." }
+    b: { en: "An expired token is rejected with 401 and `error=\"invalid_token\"`; the resource server does not extend it." }
+    c: { en: "The refresh grant requires a refresh token issued by the server; an access token cannot take its place." }
+references:
+  - title: "RFC 6749: The OAuth 2.0 Authorization Framework"
+    url: https://www.rfc-editor.org/rfc/rfc6749

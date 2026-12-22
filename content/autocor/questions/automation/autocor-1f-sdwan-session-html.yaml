@@ -1,0 +1,41 @@
+id: autocor-1f-sdwan-session-html
+objective: "1.6.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A script logs in to Cisco Catalyst SD-WAN Manager with session-based authentication. During a test with a wrong password, the script prints the output in the exhibit and then fails on every API call.
+
+    Which check should the script make after the login call?
+exhibits:
+  - id: out
+    title: { en: "Test output" }
+    body: |
+      ```text
+      >>> resp = session.post(f"{BASE}/j_security_check",
+      ...                     data={"j_username": "netops", "j_password": "wrong"})
+      >>> resp.raise_for_status()
+      >>> print("login OK")
+      login OK
+      >>> resp.text[:15]
+      '<html>\n<head>\n'
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Check that the response body does not contain an `<html>` tag, because a failed login returns the HTML login page." } }
+    - { id: b, text: { en: "Check that `resp.json()` contains a `token` key, because a successful login returns the session token in JSON." } }
+    - { id: c, text: { en: "Check that the response carries a `WWW-Authenticate` header, because a failed login returns a challenge." } }
+    - { id: d, text: { en: "Check that `GET /dataservice/client/token` returns an XSRF token, because only that call validates the password." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      SD-WAN Manager documents that a successful `j_security_check` login returns an empty body and sets the `JSESSIONID` cookie, while a failed one returns an HTML login page in the body. The client must therefore look for the `<html>` tag before assuming it holds a valid session; `raise_for_status()` alone did not detect the failure here.
+  options:
+    b: { en: "A successful session login has an empty body; a JSON body with `token` is the reply of the JWT `POST /jwt/login` call." }
+    c: { en: "The documented failure signal is the HTML login page in the body, not an authentication challenge header." }
+    d: { en: "`GET /dataservice/client/token` fetches the XSRF token for POST requests after a successful login; it is not the documented way to validate the login." }
+references:
+  - title: "Authentication - Cisco Catalyst SD-WAN Manager API, Release 26.2 - Cisco DevNet"
+    url: https://developer.cisco.com/docs/sdwan/authentication/

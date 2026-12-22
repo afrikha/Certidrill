@@ -1,0 +1,46 @@
+id: autocor-2c-dependencies-filter
+objective: "2.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The build stage of a pipeline has three jobs that all create artifacts: `render-configs` (rendered device configurations), `build-docs` (a large documentation archive) and `collect-inventory` (an inventory report). The `deploy-production` job must start only after every prevalidation job has succeeded. It must download the artifacts of `render-configs` only.
+
+    Which keyword configuration should the team add to `deploy-production`?
+exhibits:
+  - id: ci
+    title: { en: "Part of .gitlab-ci.yml" }
+    body: |
+      ```text
+      stages:
+        - build
+        - prevalidation
+        - deploy
+        - post-validation
+
+      deploy-production:
+        stage: deploy
+        script:
+          - ansible-playbook push_rendered.yml -i inventory/production.yml
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`needs: [render-configs]`" } }
+    - { id: b, text: { en: "`artifacts: { paths: [build/] }`" } }
+    - { id: c, text: { en: "`cache: { key: render-configs, paths: [build/] }`" } }
+    - { id: d, text: { en: "`dependencies: [render-configs]`" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      `dependencies` restricts the artifacts a job downloads to the listed jobs, which must be in earlier stages; the job still follows the stage order, so it waits for the whole prevalidation stage. Without `dependencies`, the job would download the artifacts of all three build jobs.
+  options:
+    a: { en: "`needs: [render-configs]` downloads only that job's artifacts but starts the deployment as soon as `render-configs` finishes, without waiting for the prevalidation jobs." }
+    b: { en: "`artifacts` declares the files that `deploy-production` itself uploads; it does not filter the artifacts it downloads." }
+    c: { en: "Cache is a best-effort store for dependencies between pipelines; it is not guaranteed to hold the rendered configurations and does not limit artifact downloads." }
+references:
+  - title: "CI/CD YAML syntax reference | GitLab Docs"
+    url: https://docs.gitlab.com/ci/yaml/
+  - title: "Job artifacts | GitLab Docs"
+    url: https://docs.gitlab.com/ci/jobs/job_artifacts/

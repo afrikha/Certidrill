@@ -1,0 +1,55 @@
+id: autocor-2e-depends-race
+objective: "2.5.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    After `docker compose up -d`, the `api` service of the exhibit exits at its first start with the log line shown. A few seconds later, `db` accepts connections, and a manual restart of `api` succeeds.
+
+    Which change makes Compose start `api` only once the database accepts connections?
+exhibits:
+  - id: compose
+    title: { en: "compose.yaml" }
+    body: |
+      ```text
+      services:
+        api:
+          image: registry.example.com/netops/api:1.4.0
+          depends_on:
+            - db
+        db:
+          image: postgres:18
+          environment:
+            POSTGRES_USER: netops
+            POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+          secrets:
+            - db_password
+      secrets:
+        db_password:
+          file: ./db_password.txt
+      ```
+  - id: log
+    title: { en: "docker compose logs api" }
+    body: |
+      ```text
+      api-1  | ERROR cannot connect to db:5432: connection refused
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Replace `depends_on` with `links: [db]` under `api`, so that Compose waits for the linked service to accept connections." } }
+    - { id: b, text: { en: "Add `restart: always` to `db`, so that the database process is always running before `api` is created." } }
+    - { id: c, text: { en: "Add a `healthcheck` that runs `pg_isready` to `db`, and use the long syntax with `condition: service_healthy` under `api`." } }
+    - { id: d, text: { en: "Use the long syntax with `required: true` for `db` under `api`, so that Compose waits until the database is ready." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      The short `depends_on` syntax only guarantees that `db` has started before `api` starts; Compose does not wait for the service inside the container to be ready. With a `healthcheck` on `db` and `condition: service_healthy`, Compose starts `api` only after the healthcheck passes, which is the pattern Docker documents with `pg_isready`.
+  options:
+    a: { en: "A link creates the same start-order dependency as the short syntax; it does not wait for readiness." }
+    b: { en: "A restart policy restarts a stopped container; it does not delay the start of `api`." }
+    d: { en: "`required: true` is the default; it decides whether a missing dependency is an error or a warning, not when the dependent starts." }
+references:
+  - title: "Control startup and shutdown order in Compose"
+    url: https://docs.docker.com/compose/how-tos/startup-order/

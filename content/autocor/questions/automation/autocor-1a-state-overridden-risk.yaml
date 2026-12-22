@@ -1,0 +1,42 @@
+id: autocor-1a-state-overridden-risk
+objective: "1.1.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    R1 is managed in-band through GigabitEthernet0/0/0, which has the IPv4 address 192.0.2.21/24. Several other interfaces of R1 also have IPv4 addresses. To give R1 a loopback address for its router ID, an engineer adds the task in the exhibit to the playbook.
+
+    What is the result when the task runs on R1?
+exhibits:
+  - id: task
+    title: { en: "Task" }
+    body: |
+      ```text
+      - name: Loopback for the router ID
+        cisco.ios.ios_l3_interfaces:
+          config:
+            - name: Loopback0
+              ipv4:
+                - address: 10.255.0.1/32
+          state: overridden
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Loopback0 gets its address, and the other interfaces keep their addresses because the task does not list them." } }
+    - { id: b, text: { en: "The task fails, because `overridden` requires every interface of R1 to be listed in `config`." } }
+    - { id: c, text: { en: "Loopback0 gets its address, and the layer 3 configuration of every other interface, GigabitEthernet0/0/0 included, is removed." } }
+    - { id: d, text: { en: "Nothing changes on R1, because `overridden` only reports the differences without sending commands." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "`overridden` makes the whole layer 3 interface resource of R1 match the task. Every interface that is not listed loses its addresses, including GigabitEthernet0/0/0, so Ansible loses its in-band access to R1. The Ansible documentation calls this an incorrect use case and warns that `overridden` can remove access through the management interface; `merged` is the state that adds the loopback address."
+  options:
+    a: { en: "Leaving unlisted items untouched is the behaviour of `merged` and `replaced`, not of `overridden`." }
+    b: { en: "`overridden` accepts any subset; it treats the list as the complete desired resource, which is why unlisted interfaces are reset." }
+    d: { en: "Reporting without changing is check mode or `rendered`; `overridden` sends the commands." }
+references:
+  - title: "Network Resource Modules — Ansible Community Documentation"
+    url: https://docs.ansible.com/projects/ansible/latest/network/user_guide/network_resource_modules.html
+  - title: "cisco.ios.ios_l3_interfaces module – Resource module to configure L3 interfaces. — Ansible Community Documentation"
+    url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/ios/ios_l3_interfaces_module.html

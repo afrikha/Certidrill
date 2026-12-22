@@ -1,0 +1,51 @@
+id: autocor-2e-dollar-escape
+objective: "2.5.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A reviewer asks why the healthcheck of the database in the exhibit uses `$$` instead of `$`.
+
+    What is the reason?
+exhibits:
+  - id: compose
+    title: { en: "compose.yaml" }
+    body: |
+      ```text
+      services:
+        db:
+          image: postgres:18
+          environment:
+            POSTGRES_USER: netops
+            POSTGRES_DB: inventory
+            POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+          secrets:
+            - db_password
+          healthcheck:
+            test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+            interval: 10s
+      secrets:
+        db_password:
+          file: ./db_password.txt
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`$$` tells Compose to read the variables from the `.env` file instead of the operator's shell." } }
+    - { id: b, text: { en: "`$$` stops Compose interpolation, so the container's shell expands `${POSTGRES_USER}` and `${POSTGRES_DB}`." } }
+    - { id: c, text: { en: "`$$` marks the variables as required, so Compose fails if `POSTGRES_USER` is not set in the shell." } }
+    - { id: d, text: { en: "`$$` marks the values as sensitive, so `docker compose config` hides them in its output." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      Compose interpolates `${...}` in the file with variables from its own environment. `$$` is the escape for a literal dollar sign, so Compose passes `${POSTGRES_USER}` unchanged, and the shell that runs the `CMD-SHELL` test inside the container expands it from the container's environment, where `POSTGRES_USER` is `netops`.
+  options:
+    a: { en: "Escaped text is not interpolated at all, from `.env` or from the shell." }
+    c: { en: "Required variables use `${VAR:?message}`; `$$` only escapes the dollar sign." }
+    d: { en: "`$$` has no masking effect; sensitive values belong in `secrets`." }
+references:
+  - title: "Interpolation"
+    url: https://docs.docker.com/reference/compose-file/interpolation/
+  - title: "Control startup and shutdown order in Compose"
+    url: https://docs.docker.com/compose/how-tos/startup-order/

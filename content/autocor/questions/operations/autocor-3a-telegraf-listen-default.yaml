@@ -1,0 +1,55 @@
+id: autocor-3a-telegraf-listen-default
+objective: "3.1.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A team builds a TIG stack on host 10.10.20.50. R1 and the host can reach each other, and no firewall filters TCP port 57000. The receiver of R1's subscription alternates between the `resolving` and `connecting` states and never reaches `connected`.
+
+    What is the cause?
+exhibits:
+  - id: device
+    title: { en: "R1# show running-config | section telemetry" }
+    body: |
+      ```text
+      telemetry ietf subscription 101
+       encoding encode-kvgpb
+       filter xpath /memory-ios-xe-oper:memory-statistics/memory-statistic
+       stream yang-push
+       update-policy periodic 6000
+       receiver ip address 10.10.20.50 57000 protocol grpc-tcp
+      ```
+  - id: telegraf
+    title: { en: "/etc/telegraf/telegraf.conf (extract) on 10.10.20.50" }
+    body: |
+      ```text
+      [[inputs.cisco_telemetry_mdt]]
+        transport = "grpc"
+
+      [[outputs.influxdb_v2]]
+        urls = ["http://127.0.0.1:8086"]
+        token = "${INFLUX_TOKEN}"
+        organization = "netops"
+        bucket = "telemetry"
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The plugin's default `service_address` is `127.0.0.1:57000`, so Telegraf does not accept connections from R1." } }
+    - { id: b, text: { en: "The plugin decodes only gNMI subscriptions, so R1 must use `encoding encode-json` instead of kvGPB." } }
+    - { id: c, text: { en: "The InfluxDB output points to the loopback address, so Telegraf rejects the gRPC connections from R1." } }
+    - { id: d, text: { en: "The subscription has no `source-vrf` line, so R1 cannot resolve any receiver address." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      The Cisco MDT input plugin is a dial-out listener whose `service_address` defaults to `127.0.0.1:57000`: it listens only on the loopback interface, so R1's connection attempts to 10.10.20.50:57000 cannot succeed and the receiver cycles between `resolving` and `connecting`, the IOS XE symptom of a collector that does not accept inbound connections. Setting `service_address = ":57000"` (or the host's address) fixes it.
+  options:
+    b: { en: "The plugin consumes self-describing key-value GPB from IOS XE over gRPC dial-out, which is exactly what `encode-kvgpb` sends." }
+    c: { en: "The output only controls where Telegraf writes metrics; InfluxDB on the same host at 127.0.0.1:8086 is a normal setup." }
+    d: { en: "`source-vrf` is needed only when the receiver is reached through a VRF; the stem says R1 and the host can reach each other." }
+references:
+  - title: "Cisco Model-Driven Telemetry (MDT) Input Plugin"
+    url: https://docs.influxdata.com/telegraf/v1/input-plugins/cisco_telemetry_mdt/
+  - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - Model-driven telemetry [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/model-driven-telemetry.html

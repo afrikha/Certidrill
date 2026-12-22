@@ -1,0 +1,50 @@
+id: autocor-1d-rc-ospf-network
+objective: "1.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A script must add the OSPF statement `network 10.1.10.0 0.0.0.255 area 0` to process 10 on `R1` (IOS XE 17.18). It sends a PATCH to `/restconf/data/Cisco-IOS-XE-native:native/router/Cisco-IOS-XE-ospf:router-ospf/ospf/process-id=10`. The exhibit shows the relevant part of the YANG tree.
+
+    Which body should the script send?
+exhibits:
+  - id: tree
+    title: { en: "YANG tree (excerpt, Cisco-IOS-XE-ospf)" }
+    body: |
+      ```text
+      augment /ios:native/ios:router:
+        +--rw router-ospf
+           +--rw ospf
+              +--rw process-id* [id]
+                 +--rw id           uint16
+                 +--rw router-id?   inet:ipv4-address
+                 +--rw network* [ip wildcard]
+                    +--rw ip          inet:ipv4-address
+                    +--rw wildcard    inet:ipv4-address
+                    +--rw area?       ios-types:ospf-area-type
+      ```
+body:
+  options:
+    - id: a
+      text: { en: "`{\"Cisco-IOS-XE-ospf:process-id\": [{\"id\": 10, \"network\": [{\"ip\": \"10.1.10.0\", \"wildcard\": \"0.0.0.255\", \"area\": 0}]}]}`" }
+    - id: b
+      text: { en: "`{\"Cisco-IOS-XE-ospf:process-id\": [{\"id\": 10, \"network\": {\"ip\": \"10.1.10.0\", \"wildcard\": \"0.0.0.255\", \"area\": 0}}]}`" }
+    - id: c
+      text: { en: "`{\"Cisco-IOS-XE-ospf:process-id\": [{\"id\": 10, \"network\": [{\"ip\": \"10.1.10.0/24\", \"area\": 0}]}]}`" }
+    - id: d
+      text: { en: "`{\"Cisco-IOS-XE-native:process-id\": [{\"id\": 10, \"network\": [{\"ip\": \"10.1.10.0\", \"wildcard\": \"0.0.0.255\", \"area\": 0}]}]}`" }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      The target is a `process-id` list entry, so the body's top-level member is `Cisco-IOS-XE-ospf:process-id` with an array holding one entry whose `id` matches the URI. `network` is a list keyed by `ip` and `wildcard`, so it is an array, and each entry carries both key leaves. Child members of the same module are not qualified again.
+  options:
+    b: { en: "`network` is a list (`network*`); its entries must be in a JSON array, not in a bare object." }
+    c: { en: "The list key is the pair `ip wildcard`: both leaves are required, and `ip` is an IPv4 address, not a prefix." }
+    d: { en: "`process-id` is defined by the `Cisco-IOS-XE-ospf` augmentation, so the native module prefix is wrong." }
+references:
+  - title: "yang/vendor/cisco/xe/17181/Cisco-IOS-XE-ospf.yang at main · YangModels/yang · GitHub"
+    url: https://github.com/YangModels/yang/blob/main/vendor/cisco/xe/17181/Cisco-IOS-XE-ospf.yang
+  - title: "RFC 7951: JSON Encoding of Data Modeled with YANG"
+    url: https://www.rfc-editor.org/rfc/rfc7951.html

@@ -1,0 +1,46 @@
+id: autocor-3c-nc-missing-capability
+objective: "3.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An engineer adapted an NTP script written for routers that use the candidate datastore and ran it against R6, an IOS XE router on which only `netconf-yang` is configured. The script printed the output in the exhibit.
+
+    Which statement about this run is true?
+exhibits:
+  - id: run
+    title: { en: "set_ntp.py (extract) and output" }
+    body: |
+      ```text
+      reply = m.edit_config(target="running", config=ntp_xml)
+      print("edit-config ok:", reply.ok)
+      m.commit()
+
+      edit-config ok: True
+      Traceback (most recent call last):
+        File "/opt/netauto/set_ntp.py", line 19, in <module>
+          m.commit()
+        ...
+      ncclient.operations.errors.MissingCapabilityError: Server does not support [:candidate]
+      ```
+body:
+  options:
+    - { id: a, text: { en: "ncclient raised the error before sending a commit, as R6 did not announce `:candidate`; the NTP change is already in effect" } }
+    - { id: b, text: { en: "R6 rejected the commit with an `rpc-error` and rolled back the NTP change, so the router still has its old NTP servers" } }
+    - { id: c, text: { en: "The edit-config failed silently, so nothing changed on R6; the script must enable `netconf-yang` before it can edit running" } }
+    - { id: d, text: { en: "R6 accepted the commit but did not confirm it in time, so the NTP change will be reverted when the confirm timeout expires" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      Each ncclient RPC lists the capabilities it depends on, and the commit RPC needs `:candidate`; ncclient checks this against the server's hello and raises `MissingCapabilityError` locally, so no commit reached R6. Without `netconf-yang feature candidate-datastore`, IOS XE offers the writable running datastore, and the edit-config to running, which returned `ok`, took effect immediately. The script should drop the `commit()` call for running, or enable the candidate datastore and edit that instead.
+  options:
+    b: { en: "A device-side refusal is raised as `RPCError`, with an error-tag; `MissingCapabilityError` comes from the client before anything is sent, and an edit to running has nothing to roll back to." }
+    c: { en: "The output shows `reply.ok` as True for the edit-config, and `netconf-yang` is already configured, since the session was established." }
+    d: { en: "A confirmed commit requires the confirmed-commit capability and an actual commit; no commit was sent, and the edit to running needs no confirmation." }
+references:
+  - title: "operations – Everything RPC — ncclient 0.7.1.dev3+gc024b8a4f documentation"
+    url: https://ncclient.readthedocs.io/en/latest/operations.html
+  - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - NETCONF Protocol [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/netconf_protocol.html

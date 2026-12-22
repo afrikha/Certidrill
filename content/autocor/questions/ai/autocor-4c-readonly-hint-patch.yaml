@@ -1,0 +1,44 @@
+id: autocor-4c-readonly-hint-patch
+objective: "4.3.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The FastMCP tool in the exhibit sets the description of one interface; `interface_url()` returns the RESTCONF URL of that interface. A reviewer checks whether the annotations describe the tool truthfully, using the definitions of the MCP schema.
+
+    Which correction, if any, is needed?
+exhibits:
+  - id: code
+    title: { en: "Tool definition" }
+    body: |
+      ```text
+      @mcp.tool(annotations={"readOnlyHint": True, "idempotentHint": True})
+      def update_description(device: str, interface: str, description: str) -> str:
+          """Set the description of one interface; other settings stay unchanged."""
+          body = {"ietf-interfaces:interface": {"name": interface, "description": description}}
+          resp = requests.patch(interface_url(device, interface), json=body,
+                                headers=HEADERS, auth=AUTH, timeout=10)
+          resp.raise_for_status()
+          return f"Description set on {device} {interface}."
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Change `idempotentHint` to `False`, because the tool sends an HTTP PATCH request; `readOnlyHint` can stay `True`." } }
+    - { id: b, text: { en: "Change `readOnlyHint` to `False`, because the tool changes the device; `idempotentHint` can stay `True`." } }
+    - { id: c, text: { en: "Change both hints to `False`, because a tool that changes a device can never be idempotent." } }
+    - { id: d, text: { en: "No correction is needed, because the tool changes only a description and no forwarding setting." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      In the MCP schema, `readOnlyHint` means that the tool does not modify its environment, and this tool modifies the device configuration. `idempotentHint` means that repeating the call with the same arguments has no additional effect: setting the same description twice leaves the same configuration. It is also meaningful only for a tool that is not read-only.
+  options:
+    a: { en: "The hint describes the effect of the tool, not the HTTP method: the second identical call changes nothing more. The false hint is `readOnlyHint`." }
+    c: { en: "A write can be idempotent: with the same arguments, the description ends up the same however many times the tool runs." }
+    d: { en: "`readOnlyHint` is about any modification of the environment, not only about changes that affect traffic." }
+references:
+  - title: "Schema Reference - Model Context Protocol"
+    url: https://modelcontextprotocol.io/specification/2026-07-28/schema
+  - title: "Tools - FastMCP"
+    url: https://gofastmcp.com/docs/servers/tools

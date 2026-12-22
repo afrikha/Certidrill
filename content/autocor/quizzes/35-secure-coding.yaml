@@ -1,0 +1,407 @@
+chapter: 35-secure-coding
+questions:
+  # ------------------------------------------------------------------ 01
+  - id: autocor-qz-35-01
+    objective: "3.6.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Network users ask for VLAN changes in a web form. JavaScript in the page checks every field. A handler on the automation server then builds the change from the HTTP request as it arrives.
+
+        Where must the validation that protects the switches run?
+    body:
+      options:
+        - { id: a, text: { en: "In the web page, with stricter JavaScript checks that run before the form is sent" } }
+        - { id: b, text: { en: "In the handler on the server, on each received value and before it builds the change" } }
+        - { id: c, text: { en: "In a job that compares the switch configuration with the request after the push" } }
+        - { id: d, text: { en: "In the load balancer, by accepting only requests that arrive over HTTPS" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The HTTP request crosses the trust boundary when it reaches the handler, so the server must check it there, before the change is built. OWASP asks for validation on the server even when the browser checks the same fields, because a client can send a request without using the page.
+      options:
+        a: { en: "Checks in the page help honest users, but a request sent without the page never runs them." }
+        c: { en: "A check after the push finds the problem when the switches already have the wrong configuration." }
+        d: { en: "HTTPS protects the request in transit; it says nothing about the values that the request contains." }
+    references:
+      - title: "Input Validation - OWASP Cheat Sheet Series"
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html
+
+  # ------------------------------------------------------------------ 02
+  - id: autocor-qz-35-02
+    objective: "3.6.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team replaces CLI text sent over SSH with NETCONF. In one request, a script sets a leaf to 5000 by mistake. The YANG model on R1 defines this leaf as a `uint16` with the range `1..4094`, and the NETCONF server of R1 conforms to RFC 7950.
+
+        What does R1 do with the request?
+    body:
+      options:
+        - { id: a, text: { en: "It stores 4094, the nearest value that the range allows" } }
+        - { id: b, text: { en: "It applies the value, because only the script knows the range" } }
+        - { id: c, text: { en: "It asks the source of truth whether the value belongs to the site" } }
+        - { id: d, text: { en: "It refuses the value and returns an `invalid-value` error" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          RFC 7950 requires the server to answer with the error-tag `invalid-value` when a leaf value breaks the constraints of its type, such as its `range`, `length` or `pattern`. The device therefore adds a syntax check that a script which only sends CLI text cannot rely on. The script must still check what the site allows, because the device does not know that rule.
+      options:
+        a: { en: "The server never repairs a value; it must answer with an error." }
+        b: { en: "The range is part of the YANG model that the device implements, so the device enforces it." }
+        c: { en: "The device checks the payload against its models only. The check against the source of truth belongs to the automation code." }
+    references:
+      - title: "RFC 7950: The YANG 1.1 Data Modeling Language"
+        url: https://www.rfc-editor.org/rfc/rfc7950.html
+
+  # ------------------------------------------------------------------ 03
+  - id: autocor-qz-35-03
+    objective: "3.6.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A pipeline runs `ansible-playbook vlan.yml -e vlan_id=150`. The first task of the play must stop any request outside 100–199. The valid value 150 fails with the error in the exhibit.
+
+        Which change makes the task accept 150 and still refuse values such as 50 and 1500?
+    exhibits:
+      - id: task
+        title: { en: "First task and its error" }
+        body: |
+          ```text
+          - name: Validate the request
+            ansible.builtin.assert:
+              that:
+                - vlan_id >= 100
+                - vlan_id <= 199
+              fail_msg: "Rejected: VLAN ID outside 100-199"
+
+          Error rendering expression: '>=' not supported between instances
+          of '_AnsibleTaggedStr' and 'int'
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Write the conditions as `vlan_id | int >= 100` and `vlan_id | int <= 199`" } }
+        - { id: b, text: { en: "Write the conditions as `vlan_id >= '100'` and `vlan_id <= '199'`" } }
+        - { id: c, text: { en: "Replace both conditions with the single condition `vlan_id is defined`" } }
+        - { id: d, text: { en: "Keep both conditions and add `ignore_errors: true` to the task" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Ansible reads a value passed with `-e key=value` as a string, and a string cannot be compared with an integer. The `int` filter converts the value first, then the two conditions check the allowed block. A value that is not a number becomes 0, so it is refused too.
+      options:
+        b: { en: "Two strings are compared character by character: `'1500'` sorts between `'100'` and `'199'`, so 1500 would be accepted." }
+        c: { en: "The condition only proves that a value was passed; 50 and 1500 would be accepted." }
+        d: { en: "The task would still fail for every value, and the play would continue with values that must be refused." }
+    references:
+      - title: "Using variables — Ansible Community Documentation"
+        url: https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_variables.html
+      - title: "ansible.builtin.assert module – Asserts given expressions are true — Ansible Community Documentation"
+        url: https://docs.ansible.com/ansible/latest/collections/ansible/builtin/assert_module.html
+
+  # ------------------------------------------------------------------ 04
+  - id: autocor-qz-35-04
+    objective: "3.6.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Python job reads the device password from the environment variable `DEVICE_PASSWORD`. In one project, nobody defined the variable. The job must then stop before it contacts a device, and its log must name the missing variable without showing any secret.
+
+        Which line meets the requirement?
+    body:
+      options:
+        - { id: a, text: { en: "`password = os.getenv(\"DEVICE_PASSWORD\")`" } }
+        - { id: b, text: { en: "`password = os.getenv(\"DEVICE_PASSWORD\", \"\")`" } }
+        - { id: c, text: { en: "`password = os.environ[\"DEVICE_PASSWORD\"]`" } }
+        - { id: d, text: { en: "`password = os.getenv(\"DEVICE_PASSWORD\") or sys.exit(str(os.environ))`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `os.environ` behaves like a dictionary: a missing key raises `KeyError: 'DEVICE_PASSWORD'`. The job stops on this line, and the message holds the name of the variable, never a value. This is the fail-fast rule for secrets.
+      options:
+        a: { en: "`os.getenv()` returns `None` for a missing variable, so the job goes on and fails later at the device login." }
+        b: { en: "The empty string hides the problem: the job contacts the device and tries to log in with no password." }
+        d: { en: "The job stops, but the message prints the whole environment, with every other secret that the job received." }
+    references:
+      - title: "os — Miscellaneous operating system interfaces — Python 3.15.3 documentation"
+        url: https://docs.python.org/3/library/os.html
+      - title: "Secrets Management - OWASP Cheat Sheet Series"
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html
+
+  # ------------------------------------------------------------------ 05
+  - id: autocor-qz-35-05
+    objective: "3.6.1"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Five automation tools log in to Catalyst Center with one shared account that has full administrative rights. The inventory tool, which only reads data, was compromised. The team could not tell its API calls from those of the other tools, and disabling the account stopped all five.
+
+        Which two changes limit the effect of a similar incident? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Store the password of the shared account in a masked CI/CD variable." } }
+        - { id: b, text: { en: "Give each tool its own service account." } }
+        - { id: c, text: { en: "Request a new token before each API call instead of reusing one." } }
+        - { id: d, text: { en: "Give the account that the inventory tool uses a read-only role." } }
+        - { id: e, text: { en: "Replace the shared password with a longer, randomly generated one." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          With one account per tool, the team can recognize the calls of each tool and disable one account while the four others keep working. A read-only role applies least privilege: whoever takes over the inventory tool can read data but cannot change the network.
+      options:
+        a: { en: "The variable protects the password in job logs, but the tools still share one identity with full rights." }
+        c: { en: "The compromised tool holds the credentials, so it can request tokens as often as it wants." }
+        e: { en: "A stronger password is harder to guess, but every tool still knows it and still has full rights." }
+    references:
+      - title: "Authorization - OWASP Cheat Sheet Series"
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html
+      - title: "Secrets Management - OWASP Cheat Sheet Series"
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html
+
+  # ------------------------------------------------------------------ 06
+  - id: autocor-qz-35-06
+    objective: "3.6.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        Eight scheduled GitLab CI/CD jobs call the Meraki Dashboard API. They all read the API key of a dedicated administrator from one masked and protected project variable. This key is the only one that the administrator has. It has not leaked, but the security policy now requires a new one.
+
+        No scheduled job may fail because of the change, and the old key must no longer work at the end.
+
+        Which four actions should the team perform, in order? To answer, move the appropriate actions from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 4
+      actions:
+        - { id: verify, text: { en: "Let the running jobs end, then confirm that all eight jobs work with the new value." } }
+        - { id: first, text: { en: "Revoke the current key, so that two keys are never valid at the same time." } }
+        - { id: gen, text: { en: "Generate a second API key for the dedicated administrator." } }
+        - { id: yml, text: { en: "Write the new key under `variables:` in `.gitlab-ci.yml`, so that all jobs change in one commit." } }
+        - { id: revoke, text: { en: "Revoke the old key, which no job uses any more." } }
+        - { id: var, text: { en: "Replace the value of the project CI/CD variable with the new key." } }
+    answer:
+      sequence: [gen, var, verify, revoke]
+    explanation:
+      correct:
+        en: |
+          A Meraki identity can have two valid API keys at a time, so the rotation can use an overlap: create the new key, move the consumers to it, then revoke the old one. The jobs read one project variable, so changing its value moves all of them. The check comes before the revocation, because a job that still uses the old key would fail after it.
+      options:
+        first: { en: "Between this revocation and the update of the variable, every scheduled job would fail. Immediate revocation is for a key that has leaked." }
+        yml: { en: "The key would be readable by everyone who can read the repository, and it would stay in the Git history." }
+    references:
+      - title: "Secrets Management - OWASP Cheat Sheet Series"
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html
+      - title: "Authentication - Meraki Dashboard API v1 - Cisco Meraki Developer Hub"
+        url: https://developer.cisco.com/meraki/api-v1/authorization/
+
+  # ------------------------------------------------------------------ 07
+  - id: autocor-qz-35-07
+    objective: "3.6.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The function in the exhibit checks the gateway that an operator enters for a new user subnet. Every user subnet of the site is a /24, and the value that the function returns is configured on the VLAN interface of SW1.
+
+        A tester enters the five values below. For which two does the function return a result without an error, although this result is not a usable host address with a /24 prefix length? (Choose two.)
+    exhibits:
+      - id: code
+        title: { en: "gateway_check.py" }
+        body: |
+          ```text
+          import ipaddress
+
+          SITE = ipaddress.ip_network("10.20.0.0/16")
+
+
+          def check_gateway(value: str) -> str:
+              gateway = ipaddress.ip_interface(value)
+              if gateway.version != 4 or not gateway.network.subnet_of(SITE):
+                  raise ValueError("gateway is not inside the site prefix")
+              return str(gateway)
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "`10.16.5.1/12`" } }
+        - { id: b, text: { en: "`10.20.5.1`" } }
+        - { id: c, text: { en: "`10.20.5.300/24`" } }
+        - { id: d, text: { en: "`10.20.5.0/24`" } }
+        - { id: e, text: { en: "`2001:db8:20::1/64`" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          `ip_interface()` accepts any host address and does not require a prefix length. `10.20.5.1` becomes `10.20.5.1/32`, and this /32 is inside the site prefix. `10.20.5.0/24` is valid as an interface object too, although it is the network address of the subnet. The function needs two more semantic checks: the prefix length must be 24, and the address must be neither the network address nor the broadcast address.
+      options:
+        a: { en: "The network of this value is `10.16.0.0/12`. It contains the site prefix instead of being inside it, so `subnet_of()` is false and the function raises `ValueError`." }
+        c: { en: "300 is not a valid octet, so `ip_interface()` itself raises `ValueError`." }
+        e: { en: "The version of this address is 6, so the first part of the condition is true and the function raises `ValueError`." }
+    references:
+      - title: "ipaddress — IPv4/IPv6 manipulation library — Python 3.15.3 documentation"
+        url: https://docs.python.org/3/library/ipaddress.html
+      - title: "Input Validation - OWASP Cheat Sheet Series"
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html
+
+  # ------------------------------------------------------------------ 08
+  - id: autocor-qz-35-08
+    objective: "3.6.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        An auditor reviews how a network automation solution protects its passwords. Each control works as documented, but the auditor still finds a place where a password can be read.
+
+        Drag the control on the left to the finding on the right that describes what it leaves exposed. Each control may be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: sens, text: { en: "Terraform variable with `sensitive = true`" } }
+        - { id: eph, text: { en: "Terraform variable with `ephemeral = true`" } }
+        - { id: nolog, text: { en: "Ansible task with `no_log: true`" } }
+        - { id: vault, text: { en: "Ansible Vault encrypted variable file" } }
+        - { id: mask, text: { en: "GitLab variable with Masked visibility" } }
+        - { id: prot, text: { en: "GitLab variable with only Protect variable selected" } }
+        - { id: env, text: { en: "Password passed to a script in an environment variable" } }
+      targets:
+        - { id: t1, text: { en: "The task result is hidden, but a run with `ANSIBLE_DEBUG` turned on can print the value." } }
+        - { id: t2, text: { en: "The plan output hides the value, but the state file contains it." } }
+        - { id: t3, text: { en: "The repository holds ciphertext, but a task writes the decrypted value to a file on the control node." } }
+        - { id: t4, text: { en: "The job log hides the exact value, but shows it when a shell adds a backslash inside it." } }
+        - { id: t5, text: { en: "The source code holds no value, but by default every program that the script starts receives it." } }
+    answer:
+      mapping: { t1: nolog, t2: sens, t3: vault, t4: mask, t5: env }
+    explanation:
+      correct:
+        en: |
+          Each control covers one exposure only. `no_log` hides task results but not debug output. `sensitive` redacts the CLI output while state and plan files keep the value. Ansible Vault protects data at rest, so the author of the play is responsible for the value once it is decrypted. GitLab masks only the exact value in the job log, not a modified form of it. A child process inherits the environment of the process that starts it.
+      options:
+        eph: { en: "An ephemeral variable is left out of state and plan files, so it does not match the finding about the state file." }
+        prot: { en: "Protect variable limits which pipelines receive the value. Without Masked visibility, the job log does not hide it." }
+    references:
+      - title: "Manage sensitive data in your configuration | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/language/manage-sensitive-data
+      - title: "Ansible Configuration Settings — Ansible Community Documentation"
+        url: https://docs.ansible.com/ansible/latest/reference_appendices/config.html
+
+  # ------------------------------------------------------------------ 09
+  - id: autocor-qz-35-09
+    objective: "3.6.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A service sets interface descriptions through NETCONF with the code in the exhibit. Users need the characters `&`, `<` and `>` in descriptions, so the team added them to the allowlist. Since then, each request for the description `R&D uplink` fails because the payload is not well-formed XML.
+
+        The device must store the description exactly as the user typed it, and the text of a request must never change the structure of the payload. Which change meets both requirements?
+    exhibits:
+      - id: code
+        title: { en: "Payload construction" }
+        body: |
+          ```text
+          DESCRIPTION = re.compile(r"[A-Za-z0-9 &<>/_.:-]{1,64}")
+
+
+          def interface_xml(name: str, text: str) -> str:
+              # name was checked earlier against the source of truth
+              if not DESCRIPTION.fullmatch(text):
+                  raise ValueError("description not allowed")
+              return (f"<interface><name>{name}</name>"
+                      f"<description>{text}</description></interface>")
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Keep the check and insert `urllib.parse.quote(text)` instead of `text`, so that special characters are encoded" } }
+        - { id: b, text: { en: "Keep the check and insert `xml.sax.saxutils.escape(text)` instead of `text`, so that markup characters are escaped" } }
+        - { id: c, text: { en: "Delete `&`, `<` and `>` from `text` after the check, so that only harmless characters reach the payload" } }
+        - { id: d, text: { en: "Keep the code and rely on the device, which validates the payload against its YANG models" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The allowlist decides which characters are accepted; it does not make them safe inside XML. `escape()` replaces `&`, `<` and `>` with their XML entities, so the text can neither break the document nor add an element. The receiver's XML parser turns the entities back into the original characters, and the device stores `R&D uplink`. Validation and escaping at the point of use are two separate controls.
+      options:
+        a: { en: "Percent-encoding is for URLs. The XML parser does not decode it, so the device would store `R%26D%20uplink`." }
+        c: { en: "The device would store `RD uplink`, which is not what the user typed. Input must be accepted or refused, not repaired." }
+        d: { en: "The payload for `R&D uplink` stays malformed. YANG validation also checks the document that arrives, not whether a user's text added a node to it." }
+    references:
+      - title: "xml.sax.saxutils — SAX Utilities — Python 3.15.3 documentation"
+        url: https://docs.python.org/3/library/xml.sax.utils.html
+      - title: "Input Validation - OWASP Cheat Sheet Series"
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html
+
+  # ------------------------------------------------------------------ 10
+  - id: autocor-qz-35-10
+    objective: "3.6.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A nightly job logs in to the Catalyst Center cluster named in a change request, then uses the session `s` for all its calls. The private root CA of the company signs the certificates of all internal servers under `example.com`, and only the file in line 4 contains this CA. The job must follow three rules:
+
+        - The credentials go only to the two clusters that the source of truth lists for the site.
+        - Neither the password nor the token is written to a log or a file, in any encoding.
+        - The job verifies the certificate of the server.
+
+        Which three changes does the code need? (Choose three.)
+    exhibits:
+      - id: code
+        title: { en: "login.py (imports omitted)" }
+        body: |
+          ```text
+           1  host = request["cluster"]          # value from the change request
+           2  if not host.endswith(".example.com"): raise ValueError("cluster refused")
+           3  s = requests.Session()
+           4  s.verify = "/etc/ssl/certs/example-root-ca.pem"
+           5  r = s.post(f"https://{host}/dna/system/api/v1/auth/token",
+           6             auth=(os.environ["CC_USERNAME"], os.environ["CC_PASSWORD"]),
+           7             timeout=10)
+           8  if r.status_code != 200:
+           9      log.error("login failed: %s %s", r.status_code, r.request.headers)
+          10      raise SystemExit(1)
+          11  s.headers["X-Auth-Token"] = r.json()["Token"]
+          12  Path("token.txt").write_text(r.json()["Token"])
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Line 2: accept `host` only if `re.fullmatch(r\"[a-z0-9-]+\\.example\\.com\", host)` matches." } }
+        - { id: b, text: { en: "Line 2: accept `host` only if it is in the set of clusters read from the source of truth." } }
+        - { id: c, text: { en: "Line 4: set `s.verify = True`, so that Requests uses its default list of trusted CAs." } }
+        - { id: d, text: { en: "Line 6: send the username and the password in a JSON body, so that Base64 is not used." } }
+        - { id: e, text: { en: "Line 9: log the status code and the host name, without the request headers." } }
+        - { id: f, text: { en: "Line 12: delete the line, so that only the session object holds the token." } }
+    answer: { optionIds: [b, e, f] }
+    explanation:
+      correct:
+        en: |
+          Line 2 accepts every name under `example.com`, and all those servers have a certificate that line 4 trusts, so the credentials could go to any of them. Only a semantic check against the source of truth limits them to the two clusters. In line 9, the request headers contain `Authorization: Basic`, and Base64 is an encoding that anyone can reverse, so a failed login writes the password to the log. Line 12 writes the token to a file, although the session already holds it.
+      options:
+        a: { en: "The pattern checks the whole name, but only its syntax: any other internal server under `example.com` still passes." }
+        c: { en: "The default list does not contain the private root CA, so verification would fail for the right clusters. Line 4 is already correct." }
+        d: { en: "The token endpoint of Catalyst Center expects Basic authentication, and TLS protects it in transit. The problem is the log line, not the request." }
+    references:
+      - title: "Authentication - Cisco Catalyst Center API 3.1.6 - Cisco DevNet"
+        url: https://developer.cisco.com/docs/catalyst-center/authentication/
+      - title: "Advanced Usage — Requests 2.34.2 documentation"
+        url: https://requests.readthedocs.io/en/latest/user/advanced/

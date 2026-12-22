@@ -1,0 +1,55 @@
+id: autocor-1b-for-each-provider-alias
+objective: "1.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An engineer wants one `iosxe_system` resource with `for_each` to set the hostname of every switch. The configuration declares two aliased `iosxe` provider blocks, `sw1` and `sw2`, each with its own `host`. All switches use the same credentials. `terraform validate` fails as shown in the exhibit.
+
+    Which change lets one resource block manage all switches with `for_each`?
+exhibits:
+  - id: ex1
+    title: { en: "Resource block and terraform validate output" }
+    body: |
+      ```text
+      resource "iosxe_system" "hostname" {
+        for_each = toset(["sw1", "sw2"])
+        provider = iosxe[each.key]
+        hostname = upper(each.key)
+      }
+
+      Error: Invalid provider configuration reference
+
+        on main.tf line 18, in resource "iosxe_system" "hostname":
+        18:   provider = iosxe[each.key]
+
+      The provider argument requires a provider type name, optionally followed by a
+      period and then a configuration alias.
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Set `provider = iosxe.each.key` in the resource." } }
+    - { id: b, text: { en: "Use a single provider block with a `devices` list, and set `device = each.key` in the resource." } }
+    - { id: c, text: { en: "Replace `for_each` with `count` and set `provider = iosxe[count.index]`." } }
+    - { id: d, text: { en: "Keep the two aliased provider blocks and set `device = each.key` in the resource." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |-
+      The `provider` argument of a resource cannot be dynamic, so aliases do not combine with `for_each`. The iosxe provider offers a single provider configuration with a `devices` list (all devices with the same credentials); every resource has a `device` argument, which `for_each` can set to `each.key`.
+  options:
+    a:
+      en: |-
+        The `provider` argument is a static reference to a type name and an alias; it cannot be computed from `each.key`.
+    c:
+      en: |-
+        The `provider` argument cannot be indexed with `count` either.
+    d:
+      en: |-
+        `device` selects a name from the `devices` list of the provider configuration; aliased provider blocks do not define such names.
+references:
+  - title: "terraform-provider-iosxe/docs/guides/manage_multiple_devices.md at main · CiscoDevNet/terraform-provider-iosxe · GitHub"
+    url: https://github.com/CiscoDevNet/terraform-provider-iosxe/blob/main/docs/guides/manage_multiple_devices.md
+  - title: "Provider block reference for the Terraform configuration language | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/language/providers/configuration

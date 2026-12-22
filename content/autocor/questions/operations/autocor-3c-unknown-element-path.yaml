@@ -1,0 +1,44 @@
+id: autocor-3c-unknown-element-path
+objective: "3.3.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A script adds an IPv4 address to GigabitEthernet0/0/2 on R1 with the `ietf-interfaces` and `ietf-ip` modules. The device rejects the request as shown in the exhibit.
+
+    Which change makes the request succeed?
+exhibits:
+  - id: http
+    title: { en: "Request body and response" }
+    body: |
+      ```text
+      PATCH /restconf/data/ietf-interfaces:interfaces/interface=GigabitEthernet0%2F0%2F2
+      {"ietf-interfaces:interface": [{"name": "GigabitEthernet0/0/2",
+        "ietf-ip:ipv4": {"address": [{"ip": "192.0.2.1", "mask": "255.255.255.0"}]}}]}
+
+      HTTP/1.1 400 Bad Request
+      {"ietf-restconf:errors": {"error": [{"error-type": "application",
+        "error-tag": "unknown-element",
+        "error-path": "/ietf-interfaces:interfaces/interface[name='GigabitEthernet0/0/2']/ietf-ip:ipv4/address[ip='192.0.2.1']"}]}}
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Replace `\"mask\": \"255.255.255.0\"` with `\"prefix-length\": 24`, a leaf that the `ietf-ip` address list defines" } }
+    - { id: b, text: { en: "Qualify the leaf as `\"ietf-ip:mask\"`, because every member under an augmentation needs its module name" } }
+    - { id: c, text: { en: "Send the same body with `PUT`, because `PATCH` cannot add a new entry to the address list" } }
+    - { id: d, text: { en: "Send the body with `Content-Type: application/json`, because the server could not parse the YANG media type" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      `unknown-element` (400) means the body contains a node the model does not define, and `error-path` points to the address entry that holds it. In `ietf-ip`, an IPv4 address entry has the key `ip` and a choice of `prefix-length` or `netmask`; there is no `mask` leaf. Using `prefix-length` (a uint8, so the number 24) makes the entry valid.
+  options:
+    b: { en: "The `ietf-ip:` prefix is already on `ipv4`, where the namespace changes; child members inherit it, and a prefix would not make an undefined leaf exist." }
+    c: { en: "A plain PATCH can create child resources inside an existing target, such as a new address entry; the request fails because of the unknown leaf, which `PUT` would reject too." }
+    d: { en: "A media type the server does not support is reported with 415 Unsupported Media Type; this server parsed the body and found an unknown element in it." }
+references:
+  - title: "RFC 8040: RESTCONF Protocol"
+    url: https://www.rfc-editor.org/rfc/rfc8040.html
+  - title: "RFC 8344: A YANG Data Model for IP Management"
+    url: https://www.rfc-editor.org/rfc/rfc8344.html

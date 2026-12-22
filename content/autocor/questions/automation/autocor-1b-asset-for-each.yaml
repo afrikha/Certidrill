@@ -1,0 +1,55 @@
+id: autocor-1b-asset-for-each
+objective: "1.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The exhibit sets the SNMP location of each switch from a map. Both switches are reachable, and the location is the only SNMP setting Terraform manages on them.
+
+    Which statement describes this configuration?
+exhibits:
+  - id: ex1
+    title: { en: "Terraform configuration (extract)" }
+    body: |
+      ```text
+      locals {
+        switches = {
+          "sw1" = { host = "192.0.2.11", location = "Building A, room 012" }
+          "sw2" = { host = "192.0.2.12", location = "Building B, room 104" }
+        }
+      }
+
+      resource "iosxe_snmp_server" "asset" {
+        for_each    = local.switches
+        device      = each.key
+        location    = each.value.location
+        delete_mode = "attributes"
+      }
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Both switches receive the location of the last map entry, Building B, room 104." } }
+    - { id: b, text: { en: "`for_each` fails because the values of the map are objects." } }
+    - { id: c, text: { en: "Each switch receives the location of its own map entry, and destroying an instance would remove only the location of that switch." } }
+    - { id: d, text: { en: "Destroying an instance would remove the whole SNMP configuration of that switch." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |-
+      `for_each` over the map creates one instance per key, `iosxe_snmp_server.asset["sw1"]` and `iosxe_snmp_server.asset["sw2"]`; `each.key` selects the device and `each.value.location` its location. With `delete_mode = "attributes"`, destroying an instance removes only `snmp-server location`, so the rest of the SNMP configuration stays.
+  options:
+    a:
+      en: |-
+        `each.value` is the value of the current instance's own entry, so sw1 gets Building A and sw2 gets Building B.
+    b:
+      en: |-
+        `for_each` accepts a map whatever its values; `each.value.location` reads an attribute of the object.
+    d:
+      en: |-
+        `delete_mode = "attributes"` limits the destroy to the attributes that Terraform configured, here the location.
+references:
+  - title: "for_each meta-argument reference | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/language/meta-arguments/for_each
+  - title: "terraform-provider-iosxe/docs/guides/destroying_resources.md at main · CiscoDevNet/terraform-provider-iosxe · GitHub"
+    url: https://github.com/CiscoDevNet/terraform-provider-iosxe/blob/main/docs/guides/destroying_resources.md

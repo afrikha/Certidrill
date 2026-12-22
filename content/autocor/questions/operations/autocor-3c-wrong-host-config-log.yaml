@@ -1,0 +1,40 @@
+id: autocor-3c-wrong-host-config-log
+objective: "3.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A playbook run at 22:10 added VLAN 140 with `cisco.ios.ios_vlans` and reported `changed=1` for sw4. VLAN 140 is still missing on SW4, whose management address is 10.20.0.4. SW4's log has no configuration message after 18:00. All switches use NTP and `service timestamps log datetime msec`. The automation server is 10.10.0.5.
+
+    What is the most likely explanation?
+exhibits:
+  - id: ev
+    title: { en: "Inventory line and SW14 log" }
+    body: |
+      ```text
+      inventory.ini:   sw4 ansible_host=10.20.0.14
+
+      SW14# show logging | include CONFIG_I
+      Dec 21 22:10:07.312 UTC: %SYS-5-CONFIG_I: Configured from console by vty0 (10.10.0.5)
+      ```
+body:
+  options:
+    - { id: a, text: { en: "SW4 applied the change and lost it at reload, because the playbook did not save the running configuration" } }
+    - { id: b, text: { en: "The `ios_vlans` module is not idempotent, so it reported a change on SW4 although the VLAN already existed" } }
+    - { id: c, text: { en: "SW4's clock is wrong, so its configuration message for the run was written with a timestamp before 18:00" } }
+    - { id: d, text: { en: "The inventory sends sw4's tasks to 10.20.0.14, so SW14 received the change; fix the inventory and check SW14" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      `%SYS-5-CONFIG_I` records a configuration change, its source and its time. SW14 logged one from the automation server at 22:10:07, the time of the run, while SW4 logged nothing. The inventory explains why: `ansible_host` for sw4 is 10.20.0.14, SW14's address, so the play changed the wrong switch and reported it under sw4's name. The fix is in the inventory (or its source of truth), and SW14 needs a review for the unintended VLAN.
+  options:
+    a: { en: "Nothing in the stem shows a reload, and SW4 logged no configuration change at all, which an applied change would have produced." }
+    b: { en: "VLAN 140 is missing on SW4, so it did not already exist there; the reported change happened on another device." }
+    c: { en: "All switches use NTP with millisecond timestamps, and SW14's message matches the run time exactly; a clock problem does not explain SW14's change." }
+references:
+  - title: "System Management Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring System Message Logs [Cisco Catalyst 9300 Series Switches]"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sys_mgmt/b_1715_sys_mgmt_9300_cg/configuring_system_message_logs.html
+  - title: "How to build your inventory — Ansible Community Documentation"
+    url: https://docs.ansible.com/projects/ansible/latest/inventory_guide/intro_inventory.html

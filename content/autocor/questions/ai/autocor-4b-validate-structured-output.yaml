@@ -1,0 +1,47 @@
+id: autocor-4b-validate-structured-output
+objective: "4.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An assistant proposes access VLAN changes for SW1 as JSON. Before any command reaches the switch, the application runs the code in the exhibit; `ALLOWED_VLANS` lists the user VLANs of the site.
+
+    Which statement correctly describes what this code does and does not address?
+exhibits:
+  - id: code
+    title: { en: "Validation of the model's proposal" }
+    body: |
+      ```text
+      proposal = json.loads(reply["content"])
+      if set(proposal) != {"interface", "vlan"}:
+          raise ValueError("unexpected fields")
+      if not re.fullmatch(r"GigabitEthernet1/0/([1-9]|[1-3][0-9]|4[0-8])",
+                          proposal["interface"]):
+          raise ValueError("interface not allowed")
+      vlan = int(proposal["vlan"])
+      if vlan not in ALLOWED_VLANS:
+          raise ValueError("VLAN not allowed")
+      commands = [f"interface {proposal['interface']}",
+                  f"switchport access vlan {vlan}"]
+      ```
+body:
+  options:
+    - { id: a, text: { en: "It prevents prompt injection, because injected text cannot produce a proposal that passes all three checks" } }
+    - { id: b, text: { en: "It reduces improper output handling, but a manipulated model can still propose a permitted change, so approval is still needed" } }
+    - { id: c, text: { en: "It makes human approval unnecessary, because every change that passes the checks stays inside the allowlist" } }
+    - { id: d, text: { en: "It mainly addresses unbounded consumption, because invalid proposals stop the request before any tool runs" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      The code treats the model like an untrusted user: it checks the structure, the interface and the VLAN with deterministic code before building commands, which is OWASP's guidance against improper output handling. It cannot tell whether a valid-looking proposal is what the user wanted: injected text can still steer the model to move a port into another allowed VLAN, so a high-impact change still needs approval.
+  options:
+    a: { en: "OWASP says prompt injection has no fool-proof prevention; validation limits what a manipulated model can produce, not whether it is manipulated." }
+    c: { en: "An allowed change can still be the wrong change; approval remains the control against excessive autonomy." }
+    d: { en: "Nothing here limits the number of calls, the input size or the cost of the session." }
+references:
+  - title: "OWASP LLM05: 2025 Improper Output Handling"
+    url: https://genai.owasp.org/llmrisk/llm052025-improper-output-handling/
+  - title: "LLM01:2025 Prompt Injection - OWASP Gen AI Security Project"
+    url: https://genai.owasp.org/llmrisk/llm01-prompt-injection/

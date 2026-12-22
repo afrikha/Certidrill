@@ -1,0 +1,56 @@
+id: autocor-1b-manual-commit-apply
+objective: "1.2.1"
+type: multi
+difficulty: 3
+status: draft
+stem:
+  en: |
+    R3 has `netconf-yang feature candidate-datastore` configured. The exhibit shows its provider block and the commit resource; the configuration also contains several interface resources, and `iosxe_commit.all` depends on all of them.
+
+    Which two statements describe what happens during `terraform apply`? (Choose two.)
+exhibits:
+  - id: ex1
+    title: { en: "Terraform configuration (extract)" }
+    body: |
+      ```text
+      provider "iosxe" {
+        host        = "192.0.2.23"
+        auto_commit = false
+      }
+
+      resource "iosxe_commit" "all" {
+        save_config = true
+        depends_on = [
+          iosxe_interface_ethernet.uplink,
+          iosxe_interface_ethernet.wan,
+        ]
+      }
+      ```
+body:
+  choose: 2
+  options:
+    - { id: a, text: { en: "Each interface resource commits its own changes as soon as it is applied." } }
+    - { id: b, text: { en: "The apply fails because manual commit mode requires `reuse_connection = false`." } }
+    - { id: c, text: { en: "The provider edits the running configuration directly and uses the candidate datastore only to validate it." } }
+    - { id: d, text: { en: "The interface changes are staged in the candidate datastore and become active when `iosxe_commit.all` commits them as one transaction." } }
+    - { id: e, text: { en: "After the commit, the running configuration is copied to the startup configuration." } }
+answer: { optionIds: [d, e] }
+explanation:
+  correct:
+    en: |-
+      With the candidate datastore and `auto_commit = false`, the provider locks the datastores, stages each resource's edits in the candidate configuration and leaves them there until `iosxe_commit` commits them to the running configuration atomically. `save_config = true` then saves the running configuration to startup, like `copy running-config startup-config`.
+  options:
+    a:
+      en: |-
+        That is auto-commit mode (`auto_commit = true`). Here the changes wait in the candidate datastore for `iosxe_commit`.
+    b:
+      en: |-
+        Manual commit mode requires `reuse_connection = true`, which is the default when the attribute is omitted.
+    c:
+      en: |-
+        The provider edits the running configuration directly only when the device lacks the candidate datastore; R3 has it.
+references:
+  - title: "terraform-provider-iosxe/docs/guides/netconf.md at main · CiscoDevNet/terraform-provider-iosxe · GitHub"
+    url: https://github.com/CiscoDevNet/terraform-provider-iosxe/blob/main/docs/guides/netconf.md
+  - title: "terraform-provider-iosxe/docs/resources/commit.md at main · CiscoDevNet/terraform-provider-iosxe · GitHub"
+    url: https://github.com/CiscoDevNet/terraform-provider-iosxe/blob/main/docs/resources/commit.md

@@ -1,0 +1,39 @@
+id: autocor-2e-loopback-publish
+objective: "2.5.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The automation API of the exhibit runs on a Docker host with address 198.51.100.10. On the host, `curl http://127.0.0.1:8080/health` succeeds. From the monitoring server 192.0.2.50, `curl http://198.51.100.10:8080/health` is refused. The host firewall allows TCP port 8080.
+
+    What explains the result?
+exhibits:
+  - id: compose
+    title: { en: "compose.yaml" }
+    body: |
+      ```text
+      services:
+        api:
+          image: registry.example.com/netops/api:1.4.0
+          ports:
+            - "127.0.0.1:8080:8080"
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The service must also list port 8080 under `expose` before Docker accepts connections from other hosts." } }
+    - { id: b, text: { en: "The port is published on the host's loopback address only, so it cannot be reached through 198.51.100.10." } }
+    - { id: c, text: { en: "Published ports accept connections only from containers attached to the project's default network." } }
+    - { id: d, text: { en: "The mapping publishes the container port on a random host port, shown by `docker compose port api 8080`." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      The short syntax is `[HOST_IP:][HOST_PORT:]CONTAINER_PORT`. With `127.0.0.1` as host IP, Docker binds host port 8080 on the loopback interface only, so only clients on the Docker host reach it. To accept remote clients, publish on all interfaces (`"8080:8080"`, which binds 0.0.0.0) or on the host address `198.51.100.10`.
+  options:
+    a: { en: "`expose` never publishes anything on the host; it documents ports for other services." }
+    c: { en: "Published ports are for clients of the host; containers on the network use the container port directly." }
+    d: { en: "A random host port is chosen only when the entry gives the container port alone; here host port 8080 is fixed." }
+references:
+  - title: "Workload specification"
+    url: https://docs.docker.com/reference/compose-file/workload-spec/

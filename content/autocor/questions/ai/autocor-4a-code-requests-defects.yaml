@@ -1,0 +1,48 @@
+id: autocor-4a-code-requests-defects
+objective: "4.1.1"
+type: multi
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An AI coding assistant drafted the script in the exhibit to list the devices managed by Cisco Catalyst Center. The script runs and prints the expected list in the lab.
+
+    Which three findings should the reviewer report? (Choose three.)
+exhibits:
+  - id: code
+    title: { en: "Script drafted by the assistant" }
+    body: |
+      ```text
+      import requests
+
+      BASE = "https://cc.example.com"
+      token = requests.post(f"{BASE}/dna/system/api/v1/auth/token",
+                            auth=("netops", "Example-Pass-7"), verify=False).json()["Token"]
+      devices = requests.get(f"{BASE}/dna/intent/api/v1/network-device",
+                             headers={"X-Auth-Token": token}, verify=False)
+      for d in devices.json()["response"]:
+          print(d["hostname"], d["managementIpAddress"])
+      ```
+body:
+  choose: 3
+  options:
+    - { id: a, text: { en: "The password is written in the source code instead of coming from a secret store." } }
+    - { id: b, text: { en: "Certificate verification is disabled, so the script cannot authenticate the server." } }
+    - { id: c, text: { en: "Neither call sets a timeout, so the script can hang on an unresponsive server." } }
+    - { id: d, text: { en: "The token must be requested with GET, not POST." } }
+    - { id: e, text: { en: "The token must be sent in an Authorization: Bearer header, not in X-Auth-Token." } }
+    - { id: f, text: { en: "The device list is returned under a devices key, not under response." } }
+answer: { optionIds: [a, b, c] }
+explanation:
+  correct:
+    en: |
+      Code that runs is not code that is safe: the draft hard-codes a credential, sets `verify=False` (Requests then accepts any certificate, which exposes the call to man-in-the-middle attacks) and sets no timeout (by default Requests waits indefinitely). These insecure defaults are typical of generated code and are caught by review, secret detection and static analysis.
+  options:
+    d: { en: "The Catalyst Center Authentication API obtains the token with POST on /dna/system/api/v1/auth/token using Basic authentication." }
+    e: { en: "Catalyst Center expects the token in the X-Auth-Token header, as the script does." }
+    f: { en: "The Get Device list API returns the devices in the response array, as the script reads them." }
+references:
+  - title: "Advanced Usage — Requests 2.34.2 documentation"
+    url: https://requests.readthedocs.io/en/latest/user/advanced/
+  - title: "Authentication API - Cisco Catalyst Center API 3.1.6 - Cisco DevNet"
+    url: https://developer.cisco.com/docs/dna-center/authentication-api/

@@ -1,0 +1,41 @@
+id: autocor-4b-untrusted-in-system-role
+objective: "4.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The exhibit shows how an assistant builds its request to the LLM. Interface descriptions on SW1 can be edited by any contractor who has port configuration rights. `RULES` holds the assistant's role and rules.
+
+    Which risk does this code increase, and which change reduces it?
+exhibits:
+  - id: code
+    title: { en: "Request construction (extract)" }
+    body: |
+      ```text
+      desc = await client.call_tool("get_interface_descriptions", {"device": "SW1"})
+      system = RULES + "\nCurrent interface descriptions:\n" + desc.content[0].text
+      messages = [
+          {"role": "system", "content": system},
+          {"role": "user", "content": question},
+      ]
+      reply = await chat_completion(messages, tools)
+      ```
+body:
+  options:
+    - { id: a, text: { en: "System prompt leakage; keep interface descriptions secret by removing them from every request" } }
+    - { id: b, text: { en: "Indirect prompt injection; pass device output as separate, labeled tool data, not inside the system instructions" } }
+    - { id: c, text: { en: "Unbounded consumption; shorten RULES so that the system message stays under the context limit" } }
+    - { id: d, text: { en: "Improper output handling; HTML-encode the descriptions before the model reads them" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      Text that a contractor controls is appended to the system message, where it is presented with the authority of the application's own instructions. OWASP's prompt injection mitigations include segregating and clearly labeling untrusted content, so device output should travel as tool-result data, while limits stay enforced in code because no separation is fool-proof.
+  options:
+    a: { en: "The descriptions are not secret, and the system prompt leaking is not the issue; their content steering the model is." }
+    c: { en: "The length of the system message is not the weakness shown; the source of the appended text is." }
+    d: { en: "Improper output handling is about model output sent downstream; here untrusted input is placed among the model's instructions." }
+references:
+  - title: "LLM01:2025 Prompt Injection - OWASP Gen AI Security Project"
+    url: https://genai.owasp.org/llmrisk/llm01-prompt-injection/

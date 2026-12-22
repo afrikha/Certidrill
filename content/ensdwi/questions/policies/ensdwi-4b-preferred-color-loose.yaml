@@ -1,0 +1,48 @@
+id: ensdwi-4b-preferred-color-loose
+objective: "4.4.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Edge1 at site 500 has two tunnels toward the data center router. Over the last polling period, the mpls tunnel averaged 0 % loss, 182 ms latency and 12 ms jitter; the biz-internet tunnel averaged 0 % loss, 95 ms latency and 8 ms jitter. The exhibit shows the application-aware routing policy. Voice traffic, marked DSCP 46, is using the biz-internet tunnel.
+
+    Why?
+exhibits:
+  - id: cfg
+    title: { en: "Application-aware routing policy on the SD-WAN Controller" }
+    body: |
+      ```text
+      policy
+       sla-class SLA_VOICE
+        loss    1
+        latency 150
+        jitter  30
+       !
+       app-route-policy AAR_VOICE
+        vpn-list vpn_1_list
+         sequence 10
+          match
+           dscp 46
+          !
+          action
+           sla-class SLA_VOICE preferred-color mpls
+          !
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The mpls tunnel exceeds the SLA_VOICE jitter threshold, so it is removed from the tunnels that meet the SLA" } }
+    - { id: b, text: { en: "Without a default-action line, the policy ignores sequence 10 and uses normal routing for all traffic" } }
+    - { id: c, text: { en: "The mpls tunnel exceeds the SLA_VOICE latency threshold, and preferred-color only chooses among compliant tunnels" } }
+    - { id: d, text: { en: "preferred-color takes effect only when strict is configured in the same action" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "A tunnel meets an SLA class only if it is under every threshold. The mpls tunnel has 182 ms of latency, above the 150 ms of SLA_VOICE, so only the biz-internet tunnel is compliant. preferred-color is a loose preference among the compliant tunnels, so the voice traffic uses biz-internet."
+  options:
+    a: { en: "The mpls jitter of 12 ms is under the 30 ms threshold; latency is the value that fails." }
+    b: { en: "A missing default action affects only unmatched traffic; voice traffic still matches sequence 10." }
+    d: { en: "preferred-color works without strict; strict only decides what happens when no tunnel meets the SLA." }
+references:
+  - title: "SLA | Application-Aware Routing | Cisco Catalyst SD-WAN Policies Configuration Guide, Release 26.x and Later - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/policies/policies-configuration-guide/AAR/sla-aar.html

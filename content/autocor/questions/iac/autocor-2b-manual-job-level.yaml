@@ -1,0 +1,46 @@
+id: autocor-2b-manual-job-level
+objective: "2.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A pipeline has the stages `build`, `prevalidation`, `deploy` and `post-validation`, in that order. In pipelines on `main`, the `verify-production` job runs right after prevalidation, before anyone has started `deploy-production`, and the pipeline ends as passed although nothing was deployed.
+
+    What is the cause?
+exhibits:
+  - id: ci
+    title: { en: ".gitlab-ci.yml (excerpt)" }
+    body: |
+      ```text
+      deploy-production:
+        stage: deploy
+        script:
+          - ansible-playbook site.yml -i inventory/production.yml
+        when: manual
+
+      verify-production:
+        stage: post-validation
+        script:
+          - pyats run job tests/ospf_job.py --testbed-file testbed/production.yaml
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`verify-production` has no `needs`, so it starts without following the stage order." } }
+    - { id: b, text: { en: "A job-level `when: manual` is optional by default, so the unstarted job holds nothing back." } }
+    - { id: c, text: { en: "`verify-production` has no `rules`, so GitLab adds it to the first available stage." } }
+    - { id: d, text: { en: "`deploy-production` has no `resource_group`, so later stages do not wait for it." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      Outside `rules`, `when: manual` sets `allow_failure` to `true` by default. The manual job is then optional: while nobody has started it, it counts as successful, so the post-validation stage starts at once and tests a network that was never changed. A blocking manual job needs `allow_failure: false`, which is the default when `when: manual` is written inside `rules`.
+  options:
+    a: { en: "It is the opposite: a job without `needs` follows the stage order, and `needs` is what lets a job ignore it." }
+    c: { en: "A job without `rules` is added to the pipeline in the stage that its `stage` keyword names, here `post-validation`." }
+    d: { en: "`resource_group` stops jobs of the same group from running at the same time; it never makes later stages wait for a manual job." }
+references:
+  - title: "Control how jobs run | GitLab Docs"
+    url: https://docs.gitlab.com/ci/jobs/job_control/
+  - title: "CI/CD YAML syntax reference | GitLab Docs"
+    url: https://docs.gitlab.com/ci/yaml/

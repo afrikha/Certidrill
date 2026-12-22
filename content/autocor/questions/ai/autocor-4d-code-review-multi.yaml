@@ -1,0 +1,53 @@
+id: autocor-4d-code-review-multi
+objective: "4.4.1"
+type: multi
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An engineer reviews the extract of a network agent in the exhibit. The agent connects to one MCP server that exposes a single read-only tool, `get_interfaces`. `chat_completion` is the adapter to the LLM SDK; it reads the key from `LLM_API_KEY`. The same `history` list is reused for every question of a session.
+
+    Which two problems should the review report? (Choose two.)
+exhibits:
+  - id: code
+    title: { en: "Agent extract" }
+    body: |
+      ```text
+      LLM_API_KEY = "4f9c2e7a1b8d6053e1a7"
+      MODEL = os.environ["LLM_MODEL"]
+
+
+      async def ask(client: Client, history: list[dict], question: str) -> str:
+          history.append({"role": "user", "content": question})
+          tools = await tool_definitions(client)
+          while True:
+              reply = await chat_completion([{"role": "system", "content": SYSTEM}, *history], tools)
+              history.append({"role": "assistant", **reply})
+              if not reply["tool_calls"]:
+                  return reply["content"]
+              for call in reply["tool_calls"]:
+                  result = await client.call_tool(call["name"], call["arguments"], raise_on_error=False)
+                  history.append({"role": "tool", "tool_call_id": call["id"], "content": result.content[0].text if result.content else ""})
+      ```
+body:
+  choose: 2
+  options:
+    - { id: a, text: { en: "The LLM API key is written in the source code" } }
+    - { id: b, text: { en: "The model name is read from an environment variable" } }
+    - { id: c, text: { en: "Nothing limits the number of tool turns for one question" } }
+    - { id: d, text: { en: "The history is shared by the questions of a session" } }
+    - { id: e, text: { en: "Tool errors are returned to the model as tool results" } }
+answer: { optionIds: [a, c] }
+explanation:
+  correct:
+    en: |
+      A key in the source code ends up in the repository and in every copy of it; it must come from the environment or a secrets manager. The `while True` loop calls the model again as long as it requests tools, so a confusing question can run and spend indefinitely; a `for` loop over `MAX_TOOL_TURNS` with a stop message fixes it.
+  options:
+    b: { en: "Reading `LLM_MODEL` from the environment is the recommended practice: the model changes without a code change." }
+    d: { en: "Reusing the history within a session is what lets follow-up questions work." }
+    e: { en: "With `raise_on_error=False`, tool execution errors reach the model, which can correct its arguments, as the MCP specification recommends." }
+references:
+  - title: Build an MCP client - Model Context Protocol
+    url: https://modelcontextprotocol.io/docs/develop/build-client
+  - title: "OWASP LLM10: 2025 Unbounded Consumption"
+    url: https://genai.owasp.org/llmrisk/llm102025-unbounded-consumption/

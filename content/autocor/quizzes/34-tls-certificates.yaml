@@ -1,0 +1,389 @@
+chapter: 34-tls-certificates
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: autocor-qz-34-01
+    objective: "3.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An enterprise root CA signs several issuing CAs, and the issuing CAs sign the server certificates. Every server sends its own certificate and the certificate of its issuing CA during the TLS handshake. New issuing CAs are added from time to time.
+
+        Which certificate should the automation clients hold in their trust store to verify all these servers, present and future?
+    body:
+      options:
+        - { id: a, text: { en: "The certificate of each server" } }
+        - { id: b, text: { en: "The certificate of each issuing CA" } }
+        - { id: c, text: { en: "The certificate of the root CA" } }
+        - { id: d, text: { en: "A client certificate signed by the root CA" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A client accepts a server certificate that chains to a CA it already trusts. The servers send the leaf and the intermediate certificates, so the client only needs the root at the top of every chain. A new server or a new issuing CA then requires no change on the clients.
+      options:
+        a: { en: "Trusting each server certificate one by one means an update of every client for each new or renewed certificate." }
+        b: { en: "The servers already send this certificate, and the store would need an update for each new issuing CA." }
+        d: { en: "A client certificate proves the identity of the client in mutual TLS; it does not help the client verify a server." }
+    references:
+      - title: "RFC 5280: Internet X.509 Public Key Infrastructure Certificate and Certificate Revocation List (CRL) Profile"
+        url: https://www.rfc-editor.org/rfc/rfc5280
+
+  # ------------------------------------------------------------------ 2
+  - id: autocor-qz-34-02
+    objective: "3.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer prepares the deployment of a CA-signed certificate on an IOS XE router and creates a trustpoint.
+
+        What does an IOS XE trustpoint group together?
+    body:
+      options:
+        - { id: a, text: { en: "One CA certificate, one identity certificate of the device and a reference to its key pair" } }
+        - { id: b, text: { en: "All the root CA certificates that Cisco preinstalls on the device to verify public servers" } }
+        - { id: c, text: { en: "The CRL of the enterprise CA and the serial numbers of the certificates it has revoked" } }
+        - { id: d, text: { en: "The identity certificates of all the devices that share the same issuing CA" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A trustpoint is the container that IOS XE uses to manage a certificate: it can hold a single root or intermediate CA certificate and a single identity certificate, and `rsakeypair` links it to the key pair used for the CSR. A feature such as the HTTPS server then refers to the trustpoint by its name.
+      options:
+        b: { en: "A bundle of preinstalled CA certificates is the trustpool, which is separate from the trustpoints that you configure." }
+        c: { en: "`revocation-check` on the trustpoint says whether revocation is checked; the revocation list itself is published by the CA." }
+        d: { en: "A trustpoint holds one identity certificate, the one of the device itself." }
+    references:
+      - title: "Configure CA Signed Certificates with IOS XE PKI - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/security-vpn/public-key-infrastructure-pki/220422-configure-ca-signed-certificates-with-io.html
+
+  # ------------------------------------------------------------------ 3
+  - id: autocor-qz-34-03
+    objective: "3.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Twelve Python scripts run on an automation host and call only internal APIs. They use Requests, installed with pip, and never set `verify`. The APIs have just received certificates signed by the enterprise CA. The scripts are signed and must not be modified, and verification must stay active.
+
+        What should the engineer add to the environment in which the scripts run?
+    body:
+      options:
+        - { id: a, text: { en: "`SSL_CERT_FILE=/etc/ssl/certs/example-root-ca.pem`" } }
+        - { id: b, text: { en: "`PYTHONHTTPSVERIFY=0`" } }
+        - { id: c, text: { en: "`PYTHONWARNINGS=ignore`" } }
+        - { id: d, text: { en: "`REQUESTS_CA_BUNDLE=/etc/ssl/certs/example-root-ca.pem`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          When a script does not set `verify`, Requests reads the list of trusted CAs from `REQUESTS_CA_BUNDLE`, with `CURL_CA_BUNDLE` as a fallback. The file replaces the default `certifi` bundle, so the scripts trust the enterprise root and keep full verification without any change in their code.
+      options:
+        a: { en: "OpenSSL reads this variable for its default store, but Requests loads the `certifi` bundle instead, so the calls still fail." }
+        b: { en: "Requests ignores this variable, and its purpose is to turn verification off, which the requirement forbids." }
+        c: { en: "This variable hides the warnings that Python prints. It adds no trusted CA, and a failed verification is an error, not a warning." }
+    references:
+      - title: "Advanced Usage — Requests 2.34.2 documentation"
+        url: https://requests.readthedocs.io/en/latest/user/advanced/
+
+  # ------------------------------------------------------------------ 4
+  - id: autocor-qz-34-04
+    objective: "3.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A self-managed GitLab server, installed with the Linux package, already serves a certificate that its users accept. A project webhook calls `https://receiver.example.com`, whose certificate was signed directly by the enterprise root CA. Each delivery fails because GitLab does not trust the issuer of that certificate. Certificate verification must stay enabled.
+
+        What should the administrator do?
+    body:
+      options:
+        - { id: a, text: { en: "Append the root CA certificate to `/etc/gitlab/ssl/gitlab.example.com.crt`, then run `sudo gitlab-ctl hup nginx`." } }
+        - { id: b, text: { en: "Copy the root CA certificate to `/etc/gitlab/trusted-certs`, then run `sudo gitlab-ctl reconfigure`." } }
+        - { id: c, text: { en: "Clear the **Enable SSL verification** checkbox of the webhook, then send a test event." } }
+        - { id: d, text: { en: "Set `letsencrypt['enable'] = true` in `/etc/gitlab/gitlab.rb`, then run `sudo gitlab-ctl reconfigure`." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          For a webhook, GitLab is the TLS client. The Linux package has its own bundle of trusted CAs, and the certificates placed in `/etc/gitlab/trusted-certs` are added to it when `gitlab-ctl reconfigure` runs. GitLab can then verify the receiver against the enterprise root.
+      options:
+        a: { en: "This file is the certificate that GitLab presents to its own clients. It does not change which CAs GitLab trusts for outbound calls." }
+        c: { en: "The deliveries would succeed, but GitLab would no longer verify the receiver, which the requirement forbids." }
+        d: { en: "Let's Encrypt integration obtains the certificate of the GitLab server itself; it does not concern the receiver." }
+    references:
+      - title: "Configure SSL for a Linux package installation | GitLab Docs"
+        url: https://docs.gitlab.com/omnibus/settings/ssl/
+      - title: "Webhooks | GitLab Docs"
+        url: https://docs.gitlab.com/user/project/integrations/webhooks/
+
+  # ------------------------------------------------------------------ 5
+  - id: autocor-qz-34-05
+    objective: "3.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An in-house ACME client (RFC 8555) sends its CSR to the finalize URL and receives the response in the exhibit. The client has no certificate yet.
+
+        What should the client do next?
+    exhibits:
+      - id: resp
+        title: { en: "Response to the finalize request (extract)" }
+        body: |
+          ```text
+          HTTP/1.1 200 OK
+          Retry-After: 10
+          Location: https://ca.example.com/acme/order/7Qf2
+
+          {
+            "status": "processing",
+            "identifiers": [
+              { "type": "dns", "value": "telemetry.example.com" }
+            ],
+            "finalize": "https://ca.example.com/acme/order/7Qf2/finalize"
+          }
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Wait 10 seconds, then send the same CSR to the finalize URL again" } }
+        - { id: b, text: { en: "Complete the challenge again, because the authorization is no longer valid" } }
+        - { id: c, text: { en: "Wait 10 seconds, then query the order until it is `valid`, and download the certificate" } }
+        - { id: d, text: { en: "Create a new order, because `processing` means that the CA has refused the CSR" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `processing` means that the CA has accepted the finalize request and is issuing the certificate. The client sends a POST-as-GET request to the order after the delay given in `Retry-After`. When the order is `valid`, it contains a `certificate` URL from which the client downloads the chain.
+      options:
+        a: { en: "Finalize is accepted only while the order is `ready`. In another state, the server answers with an `orderNotReady` error." }
+        b: { en: "The order could be finalized only because its authorization was valid; there is no challenge left to complete." }
+        d: { en: "A refused CSR gives an error such as `badCSR`, and a failed order has the status `invalid`." }
+    references:
+      - title: "RFC 8555: Automatic Certificate Management Environment (ACME)"
+        url: https://www.rfc-editor.org/rfc/rfc8555.html
+
+  # ------------------------------------------------------------------ 6
+  - id: autocor-qz-34-06
+    objective: "3.5.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A two-tier enterprise PKI (a root CA and an issuing CA) signs the certificates of four internal APIs. The Python clients verify certificates and are meant to trust only the root CA. Each API causes a different problem.
+
+        Match each set of observations with its cause. Each cause can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: leafonly, text: { en: "The server does not send the issuing CA certificate." } }
+        - { id: noroot, text: { en: "The root CA is missing from the bundle of the client." } }
+        - { id: san, text: { en: "The SAN list does not contain the name that is used." } }
+        - { id: expired, text: { en: "The certificate was not renewed in time." } }
+        - { id: keypass, text: { en: "The private key of the client certificate is encrypted." } }
+        - { id: csrkey, text: { en: "The CSR was built from another key pair than the one installed." } }
+      targets:
+        - id: t1
+          text: { en: "Clients on every host report `unable to get local issuer certificate` for this API only. The handshake shows one certificate from the server." }
+        - id: t2
+          text: { en: "Clients on one new host report `unable to get local issuer certificate`. The other hosts connect, and the handshake shows two certificates from the server." }
+        - id: t3
+          text: { en: "Clients on every host fail through the new DNS alias of the API and connect through its original name, at the same moment." }
+        - id: t4
+          text: { en: "Clients on every host connected yesterday and fail today. Neither the server nor the clients were changed, and the name is the same." }
+    answer:
+      mapping: { t1: leafonly, t2: noroot, t3: san, t4: expired }
+    explanation:
+      correct:
+        en: |
+          The same message has two possible causes. If all the clients fail and the server sends only its own certificate, the clients cannot link it to the root: the server must serve the full chain. If a single host fails while the server sends both certificates, the root is missing on that host. A failure that depends on the name points to the SAN list, and a failure that appears with time, without any change, points to the end of validity.
+      options:
+        keypass: { en: "This error comes from the client itself when it presents a certificate in mutual TLS; no observation mentions a client certificate." }
+        csrkey: { en: "The certificate and the key would not match, so the server could not serve the certificate to any client under any name." }
+    references:
+      - title: "RFC 5280: Internet X.509 Public Key Infrastructure Certificate and Certificate Revocation List (CRL) Profile"
+        url: https://www.rfc-editor.org/rfc/rfc5280
+      - title: "RFC 9525: Service Identity in TLS"
+        url: https://www.rfc-editor.org/rfc/rfc9525
+
+  # ------------------------------------------------------------------ 7
+  - id: autocor-qz-34-07
+    objective: "3.5.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        An ACME client (RFC 8555) runs on a NetBox server that the CA cannot reach. The client has an account at the CA, a key pair for the certificate and the matching CSR. It can write to the DNS zone of the server through an API. The CA holds no earlier authorization for the name.
+
+        Which five actions should the client perform? To answer, move the appropriate actions from the list of actions to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: finalize, text: { en: "Send the CSR to the finalize URL" } }
+        - { id: ready, text: { en: "Send a POST request to the challenge URL to ask for validation" } }
+        - { id: csrorder, text: { en: "Send the CSR to the newOrder URL" } }
+        - { id: download, text: { en: "Download the PEM chain from the certificate URL" } }
+        - { id: order, text: { en: "Send the DNS name to the newOrder URL" } }
+        - { id: wellknown, text: { en: "Publish the key authorization under `/.well-known/acme-challenge/`" } }
+        - { id: txt, text: { en: "Create the `_acme-challenge` TXT record" } }
+    answer:
+      sequence: [order, txt, ready, finalize, download]
+    explanation:
+      correct:
+        en: |
+          The order names the identifier, and the CA answers with an authorization that contains the challenges and their token. The TXT record is computed from that token, so it comes after the order, and it must exist before the client tells the CA to validate the challenge. Once the authorization is valid, the order is `ready` and accepts the CSR on its finalize URL. The certificate URL appears when the order is `valid`.
+      options:
+        csrorder: { en: "The newOrder request carries identifiers, not a CSR. The CSR is sent once, when the order is finalized." }
+        wellknown: { en: "This is the response to http-01, which the CA fetches from the server on TCP port 80; this server is not reachable." }
+    references:
+      - title: "RFC 8555: Automatic Certificate Management Environment (ACME)"
+        url: https://www.rfc-editor.org/rfc/rfc8555.html
+
+  # ------------------------------------------------------------------ 8
+  - id: autocor-qz-34-08
+    objective: "3.5.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        R1 must stop serving RESTCONF with its self-signed certificate. The enterprise root CA signed a certificate for `r1.example.com` directly. `show crypto pki certificates EXAMPLE-CA` lists this certificate, which is valid and has the right SAN entry, and the root CA certificate. The scripts connect to `https://r1.example.com`. The exhibit shows the current settings on R1 and in the scripts.
+
+        Verification must stay active in the scripts. Which two configuration changes does the migration still need? (Choose two.)
+    exhibits:
+      - id: cfg
+        title: { en: "R1 running configuration (extract)" }
+        body: |
+          ```text
+          crypto pki trustpoint TP-self-signed-3080755072
+           enrollment selfsigned
+           rsakeypair TP-self-signed-3080755072
+          !
+          crypto pki trustpoint EXAMPLE-CA
+           enrollment terminal pem
+           subject-name cn=r1.example.com
+           subject-alt-name r1.example.com
+           rsakeypair R1-HTTPS
+          !
+          ip http secure-server
+          ip http secure-trustpoint TP-self-signed-3080755072
+          ```
+      - id: py
+        title: { en: "Scripts (extract)" }
+        body: |
+          ```python
+          s = requests.Session()
+          s.verify = "/etc/ssl/certs/r1-self-signed.pem"
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Configure `rsakeypair R1-HTTPS` on the `TP-self-signed-3080755072` trustpoint of R1." } }
+        - { id: b, text: { en: "Configure `ip http secure-trustpoint EXAMPLE-CA` on R1." } }
+        - { id: c, text: { en: "Run `crypto pki enroll EXAMPLE-CA` on R1 and have the CA sign the new CSR." } }
+        - { id: d, text: { en: "Set `s.cert` in the scripts to the certificate and private key of R1." } }
+        - { id: e, text: { en: "Set `s.verify` in the scripts to a PEM file that contains the enterprise root CA." } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          Importing the certificate does not make the HTTPS server use it: `ip http secure-trustpoint` still names the self-signed trustpoint, so it must name `EXAMPLE-CA`. The scripts trust only the old self-signed certificate and would then refuse the new one. Their `verify` file must contain the enterprise root, which signed the certificate directly.
+      options:
+        a: { en: "Changing the key pair of the self-signed trustpoint does not put the CA-signed certificate in it; that certificate is in `EXAMPLE-CA`." }
+        c: { en: "The identity certificate is already imported, valid and issued for the right name. A new request would not change what the HTTPS server presents." }
+        d: { en: "`cert` is the client certificate that the script presents in mutual TLS, and the private key of R1 must not leave R1." }
+    references:
+      - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring Secure Socket Layer HTTP [Cisco Catalyst 9300 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/configuring_secure_socket_layer_http.html
+      - title: "Advanced Usage — Requests 2.34.2 documentation"
+        url: https://requests.readthedocs.io/en/latest/user/advanced/
+
+  # ------------------------------------------------------------------ 9
+  - id: autocor-qz-34-09
+    objective: "3.5.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer sent `server-cert.csr` to the enterprise CA. While waiting, a colleague ran the setup script of the server again. The signed certificate has now arrived, but the web server refuses to load it with `csr.key`. No backup of the server exists. The exhibit shows a check of the three files; each command prints the digest of a public key.
+
+        What should the engineer do?
+    exhibits:
+      - id: out
+        title: { en: "Check on the server" }
+        body: |
+          ```text
+          $ openssl req -in server-cert.csr -noout -pubkey | openssl sha256
+          SHA2-256(stdin)= 2b36b948f2096996d38a44748722685908b5ae481b8a1b3f3336f9c6cd25e29c
+          $ openssl x509 -in certificate.pem -noout -pubkey | openssl sha256
+          SHA2-256(stdin)= 2b36b948f2096996d38a44748722685908b5ae481b8a1b3f3336f9c6cd25e29c
+          $ openssl pkey -in csr.key -pubout | openssl sha256
+          SHA2-256(stdin)= 36f6941e9a237cb182ebfef21e3262e00f096ccada665b87910efa23ce279e4f
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Ask the CA for the private key that matches `certificate.pem`, and install it in place of `csr.key`." } }
+        - { id: b, text: { en: "Create a new CSR from `csr.key`, have the CA sign it, and install the certificate that it returns." } }
+        - { id: c, text: { en: "Create a new CSR from `csr.key`, and install it on the server next to `certificate.pem`." } }
+        - { id: d, text: { en: "Build a chain file with `certificate.pem`, the issuing CA and the root CA, and load it with `csr.key`." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The certificate contains the public key of the CSR, so the CA did its work correctly. The digest of `csr.key` is different: the key was generated again after the CSR was created, and the original private key is lost. No certificate can be changed to fit another key. The current key needs its own CSR, and the CA must sign that CSR.
+      options:
+        a: { en: "The CA never had the private key. It received the CSR, which contains only the public key." }
+        c: { en: "A web server does not use a CSR. `certificate.pem` would still contain the old public key and would not match `csr.key`." }
+        d: { en: "The chain helps clients reach the root CA. It does not change the public key in the server certificate, so the mismatch remains." }
+    references:
+      - title: "RFC 2986: PKCS #10: Certification Request Syntax Specification Version 1.7"
+        url: https://www.rfc-editor.org/rfc/rfc2986
+      - title: "Cisco Catalyst Center - Cisco Catalyst Center Security Best Practices Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/cloud-systems-management/network-automation-and-management/catalyst-center/articles/hardening_guide/m_cisco_catalyst_center_security_best_practices_guide.html
+
+  # ------------------------------------------------------------------ 10
+  - id: autocor-qz-34-10
+    objective: "3.5.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An enterprise issuing CA, signed by the enterprise root CA, offers an ACME server (RFC 8555) with the http-01 and dns-01 challenges. One reverse proxy needs a single certificate for two names:
+
+        - `portal.example.com`: the CA can reach the proxy on TCP port 80 under this name. The team cannot change the `example.com` zone.
+        - `netbox.mgmt.example.com`: the CA cannot reach the proxy under this name. The ACME client can write to the `mgmt.example.com` zone, which the CA can query.
+
+        The clients trust only the enterprise root CA and must not be changed, even when the certificate is renewed.
+
+        Which three actions should the team take? (Choose three.)
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Create one order for both names, and complete http-01 for the portal name and dns-01 for the NetBox name." } }
+        - { id: b, text: { en: "Create one order for both names, and complete dns-01 for the NetBox name only, which validates the whole order." } }
+        - { id: c, text: { en: "Configure the proxy with the first certificate of the downloaded file only, because the clients trust the root CA." } }
+        - { id: d, text: { en: "Finalize the order, when it is `ready`, with a CSR that contains both names." } }
+        - { id: e, text: { en: "Finalize the order, when it is `ready`, with one CSR for each name." } }
+        - { id: f, text: { en: "Configure the proxy with the whole chain that the client downloads, and with the private key." } }
+    answer: { optionIds: [a, d, f] }
+    explanation:
+      correct:
+        en: |
+          An order has one authorization for each name, and the client completes one challenge in each of them, so the two names can use different challenges. When both authorizations are valid, the order is `ready`, and the CSR must contain exactly the names of the order. The clients know only the root CA, so the proxy must also send the issuing CA certificate, which is in the downloaded chain.
+      options:
+        b: { en: "The authorization for the portal name would stay pending, so the order would never become `ready`." }
+        c: { en: "The first certificate is the one of the proxy. Without the issuing CA certificate, the clients cannot link it to the root CA." }
+        e: { en: "A finalize request carries one CSR, whose names must be the same as those of the order. A CSR with a single name does not match." }
+    references:
+      - title: "RFC 8555: Automatic Certificate Management Environment (ACME)"
+        url: https://www.rfc-editor.org/rfc/rfc8555.html

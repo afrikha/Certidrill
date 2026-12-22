@@ -1,0 +1,45 @@
+id: autocor-3f-iv-ip-network-strict
+objective: "3.6.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A provisioning service receives the gateway of each new user subnet as an address with a prefix length, for example `10.20.5.1/24`, and must reject any gateway outside the site prefix `10.20.0.0/16`. Since the function in the exhibit was deployed, every valid request is rejected with the error shown.
+
+    Which change makes the function accept a valid gateway such as `10.20.5.1/24` and still reject gateways outside the site prefix?
+exhibits:
+  - id: code
+    title: { en: "gateway.py and the error it raises" }
+    body: |
+      ```text
+      import ipaddress
+
+      SITE = ipaddress.ip_network("10.20.0.0/16")
+
+
+      def check_gateway(value: str) -> str:
+          gateway = ipaddress.ip_network(value)
+          if not gateway.subnet_of(SITE):
+              raise ValueError("gateway outside the site prefix")
+          return value
+
+      ValueError: 10.20.5.1/24 has host bits set
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Parse the value with `ipaddress.ip_address(value)` and keep the `subnet_of()` test" } }
+    - { id: b, text: { en: "Keep `ip_network()` and replace `gateway.subnet_of(SITE)` with `gateway.supernet_of(SITE)`" } }
+    - { id: c, text: { en: "Replace the parsing and the test with `value.startswith(\"10.20.\")`" } }
+    - { id: d, text: { en: "Parse the value with `ipaddress.ip_interface(value)` and test `gateway.network.subnet_of(SITE)`" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "`ip_network()` is strict by default and raises `ValueError` when host bits are set, which is always the case for a gateway address such as `10.20.5.1/24`. `ip_interface()` accepts an address with its prefix length, and its `network` attribute (`10.20.5.0/24`) can be tested with `subnet_of()` against the site prefix."
+  options:
+    a: { en: "`ip_address()` does not accept a prefix length, so `10.20.5.1/24` raises `ValueError`; an address object also has no `subnet_of()` method." }
+    b: { en: "The error is raised by `ip_network()` before the test runs; `supernet_of()` would also invert the check." }
+    c: { en: "A string prefix test is not a parser: it accepts `10.20.999.1` and `10.200.0.1/24`, which are invalid or outside the site." }
+references:
+  - title: "ipaddress — IPv4/IPv6 manipulation library — Python 3.15.3 documentation"
+    url: https://docs.python.org/3/library/ipaddress.html

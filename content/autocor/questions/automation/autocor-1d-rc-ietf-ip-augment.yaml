@@ -1,0 +1,43 @@
+id: autocor-1d-rc-ietf-ip-augment
+objective: "1.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An address audit script sends a RESTCONF GET to `/restconf/data/ietf-interfaces:interfaces` on `R1` and stores the decoded reply in `data`. The exhibit shows an extract of the reply. The script must print every IPv4 address with its interface name, and interfaces without an address must not stop it.
+
+    Which code should follow `for intf in data["ietf-interfaces:interfaces"]["interface"]:`?
+exhibits:
+  - id: json
+    title: { en: "Reply to the GET (extract)" }
+    body: |
+      ```text
+      {"ietf-interfaces:interfaces": {"interface": [
+        {"name": "GigabitEthernet0/0/1",
+         "ietf-ip:ipv4": {"address": [
+           {"ip": "192.0.2.1", "netmask": "255.255.255.0"}]}},
+        {"name": "GigabitEthernet0/0/2",
+         "ietf-ip:ipv4": {}}
+      ]}}
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`for addr in intf[\"ipv4\"][\"address\"]: print(intf[\"name\"], addr[\"ip\"])`" } }
+    - { id: b, text: { en: "`print(intf[\"name\"], intf[\"ietf-ip:ipv4\"][\"address\"][\"ip\"])`" } }
+    - { id: c, text: { en: "`for addr in intf.get(\"ietf-ip:ipv4\", {}).get(\"address\", []): print(intf[\"name\"], addr[\"ip\"])`" } }
+    - { id: d, text: { en: "`print(intf[\"name\"], intf[\"ietf-ip:ipv4\"][\"address\"][0][\"ip\"])`" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      The `ietf-ip` module augments the interface entry, so the member is named `ietf-ip:ipv4`, and its `address` list is decoded as a Python list of dictionaries. The two `get()` calls return an empty dictionary or an empty list when a member is missing, so an interface without an address simply produces no line, and the loop prints every address of the others.
+  options:
+    a: { en: "The member name in the reply is `ietf-ip:ipv4`, because the `ietf-ip` module adds the container. The key `ipv4` does not exist, so this raises `KeyError`." }
+    b: { en: "`address` is a YANG list, decoded as a Python list; indexing it with the string `ip` raises `TypeError`." }
+    d: { en: "This works for the first address of GigabitEthernet0/0/1, but it skips any other address and raises `KeyError` on GigabitEthernet0/0/2, which has no `address` member." }
+references:
+  - title: "RFC 7951: JSON Encoding of Data Modeled with YANG"
+    url: https://www.rfc-editor.org/rfc/rfc7951.html
+  - title: "Built-in Types — Python 3.15.3 documentation"
+    url: https://docs.python.org/3/library/stdtypes.html

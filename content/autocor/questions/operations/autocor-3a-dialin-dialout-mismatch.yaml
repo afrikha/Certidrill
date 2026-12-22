@@ -1,0 +1,52 @@
+id: autocor-3a-dialin-dialout-mismatch
+objective: "3.1.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    R1 (10.10.10.1) has no `gnxi` configuration. Its management network can reach the Telegraf host 10.10.20.50, which runs the configuration in the exhibit. No metric from R1 ever reaches the database.
+
+    What should the team change to receive R1's memory statistics with the least configuration on R1?
+exhibits:
+  - id: device
+    title: { en: "R1# show running-config | section telemetry" }
+    body: |
+      ```text
+      telemetry ietf subscription 101
+       encoding encode-kvgpb
+       filter xpath /memory-ios-xe-oper:memory-statistics/memory-statistic
+       stream yang-push
+       update-policy periodic 6000
+       receiver ip address 10.10.20.50 57000 protocol grpc-tcp
+      ```
+  - id: telegraf
+    title: { en: "/etc/telegraf/telegraf.conf (extract) on 10.10.20.50" }
+    body: |
+      ```text
+      [[inputs.gnmi]]
+        addresses = ["10.10.10.1:9339"]
+        username = "${GNMI_USER}"
+        password = "${GNMI_PASSWORD}"
+        encoding = "json_ietf"
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Change the receiver protocol on R1 to `grpc-tls` so that the gNMI plugin accepts the session." } }
+    - { id: b, text: { en: "Change the port in the gNMI plugin's `addresses` to 57000 so that it matches the receiver line." } }
+    - { id: c, text: { en: "Add a `cisco_telemetry_mdt` input with `transport = \"grpc\"` and `service_address = \":57000\"` on the Telegraf host." } }
+    - { id: d, text: { en: "Change the gNMI plugin's `encoding` to `proto`, because kvGPB is a protocol buffers encoding." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      R1 has a configured (dial-out) subscription: it connects to 10.10.20.50:57000 and needs a listener there. Telegraf's gNMI plugin is a dial-in client that connects to the devices' gNMI servers and subscribes, and R1 has no gNMI server. Both sides wait for the other. A Cisco MDT input listening on port 57000 matches the device's subscription without changing R1.
+  options:
+    a: { en: "TLS does not change the direction: R1 would still dial out to a port where nothing listens, and the gNMI plugin is not a listener." }
+    b: { en: "Pointing the gNMI client at port 57000 of R1 targets the device, not the collector; R1 has no gNMI server on any port." }
+    d: { en: "kvGPB dial-out and gNMI PROTO are different protocols; the gNMI plugin still cannot accept R1's dial-out connection." }
+references:
+  - title: "Cisco Model-Driven Telemetry (MDT) Input Plugin"
+    url: https://docs.influxdata.com/telegraf/v1/input-plugins/cisco_telemetry_mdt/
+  - title: "gNMI (gRPC Network Management Interface) Input Plugin"
+    url: https://docs.influxdata.com/telegraf/v1/input-plugins/gnmi/

@@ -1,0 +1,53 @@
+id: ensdwi-4a-dp-tcp-only-default-accept
+objective: "4.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The policy in the exhibit is active. The host 10.100.1.10 at site 100 sends both TCP and UDP traffic to the server 10.200.1.10 in VPN 100. The hub TLOC 10.255.0.1, color mpls, is up.
+
+    What happens to the UDP traffic from 10.100.1.10 to 10.200.1.10?
+exhibits:
+  - id: ex1
+    title: { en: "Configuration on the SD-WAN Controllers" }
+    body: |
+      ```text
+      policy
+        lists
+          site-list north
+            site-id 100
+          vpn-list vpn-north
+            vpn 100
+        data-policy tcp-only
+          vpn-list vpn-north
+            sequence 10
+              match
+                source-ip 10.100.1.10/32
+                destination-ip 10.200.1.10/32
+                protocol 6
+              action accept
+                set tloc 10.255.0.1 color mpls
+            default-action accept
+      apply-policy
+        site-list north data-policy tcp-only from-service
+      ```
+body:
+  options:
+    - { id: a, text: { en: "It is dropped, because the policy allows only TCP between the two hosts." } }
+    - { id: b, text: { en: "It is accepted by the default action and follows its normal path, without the TLOC change." } }
+    - { id: c, text: { en: "It is sent to the hub TLOC 10.255.0.1, because the source and destination match sequence 10." } }
+    - { id: d, text: { en: "It is dropped, because a sequence that matches a host ends with an implicit deny for that host." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "All the conditions of a match must be true, so only TCP (protocol 6) packets between the two hosts match sequence 10 and are sent to the hub TLOC. The UDP packets match no sequence and get the default action, here accept, so they are forwarded along their normal route."
+  options:
+    a: { en: "Nothing in the policy drops UDP: packets that miss sequence 10 are accepted by `default-action accept`." }
+    c: { en: "Sequence 10 also requires protocol 6; UDP (protocol 17) does not meet every condition." }
+    d: { en: "There is no per-sequence implicit deny; unmatched packets go to the policy's default action." }
+references:
+  - title: "Centralized policies configuration examples | Centralized Policy | Cisco Catalyst SD-WAN Policies Configuration Guide, Release 26.x and Later - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/policies/policies-configuration-guide/sd-wan-centralized-policy/centralized_data_policy_configuration_examples_12228.html
+  - title: "Configure centralized policies | Centralized Policy | Cisco Catalyst SD-WAN Policies Configuration Guide, Release 26.x and Later - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/policies/policies-configuration-guide/sd-wan-centralized-policy/config-centralized-policies.html

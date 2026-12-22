@@ -1,0 +1,487 @@
+chapter: 27-yang-data-representation
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: autocor-qz-27-01
+    objective: "2.7.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A YANG tree diagram contains the node `+--rw collector* [name]`, whose entries hold the leaves `name` and `address`. A router needs only one log collector, `log1`, at 192.0.2.50.
+
+        How is this configuration written in JSON?
+    body:
+      options:
+        - { id: a, text: { en: '`"collector": {"name": "log1", "address": "192.0.2.50"}`' } }
+        - { id: b, text: { en: '`"collector": [{"name": "log1", "address": "192.0.2.50"}]`' } }
+        - { id: c, text: { en: '`"collector": {"log1": {"address": "192.0.2.50"}}`' } }
+        - { id: d, text: { en: '`"collector": ["log1", "192.0.2.50"]`' } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `*` with a key in brackets marks a YANG list. A list is always a JSON array of objects, even when it holds a single entry, and each object carries its key leaf, here `name`.
+      options:
+        a: { en: "A plain object is the encoding of a container. A list with one entry is still an array." }
+        c: { en: "The key value is never used as a member name: the key is an ordinary leaf inside the entry." }
+        d: { en: "An array of scalars is the encoding of a leaf-list. The entries of a list are objects with named members." }
+    references:
+      - title: "RFC 7951: JSON Encoding of Data Modeled with YANG"
+        url: https://www.rfc-editor.org/rfc/rfc7951.html
+      - title: "RFC 8340: YANG Tree Diagrams"
+        url: https://www.rfc-editor.org/rfc/rfc8340.html
+
+  # ------------------------------------------------------------------ 2
+  - id: autocor-qz-27-02
+    objective: "2.7.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A developer writes a JSON payload for a YANG model. The top-level member already carries the name of its module.
+
+        When must a member at a lower level also carry a module name?
+    body:
+      options:
+        - { id: a, text: { en: "When the member is the key of a list" } }
+        - { id: b, text: { en: "When the member is a container that holds a list" } }
+        - { id: c, text: { en: "When the member comes from a grouping of another module" } }
+        - { id: d, text: { en: "When the member belongs to another module than its parent" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          RFC 7951 requires the qualified form for top-level members and wherever the namespace of a node differs from the namespace of its parent, which happens when a module augments another one. `ietf-ip:ipv4` inside an `ietf-interfaces` entry is the usual example. In all other cases the simple name is used.
+      options:
+        a: { en: "Being a key does not matter for naming: `name` in an `interface` entry is written without a module name." }
+        b: { en: "The kind of node does not matter for naming, only its namespace compared with that of its parent." }
+        c: { en: "Nodes copied with `uses` take the namespace of the module that uses the grouping, so the origin of the grouping does not require a qualified name." }
+    references:
+      - title: "RFC 7951: JSON Encoding of Data Modeled with YANG"
+        url: https://www.rfc-editor.org/rfc/rfc7951.html
+      - title: "RFC 7950: The YANG 1.1 Data Modeling Language"
+        url: https://www.rfc-editor.org/rfc/rfc7950.html
+
+  # ------------------------------------------------------------------ 3
+  - id: autocor-qz-27-03
+    objective: "2.7.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        In a controller's YANG model, the leaf `policy` has the type `union { type uint16; type string; }`: a number refers to a policy by its ID, and a string refers to it by its name. An intent file contains the line `policy: "10"`. A pipeline converts the file with `yaml.safe_load()` and `json.dumps()`, and the controller answers that no policy has the name `10`.
+
+        Which line refers to the policy with the ID 10?
+    body:
+      options:
+        - { id: a, text: { en: "`policy: 10`" } }
+        - { id: b, text: { en: "`policy: '10'`" } }
+        - { id: c, text: { en: "`policy: ID 10`" } }
+        - { id: d, text: { en: "`policy: [10]`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          With JSON, the type of the value takes part in selecting the member type of a union: `"10"` is read as a string and `10` as a number. The unquoted YAML value loads as an integer and is written as the JSON number `10`, which matches `uint16`.
+      options:
+        b: { en: "Single quotes also make a YAML string, so the body still contains `\"10\"`, a policy name." }
+        c: { en: "The value loads as the string `ID 10`, so the controller looks for a policy with that name." }
+        d: { en: "A YAML sequence becomes a JSON array, which represents a list or a leaf-list. `policy` is a single leaf." }
+    references:
+      - title: "RFC 7951: JSON Encoding of Data Modeled with YANG"
+        url: https://www.rfc-editor.org/rfc/rfc7951.html
+
+  # ------------------------------------------------------------------ 4
+  - id: autocor-qz-27-04
+    objective: "2.7.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        To suit every device, a template writes the subnet of each IPv4 address in two ways. `R3` implements `ietf-ip` with the feature `ipv4-non-contiguous-netmasks`, but it rejects the entry `{"ip": "10.3.0.1", "prefix-length": 24, "netmask": "255.255.255.0"}`. The exhibit shows the model.
+
+        Why is the entry invalid?
+    exhibits:
+      - id: tree
+        title: { en: "Excerpt of the ietf-ip tree" }
+        body: |
+          ```text
+          +--rw address* [ip]
+             +--rw ip                     inet:ipv4-address-no-zone
+             +--rw (subnet)
+                +--:(prefix-length)
+                |  +--rw prefix-length?   uint8
+                +--:(netmask)
+                   +--rw netmask?         yang:dotted-quad
+                           {ipv4-non-contiguous-netmasks}?
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "`prefix-length` and `netmask` must be nested in an object named `subnet`" } }
+        - { id: b, text: { en: "`prefix-length` no longer exists on a device that announces the feature" } }
+        - { id: c, text: { en: "`prefix-length` and `netmask` belong to two cases of the same choice" } }
+        - { id: d, text: { en: "`prefix-length` and `netmask` describe two subnets of different sizes" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `(subnet)` is a choice, and nodes from at most one of its cases can exist at the same time. The template must write either `prefix-length` or `netmask`. Both are valid on `R3`, but not together.
+      options:
+        a: { en: "The name of a choice never appears in the data: the leaves of the selected case sit directly in the `address` entry." }
+        b: { en: "The feature only adds the `netmask` case. The `prefix-length` case has no condition and exists on every device that implements the module." }
+        d: { en: "255.255.255.0 is a /24 mask, so the two values describe the same subnet. The entry is still invalid because both cases are present." }
+    references:
+      - title: "RFC 8344: A YANG Data Model for IP Management"
+        url: https://www.rfc-editor.org/rfc/rfc8344.html
+      - title: "RFC 7950: The YANG 1.1 Data Modeling Language"
+        url: https://www.rfc-editor.org/rfc/rfc7950.html
+
+  # ------------------------------------------------------------------ 5
+  - id: autocor-qz-27-05
+    objective: "2.7.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A YANG model describes a maintenance window with two `string` leaves, `start` and `end`, in the form `HH:MM`. A pipeline loads the intent file with `yaml.safe_load()` and sends the result of `json.dumps()`. The server refuses the value of `start`. The exhibits show the file and the loaded data.
+
+        Which change makes the body valid with the intended window?
+    exhibits:
+      - id: file
+        title: { en: "window.yaml" }
+        body: |
+          ```yaml
+          window:
+            start: 22:30
+            end: 06:00
+          ```
+      - id: loaded
+        title: { en: "Output of print(yaml.safe_load(f))" }
+        body: |
+          ```text
+          {'window': {'start': 1350, 'end': '06:00'}}
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Convert `start` with `str()` after loading the file" } }
+        - { id: b, text: { en: "Load the file with `yaml.full_load()`" } }
+        - { id: c, text: { en: "Serialize the data with `json.dumps(data, default=str)`" } }
+        - { id: d, text: { en: "Write `start: \"22:30\"` in the file" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The loaded data shows that the loader already turned the unquoted `22:30` into the integer 1350 (22 × 60 + 30, the base 60 notation of YAML 1.1). Quotes make the value a string, so the body contains `"22:30"`. `06:00` stayed a string only because its leading zero does not fit that notation; quoting it too is good practice.
+      options:
+        a: { en: "The original text is already lost when the file is loaded: `str()` would give `\"1350\"`, a string that is not the intended time." }
+        b: { en: "`yaml.full_load()` applies the same implicit typing to plain integers and also returns 1350." }
+        c: { en: "`default` is called only for objects that `json` cannot serialize. An integer is written as the number 1350." }
+    references:
+      - title: "PyYAML Documentation"
+        url: https://pyyaml.org/wiki/PyYAMLDocumentation
+      - title: "RFC 7951: JSON Encoding of Data Modeled with YANG"
+        url: https://www.rfc-editor.org/rfc/rfc7951.html
+
+  # ------------------------------------------------------------------ 6
+  - id: autocor-qz-27-06
+    objective: "2.7.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An AI coding assistant produced the YAML file in the exhibit for `GigabitEthernet3` on `R1`. A pipeline converts it to JSON and sends it as configuration with RESTCONF. The module `ietf-ip` declares the prefix `ip`, and the identity `ethernetCsmacd` is defined in the module `iana-if-type`. In the model, `mtu` and `prefix-length` are `uint16` and `uint8` leaves, `prefix-length` is a case of the choice `(subnet)`, and `origin` is shown as `+--ro origin?`.
+
+        Which three changes does the file need? (Choose three.)
+    exhibits:
+      - id: file
+        title: { en: "Generated file" }
+        body: |
+          ```yaml
+          ietf-interfaces:interfaces:
+            interface:
+              - name: GigabitEthernet3
+                type: ethernetCsmacd
+                enabled: true
+                ip:ipv4:
+                  mtu: 1500
+                  address:
+                    - ip: 10.2.3.1
+                      prefix-length: 30
+                      origin: static
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Put `prefix-length` under a `subnet` mapping" } }
+        - { id: b, text: { en: "Write the type as `iana-if-type:ethernetCsmacd`" } }
+        - { id: c, text: { en: "Rename `address` to `ietf-ip:address`" } }
+        - { id: d, text: { en: "Rename `ip:ipv4` to `ietf-ip:ipv4`" } }
+        - { id: e, text: { en: "Write the MTU as `\"1500\"`, with quotes" } }
+        - { id: f, text: { en: "Remove the line `origin: static`" } }
+    answer: { optionIds: [b, d, f] }
+    explanation:
+      correct:
+        en: |
+          The identity is defined in another module than the leaf `type`, so its value needs the module name `iana-if-type`. The augmented container is qualified with the module name `ietf-ip`, not with the YANG prefix. `origin` is state data (`ro`), which the server reports and a client cannot configure.
+      options:
+        a: { en: "`(subnet)` is a choice, and choice names never appear in the data: `prefix-length` stays directly in the `address` entry." }
+        c: { en: "`address` belongs to the same module as its parent `ipv4`, so it must keep its simple name." }
+        e: { en: "`mtu` is a `uint16`, which is a JSON number. Quotes would turn it into a string, which RFC 7951 uses only for 64-bit integers and `decimal64`." }
+    references:
+      - title: "RFC 7951: JSON Encoding of Data Modeled with YANG"
+        url: https://www.rfc-editor.org/rfc/rfc7951.html
+      - title: "RFC 8344: A YANG Data Model for IP Management"
+        url: https://www.rfc-editor.org/rfc/rfc8344.html
+
+  # ------------------------------------------------------------------ 7
+  - id: autocor-qz-27-07
+    objective: "2.7.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An ACL applied inbound on the Internet-facing interface of `R1` needs an ACE for return traffic. The ACE must accept TCP segments that the web servers in 198.51.100.0/24 send from port 443 to clients in 10.1.0.0/16 on ports 1024 and above. The script uses `ietf-access-control-list`. In its `tcp` container, `source-port` and `destination-port` have the structure shown in the exhibit, where the enumeration `operator` has the values `lte`, `gte`, `eq` and `neq`, and the default `eq`.
+
+        Which `matches` object meets the requirement?
+    exhibits:
+      - id: tree
+        title: { en: "Content of source-port and of destination-port (enclosing choice omitted)" }
+        body: |
+          ```text
+          +--rw (port-range-or-operator)?
+             +--:(range)
+             |  +--rw lower-port   inet:port-number
+             |  +--rw upper-port   inet:port-number
+             +--:(operator)
+                +--rw operator?   operator
+                +--rw port        inet:port-number
+          ```
+    body:
+      options:
+        - { id: a, text: { en: '`{"ipv4": {"protocol": 6, "source-ipv4-network": "198.51.100.0/24", "destination-ipv4-network": "10.1.0.0/16"}, "tcp": {"source-port": {"port": 443}, "destination-port": {"operator": "gte", "lower-port": 1024}}}`' } }
+        - { id: b, text: { en: '`{"ipv4": {"protocol": 6, "source-ipv4-network": "198.51.100.0/24", "destination-ipv4-network": "10.1.0.0/16"}, "tcp": {"source-port": {"port": 443}, "destination-port": {"operator": "gt", "port": 1023}}}`' } }
+        - { id: c, text: { en: '`{"ipv4": {"protocol": 6, "source-ipv4-network": "198.51.100.0/24", "destination-ipv4-network": "10.1.0.0/16"}, "tcp": {"source-port": {"port": 443}, "destination-port": {"operator": "gte", "port": 1024}}}`' } }
+        - { id: d, text: { en: '`{"ipv4": {"protocol": 6, "source-ipv4-network": "10.1.0.0/16", "destination-ipv4-network": "198.51.100.0/24"}, "tcp": {"source-port": {"operator": "gte", "port": 1024}, "destination-port": {"port": 443}}}`' } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Return traffic has the servers as its source, so 198.51.100.0/24 and port 443 are on the source side. `{"port": 443}` is enough there, because `operator` defaults to `eq`. "1024 and above" is the `operator` case with `gte` and `port`; the range 1024 to 65535 would be an equivalent form.
+      options:
+        a: { en: "`lower-port` belongs to the `range` case and `operator` to the other case, so the object mixes two cases. It also lacks the leaf that each case requires, `upper-port` or `port`." }
+        b: { en: "The logic is right, since above 1023 means 1024 and above, but `gt` is a keyword of the IOS CLI. The enumeration of the model has no such value." }
+        d: { en: "The object is valid, but it matches the opposite direction: the requests that the clients send to the servers." }
+    references:
+      - title: "RFC 8519: YANG Data Model for Network Access Control Lists (ACLs)"
+        url: https://www.rfc-editor.org/rfc/rfc8519.html
+
+  # ------------------------------------------------------------------ 8
+  - id: autocor-qz-27-08
+    objective: "2.7.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        An engineer keeps the static default route of a router in YAML. A pipeline converts the file to the JSON body of a RESTCONF request without changing any name, and that body must follow RFC 7951. The first exhibit is an excerpt of the tree of `ietf-routing` (prefix `rt`) with the nodes that `ietf-ipv4-unicast-routing` (prefix `v4ur`) adds to it. The second exhibit is the file, with four names left blank.
+
+        Drag each name on the left to the blank it fills on the right. Each name can be used once or not at all.
+    exhibits:
+      - id: tree
+        title: { en: "Tree excerpt (optional nodes omitted)" }
+        body: |
+          ```text
+          module: ietf-routing
+            +--rw routing
+               +--rw control-plane-protocols
+                  +--rw control-plane-protocol* [type name]
+                     +--rw type             identityref
+                     +--rw name             string
+                     +--rw static-routes
+                        +--rw v4ur:ipv4
+                           +--rw v4ur:route* [destination-prefix]
+                              +--rw v4ur:destination-prefix   inet:ipv4-prefix
+                              +--rw v4ur:next-hop
+                                 +--rw (v4ur:next-hop-options)
+                                    +--:(v4ur:simple-next-hop)
+                                       +--rw v4ur:next-hop-address?   inet:ipv4-address
+          ```
+      - id: file
+        title: { en: "Intent file" }
+        body: |
+          ```text
+          <1>:
+            control-plane-protocols:
+              control-plane-protocol:
+                - type: ietf-routing:static
+                  name: main
+                  static-routes:
+                    <2>:
+                      route:
+                        - destination-prefix: 0.0.0.0/0
+                          <3>:
+                            <4>: 192.0.2.1
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: v4pref, text: { en: "`v4ur:ipv4`" } }
+        - { id: nha, text: { en: "`next-hop-address`" } }
+        - { id: top, text: { en: "`ietf-routing:routing`" } }
+        - { id: simple, text: { en: "`simple-next-hop`" } }
+        - { id: v4mod, text: { en: "`ietf-ipv4-unicast-routing:ipv4`" } }
+        - { id: nhaq, text: { en: "`ietf-ipv4-unicast-routing:next-hop-address`" } }
+        - { id: nh, text: { en: "`next-hop`" } }
+        - { id: toppref, text: { en: "`rt:routing`" } }
+      targets:
+        - { id: t1, text: { en: "Blank `<1>`" } }
+        - { id: t2, text: { en: "Blank `<2>`" } }
+        - { id: t3, text: { en: "Blank `<3>`" } }
+        - { id: t4, text: { en: "Blank `<4>`" } }
+    answer:
+      mapping: { t1: top, t2: v4mod, t3: nh, t4: nha }
+    explanation:
+      correct:
+        en: |
+          The top-level name is qualified with the module name. `ipv4` is added by another module than its parent `static-routes`, so it is qualified with `ietf-ipv4-unicast-routing`. All the nodes below it belong to that same module and keep their simple names. The choice and its case disappear, so `next-hop-address` sits directly in the container `next-hop`.
+      options:
+        toppref: { en: "`rt` is the YANG prefix. JSON names, and the YAML converted to them, use the module name." }
+        v4pref: { en: "A tree diagram prints the prefix `v4ur`, but the payload needs the module name `ietf-ipv4-unicast-routing`." }
+        simple: { en: "`simple-next-hop` is the name of a case, shown as `:(...)` in the tree. Case names never appear in the data." }
+        nhaq: { en: "The parent `next-hop` is already in the namespace of `ietf-ipv4-unicast-routing`, so the simple name must be used." }
+    references:
+      - title: "RFC 8349: A YANG Data Model for Routing Management (NMDA Version)"
+        url: https://www.rfc-editor.org/rfc/rfc8349.html
+      - title: "RFC 7951: JSON Encoding of Data Modeled with YANG"
+        url: https://www.rfc-editor.org/rfc/rfc7951.html
+
+  # ------------------------------------------------------------------ 9
+  - id: autocor-qz-27-09
+    objective: "2.7.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A pipeline loads the link definition in the exhibits with PyYAML `yaml.safe_load()` and sends the result of `json.dumps()` to a server that implements the YANG list shown. The server checks each JSON value against the type of its leaf. The engineer wants to put quotes only around the values that need them.
+
+        Which three values must be quoted? (Choose three.)
+    exhibits:
+      - id: yang
+        title: { en: "Leaves of the YANG list link (key name)" }
+        body: |
+          ```text
+          leaf name      { type string; }
+          leaf site      { type string; }
+          leaf cost      { type uint16; }
+          leaf rate      { type uint64; units "bit/s"; }
+          leaf max-loss  { type decimal64 { fraction-digits 2; } }
+          leaf protected { type boolean; }
+          leaf fec       { type enumeration { enum auto; enum none; } }
+          ```
+      - id: file
+        title: { en: "Link definition" }
+        body: |
+          ```yaml
+          - name: core-1
+            site: 1407
+            cost: 250
+            rate: 10000000000
+            max-loss: 0.50
+            protected: yes
+            fec: none
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "The value of `site`" } }
+        - { id: b, text: { en: "The value of `cost`" } }
+        - { id: c, text: { en: "The value of `rate`" } }
+        - { id: d, text: { en: "The value of `max-loss`" } }
+        - { id: e, text: { en: "The value of `protected`" } }
+        - { id: f, text: { en: "The value of `fec`" } }
+    answer: { optionIds: [a, c, d] }
+    explanation:
+      correct:
+        en: |
+          Without quotes, the three values load as numbers and become JSON numbers, while their leaves need JSON strings: `site` is a `string`, and RFC 7951 encodes `uint64` and `decimal64` values as strings. The other values already reach the body with the right JSON type.
+      options:
+        b: { en: "`cost` is a `uint16`, which is a JSON number. The unquoted value is right, and quotes would make it invalid." }
+        e: { en: "PyYAML loads `yes` as `True`, written as the JSON literal `true`, which is what a `boolean` needs. Quoted, it would be the invalid string `\"yes\"`." }
+        f: { en: "`none` has no special meaning for the loader (the null values are `null`, `~` and an empty value), so it is already the string that the enumeration expects." }
+    references:
+      - title: "RFC 7951: JSON Encoding of Data Modeled with YANG"
+        url: https://www.rfc-editor.org/rfc/rfc7951.html
+      - title: "PyYAML Documentation"
+        url: https://pyyaml.org/wiki/PyYAMLDocumentation
+
+  # ------------------------------------------------------------------ 10
+  - id: autocor-qz-27-10
+    objective: "2.7.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A service provider's edge platform implements the two modules in the exhibits together with `ietf-interfaces`. A script must shape `GigabitEthernet5` to 50 Mbit/s with the strict scheduler. It sends an `interface` entry that already contains `name` and `type`.
+
+        Which member completes the entry in the JSON body?
+    exhibits:
+      - id: types
+        title: { en: "Excerpt of module example-qos-types" }
+        body: |
+          ```text
+          module example-qos-types {
+            prefix qt;
+            identity scheduler;
+            identity strict { base scheduler; }
+            grouping shaper {
+              leaf rate { type uint64; units "bit/s"; }
+              leaf mode {
+                type identityref { base scheduler; }
+              }
+            }
+          }
+          ```
+      - id: wan
+        title: { en: "Excerpt of module example-wan-qos" }
+        body: |
+          ```text
+          module example-wan-qos {
+            prefix wq;
+            import ietf-interfaces { prefix if; }
+            import example-qos-types { prefix qt; }
+            augment "/if:interfaces/if:interface" {
+              container shaping {
+                uses qt:shaper;
+              }
+            }
+          }
+          ```
+    body:
+      options:
+        - { id: a, text: { en: '`"example-wan-qos:shaping": {"rate": "50000000", "mode": "strict"}`' } }
+        - { id: b, text: { en: '`"example-wan-qos:shaping": {"rate": "50000000", "mode": "example-qos-types:strict"}`' } }
+        - { id: c, text: { en: '`"example-wan-qos:shaping": {"rate": 50000000, "mode": "example-qos-types:strict"}`' } }
+        - { id: d, text: { en: '`"example-wan-qos:shaping": {"example-qos-types:rate": "50000000", "example-qos-types:mode": "strict"}`' } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `shaping` is added to `ietf-interfaces` by an augment, so it is qualified with `example-wan-qos`. `uses` binds `rate` and `mode` to the namespace of `example-wan-qos`, the same as their parent, so they keep simple names. An identity is not copied by `uses`: `strict` stays in `example-qos-types`, another module than the leaf `mode`, so its value must be qualified. `rate` is a `uint64`, hence a string.
+      options:
+        a: { en: "The leaf and the identity are written in the same file, but `uses` places the leaf `mode` in `example-wan-qos`. The identity is therefore in another module, and the simple form is not allowed." }
+        c: { en: "The names and the identity are right, but a `uint64` value is a JSON string, whatever its size." }
+        d: { en: "The nodes of a grouping do not keep the namespace of the module that defines the grouping, so `rate` and `mode` must not be qualified, and `strict` must be." }
+    references:
+      - title: "RFC 7950: The YANG 1.1 Data Modeling Language"
+        url: https://www.rfc-editor.org/rfc/rfc7950.html
+      - title: "RFC 7951: JSON Encoding of Data Modeled with YANG"
+        url: https://www.rfc-editor.org/rfc/rfc7951.html

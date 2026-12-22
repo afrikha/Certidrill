@@ -1,0 +1,60 @@
+id: autocor-4d-loop-result-dropped
+objective: "4.4.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An operator asks the agent "Is GigabitEthernet1 enabled on R1?". The first exhibit shows the agent's loop and the second shows its log for that question. `get_interfaces` succeeds every time, but the agent never answers.
+
+    What is the cause?
+exhibits:
+  - id: code
+    title: { en: "Agent loop" }
+    body: |
+      ```text
+      async def ask(client: Client, history: list[dict], question: str) -> str:
+          history.append({"role": "user", "content": question})
+          tools = await tool_definitions(client)
+          for _ in range(MAX_TOOL_TURNS):
+              reply = await chat_completion([{"role": "system", "content": SYSTEM}, *history], tools)
+              history.append({"role": "assistant", **reply})
+              if not reply["tool_calls"]:
+                  return reply["content"]
+              for call in reply["tool_calls"]:
+                  result = await client.call_tool(call["name"], call["arguments"], raise_on_error=False)
+                  output = result.content[0].text if result.content else ""
+                  log.info("tool %s -> %s", call["name"], output[:40])
+          return "Stopped: tool-call limit reached."
+      ```
+  - id: log
+    title: { en: "Agent log" }
+    body: |
+      ```text
+      INFO tool get_interfaces -> [{"name":"GigabitEthernet1","enabled":tr
+      INFO tool get_interfaces -> [{"name":"GigabitEthernet1","enabled":tr
+      INFO tool get_interfaces -> [{"name":"GigabitEthernet1","enabled":tr
+      INFO tool get_interfaces -> [{"name":"GigabitEthernet1","enabled":tr
+      INFO tool get_interfaces -> [{"name":"GigabitEthernet1","enabled":tr
+      Stopped: tool-call limit reached.
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The tool output is logged but never appended to `history`, so the model never sees a result" } }
+    - { id: b, text: { en: "`raise_on_error=False` hides the tool's errors from the model, so the model keeps retrying" } }
+    - { id: c, text: { en: "`MAX_TOOL_TURNS` is too low for the model to finish reading the interface list" } }
+    - { id: d, text: { en: "The system prompt is resent with every request, which resets the model's earlier decisions" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      Each tool result must be appended to the history, linked to the `id` of the call it answers, before the model is called again. Here the output only goes to the log, so every request the model receives still ends with its own unanswered tool call, and it asks for the same call until the turn limit stops the loop.
+  options:
+    b: { en: "The log shows successful results, not errors. With `raise_on_error=False` a failed call would still produce text that the loop could send back." }
+    c: { en: "More turns would only repeat the same unanswered call: the model never receives any interface data to read." }
+    d: { en: "Sending the system prompt with the full history on every request is the normal design; the model's decisions depend on the history, which lacks the results." }
+references:
+  - title: Build an MCP client - Model Context Protocol
+    url: https://modelcontextprotocol.io/docs/develop/build-client
+  - title: Tools - Model Context Protocol
+    url: https://modelcontextprotocol.io/specification/2026-07-28/server/tools

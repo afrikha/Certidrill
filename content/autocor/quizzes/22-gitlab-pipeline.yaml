@@ -1,0 +1,441 @@
+chapter: 22-gitlab-pipeline
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: autocor-qz-22-01
+    objective: "2.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A pipeline has the stages `build`, `prevalidation`, `deploy` and `post-validation`, in that order. No job uses `needs`, `rules`, `when` or `allow_failure`. In the prevalidation stage, `lint` and `unit-tests` pass, but `dry-run` fails.
+
+        What happens to the jobs of the last two stages?
+    body:
+      options:
+        - { id: a, text: { en: "The deploy job runs, because most of the prevalidation jobs passed." } }
+        - { id: b, text: { en: "No job of the deploy and post-validation stages starts." } }
+        - { id: c, text: { en: "The deploy job is left out, but the post-validation job runs." } }
+        - { id: d, text: { en: "Both jobs run, and the pipeline ends as passed with a warning." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The jobs of a stage start only when all the jobs of the previous stage have completed successfully. One failed job marks the pipeline as failed and keeps the jobs of the later stages from starting, so production is not touched.
+      options:
+        a: { en: "There is no majority rule: every job of the stage must succeed, unless the failing job has `allow_failure: true`." }
+        c: { en: "A failure stops all the later stages, not only the next one, whether or not their jobs change a device." }
+        d: { en: "This is the effect of `allow_failure: true` on `dry-run`, and no job of this pipeline uses that keyword." }
+    references:
+      - title: "CI/CD YAML syntax reference | GitLab Docs"
+        url: https://docs.gitlab.com/ci/yaml/
+
+  # ------------------------------------------------------------------ 2
+  - id: autocor-qz-22-02
+    objective: "2.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The `build` job of a pipeline runs `ansible-galaxy collection install -r requirements.yml -p ./collections` and declares `collections/` as an artifact. The `lint`, `dry-run` and `deploy-production` jobs install no collection themselves.
+
+        What does this design guarantee?
+    body:
+      options:
+        - { id: a, text: { en: "The next pipeline finds the collections on the runner and does not install them again." } }
+        - { id: b, text: { en: "Each job works with the newest release of every collection at the time it starts." } }
+        - { id: c, text: { en: "The `lint` and `dry-run` jobs can start before the `build` job has finished." } }
+        - { id: d, text: { en: "The deployment uses the same collection versions as the checks that ran before it." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The collections are installed once, in the build stage. By default, the jobs of later stages download the artifacts of earlier stages, so every job of the pipeline works with the same files. What prevalidation checked is what the deploy job runs.
+      options:
+        a: { en: "Reuse between pipelines is the role of `cache`. The artifacts of this job are passed to later jobs of the same pipeline." }
+        b: { en: "No later job contacts the collection server. All of them receive the versions that the build job installed." }
+        c: { en: "The jobs that use the artifact must wait for the job that creates it. Artifacts do not make a job start earlier." }
+    references:
+      - title: "Job artifacts | GitLab Docs"
+        url: https://docs.gitlab.com/ci/jobs/job_artifacts/
+      - title: "Caching in GitLab CI/CD | GitLab Docs"
+        url: https://docs.gitlab.com/ci/caching/
+
+  # ------------------------------------------------------------------ 3
+  - id: autocor-qz-22-03
+    objective: "2.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The RADIUS shared secret of the campus switches is a project CI/CD variable, masked and protected. In pipelines on the protected `main` branch, the `build` job renders full switch configurations, secret included, into `build/` and declares this folder as an artifact. The job log shows `[MASKED]` wherever the secret is printed.
+
+        Which statement about the secret is correct?
+    body:
+      options:
+        - { id: a, text: { en: "It is readable in the artifact by anyone who is allowed to download it." } }
+        - { id: b, text: { en: "It is written as `[MASKED]` in the rendered files as well as in the log." } }
+        - { id: c, text: { en: "It is removed from the artifact, because the variable is protected." } }
+        - { id: d, text: { en: "It is readable only in the deploy job, which restores the masked value." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Masking acts on job logs only. The job receives the real value, and the template writes it to the rendered files, which GitLab stores as they are. Artifacts can be downloaded from GitLab, so a secret should not be written to them.
+      options:
+        b: { en: "GitLab replaces the value in the log output. It does not rewrite the files that the job creates; otherwise the rendered configurations would be unusable." }
+        c: { en: "The Protect variable flag decides which pipelines receive the variable. It has no effect on the files that a job uploads." }
+        d: { en: "No job restores anything: the files contain the real value from the moment they are rendered, in the artifact too." }
+    references:
+      - title: "CI/CD variables | GitLab Docs"
+        url: https://docs.gitlab.com/ci/variables/
+      - title: "Job artifacts | GitLab Docs"
+        url: https://docs.gitlab.com/ci/jobs/job_artifacts/
+
+  # ------------------------------------------------------------------ 4
+  - id: autocor-qz-22-04
+    objective: "2.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The `verify-production` job of the post-validation stage reads only files of the Git repository. Even so, each run begins by downloading 900 MB of rendered configurations and reports that earlier jobs created. The job must stop downloading these files, and it must still start only after the deploy stage has succeeded.
+
+        What should the team add to `verify-production`?
+    body:
+      options:
+        - { id: a, text: "`needs: []`" }
+        - { id: b, text: "`cache: []`" }
+        - { id: c, text: "`dependencies: []`" }
+        - { id: d, text: "`artifacts: { when: on_failure }`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Without `dependencies` or `needs`, a job downloads the artifacts of all the jobs of earlier stages. An empty `dependencies` list means that it downloads none. The keyword does not change the order of the jobs, so `verify-production` still waits for the deploy stage.
+      options:
+        a: { en: "The job would download nothing, but it would also start as soon as the pipeline is created, before the deployment." }
+        b: { en: "This turns off the cache for the job. The 900 MB are artifacts of earlier jobs, which the job would still download." }
+        d: { en: "This setting decides when `verify-production` uploads its own artifacts, not which artifacts it downloads." }
+    references:
+      - title: "Job artifacts | GitLab Docs"
+        url: https://docs.gitlab.com/ci/jobs/job_artifacts/
+      - title: "CI/CD YAML syntax reference | GitLab Docs"
+        url: https://docs.gitlab.com/ci/yaml/
+
+  # ------------------------------------------------------------------ 5
+  - id: autocor-qz-22-05
+    objective: "2.3.1"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Ansible configures OSPF and Terraform configures VLANs on the same switches. The team adds jobs to the post-validation stage, each with a single command in its `script`. A job must fail by itself when the switches are not in the intended state after the change. Assume that every command reaches the switches and runs to its end without an error.
+
+        Which two commands meet the requirement? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "`ansible-playbook site.yml -i inventory/production.yml --check --diff`" } }
+        - { id: b, text: { en: "`terraform plan -input=false -detailed-exitcode`" } }
+        - { id: c, text: { en: "`terraform plan -input=false`" } }
+        - { id: d, text: { en: "`pyats validate testbed testbed/production.yaml --connect`" } }
+        - { id: e, text: { en: "`pyats run job tests/ospf_job.py --testbed-file testbed/production.yaml`" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          GitLab fails a job when a command returns a non-zero exit code. With `-detailed-exitcode`, `terraform plan` returns 2 when changes are still pending. `pyats run job` returns 0 only when the success rate of the tests is 100 %, and 1 when it is lower. Both commands therefore turn a wrong state into a failed job.
+      options:
+        a: { en: "Check mode lists the pending changes as `changed`, but a changed task is not a failed task. The command returns 0, and someone must read the log." }
+        c: { en: "Without `-detailed-exitcode`, a successful plan returns 0 whether or not it contains changes." }
+        d: { en: "This checks the testbed file and the connection to each device. It passes even when OSPF or the VLANs are wrong." }
+    references:
+      - title: "terraform plan command reference | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/cli/commands/plan
+      - title: "Behavior & Flow — pyATS Documentation"
+        url: https://pubhub.devnetcloud.com/media/pyats/docs/easypy/behavior.html
+
+  # ------------------------------------------------------------------ 6
+  - id: autocor-qz-22-06
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        The exhibit shows the `rules` of the four jobs of a project. The file has no `workflow` section.
+
+        Match each event with the jobs that GitLab adds to the pipeline it creates. Each set of jobs can be used once or not at all.
+    exhibits:
+      - id: rules
+        title: { en: ".gitlab-ci.yml (stage and script lines omitted)" }
+        body: |
+          ```yaml
+          lint:
+            rules:
+              - { if: $CI_PIPELINE_SOURCE == "schedule", when: never }
+              - { when: on_success }
+          dry-run:
+            rules:
+              - { if: $CI_PIPELINE_SOURCE == "merge_request_event" }
+              - { if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH }
+          deploy-production:
+            rules:
+              - { if: $CI_PIPELINE_SOURCE == "schedule", when: never }
+              - { if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH, when: manual }
+          drift-check:
+            rules:
+              - { if: $CI_PIPELINE_SOURCE == "schedule" }
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: lint, text: { en: "`lint` only" } }
+        - { id: drift, text: { en: "`drift-check` only" } }
+        - { id: lintdry, text: { en: "`lint` and `dry-run`" } }
+        - { id: drydrift, text: { en: "`dry-run` and `drift-check`" } }
+        - { id: lintdeploy, text: { en: "`lint` and `deploy-production`" } }
+        - { id: three, text: { en: "`lint`, `dry-run` and `deploy-production`" } }
+      targets:
+        - { id: t1, text: { en: "A commit is pushed to the branch `feature/acl`, which has no merge request." } }
+        - { id: t2, text: { en: "A merge request pipeline runs for the branch `feature/vlan`." } }
+        - { id: t3, text: { en: "A merge request is merged, which pushes a commit to the default branch." } }
+        - { id: t4, text: { en: "The nightly pipeline schedule runs on the default branch." } }
+    answer:
+      mapping: { t1: lint, t2: lintdry, t3: three, t4: drydrift }
+    explanation:
+      correct:
+        en: |
+          For each job, the first matching rule decides, and a job without a matching rule is not added. On `feature/acl`, only the last rule of `lint` matches. In a merge request pipeline, `CI_COMMIT_BRANCH` is not available, so `dry-run` matches through its first rule and `deploy-production` matches nothing. A push to the default branch adds `lint`, `dry-run` and `deploy-production`, which waits for a manual start. The nightly pipeline is also a branch pipeline of the default branch: `dry-run` matches its second rule, `drift-check` matches, and the two `never` rules exclude the other jobs.
+      options:
+        drift: { en: "In the nightly pipeline, `dry-run` is added too: it has no `schedule` rule with `when: never`, and its second rule matches the default branch." }
+        lintdeploy: { en: "Every pipeline that adds `deploy-production` runs on the default branch, where the second rule of `dry-run` matches as well." }
+    references:
+      - title: "Specify when jobs run with rules | GitLab Docs"
+        url: https://docs.gitlab.com/ci/jobs/job_rules/
+      - title: "Predefined CI/CD variables reference | GitLab Docs"
+        url: https://docs.gitlab.com/ci/variables/predefined_variables/
+
+  # ------------------------------------------------------------------ 7
+  - id: autocor-qz-22-07
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The `plan` job of the exhibit succeeds in the pipeline of a merge request, and the reviewers approve the change. One hour after the merge, an engineer starts `apply` in the pipeline of the protected default branch. The job fails because the file `tfplan` does not exist. The Terraform state is in a remote backend.
+
+        The engineer who starts `apply` must always be able to read, in the same pipeline, the plan that the job will execute. Which change meets the requirement?
+    exhibits:
+      - id: ci
+        title: { en: "Part of .gitlab-ci.yml" }
+        body: |
+          ```yaml
+          plan:
+            stage: prevalidation
+            script:
+              - terraform init -input=false
+              - terraform plan -input=false -out=tfplan
+            artifacts: { paths: [tfplan], expire_in: 1 week }
+            rules:
+              - { if: $CI_PIPELINE_SOURCE == "merge_request_event" }
+          apply:
+            stage: deploy
+            script:
+              - terraform init -input=false
+              - terraform apply -input=false tfplan
+            rules:
+              - { if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH, when: manual }
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Add `needs: [plan]` to `apply`, so that the job downloads the artifacts of `plan`." } }
+        - { id: b, text: { en: "Set `expire_in: never` in `plan`, so that `tfplan` is still stored when `apply` starts." } }
+        - { id: c, text: { en: "Replace the artifact with a cache that both jobs share under the key `tfplan`." } }
+        - { id: d, text: { en: "Add a rule to `plan`, so that the job also runs in pipelines of the default branch." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          By default, a job downloads the artifacts of earlier jobs of its own pipeline. The merge starts a new pipeline, in which `plan` matches no rule and is not added, so no job creates `tfplan`. With a second rule for the default branch, each pipeline of this branch computes its own plan. The engineer reads it in the log of `plan`, and `apply` executes exactly that file.
+      options:
+        a: { en: "`needs` refers to jobs of the same pipeline. `plan` is not in the pipeline of the default branch, so GitLab could not create this pipeline at all." }
+        b: { en: "The artifact had not expired: it was about one hour old and is kept for one week. It belongs to another pipeline." }
+        c: { en: "A cache is not guaranteed to be there, and by default protected and unprotected branches do not share it. The plan would also not be shown in the pipeline that applies it." }
+    references:
+      - title: "Job artifacts | GitLab Docs"
+        url: https://docs.gitlab.com/ci/jobs/job_artifacts/
+      - title: "CI/CD YAML syntax reference | GitLab Docs"
+        url: https://docs.gitlab.com/ci/yaml/
+
+  # ------------------------------------------------------------------ 8
+  - id: autocor-qz-22-08
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A push to the default branch creates a pipeline from the file in the exhibit. The comments give the duration of each job. Enough runners are available, so a job starts as soon as GitLab allows it, and no job fails.
+
+        Which five jobs run, and in which order do they finish? To answer, move the appropriate jobs from the list to the answer area and arrange them in the order in which they finish.
+    exhibits:
+      - id: ci
+        title: { en: ".gitlab-ci.yml (script lines omitted)" }
+        body: |
+          ```yaml
+          stages: [build, prevalidation, deploy, post-validation]
+          render: { stage: build }                                  # 3 minutes
+          toolchain: { stage: build }                               # 8 minutes
+          lab-test:                                                 # 7 minutes
+            stage: prevalidation
+            rules: [{ if: $CI_PIPELINE_SOURCE == "merge_request_event" }]
+          dry-run: { stage: prevalidation }                         # 4 minutes
+          deploy-production: { stage: deploy }                      # 5 minutes
+          verify-production:                                        # 6 minutes
+            stage: post-validation
+            needs: [render]
+          rollback:                                                 # 5 minutes
+            stage: post-validation
+            when: on_failure
+          ```
+    body:
+      count: 5
+      actions:
+        - { id: deploy, text: "`deploy-production`" }
+        - { id: lab, text: "`lab-test`" }
+        - { id: render, text: "`render`" }
+        - { id: verify, text: "`verify-production`" }
+        - { id: rollback, text: "`rollback`" }
+        - { id: dryrun, text: "`dry-run`" }
+        - { id: toolchain, text: "`toolchain`" }
+    answer:
+      sequence: [render, toolchain, verify, dryrun, deploy]
+    explanation:
+      correct:
+        en: |
+          `render` and `toolchain` start together and finish at minutes 3 and 8. `verify-production` needs only `render`, so it ignores the stage order: it runs from minute 3 to minute 9. `dry-run` waits for the whole build stage and runs from minute 8 to minute 12. `deploy-production` then runs from minute 12 to minute 17. The pipeline passes, but the validation ended before the deployment began, so it proves nothing. `verify-production` should wait for `deploy-production`.
+      options:
+        lab: { en: "Its only rule matches merge request pipelines. In a push pipeline no rule matches, so the job is not added." }
+        rollback: { en: "`when: on_failure` runs the job only when a job of an earlier stage has failed, and here no job fails." }
+    references:
+      - title: "Make jobs start earlier with needs | GitLab Docs"
+        url: https://docs.gitlab.com/ci/yaml/needs/
+      - title: "CI/CD YAML syntax reference | GitLab Docs"
+        url: https://docs.gitlab.com/ci/yaml/
+
+  # ------------------------------------------------------------------ 9
+  - id: autocor-qz-22-09
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        In the pipeline of the exhibit, an engineer started `apply` two minutes after `plan` had finished. Eight minutes later, `lab-test` failed, but the change was already in production. The three prevalidation jobs run in parallel, and only `plan` creates an artifact.
+
+        In future, it must be impossible to start `apply` before all three prevalidation jobs have succeeded, and `apply` must still receive `tfplan`. Which two changes to `apply` each meet the requirement? Each correct answer presents a complete solution. (Choose two.)
+    exhibits:
+      - id: ci
+        title: { en: ".gitlab-ci.yml (script lines of the first three jobs omitted)" }
+        body: |
+          ```yaml
+          stages: [prevalidation, deploy]
+          plan:
+            stage: prevalidation
+            artifacts: { paths: [tfplan], expire_in: 1 day }
+          policy-check:
+            stage: prevalidation
+          lab-test:
+            stage: prevalidation
+          apply:
+            stage: deploy
+            needs: [plan]
+            script: [terraform init -input=false, terraform apply -input=false tfplan]
+            rules:
+              - { if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH, when: manual }
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Add `allow_failure: false` to the rule, next to `when: manual`." } }
+        - { id: b, text: { en: "Remove the `needs` keyword." } }
+        - { id: c, text: { en: "Add `resource_group: production`." } }
+        - { id: d, text: { en: "Change `needs` to `[{ job: plan, artifacts: false }]`." } }
+        - { id: e, text: { en: "Change `needs` to `[plan, policy-check, lab-test]`." } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          With `needs: [plan]`, `apply` ignores the stage order: it becomes available as soon as `plan` has succeeded, whatever the other two jobs do. Without `needs`, the job follows the stage order, waits for the whole prevalidation stage and downloads the artifacts of earlier stages, `tfplan` included. A `needs` list with the three jobs also makes `apply` wait for all of them, and it downloads their artifacts by default.
+      options:
+        a: { en: "`false` is already the default for `when: manual` inside `rules`. It makes later stages wait for `apply`; it does not make `apply` wait for the prevalidation jobs." }
+        c: { en: "A resource group keeps two jobs of the group from running at the same time in different pipelines. It does not look at the other jobs of the pipeline." }
+        d: { en: "`apply` would still wait for `plan` only, and it would no longer download `tfplan`." }
+    references:
+      - title: "Make jobs start earlier with needs | GitLab Docs"
+        url: https://docs.gitlab.com/ci/yaml/needs/
+      - title: "CI/CD YAML syntax reference | GitLab Docs"
+        url: https://docs.gitlab.com/ci/yaml/
+
+  # ------------------------------------------------------------------ 10
+  - id: autocor-qz-22-10
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An AI assistant describes how the pipeline of the exhibit behaves. The build and prevalidation jobs, which are not shown, run on every branch and succeed.
+
+        Which three statements of the assistant are correct? (Choose three.)
+    exhibits:
+      - id: ci
+        title: { en: ".gitlab-ci.yml (build and prevalidation jobs omitted)" }
+        body: |
+          ```yaml
+          stages: [build, prevalidation, deploy, post-validation, rollback]
+          deploy-production:
+            stage: deploy
+            environment: production
+            script: [ansible-playbook site.yml -i inventory/production.yml]
+            rules: [{ if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH, when: manual }]
+          verify-production:
+            stage: post-validation
+            allow_failure: true
+            script: [pyats run job tests/ospf_job.py --testbed-file testbed/production.yaml]
+            rules: [{ if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH }]
+          rollback-production:
+            stage: rollback
+            script: [ansible-playbook rollback.yml -i inventory/production.yml]
+            rules: [{ if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH, when: on_failure }]
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "On the default branch, `verify-production` does not start until someone has run `deploy-production`." } }
+        - { id: b, text: { en: "If a pyATS test fails in `verify-production`, `rollback-production` starts." } }
+        - { id: c, text: { en: "If the playbook fails in `deploy-production`, `rollback-production` starts." } }
+        - { id: d, text: { en: "On a feature branch, the pipeline stops at the deploy stage and waits for an approval." } }
+        - { id: e, text: { en: "If the playbook fails in `deploy-production`, `verify-production` does not start." } }
+        - { id: f, text: { en: "If two pipelines run `deploy-production` at the same time, the second job waits for the first." } }
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: |
+          `when: manual` inside `rules` creates a blocking manual job, so the later stages wait until `deploy-production` has been run successfully. If its playbook fails, the job fails: `verify-production`, which runs `on_success` by default, does not start, and `rollback-production` runs because a job of an earlier stage has failed.
+      options:
+        b: { en: "`allow_failure: true` makes GitLab consider `verify-production` successful even when it fails. A later `when: on_failure` job does not start, so the faulty change stays in production." }
+        d: { en: "On a feature branch no rule of the three jobs matches. They are not added, and the pipeline ends after prevalidation." }
+        f: { en: "`environment` records the deployments but does not serialise them. The job needs `resource_group` to keep two pipelines from deploying at the same time." }
+    references:
+      - title: "CI/CD YAML syntax reference | GitLab Docs"
+        url: https://docs.gitlab.com/ci/yaml/
+      - title: "Resource group | GitLab Docs"
+        url: https://docs.gitlab.com/ci/resource_groups/

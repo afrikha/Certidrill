@@ -1,0 +1,42 @@
+id: autocor-2b-urllib3-openssl-multi
+objective: "2.2.1"
+type: multi
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A job runs on an internal image built from an older Linux distribution. `requirements.txt` lists `requests` without a version. The commit has not changed, but since a new major release of urllib3 was published, the job fails as shown in the exhibit.
+
+    Which two changes would each fix the job? (Choose two.)
+exhibits:
+  - id: log
+    title: { en: "Job log (excerpt)" }
+    body: |
+      ```text
+      $ python3 scripts/push_restconf.py
+      Traceback (most recent call last):
+        ...
+      ImportError: urllib3 v2 only supports OpenSSL 1.1.1+, currently the 'ssl' module is compiled with 'OpenSSL 1.0.2k-fips  26 Jan 2017'.
+      ```
+body:
+  choose: 2
+  options:
+    - { id: a, text: { en: "Pin `urllib3<2` in `requirements.txt`." } }
+    - { id: b, text: { en: "Move the job to an image whose Python `ssl` module uses OpenSSL 1.1.1 or later." } }
+    - { id: c, text: { en: "Add `--upgrade` to the `pip install` command in `before_script`." } }
+    - { id: d, text: { en: "Pass `verify=False` in every requests call of the script." } }
+    - { id: e, text: { en: "Add `retry: 2` to the job, so that a transient import error is retried." } }
+answer: { optionIds: [a, b] }
+explanation:
+  correct:
+    en: |
+      urllib3 2 dropped support for OpenSSL older than 1.1.1, and the image's Python is built against OpenSSL 1.0.2, so the unpinned dependency moved underneath an unchanged commit. Either keep urllib3 1.x with an explicit pin, as the urllib3 migration guide advises for such platforms, or move to an image with a supported OpenSSL; then pin versions so the next release does not surprise the pipeline.
+  options:
+    c: { en: "`--upgrade` installs the newest urllib3 again, the release that cannot run here." }
+    d: { en: "The import fails before any request is made, and turning off certificate verification is insecure." }
+    e: { en: "The error is deterministic: every retry imports the same library on the same image." }
+references:
+  - title: "v2 Migration Guide - urllib3 2.8.1 documentation"
+    url: https://urllib3.readthedocs.io/en/stable/v2-migration-guide.html
+  - title: "Debugging CI/CD pipelines | GitLab Docs"
+    url: https://docs.gitlab.com/ci/debugging/

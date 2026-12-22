@@ -1,0 +1,42 @@
+id: autocor-3e-ansible-csr-san
+objective: "3.5.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The task in the exhibit creates the CSR of an automation server. Clients reach the server as `automation.example.com` and as `gitlab.example.com`. After the certificate is issued, connections to `gitlab.example.com` fail with a hostname mismatch.
+
+    Which change to the task fixes the problem for the next certificate?
+exhibits:
+  - id: task
+    title: { en: "CSR task" }
+    body: |
+      ```yaml
+      - name: Generate the CSR of the automation server
+        community.crypto.openssl_csr:
+          path: /etc/ssl/csr/automation.example.com.csr
+          privatekey_path: /etc/ssl/private/automation.example.com.pem
+          common_name: automation.example.com
+          extended_key_usage:
+            - serverAuth
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add `subject_alt_name: 'DNS:automation.example.com,DNS:gitlab.example.com'`." } }
+    - { id: b, text: { en: "Replace `common_name` with `common_name: gitlab.example.com` and keep the other options." } }
+    - { id: c, text: { en: "Add `clientAuth` to `extended_key_usage`, next to `serverAuth`." } }
+    - { id: d, text: { en: "Add `use_common_name_for_san: true` so that the common name is copied into the SAN." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "Clients match the name they use against the SAN DNS entries. With no `subject_alt_name`, the module copies the common name into the SAN, so the certificate lists only `automation.example.com`. Listing both names with the `DNS:` prefix in `subject_alt_name` covers both."
+  options:
+    b: { en: "The SAN would then hold only `gitlab.example.com`, and connections to `automation.example.com` would fail instead." }
+    c: { en: "`clientAuth` allows the certificate to authenticate a TLS client; it does not add a name." }
+    d: { en: "`use_common_name_for_san` is already true by default, which is why the SAN contains only the common name." }
+references:
+  - title: "community.crypto.openssl_csr module – Generate OpenSSL Certificate Signing Request (CSR) — Ansible Community Documentation"
+    url: https://docs.ansible.com/ansible/latest/collections/community/crypto/openssl_csr_module.html
+  - title: "RFC 9525: Service Identity in TLS"
+    url: https://www.rfc-editor.org/rfc/rfc9525

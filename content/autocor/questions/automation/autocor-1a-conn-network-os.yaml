@@ -1,0 +1,53 @@
+id: autocor-1a-conn-network-os
+objective: "1.1.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An engineer runs a playbook that uses `cisco.ios.ios_vlans` against the access switches of the inventory in the exhibit. Every task fails on every switch with the error shown.
+
+    Which change fixes the problem?
+exhibits:
+  - id: inv
+    title: { en: "inventory.yml" }
+    body: |
+      ```text
+      all:
+        children:
+          access:
+            hosts:
+              sw1:
+                ansible_host: 192.0.2.11
+            vars:
+              ansible_connection: ansible.netcommon.network_cli
+              ansible_user: netops
+              ansible_password: "{{ vault_ios_password }}"
+      ```
+  - id: err
+    title: { en: "Task error" }
+    body: |
+      ```text
+      fatal: [sw1]: FAILED! => {"changed": false, "msg": "Unable to automatically
+      determine host network os. Please manually configure ansible_network_os
+      value for this host"}
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Replace the connection with `ansible_connection: ansible.builtin.ssh` so that Ansible logs in to the switch directly." } }
+    - { id: b, text: { en: "Add `ansible_network_os: cisco.ios.ios` to the group variables of `access`." } }
+    - { id: c, text: { en: "Add `ansible_become: true` and `ansible_become_method: enable` to the group variables of `access`." } }
+    - { id: d, text: { en: "Replace the connection with `ansible_connection: local` and pass the credentials in a `provider` argument." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "The persistent network connection types, `ansible.netcommon.network_cli` included, require the network_os setting so that Ansible loads the right terminal and cliconf plugins. For IOS XE, the IOS platform guide sets `ansible_network_os: cisco.ios.ios` next to `ansible_connection: ansible.netcommon.network_cli`, which is exactly what the error asks for."
+  options:
+    a: { en: "`ansible.builtin.ssh` is the connection for Linux and Unix hosts: it copies and runs Python modules on the target, which IOS XE cannot do. `cisco.ios` modules need `network_cli`." }
+    c: { en: "Enable mode is needed to configure the switch, but the connection fails before any privilege question arises, because the network OS is unknown." }
+    d: { en: "`ansible_connection: local` with `provider` is deprecated; the documentation asks to use `ansible.netcommon.network_cli` with `ansible_network_os` instead." }
+references:
+  - title: "How Network Automation is Different — Ansible Community Documentation"
+    url: https://docs.ansible.com/projects/ansible/latest/network/getting_started/network_differences.html
+  - title: "IOS Platform Options — Ansible Community Documentation"
+    url: https://docs.ansible.com/projects/ansible/latest/network/user_guide/platform_ios.html

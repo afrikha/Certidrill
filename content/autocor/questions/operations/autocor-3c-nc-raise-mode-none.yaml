@@ -1,0 +1,41 @@
+id: autocor-3c-nc-raise-mode-none
+objective: "3.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A NETCONF script logs "VLAN 40 applied" for each switch, yet VLAN 40 is missing on several of them, and the script never raised an exception. The engineer finds the code in the exhibit, added months ago to keep a batch running.
+
+    What should the engineer change so that device errors are reported?
+exhibits:
+  - id: code
+    title: { en: "push_vlan.py (extract)" }
+    body: |
+      ```text
+      from ncclient.operations import RaiseMode
+
+      m.raise_mode = RaiseMode.NONE
+      reply = m.edit_config(target="running", config=vlan_xml)
+      log.info("VLAN 40 applied on %s", host)
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Raise `m.timeout`, because replies that arrive after the timeout are discarded and counted as successful" } }
+    - { id: b, text: { en: "Call `m.commit()` after the edit, because changes to the running datastore take effect only after a commit" } }
+    - { id: c, text: { en: "Check `reply.ok` and log `reply.errors` before reporting success, or restore the default raise mode" } }
+    - { id: d, text: { en: "Connect with `hostkey_verify=True`, because edits sent over an unverified session are discarded by the device" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      With `RaiseMode.NONE`, ncclient does not raise an `rpc-error` in the reply as `RPCError`; the error stays in the reply object. The manager's default raise mode is ALL, which raises it. `reply.ok` is False when the reply carries errors, and `reply.errors` lists the `RPCError` objects with their tag, path and message, so the script must check them before logging success.
+  options:
+    a: { en: "A reply that does not arrive in time raises `TimeoutExpiredError` for a synchronous call; nothing is counted as a success." }
+    b: { en: "Edits to the writable running datastore take effect at once, and a commit needs the candidate capability; it would not reveal the hidden errors." }
+    d: { en: "Host key verification protects the session from impersonation; it does not explain why the device's error replies were ignored by the script." }
+references:
+  - title: "operations – Everything RPC — ncclient 0.7.1.dev3+gc024b8a4f documentation"
+    url: https://ncclient.readthedocs.io/en/latest/operations.html
+  - title: "manager – High-level API — ncclient 0.7.1.dev3+gc024b8a4f documentation"
+    url: https://ncclient.readthedocs.io/en/latest/manager.html

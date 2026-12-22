@@ -1,0 +1,43 @@
+id: autocor-2c-manual-job-level
+objective: "2.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A team adds the job in the exhibit so that an engineer can start a rollback by hand from any pipeline of the default branch. Since then, every pipeline of the default branch stops at the deploy stage with the status **blocked**, and the post-validation stage never starts, although the rollback is rarely needed.
+
+    The job must stay manual, must exist only in pipelines of the default branch, and must not hold back the later stages. Which change meets the requirement?
+exhibits:
+  - id: ci
+    title: { en: "rollback-production job" }
+    body: |
+      ```text
+      rollback-production:
+        stage: deploy
+        script:
+          - ansible-playbook rollback.yml -i inventory/production.yml
+        rules:
+          - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+            when: manual
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add `when: always` at job level, outside `rules`." } }
+    - { id: b, text: { en: "Remove `when: manual` from the rule." } }
+    - { id: c, text: { en: "Replace `when: manual` with `when: never` in the rule." } }
+    - { id: d, text: { en: "Add `allow_failure: true` to the rule, next to `when: manual`." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      Inside `rules`, `when: manual` sets `allow_failure` to `false` by default, which makes the manual job blocking: the pipeline waits at its stage. With `allow_failure: true` in the same rule, the job becomes an optional manual job: it can still be started by hand, but the pipeline continues without waiting for it.
+  options:
+    a: { en: "`when` in a matching rule takes precedence over the job-level `when`, so the job stays a blocking manual job." }
+    b: { en: "The rule would then use the default `when: on_success`, and the rollback would run automatically in every pipeline of the default branch." }
+    c: { en: "A matching rule with `when: never` keeps the job out of the pipeline, so nobody could start the rollback." }
+references:
+  - title: "Control how jobs run | GitLab Docs"
+    url: https://docs.gitlab.com/ci/jobs/job_control/
+  - title: "CI/CD YAML syntax reference | GitLab Docs"
+    url: https://docs.gitlab.com/ci/yaml/

@@ -1,0 +1,49 @@
+id: autocor-1a-multi-acl-packets
+objective: "1.1.1"
+type: multi
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The task in the exhibit defines EDGE-IN on R1. A second task applies EDGE-IN inbound on GigabitEthernet0/0/0, which faces the internet. No other filter exists on R1.
+
+    Which two packets that arrive on GigabitEthernet0/0/0 are permitted? (Choose two.)
+exhibits:
+  - id: task
+    title: { en: "Task" }
+    body: |
+      ```text
+      - cisco.ios.ios_acls:
+          config:
+            - afi: ipv4
+              acls:
+                - name: EDGE-IN
+                  acl_type: extended
+                  aces:
+                    - {sequence: 10, grant: permit, protocol: tcp, source: {any: true},
+                       destination: {host: 192.0.2.80, port_protocol: {eq: "443"}}}
+                    - {sequence: 20, grant: permit, protocol: udp,
+                       source: {address: 198.51.100.0, wildcard_bits: 0.0.0.255},
+                       destination: {host: 192.0.2.53, port_protocol: {eq: domain}}}
+                    - {sequence: 30, grant: deny, protocol: ip, source: {any: true},
+                       destination: {any: true}, log: {set: true}}
+      ```
+body:
+  choose: 2
+  options:
+    - { id: a, text: { en: "TCP from 203.0.113.7 to 192.0.2.80, destination port 443" } }
+    - { id: b, text: { en: "UDP from 203.0.113.7 to 192.0.2.53, destination port 53" } }
+    - { id: c, text: { en: "UDP from 198.51.100.25 to 192.0.2.53, destination port 53" } }
+    - { id: d, text: { en: "TCP from 198.51.100.25 to 192.0.2.53, destination port 53" } }
+    - { id: e, text: { en: "TCP from 203.0.113.7 to 192.0.2.80, destination port 80" } }
+answer: { optionIds: [a, c] }
+explanation:
+  correct:
+    en: "The task renders `10 permit tcp any host 192.0.2.80 eq 443`, `20 permit udp 198.51.100.0 0.0.0.255 host 192.0.2.53 eq domain` and `30 deny ip any any log`. HTTPS to 192.0.2.80 from anywhere matches entry 10, and DNS over UDP from 198.51.100.0/24 to 192.0.2.53 matches entry 20."
+  options:
+    b: { en: "Entry 20 permits DNS only from 198.51.100.0/24; 203.0.113.7 falls through to the deny in entry 30." }
+    d: { en: "Entry 20 permits UDP only; DNS over TCP from that source matches no permit and is denied by entry 30." }
+    e: { en: "Entry 10 permits only port 443 to 192.0.2.80; port 80 is denied and logged by entry 30." }
+references:
+  - title: "cisco.ios.ios_acls module – Resource module to configure ACLs. — Ansible Community Documentation"
+    url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/ios/ios_acls_module.html

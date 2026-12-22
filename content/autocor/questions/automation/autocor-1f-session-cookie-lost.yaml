@@ -1,0 +1,41 @@
+id: autocor-1f-session-cookie-lost
+objective: "1.6.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An engineer uses session-based authentication with Cisco Catalyst SD-WAN Manager. The login call succeeds: its response body is empty and it sets a `JSESSIONID` cookie. The device inventory call that follows does not return device data.
+
+    What is the cause?
+exhibits:
+  - id: code
+    title: { en: "inventory.py (extract)" }
+    body: |
+      ```text
+      login = requests.post(f"{BASE}/j_security_check",
+                            data={"j_username": user, "j_password": password},
+                            timeout=(3.05, 30))
+      devices = requests.get(f"{BASE}/dataservice/device", timeout=(3.05, 30))
+      print(devices.text[:80])
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The login must send JSON with `username` and `password` keys, because form fields are ignored." } }
+    - { id: b, text: { en: "Every GET request must carry an `X-XSRF-TOKEN` header obtained from `GET /dataservice/client/token`." } }
+    - { id: c, text: { en: "The `JSESSIONID` cookie expires after 30 seconds, which is shorter than the script's read timeout." } }
+    - { id: d, text: { en: "Module-level `requests` calls do not keep cookies, so the inventory call is sent without the `JSESSIONID` cookie." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      Each module-level `requests.get()` or `requests.post()` call is independent: the cookie set by the login response is not sent with the next call. A `requests.Session` persists cookies across all requests made from it, so the login and the API calls must use the same session object. With JWT authentication the client would instead send the token in a Bearer header.
+  options:
+    a: { en: "Session login uses `POST /j_security_check` with the form fields `j_username` and `j_password`; JSON credentials belong to the JWT `POST /jwt/login` call." }
+    b: { en: "For session authentication, GET requests need only the `JSESSIONID` cookie; the XSRF token is required for POST requests." }
+    c: { en: "A `JSESSIONID` expires after 30 minutes of inactivity or 24 hours, not 30 seconds." }
+references:
+  - title: "Authentication - Cisco Catalyst SD-WAN Manager API, Release 26.2 - Cisco DevNet"
+    url: https://developer.cisco.com/docs/sdwan/authentication/
+  - title: "Advanced Usage — Requests 2.34.2 documentation"
+    url: https://requests.readthedocs.io/en/latest/user/advanced/

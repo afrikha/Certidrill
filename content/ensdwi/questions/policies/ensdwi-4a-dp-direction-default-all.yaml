@@ -1,0 +1,53 @@
+id: ensdwi-4a-dp-direction-default-all
+objective: "4.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Guest users at the branches (VPN 30, 10.30.0.0/16) must reach a web portal at the data center, site 10, in VPN 30. The policy in the exhibit is active on the SD-WAN Controllers. The portal logs every request from the guests and the counter `guest-out` increases on the branch routers, but no reply reaches the guests.
+
+    Why do the replies fail?
+exhibits:
+  - id: ex1
+    title: { en: "Configuration on the SD-WAN Controllers" }
+    body: |
+      ```text
+      policy
+        lists
+          site-list branch-sites
+            site-id 100-199
+          vpn-list guest
+            vpn 30
+          data-prefix-list guest-users
+            ip-prefix 10.30.0.0/16
+        data-policy guest-filter
+          vpn-list guest
+            sequence 10
+              match
+                source-data-prefix-list guest-users
+              action accept
+                count guest-out
+            default-action drop
+      apply-policy
+        site-list branch-sites data-policy guest-filter all
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The data policy also runs on the data center router, which drops the requests before they are answered." } }
+    - { id: b, text: { en: "Return traffic from the tunnels is never evaluated by a centralized data policy, so the implicit ACL of the tunnel interface drops the replies." } }
+    - { id: c, text: { en: "A sequence that uses `count` must have `action drop`, so sequence 10 is ignored and the replies hit the default action." } }
+    - { id: d, text: { en: "The policy is applied in the `all` direction, so the replies arriving from the tunnels are evaluated too; they match no sequence and are dropped by the default action." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "The `all` direction represents both from-service and from-tunnel traffic. The guests' requests come from the service side with a source in 10.30.0.0/16, so sequence 10 accepts and counts them. The replies enter the branch routers from the tunnels with the portal as source, match no sequence and get the default action, drop. Applying the policy `from-service`, or accepting the return traffic in a sequence, fixes it."
+  options:
+    a: { en: "Site 10 is not in `branch-sites`, so the Controllers do not send the policy to the data center router; the portal also logs the requests, so they arrive." }
+    b: { en: "`from-tunnel`, and therefore `all`, evaluates the packets that arrive from the overlay tunnels, including these replies." }
+    c: { en: "`count` can be combined with `accept` as well as with `drop`; the counter increases, so sequence 10 is matching the requests." }
+references:
+  - title: "Cisco Cisco Catalyst SD-WAN Controller policy operation | Policy Overview | Cisco Catalyst SD-WAN Policies Configuration Guide, Release 26.x and Later - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/policies/policies-configuration-guide/policy_overview_12221/vsmart-policy-operation.html
+  - title: "Configure centralized policies | Centralized Policy | Cisco Catalyst SD-WAN Policies Configuration Guide, Release 26.x and Later - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/policies/policies-configuration-guide/sd-wan-centralized-policy/config-centralized-policies.html

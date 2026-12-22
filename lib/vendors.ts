@@ -180,7 +180,7 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       // Hardware interfaces, safety and recycling (CCST IT Support), network testing (CCST Networking).
       "www.usb.org", "www.vesa.org", "www.hdmi.org", "www.osha.gov", "www.epa.gov", "software.es.net",
       // Programming and automation (CCNA Automation).
-      "docs.python.org", "requests.readthedocs.io", "pyyaml.org", "git-scm.com", "docs.docker.com", "www.gnu.org", "www.w3.org",
+      "docs.python.org", "requests.readthedocs.io", "urllib3.readthedocs.io", "pyyaml.org", "git-scm.com", "docs.docker.com", "www.gnu.org", "www.w3.org",
       // Cisco SDK references outside developer.cisco.com, the DORA software-delivery metrics and GitLab CI/CD.
       "dnacentersdk.readthedocs.io", "ciscoisesdk.readthedocs.io", "webexpythonsdk.readthedocs.io", "ncclient.readthedocs.io", "github.com", "dora.dev", "docs.gitlab.com",
       // Security standards, frameworks and tools (CCST Cybersecurity, CCNA Cybersecurity).
@@ -195,6 +195,10 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       // Standards and projects the SCOR topics name: OWASP Top 10 for LLM applications, CIS benchmarks, eBPF,
       // Kubernetes security, STIX/TAXII (OASIS), Cloud Security Alliance frameworks.
       "genai.owasp.org", "www.cisecurity.org", "ebpf.io", "kubernetes.io", "oasis-open.github.io", "cloudsecurityalliance.org",
+      // Model Context Protocol and Python FastMCP (AUTOCOR 4.3); the Cisco providers on the Terraform Registry (AUTOCOR 1.2).
+      "modelcontextprotocol.io", "gofastmcp.com", "registry.terraform.io",
+      // Sources of truth (AUTOCOR 2.6: NetBox, Nautobot), telemetry collectors and gNMI (AUTOCOR 3.1: Telegraf, OpenConfig).
+      "netboxlabs.com", "docs.nautobot.com", "docs.influxdata.com", "www.openconfig.net",
     ],
     // Shared hosts are not Cisco's: only the references these exams need count as documentation here
     // (learn.microsoft.com stays Microsoft's and docs.aws.amazon.com AWS's for vendorOfUrl, which localizes them).
@@ -216,7 +220,10 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "man7.org": ["/linux/man-pages/"],
       "docs.aws.amazon.com": ["/iam/", "/amazons3/", "/elasticloadbalancing/"],
       "www.gnu.org": ["/software/bash/", "/software/diffutils/"],
-      "github.com": ["/meraki/dashboard-api-python", "/ciscodevnet/"],
+      "github.com": ["/meraki/dashboard-api-python", "/ciscodevnet/", "/modelcontextprotocol/python-sdk", "/openconfig/", "/yangmodels/yang"],
+      "registry.terraform.io": ["/providers/ciscodevnet/"],
+      "netboxlabs.com": ["/docs/"],
+      "docs.influxdata.com": ["/telegraf/"],
       "www.w3.org": ["/tr/"],
       "www.lockheedmartin.com": ["/en-us/capabilities/cyber/cyber-kill-chain.html"],
       "www.hhs.gov": ["/hipaa/"],
@@ -236,7 +243,7 @@ export const VENDORS: Record<VendorKey, Vendor> = {
     // Cisco publishes no partial credit.
     scoring: { multi: "all_or_nothing", dragdrop: "all_or_nothing", command: "per_check", manifest: "per_check" },
     glossary: null,
-    catalogOrder: ["ccst-it", "ccst-net", "ccst-cyber", "ccna", "ccna-auto", "ccna-cyber", "encor", "enarsi", "scor", "sise", "dccor"],
+    catalogOrder: ["ccst-it", "ccst-net", "ccst-cyber", "ccna", "ccna-auto", "ccna-cyber", "encor", "enarsi", "ensdwi", "scor", "sise", "dccor", "autocor"],
   },
 };
 

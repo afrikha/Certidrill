@@ -1,0 +1,50 @@
+id: ensdwi-4b-hs-policy-tloc-list
+objective: "4.3.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Spoke-to-spoke traffic in a company must flow through Hub1, whose mpls TLOC is 10.255.0.1 (color mpls, encapsulation ipsec). Spokes are sites 100 to 199; Hub1 is at site 1. After the engineer configured the control policy in the exhibit on the SD-WAN Controllers and applied it to site-list spokes in the outbound direction, spokes no longer build tunnels to each other, as intended, but spoke-to-spoke traffic now fails: each spoke still learns the other spokes' prefixes, with next hops that it cannot reach.
+
+    Which change to the policy fixes the problem?
+exhibits:
+  - id: cfg
+    title: { en: "Controller policy" }
+    body: |
+      ```text
+      policy
+       lists
+        site-list spokes
+         site-id 100-199
+        !
+       !
+       control-policy spoke-tlocs
+        sequence 10
+         match tloc
+          site-list spokes
+         !
+         action reject
+         !
+        !
+        default-action accept
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Change default-action accept to default-action reject" } }
+    - { id: b, text: { en: "Add a sequence that matches routes from site-list spokes, accepts them and sets a TLOC list containing the Hub1 TLOC" } }
+    - { id: c, text: { en: "Apply the policy to site-list spokes in the inbound direction instead of outbound" } }
+    - { id: d, text: { en: "Add a sequence that matches routes from site-list spokes and rejects them" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "Rejecting the spoke TLOCs toward the spokes removes the spoke-to-spoke tunnels, but the spoke routes still point to spoke TLOCs that the spokes no longer know. A route sequence that accepts the spoke routes and sets a TLOC list with the hub TLOC makes them resolve through Hub1, which still receives every route and TLOC because the policy is not applied to site 1."
+  options:
+    a: { en: "A reject default action would also remove Hub1's TLOCs and routes from the spokes, so they could reach nothing over the overlay." }
+    c: { en: "Inbound, the Controllers would discard the spoke TLOCs from their own table, so Hub1 could not reach the spokes either." }
+    d: { en: "Rejecting the spoke routes removes spoke-to-spoke reachability entirely instead of sending it through the hub." }
+references:
+  - title: "Cisco Catalyst SD-WAN Controller Policy components | Policy Overview | Cisco Catalyst SD-WAN Policies Configuration Guide, Release 26.x and Later - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/policies/policies-configuration-guide/policy_overview_12221/vsmart-policy-architecture-components.html
+  - title: "Hub-and-Spoke configuration | Hub-and-Spoke | Cisco Catalyst SD-WAN Network Topology, Releases 26.x and Later - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/network-topology/network-topology/hub-and-spoke-ref/hub-and-spoke-configuration.html
