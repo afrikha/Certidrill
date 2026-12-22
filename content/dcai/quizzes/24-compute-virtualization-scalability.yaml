@@ -1,0 +1,363 @@
+chapter: 24-compute-virtualization-scalability
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcai-qz-24-01
+    objective: "2.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Two teams argue about MIG and Kubernetes time-slicing. Both methods let several containers use the same GPU.
+
+        What does a container receive with a MIG instance, but not with a time-slicing replica?
+    body:
+      options:
+        - { id: a, text: { en: "The right to use the GPU at the same time as other containers" } }
+        - { id: b, text: { en: "The combined memory of several GPUs of the same server" } }
+        - { id: c, text: { en: "GPU memory of its own, isolated from the other containers" } }
+        - { id: d, text: { en: "The complete set of compute engines during its turn" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A MIG instance is a hardware partition with its own memory, cache and memory bandwidth, so a neighbor can't fill its memory or stop it with a fault. Time-slicing replicas share the whole GPU, and NVIDIA states that they have neither memory isolation nor fault isolation.
+      options:
+        a: { en: "Both methods give several containers access to one GPU. This is the point that they have in common." }
+        b: { en: "MIG divides one GPU. It never adds the memory of several GPUs together." }
+        d: { en: "This describes time-slicing: the containers take turns on the whole GPU. A MIG instance has only its fraction of the engines, but always." }
+    references:
+      - title: "Time-Slicing GPUs in Kubernetes — NVIDIA GPU Operator"
+        url: https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-sharing.html
+      - title: "Concepts — NVIDIA Multi-Instance GPU User Guide"
+        url: https://docs.nvidia.com/datacenter/tesla/mig-user-guide/latest/concepts.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dcai-qz-24-02
+    objective: "2.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An architect looks for the workload that can run on a fraction of a GPU. The GPUs of the platform have 141 GB of memory.
+
+        Which workload is the best candidate for a small MIG instance?
+    body:
+      options:
+        - { id: a, text: { en: "An embedding model of 6 GB that receives a few requests per second" } }
+        - { id: b, text: { en: "The pre-training of a new model on all the GPUs of 64 servers" } }
+        - { id: c, text: { en: "An LLM replica of 400 GB that is divided between four GPUs" } }
+        - { id: d, text: { en: "The full fine-tuning of a model that needs 600 GB of GPU memory" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          MIG helps the workloads that don't fill the compute capacity of a GPU. A small embedding model with a light load needs little memory and little compute, so a small instance is enough, and other models can use the rest of the GPU.
+      options:
+        b: { en: "Pre-training uses whole servers and keeps every GPU busy. A fraction of a GPU would only slow the job down." }
+        c: { en: "This replica already needs more than one whole GPU. It needs GPUs that exchange data quickly, not a slice." }
+        d: { en: "At 141 GB per GPU, this job needs at least five whole GPUs." }
+    references:
+      - title: "Introduction — NVIDIA Multi-Instance GPU User Guide"
+        url: https://docs.nvidia.com/datacenter/tesla/mig-user-guide/latest/introduction.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dcai-qz-24-03
+    objective: "2.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Four virtual machines of one design office share a GPU through time-sliced vGPUs. They are rarely busy at the same moment. The office wants a busy virtual machine to use the GPU time that the idle ones leave, and nobody asks for a guaranteed share.
+
+        Which vGPU configuration fits this need?
+    body:
+      options:
+        - { id: a, text: { en: "The fixed share scheduling policy" } }
+        - { id: b, text: { en: "The best effort scheduling policy" } }
+        - { id: c, text: { en: "One MIG-backed vGPU for each virtual machine" } }
+        - { id: d, text: { en: "Four vGPUs with a larger frame buffer" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          With best effort, the default policy, an idle virtual machine gives its time slots to the active ones. A virtual machine that works alone can use almost the whole GPU. The price is that no minimum share is guaranteed, which the office accepts.
+      options:
+        a: { en: "With fixed share, each virtual machine keeps the same fraction of the GPU time even when the others are idle, so the unused time is lost." }
+        c: { en: "Each virtual machine would be limited to the compute engines of its own instance, even when the other instances are idle." }
+        d: { en: "The frame buffer is memory. Its size doesn't decide who receives the idle GPU time, and larger vGPUs reduce the number that fits on the GPU." }
+    references:
+      - title: "Scheduling Policies — NVIDIA AI Enterprise"
+        url: https://docs.nvidia.com/ai-enterprise/release-9/latest/infra-software/vgpu/features/scheduling.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dcai-qz-24-04
+    objective: "2.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        An inference service runs on six identical GPU servers, and a load balancer divides the requests equally. When one server fails, its load moves to the five others in equal parts. The operations team doesn't accept a load above 90 percent on any server, even then.
+
+        What is the highest load per server that the team can allow in normal operation?
+    body:
+      options:
+        - { id: a, text: { en: "60 percent" } }
+        - { id: b, text: { en: "75 percent" } }
+        - { id: c, text: { en: "83 percent" } }
+        - { id: d, text: { en: "90 percent" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          After the failure, five servers carry the load of six. The load of each server is then multiplied by 6/5. The limit is 90 percent, so the normal load must not exceed 90 × 5/6 = 75 percent.
+      options:
+        a: { en: "The load would rise to 72 percent after a failure. This is safe, but it is not the highest load that the team can allow." }
+        c: { en: "83 percent is 5/6 of the full capacity. After a failure, the five servers would run at about 100 percent, above the limit of 90." }
+        d: { en: "The five servers would need 108 percent of their capacity after a failure." }
+    references:
+      - title: "Cisco AI POD with FlashStack for Secure Enterprise AI Factories Design Guide"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/flashstack_aipod_secure_enterprise_ai_factories_design_guide.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dcai-qz-24-05
+    objective: "2.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A host has one MIG-capable GPU, which is assigned to VM1 by GPU passthrough. The administrator of VM1 created two MIG instances and uses only one. VM2, on the same host, now needs the other instance. The host, the GPU and the licenses support all the NVIDIA vGPU modes.
+
+        What should the administrator of the host do?
+    body:
+      options:
+        - { id: a, text: { en: "Add a second passthrough assignment of the same GPU, for VM2" } }
+        - { id: b, text: { en: "Pass only the free MIG instance through to VM2 from inside VM1" } }
+        - { id: c, text: { en: "Enable Kubernetes time-slicing with two replicas in VM1" } }
+        - { id: d, text: { en: "Replace the passthrough by one MIG-backed vGPU for each VM" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Passthrough gives the whole GPU to one virtual machine. The instances that VM1 creates can only serve the workloads inside VM1. To assign distinct MIG instances to different virtual machines, NVIDIA uses MIG-backed vGPU, which the hypervisor manages.
+      options:
+        a: { en: "With passthrough, a single virtual machine has exclusive access to the GPU." }
+        b: { en: "VM1 owns the whole device, and it can't give a part of it to another virtual machine." }
+        c: { en: "Time-slicing shares a GPU between the pods of one node. The pods of VM1 would share it, and VM2 would still have no GPU." }
+    references:
+      - title: "Virtual GPU Types for Supported GPUs — NVIDIA AI Enterprise"
+        url: https://docs.nvidia.com/ai-enterprise/release-9/latest/infra-software/vgpu/reference/index.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dcai-qz-24-06
+    objective: "2.2.2"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A team trains models on a Slurm cluster for several weeks at a time. It writes a list of the events that cost training time, and it wants to use the resiliency functions of its training framework.
+
+        Match each event with the function that answers it. One function is not used.
+    body:
+      reuse: false
+      items:
+        - { id: hang, text: { en: "Hang detection with automatic restart" } }
+        - { id: strag, text: { en: "Straggler detection" } }
+        - { id: preempt, text: { en: "Preemption handling" } }
+        - { id: local, text: { en: "Local checkpoints with replication" } }
+        - { id: async, text: { en: "Asynchronous checkpoint save" } }
+      targets:
+        - { id: t1, text: { en: "All the processes wait for each other in a collective operation, without an error message, until somebody notices" } }
+        - { id: t2, text: { en: "The job continues, but every step has become longer since one GPU runs below its normal speed" } }
+        - { id: t3, text: { en: "The scheduler sends SIGTERM to take back the nodes for an urgent job, and the last hour of work is lost" } }
+        - { id: t4, text: { en: "After a node failure, all the nodes read the checkpoint again through the congested shared file system" } }
+    answer:
+      mapping:
+        t1: hang
+        t2: strag
+        t3: preempt
+        t4: local
+    explanation:
+      correct:
+        en: |
+          - **Processes that wait without an error**: the job is blocked but not terminated, so a launcher must detect the hang and restart the job.
+          - **One slow GPU**: synchronous training waits for the slowest GPU. Straggler detection compares the performance of the GPUs and names the slow node.
+          - **SIGTERM**: preemption handling catches the signal and saves a checkpoint before the job exits.
+          - **Slow recovery through the shared file system**: local checkpoints stay on the drives of the nodes. Their replicas on other nodes make recovery possible after the loss of a node.
+
+          The asynchronous save is not used. It writes a checkpoint while the training continues, and no event of the list is about the time of a save.
+    references:
+      - title: "Resiliency — Megatron Bridge"
+        url: https://docs.nvidia.com/nemo/megatron-bridge/latest/training/resiliency.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dcai-qz-24-07
+    objective: "2.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        All the 141 GB GPUs of an inference server are divided into four `1g.35gb` MIG instances each, with driver R570. A new LLM needs 60 GB for its weights and KV cache. Its compute needs are low, and tests show that 3/7 of a GPU is enough. An engineer proposes to split the model between two instances that are on two different GPUs, with direct transfers between them. The proposal fails.
+
+        Which two changes give the model a working configuration? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Turn off MIG on one GPU and give the whole GPU to the model" } }
+        - { id: b, text: { en: "Advertise two time-slicing replicas of one `1g.35gb` instance" } }
+        - { id: c, text: { en: "Divide one GPU again and give the model a `3g.71gb` instance" } }
+        - { id: d, text: { en: "Use a `1g.35gb` instance together with a GPU that has MIG off" } }
+        - { id: e, text: { en: "Divide one GPU again and give the model a `2g.35gb` instance" } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          The model must fit in one instance or in one whole GPU. With driver R570, peer-to-peer access works only between MIG instances of the same GPU. A `3g.71gb` instance has 71 GB of memory and 3/7 of the compute, which meets both needs. A whole GPU, with 141 GB, meets them too.
+      options:
+        b: { en: "Time-slicing replicas share the 35 GB of the instance. They don't add memory." }
+        d: { en: "Peer-to-peer access between a MIG instance and a GPU that is not in MIG mode is not supported either." }
+        e: { en: "This profile doubles the compute, not the memory: 35 GB is still less than 60 GB." }
+    references:
+      - title: "Deployment Considerations — NVIDIA Multi-Instance GPU User Guide"
+        url: https://docs.nvidia.com/datacenter/tesla/mig-user-guide/latest/deployment-considerations.html
+      - title: "Supported MIG Profiles — NVIDIA Multi-Instance GPU User Guide"
+        url: https://docs.nvidia.com/datacenter/tesla/mig-user-guide/latest/supported-mig-profiles.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dcai-qz-24-08
+    objective: "2.2.2"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A company prepares the growth of its AI platform. Its present servers have eight 141 GB GPUs each, connected by NVLink. The memory figures below include everything that one copy of the model needs.
+
+        Match each growth need with the answer that fits it best. One answer is not used.
+    body:
+      reuse: false
+      items:
+        - { id: nvl, text: { en: "Divide each copy between GPUs of one server" } }
+        - { id: back, text: { en: "Divide each copy between servers, over the backend network" } }
+        - { id: rep, text: { en: "Run more copies, which don't communicate with each other" } }
+        - { id: flex, text: { en: "Buy Cisco UCS C845A M8 servers" } }
+        - { id: hgx, text: { en: "Buy Cisco UCS C885A M8 servers" } }
+      targets:
+        - { id: t1, text: { en: "The next model needs 480 GB per copy, and its latency must stay low" } }
+        - { id: t2, text: { en: "The present 100 GB model answers fast enough, but the number of users will triple" } }
+        - { id: t3, text: { en: "A research model needs 1,500 GB per copy" } }
+        - { id: t4, text: { en: "A new site starts with two GPUs in one server, and will add GPUs to this server, two at a time" } }
+    answer:
+      mapping:
+        t1: nvl
+        t2: rep
+        t3: back
+        t4: flex
+    explanation:
+      correct:
+        en: |
+          - **480 GB per copy**: this exceeds one GPU, but four GPUs offer 564 GB. NVLink inside the server is the fastest path between them.
+          - **Three times more users**: each copy already fits in one GPU and is fast enough. More complete copies increase the total throughput.
+          - **1,500 GB per copy**: one server offers 8 × 141 = 1,128 GB, so the model must span servers, which communicate through the backend network.
+          - **Two GPUs at first, then more**: the C845A M8 accepts 2 to 8 PCIe GPUs, in even numbers.
+
+          The C885A M8 is not used. It is built around a complete board of eight GPUs, so a site can't start with two.
+    references:
+      - title: "Cisco AI POD for Enterprise Training and Fine-Tuning Design Guide"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/cisco_ai_pod_for_training_design.html
+      - title: "Cisco AI POD with FlashStack for Secure Enterprise AI Factories Design Guide"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/flashstack_aipod_secure_enterprise_ai_factories_design_guide.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dcai-qz-24-09
+    objective: "2.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An LLM service runs eight replicas on four GPU servers, as the exhibit shows. Each server has room for four replicas. The service needs at least five replicas to carry its load. It must continue without overload after the loss of any one server, and also after the loss of any one rack.
+
+        Which change meets the requirement?
+    exhibits:
+      - id: ex1
+        title: { en: "Placement of the replicas" }
+        body: |
+          ```text
+          Server    Rack    Replicas
+          gpu-01    R1      2
+          gpu-02    R1      2
+          gpu-03    R2      2
+          gpu-04    R3      2
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Move one replica of gpu-02 to gpu-04" } }
+        - { id: b, text: { en: "Move the two replicas of gpu-02 to gpu-03" } }
+        - { id: c, text: { en: "Spread the replicas by host name with a skew of at most one" } }
+        - { id: d, text: { en: "Add one replica to gpu-01 and one replica to gpu-02" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The largest failure domain decides. Today, the loss of R1 removes four replicas and leaves four. After the move, the racks hold three, two and three replicas, so at least five always survive. No server holds more than three, so the loss of one server also leaves at least five.
+      options:
+        b: { en: "R2 then holds four replicas on a single server. The loss of gpu-03 or of its rack leaves four." }
+        c: { en: "The replicas are already spread evenly over the servers, two on each. A rule on the host name doesn't see that two servers are in the same rack." }
+        d: { en: "The service then has ten replicas, but R1 holds six of them. The loss of this rack still leaves only four." }
+    references:
+      - title: "Pod Topology Spread Constraints | Kubernetes"
+        url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+      - title: "Cisco AI POD with FlashStack for Secure Enterprise AI Factories Design Guide"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/flashstack_aipod_secure_enterprise_ai_factories_design_guide.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dcai-qz-24-10
+    objective: "2.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A hospital group must run 20 inference applications, each in its own virtual machine with 24 GB of GPU memory. A running virtual machine must move to another host before planned maintenance. After the unexpected loss of one host, all 20 virtual machines must be able to run on the hosts that remain. The hypervisor supports live migration with NVIDIA vGPU.
+
+        The exhibit shows four proposals. In each proposal, all the hosts are identical. Which proposal meets all the requirements?
+    exhibits:
+      - id: ex1
+        title: { en: "Proposals" }
+        body: |
+          ```text
+          Proposal  Hosts  GPUs per host                 GPU assignment            VMs per GPU
+          A         2      8 x 141 GB, with NVSwitch     time-sliced vGPU, 24 GB   5
+          B         4      8 x 48 GB, PCIe               passthrough               1
+          C         2      4 x 96 GB, PCIe               time-sliced vGPU, 24 GB   4
+          D         4      2 x 96 GB, PCIe               time-sliced vGPU, 24 GB   4
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Proposal A" } }
+        - { id: b, text: { en: "Proposal B" } }
+        - { id: c, text: { en: "Proposal C" } }
+        - { id: d, text: { en: "Proposal D" } }
+    shuffle: false
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          In proposal D, each host runs 2 × 4 = 8 virtual machines. The three hosts that remain after a failure have room for 24, which is enough for 20. The vGPUs allow live migration, and there is no NVSwitch restriction with these PCIe GPUs. Proposals C and D have the same eight GPUs in total, but the smaller hosts of D lose less capacity with each failure.
+      options:
+        a: { en: "On systems with NVSwitch, NVIDIA supports only time-sliced vGPUs that receive the whole memory of the GPU. Five vGPUs of 24 GB per GPU are therefore not supported, although the capacity seems sufficient." }
+        b: { en: "Three hosts have room for 24 virtual machines, but live migration is not supported for a GPU in passthrough." }
+        c: { en: "The two hosts have room for 32 virtual machines together. After the loss of one, the other has room for only 16." }
+    references:
+      - title: "NVIDIA NVSwitch — NVIDIA AI Enterprise"
+        url: https://docs.nvidia.com/ai-enterprise/release-9/latest/infra-software/vgpu/features/nvswitch.html
+      - title: "Virtual GPU Types for Supported GPUs — NVIDIA AI Enterprise"
+        url: https://docs.nvidia.com/ai-enterprise/release-9/latest/infra-software/vgpu/reference/index.html
