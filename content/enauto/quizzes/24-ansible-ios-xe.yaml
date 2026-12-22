@@ -1,0 +1,493 @@
+chapter: 24-ansible-ios-xe
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: enauto-qz-24-01
+    objective: "2.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A playbook in the directory `/srv/net` contains a `cisco.ios.ios_config` task whose only option is `backup: true`. It runs against `R1`.
+
+        Where is the backup of the running configuration stored?
+    body:
+      options:
+        - { id: a, text: { en: "In the flash memory of `R1`" } }
+        - { id: b, text: { en: "In the startup configuration of `R1`" } }
+        - { id: c, text: { en: "In `/srv/net/backup` on the control node" } }
+        - { id: d, text: { en: "In `/tmp` on the control node" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The module reads the running configuration and writes it on the control node. Without `backup_options`, the file goes to a `backup` directory next to the playbook, which is created if needed. The task returns the full path in `backup_path`.
+      options:
+        a: { en: "The option creates no file on the router. A copy in flash memory needs a `copy running-config` command, for example with `ios_command`." }
+        b: { en: "Copying to the startup configuration is the role of `save_when`, not of `backup`." }
+        d: { en: "The default location depends on the playbook directory. Another directory must be set with `dir_path` in `backup_options`." }
+    references:
+      - title: "cisco.ios.ios_config module – Module to manage configuration sections. — Ansible Community Documentation"
+        url: https://docs.ansible.com/ansible/latest/collections/cisco/ios/ios_config_module.html
+
+  # ------------------------------------------------------------------ 2
+  - id: enauto-qz-24-02
+    objective: "2.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        IOS XE routers have SSH, NETCONF and RESTCONF enabled on their default ports. A new Ansible control node will run playbooks that contain only `cisco.ios` modules with the `ansible.netcommon.network_cli` connection.
+
+        Which TCP port must the firewall open from the control node to the routers?
+    body:
+      options:
+        - { id: a, text: "22" }
+        - { id: b, text: "23" }
+        - { id: c, text: "443" }
+        - { id: d, text: "830" }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `network_cli` opens a CLI session over SSH, on port 22 by default. The `cisco.ios` modules send CLI commands in this session, even when the router also offers NETCONF and RESTCONF.
+      options:
+        b: { en: "Port 23 is Telnet. The `network_cli` connection uses SSH." }
+        c: { en: "Port 443 serves RESTCONF, which needs the `httpapi` connection and the `restconf` modules of `ansible.netcommon`." }
+        d: { en: "Port 830 serves NETCONF, which needs the `ansible.netcommon.netconf` connection and modules such as `netconf_config`." }
+    references:
+      - title: "ansible.netcommon.network_cli connection – Use network_cli to run command on network appliances — Ansible Community Documentation"
+        url: https://docs.ansible.com/ansible/latest/collections/ansible/netcommon/network_cli_connection.html
+
+  # ------------------------------------------------------------------ 3
+  - id: enauto-qz-24-03
+    objective: "2.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Before a power maintenance, a team must find the routers that would lose configuration in a reload, and see the lines concerned. The playbook must not modify any router. It has one `cisco.ios.ios_config` task and is started with `--diff`.
+
+        Which option should the task contain?
+    body:
+      options:
+        - { id: a, text: "`save_when: modified`" }
+        - { id: b, text: "`diff_against: running`" }
+        - { id: c, text: "`backup: true`" }
+        - { id: d, text: "`diff_against: startup`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A reload loses the changes that are in the running configuration but not in the startup configuration. `diff_against: startup` compares these two configurations and, with `--diff`, displays the differences. It only runs `show` commands on the router.
+      options:
+        a: { en: "This option also compares the two configurations, but it saves the running configuration when they differ. This modifies the router and hides the problem." }
+        b: { en: "This option compares the running configuration before and after the task itself. The task changes nothing, so there is no difference to show." }
+        c: { en: "This option stores the running configuration on the control node. It doesn't read the startup configuration." }
+    references:
+      - title: "cisco.ios.ios_config module – Module to manage configuration sections. — Ansible Community Documentation"
+        url: https://docs.ansible.com/ansible/latest/collections/cisco/ios/ios_config_module.html
+
+  # ------------------------------------------------------------------ 4
+  - id: enauto-qz-24-04
+    objective: "2.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An old playbook applies a QoS policy with the task in the exhibit. `qos.j2` is a Jinja template that uses variables of each router. Ansible now warns that the processing of templates by `src` is deprecated.
+
+        Which line should replace the `src` line?
+    exhibits:
+      - id: task
+        title: { en: "Task" }
+        body: |
+          ```yaml
+          - name: Apply the QoS policy
+            cisco.ios.ios_config:
+              src: qos.j2
+          ```
+    body:
+      options:
+        - { id: a, text: "`content: qos.j2`" }
+        - { id: b, text: "`content: \"{{ lookup('ansible.builtin.template', 'qos.j2') }}\"`" }
+        - { id: c, text: "`content: \"{{ lookup('ansible.builtin.file', 'qos.j2') }}\"`" }
+        - { id: d, text: "`intended_config: \"{{ lookup('ansible.builtin.template', 'qos.j2') }}\"`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `content` expects the configuration text itself, already rendered. The `template` lookup reads the file, replaces the variables with the values of the current router and returns this text.
+      options:
+        a: { en: "`content` takes text, not a file path. The module would send the characters `qos.j2` as a command." }
+        c: { en: "The `file` lookup returns the file as it is. The Jinja expressions would reach the router instead of the values." }
+        d: { en: "`intended_config` is only the reference of a comparison with `diff_against: intended`. It sends nothing to the router." }
+    references:
+      - title: "cisco.ios.ios_config module – Module to manage configuration sections. — Ansible Community Documentation"
+        url: https://docs.ansible.com/ansible/latest/collections/cisco/ios/ios_config_module.html
+      - title: "ansible.builtin.template lookup – retrieve contents of file after templating with Jinja2 — Ansible Community Documentation"
+        url: https://docs.ansible.com/ansible/latest/collections/ansible/builtin/template_lookup.html
+
+  # ------------------------------------------------------------------ 5
+  - id: enauto-qz-24-05
+    objective: "2.4.1"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The description of GigabitEthernet0/0/1 on `R1` is `WAN ISP-A`. An engineer runs the tasks in the exhibit with `ansible-playbook --check -v`.
+
+        Which two results should the engineer expect? (Choose two.)
+    exhibits:
+      - id: tasks
+        title: { en: "Tasks" }
+        body: |
+          ```yaml
+          - cisco.ios.ios_command:
+              commands:
+                - command: "copy running-config flash:pre.cfg"
+                  prompt: Destination filename
+                  answer: "\r"
+          - cisco.ios.ios_interfaces:
+              config:
+                - name: GigabitEthernet0/0/1
+                  description: WAN ISP-B
+              state: merged
+          - cisco.ios.ios_command:
+              commands: show interfaces description
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The file `pre.cfg` is created in the flash memory of `R1`." } }
+        - { id: b, text: { en: "The second task returns the commands that would change the description." } }
+        - { id: c, text: { en: "The play stops at the first task with an error." } }
+        - { id: d, text: { en: "The `show` command runs on `R1` and returns the description `WAN ISP-A`." } }
+        - { id: e, text: { en: "The third task returns the description `WAN ISP-B`." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          In check mode, a resource module compares the data with the router and returns the necessary `commands`, but doesn't send them. `ios_command` still runs `show` commands, because they only read. The third task therefore displays the current description, which hasn't changed.
+      options:
+        a: { en: "In check mode, `ios_command` skips every command that isn't a `show` command, so the copy doesn't take place." }
+        c: { en: "The skipped command produces a warning, not a failure, and the play goes on." }
+        e: { en: "The second task only predicts the change. The router keeps `WAN ISP-A`." }
+    references:
+      - title: "Validating tasks: check mode and diff mode — Ansible Community Documentation"
+        url: https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_checkmode.html
+      - title: "cisco.ios.ios_command module – Module to run commands on remote devices. — Ansible Community Documentation"
+        url: https://docs.ansible.com/ansible/latest/collections/cisco/ios/ios_command_module.html
+
+  # ------------------------------------------------------------------ 6
+  - id: enauto-qz-24-06
+    objective: "2.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The description of GigabitEthernet0/0/1 on `R1` is obsolete and must disappear. The interface must keep its MTU and stay up, and no other interface may change. The exhibit shows the interfaces of `R1`, which are all up.
+
+        Which `cisco.ios.ios_interfaces` task meets the requirements?
+    exhibits:
+      - id: run
+        title: { en: "R1# show running-config | section ^interface" }
+        body: |
+          ```text
+          interface GigabitEthernet0/0/1
+           description Link to old provider
+           mtu 9000
+          interface GigabitEthernet0/0/2
+           description LAN
+          ```
+    body:
+      options:
+        - id: a
+          text:
+            en: |
+              ```yaml
+              config:
+                - name: GigabitEthernet0/0/1
+                  description: Link to old provider
+              state: deleted
+              ```
+        - id: b
+          text:
+            en: |
+              ```yaml
+              config:
+                - name: GigabitEthernet0/0/1
+                  mtu: 9000
+                  enabled: true
+              state: merged
+              ```
+        - id: c
+          text:
+            en: |
+              ```yaml
+              config:
+                - name: GigabitEthernet0/0/1
+                  mtu: 9000
+                  enabled: true
+              state: replaced
+              ```
+        - id: d
+          text:
+            en: |
+              ```yaml
+              config:
+                - name: GigabitEthernet0/0/1
+                  mtu: 9000
+                  enabled: true
+              state: overridden
+              ```
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `replaced` makes the listed interface match the task and resets the attributes that the task omits. The MTU and the administrative state are in the task, so they stay; the description isn't, so the module removes it. The interfaces that aren't listed don't change.
+      options:
+        a: { en: "`deleted` uses only the name and ignores the other values. It resets every attribute of the interface: the description, but also the MTU, and it shuts the interface down." }
+        b: { en: "`merged` never removes an attribute because the task omits it. The router already has these values, so nothing is sent." }
+        d: { en: "GigabitEthernet0/0/1 would be correct, but `overridden` also resets the interfaces that aren't listed: GigabitEthernet0/0/2 would lose its description and be shut down." }
+    references:
+      - title: "cisco.ios.ios_interfaces module – Resource module to configure interfaces. — Ansible Community Documentation"
+        url: https://docs.ansible.com/ansible/latest/collections/cisco/ios/ios_interfaces_module.html
+
+  # ------------------------------------------------------------------ 7
+  - id: enauto-qz-24-07
+    objective: "2.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        After several unauthorized changes on `R1`, an engineer sends the last backup back to the router. The `cisco.ios.ios_config` task has a single option, `src: backup/R1.cfg`, and reports `changed`.
+
+        The exhibits show the only sections that differ between the backup and the running configuration before the task.
+
+        What is the state of `R1` after the task?
+    exhibits:
+      - id: backup
+        title: { en: "backup/R1.cfg (extract)" }
+        body: |
+          ```text
+          interface GigabitEthernet0/0/1
+           description WAN ISP-A
+           ip address 192.0.2.2 255.255.255.252
+          ntp server 10.1.1.10
+          ```
+      - id: running
+        title: { en: "Running configuration before the task (extract)" }
+        body: |
+          ```text
+          interface GigabitEthernet0/0/1
+           description TEST
+           ip address 192.0.2.2 255.255.255.252
+           ip access-group TEST-IN in
+          ntp server 10.1.1.10
+          ntp server 10.1.1.99
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The description is `WAN ISP-A`; the access group and the server 10.1.1.99 are still configured." } }
+        - { id: b, text: { en: "The description is `WAN ISP-A`; the access group is removed, and the server 10.1.1.99 is still configured." } }
+        - { id: c, text: { en: "The description is `WAN ISP-A`; the access group and the server 10.1.1.99 are removed." } }
+        - { id: d, text: { en: "The description is `TEST`; the access group and the server 10.1.1.99 are removed." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `ios_config` sends the lines of the source that are missing from the running configuration. Here, only `description WAN ISP-A` is missing, and this command overwrites the previous description. The access group and the second NTP server exist only on the router, so the module generates no `no` command for them. To return to the backup exactly, the router must use `configure replace` with a complete configuration file.
+      options:
+        b: { en: "The module doesn't rewrite the whole interface section. Lines that exist only on the router stay, inside a section as well as at the global level." }
+        c: { en: "This is the result of `configure replace`, which also removes the lines that the file doesn't contain." }
+        d: { en: "The description of the backup is missing from the running configuration, so it is sent. The two other lines are never removed." }
+    references:
+      - title: "cisco.ios.ios_config module – Module to manage configuration sections. — Ansible Community Documentation"
+        url: https://docs.ansible.com/ansible/latest/collections/cisco/ios/ios_config_module.html
+      - title: "Managing Configuration Files Configuration Guide, Cisco IOS XE Everest 16.6 - Configuration Replace and Configuration Rollback [Cisco ASR 1000 Series Aggregation Services Routers] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/config-mgmt/configuration/xe-16-6/config-mgmt-xe-16-6-book/cm-config-rollback.html
+
+  # ------------------------------------------------------------------ 8
+  - id: enauto-qz-24-08
+    objective: "2.4.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        IP SLA operation 10 runs on `R1` with a frequency of 30 seconds. IOS XE refuses to modify an operation that is already scheduled, so an engineer writes the task in the exhibit to set 10 seconds. The task succeeds and reports `changed`.
+
+        Which five operations take place, and in which order? To answer, move the appropriate operations from the list to the answer area and arrange them in the correct order.
+    exhibits:
+      - id: task
+        title: { en: "Task" }
+        body: |
+          ```yaml
+          - name: Probe the provider every 10 seconds
+            cisco.ios.ios_config:
+              save_when: changed
+              after: ip sla schedule 10 life forever start-time now
+              lines: frequency 10
+              parents:
+                - ip sla 10
+                - icmp-echo 198.51.100.1
+              before: no ip sla 10
+              backup: true
+          ```
+    body:
+      count: 5
+      actions:
+        - { id: save, text: { en: "The running configuration is copied to the startup configuration" } }
+        - { id: lines, text: { en: "`R1` receives `ip sla 10`, `icmp-echo 198.51.100.1` and `frequency 10`" } }
+        - { id: nofreq, text: { en: "`R1` receives `no frequency 30`" } }
+        - { id: backup, text: { en: "The running configuration is read for the backup" } }
+        - { id: schedule, text: { en: "`R1` receives `ip sla schedule 10 life forever start-time now`" } }
+        - { id: nosched, text: { en: "`R1` receives `no ip sla schedule 10`" } }
+        - { id: remove, text: { en: "`R1` receives `no ip sla 10`" } }
+    answer:
+      sequence: [backup, remove, lines, schedule, save]
+    explanation:
+      correct:
+        en: |
+          The order of the options in the YAML file has no effect. The backup contains the running configuration as it was before any change. As `frequency 10` is missing from the section, the module builds one list of commands: those of `before`, then the parents and the missing line, then those of `after`. `save_when: changed` saves last, because this same task has changed the router.
+      options:
+        nofreq: { en: "`ios_config` never generates the `no` form of a line that exists only on the router. The old value disappears with `no ip sla 10`." }
+        nosched: { en: "Only the commands written in the task are sent. `no ip sla 10` already removes the operation with its schedule." }
+    references:
+      - title: "cisco.ios.ios_config module – Module to manage configuration sections. — Ansible Community Documentation"
+        url: https://docs.ansible.com/ansible/latest/collections/cisco/ios/ios_config_module.html
+      - title: "Cisco IOS IP SLAs Command Reference - I through P [Support] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipsla/command/sla-cr-book/sla_i1.html
+
+  # ------------------------------------------------------------------ 9
+  - id: enauto-qz-24-09
+    objective: "2.4.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        The RADIUS servers of a group must be in a precise order. An engineer tests the task in the exhibit several times with `--check`, each time with different values of `match` and `replace`. An option that isn't mentioned keeps its default value.
+
+        When the module has something to send, it first enters the section with `aaa group server radius ISE`. Which `server name` lines does it then return in `commands`? Match each setting with the right result. Each result can be used once, more than once or not at all.
+    exhibits:
+      - id: run
+        title: { en: "R1# show running-config | section aaa group server" }
+        body: |
+          ```text
+          aaa group server radius ISE
+           server name ISE1
+           server name ISE3
+           server name ISE2
+          ```
+      - id: task
+        title: { en: "Task" }
+        body: |
+          ```yaml
+          - cisco.ios.ios_config:
+              parents: aaa group server radius ISE
+              lines:
+                - server name ISE1
+                - server name ISE2
+                - server name ISE3
+          ```
+    body:
+      reuse: true
+      items:
+        - { id: none, text: { en: "None: the task reports `ok`" } }
+        - { id: one, text: { en: "ISE2 only" } }
+        - { id: two, text: { en: "ISE2, ISE3" } }
+        - { id: all, text: { en: "ISE1, ISE2, ISE3" } }
+      targets:
+        - { id: t1, text: "`match: line`" }
+        - { id: t2, text: "`match: strict`" }
+        - { id: t3, text: "`match: exact`" }
+        - { id: t4, text: "`match: line`, `replace: block`" }
+    answer:
+      mapping: { t1: none, t2: two, t3: all, t4: none }
+    explanation:
+      correct:
+        en: |
+          `match: line` only checks that each line exists in the section, whatever its position: all three exist, so nothing is sent. `match: strict` compares the lines position by position: the second and the third differ. `match: exact` requires identical sections, and sends the complete list when they aren't. `replace: block` sends the whole block when at least one line is considered incorrect, but it doesn't change the comparison: with `match: line`, no line is incorrect, so the wrong order isn't detected.
+      options:
+        one: { en: "With a comparison by position, moving one server shifts the others: ISE2 and ISE3 are both in the wrong place." }
+    references:
+      - title: "cisco.ios.ios_config module – Module to manage configuration sections. — Ansible Community Documentation"
+        url: https://docs.ansible.com/ansible/latest/collections/cisco/ios/ios_config_module.html
+
+  # ------------------------------------------------------------------ 10
+  - id: enauto-qz-24-10
+    objective: "2.4.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A play changes the description and the MTU of the WAN interface of 24 routers. For each router, `wan_interfaces` contains only this interface. A first task, which works and isn't shown, copies the complete running configuration to `flash:pre.cfg` and to the `backup` directory of the control node. The routers stay reachable during the change, and the OSPF check is reliable. The requirements are:
+
+        - No other interface changes.
+        - If the check fails, the router returns exactly to its previous running configuration.
+        - The startup configuration receives the change if the check succeeds, and only then.
+        - After a failure on any router, no other batch starts.
+
+        Which three corrections are required? (Choose three.)
+    exhibits:
+      - id: play
+        title: { en: "Play settings" }
+        body: |
+          ```yaml
+          hosts: routers
+          gather_facts: false
+          serial: 4
+          max_fail_percentage: 25
+          ```
+      - id: block
+        title: { en: "Second task" }
+        body: |
+          ```yaml
+          - block:
+              - cisco.ios.ios_interfaces:
+                  config: "{{ wan_interfaces }}"
+                  state: replaced
+              - cisco.ios.ios_config:
+                  save_when: modified
+              - cisco.ios.ios_command:
+                  commands: show ip ospf neighbor
+                  wait_for: result[0] contains FULL
+                  retries: 10
+                  interval: 6
+            rescue:
+              - cisco.ios.ios_config:
+                  src: "backup/{{ inventory_hostname }}.cfg"
+              - ansible.builtin.fail:
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Move the task that contains `save_when` to the end of `block`." } }
+        - { id: b, text: { en: "Change the state of `ios_interfaces` to `overridden`." } }
+        - { id: c, text: { en: "Change the value of `save_when` to `changed`." } }
+        - { id: d, text: { en: "Change the value of `max_fail_percentage` to `0`." } }
+        - { id: e, text: { en: "Remove the `ansible.builtin.fail` task from `rescue`." } }
+        - { id: f, text: { en: "Replace the `ios_config` task of `rescue` with an `ios_command` task that runs `configure replace flash:pre.cfg force`." } }
+    answer: { optionIds: [a, d, f] }
+    explanation:
+      correct:
+        en: |
+          The play saves before the check, so a change that fails is already in the startup configuration: the save must come last in `block`. Sending the backup with `ios_config` only adds missing lines: an MTU that wasn't in the previous configuration, for example, would stay. `configure replace` with the complete file also removes what was added. Finally, one failure in a batch of four is exactly 25 %, and the limit must be exceeded to stop the play; with `0`, a single failure is enough.
+      options:
+        b: { en: "`overridden` would reset and shut down all the interfaces that `wan_interfaces` doesn't contain. `replaced` already limits the change to the WAN interface." }
+        c: { en: "`changed` only considers the changes made by its own task, which sends no line. The configuration would never be saved." }
+        e: { en: "A successful `rescue` clears the failure of the router. Without the final `fail`, no failure would count, and the next batches would start." }
+    references:
+      - title: "Error handling in playbooks — Ansible Community Documentation"
+        url: https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_error_handling.html
+      - title: "Managing Configuration Files Configuration Guide, Cisco IOS XE Everest 16.6 - Configuration Replace and Configuration Rollback [Cisco ASR 1000 Series Aggregation Services Routers] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/config-mgmt/configuration/xe-16-6/config-mgmt-xe-16-6-book/cm-config-rollback.html
