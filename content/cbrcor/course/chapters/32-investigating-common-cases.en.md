@@ -1,4 +1,4 @@
-Topic 3.2 asks you to determine the steps to investigate the common types of cases. Cisco does not list them. This chapter uses six that every operations team meets: phishing, compromised account, malware, web attack, denial of service and insider misuse. The method does not change; the first evidence, the scoping key and the trap change with each case. Endpoint intrusions and data loss have their own chapters.
+Topic 3.2 asks you to determine the steps to investigate the common types of cases. Cisco does not list them. This chapter uses six: phishing, compromised account, malware, web attack, denial of service and insider misuse. The method does not change; the first evidence, the scoping key and the trap change with each case. Endpoint intrusions and data loss have their own chapters.
 
 <!-- section: common-method | objectives: 3.2.1 -->
 ## One method, six types of cases
@@ -11,7 +11,7 @@ Whatever the case, an investigation answers the same questions, in this order:
 4. **What was done?** Rebuild the sequence, with evidence for each step.
 5. **Is it still going on?** The answer decides how urgent the containment is.
 
-Record every action with its time, and preserve evidence before you change a system. RFC 3227 advises collecting the most volatile evidence first (memory, processes, network state, then disk), and not shutting the machine down before the collection is complete.
+Record every action with its time, say whether it is UTC or local time, and note the error of each clock. Preserve evidence before you change a system. RFC 3227 advises collecting the most volatile evidence first (memory, processes, network state, then disk), and not shutting the machine down before the collection is complete.
 
 | Case | First evidence | Scoping key | Classic mistake |
 | --- | --- | --- | --- |
@@ -21,6 +21,8 @@ Record every action with its time, and preserve evidence before you change a sys
 | Web attack | Web server, WAF and application logs | Source address, URL, new files, database account | Block the address, keep the flaw |
 | Denial of service | Traffic volume, connection state, application load | Target, protocol, type of flood | Treat an outage as an attack without checking recent changes |
 | Insider misuse | Access logs of the data concerned | Person, data, period | Alert the person, or investigate without authorization |
+
+A good key is common to the traces of the case and rare in normal activity.
 
 > **Exam trap.** "What should the analyst do **next**?" depends on the last step completed in the stem. If the alert is not validated, do not contain a critical server. If the scope is unknown, do not eradicate. If data is leaving now, contain before you finish the analysis.
 
@@ -33,7 +35,7 @@ Record every action with its time, and preserve evidence before you change a sys
 | 2. Judge it | Headers, link destination, attachment (hash, then sandbox) |
 | 3. Find the recipients | Message trace: who received it, delivered, blocked or in quarantine? Search for variants of the campaign |
 | 4. Find the interactions | Who opened, clicked, ran the attachment or typed a password? Proxy, DNS, EDR and sign-in logs |
-| 5. Follow the consequences | Credentials typed: open an account case. Attachment run: open a malware case |
+| 5. Follow the consequences | Credentials typed: open an account case. Attachment run: open a malware case. The account wrote to colleagues: a second wave; use the internal mail records, because the internet gateway may not see these messages |
 | 6. Contain | Remove the message from all mailboxes, block sender, domain and URL, secure the accounts and hosts of step 4 |
 | 7. Improve | Filtering, multifactor authentication, detection, feedback to the users who reported it |
 
@@ -51,7 +53,7 @@ Message-ID: <7f31c2.0741@example.net>
 ```
 
 - **Proves**: the message was really sent with the authorization of `example.net`. The display name imitates Example Corp, whose domain is `example.com`, and replies go to a third domain.
-- **Does not prove**: that the message is honest. RFC 8601 says that a "pass" does not render the message trustworthy: attackers can authenticate domains that they own. Only the lines added by your own servers are reliable; the sender can write the others.
+- **Does not prove**: that the message is honest. RFC 8601 says that a "pass" does not render the message trustworthy: attackers can authenticate domains that they own. Only the lines added by your own servers are reliable; the sender can write the others. Each server adds its `Received` line at the top. In the line of your entry server, the first name is the one that the other host gave; the address in brackets is the one observed on the connection.
 - **Next**: search the Message-ID and the sender in the message trace, then the clicks on the link.
 
 > **Exam trap.** SPF, DKIM and DMARC answer "is this domain authorized?", not "is this sender who the user believes?". DMARC protects your own domain; it does nothing against a look-alike domain or a display name.
@@ -64,8 +66,8 @@ Message-ID: <7f31c2.0741@example.net>
 | 1. Validate | Compare with the usual device, place, hours and application. Contact the user by another channel than the account concerned |
 | 2. Find the entry | Phishing, password spraying, reuse of a leaked password, stolen session, malware |
 | 3. Contain | Disable or block the account, revoke sessions and tokens, then reset the password and check the registered MFA methods |
-| 4. List the actions | Files read, messages sent, rights changed, applications authorized, logons to other systems |
-| 5. Remove the persistence | Mailbox forwarding rules, delegations, application consents, added devices and keys, new accounts |
+| 4. List the actions | Files read, messages sent, rights changed, applications authorized, logons to other systems. Include the shared mailboxes and sites that the account could open at that time |
+| 5. Remove the persistence | Mailbox forwarding rules, delegations, application consents, added devices and keys, new accounts. A password reset doesn't stop a malicious application: disable it rather than delete it, because a deleted one can return with a new consent |
 | 6. Widen | Same source address, user agent and time on all other accounts |
 
 ```text
@@ -76,9 +78,9 @@ Windows Security, SRV-RDS1, 2026-12-15 (UTC)
 02:11:40  4624  Account Name: k.osei    Logon Type: 3           Source Network Address: 203.0.113.61
 ```
 
-One attempt per account, every 32 seconds, from one source: this is password spraying. Sub status `0xC000006A` means a wrong password, so a.meyer and b.lindt exist; `0xC0000064` means that the account name is wrong. **It proves** that the password of k.osei is known to the source. **It does not prove** what was done next. **Next**: contain k.osei, list the actions of that session, and search for 203.0.113.61 everywhere.
+One attempt per account, every 32 seconds, from one source: this is **consistent with password spraying**, a few common passwords tried on many accounts. The log doesn't show the passwords. Say credential stuffing only if you know that the pairs of name and password come from another breach. Sub status `0xC000006A` means a wrong password, so a.meyer and b.lindt exist; `0xC0000064` means that the account name is wrong. **It proves** that the password of k.osei is known to the source. **It does not prove** what was done next. **Next**: contain k.osei, list the actions of that session, and search for 203.0.113.61 everywhere.
 
-Sort the accounts by urgency: successful sign-ins from the attacker's address; then a correct password stopped by MFA (the password is known and must be changed); then failures; then successes from other unknown addresses.
+Sort the accounts by urgency: successful sign-ins from the attacker's address; then a correct password stopped by MFA (the password is known and must be changed); then failures; then successes from other unknown addresses. Check the protocol too: one that doesn't support MFA opens the mailbox with the password alone, so block it.
 
 > **Exam trap.** "MFA blocked the sign-in, so close the ticket" is wrong: the attacker holds a valid password, perhaps used elsewhere. And a password reset alone does not end a stolen session, nor remove a forwarding rule.
 
@@ -127,7 +129,7 @@ The **time of the first infection** matters more than the time of the alert. If 
 <!-- section: dos-insider | objectives: 3.2.1 -->
 ## Denial of service and insider misuse
 
-**Denial of service.** The first question is whether it is an attack: check recent changes, a failed component, a marketing campaign, and compare with the baseline. Then find **what is exhausted** (link, connection table, application), because it decides who can act: provider, network team or application team. Preserve a traffic sample, and keep watching the other alerts: the flood may be a distraction. Chapter "Security playbooks" gives the full playbook.
+**Denial of service.** The first question is whether it is an attack: check recent changes, a failed component, a marketing campaign, and compare with the baseline. Then find **what is exhausted** (link, connection table, application), because it decides who can act: provider, network team or application team. Preserve a traffic sample, and keep watching the other alerts: the flood may be a distraction. With little traffic, compare the request log with the restarts of the service: a few requests can crash a process. Don't scan the source addresses: they may be spoofed, and a response proves nothing. Chapter "Security playbooks" gives the full playbook.
 
 **Insider misuse.** The person has legitimate access, so the technical action often looks normal. What makes it suspicious is the context: volume, hour, data unrelated to the job, a resignation.
 
@@ -136,7 +138,7 @@ The **time of the first infection** matters more than the time of the alert. If 
 | 1. Authorize | Involve the legal department and human resources **before** targeted monitoring. SP 800-86 requires a formal request and approval before you record all the traffic of one user |
 | 2. Restrict | Limit the case to the people who need it. An administrator who may be involved must not have access |
 | 3. Preserve discreetly | Export logs, mailbox and access history to a place that the person cannot reach |
-| 4. Compare | With the person's role, history and colleagues; look for an innocent explanation (new project, manager's request) |
+| 4. Compare | With the person's role, history, colleagues and the tasks or tickets assigned at that moment; look for an innocent explanation (new project, manager's request) |
 | 5. Establish the facts | Which data, when, to which destination. Verify who really used the account: it may be a stolen one |
 | 6. Contain with HR | Coordinate the removal of access with the interview or departure |
 

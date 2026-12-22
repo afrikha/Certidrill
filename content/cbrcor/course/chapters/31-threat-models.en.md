@@ -12,7 +12,7 @@ No single method is a standard. OWASP organizes the work around four questions, 
 | What are we going to do about it? | Response to each threat, control, owner | Is a list of fears |
 | Did we do a good enough job? | Review, tests, date, version | Becomes false without anybody noticing |
 
-NIST SP 800-154 (a draft of 2016, never finalized) gives a data-centric sequence of four steps:
+NIST SP 800-154 (a draft of 2016 that NIST plans to finalize) gives a data-centric sequence of four steps:
 
 1. Identify and characterize the **system and data** of interest.
 2. Identify and select the **attack vectors** to include in the model.
@@ -34,11 +34,12 @@ A data flow diagram (DFD) uses a small vocabulary:
 | Data flow | Movement of data, with a direction | Can it be read or altered on the way? |
 | Trust boundary | The line where the level of trust changes | What is checked when data crosses it? |
 
-Three lists complete the diagram:
+Four lists complete the diagram:
 
 - **Entry and exit points**: the interfaces where data comes in (form, API, file import, administration port) and goes out (page, report, error message). An attack needs an entry point.
 - **Assets**: what an attacker wants. Data, but also abilities: running code on the server, creating accounts, reading the audit data.
 - **Trust levels**: the rights granted to each external entity, linked to the entry points and to the assets (anonymous visitor, authenticated user, administrator, service account).
+- **Authorized locations of the data** (SP 800-154): storage, transmission, execution environment, input and output. A printed copy is an output.
 
 Write the **assumptions and external dependencies** too: "the database accepts connections from the application server only", "servers follow the hardening standard". An assumption that nobody checks is often where the attack passes.
 
@@ -76,6 +77,8 @@ STRIDE gives six prompts to apply to each component, flow and boundary. Each cat
 
 The category follows the **effect described**, not the technique. A modified token that gives access to another person's account is spoofing. The same token modified to change the role from patient to clerk is elevation of privilege.
 
+A MAC doesn't hide the content. If several parties hold the same key, it doesn't show which of them sent the message.
+
 > **Exam tip.** Look for the property in the stem. "Cannot prove who did it" is Repudiation. "Was read" is Information disclosure. "Was changed" is Tampering. "Cannot be reached" is Denial of service. "Can now do more than allowed" is Elevation of privilege.
 
 STRIDE isn't always the best choice:
@@ -83,7 +86,7 @@ STRIDE isn't always the best choice:
 | The team must analyze… | Method |
 | --- | --- |
 | Threats in a technical design | STRIDE |
-| All the paths to one high-value goal | Attack tree: the goal is the root, the ways to reach it are the branches |
+| All the paths to one high-value goal | Attack tree: the goal is the root, the ways to reach it are the branches. One OR branch is enough; a path with AND steps needs them all |
 | The abuse of a valid workflow or business rule | Misuse or abuse cases |
 | Privacy harms | LINDDUN |
 | Application threats linked to business impact | PASTA |
@@ -100,12 +103,12 @@ SP 800-154 breaks an attack into **vectors**, each with three parts: a **source*
 | V2 | Script injected in a page | The patient's browser | Code that copies the session token |
 | V3 | Authenticated patient | Record API | Request with another patient's record number |
 
-This decomposition is useful for two reasons. First, each vector is an **opportunity to detect or stop** the attack before the next one: a malicious attachment crosses the mail relay, the filter and the mailbox before anybody opens it. Second, it shows weaknesses that are not software flaws: V1 uses the login page exactly as designed.
+This decomposition is useful for two reasons. First, each vector is an **opportunity to detect or stop** the attack before the next one: a malicious attachment crosses the mail relay, the filter and the mailbox before anybody opens it. Second, it shows weaknesses that are not software flaws: V1 misuses a login page that works exactly as designed.
 
 Keep the vocabulary apart:
 
-- **Threat**: a circumstance or event with the potential to cause harm. **Vulnerability**: the weakness it uses.
-- **Attack model**: one scenario and one path, that is, one or more vectors in sequence.
+- **Threat**: a circumstance or event with the potential to cause harm. **Vulnerability**: for SP 800-154, any trust assumption about people, processes or technology that can be violated. The misuse of a feature counts, even without a software flaw.
+- **Attack model**: one scenario and one path, that is, one or more vectors in sequence. The processor of one vector often becomes the source of the next.
 - **Threat model**: the attack models **and** the controls that try to disrupt them.
 - **Attack surface**: all the vectors directly against a particular system.
 
@@ -127,14 +130,14 @@ Authorization check per record   2      3       3       3      3      14    0   
 - **It does not show** that the portal is protected: no control has any effect on V2. The empty column is the main finding.
 - **Next**: add a control for V2 (output encoding, protection of the session cookie), then calculate again.
 
-The scale is an example, not a rule: each organization chooses its own scale and weights. A score helps to compare options; it does not measure the risk exactly.
+The scale is an example, not a rule: each organization chooses its own scale and weights. A score helps to compare options; it does not measure the risk exactly. Before the scores, a rule can eliminate the poor options, for example a high cost **and** a high impact on usability **and** a low effectiveness.
 
 Every threat then receives a response:
 
 | Response | Example |
 | --- | --- |
 | Mitigate | Add multifactor authentication |
-| Eliminate | Remove the function that exports all the records |
+| Eliminate | Remove the function that exports all the records, and test that it no longer answers: hiding the button removes nothing |
 | Transfer | Entrust payment to a provider by contract, or insure the loss |
 | Accept | Document who accepts the risk, why, and until when |
 
@@ -148,7 +151,7 @@ The result can be read as a profile: threats that are **not mitigated**, **parti
 OWASP advises an update after a new feature, a security incident, or a change of architecture or infrastructure. In a security operations team, the model also helps you to:
 
 - **Prepare detection.** Each threat that is only partially mitigated needs a log and a rule. For V3: record the account and the record number of each request, and alert when one account reads many numbers in sequence.
-- **Investigate faster.** The diagram says which systems a compromised account could reach, so where to look next.
+- **Investigate faster.** The diagram says which systems a compromised account could reach, so where to look next. Follow the indirect paths too: a script written by one account and run by another.
 - **Learn from incidents.** If an attack used a path that the model does not contain, correct the model, not only the server.
 
 Review questions for an existing model: does the diagram match the system in production? Does each threat have a response and an owner? Can each mitigation be tested? Can the people who need the model read it, and only them? A threat model lists your weaknesses: protect it as sensitive information.
@@ -159,7 +162,7 @@ Review questions for an existing model: does the diagram match the system in pro
 ## Key points
 
 - Order: define the system, find the threats, choose the responses, check the result. The system comes first.
-- System side: external entities, processes, data stores, data flows, trust boundaries, entry and exit points, assets, trust levels, assumptions.
+- System side: external entities, processes, data stores, data flows, trust boundaries, entry and exit points, assets, trust levels, data locations, assumptions.
 - STRIDE: Spoofing breaks authentication, Tampering integrity, Repudiation non-repudiation, Information disclosure confidentiality, Denial of service availability, Elevation of privilege authorization.
 - An attack vector has a source, a processor and a content. Attack models plus controls form the threat model.
 - Compare controls by effectiveness **and** negative effects, and look for the vector that no control covers.

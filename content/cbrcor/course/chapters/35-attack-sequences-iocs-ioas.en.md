@@ -17,7 +17,7 @@ Cisco describes five dimensions in the entity model of Secure Cloud Analytics, a
 
 Two limits decide many questions:
 
-- **History.** A model needs a learning period. In Secure Network Analytics 7.5.0, some alerts need no history, a heartbeat alert needs 1 day, an internal port scan alert 7 days, and an alert on new remote access 36 days. A model that learned while the attacker was already present treats the attack as normal.
+- **History.** A model needs a learning period. In Secure Network Analytics 7.5.0, some alerts need none, others 1, 7 or 36 days. Until then, the absence of an alert doesn't show the absence of the event. A model that learned while the attacker was already present treats the attack as normal.
 - **Content.** Flow records say who, when, how long and how much, not what. For encrypted sessions, Cisco's analysis uses the sequence of packet lengths and times and the unencrypted first data packet, without decrypting.
 
 > **Exam trap.** "Predictive" doesn't mean that the engine knows the attacker's next step. It predicts **normal** traffic, or estimates the likelihood that a device is compromised or a server is risky. The next step of the attack is a hypothesis that you check.
@@ -61,6 +61,7 @@ _time              out_mb   prediction(out_mb)   lower95   upper95
 | Outside address tests many ports | Reconnaissance | Internet background noise, an authorized test |
 | First remote access from a new country | Initial Access | Traveling user, VPN exit |
 | Small, regular sessions to a new outside host | Command and Control | Update agent, monitoring, a web page left open |
+| Several devices contact one workstation just before it contacts an outside host | Command and Control through an internal relay | Proxy or update server |
 | One inside device contacts many inside addresses | Discovery | Vulnerability scanner, inventory tool |
 | Many failed connections to one service | Credential Access | Expired password of a service account |
 | New SMB or remote desktop sessions between workstations | Lateral Movement | Support team |
@@ -107,9 +108,9 @@ Sort by **start**, not by detection. The data forwarding was reported last becau
 <!-- section: sequence-rules | objectives: 3.4.1 -->
 ## Rules for a defensible sequence
 
-1. **One clock.** Convert to UTC and check the offset of each source before you compare.
-2. **Start, end, detection** are three different times. Flow records are exported after or during the session, so a long session can appear late.
-3. **Order is not cause.** Two events in sequence need a link: same device, account, destination, file size.
+1. **One clock.** Convert to UTC and correct the offset of each source before you compare: if a clock is fast, subtract its advance.
+2. **Start, end, detection** are three different times. Flow records are exported after or during the session, so a long session can appear late. Start = recorded end minus duration.
+3. **Order is not cause.** Two events in sequence need a link: same device, account, destination, file size. A smaller upload doesn't exclude exfiltration: data can be compressed first.
 4. **Name the gaps.** Write "not visible" or "inferred", never a fact that no source shows.
 5. **Test a second story.** Would an administrator's migration explain all five events? It would explain the copy, not 46 failures and an unknown destination.
 6. **Use the sequence to look ahead.** The stage reached tells you where to look and what to protect now:
@@ -128,7 +129,7 @@ AI tools can propose the narrative. In Cisco XDR, for example, detections are co
 <!-- section: ioc-ioa | objectives: 3.6.1 -->
 ## IOC and IOA
 
-Cisco's definition: IOCs are clues that a network or endpoint **has been** breached, evaluated afterwards to understand what happened; IOAs signal an attack **while it is happening**. NIST SP 800-150 uses a single word, indicator, for artifacts that suggest that an attack is imminent or underway, or that a compromise may have already occurred.
+Cisco's definition: IOCs are clues that a network or endpoint **has been** breached, evaluated afterwards to understand what happened; IOAs signal an attack **while it is happening**. NIST SP 800-150 uses a single word, indicator, for artifacts that suggest that an attack is imminent or underway, or that a compromise may have already occurred. The border isn't strict: the same Cisco page also lists "behavioral" IOCs, such as repeated failed logins.
 
 | | IOC | IOA |
 | --- | --- | --- |
@@ -147,12 +148,13 @@ Cisco's definition: IOCs are clues that a network or endpoint **has been** breac
 
 | Item in the exhibit | Classification | First action |
 | --- | --- | --- |
-| SHA-256 listed in a threat report | IOC | Block it, search all hosts |
+| SHA-256 listed in a threat report | IOC | Block it, search all hosts. A match in a mail quarantine or on an analysis machine isn't a compromise |
 | Query for a domain of a known command server | IOC | Find the process and the date of the first query |
 | Mutex or autorun value of a documented malware family | IOC | Search all hosts |
 | Local administrator account that the attacker created | IOC | Disable it, search for its use elsewhere |
 | A document reader starts a script interpreter that downloads a file | IOA | Isolate the host, read the command line |
 | Many failed logons, then a success from the same source | IOA | Protect the account, check what followed |
+| Repeated MFA requests, then an approval | IOA | End the session, reset the password |
 | A workstation scans the server network, then opens remote sessions | IOA | Isolate the source |
 | The security agent is stopped, then the event log is cleared | IOA | Isolate; use the logs already forwarded |
 | Hundreds of files renamed per minute on a share | IOA | Cut the session at once |
@@ -167,9 +169,11 @@ IOC search   dest_ip IN (198.51.100.61, 203.0.113.140), last 90 days
 Result       10.30.8.21, 10.30.1.15, 10.30.8.77 (first contact 2026-12-09 14:20)
 ```
 
-A third device had contacted the server a week earlier. The start of the incident moves to 9 December at the latest, and the workstation of the first alert is perhaps not the first victim.
+A third device had contacted the server a week earlier. The start of the incident moves to 9 December at the latest, and the workstation of the first alert is perhaps not the first victim. Restore only from a backup older than the earliest evidence, and check it for indicators first.
 
-> **Exam trap.** No IOC match means "not **known**", not "clean". Conversely, one match on an address shared by many sites is not a confirmed compromise. Check the context, the date and the process.
+A legitimate tool used by the attacker is a special case: don't block its hash, write a rule on the unusual host or account.
+
+> **Exam trap.** No IOC match means "not **known**", not "clean", and the search covers only the period that the logs still contain. Conversely, one match on an address shared by many sites is not a confirmed compromise. Check the context, the date and the process.
 
 > **Exam tip.** Requirement "detect an attacker who uses new tools": IOA, behavior. Requirement "find out whether the malware of the sector alert was here last month": IOC, search in archives.
 

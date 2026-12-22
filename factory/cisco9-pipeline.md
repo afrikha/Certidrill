@@ -151,6 +151,7 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 | FIX-cbrcor-course-3 | OK : chapitres 28, 29, 210, 211, 212 corrigés (syslog sur TLS, pulvérisation de mots de passe, délais d’approbation sans source retirés, captures et flux) ; 2 211 à 2 600 mots (wc -w) |
 | FIX-cbrcor-course-2 | OK : chapitres 22 à 27 corrigés (score XCCDF, detection_filter, protection des secrets à l’envoi, DLP) ; quiz 26 cite SharePoint et Purview ; 2 362 à 2 722 mots (wc -w), au-dessus de la cible de 2 200 ; quelques phrases sont des déductions, marquées dans le rapport |
 | FIX-cbrcor-course-1 | OK : chapitres 11 à 15 et 21 corrigés ; chapitre 11 raccourci (2 474 mots sans la syntaxe, 2 857 par wc -w) et ligne on_completion rectifiée ; à vérifier par une personne : franchise et plafond d’assurance (aucune source acceptée), ordre des preuves AWS tiré de l’ancien guide PDF |
+| FIX-cbrcor-course-4 | OK : chapitres 31 à 35 corrigés (pulvérisation, règle YARA et mémoire, chemins indirects) ; deux explications de questions adoucies sur la pulvérisation ; 2 258 à 2 556 mots (wc -w) |
 
 ## Review / FIX notes
 
