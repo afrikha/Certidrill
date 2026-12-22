@@ -59,6 +59,7 @@ Set up on 2026-12-22, during the correction passes of wave 10, on the owner's in
 | Q-ssca-4e | 41 questions, 0 problème |
 | Q-ssca-4c | 39 questions, 0 problème |
 | Q-ssca-4a | 47 questions, 0 problème |
+| Q-ssca-5a | 36 questions, 0 problème |
 
 ## Review / FIX notes
 - ENCC, points of A-encc for all writers: "active-active needs two tunnels and BGP" is not a general rule (Azure requires BGP with several on-premises devices; on AWS, ECMP needs BGP and a transit gateway; HA VPN always uses BGP). GRE to a native cloud endpoint is confirmed for AWS Transit Gateway Connect only, carried by a VPC or Direct Connect attachment, not by the internet; GRE to Cisco Secure Access is not confirmed. FedRAMP vocabulary is changing: test the principle, not the words. Network ACLs (stateless) exist on the AWS side only. AWS MTU values and default DH groups are given in the stem.
