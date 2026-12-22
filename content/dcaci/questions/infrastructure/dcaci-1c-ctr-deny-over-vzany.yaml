@@ -1,0 +1,40 @@
+id: dcaci-1c-ctr-deny-over-vzany
+objective: "1.6.6"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    In VRF `Prod`, vzAny provides and consumes `ct-ssh`, which permits SSH. A second contract, `ct-block`, has a deny action for the same filter. The class ID of `EPG-Guest` is 32775 and the class ID of `EPG-Core` is 32774. Filter 67 matches the TCP destination port 22, and filter 68 matches the TCP source port 22.
+
+    Based on the exhibit, what happens to new SSH connections in the VRF?
+exhibits:
+  - id: ex1
+    title: { en: "Leaf101# show zoning-rule scope 2850817 (implicit rules and some columns omitted)" }
+    body: |
+      ```text
+      | Rule ID | SrcEPG | DstEPG | FilterID |      Dir       |     Name      | Action |      Priority      |
+      |   4231  |   0    |   0    |    67    |     bi-dir     | Shop:ct-ssh   | permit | any_any_filter(17) |
+      |   4229  |   0    |   0    |    68    | uni-dir-ignore | Shop:ct-ssh   | permit | any_any_filter(17) |
+      |   4211  | 32775  | 32774  |    67    |     bi-dir     | Shop:ct-block |  deny  |   fully_qual(7)    |
+      |   4249  | 32774  | 32775  |    68    | uni-dir-ignore | Shop:ct-block |  deny  |   fully_qual(7)    |
+      ```
+body:
+  options:
+    - { id: a, text: { en: "All of them are permitted, because rule 4231 matches any source and destination." } }
+    - { id: b, text: { en: "Those from `EPG-Guest` to `EPG-Core` are dropped, and the others are permitted." } }
+    - { id: c, text: { en: "Those that involve `EPG-Guest` or `EPG-Core` are dropped, and the others are permitted." } }
+    - { id: d, text: { en: "All of them are dropped, because a deny action always comes before a permit action." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "A lower number means a higher priority. Rule 4211 matches the exact source, destination and filter with priority 7, so SSH from `EPG-Guest` to `EPG-Core` is dropped before the vzAny rule with priority 17 is considered. All other SSH connections match only rule 4231 and are permitted."
+  options:
+    a: { en: "The leaf uses the matching rule with the highest priority, and a rule for two specific EPGs comes before a rule for any EPG." }
+    c: { en: "The deny rules apply only between these two EPGs. Each of them can still use SSH with the other EPGs of the VRF." }
+    d: { en: "A deny wins over a permit when both rules have the same priority. Here, the priorities are different." }
+references:
+  - title: "Cisco ACI Contract Guide White Paper - Cisco"
+    url: https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/application-centric-infrastructure/white-paper-c11-743951.html
+  - title: "Contracts with permit and deny rules | Basic User Tenant Configuration | Cisco APIC Basic Configuration Guide, Release 6.2(x) - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/basic-configuration/cisco-apic-basic-configuration-guide-62x/basic-user-tenant-configuration-62x/about-contracts-with-permit-and-deny-rules.html
