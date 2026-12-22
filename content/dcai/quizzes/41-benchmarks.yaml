@@ -1,0 +1,404 @@
+chapter: 41-benchmarks
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcai-qz-41-01
+    objective: "4.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A test lab must find out whether a storage system can supply training data fast enough to keep many GPUs busy. The lab has client servers and a network, but no GPU.
+
+        Which benchmark is made for this test?
+    body:
+      options:
+        - { id: a, text: { en: "MLPerf Training" } }
+        - { id: b, text: { en: "NCCL AllReduce" } }
+        - { id: c, text: { en: "MLPerf Storage" } }
+        - { id: d, text: { en: "ib_write_bw" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          MLPerf Storage emulates the accelerators. The clients read real data and pause for the time that a GPU would compute. A training result is valid only if the simulated accelerators stay busy enough.
+      options:
+        a: { en: "MLPerf Training trains a real model to a target quality, so it needs the GPUs." }
+        b: { en: "The NCCL tests measure communication between GPUs. They need GPUs and do not use the storage." }
+        d: { en: "This tool measures RDMA writes between two servers. It does not read from the storage system." }
+    references:
+      - title: "Benchmark MLPerf Storage | MLCommons V3.0 Results"
+        url: https://mlcommons.org/benchmarks/storage/
+
+  # ------------------------------------------------------------------ 2
+  - id: dcai-qz-41-02
+    objective: "4.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Each GPU server has eight backend adapters, from `mlx5_0` for rail 1 to `mlx5_7` for rail 8. An engineer has tested rail 1 between two servers with `ib_write_bw -d mlx5_0 -a --report_gbits`. The next test must use rail 4.
+
+        What must change in the command on both servers?
+    body:
+      options:
+        - { id: a, text: { en: "Add the option `-q 4`" } }
+        - { id: b, text: { en: "Use the option `-d mlx5_3`" } }
+        - { id: c, text: { en: "Add `--use_cuda=3`" } }
+        - { id: d, text: { en: "Use `-a 4` instead of `-a`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The option `-d` names the RDMA device of the test, and rail 4 uses the fourth adapter, `mlx5_3`. The test is repeated with each device, because one run validates one adapter and its path only.
+      options:
+        a: { en: "This option does not select an adapter. The traffic would stay on `mlx5_0`, so on rail 1." }
+        c: { en: "This option puts the buffers in the memory of a GPU. The adapter stays the one that `-d` names." }
+        d: { en: "The option `-a` runs the test over the range of message sizes. It is not related to the rails." }
+    references:
+      - title: "Networking Troubleshooting — NCCL 2.32.3 documentation"
+        url: https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting/networking_troubleshooting.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dcai-qz-41-03
+    objective: "4.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team measures a training job five times on the same idle servers: 62.1, 58.0, 60.2, 59.8 and 75.4 minutes. It calculates the result with the method of MLPerf Training, which discards outliers.
+
+        Which value does the team record?
+    body:
+      options:
+        - { id: a, text: { en: "58.0 minutes" } }
+        - { id: b, text: { en: "60.2 minutes" } }
+        - { id: c, text: { en: "60.7 minutes" } }
+        - { id: d, text: { en: "63.1 minutes" } }
+    shuffle: false
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The method discards the lowest and the highest result, and averages the remaining ones: (62.1 + 60.2 + 59.8) / 3 = 60.7 minutes. One exceptional run, such as the one of 75.4 minutes, does not change the baseline.
+      options:
+        a: { en: "This is the fastest run. The method discards it, because it can also be an outlier." }
+        b: { en: "This is the median. The method averages the results that remain after the two extremes are discarded." }
+        d: { en: "This is the average of the five runs, which includes the outlier of 75.4 minutes." }
+    references:
+      - title: "MLCommons MLPerf Training Benchmark"
+        url: https://mlcommons.org/benchmarks/training/
+
+  # ------------------------------------------------------------------ 4
+  - id: dcai-qz-41-04
+    objective: "4.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A training job loads large samples with eight parallel readers that request 1 MiB at a time. To estimate the storage bandwidth, an engineer runs this command, and the result is far below the bandwidth that the job reaches:
+
+        `fio --name=t1 --directory=/mnt/train --rw=read --size=20G --direct=1`
+
+        Why is the test not representative?
+    body:
+      options:
+        - { id: a, text: { en: "It uses the defaults: 4 KiB blocks and one job" } }
+        - { id: b, text: { en: "It reads the page cache and not the storage" } }
+        - { id: c, text: { en: "It reads the files in a random order" } }
+        - { id: d, text: { en: "It needs GPUs to generate a parallel load" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The command does not set the block size or the number of jobs, so `fio` uses 4096 bytes and one job. The training job reads blocks of 1 MiB with eight readers. The options `--bs=1M` and `--numjobs=8` bring the test closer to the real load.
+      options:
+        b: { en: "`--direct=1` selects non-buffered I/O, so the page cache is not used. Reads from the cache would also give a high result, not a low one." }
+        c: { en: "`--rw=read` is a sequential read. A random read is `--rw=randread`." }
+        d: { en: "`fio` generates its load with processes or threads on the CPU. It does not use GPUs." }
+    references:
+      - title: "fio - Flexible I/O tester — fio documentation"
+        url: https://fio.readthedocs.io/en/latest/fio_doc.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dcai-qz-41-05
+    objective: "4.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer measures the read bandwidth of a shared storage system. Every client has one 100 Gb/s adapter, and the network between the clients and the storage is not oversubscribed. The exhibit shows the total for each run.
+
+        Which value is the read bandwidth that the storage system delivers at most in this test?
+    exhibits:
+      - id: e1
+        title: { en: "Total read bandwidth" }
+        body:
+          en: |
+            ```text
+            Clients   Total of all clients
+            -------   --------------------
+            1         11.6 GB/s
+            2         23.1 GB/s
+            4         45.8 GB/s
+            8         61.0 GB/s
+            16        61.3 GB/s
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "About 12 GB/s" } }
+        - { id: b, text: { en: "About 46 GB/s" } }
+        - { id: c, text: { en: "About 61 GB/s" } }
+        - { id: d, text: { en: "About 186 GB/s" } }
+    shuffle: false
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The total grows with the number of clients until it reaches a plateau of about 61 GB/s. Eight more clients add almost nothing, so the storage system is now the limit. One client shows only the limit of its own adapter: 100 Gb/s is 12.5 GB/s.
+      options:
+        a: { en: "This is the limit of one client with a 100 Gb/s adapter. The storage delivers much more to several clients." }
+        b: { en: "With four clients, the total still grows in proportion, so the storage has not reached its limit." }
+        d: { en: "This value multiplies the result of one client by 16. The run with 16 clients shows that the storage does not deliver it." }
+    references:
+      - title: "Benchmark MLPerf Storage | MLCommons V3.0 Results"
+        url: https://mlcommons.org/benchmarks/storage/
+
+  # ------------------------------------------------------------------ 6
+  - id: dcai-qz-41-06
+    objective: "4.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An integrator presents the acceptance results of an AI cluster. The exhibit shows the result and the criterion of each test. The AllReduce test uses 16 ranks.
+
+        Which two tests do not meet their criterion? (Choose two.)
+    exhibits:
+      - id: e1
+        title: { en: "Results and criteria" }
+        body:
+          en: |
+            ```text
+            Test   Tool and measurement              Result      Criterion
+            ----   -------------------------------   ---------   ----------
+            1      ib_write_bw, same leaf            391 Gb/s    48.5 GB/s
+            2      ib_write_bw, across the spine     388 Gb/s    48.0 GB/s
+            3      gdsio read into the GPUs          44.0 GiB/s  48.0 GB/s
+            4      fio write, all servers            18.2 GiB/s  19.0 GB/s
+            5      NCCL AllReduce, algorithm         182 GB/s    see below
+                   bandwidth (size / time)
+
+            Criterion of test 5: bus bandwidth of at least 350 GB/s
+            Bus bandwidth = algorithm bandwidth x 2 x (n - 1) / n
+            n = number of ranks
+            The criteria are minimum values.   1 GiB = 1.0737 GB
+            ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Test 1" } }
+        - { id: b, text: { en: "Test 2" } }
+        - { id: c, text: { en: "Test 3" } }
+        - { id: d, text: { en: "Test 4" } }
+        - { id: e, text: { en: "Test 5" } }
+    shuffle: false
+    answer: { optionIds: [ c, e ] }
+    explanation:
+      correct:
+        en: |
+          Test 3 gives 44.0 × 1.0737 = 47.2 GB/s, below 48.0 GB/s. In test 5, the factor for 16 ranks is 2 × 15 / 16 = 1.875, so the bus bandwidth is 182 × 1.875 = 341 GB/s, below 350 GB/s. Bits must be divided by 8, and binary units converted, before a comparison.
+      options:
+        a: { en: "391 Gb/s / 8 = 48.9 GB/s, which is above 48.5 GB/s." }
+        b: { en: "388 Gb/s / 8 = 48.5 GB/s, which is above 48.0 GB/s." }
+        d: { en: "18.2 × 1.0737 = 19.5 GB/s, which is above 19.0 GB/s, although 18.2 looks lower than 19.0." }
+    references:
+      - title: "Benchmarking GPUDirect Storage — GPUDirect Storage Benchmarking and Configuration Guide"
+        url: https://docs.nvidia.com/gpudirect-storage/configuration-guide/benchmarking-gpudirect-storage.html
+      - title: "Cisco Nexus 9000 Series Switches for AI Clusters White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/products/collateral/switches/nexus-9000-series-switches/nexus-9000-series-switches-ai-clusters-wp.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dcai-qz-41-07
+    objective: "4.1.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        The performance of a GPU cluster is below its baseline. The team has several hypotheses. For each of them, it wants two runs that differ in one point only, so that the difference between the results confirms or excludes the hypothesis.
+
+        Match each hypothesis with the pair of runs. Each pair can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: cuda, text: { en: "`ib_write_bw` between the same adapters, without and with `--use_cuda`" } }
+        - { id: gds, text: { en: "`gdsio` with `-x 2`, then with `-x 0`" } }
+        - { id: gpus, text: { en: "`all_reduce_perf` on one server, with four and with eight GPUs" } }
+        - { id: spine, text: { en: "`ib_write_bw` between servers on one leaf, then on two leaves" } }
+        - { id: minus, text: { en: "`all_reduce_perf` on all the servers, then without one of them" } }
+      targets:
+        - { id: t1, text: { en: "The leaf-spine links limit the RDMA bandwidth" } }
+        - { id: t2, text: { en: "In a server, the path between GPU memory and the adapter is slow" } }
+        - { id: t3, text: { en: "GPUDirect Storage brings no gain over the path through the CPU" } }
+        - { id: t4, text: { en: "One server slows the collective operations of the whole cluster" } }
+    answer:
+      mapping: { t1: spine, t2: cuda, t3: gds, t4: minus }
+    explanation:
+      correct:
+        en: |
+          Servers on one leaf do not use the spine, so a lower result between two leaves accuses the uplinks. `--use_cuda` moves the buffers from host memory to GPU memory on the same network path. In `gdsio`, `-x 2` goes through the CPU to the GPU, and `-x 0` uses GPUDirect Storage. If the collective result rises when one server is removed, this server is the slow one.
+      options:
+        gpus: { en: "This pair stays inside one server. It tests the communication between its GPUs, and none of the four hypotheses concerns it." }
+    references:
+      - title: "Networking Troubleshooting — NCCL 2.32.3 documentation"
+        url: https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting/networking_troubleshooting.html
+      - title: "Benchmarking GPUDirect Storage — GPUDirect Storage Benchmarking and Configuration Guide"
+        url: https://docs.nvidia.com/gpudirect-storage/configuration-guide/benchmarking-gpudirect-storage.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dcai-qz-41-08
+    objective: "4.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company has a non-blocking, rail-optimized backend fabric with ECMP. An architect reads the published results in the exhibit and proposes per-packet load balancing to shorten the training job of the company. The exhibit also shows measurements during this job. The adapters accept packets that arrive out of order.
+
+        Which effect should the company expect for this job?
+    exhibits:
+      - id: e1
+        title: { en: "Published results and own measurements" }
+        body:
+          en: |
+            ```text
+            Published NCCL AlltoAll test (traffic crosses the spines,
+            8 uplinks and 8 downlinks per leaf)
+              ECMP                    36.66 GB/s
+              Dynamic, flowlet        43.48 GB/s
+              Dynamic, per packet     50.39 GB/s
+
+            Training job of the company (ECMP)
+              Average use, ports to the GPU servers    81 %
+              Average use, uplinks to the spines        2 %
+              Drops in the RoCEv2 class                 0
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "About 37 % more bandwidth, because its fabric is also non-blocking" } }
+        - { id: b, text: { en: "About 19 % more bandwidth, because RoCEv2 flows contain flowlets" } }
+        - { id: c, text: { en: "Less bandwidth, because per-packet mode needs an oversubscribed fabric" } }
+        - { id: d, text: { en: "Almost no change, because its traffic stays on the leaf switches" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Load balancing chooses between uplinks, and this job sends almost nothing over them. In a rail-optimized design, most of the traffic between GPUs crosses one leaf only, and ECMP is sufficient. The published gain comes from AlltoAll traffic that competes for the links to the spines.
+      options:
+        a: { en: "The published gain of 37.5 % needs traffic that crosses the spines. A non-blocking design alone does not create it." }
+        b: { en: "This is the gain of the flowlet mode in the same AlltoAll test. It has the same condition." }
+        c: { en: "The published gain was measured on a non-blocking fabric, so the per-packet mode does not need oversubscription." }
+    references:
+      - title: "Cisco Nexus 9000 Series Switches for AI Clusters White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/products/collateral/switches/nexus-9000-series-switches/nexus-9000-series-switches-ai-clusters-wp.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dcai-qz-41-09
+    objective: "4.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        After a firmware update of the adapters, an engineer repeats the AllReduce test on the same 32 GPUs and reports: "The update nearly tripled the bandwidth." The exhibit shows the two runs.
+
+        Which two conclusions are correct? (Choose two.)
+    exhibits:
+      - id: e1
+        title: { en: "Two runs of all_reduce_perf" }
+        body:
+          en: |
+            ```text
+                                    Before          After
+                                    -------------   --------------
+            Message sizes           8 B to 16 GiB   64 MiB to 16 GiB
+            busbw at 4 GiB          295.2 GB/s      291.0 GB/s
+            busbw at 16 GiB         295.4 GB/s      291.3 GB/s
+            Avg bus bandwidth       94.9 GB/s       274.0 GB/s
+
+            Avg bus bandwidth = average over all the sizes of the run
+            busbw = algbw x 2 x (n - 1) / n     n = number of ranks
+            ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The two averages can't be compared, because the runs cover different sizes" } }
+        - { id: b, text: { en: "The bandwidth of small messages increased the most after the update" } }
+        - { id: c, text: { en: "After the update, 4 GiB are reduced at an algorithm bandwidth of 291 GB/s" } }
+        - { id: d, text: { en: "For large messages, the bandwidth is about 1.4 % lower than before" } }
+        - { id: e, text: { en: "The averages prove that the update removed a bottleneck of the fabric" } }
+    answer: { optionIds: [ a, d ] }
+    explanation:
+      correct:
+        en: |
+          The first average includes the small messages, whose bandwidth is very low. The second run starts at 64 MiB, so its average is higher without any real gain. At the same sizes, the bus bandwidth fell from 295.2 to 291.0 GB/s, which is 1.4 % less. The same command must run before and after a change.
+      options:
+        b: { en: "The second run contains no small messages, so nothing is known about them." }
+        c: { en: "291 GB/s is the bus bandwidth. With 32 ranks, the factor is 1.9375, so the algorithm bandwidth is about 150 GB/s." }
+        e: { en: "The averages rose because the size range changed. At equal sizes, the result is slightly lower." }
+    references:
+      - title: "Validate the cluster level NCCL test with 4 nodes and 32 GPUs — NVIDIA DGX BasePOD: Deployment Guide Featuring NVIDIA DGX H200/H100 Systems"
+        url: https://docs.nvidia.com/dgx-basepod/deployment-guide-dgx-basepod/latest/mn-nccl.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dcai-qz-41-10
+    objective: "4.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A cluster has eight servers with eight 400 Gb/s adapters each, one adapter per rail. Each rail has its own leaf switch. The AllReduce result on all the servers is much lower than the baseline. The engineer runs the tests of the exhibit on idle servers, one after the other.
+
+        Where is the cause?
+    exhibits:
+      - id: e1
+        title: { en: "Results for large messages" }
+        body:
+          en: |
+            ```text
+            AllReduce, bus bandwidth
+              Servers 1 to 8                      118 GB/s
+              Servers 1 to 7                      352 GB/s
+              Server 8 alone                      481 GB/s
+
+            ib_write_bw                           Host      GPU
+                                                  memory    memory
+              Server 7 to 8, rails 1-5, 7, 8      391       390 Gb/s
+              Server 7 to 8, rail 6                98        97 Gb/s
+              Server 6 to 7, rail 6               391       390 Gb/s
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "In the path between a GPU and the rail 6 adapter, inside server 8" } }
+        - { id: b, text: { en: "In the rail 6 adapter of server 8, its cable or its leaf port" } }
+        - { id: c, text: { en: "In the ECN and PFC configuration of the whole rail 6 leaf switch" } }
+        - { id: d, text: { en: "In the NVLink connections between the eight GPUs of server 8" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The collective is slow only when server 8 takes part, and only rail 6 of this server is slow. Server 7 reaches 391 Gb/s on the same leaf with server 6, so the switch and the adapter of server 7 are good. What remains is the link of server 8 on rail 6: adapter, cable or leaf port. All the GPUs wait for this slowest path.
+      options:
+        a: { en: "The result is the same with host memory, and this test does not use the GPU. The problem is therefore on the network side." }
+        c: { en: "Servers 6 and 7 use the same leaf switch at full speed. A wrong configuration of the whole switch would affect them too." }
+        d: { en: "Server 8 alone gives a high result, and this test uses NVLink. `ib_write_bw` with host memory does not use it." }
+    references:
+      - title: "Networking Troubleshooting — NCCL 2.32.3 documentation"
+        url: https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting/networking_troubleshooting.html
