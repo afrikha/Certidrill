@@ -1,0 +1,36 @@
+id: autocor-4d-llm-429
+objective: "4.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    During the morning shift, several operators use the same network agent at once. The `chat_completion` adapter raises an exception on the response in the exhibit, and the operators' sessions end with a traceback. The LLM service allows a fixed number of requests per minute for the agent's key.
+
+    Which change should be made in the adapter?
+exhibits:
+  - id: log
+    title: { en: "Adapter log" }
+    body: |
+      ```text
+      2026-12-22T08:14:05Z ERROR llm.example.com responded 429 Too Many Requests
+      2026-12-22T08:14:05Z ERROR response header Retry-After: 20
+      ```
+body:
+  options:
+    - { id: a, text: { en: "On a 429, wait for the number of seconds in `Retry-After`, then retry the same request a bounded number of times" } }
+    - { id: b, text: { en: "On a 429, retry the same request immediately in a loop until the service accepts it" } }
+    - { id: c, text: { en: "On a 429, return a reply with empty text and no tool calls so that the loop ends with a final answer" } }
+    - { id: d, text: { en: "On a 429, resend the request without the history so that it is smaller and the service accepts it" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      429 Too Many Requests means that the client sent too many requests in a given time; the `Retry-After` header says how long to wait before a new request. Honoring it, with a limited number of retries and then a clear message, keeps the session alive without making the overload worse.
+  options:
+    b: { en: "Immediate retries add load while the limit is exceeded and ignore the delay the service asked for." }
+    c: { en: "An empty reply would be shown as the agent's answer: the operator gets nothing and the failure is hidden." }
+    d: { en: "The limit here counts requests, not their size; dropping the history also loses the conversation the model needs." }
+references:
+  - title: "RFC 6585: Additional HTTP Status Codes"
+    url: https://www.rfc-editor.org/rfc/rfc6585.html

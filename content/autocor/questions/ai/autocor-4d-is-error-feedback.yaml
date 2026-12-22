@@ -1,0 +1,40 @@
+id: autocor-4d-is-error-feedback
+objective: "4.4.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An operator asks a network agent about "r1". The model requests `get_interfaces` with `{"device": "r1"}`, and the agent calls the tool with `raise_on_error=False`. The exhibit shows the result.
+
+    What should the agent loop do with this result?
+exhibits:
+  - id: result
+    title: { en: "Tool result" }
+    body: |
+      ```text
+      >>> result.is_error
+      True
+      >>> result.content[0].text
+      'Unknown device r1. Read inventory://devices.'
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Stop the loop and show the operator a generic message that the request failed" } }
+    - { id: b, text: { en: "Append the error text as the result of that call so the model can correct its arguments" } }
+    - { id: c, text: { en: "Repeat the same call with the same arguments until the server returns a result" } }
+    - { id: d, text: { en: "Drop the result and resend the history so that the model picks another tool" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      This is a tool execution error: the request was valid, and the tool returned actionable feedback with `isError: true`. The MCP specification says clients should provide such errors to the model to enable self-correction, so the loop appends the text as the result of the call; the model can then retry with `R1` or explain the problem.
+  options:
+    a: { en: "Stopping wastes the actionable message: the model could fix the device name itself or tell the operator which devices exist." }
+    c: { en: "The same arguments give the same error; retries only consume turns until the limit is reached." }
+    d: { en: "Without a result, the model's call stays unanswered and the model does not learn why it failed." }
+references:
+  - title: Tools
+    url: https://modelcontextprotocol.io/specification/2025-11-25/server/tools
+  - title: Calling Tools
+    url: https://gofastmcp.com/docs/clients/tools
