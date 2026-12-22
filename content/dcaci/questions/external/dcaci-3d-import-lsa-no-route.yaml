@@ -1,0 +1,48 @@
+id: dcaci-3d-import-lsa-no-route
+objective: "3.2.2"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    `L3Out-WAN` uses OSPF and must accept only prefixes that the network team has approved. The prefix 172.16.20.0/24 has just been approved, but servers cannot reach it. The exhibit shows output from border leaf Leaf103.
+
+    What should the engineer add to the external EPG?
+exhibits:
+  - id: exhibit
+    title: { en: "OSPF database and routing table on Leaf103 (shortened)" }
+    body: |
+      ```text
+      Leaf103# vsh -c "show ip ospf database external 172.16.20.0 vrf Prod:VRF1"
+              OSPF Router with ID (10.255.0.103) (Process ID default VRF Prod:VRF1)
+                      Type-5 AS External Link States
+      Link ID         ADV Router      Age    Seq#       Checksum Tag
+      172.16.20.0     10.255.0.134    455    0x80000003 0xb9a0   0
+
+      Leaf103# show ip route 172.16.20.0/24 vrf Prod:VRF1
+      Route not found
+
+      Leaf103# show route-map exp-ctx-2392068-deny-external-tag
+      route-map exp-ctx-2392068-deny-external-tag, deny, sequence 19999
+        Match clauses:
+          ospf-area: 0.0.0.100
+      ```
+body:
+  options:
+    - { id: a, text: { en: "172.16.20.0/24 with the scope Import Route Control Subnet" } }
+    - { id: b, text: { en: "172.16.20.0/24 with the scope External Subnets for the External EPG" } }
+    - { id: c, text: { en: "172.16.20.0/24 with the scope Shared Route Control Subnet" } }
+    - { id: d, text: { en: "0.0.0.0/0 with the scope Import Route Control Subnet" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "The LSA is in the OSPF database, so the adjacency works. The route is not installed because import enforcement puts a table map between the OSPF database and the routing table, and it denies everything that is not approved. An entry with Import Route Control Subnet permits this exact prefix."
+  options:
+    b: { en: "This scope classifies the packets for contracts. It does not install a route on the border leaf." }
+    c: { en: "This scope makes an external route available in another VRF. The route is not even installed in `VRF1`." }
+    d: { en: "Without the aggregate option, this entry matches only the default route. With it, every prefix would be accepted, against the requirement." }
+references:
+  - title: "Troubleshoot ACI External Forwarding - Cisco"
+    url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/218046-troubleshoot-aci-external-forwarding.html
+  - title: "Cisco Application Centric Infrastructure - ACI Fabric L3Out White Paper - Cisco"
+    url: https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/application-centric-infrastructure/guide-c07-743150.html

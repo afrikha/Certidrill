@@ -35,6 +35,7 @@ Started 2026-12-22, while PR #60 (wave 6) was waiting for CI, on the owner's ins
 | C-enauto-3 | OK : chapitres 26, 27, 31, 32 (EN), check-cert 0 problème ; champs de réponse de l'état d'action SD-WAN Manager non documentés, à éviter dans les questions |
 | Q-dcaci-2a | OK : 58 questions (brouillon), validate 0 problème ; domaine 2 complet (102 questions) |
 | Q-dcaci-3c | OK : 34 questions (brouillon), validate 0 problème ; chapitre 33 à corriger en FIX : BFD multihop pris en charge depuis 5.0(1), IP SLA non pris en charge sur vPC |
+| Q-dcaci-3d | OK : 34 questions (brouillon), validate 0 problème ; domaine 3 complet (137 questions) |
 
 ## Review / FIX notes
 - DCCOR, chapitre 17 et questions liées : SCVMM et vPod présentés comme pris en charge, à vérifier (rapport A-dcaci).

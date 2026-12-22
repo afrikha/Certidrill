@@ -1,0 +1,44 @@
+id: dcaci-3d-bd-shared-route-map
+objective: "3.2.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Border leaf Leaf103 has two L3Outs in `VRF1`: `L3Out-Core` with OSPF and `L3Out-Lab` with EIGRP. `BD-Web`, whose subnet is Advertised Externally, is associated only with `L3Out-Core`. The routers of the lab nevertheless receive the subnet of `BD-Web`. The exhibit shows output from Leaf103.
+
+    What explains this result?
+exhibits:
+  - id: exhibit
+    title: { en: "Redistribution on Leaf103 (shortened)" }
+    body: |
+      ```text
+      Leaf103# show ip ospf vrf Prod:VRF1
+       Redistributing External Routes from
+         static route-map exp-ctx-st-2392068
+         direct route-map exp-ctx-st-2392068
+
+      Leaf103# show ip eigrp vrf Prod:VRF1
+        Redistributing:
+          static route-map exp-ctx-st-2392068
+          direct route-map exp-ctx-st-2392068
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The scope Advertised Externally announces the subnet through every L3Out of the VRF." } }
+    - { id: b, text: { en: "The route reflectors send the subnet from the first L3Out to the second one." } }
+    - { id: c, text: { en: "The external EPG of `L3Out-Lab` includes the subnet with External Subnets for the External EPG." } }
+    - { id: d, text: { en: "On a leaf, the OSPF and EIGRP L3Outs of one VRF redistribute with the same route map." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "Both protocols redistribute static routes with `exp-ctx-st-2392068`, whose name contains only the VNID of the VRF. The association with `L3Out-Core` adds the prefix to this shared route map, so EIGRP redistributes it too. BGP L3Outs do not have this effect, because each one has its own outbound route map."
+  options:
+    a: { en: "The scope alone announces nothing. The prefix must also be in a route map, through the association or a route profile." }
+    b: { en: "Bridge domain subnets are not carried by MP-BGP. The subnet comes from the static route that Leaf103 has in its own table." }
+    c: { en: "This scope classifies external addresses for contracts. It never causes an announcement." }
+references:
+  - title: "Cisco Application Centric Infrastructure (ACI) Design Guide - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-application-centric-infrastructure-design-guide.html
+  - title: "Cisco Application Centric Infrastructure - ACI Fabric L3Out White Paper - Cisco"
+    url: https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/application-centric-infrastructure/guide-c07-743150.html
