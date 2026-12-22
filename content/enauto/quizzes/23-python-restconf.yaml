@@ -1,0 +1,472 @@
+chapter: 23-python-restconf
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: enauto-qz-23-01
+    objective: "2.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A developer has written Python clients for several controller APIs and now writes a first RESTCONF client for routers that run Cisco IOS XE 17.18.
+
+        How should this client authenticate to the routers?
+    body:
+      options:
+        - { id: a, text: { en: "Send the credentials once in a POST, then a token in the `X-Auth-Token` header" } }
+        - { id: b, text: { en: "Send the credentials once in a login form, then a session cookie" } }
+        - { id: c, text: { en: "Send the username and the password with every request, over HTTPS" } }
+        - { id: d, text: { en: "Send an API key created on each router in the `Authorization` header" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          RESTCONF on IOS XE has no login call: the credentials go with each request, for example through `session.auth` in Requests, and AAA checks them on the router. Cisco states that token-based RESTCONF authentication is not supported.
+      options:
+        a: { en: "This is how a client of the Catalyst Center API works. IOS XE does not support token-based authentication for RESTCONF." }
+        b: { en: "This is the session-based login of SD-WAN Manager. RESTCONF on IOS XE has no login form." }
+        d: { en: "API keys are used by cloud platforms such as the Meraki dashboard. RESTCONF on IOS XE authenticates a user through AAA." }
+    references:
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - NETCONF Protocol [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/netconf_protocol.html
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - RESTCONF Protocol [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/restconf_protocol.html
+
+  # ------------------------------------------------------------------ 2
+  - id: enauto-qz-23-02
+    objective: "2.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Python script sends a RESTCONF PUT to the list entry `Loopback=20` of a router. The status code of the response is 201.
+
+        What does this code tell the script?
+    body:
+      options:
+        - { id: a, text: { en: "Loopback20 existed, and the body replaced its settings." } }
+        - { id: b, text: { en: "Loopback20 did not exist, and the request created it." } }
+        - { id: c, text: { en: "Loopback20 existed, and the body was merged into its settings." } }
+        - { id: d, text: { en: "Loopback20 did not exist, and the request was refused." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          PUT creates the target resource or replaces it, and the status code says which of the two happened: 201 Created for a new resource, 204 No Content for an existing one.
+      options:
+        a: { en: "When PUT replaces an existing resource, the server answers 204 No Content." }
+        c: { en: "PUT never merges. PATCH merges, and it answers 204 when there is no response body." }
+        d: { en: "Every 2xx code means success. A refusal has a 4xx or 5xx code, and PUT is allowed to create its target." }
+    references:
+      - title: "RFC 8040: RESTCONF Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc8040.html
+
+  # ------------------------------------------------------------------ 3
+  - id: enauto-qz-23-03
+    objective: "2.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script must remove the test interfaces Loopback101, Loopback102 and Loopback103 from 40 routers. Some routers have only one or two of them. The routers answer `404 Not Found` to a DELETE whose target does not exist.
+
+        At the end, none of the three interfaces may exist on any router, and any unexpected error must stop the script. The exhibit shows the helper functions. Which code should run for each router?
+    exhibits:
+      - id: helpers
+        title: { en: "Helper functions" }
+        body: |
+          ```python
+          def interface_path(kind, name):
+              return f"{NATIVE}/interface/{kind}={quote(str(name), safe='')}"
+
+          # method of the client object rc
+          def call(self, method, path, allow=(), **kwargs):
+              response = self.session.request(
+                  method, f"{self.root}/{path}", timeout=(5, 30), **kwargs)
+              if response.ok or response.status_code in allow:
+                  return response
+              raise RuntimeError(f"{method} {path}: {response.status_code}")
+          ```
+    body:
+      options:
+        - id: a
+          text:
+            en: |
+              ```python
+              for n in (101, 102, 103):
+                  rc.call("DELETE", interface_path("Loopback", n), allow=(404,))
+              ```
+        - id: b
+          text:
+            en: |
+              ```python
+              for n in (101, 102, 103):
+                  rc.call("DELETE", interface_path("Loopback", n))
+              ```
+        - id: c
+          text:
+            en: |
+              ```python
+              path = f"{NATIVE}/interface/Loopback=101,102,103"
+              rc.call("DELETE", path, allow=(404,))
+              ```
+        - id: d
+          text:
+            en: |
+              ```python
+              body = {"Cisco-IOS-XE-native:interface": {"Loopback": []}}
+              rc.call("PATCH", f"{NATIVE}/interface", json=body)
+              ```
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A DELETE removes one list instance, so the script needs one request per interface. For this task, 404 means that the interface is already absent, which is the wanted state: `allow=(404,)` accepts it, while any other error still raises `RuntimeError`.
+      options:
+        b: { en: "On a router where one of the interfaces is missing, the 404 raises `RuntimeError` and the script stops." }
+        c: { en: "Commas separate the values of the keys of one entry, not several entries, and `Loopback` has a single key. DELETE can't remove more than one instance." }
+        d: { en: "A plain PATCH merges the body into the target. It deletes nothing, so an empty list leaves the loopbacks in place." }
+    references:
+      - title: "RFC 8040: RESTCONF Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc8040.html
+
+  # ------------------------------------------------------------------ 4
+  - id: enauto-qz-23-04
+    objective: "2.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The function in the exhibit sends every RESTCONF edit of a script: POST, PUT, PATCH and DELETE. It must wait and send the request again only when another management session temporarily prevents changes to the datastore. In all other cases, it must stop at once. The routers follow RFC 8040 and always describe an error in the body.
+
+        Which condition should replace `RETRY`?
+    exhibits:
+      - id: code
+        title: { en: "Function" }
+        body: |
+          ```python
+          def send(session, method, url, body=None):
+              for attempt in range(5):
+                  r = session.request(method, url, json=body, timeout=10)
+                  if r.ok:
+                      return r
+                  tag = r.json()["ietf-restconf:errors"]["error"][0]["error-tag"]
+                  if not (RETRY):
+                      break
+                  time.sleep(20)
+              raise RuntimeError(f"{method} {url}: {r.status_code} {tag}")
+          ```
+    body:
+      options:
+        - { id: a, text: "`r.status_code == 409`" }
+        - { id: b, text: "`tag == \"data-exists\"`" }
+        - { id: c, text: "`r.status_code >= 500`" }
+        - { id: d, text: "`tag == \"in-use\"`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          When another session holds a lock on the datastore, the edit fails with 409 and the error-tag `in-use`. The lock will be released, so a retry after a pause makes sense. The error-tag is needed because the status code 409 has several meanings.
+      options:
+        a: { en: "409 also covers `data-exists`, for example after a POST for an interface that already exists. The function would wait and repeat a request that can't succeed." }
+        b: { en: "`data-exists` means that the resource to create is already there. Waiting doesn't change this, and a locked datastore would stop the function at once." }
+        c: { en: "A locked datastore gives 409, not a 5xx code, so the function would stop when it should wait." }
+    references:
+      - title: "RFC 8040: RESTCONF Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc8040.html
+
+  # ------------------------------------------------------------------ 5
+  - id: enauto-qz-23-05
+    objective: "2.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script must change the descriptions of GigabitEthernet2, GigabitEthernet3 and GigabitEthernet4 on a router. Either all three descriptions change or none does. All the other settings of the router must stay as they are.
+
+        What should the script send? `NATIVE` is the URL of the container `Cisco-IOS-XE-native:native`.
+    body:
+      options:
+        - { id: a, text: { en: "One PUT to `NATIVE/interface`, with the three entries (name and description) in the body" } }
+        - { id: b, text: { en: "Three PATCH requests, one per interface, and no further request after the first error" } }
+        - { id: c, text: { en: "One PATCH to `NATIVE/interface`, with the three entries (name and description) in the body" } }
+        - { id: d, text: { en: "Three PUT requests, one per interface, with the name and the description in each body" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The container `interface` is the parent of the three entries, so one request can carry them all. The server must apply a PATCH atomically: all of its changes or none. A plain patch merges, so the settings that the body doesn't mention are kept.
+      options:
+        a: { en: "One request is all or nothing, but PUT replaces its target. Everything under `interface` that the body omits would have to disappear." }
+        b: { en: "Each request is a separate transaction. If the second one fails, the first description is already changed." }
+        d: { en: "These are three separate transactions, and each PUT removes the other settings of its interface, such as the IP address." }
+    references:
+      - title: "RFC 5789: PATCH Method for HTTP"
+        url: https://www.rfc-editor.org/rfc/rfc5789.html
+      - title: "RFC 8040: RESTCONF Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc8040.html
+
+  # ------------------------------------------------------------------ 6
+  - id: enauto-qz-23-06
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A monitoring script reads `Cisco-IOS-XE-interfaces-oper:interfaces/interface` from a router with a RESTCONF GET. The exhibits show the body of the response and the code that processes it. In the model, `in-octets` has the type `uint64`.
+
+        What does the script print?
+    exhibits:
+      - id: reply
+        title: { en: "Response body" }
+        body: |
+          ```json
+          {"Cisco-IOS-XE-interfaces-oper:interface": [
+            {"name": "GigabitEthernet1", "oper-status": "if-oper-state-no-pass",
+             "statistics": {"in-octets": "98112"}},
+            {"name": "GigabitEthernet2", "oper-status": "if-oper-state-ready",
+             "statistics": {"in-octets": "1250334"}},
+            {"name": "GigabitEthernet3", "oper-status": "if-oper-state-ready",
+             "statistics": {"in-octets": "734105888"}},
+            {"name": "GigabitEthernet4", "oper-status": "if-oper-state-ready",
+             "statistics": {"in-octets": "8000412"}}
+          ]}
+          ```
+      - id: code
+        title: { en: "Code" }
+        body: |
+          ```python
+          entries = response.json()["Cisco-IOS-XE-interfaces-oper:interface"]
+          ready = [i for i in entries if i["oper-status"] == "if-oper-state-ready"]
+          top = max(ready, key=lambda i: i["statistics"]["in-octets"])
+          print(top["name"])
+          ```
+    body:
+      options:
+        - { id: a, text: "`GigabitEthernet1`" }
+        - { id: b, text: "`GigabitEthernet2`" }
+        - { id: c, text: "`GigabitEthernet3`" }
+        - { id: d, text: "`GigabitEthernet4`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          RFC 7951 encodes a `uint64` as a JSON string, so `max()` compares text, character by character. Among the three interfaces that are ready, `"8000412"` is the greatest string, because `8` comes after `7` and `1`. There is no error message: the script just names the wrong interface. With `int(...)` in the `key` function, it would print GigabitEthernet3.
+      options:
+        a: { en: "`\"98112\"` is the greatest string of the response, but this interface isn't ready and the second line of the code removes it from the list." }
+        b: { en: "`\"1250334\"` is the smallest of the three strings, because it starts with `1`." }
+        c: { en: "GigabitEthernet3 has the highest counter as a number, but the code compares strings and `\"734105888\"` comes before `\"8000412\"`." }
+    references:
+      - title: "RFC 7951: JSON Encoding of Data Modeled with YANG"
+        url: https://www.rfc-editor.org/rfc/rfc7951.html
+      - title: "Built-in functions — Python 3.15.3 documentation"
+        url: https://docs.python.org/3/library/functions.html
+
+  # ------------------------------------------------------------------ 7
+  - id: enauto-qz-23-07
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The function in the exhibit changes the description of a loopback that already has an IP address and belongs to a VRF. Both requests succeed and the description is correct, but the loopback has lost its IP address and its VRF. `rc.call()` sends the request and raises an exception if the status is not 2xx.
+
+        Which two changes, each made alone, correct the function? (Choose two.)
+    exhibits:
+      - id: code
+        title: { en: "Function" }
+        body: |
+          ```python
+          def set_description(rc, number, text):
+              path = f"{NATIVE}/interface/Loopback={number}"
+              query = {"fields": "name;description"}
+              body = rc.call("GET", path, params=query).json()
+              body["Cisco-IOS-XE-native:Loopback"][0]["description"] = text
+              rc.call("PUT", path, json=body)
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Add `\"depth\": \"unbounded\"` to `query`." } }
+        - { id: b, text: { en: "Call `rc.call(\"PATCH\", path, json=body)` in the last line." } }
+        - { id: c, text: { en: "Add `\"content\": \"config\"` to `query`." } }
+        - { id: d, text: { en: "Call `rc.call(\"POST\", path, json=body)` in the last line." } }
+        - { id: e, text: { en: "Remove `params=query` from the GET." } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          PUT replaces the whole entry with the body, and the body contains only the two leaves selected by `fields`. Two corrections are possible. With PATCH, the partial body is merged and the other settings stay. Without `fields`, the GET returns the complete entry, so the PUT sends everything back with only the description changed.
+      options:
+        a: { en: "`unbounded` is already the default of `depth`. The parameter limits the number of levels; it doesn't bring back the nodes that `fields` leaves out." }
+        c: { en: "`content=config` removes the operational nodes from the reply. The reply is still limited to the name and the description." }
+        d: { en: "A POST that creates a list entry targets the parent container. Sent to the existing entry, this body is refused, so the description doesn't change." }
+    references:
+      - title: "RFC 8040: RESTCONF Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc8040.html
+
+  # ------------------------------------------------------------------ 8
+  - id: enauto-qz-23-08
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Five routers, R1 to R5, start with the same loopback configuration. A script sends one RESTCONF request to each router, and every request is answered with a 2xx status. The exhibits show the initial configuration and the requests.
+
+        Match each router with the state of its loopbacks after the request. Each state can be used once or not at all.
+    exhibits:
+      - id: cfg
+        title: { en: "Initial configuration of each router (its only loopback)" }
+        body: |
+          ```text
+          interface Loopback10
+           description OLD
+           ip address 10.255.0.1 255.255.255.255
+          ```
+      - id: requests
+        title: { en: "Requests (paths relative to .../data/Cisco-IOS-XE-native:native)" }
+        body: |
+          ```text
+          R1  PATCH  /interface
+              {"Cisco-IOS-XE-native:interface": {"Loopback": [
+                {"name": 10, "description": "NEW"}, {"name": 30}]}}
+          R2  PUT    /interface/Loopback=10
+              {"Cisco-IOS-XE-native:Loopback": [{"name": 10, "description": "NEW"}]}
+          R3  PUT    /interface/Loopback=10/description
+              {"Cisco-IOS-XE-native:description": "NEW"}
+          R4  PUT    /interface/Loopback=30
+              {"Cisco-IOS-XE-native:Loopback": [{"name": 30}]}
+          R5  DELETE /interface/Loopback=10/description
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: s1, text: { en: "Loopback10: description `OLD`, with its address. Loopback30: present." } }
+        - { id: s2, text: { en: "Loopback10: description `NEW`, without address. Loopback30: absent." } }
+        - { id: s3, text: { en: "Loopback10: absent. Loopback30: present." } }
+        - { id: s4, text: { en: "Loopback10: description `NEW`, with its address. Loopback30: present." } }
+        - { id: s5, text: { en: "Loopback10: no description, with its address. Loopback30: absent." } }
+        - { id: s6, text: { en: "Loopback10: description `NEW`, with its address. Loopback30: absent." } }
+      targets:
+        - { id: r1, text: "R1" }
+        - { id: r2, text: "R2" }
+        - { id: r3, text: "R3" }
+        - { id: r4, text: "R4" }
+        - { id: r5, text: "R5" }
+    answer:
+      mapping: { r1: s4, r2: s2, r3: s6, r4: s1, r5: s5 }
+    explanation:
+      correct:
+        en: |
+          A request changes only its target resource. On R1, the PATCH merges into the container `interface`: Loopback10 keeps its address and Loopback30 is created as a child. On R2, the PUT replaces the whole entry, so the address that the body omits is removed. On R3, the target is the leaf `description`: the PUT replaces this value only. On R4, the PUT creates its target, Loopback30, and doesn't touch the other entry of the list. On R5, the DELETE removes one leaf, not the interface.
+      options:
+        s3: { en: "No request gives this state. A PUT to `Loopback=30` replaces or creates that entry only; Loopback10 would disappear only with a request that targets it or its parent container." }
+    references:
+      - title: "RFC 8040: RESTCONF Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc8040.html
+
+  # ------------------------------------------------------------------ 9
+  - id: enauto-qz-23-09
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A new numbering plan requires that Loopback10 of a router become Loopback20, with exactly the same settings, including the IP address. Loopback20 doesn't exist yet. A Python script makes the change through RESTCONF, with the native model, and must meet these requirements:
+
+        - The configuration never contains the same IP address on two interfaces.
+        - No setting of the interface is typed in the script.
+        - The startup configuration receives the change only after it has been checked.
+
+        Which five steps should the script perform, and in which order? To answer, move the appropriate steps from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: patch20, text: { en: "Send a PATCH to `Loopback=20` with the stored entry, in which `name` is now 20." } }
+        - { id: save, text: { en: "Send a POST to `/restconf/operations/cisco-ia:save-config`." } }
+        - { id: put20, text: { en: "Send a PUT to `Loopback=20` with the stored entry, in which `name` is now 20." } }
+        - { id: get, text: { en: "Send a GET to `Loopback=10` and store the entry." } }
+        - { id: put10, text: { en: "Send a PUT to `Loopback=10` with the stored entry, in which `name` is now 20." } }
+        - { id: verify, text: { en: "Send a GET to `Loopback=20` and compare the reply with the stored entry." } }
+        - { id: del, text: { en: "Send a DELETE to `Loopback=10`." } }
+    answer:
+      sequence: [get, del, put20, verify, save]
+    explanation:
+      correct:
+        en: |
+          The key of a list entry can't be changed, so the script must create a new entry and delete the old one. The settings are read first, because the DELETE removes them. The DELETE comes before the creation, otherwise both interfaces would have the same address for a moment. PUT can create `Loopback=20`. RESTCONF changes the running configuration, so the save operation comes last, after the check.
+      options:
+        put10: { en: "The key in the body must be the same as the key in the URI. PUT can't rename an entry, so this request is invalid." }
+        patch20: { en: "PATCH never creates its own target, and Loopback20 doesn't exist." }
+    references:
+      - title: "RFC 8040: RESTCONF Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc8040.html
+
+  # ------------------------------------------------------------------ 10
+  - id: enauto-qz-23-10
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A script calls the function in the exhibit once for each of four routers, R1 to R4. `rc.call()` returns the response if the status is 2xx or is listed in `allow`; otherwise, it raises `RuntimeError`. The script catches this exception, logs the router and continues with the next one.
+
+        The second exhibit shows the routers before the run. The startup configuration of each router is then identical to its running configuration. The routers follow RFC 8040 and answer 404 to a DELETE whose target doesn't exist. Nothing else makes a request fail.
+
+        Which three statements describe the result? (Choose three.)
+    exhibits:
+      - id: code
+        title: { en: "Function" }
+        body: |
+          ```python
+          LOOP = {"Cisco-IOS-XE-native:Loopback": [{"name": 10, "description": "RID"}]}
+
+          def standardize(rc):
+              r = rc.call("POST", f"{NATIVE}/interface", allow=(409,), json=LOOP)
+              if r.status_code == 409:
+                  rc.call("PUT", f"{NATIVE}/interface/Loopback=10", json=LOOP)
+              rc.call("DELETE", f"{NATIVE}/interface/Loopback=99")
+              rc.call("POST", "operations/cisco-ia:save-config")
+          ```
+      - id: state
+        title: { en: "Routers before the run" }
+        body: |
+          | Router | Loopback10 | Loopback99 | Lock on the running datastore |
+          | --- | --- | --- | --- |
+          | R1 | Absent | Present | None |
+          | R2 | Description `OLD`, address 10.255.0.2/32 | Present | None |
+          | R3 | Description `OLD`, address 10.255.0.3/32 | Absent | None |
+          | R4 | Absent | Present | Held by a NETCONF session during the whole run |
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "On R2, Loopback10 no longer has an IP address." } }
+        - { id: b, text: { en: "On R3, the running configuration has not changed." } }
+        - { id: c, text: { en: "If R3 reloads, Loopback10 has the description `OLD` again." } }
+        - { id: d, text: { en: "On R4, the PUT creates Loopback10 after the POST has failed." } }
+        - { id: e, text: { en: "If the script runs again, it logs an error for R1." } }
+        - { id: f, text: { en: "On R1, Loopback99 is back after a reload." } }
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: |
+          On R2, the POST gives 409 because Loopback10 exists, and the PUT then replaces the entry with a body that has no address. On R3, the PUT succeeds, but the DELETE of the missing Loopback99 gives 404, which isn't in `allow`: the exception comes before the save, so a reload brings back the old Loopback10. On R1, the first run succeeds and removes Loopback99; in a second run, the DELETE therefore gives 404 and the script logs an error.
+      options:
+        b: { en: "The exception comes from the DELETE, after the PUT. The PUT has already changed the description and removed the address in the running configuration." }
+        d: { en: "On R4, 409 means that the datastore is locked, not that Loopback10 exists. The PUT meets the same lock, fails with 409 and raises the exception." }
+        f: { en: "On R1, all the requests succeed, including the last one, which copies the running configuration to the startup configuration." }
+    references:
+      - title: "RFC 8040: RESTCONF Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc8040.html
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - NETCONF Protocol [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/netconf_protocol.html
