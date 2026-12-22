@@ -140,6 +140,7 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 | QZ-cbrcor-38 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | QZ-cbrcor-39 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | FIX-cbrcor-bank-techniques-1 | OK : lots 2a à 2c, 166 questions relues, 118 modifiées (6 quasi-doublons réécrits, 4 points de fond ou de formulation, 108 titres de référence seulement) ; ids qui ne décrivent plus leur question : 2a-ga-plan-missing-fields, 2a-ga-rule-order, 2c-dso-earliest-check, 2c-dst-usb-for-home, 2c-tip-platform-roles ; ajouts à reporter dans les chapitres 21, 22, 25, 26 |
+| QZ-cbrcor-41 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 
 ## Review / FIX notes
 
