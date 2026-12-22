@@ -78,10 +78,14 @@ describe("the Cisco vendor", () => {
       "https://tetragon.io/docs/overview/",
       "https://docs.oasis-open.org/security/saml/Post2.0/sstc-saml-tech-overview-2.0.html",
       "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/WhatIsCloudWatch.html",
+      // Wave 12: ENNA.
+      "https://opentelemetry.io/docs/what-is-opentelemetry/",
+      "https://www.itu.int/rec/T-REC-G.107",
+      "https://developer.chrome.com/docs/devtools/network",
       "https://aws.amazon.com/directconnect/sla/",
     ])
       expect(isDocsUrl(url, cisco), url).toBe(true);
-    for (const url of ["http://www.cisco.com/x", "https://example.com/", "https://learn.microsoft.com/en-us/azure/", "https://support.apple.com/kb/index", "https://man7.org/tlpi/", "https://docs.aws.amazon.com/ec2/", "https://www.hhs.gov/about/", "https://github.com/someone/repo", "https://duo.com/pricing", "https://kubernetes.io/blog/", "https://oasis-open.github.io/other/", "https://www.cisecurity.org/controls"])
+    for (const url of ["http://www.cisco.com/x", "https://example.com/", "https://learn.microsoft.com/en-us/azure/", "https://support.apple.com/kb/index", "https://man7.org/tlpi/", "https://docs.aws.amazon.com/ec2/", "https://www.hhs.gov/about/", "https://github.com/someone/repo", "https://duo.com/pricing", "https://kubernetes.io/blog/", "https://oasis-open.github.io/other/", "https://www.cisecurity.org/controls", "https://opentelemetry.io/blog/", "https://developer.chrome.com/blog/"])
       expect(isDocsUrl(url, cisco), url).toBe(false);
     expect(vendorOfUrl("https://www.cisco.com/c/en/us/support/index.html")?.key).toBe("cisco");
     // Learn stays Microsoft's documentation.
@@ -120,7 +124,7 @@ describe("the Cisco vendor", () => {
   });
 
   it("lists its certifications CCST, then CCNA, then CCNP", () => {
-    const order = ["ccst-it", "ccst-net", "ccst-cyber", "ccna", "ccna-auto", "ccna-cyber", "encor", "enarsi", "ensdwi", "ensld", "encc", "scor", "sise", "sncf", "ssca", "cbrcor", "cbrfir", "dccor", "dcaci", "dcai", "autocor", "enauto", "dcnauto"];
+    const order = ["ccst-it", "ccst-net", "ccst-cyber", "ccna", "ccna-auto", "ccna-cyber", "encor", "enarsi", "ensdwi", "ensld", "encc", "enna", "scor", "sise", "sncf", "ssca", "cbrcor", "cbrfir", "dccor", "dcaci", "dcai", "autocor", "enauto", "dcnauto"];
     const groups = groupByVendor(order.toReversed().map((code) => ({ vendor: "Cisco", code })));
     expect(groups[0]!.certifications.map((c) => c.code)).toEqual(order);
     expect(VENDORS.cisco.catalogOrder).toEqual(order);

@@ -13,5 +13,6 @@ Set up on 2026-12-22, during the correction passes of wave 11, on the owner's in
 | Run | Result |
 |---|---|
 | Orchestrator | wave 12 set up |
+| R-cisco-24 (ENNA) | version v1.0 confirmée, aucune nouvelle version annoncée ; anglais seulement ; 23 sujets, 4 sous-sujets ; hôtes ajoutés à lib/vendors.ts |
 
 ## Review / FIX notes

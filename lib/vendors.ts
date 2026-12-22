@@ -214,6 +214,8 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "docs.megaport.com", "docs.equinix.com", "aws.amazon.com", "cloud.google.com",
       // Secure cloud access (SSCA): Cilium and Tetragon (1.6), VMware vSphere (1.5), Cisco Identity Intelligence (2.1), FIDO2 (2.3).
       "docs.cilium.io", "tetragon.io", "techdocs.broadcom.com", "docs.oort.io", "fidoalliance.org",
+      // Network assurance (ENNA): OpenTelemetry (1.7), voice quality in ITU-T recommendations (2.3), browser waterfalls and recorder (2.5, 3.3).
+      "opentelemetry.io", "www.itu.int", "developer.chrome.com",
     ],
     // Shared hosts are not Cisco's: only the references these exams need count as documentation here
     // (learn.microsoft.com stays Microsoft's and docs.aws.amazon.com AWS's for vendorOfUrl, which localizes them).
@@ -247,6 +249,9 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "tetragon.io": ["/docs/"],
       "techdocs.broadcom.com": ["/us/en/vmware-cis/"],
       "fidoalliance.org": ["/specifications/"],
+      "opentelemetry.io": ["/docs/"],
+      "www.itu.int": ["/rec/"],
+      "developer.chrome.com": ["/docs/devtools/"],
       "www.gnu.org": ["/software/bash/", "/software/diffutils/"],
       "github.com": ["/meraki/dashboard-api-python", "/ciscodevnet/", "/modelcontextprotocol/python-sdk", "/openconfig/public", "/openconfig/reference", "/openconfig/gnmi", "/openconfig/gnoi", "/mbj4668/pyang", "/yangmodels/yang", "/ktbyers/netmiko", "/open-gitops/documents"],
       "ktbyers.github.io": ["/netmiko/"],
@@ -287,7 +292,7 @@ export const VENDORS: Record<VendorKey, Vendor> = {
     // Cisco publishes no partial credit.
     scoring: { multi: "all_or_nothing", dragdrop: "all_or_nothing", command: "per_check", manifest: "per_check" },
     glossary: null,
-    catalogOrder: ["ccst-it", "ccst-net", "ccst-cyber", "ccna", "ccna-auto", "ccna-cyber", "encor", "enarsi", "ensdwi", "ensld", "encc", "scor", "sise", "sncf", "ssca", "cbrcor", "cbrfir", "dccor", "dcaci", "dcai", "autocor", "enauto", "dcnauto"],
+    catalogOrder: ["ccst-it", "ccst-net", "ccst-cyber", "ccna", "ccna-auto", "ccna-cyber", "encor", "enarsi", "ensdwi", "ensld", "encc", "enna", "scor", "sise", "sncf", "ssca", "cbrcor", "cbrfir", "dccor", "dcaci", "dcai", "autocor", "enauto", "dcnauto"],
   },
 };
 
