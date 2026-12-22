@@ -1,0 +1,403 @@
+chapter: 16-rest-api-consumption
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: autocor-qz-16-01
+    objective: "1.6.1"
+    difficulty: 1
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        A Cisco Catalyst Center inventory holds 2,000 network devices. A client sends `GET /dna/intent/api/v1/network-device?offset=1001&limit=500`.
+
+        Which devices of the inventory does the response contain?
+    body:
+      options:
+        - { id: a, text: { en: "Devices 501 to 1000" } }
+        - { id: b, text: { en: "Devices 1000 to 1499" } }
+        - { id: c, text: { en: "Devices 1001 to 1500" } }
+        - { id: d, text: { en: "Devices 1002 to 1501" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          In the Catalyst Center device list, `offset` starts at 1 and gives the position of the first device to return. With `limit=500`, the page starts at device 1001 and holds 500 devices, so it ends at device 1500.
+      options:
+        a: { en: "This page needs `offset=501`. The page starts at the position given by `offset`; it does not end just before it." }
+        b: { en: "The page starts at the position given by `offset`, not at the one before it." }
+        d: { en: "This is how an `offset` that counts the devices to skip would behave. Here it is the 1-based position of the first device." }
+    references:
+      - title: "Get Device list - Cisco Catalyst Center API 3.1.6 - Cisco DevNet"
+        url: https://developer.cisco.com/docs/catalyst-center/get-device-list/
+
+  # ------------------------------------------------------------------ 2
+  - id: autocor-qz-16-02
+    objective: "1.6.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A nightly job reads an asset API that is protected by OAuth 2.0. The job runs without any user, and the authorization server has registered it with its own client ID and secret and its own access rights.
+
+        Which grant type of RFC 6749 should the job use to obtain its access token?
+    body:
+      options:
+        - { id: a, text: { en: "Authorization code" } }
+        - { id: b, text: { en: "Client credentials" } }
+        - { id: c, text: { en: "Implicit" } }
+        - { id: d, text: { en: "Resource owner password credentials" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The client credentials grant is made for a client that acts on its own behalf. The job authenticates to the token endpoint with its own credentials and `grant_type=client_credentials`, then sends the access token it receives as a bearer token.
+      options:
+        a: { en: "In this grant, a user signs in and approves the access through a browser; the job runs without any user." }
+        c: { en: "In this grant, the token is returned through a user's browser after the user has approved the access." }
+        d: { en: "This grant sends the username and password of a user to the token endpoint; no user is involved here." }
+    references:
+      - title: "RFC 6749: The OAuth 2.0 Authorization Framework"
+        url: https://www.rfc-editor.org/rfc/rfc6749
+
+  # ------------------------------------------------------------------ 3
+  - id: autocor-qz-16-03
+    objective: "1.6.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer tests a generator that pages through the devices of a Meraki organization. The URL printed for the second page contains `perPage=1000` twice.
+
+        What is the cause, and what should the engineer change?
+    exhibits:
+      - id: code
+        title: { en: "Code and printed URLs" }
+        body: |
+          ```text
+          def get_all(session, url, params):
+              while url:
+                  resp = session.get(url, params=params, timeout=(3.05, 30))
+                  resp.raise_for_status()
+                  print(resp.request.path_url)
+                  yield from resp.json()
+                  url = resp.links.get("next", {}).get("url")
+
+          /api/v1/organizations/549236/devices?perPage=1000
+          /api/v1/organizations/549236/devices?perPage=1000&startingAfter=Q2AB-CDEF-0001&perPage=1000
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The `next` URL already holds its query string; set `params` to `None` after the first request." } }
+        - { id: b, text: { en: "The session remembers the parameters of the first request; create a new session for each page." } }
+        - { id: c, text: { en: "The `perPage` value is above the maximum of the operation; lower it to 500 in the first request." } }
+        - { id: d, text: { en: "Requests joins the `next` and `last` links into one URL; parse the `Link` header in the script." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The server puts the complete query string, `perPage` and `startingAfter` included, in the URL of the `next` link. Requests appends the content of `params` to the URL it receives, so the parameter is sent twice. The parameters are needed for the first request only.
+      options:
+        b: { en: "A session does not keep the `params` passed to one call. The loop itself passes them again for each page." }
+        c: { en: "The operation accepts a `perPage` value of 1,000, and a value out of range would not add a second parameter to the URL." }
+        d: { en: "Requests keeps each link under its own `rel` key in `resp.links`, so `next` and `last` are never joined." }
+    references:
+      - title: "Pagination - Meraki Dashboard API v1 - Cisco Meraki Developer Hub"
+        url: https://developer.cisco.com/meraki/api-v1/pagination/
+      - title: "Quickstart — Requests 2.34.2 documentation"
+        url: https://requests.readthedocs.io/en/latest/user/quickstart/
+
+  # ------------------------------------------------------------------ 4
+  - id: autocor-qz-16-04
+    objective: "1.6.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A monitoring service uses session-based authentication with Cisco Catalyst SD-WAN Manager. It logs in with `POST /j_security_check`, keeps the `JSESSIONID` cookie, and reads the device list every 10 minutes, day and night. The session settings are the documented defaults.
+
+        When must the service log in again?
+    body:
+      options:
+        - { id: a, text: { en: "Every 30 minutes, because the session ends 30 minutes after the login" } }
+        - { id: b, text: { en: "Before each read, because the cookie is valid for a single polling cycle" } }
+        - { id: c, text: { en: "Never, because each read restarts the only timer that applies to the session" } }
+        - { id: d, text: { en: "After 24 hours, because the session has a maximum lifetime even when it is active" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Two limits apply to a session: it expires after 30 minutes of inactivity, or after a total lifespan of 24 hours. Polling every 10 minutes avoids the first limit but not the second, so a service that runs all the time still needs a way to log in again.
+      options:
+        a: { en: "The 30 minutes are counted without activity. The service sends a request every 10 minutes, so this timer never runs out." }
+        b: { en: "The same cookie is reused for many requests. A login before each read would also open a new session every time." }
+        c: { en: "The reads prevent only the inactivity timeout. The 24-hour lifespan ends whatever the activity." }
+    references:
+      - title: "Authentication - Cisco Catalyst SD-WAN Manager API, Release 26.2 - Cisco DevNet"
+        url: https://developer.cisco.com/docs/sdwan/authentication/
+
+  # ------------------------------------------------------------------ 5
+  - id: autocor-qz-16-05
+    objective: "1.6.1"
+    difficulty: 2
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A team describes its retry policy with one `urllib3.util.Retry` object, which it mounts on a Requests session through an `HTTPAdapter`.
+
+        Match each requirement with the `Retry` argument that implements it. Each argument can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: methods, text: "`allowed_methods`" }
+        - { id: backoff, text: "`backoff_factor`" }
+        - { id: redirect, text: "`redirect`" }
+        - { id: respect, text: "`respect_retry_after_header`" }
+        - { id: forcelist, text: "`status_forcelist`" }
+        - { id: total, text: "`total`" }
+      targets:
+        - { id: t1, text: { en: "PATCH requests are also repeated, because this API documents them as safe to repeat." } }
+        - { id: t2, text: { en: "A GET request that is answered with 502 Bad Gateway is sent again." } }
+        - { id: t3, text: { en: "When the server gives no waiting time, the pause grows from one retry to the next." } }
+        - { id: t4, text: { en: "One request is never retried more than five times, whatever the mix of failures." } }
+    answer: { mapping: { t1: methods, t2: forcelist, t3: backoff, t4: total } }
+    explanation:
+      correct:
+        en: |
+          `allowed_methods` lists the methods that may be retried; PATCH is not in the default set. `status_forcelist` lists the status codes that trigger a retry. `backoff_factor` sets the exponential delay between attempts, and its default of 0 means no delay. `total` limits all the retries together and takes precedence over the more specific counters.
+      options:
+        redirect: { en: "`redirect` limits how many redirects are followed. No requirement concerns redirects." }
+        respect: { en: "`respect_retry_after_header` applies when the response carries `Retry-After`. The third requirement is about responses without a waiting time." }
+    references:
+      - title: "Utilities - urllib3 2.8.1 documentation"
+        url: https://urllib3.readthedocs.io/en/stable/reference/urllib3.util.html
+
+  # ------------------------------------------------------------------ 6
+  - id: autocor-qz-16-06
+    objective: "1.6.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A deployment job uses JWT authentication with Cisco Catalyst SD-WAN Manager 26.2 and the default token lifetime. During the first five minutes, it creates objects with POST requests. For the next 40 minutes, it only polls their status with GET requests. The job must send the username and password once, must not let its access token expire, and must not send any request that JWT authentication does not need.
+
+        Which five steps should the job perform, in order? To answer, move the appropriate steps from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: refresh, text: { en: "Send `POST /jwt/refresh` with the `refresh` value in the JSON body, before the `exp` time" } }
+        - { id: xsrf, text: { en: "Send `GET /dataservice/client/token` and store the result as the XSRF token" } }
+        - { id: headers, text: { en: "Set the `Authorization: Bearer` header from `token` and the `X-XSRF-TOKEN` header from `csrf`" } }
+        - { id: replace, text: { en: "Replace the bearer value with the `token` of the latest reply and go on with the GET requests" } }
+        - { id: form, text: { en: "Send `POST /j_security_check` with the username and password as form fields" } }
+        - { id: login, text: { en: "Send `POST /jwt/login` with the username and password in the JSON body" } }
+        - { id: asbearer, text: { en: "Set the `Authorization: Bearer` header from the `refresh` value of the login reply" } }
+        - { id: create, text: { en: "Send the POST requests that create the objects" } }
+    answer: { sequence: [login, headers, create, refresh, replace] }
+    explanation:
+      correct:
+        en: |
+          `POST /jwt/login` returns the access token, the refresh token and the `csrf` value, so the headers for the POST requests can be set from this one reply. The default lifetime is 1,800 seconds, shorter than the job. `POST /jwt/refresh` exchanges the refresh token for a new access token without the password, and the job must then send the new token in place of the old one.
+      options:
+        xsrf: { en: "This call belongs to session-based authentication. With JWT, the login reply already contains the XSRF token in `csrf`." }
+        form: { en: "This is the session-based login. It returns a `JSESSIONID` cookie, not a JWT." }
+        asbearer: { en: "The refresh token is sent only in the body of `POST /jwt/refresh`. API requests carry the access token." }
+    references:
+      - title: "Authentication - Cisco Catalyst SD-WAN Manager API, Release 26.2 - Cisco DevNet"
+        url: https://developer.cisco.com/docs/sdwan/authentication/
+
+  # ------------------------------------------------------------------ 7
+  - id: autocor-qz-16-07
+    objective: "1.6.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script changes a port description through a REST API with `call(session, "PATCH", url, json=body)`. The helper is shown in the exhibit. The API answers the first request with 429 and `Retry-After: 5`, and the second one with 503 and `Retry-After: 10`. It would answer a third request with 200.
+
+        What does the helper do?
+    exhibits:
+      - id: code
+        title: { en: "client.py (extract)" }
+        body: |
+          ```text
+          IDEMPOTENT = {"GET", "HEAD", "OPTIONS", "PUT", "DELETE"}
+
+          def call(session, method, url, attempts=4, **kwargs):
+              for attempt in range(1, attempts + 1):
+                  resp = session.request(method, url, timeout=(3.05, 30), **kwargs)
+                  retry = resp.status_code == 429 or (
+                      resp.status_code == 503 and method in IDEMPOTENT)
+                  if not retry or attempt == attempts:
+                      resp.raise_for_status()
+                      return resp
+                  time.sleep(int(resp.headers.get("Retry-After", 2 ** attempt)))
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "It raises `HTTPError` for the 429 response and does not send a second request." } }
+        - { id: b, text: { en: "It waits 5 seconds, then 4 seconds, and returns the 200 response of the third request." } }
+        - { id: c, text: { en: "It waits 5 seconds, sends a second request, and raises `HTTPError` for the 503 response." } }
+        - { id: d, text: { en: "It waits 5 seconds, then 10 seconds, and returns the 200 response of the third request." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The helper retries a 429 response for every method, so it waits 5 seconds and sends the PATCH again. It retries a 503 response only for idempotent methods. PATCH is not in the set, so `retry` is false and `raise_for_status()` raises `HTTPError`. This is the cautious choice: the client cannot tell whether a PATCH that ends with a server error was applied.
+      options:
+        a: { en: "The method is checked only for 503. A 429 response sets `retry` to true for any method." }
+        b: { en: "`2 ** attempt` is used only when `Retry-After` is absent, and no third request is sent for a PATCH that receives a 503 response." }
+        d: { en: "This is the result for a PUT request with the same responses. PATCH is not in the `IDEMPOTENT` set." }
+    references:
+      - title: "RFC 9110: HTTP Semantics"
+        url: https://www.rfc-editor.org/rfc/rfc9110
+      - title: "RFC 6585: Additional HTTP Status Codes"
+        url: https://www.rfc-editor.org/rfc/rfc6585
+
+  # ------------------------------------------------------------------ 8
+  - id: autocor-qz-16-08
+    objective: "1.6.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A collector calls `tokens.get()` before each of its 4,000 API calls, which are spread over two hours. The token endpoint returns `"expires_in": 3600`. The owner of the authorization server complains that the collector requests 4,000 tokens in each run. The collector must request a token only when the current one is about to expire, and must never send an expired token.
+
+        Which change to the class in the exhibit meets the requirements?
+    exhibits:
+      - id: code
+        title: { en: "tokens.py (extract)" }
+        body: |
+          ```text
+          class TokenCache:
+              def __init__(self):
+                  self.token = None
+                  self.expires_at = 0
+
+              def get(self):
+                  if self.token is None or time.time() > self.expires_at:
+                      body = request_token()
+                      self.token = body["access_token"]
+                      self.expires_at = body["expires_in"]
+                  return self.token
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Set `self.expires_at` to `body[\"expires_in\"] * 1000`, so that it is in milliseconds." } }
+        - { id: b, text: { en: "Set `self.expires_at` to `time.time() + body[\"expires_in\"] - 60`, so that it is a point in time." } }
+        - { id: c, text: { en: "Change the test to `time.time() < self.expires_at`, so that a valid token is returned as it is." } }
+        - { id: d, text: { en: "Reduce the test to `if self.token is None`, so that a stored token is always reused." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `expires_in` is a lifetime in seconds, while `time.time()` returns the seconds since the epoch. The current time is always greater than 3600, so every call requests a token. Adding the lifetime to the current time gives the real expiry, and the 60-second margin renews the token just before it.
+      options:
+        a: { en: "`time.time()` works in seconds, and 3,600,000 is still far below the current time, so a token is requested for every call." }
+        c: { en: "The current time is never below 3600, so the first token is never renewed. It is sent after its expiry during the second hour." }
+        d: { en: "The collector requests one token only, and keeps sending it after its one-hour lifetime." }
+    references:
+      - title: "RFC 6749: The OAuth 2.0 Authorization Framework"
+        url: https://www.rfc-editor.org/rfc/rfc6749
+
+  # ------------------------------------------------------------------ 9
+  - id: autocor-qz-16-09
+    objective: "1.6.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A Cisco Catalyst Center client reads the inventory in a run that lasts 90 minutes. Its `login()` function requests a token and stores it in the `X-Auth-Token` header of the session. To survive the expiry of the token, an engineer added 401 to the retry policy in the exhibit. The run now stops after one hour with the error shown.
+
+        The client must finish the run and still retry throttled and temporarily unavailable calls. Which two changes should the engineer make together? (Choose two.)
+    exhibits:
+      - id: code
+        title: { en: "Retry policy and error" }
+        body: |
+          ```text
+          retries = Retry(total=3, backoff_factor=1,
+                          status_forcelist=[401, 429, 503])
+          session.mount("https://", HTTPAdapter(max_retries=retries))
+          login()
+
+          requests.exceptions.RetryError: HTTPSConnectionPool(host='cc.example.com',
+          port=443): Max retries exceeded with url: /dna/intent/api/v1/network-device
+          (Caused by ResponseError('too many 401 error responses'))
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Remove 401 from `status_forcelist`, so that the 401 response is returned to the client code." } }
+        - { id: b, text: { en: "Send HTTP Basic credentials with each inventory call, so that no token is needed after one hour." } }
+        - { id: c, text: { en: "Add `POST` to `allowed_methods`, so that urllib3 requests a new token between two attempts." } }
+        - { id: d, text: { en: "In the client code, call `login()` on a 401 response, then send the inventory call again once." } }
+        - { id: e, text: { en: "Raise `backoff_factor` to 60, so that the last attempt is sent after the token has been renewed." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          urllib3 repeats the request as it was sent, with the same expired `X-Auth-Token` value, so each attempt gets 401 and the adapter ends with `RetryError`. The client code never sees the 401 response. Without 401 in the list, the response comes back to the code, which can log in and send a new request that carries the new token. The policy still covers 429 and 503.
+      options:
+        b: { en: "Basic credentials are for the token request. The inventory calls are authorized by the `X-Auth-Token` header." }
+        c: { en: "`allowed_methods` only tells which requests may be repeated. urllib3 repeats the inventory call; it knows nothing about the token API." }
+        e: { en: "Nothing renews the token during the wait. Every later attempt carries the same expired token." }
+    references:
+      - title: "Utilities - urllib3 2.8.1 documentation"
+        url: https://urllib3.readthedocs.io/en/stable/reference/urllib3.util.html
+      - title: "Authentication - Cisco Catalyst Center API 3.1.6 - Cisco DevNet"
+        url: https://developer.cisco.com/docs/catalyst-center/authentication/
+
+  # ------------------------------------------------------------------ 10
+  - id: autocor-qz-16-10
+    objective: "1.6.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An inventory API lists its objects in creation order and numbers them from 1. It applies `offset` and `limit` to the collection as it is when each request arrives. A script reads the collection in pages of 500 and stops at the first page that holds fewer than 500 objects.
+
+        The collection holds 1,200 objects when the run in the exhibit starts. At 10:00:02, an administrator deletes three objects that were in the first page. Nothing else changes during the run.
+
+        Which two statements describe the list that the script has built? (Choose two.)
+    exhibits:
+      - id: log
+        title: { en: "Script log" }
+        body: |
+          ```text
+          10:00:00 GET /devices?offset=1&limit=500     200
+          10:00:04 GET /devices?offset=501&limit=500   200
+          10:00:08 GET /devices?offset=1001&limit=500  200
+          10:00:09 GET /devices/count                  200  {"count": 1197}
+          10:00:09 1197 objects collected, count matches
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Three objects appear twice in it, because the second page overlaps the first one." } }
+        - { id: b, text: { en: "Three existing objects are missing from it, because they moved to positions already read." } }
+        - { id: c, text: { en: "It matches the current collection, because its length is equal to the count." } }
+        - { id: d, text: { en: "It contains only the first two pages, because position 1001 no longer exists." } }
+        - { id: e, text: { en: "Three objects in it no longer exist, because the first page was read before the deletion." } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          The first page holds objects 1 to 500, including the three that are deleted two seconds later. Every following object then moves to a position three numbers lower, so the former objects 501 to 503 are at positions 498 to 500 and `offset=501` starts at the former object 504. The pages hold 500, 500 and 197 objects. The total of 1,197 equals the count only because three stale objects hide three missing ones. A cursor that continues after the last object received does not have this gap.
+      options:
+        a: { en: "An object is repeated when it moves to a higher position between two pages, for example after an insertion before it. A deletion moves it to a lower position, which creates a gap." }
+        c: { en: "Equal lengths do not prove equal content: three deleted objects are in the list and three existing ones are not." }
+        d: { en: "The collection still holds 1,197 objects, so the third page returns positions 1001 to 1197. Two pages would give 1,000 objects, not 1,197." }
+    references:
+      - title: "Get Device list - Cisco Catalyst Center API 3.1.6 - Cisco DevNet"
+        url: https://developer.cisco.com/docs/catalyst-center/get-device-list/
+      - title: "Pagination - Meraki Dashboard API v1 - Cisco Meraki Developer Hub"
+        url: https://developer.cisco.com/meraki/api-v1/pagination/
