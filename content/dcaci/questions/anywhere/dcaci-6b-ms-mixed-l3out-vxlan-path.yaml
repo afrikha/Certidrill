@@ -1,0 +1,41 @@
+id: dcaci-6b-ms-mixed-l3out-vxlan-path
+objective: "6.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Two sites exchanged routed traffic only through their L3Outs. The exhibit shows the state before and after a change. As soon as the new contract was deployed from the orchestrator, `Front` could no longer reach `Data`, while `Batch` can.
+
+    Why is the traffic from `Front` to `Data` dropped?
+exhibits:
+  - id: ex1
+    title: { en: "Subnets, contracts and paths" }
+    body: |
+      ```text
+      EPG      Site   Subnet
+      Front    1      172.16.11.0/24
+      Batch    1      172.16.12.0/24
+      Data     2      172.16.21.0/24
+
+      Before   Front - Data   L3Outs, contracts on each APIC with the
+                              external EPGs
+      After    Batch - Data   new contract in the orchestrator, VXLAN
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Site 1 now sends it through the intersite network, and Site 2 has no translation entries for `Front`" } }
+    - { id: b, text: { en: "The orchestrator removed the contracts between `Front` and the external EPG on the APIC" } }
+    - { id: c, text: { en: "Site 2 no longer announces the subnet of `Data` through its L3Out" } }
+    - { id: d, text: { en: "The class ID of `Batch` has replaced the class ID of `Front` on the spines" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "The contract with `Batch` creates a shadow copy of the `Data` bridge domain in Site 1. Its subnet is installed on the leaf switches as a local route toward the spines, and this route replaces the one learned on the L3Out. `Front` therefore uses the intersite network too, but no contract in the orchestrator links it to `Data`. Mixing the two paths between sites should be avoided."
+  options:
+    b: { en: "The orchestrator does not delete these contracts. The path of the traffic has changed." }
+    c: { en: "The announcement does not depend on the new contract. Site 1 now prefers another route to this subnet." }
+    d: { en: "Each EPG keeps its own class ID. `Front` simply has no entry on the spines of Site 2." }
+references:
+  - title: "Cisco Application Centric Infrastructure - Cisco ACI Multi-Site Architecture White Paper - Cisco"
+    url: https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/application-centric-infrastructure/white-paper-c11-739609.html

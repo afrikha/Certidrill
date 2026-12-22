@@ -59,6 +59,7 @@ Started 2026-12-22, while PR #60 (wave 6) was waiting for CI, on the owner's ins
 | Q-dcaci-1b | OK : 53 questions (brouillon), validate 0 problème ; comparées à 1c, paires proches listées dans le rapport ; domaine 1 complet (137 questions) |
 | Q-enauto-3a | OK : 35 questions (brouillon), validate 0 problème ; deux points d'accès SD-WAN lus dans le fichier OpenAPI, sans page DevNet |
 | Q-enauto-4b | OK : 46 questions (brouillon), validate 0 problème ; signale enauto-3f-te-time-range-400 (paramètres de date ThousandEyes) à corriger en FIX |
+| Q-dcaci-6b | OK : 45 questions (brouillon), validate 0 problème ; domaine 6 complet (68 questions) ; banque DCACI complète |
 
 ## Review / FIX notes
 - DCCOR, chapitre 17 et questions liées : SCVMM et vPod présentés comme pris en charge, à vérifier (rapport A-dcaci).
