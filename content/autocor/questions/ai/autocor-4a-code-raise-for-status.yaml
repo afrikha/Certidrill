@@ -1,0 +1,42 @@
+id: autocor-4a-code-raise-for-status
+objective: "4.1.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An AI coding assistant drafted a RESTCONF update for interface descriptions on IOS XE routers. During a lab run, the script prints the output in the exhibit, and the change log records the update as done.
+
+    What is the defect, and how should it be fixed?
+exhibits:
+  - id: run
+    title: { en: "Code and output" }
+    body: |
+      ```text
+      r = requests.patch(url, json=payload, auth=auth, timeout=10,
+                         headers={"Content-Type": "application/yang-data+json"})
+      print("Interface updated:", r.text)
+
+      Interface updated: {"ietf-restconf:errors": {"error": [{"error-type": "protocol",
+      "error-tag": "lock-denied", "error-message": "Lock failed; lock already held"}]}}
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The request should use PUT instead of PATCH so that the device accepts the change" } }
+    - { id: b, text: { en: "The script reports success without checking the status; call r.raise_for_status() before logging the update" } }
+    - { id: c, text: { en: "The Content-Type should be application/json so that the device can parse the body" } }
+    - { id: d, text: { en: "The call should set verify=False so that the lock is released before the update" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      RESTCONF returns errors with an HTTP error status and an `ietf-restconf:errors` body; here the device refused the change because a lock was held. The draft prints whatever body comes back as if it were a success, so the code must check the status (for example `r.raise_for_status()`) before reporting the update and handle the error or retry.
+  options:
+    a: { en: "PUT would replace the target resource; the failure is a lock conflict, and the script would still not detect it." }
+    c: { en: "`application/yang-data+json` is the RESTCONF media type for JSON; the body was understood, the lock caused the error." }
+    d: { en: "`verify=False` disables certificate verification; it has nothing to do with datastore locks and weakens security." }
+references:
+  - title: "RFC 8040: RESTCONF Protocol"
+    url: https://www.rfc-editor.org/rfc/rfc8040.html
+  - title: "Quickstart — Requests 2.34.2 documentation"
+    url: https://requests.readthedocs.io/en/latest/user/quickstart/

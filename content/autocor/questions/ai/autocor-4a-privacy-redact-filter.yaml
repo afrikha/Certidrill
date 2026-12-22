@@ -1,0 +1,43 @@
+id: autocor-4a-privacy-redact-filter
+objective: "4.1.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Before configuration snippets are sent to the company's approved AI assistant, a script replaces every line that matches the regular expression in the exhibit with `! line removed`. A security engineer tests the script with the input shown.
+
+    Which input line still reaches the assistant with a credential in it?
+exhibits:
+  - id: filter
+    title: { en: "Filter and test input" }
+    body: |
+      ```text
+      SENSITIVE = re.compile(r"\b(secret|password|community|key-string|key)\b", re.IGNORECASE)
+
+      username netops privilege 15 secret 9 $9$EXAMPLEHASH
+      snmp-server community EXAMPLE-RO RO
+      snmp-server user MON-USER MON-GROUP v3 auth sha Example-Auth-1 priv aes 128 Example-Priv-1
+      interface GigabitEthernet1
+       ip ospf authentication-key EXAMPLE
+      ```
+body:
+  options:
+    - { id: a, text: "username netops privilege 15 secret 9 $9$EXAMPLEHASH" }
+    - { id: b, text: "snmp-server community EXAMPLE-RO RO" }
+    - { id: c, text: "snmp-server user MON-USER MON-GROUP v3 auth sha Example-Auth-1 priv aes 128 Example-Priv-1" }
+    - { id: d, text: "ip ospf authentication-key EXAMPLE" }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      The SNMPv3 user line carries its authentication and privacy passwords after the `auth` and `priv` keywords, and none of the words in the pattern appears in it, so the line passes the filter unchanged. A keyword denylist always misses a case; that is why a redaction filter is only a safety net under the policy (approved tools, minimal context, no secrets in prompts), not a replacement for it.
+  options:
+    a: { en: "The line contains the word `secret`, so the filter replaces it." }
+    b: { en: "The line contains the word `community`, so the filter replaces it." }
+    d: { en: "`\\b` matches between the hyphen and `key`, because a hyphen is not a word character, so `authentication-key` matches and the line is replaced." }
+references:
+  - title: "LLM02:2025 Sensitive Information Disclosure - OWASP Gen AI Security Project"
+    url: https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/
+  - title: "re — Regular expression operations — Python 3.15.3 documentation"
+    url: https://docs.python.org/3/library/re.html
