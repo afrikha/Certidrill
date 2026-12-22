@@ -8,7 +8,7 @@ Two versions of the NIST guide describe this step differently, and study materia
 | | SP 800-61 Rev. 2 (2012, withdrawn April 2025) | SP 800-61 Rev. 3 (April 2025) |
 | --- | --- | --- |
 | Place | Fourth and last phase, **post-incident activity** | **Improvement** category (ID.IM) of the CSF 2.0 Identify function, fed by every function |
-| When | A lessons learned meeting within several days of the end of the incident | Lessons shared as soon as they are identified, not kept until recovery ends |
+| When | A lessons learned meeting within several days of the end of the incident | Lessons shared as soon as they are identified, not kept until recovery ends; the meeting remains, when recovery is concluding, especially after a major incident |
 | Output | Follow-up report, updated policies and procedures, metrics, evidence retention | Improvements to the response program **and** to other cybersecurity activities; an after-action report when recovery ends (RC.RP-06) |
 
 Rev. 2 recommends the meeting after a major incident, and optionally for smaller ones. Its questions are still the best agenda:
@@ -67,7 +67,7 @@ CommandLine        (empty)
 ```
 
 - **What it proves**: process creation auditing works on FS02, and the program was started from the desktop shell of a session of `svc-backup`, which fits the Remote Desktop logon.
-- **What it doesn't prove**: that the program ran without arguments. The command line is empty by default in this event: a group policy setting, "Include command line in process creation events", must be enabled.
+- **What it doesn't prove**: that the program ran without arguments. The command line is empty by default in this event: a group policy setting, "Include command line in process creation events", must be enabled. It applies only if *Audit Process Creation* is enabled too: without that policy, there is no event 4688 at all.
 - **What to recommend**: enable the setting on servers, restrict who can read the Security log (command lines can contain passwords), and forward the events to the SIEM.
 
 The same reasoning applies to other gaps:
@@ -76,7 +76,7 @@ The same reasoning applies to other gaps:
 | --- | --- |
 | VPN logs kept 7 days, intrusion started 30 days ago | Longer retention, based on the time attackers stayed undetected in past incidents |
 | Logs deleted on the host by the attacker | Forward events in near real time to a separate system with its own accounts |
-| Server and firewall times differ by several minutes | NTP on all sources; log in UTC |
+| Server and firewall times differ by several minutes | NTP on all sources; log in UTC. UTC alone doesn't correct a wrong clock: for this incident, measure the offset of each source |
 | Host reimaged before memory was captured | Change the playbook: evidence collection comes before reimaging; give the help desk a capture procedure |
 | NetFlow shows a large upload, content unknown | Flow records have no payload: add proxy or endpoint logs for that segment, rather than more NetFlow |
 | The SIEM received the event but raised no alert | Write or tune a detection: the data exists, the rule doesn't |
@@ -146,7 +146,7 @@ Four outputs are easy to forget:
 - **Detection content.** Turn the incident into searches: hashes and domains for a retrospective hunt, and behaviors (chapter 36) for durable rules.
 - **Plan and playbook updates.** Rev. 3 asks you to review plans periodically or when a need for significant improvement is identified (ID.IM-04). A step that was skipped, or that slowed the recovery, is such a need.
 - **Information sharing.** Indicators and techniques, without personal data or victim details, through a sharing community and with the agreed marking.
-- **Evidence retention.** Rev. 2 lists three factors: possible **prosecution**, the organization's **data retention** policy and the **cost** of storage. Don't wipe the disks when the ticket closes: ask legal first.
+- **Evidence retention.** Rev. 2 lists three factors: possible **prosecution**, the organization's **data retention** policy and the **cost** of storage; Rev. 3 keeps them (RS.AN-07). Don't wipe the disks when the ticket closes: ask legal first.
 
 > **Exam trap.** If prosecution is possible, evidence may have to be kept until all legal actions are completed, even beyond the normal retention period for the type of data. The decision belongs to the retention policy and to legal, not to the analyst who needs the storage.
 
@@ -162,6 +162,7 @@ Four outputs are easy to forget:
 | The same malware returned two days after cleaning | Eradication was incomplete: search for persistence and other hosts, reimage |
 | The playbook isolated a production server without approval and caused an outage | Add an approval step for critical assets, instead of removing the automation |
 | The alert existed but was closed as a false positive | Review triage criteria and enrichment; tune the noisy rule that hid it |
+| The host was isolated, but the attacker continued with the same account from another computer | Add the account to the containment step: disable it when the host is isolated |
 | Backups were encrypted too | Offline or immutable copies with separate credentials, and restoration tests |
 
 <!-- section: key-points -->

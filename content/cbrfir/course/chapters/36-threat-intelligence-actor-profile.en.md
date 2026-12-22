@@ -85,8 +85,8 @@ InitiatorBytes: 48211, ResponderBytes: 1904422
 
 | Check | Question |
 | --- | --- |
-| Source | Does its history justify trust? The Admiralty scale rates the source from A to F and the information from 1 to 6, separately; F and 6 mean "can't be judged", not "bad" |
-| Age | Is it still valid? After `valid_until`, don't block on it, but it still helps to read logs of its period |
+| Source | Does its history justify trust? The Admiralty scale rates the source from A to F and the information from 1 to 6, separately. A is reliable, B usually, C fairly, D not usually reliable, E unreliable; 1 is confirmed, 2 probably true, 3 possibly true, 4 doubtful, 5 improbable. F and 6 mean "can't be judged", not "bad" ([FIRST](https://www.first.org/global/sigs/cti/curriculum/source-evaluation)) |
+| Age | Is it still valid? After `valid_until`, don't block on it, but it still helps to read logs of its period. A host that keeps asking after this date may still run the malware, even if the domain is now harmless |
 | Relevance | Do we use this platform, are we in this sector? |
 | Sharing | TLP:RED stays with the recipients; TLP:AMBER, organization and its clients, need to know (AMBER+STRICT, organization only); TLP:GREEN, community; TLP:CLEAR, no limit |
 
@@ -156,7 +156,7 @@ In ATT&CK names, the case contains Phishing: Spearphishing Link, Valid Accounts,
 
 What the profile changes: expect publication of the stolen data (involve legal and communication), search for the remote access tool on all hosts, protect backups and require phishing-resistant MFA. An espionage profile would lead elsewhere: quiet persistence, a longer log search, and coordinated eradication on all hosts at once.
 
-> **Exam trap.** Judge the actor by the objective before the tool. A zero-day suggests skill or money, but criminals buy them too; a public tool doesn't prove a beginner, because skilled groups use common tools to blend in.
+> **Exam trap.** Judge the actor by the objective before the tool. A zero-day suggests skill or money, but criminals buy them too; a public tool doesn't prove a beginner, because skilled groups use common tools to blend in. A ransom demand can also [divert attention](https://attack.mitre.org/techniques/T1657/) from another goal: be careful if the note gives no means of payment after a long, targeted theft.
 
 <!-- section: attribution-limits | objectives: 3.10.1 -->
 ## Weighing the evidence of attribution
@@ -172,9 +172,9 @@ What the profile changes: expect publication of the stolen data (involve legal a
 
 **False flags** are real. After the Olympic Destroyer attack of 2018, Cisco Talos showed that the samples contained elements pointing to several different groups, and warned against attribution based on malware samples alone.
 
-**Intrusions are also divided between actors.** One group obtains the access and sells it, another deploys the ransomware. In 2025, Talos proposed a **relationship layer** for the Diamond Model (adversary, capability, infrastructure, victim), with links such as "purchased from" or "handover from". Without it, the tools of the seller are wrongly attributed to the buyer. In a timeline, a long silence followed by new tools and new infrastructure suggests such a handover.
+**Intrusions are also divided between actors.** One group obtains the access and sells it, another deploys the ransomware. In 2025, Talos proposed a **relationship layer** for the Diamond Model (adversary, capability, infrastructure, victim), with links such as "purchased from" or "handover from". Without it, the tools of the seller are wrongly attributed to the buyer. Write one profile per actor: before the handover, the seller; after it, the buyer. Talos also separates sellers who work [for money from those who work for a state](https://blog.talosintelligence.com/redefining-initial-access-brokers/). In a timeline, a long silence followed by new tools and new infrastructure suggests such a handover.
 
-Group names need care too. ATT&CK defines groups as activity clusters tracked by a common name, and warns that the definitions of different organizations may overlap only partially.
+Group names need care too. ATT&CK defines groups as activity clusters tracked by a common name, and warns that the definitions of different organizations may overlap only partially. In STIX, an **intrusion set** groups campaigns and resources that seem to belong to one organization, even if the threat actor is unknown.
 
 State the conclusion with its uncertainty. FIRST recommends separating the **probability** of the statement ("likely") from the **confidence** in the evidence (high, moderate, low): "It is likely that a financially motivated affiliate was responsible. We have moderate confidence in this conclusion."
 

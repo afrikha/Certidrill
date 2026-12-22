@@ -40,7 +40,7 @@ IntrusionPolicy: DMZ-Servers, ACPolicy: Edge-Policy, AccessControlRuleName: Web-
 - **What it doesn't prove**: that the request succeeded, or that it was stopped. The field `InlineResult: Dropped` would show a drop; since release 6.3, fields with an empty value are left out of the message, and here the field is absent.
 - **Next step**: treat the packet as delivered. Check the web server logs and processes for the same minute before choosing between a rule change and an incident on 10.40.2.15.
 
-In the Management Center, two more values help. The **impact** compares the event with your network map: *Vulnerable* (red) comes before *Currently Not Vulnerable* (yellow), whatever the rule priority. The **inline result** can read *Would have dropped*: the interfaces are passive or in tap mode, or the intrusion policy is in Detection mode.
+In the Management Center, two more values help. The **impact** compares the event with your network map: *Vulnerable* (red) comes before *Currently Not Vulnerable* (yellow), whatever the rule priority. The [**inline result**](https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/management-center/admin/100/management-center-admin-10-0/events-intrusion.html) has other values than *Dropped*. *Would have dropped*: the interfaces are passive or in tap mode, the intrusion policy is in Detection mode, or the inspection stopped because the connection timed out. *Partially dropped*: the packet may have been delivered, but its connection is now blocked. Empty: the rule isn't set to drop.
 
 | Evaluated alert | Mitigation to recommend |
 | --- | --- |
@@ -49,6 +49,8 @@ In the Management Center, two more values help. The **impact** compares the even
 | Many attempts from one address | Add the address to the global Block list: active **without a deployment** |
 | Outbound connection from an inside host to a known C2 address, blocked | The block is not the end: the host is infected. Isolate and investigate it |
 | Rule fires on legitimate traffic | Tune the rule for that source; don't disable the policy |
+| A feed blocks a legitimate address | Add this address to a [Do Not Block list](https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/management-center/device-config/100/management-center-device-config-10-0/access-security-intelligence.html): it is exempt from the feed, but access control still examines its traffic |
+| DNS queries for a C2 domain blocked, but the only source shown is the internal DNS server | DNS rule with the [**Sinkhole**](https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/management-center/device-config/100/management-center-device-config-10-0/advanced-access-dns.html) action: the clients then connect to the sinkhole address, and these connections show them. The sinkhole object can log, or log and block |
 
 > **Exam trap.** Look at the direction. Blocking the external address answers an inbound attempt. When an **inside** host calls out, the block hides the symptom while the malware stays: the recommendation concerns the host.
 
@@ -74,9 +76,10 @@ Alarm details    Observed 41.6G bytes. Expected 1.1G bytes, tolerance of 50 allo
 | Suspect Data Loss | An inside host uploads an unusual volume to **outside** hosts | Block the destination, isolate the host, assess the data |
 | Beaconing Host | One-directional communication with an outside host, longer than the limit for a normal flow | Check whether the peer is common in your network; may be a harmless update or heartbeat |
 | Bot Infected Host - Successful C&C Activity | The host communicated with a known C2 server | Isolate; query flows for other hosts with the same peer |
+| Mail Relay | A host with much email traffic sends more than it receives: possible open relay | Check the SMTP configuration; require authentication, limit the networks that may relay |
 | Worm Propagation | A host that was scanned and contacted now scans others on the same port | Quarantine the hosts, block the port between segments |
 
-Secure Network Analytics doesn't sit in the traffic path, so it can't drop packets. Its response management can ask **Cisco ISE**, through pxGrid, to apply an Adaptive Network Control (ANC) policy such as quarantine. ISE needs an authorization rule for that state, and an active session for the host.
+Secure Network Analytics doesn't sit in the traffic path, so it can't drop packets. Its response management can ask **Cisco ISE**, through pxGrid, to apply an Adaptive Network Control (ANC) policy such as quarantine. ISE needs an active session for the host and an authorization rule that uses the ANC policy. Without this rule, the policy restricts nothing; with it, the result can be a limited access list instead of a full denial.
 
 > **Exam trap.** Hoarding is inside to inside; data loss is inside to outside. The first gives you a chance to act before exfiltration, so "wait for the Exfiltration alarm" is the wrong answer.
 
@@ -89,7 +92,7 @@ Umbrella answers DNS queries and blocks malicious domains before the connection 
 - **What it doesn't prove**: that the malware is harmless now. It may hold a second domain or a hard-coded address.
 - **What to do next**: identify the host and the process (endpoint telemetry), isolate it, search for other hosts that asked for the same domain, and look at the days **before** the domain was classified, when the answer was Allowed.
 
-If a malicious domain isn't blocked yet, add it to a block destination list applied by the policy of all identities, not only of the affected user. Two limits decide many questions:
+If a malicious domain isn't blocked yet, add it to a block destination list that every policy applies, not only that of the affected user. The [order of the policies](https://www.cisco.com/c/en/us/support/docs/security/umbrella/224847-troubleshoot-common-protected-roaming.html) decides: in the office, a network policy placed higher applies instead of the policy of the roaming computers. Two limits decide many questions:
 
 - **Direct IP connections** ask no name: the DNS block does nothing, so block the address on the firewall.
 - **Another resolver** bypasses the policy. Allow port 53 outbound only to the Umbrella resolvers, and block it to any other destination; DNS over HTTPS needs its own control.
@@ -99,7 +102,7 @@ If a malicious domain isn't blocked yet, add it to a block destination list appl
 <!-- section: siem-soar | objectives: 3.5.1 -->
 ## Alerts from the SIEM and the SOAR platform
 
-A **SIEM** correlates and alerts; it doesn't enforce. The mitigation is executed by another product, by hand or through a **SOAR** playbook. A correlated alert deserves a check of its parts: twenty failed logons, one success and a new mailbox rule from the same address in ten minutes support "account compromised". The answer is on the identity side: revoke sessions, reset the password, check MFA methods, remove the rule. Isolating the user's laptop doesn't help when the attacker signs in from elsewhere.
+A **SIEM** correlates and alerts. Some products can also start a response, but a SIEM isn't in the path: another product carries out the mitigation, by hand or through a **SOAR** playbook. A correlated alert deserves a check of its parts: twenty failed logons, one success and a new mailbox rule from the same address in ten minutes support "account compromised". The answer is on the identity side: revoke sessions, reset the password, check MFA methods, remove the rule. Isolating the user's laptop doesn't help when the attacker signs in from elsewhere.
 
 What to automate depends on the confidence of the alert and on the cost of an error:
 
@@ -114,7 +117,7 @@ In Splunk SOAR, a **Prompt** block stops the playbook until a user or role answe
 
 A playbook that failed halfway is a classic item: the ticket exists, but the action "block IP" returned an error. The host is then **not contained**. Do the step by hand first, repair the integration afterwards.
 
-> **Exam trap.** If an automated response isolated a legitimate server, don't recommend switching off the automation. Release the server, then correct the condition: exclude critical assets, add an approval or raise the confidence required.
+> **Exam trap.** If an automated response isolated a legitimate server, don't recommend switching off the automation. Release the server, then correct the condition: exclude critical assets, add an approval or raise the confidence required. In Cisco XDR, an automation rule [without conditions](https://www.cisco.com/c/en/us/support/docs/security/xdr/223102-configure-endpoint-isolation-automated.html) runs for every incident.
 
 <!-- section: xdr | objectives: 3.5.1 -->
 ## Incidents in Cisco XDR
@@ -155,10 +158,10 @@ After any action, **verify**: no new connection to the destination, no new host 
 ## Key points
 
 - Evaluate first: attempt or success, already blocked or not, scope, control on the path, cost and duration of the action.
-- 430001: without `InlineResult: Dropped`, don't assume that the packet was stopped. *Would have dropped* means passive, tap or Detection mode.
+- 430001: without `InlineResult: Dropped`, don't assume that the packet was stopped. *Would have dropped* means that it wasn't, often because of passive, tap or Detection mode.
 - Blocked outbound C2, on the firewall or in Umbrella, still means an infected inside host.
 - Secure Network Analytics sees flows without payload and responds through ISE ANC. Data hoarding is inside to inside, data loss is inside to outside.
 - Umbrella acts on names: a direct IP connection or another resolver bypasses it.
-- SIEM alerts, SOAR acts; ask for approval when a wrong action is expensive. A failed action means no containment.
+- The SIEM alerts, the SOAR playbook makes other products act; ask for approval when a wrong action is expensive. A failed action means no containment.
 - Cisco XDR responds through integrated products: Secure Endpoint isolates, Umbrella or Secure Access blocks domains, Duo or Entra ID disables users.
 - Match the lever to the threat: identity for stolen credentials, endpoint for malware, ISE for devices without an agent, provider for a volumetric DDoS.

@@ -72,7 +72,7 @@ Risk combines **likelihood** and **impact**. For an exploited zero-day, the like
 | Laboratory system on an isolated network | None | Low | Monitor; patch in the normal cycle |
 | Production controller that can't be restarted | Segment only | High | Unpatchable asset: isolate, allow only the necessary flows, monitor |
 
-SP 800-40 Rev. 4 lists four risk responses: **accept**, **mitigate**, **transfer** and **avoid**. In a zero-day, a workaround or an IPS rule is mitigation; switching the feature or the product off is avoidance. Insurance transfers part of the cost but protects no server. Acceptance needs a decision by the risk owner, not silence.
+SP 800-40 Rev. 4 lists four risk responses: **accept**, **mitigate**, **transfer** and **avoid**. In a zero-day, a workaround or an IPS rule is mitigation; switching the feature or the product off is avoidance, although the same action is also an *emergency mitigation* in the scenarios above. Insurance transfers part of the cost but protects no server. Acceptance needs a decision by the risk owner, not silence.
 
 **Compensating controls** differ in strength:
 
@@ -103,7 +103,7 @@ The **probability** is 8.4% over the next 30 days; the **percentile** says that 
 
 | Situation | Reading | Decision |
 | --- | --- | --- |
-| In KEV, EPSS 0.02 | Not a contradiction: KEV is a record of the past, EPSS a forecast | KEV takes precedence: treat as exploited |
+| In KEV, EPSS 0.02 | Not a contradiction: KEV is a record of the past, EPSS a forecast | KEV takes precedence: treat as exploited, above all if the entry is recent (this signal [weakens with time](https://www.first.org/epss/using-epss.html)) |
 | CVSS 9.8, EPSS 0.003, not in KEV | Severe, exploitation unlikely for now | Planned patch; watch for a change |
 | CVSS 6.5, EPSS 0.62, internet-facing | Moderate severity, exploitation probable | Before the previous one |
 | EPSS 0.90, product not installed | No risk for you | No action |
@@ -113,7 +113,7 @@ Four errors to avoid:
 - **EPSS isn't a risk score.** It ignores your assets, your controls and the impact. FIRST names three local checks: **presence**, **reachability** and **consequence**.
 - **Don't multiply EPSS by CVSS.** One is a probability, the other an ordinal ranking; the product means nothing.
 - **An observed exploitation doesn't raise tomorrow's score.** Exploitation data trains the model, but isn't an input of the daily score. Direct evidence always beats the score.
-- **There is no official threshold.** Each organization chooses one from its remediation capacity and risk tolerance.
+- **There is no official threshold.** Each organization chooses one from its remediation capacity and risk tolerance. [Three measures](https://www.first.org/epss/how-it-works.html) help: **coverage** (share of the exploited vulnerabilities that you selected), **efficiency** (share of your selection that was exploited) and **effort** (share of all vulnerabilities that you must treat). A lower threshold raises coverage and effort, and usually lowers efficiency.
 
 Probabilities do add up: for 100 vulnerabilities at 0.05, expect about 5 with exploitation activity in 30 days.
 
@@ -152,7 +152,8 @@ This record proves that the scanner reported the flaw on an asset that the inven
 - It can't predict a vulnerability that nobody has described; at best, it shows which assets are exposed and which behave strangely.
 - It learns from **observed** exploitation. What no sensor saw is missing from the labels.
 - A score is a priority, not a verdict. An analyst checks the reasons, especially before an action that interrupts a service.
-- Results depend on data quality: correct the inventory before you change the model.
+- It doesn't know that an activity is benign unless you tell it: exclude your own vulnerability scan, and check an anomaly in the raw logs.
+- Results depend on data quality: correct the inventory before you change the model. A host that suddenly sends nothing isn't a safe host.
 
 > **Exam trap.** If the prediction ignores a group of servers, look first at **collection** (are they scanned, do their logs arrive, are they in the inventory?), not at the algorithm.
 

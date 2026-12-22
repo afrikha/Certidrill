@@ -35,7 +35,7 @@ Two Snort 3 lines in the [`alert_fast` layout](https://docs.snort.org/start/aler
 | Element | Meaning |
 | --- | --- |
 | `12/14-02:14:31.402117` | Month, day and time; **no year** and no time zone |
-| `[drop]` | Action taken; `[would_drop]` means that the packet would have been dropped but was not |
+| `[drop]` | Action taken: here, the packet was dropped. The Snort page shows the other case, `[would_drop]`: the packet would have been dropped but was not |
 | `[1:1000021:3]` | Generator, rule (SID) and revision of the rule |
 | Classification, Priority | Category of the rule and its level: **1 is the most severe** |
 | `{TCP} source -> destination` | Direction of the packet that matched, not necessarily of the attack |
@@ -74,7 +74,9 @@ On Cisco devices, the severity and the message number are in the text:
 
 - **106023**: an access list denied a packet. Nothing went through.
 - **302013**: a connection was built. `outbound` means that it was opened from the inside. The addresses in parentheses are the **translated** ones: an external partner who reports 198.51.100.10 port 49811 is talking about 10.20.8.17.
-- **302014**: the same connection, number 48211, ended normally after almost 42 minutes and 1,987,442 bytes. The connection number joins both lines.
+- **302014**: the same connection, number 48211, ended normally after almost 42 minutes and 1,987,442 bytes. The connection number joins both lines. The byte count has no direction, and `outbound` only says who opened the connection: you need flow records to tell an upload from a download.
+
+On IOS, each access list message `%SEC-6-IPACCESSLOGP` counts only the packets [since the previous message](https://sec.cloudapps.cisco.com/security/center/resources/access_control_list_logging.html): add the numbers.
 
 The severity 6 lines are the most interesting ones for the investigation. The `Deny`, at severity 4, is a failure of the attacker. If the collector keeps only severity 4 and lower, the 302013 and 302014 messages **never arrive**, and the silence of the SIEM proves nothing.
 
@@ -92,14 +94,15 @@ Events:  46 x 4625 (LogonType 3), 44 accounts, SubStatus 0xC000006A
           1 x 4624 (LogonType 3), account svc-scan, 02:31:07Z
 ```
 
-The [`SubStatus`](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4625) and the number of accounts give the technique:
+The [`SubStatus`](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4625) and the number of accounts give the technique. Read `Status` too: for a locked account, it can hold the code while `SubStatus` is `0x0`.
 
 | Observation | Reading |
 | --- | --- |
 | `0xC0000064`, many names | The accounts don't exist: enumeration |
 | `0xC000006A`, one account, many attempts | Brute force on an existing account |
 | `0xC000006A`, many accounts, one or two attempts each | **Password spraying**, which stays below the lockout threshold |
-| `0xC0000234` | The account is already locked |
+| `0xC0000234` | The account is already locked: the event doesn't say whether the password was right |
+| `0xC0000072` | The account was disabled by an administrator |
 | One account, the same error at regular intervals, day and night | Often a service or a device with an old password |
 
 Here, 46 failures for 44 existing accounts point to spraying, and the success deserves attention. But the source is internal, and the account is called `svc-scan`. A vulnerability scanner could produce this picture.
@@ -108,7 +111,7 @@ Here, 46 failures for 44 existing accounts point to spraying, and the success de
 - **Doesn't prove**: that `svc-scan` was guessed. A scheduled scan could log on at the same time.
 - **Next step**: is 10.20.8.17 the scanner in the inventory? What did this session do (same Logon ID)? If the machine is a user workstation, it is an incident.
 
-A SIEM also has blind spots: a source that stopped sending, a field that the parser reads wrongly, a delay between the event and its receipt. An absence of alert is not an absence of attack.
+A SIEM also has blind spots: a source that stopped sending, a field that the parser reads wrongly, a delay between the event and its receipt. An IDS has others: a flood of alerts can hide the real one (**blinding**, SP 800-94), and a Snort [`detection_filter`](https://docs.snort.org/rules/options/post/detection_filter) that counts by source stays silent when many sources each remain below the count. An absence of alert is not an absence of attack.
 
 <!-- section: keys | objectives: 3.2.1 -->
 ## The fields that join the sources
@@ -145,7 +148,7 @@ Rev. 2 gives the classic example: the firewall log has the source address, the a
 
 Some details that decide the answer:
 
-- **The location of an event is part of the question.** 4625 is logged on the computer where the logon was attempted. 4768, 4769 and 4771 exist only on **domain controllers**. For NTLM, 4776 is on the controller for a domain account, but on the computer itself for a local account.
+- **The location of an event is part of the question.** 4625 is logged on the computer where the logon was attempted, [4624](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4624) on the computer that was accessed. 4768, 4769 and 4771 exist only on **domain controllers**. For NTLM, 4776 is on the controller for a domain account, but on the computer itself for a local account; it names the source workstation, not the server that was accessed. In [4740](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4740) (lockout), *Caller Computer Name* is the computer that sent the attempts.
 - **Audit must have been configured.** 4663 requires an auditing entry on the file. Without it, turn to the network: flows to the file server, volume, hours.
 - **Encryption moves the evidence.** With TLS, the IPS sees little. DNS, the name in the certificate, the flow volume and the endpoint become the main sources.
 - **Network evidence can contradict the host.** If a compromised host shows no connection while the firewall logs one, believe the source that the attacker doesn't control.

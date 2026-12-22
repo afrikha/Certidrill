@@ -100,14 +100,14 @@ The order matters: **remove, restrict, then protect** what remains. A service th
 
 The surface changes. A new application, a merger, a firewall rule "for one week" or a new cloud account changes it, so the review must be repeated and each exception must have an owner and an end date.
 
-> **Exam tip.** "Reduce the attack surface" calls for removal or restriction: close a port, disable a service, delete an account, limit who can connect. "Improve detection" (more logs, an IDS in passive mode) is useful, but doesn't reduce the surface.
+> **Exam tip.** "Reduce the attack surface" calls for removal or restriction: close a port, disable a service (for example Smart Install with [`no vstack`](https://www.cisco.com/c/en/us/support/docs/ip/access-lists/13608-21.html) after the deployment), delete an account, limit who can connect. "Improve detection" (more logs, an IDS in passive mode) is useful, but doesn't reduce the surface.
 
 <!-- section: mitigate | objectives: 3.3.1 -->
 ## Which mitigation for which vector
 
 | Vector | Prevent the entry | Limit the effect if it succeeds |
 | --- | --- | --- |
-| **Phishing** | Attachment and URL filtering, SPF, DKIM and DMARC, user training | Phishing-resistant MFA, script restrictions, no local administrator rights |
+| **Phishing** | Attachment and URL filtering, SPF, DKIM and DMARC, limits on user consent to applications, training | Phishing-resistant MFA, script restrictions, no local administrator rights |
 | **Public application** | Patch, remove the exposure, WAF, vulnerability scanning | DMZ, service account with least privilege, **outbound** traffic restricted |
 | **Remote access** | MFA, single managed gateway, unused access disabled | Access limited to the necessary servers, segmentation |
 | **Stolen or default account** | MFA, no legacy authentication, defaults changed, unused accounts removed | Least privilege, conditional access, sessions revoked |
@@ -115,6 +115,7 @@ The surface changes. A new application, a merger, a firewall rule "for one week"
 | **Compromised website** | Browser updated and isolated, script and ad blocking | Exploit protection, DNS filtering |
 | **Removable media** | Devices limited, Autorun disabled, untrusted programs from USB blocked | Application control |
 | **Unknown device on the network** | 802.1X, unused ports disabled | Segmentation |
+| **Attacker on the local network** | [LLMNR, mDNS and NetBIOS disabled](https://attack.mitre.org/techniques/T1557/001/); Dynamic ARP inspection, with an ARP ACL for hosts that have a static address | SMB signing, which can stop the relay |
 | **Supplier** | Named accounts with MFA, access open on request | Segmentation, recording and review of sessions |
 | **Software supply chain** | Versions locked, verified repository, unused components removed | Least privilege for the build, outbound control |
 | **Denial of service** | Upstream filtering agreed with the provider | Rate limits, capacity, continuity plan |
@@ -122,11 +123,11 @@ The surface changes. A new application, a merger, a firewall rule "for one week"
 
 Some choices that the exam likes:
 
-- **SPF, DKIM and DMARC** act against the spoofing of a domain. They don't stop a message sent from a compromised real mailbox or a similar domain with correct records.
-- **MFA** stops a password that was guessed or stolen. It doesn't stop the exploitation of an application, nor a stolen session that is already authenticated.
+- **SPF, DKIM and DMARC** ([RFC 9989](https://www.rfc-editor.org/rfc/rfc9989.html)) act against the spoofing of a domain. They don't stop a message sent from a compromised real mailbox or a similar domain with correct records.
+- **MFA** stops a password that was guessed or stolen. It doesn't stop the exploitation of an application, nor a stolen session that is already authenticated, nor [consent phishing](https://attack.mitre.org/techniques/T1566/002/), where the user gives a malicious application access to the mailbox. In that case, revoke the consent: a new password may not be enough.
 - **A lockout that is too strict** lets an attacker lock all the accounts: the mitigation becomes a denial of service. Spraying also stays below the threshold.
 - **A WAF or an IPS** reduces the risk while a patch is tested. It doesn't remove the vulnerability.
-- **Filtering the outbound traffic** of a server is often forgotten. It can prevent a compromised server from contacting its command server.
+- **Filtering the outbound traffic** of a server is often forgotten. It can prevent a compromised server from contacting its command server. Permit the needed destinations and deny the rest: a list of known bad addresses misses the next one.
 
 <!-- section: choose | objectives: 3.3.1 -->
 ## Recommending under constraints
@@ -136,7 +137,7 @@ A recommendation is judged on four points: does it act on the **proven** vector,
 | Constraint | Recommendation |
 | --- | --- |
 | The patch exists and the service is exposed | Restrict access immediately, patch, **then look for a compromise before the patch** |
-| No patch, or an unsupported system | Isolate it in a segment, allow only the necessary flows, monitor, plan its replacement |
+| No patch, or an unsupported system | Isolate it in a segment, turn off the services it doesn't need, allow only the necessary flows, monitor, plan its replacement |
 | The production line can't be stopped | Compensating control in front of it (ACL, IPS), patch in the next maintenance window |
 | The vector is unknown | Contain what is known, reduce the main exposures, look for the missing evidence |
 | Several weaknesses, limited budget | First the one that was exploited, then those reachable from the internet |

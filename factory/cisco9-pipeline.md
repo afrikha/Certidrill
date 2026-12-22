@@ -98,6 +98,7 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 | QZ-cbrcor-13 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | QZ-cbrcor-14 | 10 (dragdrop 1, multi 3, ordering 1, single 5), 0 problème |
 | QZ-cbrcor-15 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
+| FIX-cbrfir-course-3 | chapitres 31 à 37 corrigés et complétés, ordre des colonnes Umbrella retiré faute de source ; 0 problème |
 
 ## Review / FIX notes
 
@@ -126,3 +127,4 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 - CBRCOR 1e: `ops-iaas-preserve`, `ops-instance-sequence` and `ops-scaling-detach` cite the PDF of the AWS Security Incident Response Guide. The French localization of docs.aws.amazon.com breaks this address (404): replace it with a current HTML page that supports the answer (AWS, or NIST SP 800-201 / SP 800-86), and adapt the stem of `ops-instance-sequence` if its order rests on the PDF alone. Do not cite this PDF.
 - Before publication, recheck the Microsoft pages of events 4697, 4726 and 4732 (being moved: opened with WebFetch, 404 for a command-line client).
 - Ch. 43 (course part 4): the timeouts are settled: `cache (Flexible NetFlow)` gives 1,800 s active and 15 s inactive as defaults (https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/fnetflow/command/fnf-cr-book/fnf-c1.html): keep the sentence and cite this page. To check or reword: the sentence on uppercase/lowercase NetFlow fields.
+- Settled by course part 3: Umbrella IP Layer Enforcement ended on 31 July 2022 (https://www.cisco.com/c/en/us/support/docs/security/umbrella/224726-end-of-life-for-ip-layer-enforcement.html): no CBRCOR chapter or question may present it as available. The Umbrella log column order has no readable source: do not print one. Pyramid of Pain levels confirmed on two Cisco blogs (hosts not accepted: no link).
