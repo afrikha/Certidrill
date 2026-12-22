@@ -17,19 +17,18 @@ exhibits:
         lists
           site-list branch-10
             site-id 10
-          site-list branch-20
-            site-id 20
           prefix-list b20-lan
             ip-prefix 10.20.1.0/24
         control-policy via-hub
           sequence 10
             match route
               prefix-list b20-lan
+              site-id 10
             action accept
               set tloc 10.255.0.1 color mpls encap ipsec
           default-action accept
       apply-policy
-        site-list branch-20 control-policy via-hub out
+        site-list branch-10 control-policy via-hub out
       ```
   - id: ex2
     title: { en: "OMP routes on Edge1" }
@@ -38,17 +37,18 @@ exhibits:
       Edge1# show sdwan omp routes
 
       Code:
-      C -> chosen
-      I -> installed
+      C   -> chosen
+      I   -> installed
       Red -> redistributed
       Rej -> rejected
-      L -> looped
-      R -> resolved
-      S -> stale
+      L   -> looped
+      R   -> resolved
+      S   -> stale
       Ext -> extranet
       Inv -> invalid
       Stg -> staged
-      U -> TLOC unresolved
+      IA  -> On-demand inactive
+      U   -> TLOC unresolved
                                                   PATH                      ATTRIBUTE
       VPN    PREFIX              FROM PEER        ID     LABEL    STATUS    TYPE       TLOC IP          COLOR            ENCAP  PREFERENCE
       --------------------------------------------------------------------------------------------------------------------------------------
@@ -58,19 +58,19 @@ exhibits:
 body:
   options:
     - { id: a, text: { en: "`set tloc` can change only TLOC routes, so the policy must use `match tloc` instead of `match route`." } }
-    - { id: b, text: { en: "Outbound policies are ignored until the same policy is also applied inbound to the site that owns the prefix." } }
-    - { id: c, text: { en: "The policy is applied out to `branch-20`, so only the copies sent to site 20 are changed; it must be applied out to `branch-10`." } }
-    - { id: d, text: { en: "The sequence must also match `site-id 20` before the SD-WAN Controllers rewrite the TLOC of the prefix." } }
+    - { id: b, text: { en: "The policy must be applied out to a site list that contains site 20, the site that owns the prefix." } }
+    - { id: c, text: { en: "`site-id 10` matches only routes that site 10 originates, so the route from site 20 matches no sequence and the default action accepts it unchanged." } }
+    - { id: d, text: { en: "Outbound policies take effect only when the same policy is also applied inbound to the site that owns the prefix." } }
 answer: { optionId: c }
 explanation:
   correct:
-    en: "An outbound control policy changes the routes that the Controllers send to the routers of the site list. Applied to `branch-20`, it rewrites the prefix only in the updates sent to site 20, which owns it, while Edge1 at site 10 still receives the original route with TLOC 10.255.20.1, as both Controllers show. Applying the policy out to `branch-10` makes the Controllers send site 10 the route with the hub TLOC."
+    en: "Every condition of a match must be true, and the site in a route match is the site that originated the route, as in Cisco's change-tloc example, which matches `site-id 2` for routes from site 2. The route comes from site 20, so sequence 10 never matches, and `default-action accept` sends it to site 10 with its original TLOC 10.255.20.1, as both Controllers show. Removing the condition or matching `site-id 20` makes the Controllers rewrite the next hop."
   options:
-    a: { en: "The prefix is an OMP route: `match route` with `set tloc` replaces its next-hop TLOC, as Cisco's hub-and-spoke example does." }
-    b: { en: "An outbound policy works on its own; nothing requires an inbound policy as well." }
-    d: { en: "The prefix list alone identifies the route; an extra site condition narrows the match but does not change which sites receive the result." }
+    a: { en: "The prefix is an OMP route: `match route` with `set tloc` replaces its next-hop TLOC, as Cisco's change-tloc example does." }
+    b: { en: "An outbound policy changes only the copies sent to the routers of its site list; applied to site 20, it would change what site 20 receives, not what Edge1 receives." }
+    d: { en: "An outbound policy works on its own; nothing requires an inbound policy as well." }
 references:
   - title: "Centralized policies configuration examples | Centralized Policy | Cisco Catalyst SD-WAN Policies Configuration Guide, Release 26.x and Later - Cisco"
     url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/policies/policies-configuration-guide/sd-wan-centralized-policy/centralized_data_policy_configuration_examples_12228.html
-  - title: "Cisco IOS XE Catalyst SD-WAN Qualified Command Reference Guide - Troubleshooting Commands [Cisco SD-WAN] - Cisco"
-    url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/command/iosxe/qualified-cli-command-reference-guide/m-troubleshooting-commands.html
+  - title: "Troubleshoot OMP Route Instability in Failover Scenario - Cisco"
+    url: https://www.cisco.com/c/en/us/support/docs/routers/sd-wan/218089-troubleshoot-omp-route-instability-in-fa.html

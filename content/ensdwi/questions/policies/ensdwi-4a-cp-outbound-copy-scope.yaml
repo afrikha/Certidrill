@@ -5,9 +5,9 @@ difficulty: 3
 status: draft
 stem:
   en: |
-    Two hub routers serve the data center at site 100: the west hub (TLOC 10.255.0.1, mpls) and the east hub (TLOC 10.255.0.2, mpls). Both hubs advertise the same data center prefixes with the same attributes. West branches are sites 1–49 and east branches sites 50–99. The policy in the exhibit is active. West branches now use the west hub only, but routers at sites 50–99 still use both hubs.
+    Two hub routers serve the data center at site 100: the west hub (TLOC 10.255.0.1, mpls) and the east hub (TLOC 10.255.0.2, mpls). Both hubs advertise the same data center prefixes with the same attributes. West branches are sites 1–49. The policy in the exhibit is active, and the west branches send their data center traffic to the west hub only. The west hub then loses power, while the east hub and every branch transport stay up.
 
-    Why do the east branches still use both hubs?
+    How do the west branches forward their data center traffic while the west hub is down?
 exhibits:
   - id: ex1
     title: { en: "Configuration on the SD-WAN Controllers" }
@@ -33,18 +33,18 @@ exhibits:
       ```
 body:
   options:
-    - { id: a, text: { en: "`set preference` changes OMP routes only, so the policy has no effect on the hub TLOCs." } }
-    - { id: b, text: { en: "Outbound control policies are executed by the routers of the site list, which do not share the result." } }
-    - { id: c, text: { en: "The policy is applied outbound to `west-sites` only, so only the copies sent to sites 1–49 are modified." } }
-    - { id: d, text: { en: "The east hub TLOC must also be in a TLOC list before the Controllers can compare the two hubs." } }
+    - { id: a, text: { en: "They drop it until the west hub returns, because the policy ties sites 1–49 to the west hub TLOC." } }
+    - { id: b, text: { en: "They drop it until the engineer adds a `set tloc-action backup` to the policy and reactivates it." } }
+    - { id: c, text: { en: "They send it to the east hub, whose routes are still advertised to them; the higher preference only ranked the two hubs." } }
+    - { id: d, text: { en: "They send it to the east hub only after the policy is also applied out to `east-sites`." } }
 answer: { optionId: c }
 explanation:
   correct:
-    en: "An outbound control policy modifies a copy of each route or TLOC as the Controller sends it to the routers of the site list; the original in the Controller's table is unchanged. Only sites 1–49 receive the west hub TLOC with the higher preference. `east-sites` is defined but no policy is applied to it, so sites 50–99 still see both hubs as equal; a second policy applied out to `east-sites` would be needed to steer them."
+    en: "Cisco's prefer-west-hub example only raises the preference of the west hub TLOC in the copies sent to the west sites; a higher value is a more preferred path. The east hub's TLOC and routes are not rejected, so the west branches still hold them as less preferred paths. When the west hub and its tunnels go down, they use the east hub without any policy change."
   options:
-    a: { en: "The sequence matches TLOCs, and preference is a TLOC attribute that a control policy can set; the west branches already show the effect." }
-    b: { en: "Control policies are executed on the Controllers, never on the routers." }
-    d: { en: "Only the TLOC to be modified needs to be matched; the routers compare the modified preference with the unmodified one." }
+    a: { en: "Nothing in the policy rejects the east hub; `set preference` ranks paths, and only a reject or a strict next-hop rewrite would remove the alternative." }
+    b: { en: "A TLOC action belongs to policies that rewrite the next hop to an intermediate TLOC; this policy changes only the preference, so no TLOC action is involved." }
+    d: { en: "`east-sites` concerns what sites 50–99 receive; the west branches already receive the east hub's routes and TLOC." }
 references:
   - title: "Centralized policies configuration examples | Centralized Policy | Cisco Catalyst SD-WAN Policies Configuration Guide, Release 26.x and Later - Cisco"
     url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/policies/policies-configuration-guide/sd-wan-centralized-policy/centralized_data_policy_configuration_examples_12228.html
