@@ -1,0 +1,406 @@
+chapter: 21-iac-gitops
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcnauto-qz-21-01
+    objective: "2.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer applies the definition of a fabric to twenty leaf switches. The switches now match the files. The engineer applies the same files a second time, and the tool reports that it has changed nothing.
+
+        Which property of infrastructure as code does the second run show?
+    body:
+      options:
+        - { id: a, text: { en: "Immutability" } }
+        - { id: b, text: { en: "Version control" } }
+        - { id: c, text: { en: "Reproducibility" } }
+        - { id: d, text: { en: "Idempotence" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          An operation is idempotent when it can be repeated without any other effect: the result after two runs is the same as after one. The tool compares the desired state with the switches, finds no difference and does nothing.
+      options:
+        a: { en: "Immutability concerns the versions of the files: a version that is stored is never modified. It says nothing about a second run." }
+        b: { en: "Version control records who changed the files, when and why. The two runs use the same version." }
+        c: { en: "Reproducibility means that the same files build the same fabric elsewhere, for example in a test environment." }
+    references:
+      - title: "Solutions - Automate Network Infrastructure using Network as Code"
+        url: https://www.cisco.com/c/en/us/solutions/collateral/executive-perspectives/technology-perspectives/automate-network-infrastructure-code-wp.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dcnauto-qz-21-02
+    objective: "2.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The desired state of a data center fabric is stored in Git.
+
+        Which situation is an example of drift?
+    body:
+      options:
+        - { id: a, text: { en: "A merge request that adds a VRF waits for its approval" } }
+        - { id: b, text: { en: "An SVI is up in Git, but somebody shut it down on a leaf" } }
+        - { id: c, text: { en: "The test fabric and the production fabric use different addresses" } }
+        - { id: d, text: { en: "Two engineers work on the same data file in two branches" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Drift is a gap between the actual state and the desired state. The SVI is down on the switch and up in the repository, because somebody changed the switch without changing the files.
+      options:
+        a: { en: "The desired state changes only when the request is merged. Until then, the fabric and the main branch still agree." }
+        c: { en: "The two environments differ by their variables. Each fabric can match its own definition perfectly." }
+        d: { en: "The branches can cause a merge conflict in Git, but the fabric hasn't moved away from its desired state." }
+    references:
+      - title: "documents/GLOSSARY.md at release-v1.0.0 · open-gitops/documents · GitHub"
+        url: https://github.com/open-gitops/documents/blob/release-v1.0.0/GLOSSARY.md
+
+  # ------------------------------------------------------------------ 3
+  - id: dcnauto-qz-21-03
+    objective: "2.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Each night, a job named `drift` checks a fabric. In this team, a failed `drift` job means that somebody has changed the fabric by hand. The exhibit shows the end of the job of last night.
+
+        What does this result say about the fabric?
+    exhibits:
+      - id: log
+        title: { en: "Log of the job drift (shortened)" }
+        body: |
+          ```text
+          $ terraform plan -input=false -detailed-exitcode
+          Planning failed. Terraform encountered an error while
+          generating this plan.
+
+          Error: Invalid value for input variable
+          The given value is not suitable for var.vlans:
+          element "120": attribute "vni" is required.
+
+          ERROR: Job failed: exit code 1
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "VLAN 120 exists on the switches, but without its VNI" } }
+        - { id: b, text: { en: "The fabric matches the files, except for VLAN 120" } }
+        - { id: c, text: { en: "Nothing, because the comparison did not take place" } }
+        - { id: d, text: { en: "Somebody deleted VLAN 120 from one or more switches" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          With `-detailed-exitcode`, 0 means no difference, 1 an error and 2 a difference. Here the code is 1: a value is missing in the data files, so Terraform produced no plan. The team must correct the file and run the check again before it can say anything about drift.
+      options:
+        a: { en: "The error concerns the input variable `vlans`, so the missing VNI is in the data file. Terraform read nothing about VLAN 120 on a switch." }
+        b: { en: "There is no plan, so there is no list of the objects that match." }
+        d: { en: "A deleted VLAN would give a plan with an object to create, and the exit code 2." }
+    references:
+      - title: "terraform plan command reference | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/cli/commands/plan
+
+  # ------------------------------------------------------------------ 4
+  - id: dcnauto-qz-21-04
+    objective: "2.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A pipeline deploys the protected `main` branch to an NX-OS fabric after each merge. The last merge causes an incident for one application. The switches are still reachable from the pipeline. The team must return to the previous state, keep the complete history, and prevent the problem from coming back at the next deployment.
+
+        What should the team do?
+    body:
+      options:
+        - { id: a, text: { en: "Correct the leaf switches in the CLI, and leave the repository as it is" } }
+        - { id: b, text: { en: "Reset `main` to the commit before the merge, and force the push" } }
+        - { id: c, text: { en: "Restore the configuration backup of last night on each leaf switch" } }
+        - { id: d, text: { en: "Revert the merge with `git revert`, and let the pipeline deploy `main`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `git revert` records a new commit that cancels the effect of the faulty one. The desired state becomes the old one again, the pipeline applies it as any other change, and the history keeps both commits.
+      options:
+        a: { en: "The repository still contains the faulty state, so the next deployment brings the incident back." }
+        b: { en: "A forced push removes commits from the history of `main`. The branch is also protected against this." }
+        c: { en: "The switches would differ from `main`, and the next deployment would apply the faulty change again." }
+    references:
+      - title: "Git - git-revert Documentation"
+        url: https://git-scm.com/docs/git-revert
+      - title: "Solutions - Automate Network Infrastructure using Network as Code"
+        url: https://www.cisco.com/c/en/us/solutions/collateral/executive-perspectives/technology-perspectives/automate-network-infrastructure-code-wp.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dcnauto-qz-21-05
+    objective: "2.1.1"
+    difficulty: 2
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Before it computes a difference, each tool reads what it needs in a particular place.
+
+        Match each need with the place where the tool finds the information. Each place can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: tf, text: { en: "The state file" } }
+        - { id: dev, text: { en: "The switch itself, at each run" } }
+        - { id: nd, text: { en: "The intent stored in the controller" } }
+        - { id: git, text: { en: "The Git repository" } }
+        - { id: start, text: { en: "The startup configuration of the switch" } }
+      targets:
+        - { id: t1, text: { en: "Terraform must know which VLANs it manages" } }
+        - { id: t2, text: { en: "The module `cisco.nxos.nxos_vlans` must know which VLANs exist now" } }
+        - { id: t3, text: { en: "Nexus Dashboard must know the expected configuration of a leaf of its fabric" } }
+        - { id: t4, text: { en: "A GitOps agent must know the desired state of the fabric" } }
+    answer:
+      mapping: { t1: tf, t2: dev, t3: nd, t4: git }
+    explanation:
+      correct:
+        en: |
+          Terraform keeps the link between its resources and the real objects in its state. Ansible has no such file: the resource module reads the VLANs of the device at each run. Nexus Dashboard stores the intended configuration of each switch and compares it with the running configuration. A GitOps agent pulls the desired state from its source, usually Git.
+      options:
+        start: { en: "The startup configuration is what the switch loads at its next reload. None of these tools uses it as a reference." }
+        git: { en: "Terraform reads its configuration files, which are often in Git, but they don't say which objects already exist and belong to Terraform. The state does." }
+    references:
+      - title: "State | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/language/state
+      - title: "Cisco Nexus Dashboard - Configuration Compliance, Release 4.3.1 - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nd/4x/articles-431/configuration-compliance.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dcnauto-qz-21-06
+    objective: "2.1.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        An agent pulls `main` every 5 minutes (09:00, 09:05, 09:10 and so on), compares it with the leaf switches and corrects each difference. It removes the VLANs that `main` doesn't contain. The merges and the CLI commands of the morning are:
+
+        - 09:02: a merge removes VLAN 120 from the data of `Leaf101` by mistake;
+        - 09:07: an engineer creates VLAN 120 again on `Leaf101` in the CLI;
+        - 09:12: the first merge is cancelled with `git revert`, and the result is merged.
+
+        Which four events follow one another on `Leaf101` and in the repository between 09:04 and 09:16? To answer, move the appropriate events from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 4
+      actions:
+        - { id: gone, text: { en: "The faulty commit disappears from the history of `main`." } }
+        - { id: second, text: { en: "The agent removes VLAN 120, which only the CLI had created." } }
+        - { id: back, text: { en: "The agent creates VLAN 120, which `main` contains again." } }
+        - { id: copy, text: { en: "The agent adds the VLAN 120 of `Leaf101` to `main`." } }
+        - { id: first, text: { en: "The agent removes VLAN 120, because of the merge of 09:02." } }
+        - { id: keep, text: { en: "The agent finds VLAN 120 on `Leaf101` and leaves it, because there is no new commit." } }
+        - { id: newc, text: { en: "`main` receives a new commit with the opposite of the first change." } }
+    answer:
+      sequence: [ first, second, newc, back ]
+    explanation:
+      correct:
+        en: |
+          At 09:05, the agent applies the new desired state and removes the VLAN. The command of 09:07 changes only the switch, so it is drift, and the agent corrects it at 09:10 without any new commit. The revert of 09:12 creates a new desired state, equal to the old one. The agent applies it at 09:15, and VLAN 120 comes back for good.
+      options:
+        gone: { en: "`git revert` adds a commit. The faulty one stays in the history." }
+        copy: { en: "The desired state goes from the repository to the switches. An agent doesn't write what it finds on a switch in `main`." }
+        keep: { en: "Reconciliation starts with any divergence, a manual change included. An agent that waits for a commit doesn't respect the fourth principle." }
+    references:
+      - title: "documents/GLOSSARY.md at release-v1.0.0 · open-gitops/documents · GitHub"
+        url: https://github.com/open-gitops/documents/blob/release-v1.0.0/GLOSSARY.md
+      - title: "Git - git-revert Documentation"
+        url: https://git-scm.com/docs/git-revert
+
+  # ------------------------------------------------------------------ 7
+  - id: dcnauto-qz-21-07
+    objective: "2.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A bank stores the Terraform code of its ACI fabrics in a GitLab service hosted by a provider. The operations team defines four rules:
+
+        - the provider can't open connections to the management network;
+        - a merge deploys nothing until an engineer starts the deployment, in the maintenance window;
+        - each night, manual changes on the APIC are reported to the team;
+        - manual changes are never corrected without a decision of the team.
+
+        Which design respects the four rules?
+    body:
+      options:
+        - { id: a, text: { en: "An agent in the management network that pulls `main` in a loop and corrects the differences" } }
+        - { id: b, text: { en: "A runner in the management network, a deployment job started by hand, and a nightly plan" } }
+        - { id: c, text: { en: "A runner of the provider, a deployment job started by hand, and a nightly plan" } }
+        - { id: d, text: { en: "A runner in the management network, a deployment at each merge, and a nightly apply" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A runner in the management network connects to GitLab and asks for its jobs, so no connection comes from the provider. The manual job leaves the time of the deployment to an engineer. A scheduled `terraform plan` shows the differences and changes nothing, and the team decides what to do with them.
+      options:
+        a: { en: "This is the GitOps pull model. The agent applies each merge at its next pass and corrects manual changes, which breaks the second and the fourth rules." }
+        c: { en: "The runner executes the jobs, so it must reach the APIC. From the network of the provider, this is an incoming connection." }
+        d: { en: "The merge deploys at once, outside the window, and the nightly `apply` removes manual changes without a decision." }
+    references:
+      - title: "GitLab Runner | GitLab Docs"
+        url: https://docs.gitlab.com/runner/
+      - title: "Control how jobs run | GitLab Docs"
+        url: https://docs.gitlab.com/ci/jobs/job_control/
+
+  # ------------------------------------------------------------------ 8
+  - id: dcnauto-qz-21-08
+    objective: "2.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A GitLab project contains the code of an NX-OS fabric. Its job `drift` runs only in the pipelines of a nightly schedule. On 20 November, an auditor finds manual changes that nobody reported. The exhibits show the last pipelines of the project and the changes made around it.
+
+        What should the team do so that the check works again?
+    exhibits:
+      - id: pipelines
+        title: { en: "All the pipelines of the project since 14 November" }
+        body: |
+          ```text
+          Date     Source                 Jobs       Result
+          ------   --------------------   --------   ------
+          14 Nov   schedule               drift      passed
+          15 Nov   schedule               drift      passed
+          17 Nov   merge_request_event    validate   passed
+          17 Nov   push                   deploy     passed
+          19 Nov   merge_request_event    validate   passed
+          19 Nov   push                   deploy     passed
+          ```
+      - id: changes
+        title: { en: "Changes" }
+        body: |
+          ```text
+          14 Nov   new container image for all the jobs
+          15 Nov   accounts of former employees blocked in GitLab
+          17 Nov   resource_group: dc1 added to the job drift
+          19 Nov   timeout of the job deploy increased
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Go back to the old container image for the job `drift`" } }
+        - { id: b, text: { en: "Remove `resource_group: dc1`, which keeps `drift` waiting" } }
+        - { id: c, text: { en: "Take ownership of the schedule with an active account" } }
+        - { id: d, text: { en: "Add the option `-detailed-exitcode` to the command of `drift`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          After 15 November, no pipeline has the source `schedule`: the schedule itself has stopped. A schedule runs with the permissions of its owner and becomes inactive when this account is blocked. A maintainer must take ownership of it. The other jobs aren't affected, because merges and merge requests start them.
+      options:
+        a: { en: "A bad image makes the job fail in a pipeline that exists. The jobs of 15 to 19 November also passed with the new image." }
+        b: { en: "A job that waits for its resource group is in a pipeline that is visible in the list. No scheduled pipeline was created at all." }
+        d: { en: "This option gives the plan an exit code that shows a difference. It has no effect on a job that doesn't start." }
+    references:
+      - title: "Scheduled pipelines | GitLab Docs"
+        url: https://docs.gitlab.com/ci/pipelines/schedules/
+
+  # ------------------------------------------------------------------ 9
+  - id: dcnauto-qz-21-09
+    objective: "2.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The Terraform configuration of `Leaf101` declares the VLANs 110, 120 and 130, each with its name and its VNI. Terraform created VLANs 110 and 120 last month, and nothing has been imported since. The exhibit lists six facts about the switch this morning.
+
+        For which three facts does `terraform plan` propose an action? (Choose three.)
+    exhibits:
+      - id: facts
+        title: { en: "Facts about Leaf101" }
+        body: |
+          ```text
+          1  VLAN 666 was created in the CLI, and is in no file
+          2  VLAN 110 was renamed in the CLI
+          3  The description of Ethernet1/7, managed by an Ansible
+             playbook, was changed in the CLI
+          4  VLAN 130 was created in the CLI last week, and added to
+             the Terraform configuration today
+          5  VLAN 120 was deleted in the CLI
+          6  The running configuration has not been saved
+          ```
+    body:
+      shuffle: false
+      choose: 3
+      options:
+        - { id: a, text: { en: "Fact 1" } }
+        - { id: b, text: { en: "Fact 2" } }
+        - { id: c, text: { en: "Fact 3" } }
+        - { id: d, text: { en: "Fact 4" } }
+        - { id: e, text: { en: "Fact 5" } }
+        - { id: f, text: { en: "Fact 6" } }
+    answer: { optionIds: [b, d, e] }
+    explanation:
+      correct:
+        en: |
+          Terraform reads the objects of its state again and compares them with the configuration: it proposes to change the name of VLAN 110 and to create VLAN 120. VLAN 130 is in the configuration but not in the state, because nobody imported it. For Terraform it is a new resource, so the plan also proposes to create it, although it already exists on the switch.
+      options:
+        a: { en: "VLAN 666 is neither in the configuration nor in the state. Terraform doesn't know that it exists." }
+        c: { en: "This interface isn't declared in this configuration. The drift is visible with the Ansible playbook, in check mode." }
+        f: { en: "The plan compares the declared resources with the objects of the switch, not the running configuration with the startup configuration." }
+    references:
+      - title: "terraform plan command reference | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/cli/commands/plan
+      - title: "State | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/language/state
+
+  # ------------------------------------------------------------------ 10
+  - id: dcnauto-qz-21-10
+    objective: "2.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Two teams manage `Leaf101`, each with its own GitLab project. Both repositories are reviewed, and both pipelines succeed. VLAN 500, which a server cluster needs, appears and disappears several times a day. The exhibit shows the runs of one day.
+
+        Which two statements are correct? (Choose two.)
+    exhibits:
+      - id: runs
+        title: { en: "Runs against Leaf101" }
+        body: |
+          ```text
+          Time    Project      Definition of the VLANs             VLAN 500
+          -----   ----------   ---------------------------------   --------
+          08:00   net-ops      Ansible, nxos_vlans, overridden:    removed
+                               VLANs 1, 100, 110
+          08:30   server-ops   Terraform, CiscoDevNet/nxos:        created
+                               VLAN 500
+          12:00   net-ops      same as at 08:00                    removed
+          12:30   server-ops   same as at 08:30                    created
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Each tool applies its own desired state correctly, and the two states contradict each other" } }
+        - { id: b, text: { en: "An import of VLAN 500 into the state of `server-ops` stops `net-ops` from removing it" } }
+        - { id: c, text: { en: "The same `resource_group` in the two projects keeps VLAN 500 on the switch" } }
+        - { id: d, text: { en: "The conflict ends if `net-ops` declares VLAN 500 and `server-ops` no longer manages it" } }
+        - { id: e, text: { en: "The conflict ends if `server-ops` runs more often than `net-ops`" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          `overridden` makes the VLANs of the switch equal to the list of `net-ops`, so VLAN 500 is removed. Terraform then sees that a VLAN of its state is missing and creates it again. No run is wrong: the desired state of the same objects is written in two places. The solution is one owner for the list of VLANs, in one repository.
+      options:
+        b: { en: "The state of Terraform concerns Terraform only. Ansible doesn't read it, and `overridden` removes each VLAN that isn't in its own list." }
+        c: { en: "A resource group prevents jobs from running at the same time. The runs here are already separate, and each one still undoes the other." }
+        e: { en: "VLAN 500 would come back sooner, but each run of `net-ops` would still remove it and cut the servers." }
+    references:
+      - title: "Network Resource Modules — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/network/user_guide/network_resource_modules.html
+      - title: "terraform plan command reference | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/cli/commands/plan
