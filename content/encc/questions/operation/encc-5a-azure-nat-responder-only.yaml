@@ -1,0 +1,53 @@
+id: encc-5a-azure-nat-responder-only
+objective: "5.1.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Router SHOP-R1 moves behind a NAT device that allows outbound sessions and translates them. The local network gateway in Azure has the new public address, and the keys and algorithms still match. The tunnel no longer comes up, and a capture on the WAN interface of SHOP-R1 shows that the router sends no IKE message.
+
+    Based on the exhibits, which change corrects the problem?
+exhibits:
+  - id: ex1
+    title: { en: "SHOP-R1 configuration (extract)" }
+    body: |
+      ```text
+      crypto ikev2 profile AZ-IKE
+       match identity remote address 192.0.2.44 255.255.255.255
+       identity local address 198.51.100.129
+       authentication remote pre-share
+       authentication local pre-share
+       keyring local AZ-KR
+       dpd 10 3 periodic
+      !
+      crypto ipsec profile AZ-IPSEC
+       set transform-set AZ-TS
+       set ikev2-profile AZ-IKE
+       responder-only
+      ```
+  - id: ex2
+    title: { en: "Azure local network gateway" }
+    body: |
+      ```text
+      IP address    198.51.100.129 (public address of the NAT device)
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Remove responder-only from the IPsec profile." } }
+    - { id: b, text: { en: "Remove identity local from the IKEv2 profile." } }
+    - { id: c, text: { en: "Remove dpd from the IKEv2 profile." } }
+    - { id: d, text: { en: "Change the match identity address to 198.51.100.129." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "Azure supports NAT traversal, but the on-premises device must initiate the tunnel. With responder-only, SHOP-R1 only answers the requests of its peer and never starts IKE. Removing the command lets the router start the negotiation, which also creates the NAT translation."
+  options:
+    b: { en: "The router would then identify itself with its private address. The configured identity is the address that Azure knows." }
+    c: { en: "DPD detects a lost peer. It doesn't stop a tunnel from being established." }
+    d: { en: "This statement describes the remote peer, which is the Azure gateway at 192.0.2.44." }
+references:
+  - title: "Azure VPN Gateway FAQ | Microsoft Learn"
+    url: https://learn.microsoft.com/en-us/azure/vpn-gateway/vpn-gateway-vpn-faq
+  - title: "Internet Key Exchange for IPsec VPNs Configuration Guide, Cisco IOS Release 15M&T - IKE Responder-Only Mode"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/sec_conn_ikevpn/configuration/15-mt/sec-ike-for-ipsec-vpns-15-mt-book/sec-ike-respond-only.html

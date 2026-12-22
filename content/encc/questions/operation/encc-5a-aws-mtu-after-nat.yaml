@@ -1,0 +1,51 @@
+id: encc-5a-aws-mtu-after-nat
+objective: "5.1.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A tunnel to AWS worked well until router WH-R2 moved behind a NAT device. Small packets still pass, but large transfers now stall. The transform set of the tunnel is esp-gcm 256.
+
+    Based on the exhibits, which values should the engineer configure on Tunnel1?
+exhibits:
+  - id: ex1
+    title: { en: "AWS recommendations (extract)" }
+    body: |
+      ```text
+      Algorithms                           NAT-T     MTU    MSS (IPv4)
+      AES-GCM-16                           off       1446   1406
+      AES-GCM-16                           on        1438   1398
+      AES-CBC with SHA1 or SHA2-256        off       1438   1398
+      AES-CBC with SHA1 or SHA2-256        on        1422   1382
+      AES-CBC with SHA2-512                on        1406   1366
+      ```
+  - id: ex2
+    title: { en: "WH-R2 output (extract)" }
+    body: |
+      ```text
+      interface Tunnel1
+       ip mtu 1446
+       ip tcp adjust-mss 1406
+
+      WH-R2# show crypto session interface Tunnel1
+      Session status: UP-ACTIVE
+      Peer: 203.0.113.61 port 4500
+      ```
+body:
+  options:
+    - { id: a, text: { en: "ip mtu 1422 and ip tcp adjust-mss 1382" } }
+    - { id: b, text: { en: "ip mtu 1438 and ip tcp adjust-mss 1398" } }
+    - { id: c, text: { en: "ip mtu 1446 and ip tcp adjust-mss 1406" } }
+    - { id: d, text: { en: "ip mtu 1406 and ip tcp adjust-mss 1366" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "The peer port is 4500, so the tunnel now uses NAT traversal, which adds a UDP header to each packet. For AES-GCM-16 with NAT-T, the table gives an MTU of 1438 and an MSS of 1398. The old values were right for the same algorithm without NAT-T."
+  options:
+    a: { en: "These are the values for AES-CBC with NAT-T. The tunnel uses AES-GCM, so they waste capacity." }
+    c: { en: "These are the present values. They are correct only without NAT-T." }
+    d: { en: "This row applies to AES-CBC with SHA2-512, which this transform set doesn't use." }
+references:
+  - title: "Best practices for an AWS Site-to-Site VPN customer gateway device - AWS Site-to-Site VPN"
+    url: https://docs.aws.amazon.com/vpn/latest/s2svpn/cgw-best-practice.html

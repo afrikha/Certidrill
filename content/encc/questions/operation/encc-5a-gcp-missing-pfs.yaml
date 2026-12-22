@@ -1,0 +1,48 @@
+id: encc-5a-gcp-missing-pfs
+objective: "5.1.3"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An HA VPN tunnel between Google Cloud and router MEDIA-R1 comes up, then fails when the IPsec SA is rekeyed. The IKEv2 proposal of the router uses group 20, and Cloud VPN accepts group 20 in both phases.
+
+    Based on the exhibits, which change corrects the problem?
+exhibits:
+  - id: ex1
+    title: { en: "Cloud VPN log" }
+    body: |
+      ```text
+      Peer proposal: DOES NOT HAVE DIFFIE_HELLMAN_GROUP
+      ```
+  - id: ex2
+    title: { en: "MEDIA-R1 configuration (extract)" }
+    body: |
+      ```text
+      crypto ipsec transform-set GCP-TS esp-gcm 256
+       mode tunnel
+      !
+      crypto ipsec profile GCP-IPSEC
+       set security-association lifetime seconds 10800
+       set transform-set GCP-TS
+       set ikev2-profile GCP-IKE
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add group 14 to the IKEv2 proposal." } }
+    - { id: b, text: { en: "Add set pfs group20 to the IPsec profile." } }
+    - { id: c, text: { en: "Add esp-sha384-hmac to the transform set." } }
+    - { id: d, text: { en: "Add a longer SA lifetime to the IPsec profile." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "Cloud VPN requires PFS in phase 2. With IKEv2, the first IPsec SA is created in the IKE_AUTH exchange without a separate DH group, so a missing PFS setting appears only at the rekey. The command set pfs group20 adds the DH group that Cloud VPN expects in the rekey proposal."
+  options:
+    a: { en: "The IKE SA comes up with group 20. The group that is missing belongs to the IPsec SA." }
+    c: { en: "AES-GCM already provides integrity, so this isn't what the log reports." }
+    d: { en: "The failure would only come later. The rekey proposal would still have no DH group." }
+references:
+  - title: "Supported IKE ciphers | Cloud VPN | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/network-connectivity/docs/vpn/concepts/supported-ike-ciphers
+  - title: "Troubleshoot IOS IKEv2 Debugs for Site-to-Site VPN with PSKs"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/internet-key-exchange-ike/115934-technote-ikev2-00.html

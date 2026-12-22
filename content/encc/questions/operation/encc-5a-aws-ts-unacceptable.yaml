@@ -1,0 +1,50 @@
+id: encc-5a-aws-ts-unacceptable
+objective: "5.1.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A retailer creates an AWS Site-to-Site VPN connection to router DC-R1. The connection uses BGP, and AWS initiates IKEv2. DC-R1 uses a static VTI without an IPsec policy ACL, and its IKEv2 proposal, transform set, PFS group and key match the AWS side.
+
+    IPsec doesn't come up. Which change corrects the problem?
+exhibits:
+  - id: ex1
+    title: { en: "AWS side" }
+    body: |
+      ```text
+      Local IPv4 network CIDR     10.66.0.0/16
+      Remote IPv4 network CIDR    10.90.0.0/16
+
+      details: AWS: Traffic Selector: TS_UNACCEPTABLE: received from responder
+      ```
+  - id: ex2
+    title: { en: "DC-R1 configuration (extract)" }
+    body: |
+      ```text
+      interface Tunnel1
+       ip address 169.254.44.2 255.255.255.252
+       tunnel source GigabitEthernet0/0/0
+       tunnel mode ipsec ipv4
+       tunnel destination 203.0.113.61
+       tunnel protection ipsec profile AWS-PROFILE
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Set both network CIDRs of the VPN connection to 0.0.0.0/0." } }
+    - { id: b, text: { en: "Add 10.66.0.0/16 as a static route of the VPN connection." } }
+    - { id: c, text: { en: "Advertise 10.66.0.0/16 and 10.90.0.0/16 from DC-R1 with BGP." } }
+    - { id: d, text: { en: "Change the Tunnel1 address to one inside 10.66.0.0/16." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "The two CIDRs of the connection are the traffic selectors that AWS negotiates, and both peers need identical ones. A static VTI without an ACL uses a single any-to-any selector, so the AWS side must use 0.0.0.0/0 for both. Routing then decides which traffic enters the tunnel."
+  options:
+    b: { en: "Routes don't change the traffic selectors, and this connection learns its routes with BGP." }
+    c: { en: "BGP runs inside the tunnel, which doesn't exist until the traffic selectors are accepted." }
+    d: { en: "The inside address isn't what IKE negotiates as the traffic selector. AWS assigns it from 169.254.0.0/16." }
+references:
+  - title: "AWS Site-to-Site VPN logs - AWS Site-to-Site VPN"
+    url: https://docs.aws.amazon.com/vpn/latest/s2svpn/monitoring-logs.html
+  - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - IPsec Virtual Tunnel Interfaces"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-ipsec-virt-tunnl-0.html
