@@ -38,7 +38,7 @@ Here you control the host, and the machine is a set of files. With VMware vSpher
 | `-delta.vmdk` | Writes made since a snapshot | Must be read together with its parent disk |
 | `.vmsn` | State at the snapshot; includes memory if that option was chosen | Memory at that moment |
 | `.vmss` | State of a suspended machine | Same, for a suspended machine |
-| `.vmem` | Memory of the machine | Input for Volatility 3, which supports this format |
+| `.vmem` | Memory of the machine | Input for Volatility 3, with the `.vmsn` or `.vmss` file of the same name in the same folder |
 | `.vmsd` | Information about the snapshots | Dates and tree of snapshots |
 
 Consequences:
@@ -64,10 +64,10 @@ In a cloud, the usual acquisition is a snapshot of each virtual disk through the
 | **No cached data** | An Amazon EBS snapshot contains what was written to the volume when it was requested, not what the application or the operating system still held in cache |
 | **All disks** | One snapshot per volume: include data disks, not only the system disk. EBS can snapshot all the volumes of an instance together |
 | **Local disks** | Data on local, temporary disks is not covered. Azure ephemeral OS disks do not support snapshots; the data of AWS instance store volumes is lost when the instance is stopped or terminated |
-| **Encryption** | A snapshot of an encrypted EBS volume is encrypted with the same key. To share it with a forensic account, the key must be a customer managed key and must be shared too |
+| **Encryption** | A snapshot of an encrypted EBS volume is encrypted with the same key. To share it with a forensic account, the key must be a customer managed key and must be shared too. If the snapshot uses the AWS managed key, first associate a customer managed key with it, or copy it with such a key |
 | **Deletion** | An administrator account that is compromised can delete snapshots |
 
-Protect the copy: move or share it to a **separate account or subscription** reserved for the security team, and make it immutable. In AWS, EBS snapshot lock prevents deletion: in **governance** mode, users with the right permissions can unlock it; in **compliance** mode, after the optional cooling-off period, nobody can unlock it or shorten it before it expires. In Azure, Microsoft's reference design copies the disk snapshots to **immutable blob storage** with a legal hold, computes their hash, and stores the hash in a key vault of a dedicated SOC subscription.
+Protect the copy: move or share it to a **separate account or subscription** reserved for the security team, and make it immutable. In AWS, EBS snapshot lock prevents deletion: in **governance** mode, users with the right permissions can unlock it; in **compliance** mode, after the optional cooling-off period, nobody can unlock it or shorten it before it expires. The lock doesn't protect the KMS key: if that key is deleted, the evidence is unreadable. The forensic account should therefore copy the shared snapshot with **its own key**, because the owner can withdraw access to the original one. In Azure, Microsoft's reference design copies the disk snapshots to **immutable blob storage** with a legal hold, computes their hash, and stores the hash in a key vault of a dedicated SOC subscription.
 
 To analyze, create a new volume from the snapshot, attach it to a forensic workstation in the isolated account, and mount it read-only. Never start the suspect instance again to look at it.
 
@@ -104,7 +104,7 @@ The most frequent finding of a cloud investigation follows from the last row: yo
 - **What it does not prove**: who held the credentials, or what happened next.
 - **Next step**: disable the credentials, restart the trail, then fill the gap with the event history, which does not depend on trails and still holds 90 days of management events, and with flow logs and application logs. Treat data access after 02:09 as **unknown**, not as absent.
 
-CloudTrail **log file integrity validation**, when enabled, delivers a signed digest file every hour. It lets you show that a log file was not changed or deleted after delivery, which supports the chain of custody.
+CloudTrail **log file integrity validation**, when enabled, delivers a signed digest file every hour. It lets you show that a log file was not changed or deleted after delivery, which supports the chain of custody. A hash that doesn't match means that the log file was modified after delivery. If the signature of a digest file is invalid, nothing can be asserted about the log files it references.
 
 Flow logs summarize network traffic, one record per flow and interval:
 
@@ -112,7 +112,7 @@ Flow logs summarize network traffic, one record per flow and interval:
 2 123456789012 eni-1235b8ca123456789 10.0.2.15 203.0.113.80 49812 443 6 512400 734003200 1797819245 1797819303 ACCEPT OK
 ```
 
-In the default format the fields are version, account, interface, source, destination, source port, destination port, protocol, packets, bytes, start, end, action and status. This record shows about 700 MB sent from `10.0.2.15` to `203.0.113.80` over TCP 443 in under a minute. It does not show the content: flow logs hold no payload. VPC flow logs also omit some traffic, including queries to the Amazon DNS server and calls to the instance metadata address `169.254.169.254`.
+In the default format the fields are version, account, interface, source, destination, source port, destination port, protocol, packets, bytes, start, end, action and status. This record shows about 700 MB sent from `10.0.2.15` to `203.0.113.80` over TCP 443 in under a minute. It does not show the content: flow logs hold no payload. VPC flow logs also omit some traffic, including queries to the Amazon DNS server and calls to the instance metadata address `169.254.169.254`. They don't show a theft by snapshot sharing either, because the copy stays inside the provider's platform: look in CloudTrail for `ModifySnapshotAttribute`, then `SharedSnapshotCopyInitiated` or `SharedSnapshotVolumeCreated`.
 
 <!-- section: collection-order | objectives: 1.7.1 -->
 ## Order of collection for a suspect cloud instance
@@ -120,8 +120,8 @@ In the default format the fields are version, account, interface, source, destin
 RFC 3227 asks for the most volatile data first and advises against shutting down before the end of the collection. Applied to an instance:
 
 1. **Record** the instance identifier, image, network interfaces, attached disks, role and tags, with the time in UTC.
-2. **Prevent automatic removal**: take it out of the autoscaling group and enable termination protection. Otherwise the platform may replace the "unhealthy" instance.
-3. **Isolate the network** while the instance keeps running: replace its security groups with a restrictive one that allows only the forensic access. In AWS, connections already tracked are not cut by this change; plan for them.
+2. **Prevent automatic removal**: take it out of the autoscaling group and enable termination protection. Termination protection alone doesn't stop Auto Scaling from replacing an "unhealthy" instance: if it stays in the group, suspend the `ReplaceUnhealthy` process.
+3. **Isolate the network** while the instance keeps running: replace its security groups with a restrictive one that allows only the forensic access. In AWS, connections already tracked are not cut by this change. A network ACL, which is stateless, cuts them, but it applies to the whole subnet.
 4. **Capture memory** from inside the guest, and write it outside the instance.
 5. **Snapshot every disk**, then check that each snapshot is complete.
 6. **Revoke** the credentials and sessions that the instance held, as soon as the capture no longer needs them (at once if they are being abused elsewhere), and review their use in the control plane log.

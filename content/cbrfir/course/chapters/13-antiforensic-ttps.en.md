@@ -35,9 +35,13 @@ Destroying data may also belong to the tactic **Impact** (Data Destruction, Disk
 | Prevent Command History Logging | The same, in advance | Changed environment or shell settings, active sessions with no history |
 | Masquerading | A malicious file among legitimate ones | Wrong path, missing or invalid signature, hash unknown to the vendor |
 | Hide Artifacts | Files, users, windows, streams | Raw file system view that differs from the normal listing |
+| Email Hiding Rules | Alerts and replies that arrive in a compromised mailbox | The rule itself; the messages, if they were only moved |
+| Binary Padding | A file made larger than a scanner's size limit, with a new hash | The junk data; the same behavior |
+| Environmental Keying | The payload: its key is derived from values of the target, so it stays encrypted elsewhere | The routine that derives the key, and the values on the victim's systems |
+| Virtualization/Sandbox Evasion | The behavior: the file waits, or looks for a virtual machine or a user, before it acts | The checks in the sandbox report: a quiet run is inconclusive, not clean |
 | Obfuscated Files or Information | The purpose of a file or command | The decoder, the decoded content in memory (chapter 14) |
 
-The pattern behind the right column: the intruder controls **one** record of the action, rarely all of them. Every technique is answered with a source that the intruder didn't reach: another log, another host, the network, the raw disk or the memory.
+The pattern behind the right column: the intruder controls **one** record of the action, rarely all of them. Every technique is answered with a source that the intruder didn't reach: another log, another host, the network, the raw disk or the memory. The same holds for an encrypted channel: the network shows addresses, times and volumes, so look for the content where it is decrypted, in the memory and on the disk of the host.
 
 <!-- section: cleared-logs | objectives: 1.3.1 -->
 ## Cleared and silenced logs
@@ -92,7 +96,7 @@ The analyst's worksheet for one suspicious file:
 - **Doesn't prove:** malice. Microsoft notes that many processes legitimately change a creation time; installers and archive tools restore old dates.
 - **Next:** identify the process named in event 2, check the signature and hash of the file, and use 22:19:03 in the timeline.
 
-ATT&CK also describes **double timestomping**, where both attributes are changed so that they agree. So a mismatch is a strong lead, but a match isn't an all-clear. Compare with sources outside those attributes: the USN change journal, which logs file creations, deletions and changes on the volume, program execution traces, backups, or the date the program was compiled.
+ATT&CK also describes **double timestomping**, where both attributes are changed so that they agree. So a mismatch is a strong lead, but a match isn't an all-clear. Compare with sources outside those attributes: the USN change journal, which logs file creations, deletions and changes on the volume, program execution traces, backups, or the date the program was compiled. In the journal, `FILE_CREATE` dates the arrival, `BASIC_INFO_CHANGE` a change of attributes or time stamps, and `RENAME_OLD_NAME` / `RENAME_NEW_NAME` link two names of one file. A record names the file, not the process that changed it.
 
 > **Exam trap.** The "Date created" shown by Explorer is the easiest value to falsify. When the exhibit gives both attributes and they disagree, build the timeline on `$FILE_NAME` and the independent events. And remember the innocent case: copying a file gives it a new creation time and keeps its modification time, so "modified before created" is normal for a copied file.
 
@@ -104,12 +108,12 @@ ATT&CK also describes **double timestomping**, where both attributes are changed
 | Action | Effect | What the examiner can still get |
 | --- | --- | --- |
 | Normal deletion | The space is marked free; the content stays until it is overwritten | Often the file, from a bit stream image, with free space and slack space |
-| Wiping | The content is overwritten with constant or random values | Rarely the content; often the name, the times, the tool that did it |
+| Wiping | The content is overwritten with constant or random values | Rarely the content; often traces of the tool that did it. SDelete also renames a file 26 times to overwrite its name, so the original name comes from another record: change journal, process events, file listings |
 | Disk structure wipe | The boot or partition structures are destroyed | Sometimes the partitions, after repair; other hosts' logs |
 | Encryption | The content is unreadable without the key | File header, the program used, sometimes the key in memory |
 | Physical destruction, degaussing | The media is unusable | Backups, cloud copies, logs of other systems |
 
-This explains two rules of chapter 11: image with a **bit stream** copy, because a logical copy ignores deleted files, and stop using the disk quickly, because each write may overwrite free space. Sysmon helps if it was configured before the incident: event 23 logs a deletion **and keeps a copy** of the file, event 26 only logs it.
+This explains two rules of chapter 11: image with a **bit stream** copy, because a logical copy ignores deleted files, and stop using the disk quickly, because each write may overwrite free space. Sysmon helps if it was configured before the incident: event 23 logs a deletion **and keeps a copy** of the file, event 26 only logs it, and event 28 reports that Sysmon blocked file shredding by a tool such as SDelete.
 
 Data can also be present but out of sight:
 
@@ -148,7 +152,7 @@ ATT&CK notes that file deletion and timestomping can't easily be prevented, beca
 - Tactic = why, technique = how, procedure = the exact way seen in this intrusion. ATT&CK v19 replaced Defense Evasion with Stealth and Defense Impairment.
 - Event 1102: Security log cleared, with account and Logon ID. Event 4719: audit policy changed. Sysmon 4 and 16: service state and configuration changed.
 - Timestomp: compare `$STANDARD_INFORMATION` with `$FILE_NAME`, then with the journal and Sysmon events 2 and 11. A mismatch is a lead, a match isn't an all-clear.
-- Deleted content stays in free space until overwritten; wiping leaves names, times and tools rather than content. Only a bit stream image captures free and slack space.
+- Deleted content stays in free space until overwritten; wiping leaves traces of the tool rather than content, and the original names may survive only in other records. Only a bit stream image captures free and slack space.
 - Alternate data streams are lost on a copy to a non-NTFS volume. Steganography is harder to notice than encryption.
 - Missing evidence is a finding: date the gap, look for the copy the intruder didn't control.
 - Best defense: logs sent off the host quickly, restricted rights on logs, alerts on clearing and on silence.

@@ -48,7 +48,7 @@ Convert everything to UTC, then correct the drift. The logon at 23:16:10 local i
 
 What it proves: the credentials of `svc-backup` were used, from that VPN session, to log on to FS02 and start the program. What it doesn't prove: who used them, or how they were obtained. What to do next: look for `svc-backup` and 10.30.8.14 on every other host (scope), and for earlier VPN sessions of the same account (true start). The 7 hours 55 minutes between first access and alert is a finding too: nothing detected an interactive logon by a service account.
 
-Keep the original time stamp next to the corrected one. RFC 3227 asks you to note, for each time, whether it is local or UTC, and to document the **clock drift** of each system.
+Keep the original time stamp next to the corrected one. RFC 3227 asks you to note, for each time, whether it is local or UTC, and to document the **clock drift** of each system. If a log doesn't state its time zone, derive its offset from an event that a source with a known time also recorded, and say so in the report.
 
 > **Exam trap.** The time of the alert is not the time of the incident. The first alert marks detection; the first malicious event marks the start. An answer that restores a backup taken "just before the alert" restores a system that was already compromised.
 
@@ -92,12 +92,13 @@ It also puts **collection before analysis**: don't examine the first host in dep
 | --- | --- |
 | Host running, malware suspected in memory | Isolate it from the network, keep it powered on, capture memory, then the disk |
 | Encryption still in progress | Containment can't wait: isolate at once; if files are still being destroyed, stopping the damage may outweigh the memory. Record who decided and why |
+| Host to power off, volatile data already saved | An orderly shutdown may delete temporary files or trigger a cleanup by the malware; removing the power keeps them but may corrupt open files. SP 800-86: unplug the cord at the back of the computer, not at the wall outlet, because of a possible UPS |
 | Host already off | Don't start it: image the disk through a write blocker. The volatile data is gone, and the report says so |
 | Critical server that can't stop | Memory capture and a live logical or snapshot copy; note that the data changed during the copy |
 | Virtual machine | A snapshot that includes memory may capture both at once (chapter 17) |
-| Logs that rotate or expire | Export them early, even if they are "less volatile": the retention period is the real deadline |
+| Logs that rotate or expire | Export them early, even if they are "less volatile": the retention period is the real deadline. SP 800-86 names overwritten log files as non-volatile data that is still dynamic |
 
-Three warnings of RFC 3227 are classic distractors: don't shut down before collection is complete, because startup or shutdown scripts may have been changed to destroy evidence; don't trust the programs on the system, but run tools from protected media; and don't run programs that change the access time of every file. It adds that cutting the network may trigger a "deadman switch" that wipes evidence. Weigh that risk; it isn't a reason to leave an infected host connected.
+Three warnings of RFC 3227 are classic distractors: don't shut down before collection is complete, because startup or shutdown scripts may have been changed to destroy evidence; don't trust the programs on the system, but run statically linked tools from read-only media (a kernel rootkit can deceive even these); and don't run programs that change the access time of every file. It adds that cutting the network may trigger a "deadman switch" that wipes evidence. Weigh that risk; it isn't a reason to leave an infected host connected.
 
 > **Exam trap.** "Isolate" and "shut down" are both containment, but only isolation keeps memory. When the stem says evidence is needed and the host is running, the first action is never reboot, shut down, reimage or run a full antivirus scan.
 
@@ -106,7 +107,7 @@ Three warnings of RFC 3227 are classic distractors: don't shut down before colle
 
 RFC 3227 asks for a bit-level copy of the media, and for analysis on **a copy of that copy**. In practice there are three objects: the original (sealed), the master image (verified, stored) and the working copy (used). A bit stream image includes free space and slack space and preserves file times; a logical backup misses deleted files.
 
-Hash the source before imaging, the image after, and the working copy before each analysis. A later check of the case:
+Hash the source before imaging, then the image, then the source again, to show that imaging didn't alter it. Hash the working copy before each analysis. A later check of the case:
 
 ```text
 FS02 disk image, SHA-256 recorded in the case file
@@ -140,7 +141,7 @@ Exam items often show a few sentences of a report and ask what is wrong. Compare
 | "The root cause was ransomware." | A tool, not a cause: ask how it could run and spread |
 | "The user of `svc-backup` attacked the server." | The logon proves the use of credentials, not a person |
 | "The attack came from 198.51.100.23, so the group is in that country." | An address identifies infrastructure, not an actor |
-| "No other host was affected." | Acceptable only if the report says how the others were checked |
+| "No other host was affected." | Acceptable only if the other potential targets were searched for the same indicators and for persistence (RS.AN-08), and the report says how |
 | "The attacker stole no data." | Absence of logs is not absence of theft: state which logs exist and which don't |
 | "MFA is now required for all VPN accounts, owner: network team, due December 15." | A good corrective action: tied to the root cause, with an owner and a date |
 
@@ -155,5 +156,5 @@ Rev. 3 also asks for an after-action report when recovery ends (RC.RP-06): the i
 - Root cause = the correctable weakness that made the incident possible; malware is a tool, stolen credentials a vector, encrypted files a symptom.
 - State alternative explanations and confidence; credentials used are not a person identified.
 - Order of volatility (RFC 3227): registers and cache; routing table, ARP cache, process table, kernel statistics, memory; temporary file systems; disk; remote logs; physical configuration; archives. Collect before analyzing.
-- Isolate rather than power off; analyze a copy of the verified copy; hash before and after.
+- Isolate rather than power off; analyze a copy of the verified copy; hash the source before and after imaging, and each copy before use.
 - A hash proves unchanged content, the chain of custody accounts for the handling: a report needs both when it may be challenged.

@@ -38,7 +38,7 @@ Practical points that questions use:
 
 - The guide enables `service internal` for some commands and removes it at the end. That is a **configuration change made by the examiner**: record it with its time, or it will look like the attacker's.
 - `show tech-support` can be redirected to a server. Write outputs off the device; filling its flash may overwrite deleted files.
-- A `.bin` system image is verified as one file. If the device boots from `packages.conf`, list the packages in that file and verify **each** of them.
+- A `.bin` system image is verified as one file. If the device boots from `packages.conf`, verify `packages.conf` itself and **each unique** package file that it lists (the same file often appears on several lines).
 - Before step 6, every other step is finished, a maintenance window is agreed and, if possible, a standby route processor or device carries the traffic.
 
 > **Exam tip.** Ordering questions follow this logic: describe and isolate, collect the runtime state, verify files, verify signatures, export memory, and only then force a core. The outputs and hashes go to a Cisco TAC service request.
@@ -112,7 +112,7 @@ Access to the underlying Linux shell is rare and leaves a trace. IOS XE logs a m
 *Jun 18 19:06:34.630: %IOSXE-5-PLATFORM: SIP0: %SYSTEM-3-SYSTEM_SHELL_LOG: Shell ended: con 0
 ```
 
-It proves that a platform shell session ended on the console line. It doesn't tell who opened it: ask for the change ticket; without one, investigate. The leading asterisk is also a clue: the device didn't consider its clock authoritative, so check this time stamp before you use it.
+It proves that a platform shell session ended on the console line. It doesn't tell who opened it: ask for the change ticket; without one, investigate. The leading asterisk is also a clue: the device didn't consider its clock authoritative, so check this time stamp before you use it. Note the difference between the device clock and UTC, and the time zone of each source, then convert every record to UTC.
 
 <!-- section: other-platforms | objectives: 1.2.1 -->
 ## ASA, FTD and NX-OS
@@ -122,18 +122,18 @@ The logic is the same (don't reboot, isolate, describe, collect, verify, then me
 | Platform | Particular steps | What reloads or disturbs it |
 | --- | --- | --- |
 | IOS XE | `packages.conf` packages, `smaps`, text export | The process core request may reboot the platform |
-| ASA | `show tech-support detail`; in multiple context mode, work from the **system** context; text section hashed with `verify /sha-512 system:/text`; SSL VPN customization and plug-ins exported and hashed | `crashinfo force page-fault` reloads at once; the ROMMON check needs a reload |
+| ASA | `show tech-support detail`; in multiple context mode, work from the **system** context; text section hashed with `verify /sha-512 system:/text`; SSL VPN customization and plug-ins exported and hashed; ROMMON variables `ADDRESS`, `SERVER` and `IMAGE` are empty by default, and values there may point to an image loaded from the network | `crashinfo force page-fault` reloads at once; the ROMMON check needs a reload |
 | FTD on the 1000, 2100 and 3100 series | FXOS and FTD collected separately; system files checked in expert mode with `verify_file_integ.sh` | Forced crashinfo, ROMMON check |
 | NX-OS | `show tech-support details`, `show software authenticity`; cores of chosen processes, `show sockets connection`, guest shell, Docker containers | Dumping some processes may affect traffic; enabling `feature bash-shell` changes the configuration |
 
-The ASA guide doesn't apply to FTD, even on similar hardware: Cisco has a guide per system, and one for the Firewall Management Center. Devices that host containers or a guest shell have **two** systems to examine: a clean NX-OS or IOS XE doesn't clear the hosted application.
+The ASA guide doesn't apply to FTD, even on similar hardware: Cisco has a guide per system, and one for the Firewall Management Center. Devices that host containers or a guest shell have **two** systems to examine: a clean NX-OS or IOS XE doesn't clear the hosted application. On NX-OS, list the packages and package history of the guest shell, then the Docker images, containers and networks. If the Docker service is stopped and bootflash holds no `dockerpart` file, don't start it.
 
 > **Exam trap.** The core dump gives the richest evidence and is the most disruptive step. If the stem says the firewall is in production and other evidence is still missing, `crashinfo force page-fault` isn't the next step.
 
 <!-- section: off-device | objectives: 1.2.1 -->
 ## Evidence the attacker can't edit
 
-Records already sent elsewhere are the most reliable part of the case. On the device itself, the configuration logger helps if it was enabled before the incident: it is **disabled by default**, keeps 100 entries by default (1,000 at most), and records only complete commands typed in configuration mode, not those applied from a file with `copy`.
+Records already sent elsewhere are the most reliable part of the case. On the device itself, the configuration logger helps if it was enabled before the incident: it is **disabled by default**, keeps 100 entries by default (1,000 at most), and records only complete commands typed in configuration mode, not those applied from a file with `copy`. Disabling the logger purges its entries, so a log that starts just after the incident deserves a question.
 
 ```text
 R1# show archive log config all
@@ -160,7 +160,7 @@ Gi0/1   10.10.255.1    Gi0/0   203.0.113.50    06 C3F2 01BB  4182
 | --- | --- |
 | Remote syslog | Local buffer lost with the device: `logging host` |
 | Time stamps and NTP | Events can't be ordered: `service timestamps log datetime msec show-timezone`, authenticated NTP |
-| Command accounting | No record of who typed what: TACACS+ accounting for EXEC and commands |
+| Command accounting | No record of who typed what: TACACS+ accounting for EXEC and commands (command accounting isn't supported with RADIUS) |
 | Configuration logger and archive | No "before" to compare with: `archive`, `log config`, `logging enable`, `notify syslog`, `hidekeys` |
 
 <!-- section: conclude-escalate | objectives: 1.2.1 -->
@@ -182,7 +182,7 @@ Cisco's escalation guidance separates three contacts: **TAC** when you don't kno
 - IOS XE order: description, runtime environment, image hashes, signatures, text memory export, core file last because it may reboot the platform.
 - `verify` checks a file; `show software authenticity running` against `file` compares certificate serial numbers; `smaps` shows executable memory that was changed.
 - A good file hash doesn't clear the memory. A mismatch between running and stored software isn't yet a compromise: check changes, don't reload.
-- `packages.conf`: verify every package. Repeat hashes on another machine.
+- `packages.conf`: verify the file itself and each unique package. Repeat hashes on another machine.
 - ASA: system context, `crashinfo force page-fault` reloads. NX-OS: also guest shell and containers.
 - Syslog, TACACS+ accounting, NetFlow from neighbors and configuration archives are out of the attacker's direct reach; the configuration logger is off by default.
 - TAC, PSIRT or Talos Incident Response, depending on what is known. Recover with a trusted image, a reviewed configuration and new secrets.

@@ -32,7 +32,7 @@ MITRE ATT&CK groups these methods under the technique **Obfuscated Files or Info
 
 Padding tells how many bytes the last group had: `==` means one byte, a single `=` means two bytes, none means three. A string without `=` can still be Base64, because one input in three needs no padding and some encoders drop it.
 
-Two traps: a 32-character or 64-character hexadecimal string is usually an MD5 or SHA-256 **hash**, not encoded text; and a random-looking file name made of letters and digits also fits the Base64 alphabet. Decode, then judge the result.
+Two traps: a 32-character or 64-character hexadecimal string is usually an MD5 or SHA-256 **hash**, not encoded text; and a random-looking file name made of letters and digits also fits the Base64 alphabet. Decode, then judge the result. If a value has the Base64 form but always decodes to noise, the sample may use its own order of the 64 characters: find that alphabet in the code. In URLs, a percent sign can be encoded too: `%252e` gives `%2e`, then `.`.
 
 The first characters often reveal the type of the hidden file, because file headers are constant:
 
@@ -42,6 +42,7 @@ The first characters often reveal the type of the hidden file, because file head
 | `UEsDB` | `50 4b 03 04` | ZIP container, also modern Office documents |
 | `JVBERi` | `25 50 44 46` | `%PDF` |
 | `H4sI` | `1f 8b 08` | gzip data |
+| `iVBORw0KGgo` | `89 50 4e 47 0d 0a 1a 0a` | PNG image |
 
 A script that holds a long string starting with `TVqQ` therefore carries an executable. This proves that the file is embedded, not that it ran: look for the process creation, the file write or the memory region.
 
@@ -79,7 +80,7 @@ The same command encoded from ASCII or UTF-8 gives a different string, `cGluZyAt
 
 XOR combines each byte with a key byte; applying the same key again restores the original. It is fast, needs a few instructions, and hides strings from a simple search, so it is common for configuration blocks and embedded files. Two properties betray it:
 
-- A byte equal to zero becomes the key itself (`00 XOR k = k`). Executables contain long runs of zeros, so the key shows up as a **repeated byte or a repeated pattern**.
+- A byte equal to zero becomes the key itself (`00 XOR k = k`). Executables contain long runs of zeros, so the key shows up as a **repeated byte or a repeated pattern**. In Latin text stored as UTF-16LE, a one-byte key appears in every second byte.
 - If you know a piece of the original, you can compute the key: `ciphertext XOR plaintext = key`. Every Windows executable starts with `4d 5a`.
 
 ```text
@@ -98,7 +99,7 @@ With a key of several bytes, the zeros show the whole key in a loop:
 00000020  4b 37 91 2e 4b 37 91 2e  4b 37 91 2e 4b 37 91 2e  |K7..K7..K7..K7..|
 ```
 
-The pattern `4b 37 91 2e` repeats every four bytes: a four-byte key. Real ciphers such as AES do not leave such a pattern in the zeros when they are used properly; seeing none, with high entropy, suggests encryption or compression.
+The pattern `4b 37 91 2e` repeats every four bytes: a four-byte key. A line starts with the first byte of the key only if its offset is a multiple of the key length, as here. Real ciphers such as AES do not leave such a pattern in the zeros when they are used properly; seeing none, with high entropy, suggests encryption or compression.
 
 > **Exam tip.** A key of `0x00` changes nothing, so a one-byte XOR has only 255 useful keys: trying them all takes an instant. That is why single-byte XOR is called obfuscation rather than protection.
 

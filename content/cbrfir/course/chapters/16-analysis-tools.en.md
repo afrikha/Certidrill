@@ -14,7 +14,7 @@ A hex editor displays the exact content of a file: offset, bytes in hexadecimal,
 Typical tasks:
 
 - Check the **file signature** against the extension: `4d 5a` (Windows executable), `50 4b 03 04` (ZIP and Office documents), `25 50 44 46` (PDF), `7f 45 4c 46` (ELF).
-- Find data added after the normal end of a file, or an executable embedded in a document or an image.
+- Find data added after the normal end of a file, or an executable embedded in a document or an image. In an unsigned Windows executable, the sections end at PointerToRawData + SizeOfRawData of the last one (VirtualSize is the size in memory).
 - Read a value at a known offset, for example a time stamp or a length, in the correct byte order.
 - Spot the repeated byte that reveals a XOR key, and collect the bytes for a YARA rule.
 - Look at slack space or unallocated data in a disk image.
@@ -79,7 +79,7 @@ These tools remove one layer so that the other tools can work. Choosing one mean
 
 | Tool | What it does | Choose it when |
 | --- | --- | --- |
-| XORBruteForcer ("XORBruteForces" in the topic) | Python script that tries XOR keys on a file, or applies a key you give; can search the results for a word | The key is short and you know a word that must appear, such as `http` |
+| XORBruteForcer ("XORBruteForces" in the topic) | Python script that tries XOR keys on a file, or applies a key you give; can search the results for a word | The key is short and you know a word that must appear, such as `http`. A very short word matches by chance: check the header at offset 0 and the readable text |
 | xortool | Analyzes XOR with a key of **several bytes**: estimates the key length, then the key, from the most frequent character | The key is longer than one byte and unknown |
 | Unpacker | Restores the original executable from a packed one; specific to a packer, or generic through memory | The file is packed |
 
@@ -98,9 +98,9 @@ Key-length can be 4*n
 K7\x91.
 ```
 
-The peaks at 4, 8 and 12 point to a four-byte key, `4b 37 91 2e` in hexadecimal. The tool writes each decoded candidate to a file. **This is a statistical guess**: confirm it with a known header (`4d 5a`) or readable text. If nothing makes sense, try another frequent byte, a longer maximum key length, or accept that the data is encrypted by something else: XOR tools cannot break AES.
+The peaks at 4, 8 and 12 point to a four-byte key, `4b 37 91 2e` in hexadecimal. The tool writes each decoded candidate to a file. **This is a statistical guess**: confirm it with a known header (`4d 5a`) or readable text. If nothing makes sense, try another frequent byte, a longer maximum key length, or read the decoding function: a key that changes at each byte (rolling key) defeats both tools. The data may also be encrypted by something else: XOR tools cannot break AES.
 
-For packed files, the order is: identify the packer, use its own unpacker (UPX can test and unpack its files), and otherwise let the stub finish in an isolated system and dump the unpacked code from memory. The unpacked file is a **new artifact**: give it its own hash and note the tool and version. Its hash never matches the one found on the victim, so keep both in the report.
+For packed files, the order is: identify the packer, use its own unpacker (UPX can test and unpack its files, but fails if someone altered its packing data, even when the sample still runs), and otherwise let the stub finish in an isolated system and dump the unpacked code from memory. The unpacked file is a **new artifact**: give it its own hash and note the tool and version. Its hash never matches the one found on the victim, so keep both in the report.
 
 > **Exam trap.** A Base64 decoder does nothing against XOR, and a XOR tool does nothing against a packer. Read the clue: `=` and a 64-character alphabet, a repeated byte, or few imports and a raw size of 0.
 
@@ -130,7 +130,7 @@ A process found only by the scan may be hidden, or may simply have **ended**: ch
 
 Other files contain memory content when no image was taken: hibernation file, page or swap file, crash dump. They are partial or older, but they survive a shutdown.
 
-> **Exam trap.** A memory image is captured while the system keeps running, so parts of it may be inconsistent. An unreadable structure is not proof of tampering. And a result from an analysis plugin is a lead: confirm it with the disk, the logs or the network.
+> **Exam trap.** A memory image is captured while the system keeps running, so parts of it may be inconsistent. A matching hash proves that a copy equals the image, not that the image shows a single instant. An unreadable structure is not proof of tampering. And a result from an analysis plugin is a lead: confirm it with the disk, the logs or the network.
 
 <!-- section: choosing-tool | objectives: 1.6.1, 1.6.2, 1.6.3, 1.6.4 -->
 ## Choosing the tool

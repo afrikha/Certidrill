@@ -21,7 +21,7 @@ Compared with other detection content:
 
 A match is a **lead, not a verdict**: it proves that the file satisfies the condition, nothing more. An antivirus product, a malware report or another rule file can contain the same strings. An absence of match does not prove that a file is clean either: it may be packed, encrypted or a new variant.
 
-YARA-X, written in Rust by the same VirusTotal team, is intended to replace YARA; most rules work unchanged. YARA itself is still maintained for fixes. Process scanning is not implemented in YARA-X.
+YARA-X, written in Rust by the same VirusTotal team, is intended to replace YARA; most rules work unchanged (one difference: a literal `{` in a regular expression must be escaped). YARA itself is still maintained for fixes. Process scanning is not implemented in YARA-X.
 
 <!-- section: rule-anatomy | objectives: 1.5.1 -->
 ## Anatomy of a rule
@@ -104,7 +104,7 @@ Use wildcards for the bytes that a new compilation changes, such as addresses an
 What the exam tests:
 
 - **`wide` alone does not match ASCII.** Many Windows programs hold both forms: write `ascii wide`. `wide` only inserts zeros, so it is not true UTF-16 for non-English characters.
-- **`xor` handles one-byte keys only.** A four-byte key gives no match. `xor(0x01-0xff)` leaves out key `00`, hence the unencoded text.
+- **`xor` handles one-byte keys only.** A four-byte key gives no match. `xor(0x01-0xff)` leaves out key `00`, hence the unencoded text. `xor` is applied after every other modifier: with `wide`, the zero bytes are combined with the key too, and show it after each character.
 - **`base64` does not include the clear text.** Add a second string for it. The three forms exist because the text can start at three positions in a 3-byte group.
 - For an encoded PowerShell command, the text is UTF-16LE first and Base64 second: `"DownloadString" wide base64`. `wide` is applied before `base64`, so this is the right order.
 - `fullword` on `"domain"` matches `www.my-domain.com` and not `www.mydomain.com`.
@@ -121,6 +121,7 @@ What the exam tests:
 | `2 of ($a*)` | At least two of the strings whose name starts with `$a` |
 | `none of ($ok*)` | No string of the set is present |
 | `#a > 10` | `$a` appears more than 10 times |
+| `@a[1] < 100`, `!a[1] > 20` | The offset of the first occurrence of `$a` is below 100; the length of its first match is over 20 |
 | `$a at 0` | `$a` is exactly at offset 0 |
 | `$a in (0..1024)` | `$a` starts within this range |
 | `filesize < 500KB` | Size of the scanned file; never true on a running process |
@@ -136,7 +137,7 @@ Common headers to test at offset 0: `uint16(0) == 0x5A4D` (Windows executable), 
 
 `and` is evaluated before `or`: without parentheses, `A and B or C` means "(A and B) or C", and `C` alone is then enough. This is the most common reason for a rule that matches far too many files.
 
-Modules add structure: `pe.is_pe`, `pe.number_of_sections`, `pe.imphash()` (a hash of the import table, shared by samples built alike), `hash.sha256(0, filesize)` and `math.entropy(0, filesize) >= 7`. The hash functions return **lowercase** text: a comparison with an uppercase hash never matches.
+Modules add structure: `pe.is_pe`, `pe.number_of_sections`, `pe.imphash()` (a hash of the import table, shared by samples built alike), `hash.sha256(0, filesize)` and `math.entropy(0, filesize) >= 7`. The hash functions return **lowercase** text: a comparison with an uppercase hash never matches. A module value that makes no sense for the file is **undefined**, and an undefined condition counts as false: `pe.number_of_sections != 5` doesn't match a PDF document.
 
 <!-- section: running-rules | objectives: 1.5.1 -->
 ## Running rules and reading the result
