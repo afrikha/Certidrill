@@ -42,6 +42,7 @@ Started 2026-12-15, after wave 5 was merged (PR #58), under the owner's standing
 | C-autocor-2 | OK : chapitres 14, 15, 16, 21 (EN), check-cert sans problème sur leur périmètre ; urllib3.readthedocs.io ajouté ; Q-autocor-1d, 1e, 1f, 2a lancés |
 | C-autocor-5 | OK : chapitres 33, 34, 35, 41 (EN), check-cert sans problème sur leur périmètre ; Q-autocor-3d, 3e, 3f, 4a lancés |
 | C-autocor-1 | OK : chapitres 00, 11, 12, 13 (EN), check-cert sans problème ; Terraform validé contre le provider 1.3.0, tâches Ansible vérifiées hors ligne ; github.com/YangModels/yang ajouté ; Q-autocor-1a, 1b, 1c lancés |
+| C-autocor-3 | OK : chapitres 22, 23, 24, 25 (EN), check-cert sans problème ; Q-autocor-2b, 2c, 2d, 2e lancés |
 
 ## Review / FIX notes
 - ENSDWI Umbrella vs Secure Access : les guides Catalyst SD-WAN documentent à la fois l'intégration Cisco Umbrella et l'intégration Cisco Secure Access (depuis 20.13.1 / 17.13.1a) ; R-cisco-12 confirme qu'Umbrella n'est pas renommé côté SD-WAN, alors que le profil ENCOR parle de « Secure Access DNS Defense (formerly Umbrella DNS) ». Décision orchestrateur : écrire les deux noms tels que les guides SD-WAN les emploient ; aucune réponse ne doit dépendre du choix entre ces noms.
@@ -68,3 +69,4 @@ Started 2026-12-15, after wave 5 was merged (PR #58), under the owner's standing
 - C-autocor-2 : valeurs par défaut de urllib3 Retry (chapitre 16) tirées de la bibliothèque installée ; urllib3.readthedocs.io ajouté aux hôtes cisco pour que la passe FIX les confirme sur la documentation.
 - C-autocor-5 : la documentation pyATS ne dit pas quel code de sortie renvoie `pyats diff` (0 constaté sur pyATS 26.11 même avec des différences) ; le chapitre 33 fonde la porte pass/fail sur `pyats run job`, dont les codes sont documentés. Aucune question ne doit dépendre du code de sortie de `pyats diff`.
 - C-autocor-1 : le provider Terraform IOS XE est NETCONF uniquement depuis 1.0.0 : aucune question ne doit présenter `url` ou `protocol` comme arguments valides. Types de feuilles YANG confirmés sur github.com/YangModels/yang, chemin ajouté aux hôtes cisco.
+- C-autocor-3 : version 0.3.2 du fichier de topologie CML tirée des seules notes de version 2.11 (l'exemple officiel montre 0.1.0) : aucune réponse ne doit dépendre du numéro de version du schéma. Certains messages d'erreur Ansible et pip ont été vérifiés en exécutant les outils, sans page de documentation acceptée.
