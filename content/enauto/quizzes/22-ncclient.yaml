@@ -1,0 +1,439 @@
+chapter: 22-ncclient
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: enauto-qz-22-01
+    objective: "2.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A backup script stores the result of `reply = m.get_config(source="running")` in a text file. The file must contain the `data` element as text, without the `rpc-reply` element around it.
+
+        Which expression should the script write to the file?
+    body:
+      options:
+        - { id: a, text: "`reply.xml`" }
+        - { id: b, text: "`reply.data_xml`" }
+        - { id: c, text: "`reply.data_ele`" }
+        - { id: d, text: "`reply.ok`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The reply of `get_config()` and `get()` gives the `data` element in two forms. `data_xml` is a string, which can be written to a file as it is, and `data_ele` is a parsed element for searches with `find()` or `findtext()`.
+      options:
+        a: { en: "`xml` is also a string, but it contains the whole `rpc-reply`." }
+        c: { en: "`data_ele` is the same `data` element as a Python object, not as text." }
+        d: { en: "`ok` is a Boolean value that says whether the reply contains no error." }
+    references:
+      - title: "operations – Everything RPC — ncclient 0.7.1.dev3+gc024b8a4f documentation"
+        url: https://ncclient.readthedocs.io/en/latest/operations.html
+
+  # ------------------------------------------------------------------ 2
+  - id: enauto-qz-22-02
+    objective: "2.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script opens its connection with `with manager.connect(**router) as m:` and reads the hostname inside the block.
+
+        What does ncclient do when the script leaves the `with` block?
+    body:
+      options:
+        - { id: a, text: { en: "It commits the candidate datastore." } }
+        - { id: b, text: { en: "It copies the running configuration to startup." } }
+        - { id: c, text: { en: "It keeps the session open until the RPC timeout expires." } }
+        - { id: d, text: { en: "It sends `close-session` and ends the connection." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A `Manager` object is a context manager. At the end of the block, normally or because of an exception, it closes the NETCONF session, so the script doesn't need a separate `m.close_session()` call.
+      options:
+        a: { en: "ncclient never commits by itself. The script must call `m.commit()`." }
+        b: { en: "Saving the configuration needs an explicit RPC, such as the one that `m.save_config()` sends." }
+        c: { en: "The RPC timeout limits the wait for each reply. It doesn't keep a session open." }
+    references:
+      - title: "manager – High-level API — ncclient 0.7.1.dev3+gc024b8a4f documentation"
+        url: https://ncclient.readthedocs.io/en/latest/manager.html
+
+  # ------------------------------------------------------------------ 3
+  - id: enauto-qz-22-03
+    objective: "2.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script fails on `R12` before it changes anything. The exhibit shows the code and what it prints.
+
+        What prevents the script from continuing?
+    exhibits:
+      - id: code
+        title: { en: "Code and output" }
+        body: |
+          ```text
+          print("my session:", m.session_id)
+          try:
+              m.lock("running")
+          except RPCError as err:
+              print(err.tag)
+              print(err.info)
+
+          my session: 415
+          lock-denied
+          <error-info xmlns="urn:ietf:params:xml:ns:netconf:base:1.0">
+            <session-id>412</session-id>
+          </error-info>
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Another NETCONF session holds the lock on the running datastore." } }
+        - { id: b, text: { en: "A CLI user holds the lock on the running configuration." } }
+        - { id: c, text: { en: "The script's own session already holds the lock." } }
+        - { id: d, text: { en: "The user of the script isn't allowed to lock a datastore." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `lock-denied` means that the lock is already held, and `error-info` gives the session ID of its owner. The owner is session 412, and the script runs in session 415. The script should wait and try again, or the engineer should find out who uses session 412.
+      options:
+        b: { en: "For an owner that isn't a NETCONF session, the session ID would be 0." }
+        c: { en: "The script's session is 415, not 412." }
+        d: { en: "A refused permission gives another tag, `access-denied`, and no lock owner." }
+    references:
+      - title: "RFC 6241: Network Configuration Protocol (NETCONF)"
+        url: https://www.rfc-editor.org/rfc/rfc6241.html
+      - title: "operations – Everything RPC — ncclient 0.7.1.dev3+gc024b8a4f documentation"
+        url: https://ncclient.readthedocs.io/en/latest/operations.html
+
+  # ------------------------------------------------------------------ 4
+  - id: enauto-qz-22-04
+    objective: "2.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An audit function connects to 150 routers one after the other. Each router has its own `try` block, which covers `manager.connect()` and the reads, and which catches only `RPCError`. The audit stops at the 31st router, because nothing listens on its TCP port 830.
+
+        Which exception must the function also catch to continue after such a router?
+    body:
+      options:
+        - { id: a, text: "`AuthenticationError`" }
+        - { id: b, text: "`MissingCapabilityError`" }
+        - { id: c, text: "`SSHError`" }
+        - { id: d, text: "`TimeoutExpiredError`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          When the port is closed, ncclient can't open the SSH connection and raises `SSHError`. `RPCError` exists only when a device answers a request with `rpc-error`, so it can't cover a failed connection.
+      options:
+        a: { en: "This exception means that the SSH server answered and refused the credentials." }
+        b: { en: "ncclient raises this exception in an open session, when an operation needs a capability that the device didn't announce." }
+        d: { en: "This exception means that a request was sent in an open session and that no reply came in time." }
+    references:
+      - title: "transport – Transport / Session layer — ncclient 0.7.1.dev3+gc024b8a4f documentation"
+        url: https://ncclient.readthedocs.io/en/latest/transport.html
+      - title: "operations – Everything RPC — ncclient 0.7.1.dev3+gc024b8a4f documentation"
+        url: https://ncclient.readthedocs.io/en/latest/operations.html
+
+  # ------------------------------------------------------------------ 5
+  - id: enauto-qz-22-05
+    objective: "2.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A monitoring script calls `m.get(filter=("subtree", FILTER))` on a router that filters as RFC 6241 defines. The reply must contain only the interfaces whose `oper-status` leaf has the value `if-oper-state-no-pass`, with their names. The filter is built on the `Cisco-IOS-XE-interfaces-oper` model, and its `interfaces` element has the right namespace.
+
+        Which `interface` element should the filter contain?
+    body:
+      options:
+        - { id: a, text: "`<interface><name/><oper-status/></interface>`" }
+        - { id: b, text: "`<interface><name/><oper-status>if-oper-state-no-pass</oper-status></interface>`" }
+        - { id: c, text: "`<interface><name>if-oper-state-no-pass</name><oper-status/></interface>`" }
+        - { id: d, text: "`<interface oper-status=\"if-oper-state-no-pass\"><name/></interface>`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A leaf that holds a value is a content match node. It works on any leaf, not only on the key of the list: here it keeps the entries whose `oper-status` has this value. The empty `<name/>` element then selects the name of each remaining entry.
+      options:
+        a: { en: "Both leaves are empty, so they are selection nodes. The reply would contain the name and the status of every interface." }
+        c: { en: "This looks for an interface whose name is `if-oper-state-no-pass`. No entry matches." }
+        d: { en: "`oper-status` is a leaf of the model, so it is an XML element. The entries have no such XML attribute." }
+    references:
+      - title: "RFC 6241: Network Configuration Protocol (NETCONF)"
+        url: https://www.rfc-editor.org/rfc/rfc6241.html
+
+  # ------------------------------------------------------------------ 6
+  - id: enauto-qz-22-06
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        On `R14`, the interfaces Loopback10, Loopback20, Loopback30 and Loopback40 each have an old description, an IP address and an OSPF network type. A script sends the payload in the exhibit with this call, and then commits the candidate without error:
+
+        `m.edit_config(target="candidate", config=CONFIG, default_operation="none")`
+
+        The prefix `nc` is bound to the NETCONF base namespace, and `R14` applies the operations as RFC 6241 defines them.
+
+        Match each interface with its state after the commit. Each state can be used once or not at all.
+    exhibits:
+      - id: xml
+        title: { en: "CONFIG (extract)" }
+        body: |
+          ```text
+          <native xmlns="http://cisco.com/ns/yang/Cisco-IOS-XE-native">
+            <interface>
+              <Loopback><name>10</name>
+                <description nc:operation="merge">Core ID</description>
+              </Loopback>
+              <Loopback><name>20</name>
+                <description>Backup ID</description>
+              </Loopback>
+              <Loopback nc:operation="replace"><name>30</name>
+                <description>Management ID</description>
+              </Loopback>
+              <Loopback nc:operation="remove"><name>40</name></Loopback>
+            </interface>
+          </native>
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: only, text: { en: "It has the new description and no other setting" } }
+        - { id: same, text: { en: "It has its old description and all its other settings" } }
+        - { id: empty, text: { en: "It still exists, but it has no setting left" } }
+        - { id: desc, text: { en: "It has the new description and all its other settings" } }
+        - { id: gone, text: { en: "It no longer exists" } }
+        - { id: lost, text: { en: "It has its old description and no other setting" } }
+      targets:
+        - { id: t10, text: "Loopback10" }
+        - { id: t20, text: "Loopback20" }
+        - { id: t30, text: "Loopback30" }
+        - { id: t40, text: "Loopback40" }
+    answer:
+      mapping: { t10: desc, t20: same, t30: only, t40: gone }
+    explanation:
+      correct:
+        en: |
+          With `default_operation="none"`, only the nodes that carry an `operation` attribute change something. On Loopback10, `merge` is on the `description` leaf, so only this leaf changes. Nothing in the Loopback20 entry has an operation, so its new description is ignored. On Loopback30, `replace` is on the whole entry: every setting that the payload doesn't list is removed. `remove` deletes the Loopback40 entry.
+      options:
+        empty: { en: "`remove` is on the `Loopback` entry of Loopback40, so the interface itself is deleted, not only its settings." }
+        lost: { en: "No entry gives this result. `replace` removes the old description too, and writes the one in the payload." }
+    references:
+      - title: "RFC 6241: Network Configuration Protocol (NETCONF)"
+        url: https://www.rfc-editor.org/rfc/rfc6241.html
+      - title: "operations – Everything RPC — ncclient 0.7.1.dev3+gc024b8a4f documentation"
+        url: https://ncclient.readthedocs.io/en/latest/operations.html
+
+  # ------------------------------------------------------------------ 7
+  - id: enauto-qz-22-07
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Two ncclient scripts, A and B, work on `R15` at the same time, each in its own NETCONF session. The candidate datastore is enabled and, at the start, identical to the running datastore. Neither script uses locks. The exhibit lists all their calls, in the order in which `R15` processes them. Every call succeeds.
+
+        Which of these changes does the running configuration contain at the end?
+    exhibits:
+      - id: calls
+        title: { en: "Calls processed by R15" }
+        body: |
+          ```text
+          1  A  m.edit_config(target="candidate", config=NTP_SERVER)
+          2  B  m.edit_config(target="candidate", config=SNMP_LOCATION)
+          3  A  m.discard_changes()
+          4  B  m.edit_config(target="candidate", config=BANNER)
+          5  A  m.edit_config(target="candidate", config=LOGGING_HOST)
+          6  B  m.commit()
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The SNMP location and the banner" } }
+        - { id: b, text: { en: "The banner only" } }
+        - { id: c, text: { en: "The banner and the logging host" } }
+        - { id: d, text: { en: "The SNMP location, the banner and the logging host" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          All the sessions share one candidate. The discard of script A resets this candidate to the running configuration, so it also erases the SNMP location of script B. The commit of script B then applies everything that the candidate contains: its own banner and the logging host that script A has just added. A lock on the candidate during each change prevents both effects.
+      options:
+        a: { en: "This would be the result if each session had its own candidate." }
+        b: { en: "A commit isn't limited to the edits of the session that sends it. The logging host is in the shared candidate at step 6." }
+        d: { en: "`discard_changes()` isn't limited to the edits of the session that sends it. The SNMP location is lost at step 3." }
+    references:
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - NETCONF Protocol [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/netconf_protocol.html
+      - title: "RFC 6241: Network Configuration Protocol (NETCONF)"
+        url: https://www.rfc-editor.org/rfc/rfc6241.html
+
+  # ------------------------------------------------------------------ 8
+  - id: enauto-qz-22-08
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A script moves the uplinks of branch routers to a new addressing plan. It uses one session per router, with `device_params={"name": "iosxe"}`. It has already locked both datastores and edited the candidate. The rest of the script must meet these requirements:
+
+        - An invalid candidate is detected before the running configuration changes.
+        - If the change cuts the management access, the router restores its previous configuration without any action from the script.
+        - The startup configuration never receives a change that hasn't passed the reachability test.
+
+        Which five steps should the script perform on a router where the reachability test succeeds? To answer, move the appropriate steps from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: save, text: "`m.save_config()`" }
+        - { id: confirm, text: "`m.commit()`" }
+        - { id: discard, text: "`m.discard_changes()`" }
+        - { id: test, text: { en: "Run the reachability test" } }
+        - { id: validate, text: "`m.validate(source=\"candidate\")`" }
+        - { id: cancel, text: "`m.cancel_commit()`" }
+        - { id: temp, text: "`m.commit(confirmed=True, timeout=\"180\")`" }
+    answer:
+      sequence: [validate, temp, test, confirm, save]
+    explanation:
+      correct:
+        en: |
+          `validate()` checks the candidate while the running configuration is still untouched. The confirmed commit applies the change for 180 seconds, so the router goes back by itself if the script loses it. The test needs the new configuration, so it comes after this commit and before the plain `commit()`, which makes the change permanent. Saving is the last step, because `save_config()` copies the running configuration, whatever its state, to startup.
+      options:
+        discard: { en: "This call resets the candidate. It is useful when the edit or the validation fails, not after a successful test." }
+        cancel: { en: "This call restores the previous configuration at once. It is for a test that fails while the router is still reachable." }
+    references:
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - NETCONF Protocol [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/netconf_protocol.html
+      - title: "operations – Everything RPC — ncclient 0.7.1.dev3+gc024b8a4f documentation"
+        url: https://ncclient.readthedocs.io/en/latest/operations.html
+
+  # ------------------------------------------------------------------ 9
+  - id: enauto-qz-22-09
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A team compares four versions of a script, one per router. Each version edits the candidate and then does what the exhibit shows. The times are in seconds after the first commit. Unless the exhibit says otherwise, the session stays open, and no session sends any other commit.
+
+        The routers handle confirmed commits as RFC 6241 defines them. A new confirmed commit that is sent before the timer expires restarts the timer with its own timeout value.
+
+        When does each router restore the configuration that it had before the first commit? Match each router with the right time. Each time can be used once or not at all.
+    exhibits:
+      - id: timeline
+        title: { en: "Events on each router" }
+        body: |
+          ```text
+          R1     0  m.commit(confirmed=True, timeout="300")
+               200  m.commit(confirmed=True)
+
+          R2     0  m.commit(confirmed=True, timeout="300", persist="job7")
+               100  the session closes
+
+          R3     0  m.commit(confirmed=True, timeout="300")
+               100  the session closes
+
+          R4     0  m.commit(confirmed=True, timeout="300")
+               200  m.commit()
+               400  the session closes
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: s100, text: { en: "After 100 seconds" } }
+        - { id: s300, text: { en: "After 300 seconds" } }
+        - { id: s400, text: { en: "After 400 seconds" } }
+        - { id: s500, text: { en: "After 500 seconds" } }
+        - { id: s800, text: { en: "After 800 seconds" } }
+        - { id: never, text: { en: "Never" } }
+      targets:
+        - { id: r1, text: "R1" }
+        - { id: r2, text: "R2" }
+        - { id: r3, text: "R3" }
+        - { id: r4, text: "R4" }
+    answer:
+      mapping: { r1: s800, r2: s300, r3: s100, r4: never }
+    explanation:
+      correct:
+        en: |
+          On R1, the second commit is also a confirmed commit, so it doesn't confirm anything. It has no timeout, so the default of 600 seconds applies from second 200: the rollback comes at 800. On R2, `persist` lets the confirmed commit survive the end of the session, but nobody confirms it, so the first timer ends at 300. On R3, there is no `persist`: the end of the session causes the rollback at 100. On R4, the plain `commit()` makes the change permanent, and the end of the session no longer matters.
+      options:
+        s400: { en: "On R4, the change was confirmed at 200 seconds. The end of the session at 400 seconds has no effect on it." }
+        s500: { en: "This assumes that the second commit on R1 keeps the 300 seconds of the first one. Without a timeout, the default of 600 seconds applies." }
+    references:
+      - title: "RFC 6241: Network Configuration Protocol (NETCONF)"
+        url: https://www.rfc-editor.org/rfc/rfc6241.html
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - NETCONF Protocol [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/netconf_protocol.html
+
+  # ------------------------------------------------------------------ 10
+  - id: enauto-qz-22-10
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A reviewer reads the function in the exhibit before its first use in production. `CONFIG` contains one interface entry, Loopback10, with its name, description and IP address, and no `operation` attribute. `check(m)` returns `True` when the change works. The session `m` uses the `iosxe` handler and stays open for other tasks after the function. The routers follow RFC 6241.
+
+        The function must meet these requirements:
+
+        - Loopback10 has exactly the settings in `CONFIG`, and the rest of the running configuration doesn't change.
+        - If the check fails, the router returns to its previous configuration immediately.
+        - The startup configuration receives the change only if the check succeeds.
+
+        Which three corrections are required? (Choose three.)
+    exhibits:
+      - id: code
+        title: { en: "Function to review" }
+        body: |
+          ```text
+           1  def update_loopback(m):
+           2      with m.locked("running"), m.locked("candidate"):
+           3          m.edit_config(target="candidate", config=CONFIG,
+           4                        default_operation="replace")
+           5          m.validate(source="candidate")
+           6          m.commit(confirmed=True, timeout="180")
+           7          m.save_config()
+           8          if check(m):
+           9              m.commit()
+          10          else:
+          11              m.discard_changes()
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Line 11: call `m.cancel_commit()` instead of `m.discard_changes()`." } }
+        - { id: b, text: { en: "Line 4: use `default_operation=\"none\"`, and leave `CONFIG` as it is." } }
+        - { id: c, text: { en: "Line 9: call `m.commit(confirmed=True)` instead of `m.commit()`." } }
+        - { id: d, text: { en: "Line 4: remove `default_operation`, and put `nc:operation=\"replace\"` on the Loopback10 entry of `CONFIG`." } }
+        - { id: e, text: { en: "Line 6: add the argument `persist=\"loopback\"`, and leave line 9 as it is." } }
+        - { id: f, text: { en: "Line 7: move `m.save_config()` so that it runs only after the `m.commit()` of line 9." } }
+    answer: { optionIds: [a, d, f] }
+    explanation:
+      correct:
+        en: |
+          `default_operation="replace"` replaces the whole configuration of the candidate with this single interface. To replace one entry, the default stays `merge` and the entry carries the operation. After the confirmed commit, the change is already in the running configuration, so only `cancel_commit()` reverts it at once. Line 7 saves the change before the check, and a rollback of the running configuration wouldn't remove it from startup.
+      options:
+        b: { en: "With `none`, only the nodes that carry an `operation` attribute change something, and `CONFIG` has none. Loopback10 wouldn't get its new settings." }
+        c: { en: "This commit is still temporary. The router would revert a change that passed the check." }
+        e: { en: "With `persist`, the confirming commit must repeat the token in `persist_id`. The plain `m.commit()` of line 9 would no longer confirm the change." }
+    references:
+      - title: "RFC 6241: Network Configuration Protocol (NETCONF)"
+        url: https://www.rfc-editor.org/rfc/rfc6241.html
+      - title: "operations – Everything RPC — ncclient 0.7.1.dev3+gc024b8a4f documentation"
+        url: https://ncclient.readthedocs.io/en/latest/operations.html
