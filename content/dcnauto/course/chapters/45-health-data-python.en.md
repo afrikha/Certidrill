@@ -39,7 +39,7 @@ These keys come from the NX-API CLI reference for Nexus 9000:
 Three details of this output decide exam items:
 
 - **One row is an object, several rows are a list.** In the reference example of `show vpc`, `ROW_peerlink` is an object and `ROW_vpc` is a list. In a rack with a single vPC, `ROW_vpc` becomes an object too, and a `for` loop then walks through its keys.
-- **Most numbers are strings.** `"84.01"` must become a `float` before a comparison.
+- **Most numbers are strings.** `"84.01"` must become a `float` before a comparison. Two strings are compared character by character, without any error: `"9.5" < "20"` is false.
 - **One command gives an object in `output`, several give a list**, each with its own `code`, `msg` and `body`. A command that has nothing to show can return `body: ""`.
 
 <!-- section: nxos-script | objectives: 4.6.1 -->
@@ -114,14 +114,14 @@ if __name__ == "__main__":
     sys.exit(1 if found else 0)
 ```
 
-Tested against a local server that replays the reference output, with a low CPU idle value and one vPC down, then an address that doesn't answer:
+Example of output, for a switch with a low CPU idle value and one vPC down, then for a switch that doesn't answer:
 
 ```text
-localhost:8443 CPU idle 12.50 %; vPC 1 (Po1) down
-127.0.0.1:9 NO DATA ConnectionError
+192.0.2.101 CPU idle 12.50 %; vPC 1 (Po1) down
+192.0.2.102 NO DATA ConnectionError
 ```
 
-- `rows()` hides the object-or-list difference, at each of the four levels of the BGP output.
+- `rows()` hides the object-or-list difference, at each of the four levels of the BGP output. To store the neighbors in a dictionary, use the VRF, the address family and the neighbor as the key: the same address can appear in several VRFs and families.
 - The separator of `input` is a semicolon **between spaces**. A request takes at most 10 `show` commands.
 - `raise_for_status()` checks the HTTP exchange; the `code` of each command checks the command. You need both.
 - A switch that doesn't answer is a finding, not a reason to stop: the loop continues.
@@ -217,7 +217,7 @@ for line in fabric_report("DC1"):
     print(line)
 ```
 
-Output against a local server that follows the published schema (three invented switches):
+Example of output for a fabric of three switches:
 
 ```text
 Leaf102: anomalies major, discovery ok, config outOfSync
@@ -225,6 +225,7 @@ Spine201: anomalies healthy, discovery unreachable, config inSync
 major INTERFACE_CRC on Leaf102
 ```
 
+- Use one `requests.Session` for each API: a session sends its headers and its credentials with every request, so a shared one would give the API key of Nexus Dashboard to the switches.
 - `offset` and `max` select a page; `meta.counts.remaining` says whether records are left.
 - Dates are ISO 8601, with the UTC offset. A date without a time zone is a classic cause of an empty window.
 - `/analyze/anomalies/summary` returns counts by severity when you don't need the details.
@@ -237,7 +238,7 @@ major INTERFACE_CRC on Leaf102
 | `anomalyLevel`: `healthy` | No anomaly on the data that was collected |
 | `anomalyLevel`: `unknown` or `notApplicable` | Not evaluated. It isn't `healthy`: test for the good value, not for the bad ones |
 | `Spine201`: healthy but `unreachable` | Old data. Confirm on the switch |
-| `outOfSync` with no anomaly | The network works, but somebody changed it outside the controller, or a deployment is pending |
+| `outOfSync` with no anomaly | The network works, but the running configuration differs from the intent, for example after a change made outside the controller |
 | `anomalyScore` 83 for a fabric | The **highest** score found, not an average |
 | Empty anomaly list | Check first that telemetry is enabled for the fabric: `telemetryCollection` is `false` by default in the fabric object |
 

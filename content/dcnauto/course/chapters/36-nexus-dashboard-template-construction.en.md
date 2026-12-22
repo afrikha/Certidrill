@@ -1,4 +1,4 @@
-Chapter 35 explained what a Nexus Dashboard template is for; this one builds one. A template is a text file with three blocks: properties that classify it, variables that become the form an operator fills in, and content that becomes the configuration. The chapter goes through the blocks in that order, then covers logic inside the content, reuse, Python content and the errors to look for. It follows the Nexus Dashboard 4.3.x article on the template library; the header fields are also checked against the template that Cisco's `cisco.dcnm` Ansible collection generates.
+Chapter 35 explained what a Nexus Dashboard template is for; this one builds one. A template is a text file with three blocks: properties that classify it, variables that become the form an operator fills in, and content that becomes the configuration. The chapter goes through the blocks in that order, then covers logic inside the content, reuse, Python content and the errors to look for. It follows the Nexus Dashboard 4.3.x article on the template library.
 
 <!-- section: structure | objectives: 3.5.1 -->
 ## The three blocks of a template
@@ -43,6 +43,8 @@ interface @port
   switchport access vlan $$VLAN_ID$$
   if($$EDGE_PORT$$ == "true"){
   spanning-tree port type edge
+  }
+  else {
   }
   no shutdown
 }
@@ -179,15 +181,17 @@ The article presents annotations as a POAP function, although its own examples a
 | Assignment | `$$vlanName$$=@vlanID` |
 | Function | `$$total$$ = evalscript(add, "100", $$VLAN_ID$$)` |
 
-- The left side of an **assignment** is a template or loop variable. The value is checked against the declared type, and a value of the wrong type is not assigned.
+- The left side of an **assignment** is a template or loop variable. The value is checked against the declared type, and a value of the wrong type is not assigned, so the variable keeps the value that it had.
 - `evalscript` calls a **JavaScript** function by name, followed by its arguments, for calculations and text operations.
-- `LAST_CMD_RESPONSE` contains the answer of the switch to the last command, so the content can decide from the real state. It works only in an `if` block, which must have an `else`, even empty:
+- `LAST_CMD_RESPONSE` contains the answer of the switch to the last command, so the content can decide from the real state. It works only in an `if` block.
+- An `if` block must be followed by an `else` block, on a new line. The `else` block can be empty:
 
 ```text
 show vlan id $$vlan_id$$
 if ($$LAST_CMD_RESPONSE$$ contains "not found") {
 vlan $$vlan_id$$
-} else {
+}
+else {
 }
 ```
 
@@ -206,7 +210,7 @@ Readers of chapter 22 should not mix the two languages:
 <!-- section: reuse-python | objectives: 3.5.1 -->
 ## Reuse and Python content
 
-A template can insert another one. The base template is named in `imports`, and `substitute` marks the place of its content:
+A template can insert another one. The base template is named in `imports`, and `substitute` marks the place of its content, whatever the order of the names in `imports`:
 
 ```text
 ##template properties
@@ -244,7 +248,7 @@ Keep the commands in CLI templates and the decisions in Python: each command the
 <!-- section: validate-use | objectives: 3.5.1 -->
 ## Validate, save, test
 
-1. A super-admin allows the creation of templates, which is off by default since release 4.1.1.
+1. A Super Administrator allows the creation of templates, which is off by default since release 4.1.1.
 2. In **Manage > Template Library**, create a template, or duplicate one that is close to the need.
 3. Fill in the properties, then write the variables and the content.
 4. **Validate**: **errors** must be corrected; **warnings** do not prevent saving. A click on the line number goes to the error.

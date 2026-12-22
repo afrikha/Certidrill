@@ -157,7 +157,7 @@ N9K-1# python bootflash:scripts/deltaCounters.py mgmt0 1 5
 N9K-1# show running-config | source sys/cgrep policy-map
 ```
 
-The first line passes three arguments: the interface, the delay and the count. In the second, `source` receives the output of the `show` command, and the script `sys/cgrep` filters it with `policy-map` as argument.
+The first line passes three arguments: the interface, the delay and the count. A script in a subdirectory of `bootflash:scripts` is started with this subdirectory in its name, as in `source sys/cgrep`. In the second line, `source` receives the output of the `show` command, and the script `sys/cgrep` filters it with `policy-map` as argument.
 
 `sys.argv[0]` is the script name, so the first argument is `sys.argv[1]`. Arguments are strings: the example converts the delay with `float()` and the count with `int()`.
 
@@ -173,7 +173,7 @@ N9K-1(config-schedule)# job name portcheck
 N9K-1(config-schedule)# time start now repeat 0:0:4
 ```
 
-The repeat value reads days:hours:minutes, so this job runs every four minutes. `show scheduler schedule` gives the last execution status of each job. An unattended script has nobody to read `print()`: write to syslog, as `port_check.py` does.
+The repeat value reads days:hours:minutes, so this job runs every four minutes. The arguments of the script are part of the `python` line of the job. `show scheduler schedule` gives the last execution status of each job. An unattended script has nobody to read `print()`: write to syslog, as `port_check.py` does.
 
 > **Exam trap.** `source` has a default directory, `bootflash:scripts`; the `python` command examples give the location. A script copied to `bootflash:` itself is not in the default directory of `source`.
 

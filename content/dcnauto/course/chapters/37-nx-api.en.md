@@ -20,10 +20,10 @@ N9K-1# show nxapi
 ```
 
 - An **NGINX** web server answers. HTTPS uses port **443**; HTTP is off unless you configure a port for it, for example `nxapi http port 80`. `feature nxapi` enables the service, and `show nxapi` displays the ports and the certificate.
-- `nxapi use-vrf` names the VRF in which NGINX listens: default, management or another named VRF. It listens in **one** VRF only.
+- `nxapi use-vrf` names the VRF in which NGINX listens: default, management or another named VRF. Clients must reach the switch through this VRF.
 - NX-API CLI requests use HTTP basic authentication, checked against the accounts of the switch. The answer sets an `nxapi_auth` cookie, valid for **600 seconds**, which spares a full authentication at each request.
 - Only TLS 1.2 is enabled by default, and TLS 1.3 can be added. The `nxapi certificate` commands replace the default self-signed certificate.
-- `nxapi client certificate authentication` has three modes: `optional`, `strict` (a valid client certificate is required) and `two-step` (certificate **and** password).
+- `nxapi client certificate authentication` has three modes: `optional`, `strict` (a valid client certificate is required) and `two-step` (certificate **and** password). In `optional` mode, a client without a certificate uses its password, but an invalid certificate is refused, without a second chance by password. If several trustpoints exist and one of them has a certificate revocation list (CRL), every trustpoint needs one, even empty.
 
 > **Exam trap.** Neither interface is RESTCONF or NETCONF. Those use YANG models and have their own features (`feature restconf`, `feature netconf`); NX-API CLI uses commands and NX-API REST uses DME objects.
 
@@ -43,8 +43,8 @@ With the JSON or XML format, the request is an `ins_api` structure whose `type` 
 | Other field | Meaning |
 | --- | --- |
 | `version` | Version of NX-API, for example `1.0` |
-| `input` | The commands, separated by ` ; ` with spaces |
-| `chunk`, `sid` | `chunk` 1 cuts a large `show` answer into parts; `sid` asks for the next one |
+| `input` | The commands, separated by ` ; ` with spaces; for the type `bash`, by `;` without spaces |
+| `chunk`, `sid` | `chunk` 1 cuts a large `show` answer into parts. Each request repeats the `sid` of the previous answer to get the next part; an answer whose `sid` contains `eoc` is the last one |
 | `rollback` | For `cli_conf`: `stop-on-error`, `continue-on-error` or `rollback-on-error` |
 | `output_format` | `json` or `xml` |
 
@@ -122,7 +122,7 @@ for item in outputs:
 | --- | --- |
 | NX-OS produces XML and converts it to JSON; an answer above **1 MB** comes back in XML | Test the content type before parsing JSON |
 | **10** consecutive show commands in a request | Send several requests |
-| Commands run in VSH sessions, **20** in all | Many parallel clients receive errors |
+| Commands run in VSH sessions, **20** in all, a number that cannot be configured | Many parallel clients receive errors |
 | A command that runs longer than **5 minutes** fails with "Back-end processing error." | Choose a narrower command. `system server session cmd-timeout` changes the limit |
 | Chunking: show commands only, and only the first command of the request; two chunk sessions at a time | One large command per request |
 | No interactive command | Start with `terminal dont-ask`: `terminal dont-ask ; reload module 21` |
@@ -195,9 +195,9 @@ Every answer is a list named `imdata`, whose entries are `class` → `attributes
 | --- | --- |
 | Change what the payload names, keep the rest | `POST` |
 | Make a feature identical to the payload | `PUT` on the DN of the feature, for example `/api/mo/sys/bgp.json` with a `bgpInst` payload |
-| Replace some properties only | `POST` with the attribute `status: 'replaced'` |
+| Replace a subtree without resetting its leaf properties | `POST` with the attribute `status: 'replaced'`. It can fail on an object that has only its default configuration |
 
-A PUT on a node with a subtree applies to the whole subtree, and leaf properties missing from the payload return to their **default** values. A safe sequence is: GET the DN with `rsp-subtree=full&rsp-prop-include=set-config-only`, edit that document, PUT it back, then GET again and compare. The CLI equivalent for a whole configuration is `config replace`.
+A PUT on a node with a subtree applies to the whole subtree, and leaf properties missing from the payload return to their **default** values. A safe sequence is: GET the DN with `rsp-subtree=full&rsp-prop-include=set-config-only`, edit that document, PUT it back, then GET again and compare. The CLI equivalent for a whole configuration is `config replace`. Check the platform first: the 10.6(x) guide lists the config replace through REST PUT for the N9K-92348GC-X only.
 
 > **Exam trap.** To add one BGP neighbor, a PUT that contains only this neighbor removes the others. Use POST.
 
@@ -222,9 +222,9 @@ The NX-API Developer Sandbox is a web page served by the switch itself once NX-A
 <!-- section: key-points -->
 ## Key points
 
-- `feature nxapi` serves NX-API CLI at `/ins` and NX-API REST under `/api`; HTTPS on 443, one VRF.
+- `feature nxapi` serves NX-API CLI at `/ins` and NX-API REST under `/api`; HTTPS on 443, in the VRF named by `nxapi use-vrf`.
 - Pick the type: `cli_show` or `cli_show_array` for data, `cli_show_ascii` for text, `cli_conf` for configuration, `bash` for the shell; never mix them.
-- `ins_api` separates commands with ` ; `; JSON-RPC takes one command per entry. Check the `code` of every output.
+- `ins_api` separates commands with ` ; ` (`;` without spaces for `bash`); JSON-RPC takes one command per entry. Check the `code` of every output.
 - JSON becomes XML above 1 MB; 10 show commands per request; 5-minute command limit.
 - REST: one DN is one object, a class query returns every instance, POST merges, PUT replaces a subtree, DELETE removes an object.
 - The sandbox converts commands to payloads and payloads to commands; Send applies them.

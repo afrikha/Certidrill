@@ -13,7 +13,7 @@ Cisco Nexus Dashboard configures NX-OS LAN fabrics from templates. Nobody types 
 
 One template can have many instances, on the same switch or on others. Each instance has its own policy ID, values and priority. Two policies are therefore not distinguished by their template name.
 
-Most policies are created for you. When you change a fabric setting, a switch role, a link or an interface, Nexus Dashboard creates or updates the instances. You add policies by hand for what the fabric settings do not cover.
+Many policies are not added by hand: Nexus Dashboard generates them from the design of the fabric, that is its settings, the roles of the switches, the links and the interfaces. You add policies yourself for what this design does not cover.
 
 > **Exam trap.** Saving a policy changes the **intent**, not the switch. Until a deployment, the running configuration of the switch does not change.
 
@@ -50,11 +50,11 @@ The **subtype** decides where a policy template is offered. A `DEVICE` policy ap
 
 | Action | Rule |
 | --- | --- |
-| Create, edit, duplicate, import | Off by default since release 4.1.1, because a template can execute scripts. A super-admin allows it in the advanced fabric management settings |
+| Create, edit, duplicate, import | Off by default since release 4.1.1, because a template can execute scripts. A Super Administrator allows it in the advanced fabric management settings |
 | Edit | User-defined templates only. Predefined and published templates are read-only |
 | Delete | User-defined templates that are not in use |
 | Import, export | Single file, zip archive, or a Git repository. A template with errors cannot be imported |
-| Access by role | The `network-operator` role can only view templates; `network-stager` can create and edit them |
+| Access by role | Observer (`network-operator` before release 4.1) can only view templates; Designer (formerly `network-stager`) can create and edit them |
 
 To adapt a Cisco template, **duplicate** it, give the copy a new name and edit the copy. A change made to an original can be lost at the next upgrade.
 
@@ -86,7 +86,7 @@ Priority expresses dependencies, because NX-OS refuses a command whose feature o
 
 A custom policy that enters `router bgp` with priority 40 would be generated before a `feature bgp` policy with priority 50, and its commands would fail on a new switch.
 
-A **policy group** applies one template with the same values to several switches of a fabric, such as a common syslog server. **Edit membership** adds or removes switches. Some templates do not support groups. When switches need different values, use separate policies.
+A **policy group** applies one template with the same values to several switches of a fabric, such as a common syslog server. **Edit membership** adds or removes switches. A removed switch stays visible in the group, marked for deletion, until the change is deployed. Some templates do not support groups. When switches need different values, use separate policies.
 
 The **switch_freeform** template takes CLI commands as they are, for what no template offers. It is quick, but the values are buried in text and Nexus Dashboard cannot check their type. Prefer a template with variables for anything repeated.
 
@@ -102,7 +102,7 @@ The **switch_freeform** template takes CLI commands as they are, for what no tem
 | **Push Config** | Sends the commands of the selected policies | **No** |
 | **Recalculate and deploy** | Recomputes the intent and the differences, then deploys them | **Yes** |
 
-Recalculate and deploy is the normal path: it looks at the whole switch, sends only the differences and verifies the result. Push Config suits one policy that you must send immediately, including commands that compliance ignores.
+Recalculate and deploy is the normal path: it looks at the whole switch, sends only the differences and verifies the result. Cisco reserves Push Config for the commands that compliance ignores: those that contain `username` with `password`, and those that start with `snmp-server user <username> <role> auth`. They never appear in the pending configuration, so Recalculate and deploy does not send them.
 
 Push Config is unavailable when deployments are disabled on the fabric (freeze mode) and for a policy marked for deletion.
 
@@ -129,13 +129,13 @@ Three details decide exam questions:
 <!-- section: drift | objectives: 3.4.1 -->
 ## Compliance and drift
 
-Configuration compliance compares intent and running configuration at each deployment and, by default, every **24 hours**. **Resync** starts a check on demand.
+Configuration compliance compares intent and running configuration at each deployment and, by default, every **24 hours**; the interval can be set from 30 to 3600 minutes. **Resync** starts a check on demand.
 
 | Situation | Result |
 | --- | --- |
 | Both match | In-Sync |
 | Someone changes, on the switch, a line that the intent defines | Out-of-Sync. The pending configuration restores the intent, at the next deployment and not automatically |
-| **Strict configuration compliance** is enabled (off by default) and the switch has lines that no policy defines | Recalculate and deploy removes them, except the default commands on its exclusion list |
+| **Strict configuration compliance** is enabled (off by default) and the switch has lines that no policy defines | Recalculate and deploy removes them, except the default commands on its exclusion list. Strict compliance exists for Data Center VXLAN EVPN and Routed (BGP) fabrics |
 
 If the local change is right, bring it into the intent: edit the policy, or use the reconciliation that Data Center VXLAN EVPN fabrics offer. Otherwise the next deployment undoes it.
 

@@ -1,4 +1,4 @@
-"The network is down for my container", says the application team, while every port of the leaf pair is green. Between the process and Leaf101, the frame crosses a namespace, a virtual cable, a bridge, a bond and perhaps a subinterface, all inside the Linux host. Topic 4.7 asks you to troubleshoot that path. The method is always the same: draw the path, find the last interface where the packet is seen, and read the state of the next one. The outputs of this chapter come from a lab host with Linux kernel 6.8, whose two uplinks form an LACP bond.
+"The network is down for my container", says the application team, while every port of the leaf pair is green. Between the process and Leaf101, the frame crosses a namespace, a virtual cable, a bridge, a bond and perhaps a subinterface, all inside the Linux host. Topic 4.7 asks you to troubleshoot that path. The method is always the same: draw the path, find the last interface where the packet is seen, and read the state of the next one. The examples use a Linux host whose two uplinks form an LACP bond.
 
 <!-- section: path | objectives: 4.7.1 -->
 ## The path of a packet
@@ -47,7 +47,13 @@ bridge vlan add dev veth-c1 vid 10 pvid untagged
 bridge vlan del dev veth-c1 vid 1
 ```
 
-`pvid` classifies untagged frames that **enter** the port; `untagged` removes the tag from frames that **leave** it. An access port needs both. On the trunk, `vid 10` alone keeps the tag. Each port also starts with PVID 1, hence the last command.
+`pvid` classifies untagged frames that **enter** the port; `untagged` removes the tag from frames that **leave** it. An access port needs both. On the trunk, `vid 10` alone keeps the tag. Each port also starts with PVID 1, hence the last command. For a frame that crosses the bridge, the rules of the input port apply first, then those of the output port.
+
+Three other settings change what a port does:
+
+- `isolated on`: the port exchanges frames only with ports that are **not** isolated.
+- Spanning tree is off by default. If you enable it, a new port waits about 30 seconds (15 in listening, 15 in learning) before it forwards.
+- To give the host its own address in VLAN 10 with an interface `br0.10`, the bridge itself must be a member of the VLAN: `bridge vlan add dev br0 vid 10 self`.
 
 The second design replaces the VLAN filter:
 
@@ -145,11 +151,13 @@ An interface that is up proves little here. Read `/proc/net/bonding/bond0`:
 | `Aggregator ID` of the members | 1 and 1 | 1 and 2 | 1 and 2 |
 | `MII Status` of the members | up | up | up |
 
-In the last two columns `bond0` is still up, with half of its bandwidth. LACP combines only links that lead to the **same** system. With vPC, both leafs present one LACP system to the host, provided that the vPC number is the same on both.
+In the last two columns `bond0` is still up, with half of its bandwidth. The transmit policy chooses the member. The default, `layer2`, uses the MAC addresses, so all the traffic toward one gateway stays on one link; `layer3+4` also uses IP addresses and ports.
 
-The opposite error is worse. In the lab, a host left in `balance-rr` in front of an LACP partner lost **one ping out of two**: the application works and fails without any visible pattern.
+LACP combines only links that lead to the **same** system. With vPC, both leafs present one LACP system to the host, provided that the vPC number is the same on both.
 
-On the leaf, `show port-channel summary` gives the state of each member and `show vpc` the consistency. By default NX-OS port channels use `lacp suspend-individual`: a port that receives no LACP packet is suspended. A server that needs the port before its bond exists, for example to boot from the network, can therefore fail to start; `no lacp suspend-individual` on the port channel solves it.
+The opposite error is a host left in `balance-rr`, the default mode, in front of an LACP port channel. The host sends no LACP packet, so by default NX-OS suspends the ports.
+
+On the leaf, `show port-channel summary` gives the state of each member and `show vpc` the consistency. The command behind this suspension is `lacp suspend-individual`. A server that needs the port before its bond exists, for example to boot from the network, can therefore fail to start; `no lacp suspend-individual` on the port channel solves it.
 
 <!-- section: mtu-routing | objectives: 4.7.1 -->
 ## MTU, PVID and routing faults
@@ -162,7 +170,7 @@ ping -M do -s 8972 10.1.10.1    100% packet loss, no error message
 ping -M do -s 8973 10.1.10.1    ping: local error: message too long, mtu=9000
 ```
 
-Small packets work, sessions open, and transfers freeze. A bridge doesn't fragment and sends no ICMP message: it drops in silence. The local error of the last line concerns only the container's own interface. The MTU must be consistent on veth, bridge, bond, its members **and** the switch ports. Subtract 28 bytes (IP and ICMP headers) to choose the size of the ping.
+Small packets work, sessions open, and transfers freeze. A bridge doesn't fragment and sends no ICMP message: it drops in silence. The local error of the last line concerns only the container's own interface. The MTU must be consistent on veth, bridge, bond, its members **and** the switch ports. A Layer 2 interface of NX-OS has an MTU of 1500 bytes by default, can use the system jumbo MTU (9216 by default), and drops larger frames. Subtract 28 bytes (IP and ICMP headers) to choose the size of the ping.
 
 **PVID.** A port has only one PVID. Adding `vid 20 pvid untagged` to a port that already had PVID 10 moves the container to VLAN 20 and leaves VLAN 10 in the list without its `PVID` flag. The table looks almost correct; the ping fails.
 
@@ -173,8 +181,9 @@ Small packets work, sessions open, and transfers freeze. A bridge doesn't fragme
 | Docker bridge (default) | Those of the host | `sysctl net.ipv4.ip_forward`, `iptables -t nat -L`, published ports |
 | Linux bridge that includes the uplink | Those of the container | `bridge vlan show`, `bridge fdb show br br0` |
 | macvlan | Those of the container | Several MAC addresses per port must be allowed on the switch. The container can't reach its own host: this is by design |
+| ipvlan | The address of the container, with the MAC address of the parent interface | Suits a switch port that accepts one MAC address only |
 
-Docker also sets the default policy for forwarded packets to drop when it enables forwarding itself. A host that was a router for other traffic can stop routing it after Docker is installed.
+Docker also sets the default policy for forwarded packets to drop when it enables forwarding itself. On a host that didn't forward packets before, other traffic between its interfaces is then dropped too. Put your own rules in the chain `DOCKER-USER`, which is evaluated before the rules of Docker.
 
 <!-- section: method | objectives: 4.7.1 -->
 ## From symptom to command
@@ -183,7 +192,7 @@ Docker also sets the default policy for forwarded packets to drop when it enable
 | --- | --- | --- |
 | No carrier on `eth0` in the container | Other end of the veth down | `ip link show` on the host |
 | Containers of one host talk, nothing outside | VLAN missing on the uplink, or uplink not in the bridge | `bridge vlan show`, `bridge link show` |
-| One VLAN fails, the others work | Allowed VLANs, on `bond0` or on the leaf trunk | `bridge vlan show dev bond0`, `show interface trunk` |
+| One VLAN fails, the others work | Allowed VLANs, on `bond0` or on the leaf trunk. To add VLAN 30 on the leaf, use `switchport trunk allowed vlan add 30`: without `add`, the list is replaced | `bridge vlan show dev bond0`, `show interface trunk` |
 | About half of the flows fail | One bad member, or bond mode different from the switch | `/proc/net/bonding/bond0`, `show port-channel summary` |
 | Ping works, transfers hang | MTU | `ping -M do -s` with a large size |
 | Request seen on `bond0` with the tag, no answer | Switch, gateway or return route | `show mac address-table`, `show ip arp` |

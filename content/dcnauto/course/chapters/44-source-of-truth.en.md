@@ -1,4 +1,4 @@
-Topic 4.5 asks you to integrate an automation solution with a network source of truth. The topic names no product. The skill is to know which system holds the intent, how the automation reads it, and what to do when the network differs. The examples use NetBox, `cisco.nxos` and pyATS. The outputs come from real runs of these tools, but against a mock NetBox API and a mock switch with sample data.
+Topic 4.5 asks you to integrate an automation solution with a network source of truth. The topic names no product. The skill is to know which system holds the intent, how the automation reads it, and what to do when the network differs. The examples use NetBox, `cisco.nxos` and pyATS. The outputs show sample data.
 
 <!-- section: role-boundaries | objectives: 4.5.1 -->
 ## Intent, state and ownership in a data center
@@ -68,7 +68,7 @@ ansible_connection: ansible.netcommon.network_cli
 ansible_network_os: cisco.nxos.nxos
 ```
 
-With `plurals: false`, the group is `role_leaf`. With the default, `true`, the keys and the group names use the plural forms. A play that targets the wrong form ends with `skipping: no hosts matched`, without a failure.
+With `plurals: false`, the group is `role_leaf`. With the default, `true`, the keys and the group names use the plural forms: `role` becomes `device_roles`, the group becomes `device_roles_leaf`, and the key `role` in `group_by` is refused. The plugin can also keep the answers in a cache, which is off by default: with a cache, a new switch appears only when the cache expires. A play that targets the wrong form ends with `skipping: no hosts matched`, without a failure.
 
 > **Exam trap.** A switch in NetBox with the status `planned`, or without a primary IP address, isn't in this inventory. The playbook is green and the switch isn't configured. Look at the filters before you look at the playbook.
 
@@ -120,10 +120,10 @@ VLAN 99 has the status `deprecated` in NetBox, so the filter removed it. `state:
 | State | Effect on a VLAN that exists on the switch but not in the source of truth |
 | --- | --- |
 | `merged` | It stays: the source of truth adds, but never removes |
-| `replaced` | It stays: only the VLANs in the data are corrected |
+| `replaced` | It stays: only the VLANs in the data are corrected. In these VLANs, an attribute missing from the data, for example a VNI added by hand, is removed, whereas `merged` leaves it |
 | `overridden` | It is removed: the switch becomes equal to the source of truth |
 
-`overridden` is the complete integration, and also the most dangerous. An empty answer from the API (a wrong filter, a renamed group, a token without the right permissions) becomes "remove everything". Stop the run if the list is empty or much smaller than usual, and use check mode first. The module documentation warns that this state affects all the VLANs of the device, VLAN 1 included.
+`overridden` is the complete integration, and also the most dangerous. The module refuses an empty `config`, but not a list that is **too short**: if a wrong filter or a page that wasn't read hides half of the VLANs, that half is removed. Stop the run if the list is much smaller than usual, and use check mode first. Reading needs few rights: give the pipeline a token that can't write. The module documentation warns that this state affects all the VLANs of the device, VLAN 1 included.
 
 > **Exam trap.** A VLAN was deleted from NetBox and the playbook ran, but the VLAN is still on the switches. The play uses `merged`. The API, the token and the inventory work correctly.
 
@@ -212,7 +212,7 @@ Nautobot offers a similar comparison for switches without a controller. Its Gold
 ## Put the loop in a pipeline
 
 1. A change of intent is approved in the source of truth or in Git.
-2. An event (a webhook) or a schedule starts the pipeline.
+2. An event (a webhook) or a schedule starts the pipeline. The webhook describes one changed object: use it as a signal, then read the complete list, because an `overridden` task fed with this object alone would remove the other VLANs.
 3. The pipeline reads the intent, renders the configuration and shows the difference.
 4. It tests in a simulated topology, then deploys to production.
 5. It validates with pyATS. The expected values come from the source of truth, not from the state after the change.
@@ -229,6 +229,6 @@ If the source of truth is unavailable, the pipeline must stop. Continuing with a
 - One owner for each field, one writer for each device.
 - Integration: dynamic inventory, intent read through the API, rendering, deployment, validation, scheduled comparison.
 - Filters on status and primary IP address decide which switches are configured; `no hosts matched` isn't a failure.
-- `merged` and `replaced` leave extra VLANs; `overridden` removes them, so protect it against an empty answer.
+- `merged` and `replaced` leave extra VLANs; `overridden` removes them, so protect it against an incomplete list.
 - Drift is found by comparison, then decided by a person or a rule, never copied back automatically.
 - Nexus Dashboard compares its own intent with the switches: In-Sync, Out-of-Sync, pending commands.

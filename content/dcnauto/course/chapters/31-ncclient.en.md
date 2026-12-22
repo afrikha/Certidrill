@@ -3,7 +3,7 @@ Topic 3.1 asks you to construct a Python solution that reads and changes NX-OS c
 <!-- section: session-capabilities | objectives: 3.1.1 -->
 ## Opening the session and reading capabilities
 
-`feature netconf` starts the agent, which listens on TCP port 830 (SSH). `netconf idle-timeout` closes idle sessions after 5 minutes by default; 0 disables the timer.
+`feature netconf` starts the agent, which listens on TCP port 830 (SSH). Do not confuse it with the older XML server, which answers on port 22. `netconf idle-timeout` closes idle sessions after 5 minutes by default; 0 disables the timer.
 
 ```text
 N9K-1(config)# feature netconf
@@ -106,7 +106,7 @@ On a switch with VLANs 10 and 20, an active Ethernet1/1 and an unplugged Etherne
 
 > **Exam trap.** RFC 6241 combines sibling content match nodes with AND. NX-OS documents an exception: they are combined with **OR**. A filter holding `<id>eth1/1</id>` and `<adminSt>down</adminSt>` in one `PhysIf-list` can return ports that satisfy only one of the two. Match on the key, then test the other values in Python.
 
-Prefer `subtree`: the hello example of the guide does not list the `:xpath` capability. An empty `data` element usually means a wrong path, key format (`Ethernet1/1` instead of `eth1/1`) or namespace. The NX-API Developer Sandbox generates native payloads from CLI commands, which avoids guessing the path.
+Prefer `subtree`: the capabilities that Cisco publishes for release 10.6(4) contain neither `:xpath` nor `:url`. An empty `data` element usually means a wrong path, key format (`Ethernet1/1` instead of `eth1/1`) or namespace. The NX-API Developer Sandbox generates native payloads from CLI commands, which avoids guessing the path. One `get` can return 250,000 objects at most: on a large switch, split the request into several narrower filters.
 
 <!-- section: edit-operations | objectives: 3.1.1 -->
 ## Building the edit-config body
@@ -142,6 +142,8 @@ VLAN 30 is merged (created or renamed). VLAN 99 is deleted if present, and nothi
 | Fail if the entry already exists | `create` (error `data-exists`) |
 | Repeatable cleanup job | `remove`; `delete` fails when the entry is absent |
 | Change only the nodes that carry an operation | `default_operation="none"` |
+
+The guide warns that `replace` can fail because of default values that a component sets at run time. Build the payload from the answer of `get_config`, so that it already contains the values to keep.
 
 > **Exam trap.** `edit_config()` in ncclient has `target="candidate"` as its default. A script that omits `target` and never calls `commit()` ends without error, `vlan_names(m, "candidate")` shows VLAN 30, and `vlan_names(m)` does not. Add the commit, or name `target="running"` if an immediate change is intended.
 
@@ -179,10 +181,10 @@ A call such as `apply_change(m, VLANS, lambda m: vlan_names(m).get("vlan-30") ==
 | `m.locked("candidate")` | The candidate is shared: without the lock, your commit also applies the edits of others |
 | `commit(confirmed=True, timeout="120")` | Applies the change for 120 seconds; without `timeout`, 600 seconds. ncclient needs a string |
 | `cancel_commit()` then `discard_changes()` | The first restores running; the second empties the candidate, so that a later commit does not bring the edits back |
-| Second `commit()` | Confirms. Without it, the switch restores the previous configuration |
+| Second `commit()` | Confirms. Without it, the switch restores the previous configuration when the 120 seconds are over |
 | `copy_config(...)` | Equivalent of `copy running-config startup-config`; a commit never saves |
 
-A confirmed commit is also reverted when the session ends, even before the timer. If the confirmation comes from another job, for example after an approval, add a token:
+A confirmed commit is also reverted when the session ends, even before the timer. If the confirmation comes from another job, for example after an approval, add a token. The commit then survives the end of the session, but not the end of the timer:
 
 ```python
 m.commit(confirmed=True, timeout="900", persist="CHG-1042")
@@ -190,12 +192,14 @@ m.commit(confirmed=True, timeout="900", persist="CHG-1042")
 m2.commit(persist_id="CHG-1042")
 ```
 
+Once a property has been edited in the candidate, do not edit the same property in running: the guide forbids mixing the two.
+
 > **Exam trap.** The rollback of a confirmed commit covers the candidate workflow only. An `edit_config(target="running")` takes effect at once and no timer undoes it: if that change cuts the management path, the session is lost with the change in place. Use the candidate, or create a checkpoint first (next section).
 
 <!-- section: device-rpcs | objectives: 3.1.1 -->
 ## Checkpoints, CLI commands and other RPCs
 
-The device module defines its own RPCs, such as `checkpoint`, `rollback`, `cli`, `copy` and `reload`. ncclient has no method for them: send the XML with `dispatch()`.
+The device module defines its own RPCs, such as `checkpoint`, `rollback`, `cli`, `copy` and `reload`. ncclient has no method for them: send the XML with `dispatch()`. A call such as `m.checkpoint("pre")` raises no error in Python, but ncclient builds an element without the namespace of the device module and turns `pre` into an empty child element, which is not the RPC that the switch expects.
 
 ```python
 from ncclient.xml_ import to_ele
@@ -230,9 +234,12 @@ def run_cli(m, commands, mode="EXEC"):
 | `MissingCapabilityError` | ncclient refused locally: capability absent from the `hello` |
 | `TimeoutExpiredError` | Result unknown: read the configuration back before you repeat the change |
 | Session dropped between two calls | Idle timeout of 5 minutes: open the session later, or raise the timer |
+| Somebody asks who changed what | `show accounting log` on the switch also records the changes made through NETCONF |
 | Write refused, reads work | Role: accounts other than network-admin need an explicit edit permission on the path |
 
-A session belongs to one switch: open one per device, in its own `try` block, and use threads for a large fabric. The agent processes up to ten requests in parallel, one per client session, so ten threads against the **same** switch are the limit. Compare values rather than XML strings to detect drift:
+A session belongs to one switch: open one per device, in its own `try` block, and use threads for a large fabric. The agent processes up to ten requests in parallel, one per client session, so ten threads against the **same** switch are the limit. Notifications have limits too: the `NETCONF` stream only, subtree filters only, no replay, and a subscription ends with its session.
+
+Compare values rather than XML strings to detect drift:
 
 ```python
 intended = {"vlan-10": "WEB", "vlan-20": "APP", "vlan-30": "DB"}
@@ -257,5 +264,5 @@ Before the change of this chapter, it returns `{'vlan-30': ('DB', None)}`; after
 - VLANs: `bd-items/bd-items/BD-list`, key `fabEncap`. Ports: `intf-items/phys-items/PhysIf-list`, key `id`. State needs `get`.
 - `edit_config()` targets the candidate by default: no `commit()`, no change. `target="running"` acts at once.
 - Lock both datastores, edit, validate, confirmed commit, check, commit, `copy_config` to startup.
-- A confirmed commit reverts at the timeout (600 seconds by default) or when the session ends, unless `persist` is used.
+- A confirmed commit reverts at the timeout (600 seconds by default), and also when the session ends, unless `persist` is used. `persist` does not stop the timer.
 - `dispatch()` sends device RPCs: `checkpoint`, `rollback`, `cli` (modes `EXEC` and `CONFIG`, commands separated by semicolons).

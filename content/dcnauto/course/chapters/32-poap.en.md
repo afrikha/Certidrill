@@ -13,6 +13,8 @@ POAP starts when the switch finds **no startup configuration**. It is enabled by
 
 If discovery fails, POAP alternates between USB and DHCP until it succeeds or someone aborts it. If the switch loses connectivity while the script runs, it reloads its original image and boot variables.
 
+The downloaded configuration must contain a user name and a password. POAP locks the console when it ends, so without this user nobody can log in.
+
 > **Exam trap.** The configuration is applied after the reload, not by the script, because the factory image may not know some commands of the target release. A switch that runs the new image with an empty configuration right after the script has therefore not failed: the replay comes next.
 
 | Need | Command |
@@ -53,6 +55,8 @@ host leaf-101 {
 | Option 77 (DHCPv4), option 15 (DHCPv6) | User class `Cisco-POAP` sent by the switch: the server can recognize a POAP client |
 | Option 43 (IPv4), option 17 (IPv6) | Secure POAP, see the last section |
 
+An HTTP server can also recognize the switch. From release 10.2(1), its GET requests carry headers such as `X-Vendor-ModelName`, `X-Vendor-Serial` and `X-Vendor-SoftwareVersion`.
+
 DHCP servers and file servers can be the same machine. The switch may use mgmt0 or an in-band port; the guide recommends the management port when a front-panel port receives heavy traffic, because the DHCP exchange can fail there. On vPC links towards a new switch, use LACP rather than static port channels, with `no lacp suspend-individual` on the neighboring Nexus: otherwise the new switch may attract traffic before it is ready.
 
 > **Exam trap.** Two protocols, two settings. DHCP decides how the **script** is downloaded (TFTP or HTTP). The `transfer_protocol` option inside the script decides how the **image and configuration** are copied (`scp` by default). A switch that gets the script but no image points to the script options or the file server account, not to DHCP.
@@ -75,7 +79,7 @@ options = {
 }
 ```
 
-`username`, `password` and `hostname` (the file server) are required, and so is `target_system_image`, except in `personality` mode. The script rejects an option that it does not know, so a misspelled key stops POAP with "Invalid option detected" in the log.
+`username`, `password` and `hostname` (the file server) are required, and so is `target_system_image`, except in `personality` mode. The script rejects an option that it does not know, so a misspelled key stops POAP with "Invalid option detected". The script checks the options before it opens its log file, so look for this message in syslog, on the console.
 
 `mode` decides which configuration file each switch asks for:
 
@@ -173,17 +177,18 @@ Classic POAP trusts the first DHCP offer: a rogue server can deliver a hostile s
 | `poap.url` (code 2) | Mandatory: `https://` address of the script |
 | `poap.ntp` (code 3) | Time source, useful since certificate validity depends on the clock |
 | `poap.ca_list` (code 50) | Address of the CA files |
+| `poap.debug` (code 51) | Debug setting |
 | `poap.flag` (code 52) | Can skip the validation of the server certificate: avoid it |
 
-For IPv6, option 17 carries the same information. Options 66 and 67 can stay as a fallback for switches whose factory image does not support secure POAP. Add DHCP snooping and filters against unknown DHCP servers, and treat the script as a secret: it contains the file server password, so give that account read-only access to one directory.
+For IPv6, option 17 has the same role with other names: `poap_v6.version` (code 1), `poap_v6.url` (code **3**, not 2), `poap_v6.ca_list` (code 50). It has no NTP suboption. Options 66 and 67 can stay as a fallback for switches whose factory image does not support secure POAP. Add DHCP snooping and filters against unknown DHCP servers, and treat the script as a secret: it contains the file server password, so give that account read-only access to one directory.
 
 | Symptom | Look at |
 | --- | --- |
-| The normal setup dialog appears, no POAP | POAP was aborted or disabled (`show system poap`) |
+| No POAP on a switch without configuration | POAP was aborted, which opens the normal setup dialog, or disabled (`show system poap`) |
 | No address received | Relay or VLAN, server scope, lease shorter than 3600 seconds |
 | Address received, no script | Options 66 and 67, file name, TFTP or HTTP service |
 | Script downloaded, not run | `#md5sum` line |
-| Script starts, then aborts | Log on bootflash: options, account, file name for the `mode`, `.md5` file, free space |
+| Script starts, then aborts | Syslog on the console for an invalid option; log on bootflash for the account, the file name for the `mode`, the `.md5` file, the free space |
 | Image installed, configuration incomplete | Commands rejected during the replay |
 
 Logs are written to bootflash as `<date-time>_poap_<PID>_script.log` for the script and `<date-time>_poap_<PID>_init.log` for the process; after an abort, `show tech-support poap` collects the rest.

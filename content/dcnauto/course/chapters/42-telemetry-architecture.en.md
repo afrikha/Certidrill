@@ -28,7 +28,7 @@ The NX-OS guide describes telemetry with four elements. Everything else in a des
 | Data transport | Over which protocol? | gRPC (default), HTTP, UDP |
 | Telemetry receiver | Who stores and decodes it? | Up to five remote receivers |
 
-GPB is Google Protocol Buffers, a binary format. GPB travels over gRPC, and JSON over HTTP; Cisco lists UDP as another transport. NX-OS 10.6(3) also adds the HTTP Event Collector of Splunk (`hec`), with JSON only.
+GPB is Google Protocol Buffers, a binary format. GPB travels over gRPC, and JSON over HTTP. UDP is another transport, and it carries JSON or GPB. NX-OS 10.6(3) also adds the HTTP Event Collector of Splunk (`hec`), with JSON only.
 
 Behind the receiver, a usual platform adds:
 
@@ -48,9 +48,11 @@ Cisco Nexus Dashboard can take this whole role for the fabrics it manages: it co
 | **DME**, the object database of NX-OS | `sys/bgp`, `sys/intf/phys-[eth1/1]` | You want events, filters and a precise choice of objects |
 | **YANG** | `Cisco-NX-OS-device:System/bgp-items/inst-items`, `openconfig-bgp:bgp` | The receiver works with YANG models, or the data must look the same on several platforms |
 | **NX-API** | `"show system resources"` | The information exists only in a show command |
-| **Native** | Dedicated names, for example for RIB or MAC events | A native application of the switch produces the stream |
+| **Native** | A keyword: `rib`, `mac`, `mac-all`, `adjacency` | You want all the routes, MAC addresses or adjacencies, then their changes |
 
-The first three sources can describe the same thing: the state of BGP is `sys/bgp` in the DME, `System/bgp-items` in the device model and `show bgp ...` in the CLI. The cost isn't the same. With NX-API, the switch runs the command and converts the output each time. Cisco asks you to avoid commands that need more than 30 seconds to return JSON.
+With the native source, `mac` and `mac-all` have the same limit: after the first full reading, updates and deletions are sent only for the MAC addresses that have an IP adjacency.
+
+The first three sources can describe the same thing: the state of BGP is `sys/bgp` in the DME, `System/bgp-items` in the device model and `show bgp ...` in the CLI. The cost isn't the same. With NX-API, the switch runs the command and converts the output each time. Cisco asks you to avoid commands that need more than 30 seconds to return JSON, and to set the interval to about five times the processing time of the command.
 
 **Depth** says how far below the path the switch goes. It applies to DME paths:
 
@@ -77,7 +79,7 @@ NX-API paths accept depth 0 only. For YANG paths, the guide says that depth and 
 
 For periodic data, the smallest cadence that Cisco supports is **five seconds, for depth 0**. A larger depth or several paths need a longer interval. The rule is simple: collecting, encoding and sending must end before the next collection starts. Otherwise the queues grow and the data arrives late.
 
-An event-based DME path can also carry a filter, for example "send only if the operational state becomes down". The switch then discards the rest, which costs less than sorting in the collector.
+An event-based DME path can also carry a filter, for example "send only when the operational state changes to down". The switch then discards the rest, which costs less than sorting in the collector.
 
 > **Exam tip.** "Within a second of the failure" and "no traffic when nothing happens" both point to event-based. "One value every 30 seconds for a graph" points to periodic, even if the interval is short.
 
@@ -117,7 +119,7 @@ Neither is "better". A design chooses from the constraints:
 <!-- section: decoding-security | objectives: 4.3.1 -->
 ## Decoding and protecting the stream
 
-A GPB message identifies its fields by number, so the receiver needs the `.proto` file. In **self-describing** GPB (key-value GPB), the names of the values travel in the message, and one generic `.proto` file decodes every path. A compact encoding is smaller, but the receiver needs the exact definition of each path. JSON needs no definition and is the largest.
+A GPB message identifies its fields by number, so the receiver needs the `.proto` file. In **self-describing** GPB (key-value GPB), the names of the values travel in the message, and one generic `.proto` file decodes every path. Compact GPB is smaller, but the receiver needs the exact definition of each path, and NX-OS offers it for the native source only. JSON needs no definition and is the largest.
 
 | Symptom in the collector | Component to check |
 | --- | --- |
@@ -138,6 +140,7 @@ Telemetry describes your network in detail, so treat it as sensitive data. Use T
 - One gRPC transmission carries up to 12 MB; more data needs chunking.
 - If a receiver returns 20 errors, the switch disables the connection to it. You must remove its address from the configuration and add it again.
 - After a reload or a supervisor switchover, dial-out telemetry starts again from the configuration. During a switchover, data is lost for a short time, because telemetry has no hot standby.
+- From release 10.6(4)M, `no grpc-retry` stops the automatic retries of gRPC toward a destination.
 - For dial-in, a restart of the gRPC agent drops the subscriptions, and the collector must subscribe again.
 
 > **Exam trap.** The collector was repaired an hour ago, the port answers, and the switch still sends nothing. The connection was disabled after 20 errors: remove the destination and configure it again.

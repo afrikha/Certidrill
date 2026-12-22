@@ -55,7 +55,7 @@ N9K-1(conf-tm-sensor)# path "show system resources" depth 0
 | --- | --- |
 | `DME` | Distinguished name, `sys/...`; `depth`, `filter-condition` and `query-condition` available |
 | `YANG` | `module_name:path`, with a device module or an OpenConfig module; no filter |
-| `NX-API` | The show command in quotes; `depth 0` only; enable `feature nxapi`, as the guide's procedure does; the command must support NX-API |
+| `NX-API` | The show command in quotes; an interval of about five times the processing time of the command; `depth 0` only; enable `feature nxapi`, as the guide's procedure does; the command must support NX-API |
 
 All the paths of a sensor group share its data source. To collect a DME path and a show command, create two sensor groups and link both to the subscription, each with its own interval:
 
@@ -82,7 +82,13 @@ N9K-1(conf-tm-sub)# dst-grp 100
 N9K-1(conf-tm-sub)# snsr-grp 230 sample-interval 0
 ```
 
-The filter names the **class** and its property, `l2BD.operSt`, and the switch sends a message only if VLAN 100 goes down.
+The filter names the **class** and its property, `l2BD.operSt`. The switch sends a message when VLAN 100 goes down, but also when another property of the object changes while the VLAN stays down. To get the transition only, add `updated()`:
+
+```text
+path sys/bd/bd-[vlan-100] depth 0 filter-condition and(updated(l2BD.operSt),eq(l2BD.operSt,"down"))
+```
+
+An event-based path accepts depth `0` or `unbounded` only: any other value is treated as 0.
 
 | Value of `sample-interval` | Meaning |
 | --- | --- |
@@ -98,14 +104,14 @@ The filter names the **class** and its property, `l2BD.operSt`, and the switch s
 
 | Requirement | Command | Where |
 | --- | --- | --- |
-| Receiver known by its name | `host <name> port <port> protocol gRPC encoding GPB` | Destination group |
+| Receiver known by its name | `host <name> port <port> protocol gRPC encoding GPB`; `host` also accepts an IP address | Destination group |
 | Reach the receiver in another VRF | `use-vrf <vrf>` | Destination group |
 | Fixed source address | `source-interface <interface>` | Destination group; the interface must be in the VRF that is used |
 | More than 12 MB in one collection | `use-chunking size <64-4096>` | Destination group |
-| Identify the switch by a chosen name | `use-nodeid <string>` | Destination group |
+| Identify the switch by a chosen name | `use-nodeid <string>` | Destination group, or `destination-profile` for all of them; the value of the destination has priority |
 | TLS toward the receiver | `certificate trustpoint <trustpoint> <hostname>` | Telemetry mode |
 
-The hostname in the `certificate` command is the one in the certificate of the receiver. For an IPv6 receiver, use `ipv6 address` instead of `ip address`.
+The hostname in the `certificate` command is the one associated with the certificate. For an IPv6 receiver, use `ipv6 address` instead of `ip address`.
 
 On the collector, the listener must match the destination group: same port, gRPC, self-describing GPB. With Telegraf:
 
@@ -175,7 +181,7 @@ The subscription is a `SubscribeRequest`. This one asks for the native interface
 }
 ```
 
-There are two modes, at two levels. The list has a mode: `STREAM`, `ONCE` or `POLL`. In a stream, each path has its own: `SAMPLE`, `ON_CHANGE` or `TARGET_DEFINED`. The interval is in **nanoseconds**, and NX-OS accepts 1 to 604,800 seconds, 10 by default. NX-OS asks that all the paths of one subscription request have the same interval: for two rhythms, create two subscriptions.
+There are two modes, at two levels. The list has a mode: `STREAM`, `ONCE` or `POLL`. In a stream, each path has its own: `SAMPLE`, `ON_CHANGE` or `TARGET_DEFINED`. With `TARGET_DEFINED`, the switch chooses the best subscription that it can create, and samples every 30 seconds by default; `grpc gnmi subscription target-defined min-interval` changes this value. The interval is in **nanoseconds**, and NX-OS accepts 1 to 604,800 seconds, 10 by default. NX-OS asks that all the paths of one subscription request have the same interval: for two rhythms, create two subscriptions.
 
 In Telegraf, the plugin writes this message for you:
 
@@ -225,6 +231,8 @@ Session Id      IP Address      Port       Encoding   Transport  Status
 | `show telemetry control database` | What the process understood: subscriptions, sensor groups, paths, destinations |
 | `show grpc gnmi service statistics` | gNMI: VRF, address and port, certificate dates, active calls, number of subscriptions |
 | `show grpc gnmi transactions` | gNMI: the 50 most recent transactions |
+
+In the details of the collector, a collection that returned no data isn't a failure. `Skipped` points to an interval that is too short or to missing resources. `Dropped` counts payloads lost because of resources or of the state of the transport.
 
 Read from the receiver back to the source:
 

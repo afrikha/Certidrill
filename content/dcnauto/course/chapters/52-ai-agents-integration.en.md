@@ -57,7 +57,7 @@ Since release **4.3.1**, Nexus Dashboard contains an MCP server. There is nothin
 | Endpoint | `https://<ND address>/api/v1/mcp` |
 | Authentication | API key, in the headers `X-Nd-Username` and `X-Nd-Apikey` |
 | Rights | RBAC of the user who owns the key |
-| Operations | **Read only**: the tools use only GET |
+| Operations | **Read only** in release 4.3.1: the tools use only GET |
 | Scope | LAN deployments; no federation |
 | Certificate | Signed by a CA, with the name and the addresses of the cluster in the SAN; the CA is imported in the client |
 
@@ -86,16 +86,16 @@ Cisco's sample also contains `"rejectUnauthorized": false`, which disables the c
 | How are the switches connected? | `get_nd_unified_topology` |
 | Which EPGs have a contract? | `get_nd_security_segmentation` |
 
-`time_now` looks trivial, but a model doesn't know the time: without it, "since this morning" gives a wrong window.
+`time_now` looks trivial, but a model doesn't know the time: without it, "since this morning" gives a wrong window. The recommended order is `time_now`, then a summary, then the details of what the summary shows. Some tools return pages: in release 4.3.1, they give 100 records if the call has no `max` parameter, so a longer list looks complete when it isn't.
 
 The server stores no customer data, but the answers go **to the AI client and its model**. If the model is hosted by a provider, topology and anomalies leave the organization. Cisco also asks you to verify the answers of the AI against the data of Nexus Dashboard.
 
 <!-- section: aci-nxos | objectives: 5.3.1 -->
 ## ACI and NX-OS: a server beside the platform
 
-For APIC and NX-OS, this course found no MCP server supported by Cisco (December 2026). Two ways remain: a community server or your own.
+Nexus Dashboard includes its server; the server that CiscoDevNet publishes for ACI is a community project (December 2026). For direct access to an APIC or to an NX-OS switch, use a community server or write your own.
 
-The community servers published by CiscoDevNet state that they are not officially supported. Compare them with the server of the platform before you connect one:
+The community servers published by CiscoDevNet state that they are not officially supported. Compare them with the server of the platform before you connect one (situation in December 2026):
 
 | | Nexus Dashboard, included | Nexus Dashboard, community | ACI, community |
 | --- | --- | --- | --- |
@@ -103,6 +103,8 @@ The community servers published by CiscoDevNet state that they are not officiall
 | Operations | Read | Read, create, delete, deploy; one tool sends any request to any endpoint | Read and create or delete policies |
 | Number of tools | About ten | More than one hundred | About fifty operations |
 | What limits the agent | GET only **and** RBAC | RBAC of the account only | RBAC of the account only |
+
+Tool names are unique only inside one server. If a client uses several servers, two tools can have the same name, and the client must separate them, for example with a prefix.
 
 Many tools aren't an advantage. Each description uses context and makes the choice of the model less reliable, and each write tool enlarges the possible damage. A tool "send any request" makes the choice of the other tools useless as a protection.
 
@@ -145,7 +147,7 @@ if __name__ == "__main__":
     mcp.run()
 ```
 
-Calls from a test client, with NX-API replaced by a local server:
+Examples of calls and answers:
 
 ```text
 Leaf101, vpc       {'vpc-domain-id': '100', 'vpc-peer-status': 'peer-ok', ...
@@ -169,6 +171,7 @@ Rules that apply to all three platforms:
 
 - **One account per agent**, not the account of an administrator. The audit log then separates the agent from people, and you can revoke it alone.
 - An API key of Nexus Dashboard has all the rights of its user. A "read-only key" of an administrator doesn't exist: create a user with the read-only role.
+- On NX-OS, a command that one role permits is permitted, even if another role of the same user denies it. Give the account of the agent one role only.
 - Read access isn't harmless. `network-operator` can read the whole device: the server must return only the useful fields.
 - Never pass the token of the client on to the platform: the MCP specification forbids this *token passthrough*. The server uses its own identity for the platform.
 
@@ -182,10 +185,12 @@ Start with reading, and add changes only for a precise need. Three designs, from
 | Design | Path of the change | Protection |
 | --- | --- | --- |
 | **Propose** | The agent opens a merge request in the Git repository of the fabric | Review, pipeline, dry run, history: nothing new to build |
-| **Execute after approval** | A tool prepares the change and shows the exact difference; a person approves; a second tool applies **that** change | Approval outside the model, checkpoint or snapshot before |
+| **Execute after approval** | A tool prepares the change and shows the exact difference; a person approves; a second tool applies **that** change. It receives only the identifier of the stored change, never the commands again | Approval outside the model, checkpoint or snapshot before |
 | **Execute alone** | Direct call | Only for limited, reversible actions, with a rate limit and an automatic stop |
 
-The first design respects the source of truth. If an agent modifies a leaf directly although Nexus Dashboard manages it, the switch becomes `outOfSync` and the next deployment can cancel the correction. The agent must act where the intent is: Git, Nexus Dashboard or the APIC, not on the device below.
+The first design respects the source of truth. If an agent modifies a leaf directly although Nexus Dashboard manages it, the switch becomes `outOfSync` and by default the next deployment cancels the correction. The agent must act where the intent is: Git, Nexus Dashboard or the APIC, not on the device below.
+
+Nexus Dashboard can impose the approval itself. With change control, off by default, each change belongs to a ticket: a Designer prepares it, an Approver accepts or denies it, and a Support Engineer deploys it.
 
 The approval must show the commands or the payload, not the summary written by the model. A person who approves forty requests a day no longer reads them: reserve approval for actions that matter.
 

@@ -47,7 +47,8 @@ sudo vsh -c "configure terminal ; interface ethernet 1/2 ; shutdown"
 
 - Quote the whole string. Without quotes, Bash takes the first `;` as the end of its own command and runs the rest itself.
 - Separate NX-OS commands with ` ; ` inside the quotes, and start with `configure terminal` for configuration.
-- A user whose default shell is Bash must escalate to root to send **configuration** commands, hence `sudo`.
+- A user whose default shell is Bash must escalate to root to send **configuration** commands, hence `sudo`. The guide also writes this call as `sudo su 'vsh -c "..."'` or `sudo bash -c 'vsh -c "..."'`.
+- `sudo` applies to one program, not to a redirection: in `sudo echo x >> file`, your own shell opens the file. Use `echo x | sudo tee --append file`.
 - Each `vsh -c` is a new NX-OS session: a configuration mode entered in one call is gone in the next.
 
 The advantage of Bash is the Linux toolbox around the output. This script saves the configuration, compares it with the previous copy and writes a line to a history file only when something changed:
@@ -64,7 +65,7 @@ fi
 mv "$dir/new.cfg" "$dir/last.cfg"
 ```
 
-`grep -v '^!'` removes comment lines, such as the date in the header, which would make every run look different. Files belong on `/bootflash`, visible from NX-OS as `bootflash:`. To run the script from NX-OS, use `run bash bash /bootflash/scripts/cfgdiff.sh`.
+`grep -v '^!'` removes comment lines, such as the date in the header, which would make every run look different. Files belong on `/bootflash`, visible from NX-OS as `bootflash:`. On a switch with two supervisors, the files and directories listed in `/bootflash/bootflash_sync_list` are copied to the standby supervisor. To run the script from NX-OS, use `run bash bash /bootflash/scripts/cfgdiff.sh`.
 
 > **Exam trap.** `|` has two meanings. In `vsh -c "show interface | include Eth1/1"`, NX-OS filters. In `vsh -c "show interface" | grep Eth1/1`, Linux filters. Both work, but `include`, `json` and `section` are NX-OS words and belong inside the quotes.
 
@@ -86,14 +87,14 @@ A **patch** RPM follows a longer path, because activation and persistence are tw
 
 | Step | Command |
 | --- | --- |
-| Add it to the patch repository | `sudo dnf install --add bootflash:/<patch>` |
+| Add it to the patch repository | `sudo dnf install --add bootflash:/<patch>.rpm` |
 | See what is available | `dnf list --patch-only available` |
 | Activate | `sudo dnf install <patch> --nocommit` |
 | Keep it after a reload | `sudo dnf install <patch> --commit` |
-| Deactivate | `sudo dnf erase <patch> --nocommit` |
-| Remove the file from the repository | `sudo dnf install --remove <patch>` |
+| Deactivate | `sudo dnf erase <patch> --nocommit`, then `sudo dnf install <patch> --commit` |
+| Remove the inactive patch from the repository | `sudo dnf install --remove <patch>` |
 
-The add step wants the NX-OS form of the path, `bootflash:/<patch>`, not `/bootflash/<patch>`.
+Only the add step takes a file, with its extension and the NX-OS form of the path: `bootflash:/<patch>.rpm`, not `/bootflash/<patch>.rpm`. The other steps take the package name. The removal fails if the deactivation was not committed.
 
 > **Exam trap.** A patch that worked yesterday and is inactive after a reload was activated but not committed.
 
@@ -143,14 +144,16 @@ sudo ip netns exec management curl -s http://192.0.2.20/health
 
 Two facts matter for troubleshooting. `tcpdump` in Bash captures packets that start or end on the switch, not the traffic that the ASIC forwards between ports. And front-panel ports always look administratively up in Linux: read `RUNNING` or `LOWER_UP` to know the real link state.
 
-For a large file, NX-OS can use the same stack to copy faster: `copy scp://admin@192.0.2.20/image.bin bootflash: vrf management use-kstack`.
+For a large file, NX-OS can use the same stack to copy faster: `copy scp://admin@192.0.2.20/image.bin bootflash: vrf management use-kstack`. In FIPS mode, the option has no effect and the copy uses the normal method.
+
+Rules added with `iptables` belong to one namespace and disappear at a reload. To keep them, save them with `iptables-save` to `/etc/sysconfig/iptables`, and restore them at boot with a script enabled by `chkconfig`.
 
 > **Exam trap.** A script that works from the server but times out from the switch usually runs in the wrong namespace, not behind a firewall. Compare `ping` in the default namespace with `ip netns exec management ping` before you look further.
 
 <!-- section: good-practice | objectives: 3.3.1 -->
 ## What not to do in Bash
 
-- **Do not configure the switch with Linux commands.** Changing an address with `ip addr` bypasses the NX-OS configuration. Send configuration through `vsh -c`, or from outside with NX-API or NETCONF. In general, Cisco TAC recommends no change through Bash.
+- **Avoid configuring the switch with Linux commands.** Linux utilities in Bash can change the network state, but the change is then not made through the NX-OS CLI. Prefer `vsh -c`, or NX-API and NETCONF from outside. In its section on the consent token, the guide says that TAC recommends making no changes through Bash.
 - **Do not call the binaries in `/isan` directly.** They belong to NX-OS; use the CLI.
 - **Do not import the Cisco Python modules from Bash.** Start Python from the NX-OS CLI (chapter 34).
 - **Do not store passwords in scripts on bootflash**, and enable `feature bash-shell` only where a use case needs it: a user with Bash and `sudo` controls the whole system.
@@ -163,7 +166,7 @@ For a large file, NX-OS can use the same stack to copy faster: `copy scp://admin
 - `feature bash-shell`, role network-admin or dev-ops, `run bash`; `shelltype bash` gives Bash at login without the feature.
 - Root: `sudo su root`, not `sudo su -`; no password by default, `system security sudo prompt-password` to require one.
 - `vsh -c "cmd ; cmd"` runs NX-OS commands, with `sudo` for configuration from a Bash login; one call, one session.
-- `dnf` manages RPMs; a patch needs `--nocommit` to activate and `--commit` to survive a reload; SNMP and NTP cannot be erased.
+- `dnf` manages RPMs; a patch is activated with `--nocommit`, and needs `--commit` to survive a reload; SNMP and NTP cannot be erased.
 - Services: `/etc/init.d`, `chkconfig`, `service ... stop` rather than `kill`.
 - Bash starts in the default namespace: `ip netns exec management` for the management VRF.
 - The consent token disables NX-API, NETCONF and RESTCONF, and only a write erase and reload removes it.

@@ -39,7 +39,7 @@ A language model predicts plausible text; it doesn't consult the switch. It mixe
 
 The second line prevents the most expensive error. On a fabric managed by a controller, a correct playbook applied directly to a leaf creates a configuration drift. In ACI, a leaf isn't configured by CLI at all: the request must speak of tenants, EPGs and the APIC.
 
-Documentation supplied with the request (module page, YANG model, OpenAPI file) reduces inventions. This is the principle of **retrieval-augmented generation (RAG)**: the application looks for relevant extracts and adds them to the prompt. It reduces errors, it doesn't remove them.
+Documentation supplied with the request (module page, YANG model, OpenAPI file) reduces inventions. This is the principle of **retrieval-augmented generation (RAG)**: the application looks for relevant extracts and adds them to the prompt. It reduces errors, it doesn't remove them. The document base needs a review too: label each document with its platform and release, otherwise the application adds an IOS XE or an old NX-OS extract to the prompt.
 
 <!-- section: review | objectives: 5.1.1, 5.2.1 -->
 ## Review a generated playbook
@@ -77,7 +77,7 @@ The request was: "Create VLAN 30 and allow it on the server trunk of Leaf101." T
 Passed: 0 failure(s), 0 warning(s) in 1 files processed of 1 encountered. Last profile that met the validation criteria was 'production'.
 ```
 
-Neither tool knows your intent. These are the commands that the modules calculate for a switch that has VLANs 1, 10 and 20 (`cisco.nxos` 14.1.0, run against a simulated configuration):
+Neither tool knows your intent. These are the commands that the modules calculate for a switch that has VLANs 1, 10 and 20 (`cisco.nxos` 14.1.0):
 
 ```text
 overridden:  no vlan 1, no vlan 10, no vlan 20, vlan 30, name APP30
@@ -122,8 +122,8 @@ Each layer of control finds a different kind of error:
 | --- | --- | --- |
 | Syntax check, lint | Malformed YAML, unknown module | A valid command that is wrong |
 | Module documentation | Invented option, meaning of `state` | Your topology |
-| `--check --diff`, `terraform plan` | The change on **this** switch | The effect on traffic |
-| Lab or virtual switch, with pyATS checks | The effect | Differences between lab and production |
+| `--check --diff`, `terraform plan` | The change on **this** switch: run it on every target | The effect on traffic |
+| Lab or virtual switch, with pyATS checks | The effect, if the expected values come from a person or from data captured on a switch, not from the model | Differences between lab and production |
 | Review by a person who knows the fabric | The wrong intent | What the tired reviewer doesn't read: keep the diffs small |
 
 > **Exam trap.** "It passed the linter" proves the form, not the effect. For generated code that changes devices, the best answers combine a dry run, a test in the lab and human approval before production.
@@ -141,6 +141,8 @@ Exam questions describe a solution and ask what is dangerous. Take this one, at 
 | Knowledge base of runbooks | **Data and model poisoning** (LLM04) | Control who writes to it, review changes |
 | Commands sent without a check | **Improper output handling** (LLM05) | Validate with code, as input from an unknown user |
 | `network-admin` account, automatic execution | **Excessive agency** (LLM06) | Least privilege, human approval |
+| Passwords or access rules written in the system prompt | **System prompt leakage** (LLM07) | No secret in the prompt; authorization enforced outside the model |
+| Vector database of a RAG that mixes teams or tenants | **Vector and embedding weaknesses** (LLM08) | Access rights in the search, verified and labeled documents |
 | Wrong diagnosis stated with confidence | **Misinformation** (LLM09) | Quote the source data, check on the device |
 | Loop of requests | **Unbounded consumption** (LLM10) | Quotas, rate limit, timeout |
 
@@ -202,14 +204,14 @@ no objection: send to human review
 
 A list of forbidden commands always forgets some: `no interface vlan 10` passes here. It's a safety net, not the main protection. Stronger, in this order:
 
-1. The model doesn't write commands but **fills in fields** (VLAN, name, interface) of a template that you wrote and whose values are validated.
+1. The model doesn't write commands but **fills in fields** (VLAN, name, interface) of a template that you wrote and whose values are validated. Test the **whole** value: NX-API separates commands with ` ; `, so the name `APP30 ; no feature bgp` contains a second command. In Python, `re.match` checks the beginning only, `re.fullmatch` checks everything.
 2. The account can do only the necessary: an NX-OS role with rules for the features concerned, or a security domain and a role in ACI.
 3. The change goes through the normal pipeline: branch, review, dry run, checkpoint, checks after the change.
 
 <!-- section: responsibility | objectives: 5.1.1, 5.2.1 -->
 ## Rules for the team
 
-- The person who merges is responsible, whoever wrote the code. "The assistant produced it" isn't a root cause.
+- The person who merges is responsible, whoever wrote the code. Refuse a "fix" that only hides the symptom, such as `ignore_changes = all` in Terraform, which makes the plan ignore every later difference. "The assistant produced it" isn't a root cause.
 - Install a proposed package only after checking its name and its publisher. Models invent package names, and attackers publish packages under those names.
 - Generated code can resemble code under a license: apply the license policy and the scan of your organization.
 - Give the assistant neither production credentials nor access to production from the development workstation.
