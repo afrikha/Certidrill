@@ -1,0 +1,40 @@
+id: enauto-2a-nc-save-config-handler
+objective: "2.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The last line of the script in the exhibit must copy the running configuration of an IOS XE router to its startup configuration. The commit succeeds, but the router answers the last call with an `RPCError`.
+
+    What should the engineer change?
+exhibits:
+  - id: code
+    title: { en: "Code" }
+    body: |
+      ```python
+      with manager.connect(host="192.0.2.12", port=830,
+                           username=USER, password=PASSWORD) as m:
+          m.edit_config(target="candidate", config=CONFIG)
+          m.commit()
+          m.save_config()
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Call `m.save_config()` inside the lock of the running datastore" } }
+    - { id: b, text: { en: "Add `device_params={\"name\": \"iosxe\"}` to `manager.connect()`" } }
+    - { id: c, text: { en: "Add `hostkey_verify=True` to `manager.connect()`" } }
+    - { id: d, text: { en: "Call `m.commit()` a second time before `m.save_config()`" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "Saving isn't a standard NETCONF operation. On IOS XE it is an RPC of the `cisco-ia` module, and the `iosxe` device handler of ncclient provides `save_config()` to send it. With the default handler, ncclient sends a generic request that the router doesn't know."
+  options:
+    a: { en: "A lock doesn't change the request that ncclient sends, which is the cause of the error." }
+    c: { en: "This concerns the identity of the router during the SSH connection, which succeeded." }
+    d: { en: "The commit already succeeded, and it wasn't a confirmed commit, so it needs no confirmation." }
+references:
+  - title: "manager – High-level API — ncclient 0.7.1.dev3+gc024b8a4f documentation"
+    url: https://ncclient.readthedocs.io/en/latest/manager.html
+  - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - NETCONF Protocol [Cisco IOS XE 17] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/netconf_protocol.html

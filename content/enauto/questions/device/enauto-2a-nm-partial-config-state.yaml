@@ -1,0 +1,41 @@
+id: enauto-2a-nm-partial-config-state
+objective: "2.1.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The script in the exhibit runs on `R1`, whose GigabitEthernet2 was in its default configuration. The third command contains a typing error, and the script ends with `ConfigInvalidException`.
+
+    What is the state of `R1` after the script ends?
+exhibits:
+  - id: code
+    title: { en: "Code" }
+    body: |
+      ```python
+      commands = [
+          "interface GigabitEthernet2",
+          "description Uplink to R2",
+          "ip mttu 1400",
+          "no shutdown",
+      ]
+      conn.send_config_set(commands, error_pattern=r"% Invalid")
+      conn.save_config()
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Nothing changed: Netmiko sends the list only after it has checked every command." } }
+    - { id: b, text: { en: "Nothing changed: Netmiko restored the previous configuration when it raised the exception." } }
+    - { id: c, text: { en: "The description is in the running configuration; the MTU and `no shutdown` were not applied." } }
+    - { id: d, text: { en: "The description and `no shutdown` are in the running configuration; only the MTU is missing." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "`send_config_set()` sends the commands one by one, and `error_pattern` is checked after each of them. The commands before the error are already active in the running configuration, and the ones after it are not sent. `save_config()` is not reached, so the startup configuration is unchanged."
+  options:
+    a: { en: "Netmiko sends the commands one at a time and finds the error only in the device's reply." }
+    b: { en: "Netmiko has no rollback. The CLI applied each accepted command immediately." }
+    d: { en: "The exception stops the loop at the rejected command, so `no shutdown` is never sent." }
+references:
+  - title: "netmiko.base_connection API documentation"
+    url: https://ktbyers.github.io/netmiko/docs/netmiko/base_connection.html
