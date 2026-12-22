@@ -1,0 +1,59 @@
+id: dcai-2c-dd-outage-effect
+objective: "2.3.2"
+type: dragdrop
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The shared file storage of an AI platform doesn't answer for 10 minutes, and then returns without data loss. The clients mount it with the NFS option `hard`.
+
+    Match each workload with the effect of this outage. Each effect can be used once or not at all.
+body:
+  reuse: false
+  items:
+  - id: wait
+    text:
+      en: "It stops at once, and continues when the storage returns"
+  - id: norep
+    text:
+      en: "It continues to answer, but it can't start new replicas"
+  - id: rag
+    text:
+      en: "It can't find documents for its answers during the outage"
+  - id: ckpt
+    text:
+      en: "It continues until its next synchronous checkpoint"
+  - id: zero
+    text:
+      en: "It loses its weights and starts again from the first epoch"
+  targets:
+  - id: t1
+    text:
+      en: "A training job that reads each batch directly from the shared storage"
+  - id: t2
+    text:
+      en: "A chatbot whose model is already in the memory of the GPUs"
+  - id: t3
+    text:
+      en: "A RAG service whose vector index is on the shared storage"
+  - id: t4
+    text:
+      en: "A training job whose complete dataset is in the local cache"
+answer:
+  mapping:
+    t1: wait
+    t2: norep
+    t3: rag
+    t4: ckpt
+explanation:
+  correct:
+    en: |
+      With `hard`, the reads and writes wait and are repeated until the storage answers, so the jobs don't receive an error. The first job needs data for each batch and waits immediately. The second reads from its local cache and needs the shared storage only for its next checkpoint. A model in GPU memory continues to answer, but a new replica must load the weights. The index of the RAG service is needed for each question, so it requires the highest availability.
+  options:
+    zero:
+      en: "The outage doesn't erase the memory of the GPUs, and the last checkpoints are still on the storage when it returns."
+references:
+- title: "nfs(5) - Linux manual page"
+  url: https://man7.org/linux/man-pages/man5/nfs.5.html
+- title: "Benchmark MLPerf Storage | MLCommons V3.0 Results"
+  url: https://mlcommons.org/benchmarks/storage/
