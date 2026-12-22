@@ -68,6 +68,7 @@ Started 2026-12-22, while PR #60 (wave 6) was waiting for CI, on the owner's ins
 | FIX-enauto-bank-device | OK : 8 questions corrigées, content:validate 0 problème ; corrections de chapitre signalées pour FIX-enauto-course dans le rapport |
 | FIX-dcaci-bank-management | OK : 8 questions corrigées, content:validate 0 problème ; corrections de chapitre signalées pour FIX-dcaci-course dans le rapport |
 | FIX-enauto-bank-foundation | OK : 14 questions corrigées, content:validate 0 problème ; corrections de chapitre signalées pour FIX-enauto-course dans le rapport |
+| QZ-dcaci-21 | 10 (dragdrop 3, multi 1, ordering 1, single 5), 0 problème |
 
 ## Review / FIX notes
 - DCCOR, chapitre 17 et questions liées : SCVMM et vPod présentés comme pris en charge, à vérifier (rapport A-dcaci).
