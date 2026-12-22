@@ -1,0 +1,382 @@
+chapter: 12-aci-network-centric
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcnauto-qz-12-01
+    objective: "1.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        On the old switches, an `ip access-list` filtered the routed traffic between two VLANs. The two VLANs are now two endpoint groups (EPGs) of one tenant in Cisco ACI.
+
+        Which ACI object takes over this filtering?
+    body:
+      options:
+        - { id: a, text: { en: "A bridge domain that both EPGs use" } }
+        - { id: b, text: { en: "A contract between the two EPGs" } }
+        - { id: c, text: { en: "An application profile that contains both EPGs" } }
+        - { id: d, text: { en: "An attachable access entity profile (AAEP)" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A contract says which traffic is permitted between EPGs. Its subjects refer to filters, which describe protocols and ports, as the lines of an access list do. One EPG provides the contract and the other consumes it.
+      options:
+        a: { en: "A bridge domain is a broadcast domain. It doesn't decide which EPGs may communicate." }
+        c: { en: "An application profile only groups EPGs. It has no effect on the traffic." }
+        d: { en: "An AAEP makes domains, and so VLANs, available on ports. It doesn't filter flows." }
+    references:
+      - title: "Cisco Application Centric Infrastructure Fundamentals, Release 6.2(x) - ACI Policy Model [Cisco Application Policy Infrastructure Controller (APIC)] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/aci-fundamentals/cisco-aci-fundamentals-62x/policy-model-62x.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dcnauto-qz-12-02
+    objective: "1.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script generates the EPG of each former VLAN.
+
+        Which child object of `fvAEPg` places the EPG in its bridge domain?
+    body:
+      options:
+        - { id: a, text: { en: "`fvRsCtx`" } }
+        - { id: b, text: { en: "`fvRsDomAtt`" } }
+        - { id: c, text: { en: "`fvRsCons`" } }
+        - { id: d, text: { en: "`fvRsBd`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          In the object model of ACI, a relation is an object too, with `Rs` in its class name. `fvRsBd` is the relation from an EPG to its bridge domain, which it names in the attribute `tnFvBDName`.
+      options:
+        a: { en: "`fvRsCtx` is a child of the bridge domain (`fvBD`). It names the VRF." }
+        b: { en: "`fvRsDomAtt` links the EPG to a domain, such as a physical domain, whose pool contains the VLAN." }
+        c: { en: "`fvRsCons` makes the EPG the consumer of a contract." }
+    references:
+      - title: "terraform-provider-aci/docs/resources/application_epg.md at develop · CiscoDevNet/terraform-provider-aci · GitHub"
+        url: https://github.com/CiscoDevNet/terraform-provider-aci/blob/develop/docs/resources/application_epg.md
+
+  # ------------------------------------------------------------------ 3
+  - id: dcnauto-qz-12-03
+    objective: "1.2.1"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Former VLANs 10 and 20 are the EPGs `V10_WEB` and `V20_APP`. Each one has its own bridge domain, with a subnet and unicast routing, in one enforced VRF. No contract exists yet, the preferred group is disabled, and an L3Out with an external EPG is ready.
+
+        Which two communications already work? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "A host of `V10_WEB` opens an SSH session to another host of `V10_WEB`" } }
+        - { id: b, text: { en: "A host of `V10_WEB` opens an SSH session to a host of `V20_APP`" } }
+        - { id: c, text: { en: "A host of `V20_APP` pings the gateway address of its bridge domain" } }
+        - { id: d, text: { en: "A host of `V20_APP` pings a host of `V10_WEB` through the fabric" } }
+        - { id: e, text: { en: "An external user opens an HTTPS session to a host of `V10_WEB`" } }
+    answer:
+      optionIds: [a, c]
+    explanation:
+      correct:
+        en: |
+          By default, the hosts of one EPG communicate without a contract, on one leaf or on several. A host can also reach the address of its bridge domain, its default gateway. A successful ping to the gateway therefore doesn't prove that two former VLANs can communicate.
+      options:
+        b: { en: "The two hosts are in two EPGs of an enforced VRF. Without a contract, unicast traffic between them is dropped." }
+        d: { en: "ICMP between two hosts of different EPGs needs a contract, like any other unicast traffic." }
+        e: { en: "The external EPG is an EPG too. It needs a contract with `V10_WEB`." }
+    references:
+      - title: "Cisco ACI Contract Guide White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/application-centric-infrastructure/white-paper-c11-743951.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dcnauto-qz-12-04
+    objective: "1.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        In the first phase of a migration, the default gateway of former VLAN 10 stays on a firewall outside the fabric. The bridge domain `BD_V10` floods unknown unicast and has no subnet. The script left `unicastRoute` at its default value.
+
+        What is the consequence?
+    body:
+      options:
+        - { id: a, text: { en: "The fabric answers the ARP requests that hosts send for the address of the firewall" } }
+        - { id: b, text: { en: "The fabric learns the IP addresses of endpoints, although it isn't their gateway" } }
+        - { id: c, text: { en: "The APIC refuses to link an EPG to a bridge domain that has no subnet" } }
+        - { id: d, text: { en: "The leaf switches stop bridging the frames between the hosts of the EPG" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The default value of `unicastRoute` is `yes`. This setting enables routing and also the learning of endpoint IP addresses in the bridge domain. While the gateway is elsewhere, the fabric should only bridge, so the script should send `no` in this phase.
+      options:
+        a: { en: "The fabric is a gateway only for an address that is configured as a subnet. This bridge domain has none." }
+        c: { en: "A bridge domain without a subnet is a valid configuration, and the usual one in a Layer 2 phase." }
+        d: { en: "Unicast routing is added to bridging. The hosts of the bridge domain still exchange frames." }
+    references:
+      - title: "terraform-provider-aci/docs/resources/bridge_domain.md at develop · CiscoDevNet/terraform-provider-aci · GitHub"
+        url: https://github.com/CiscoDevNet/terraform-provider-aci/blob/develop/docs/resources/bridge_domain.md
+      - title: "Cisco Application Centric Infrastructure (ACI) Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-application-centric-infrastructure-design-guide.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dcnauto-qz-12-05
+    objective: "1.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A pipeline creates 60 EPGs with their static paths in the tenant `PROD`. The APIC answers each `POST` with the HTTP code 200. The team wants a last step that stops the pipeline if a static path has an invalid configuration.
+
+        Which request should this step send?
+    body:
+      options:
+        - { id: a, text: { en: "`GET /api/mo/uni/tn-PROD.json?query-target=subtree&target-subtree-class=faultInst`" } }
+        - { id: b, text: { en: "`GET /api/mo/uni/tn-PROD.json?query-target=subtree&target-subtree-class=fvRsPathAtt`" } }
+        - { id: c, text: { en: "`GET /api/mo/uni/tn-PROD.json?query-target=self&target-subtree-class=fvAEPg`" } }
+        - { id: d, text: { en: "`POST /api/mo/uni/tn-PROD.json` with the same payload, to compare the HTTP codes" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The code 200 only says that the APIC stored the objects. When a static path can't be deployed, for example because of a missing domain, the APIC raises a fault on the EPG. The scope `subtree` covers the tenant and everything below it, and the class `faultInst` keeps only the faults.
+      options:
+        b: { en: "This returns the static paths that were created, the invalid ones too. The list doesn't say which ones have a problem." }
+        c: { en: "The scope `self` considers only the tenant object, and the class is that of the EPGs, not of the faults." }
+        d: { en: "The APIC accepts the payload again and returns the same code, whatever the faults." }
+    references:
+      - title: "Cisco APIC REST API Configuration Guide, Release 4.2(x) and Later - Using the REST API [Cisco Application Policy Infrastructure Controller (APIC)] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/all/apic-rest-api-configuration-guide/cisco-apic-rest-api-configuration-guide-42x-and-later/m_using_the_rest_api.html
+      - title: "Troubleshoot ACI Access Policies - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/218029-troubleshoot-aci-access-policies.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dcnauto-qz-12-06
+    objective: "1.2.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Three former VLANs are at different stages of a network-centric migration. A script must set each bridge domain according to its stage, with the values that Cisco recommends.
+
+        Match each bridge domain with its settings. Each group of settings can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: s1, text: { en: "`unicastRoute`: `yes`, `unkMacUcastAct`: `proxy`, with a subnet" } }
+        - { id: s2, text: { en: "`unicastRoute`: `no`, `unkMacUcastAct`: `flood`, no subnet" } }
+        - { id: s3, text: { en: "`unicastRoute`: `no`, `unkMacUcastAct`: `flood`, with a subnet" } }
+        - { id: s4, text: { en: "`unicastRoute`: `yes`, `unkMacUcastAct`: `flood`, with a subnet" } }
+        - { id: s5, text: { en: "`unicastRoute`: `yes`, `unkMacUcastAct`: `proxy`, no subnet" } }
+      targets:
+        - id: t1
+          text: { en: "`BD_V10`: the gateway is a firewall outside the fabric, and the old switches are still connected" }
+        - id: t2
+          text: { en: "`BD_V20`: the fabric is the gateway, and the old switches are still connected" }
+        - id: t3
+          text: { en: "`BD_V30`: the fabric is the gateway, all the hosts are on leaf ports, and flooding must be reduced" }
+    answer:
+      mapping: { t1: s2, t2: s4, t3: s1 }
+    explanation:
+      correct:
+        en: |
+          Two independent questions decide. First, is the fabric the gateway? If so, the bridge domain needs both a subnet and unicast routing; if not, it needs neither. Second, is an external Layer 2 network still connected? If so, the fabric may not know all the hosts, and flooding avoids losing their traffic. When all the hosts are directly attached, hardware proxy reduces flooding. Cisco recommends using it with unicast routing and a subnet.
+      options:
+        s3: { en: "The subnet has no effect while unicast routing is disabled, so the fabric isn't the gateway. Without the gateway role, the subnet isn't needed." }
+        s5: { en: "Without a subnet, the fabric isn't a gateway. For hardware proxy, Cisco recommends a subnet as well as unicast routing." }
+    references:
+      - title: "Cisco Application Centric Infrastructure (ACI) Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-application-centric-infrastructure-design-guide.html
+      - title: "terraform-provider-aci/docs/resources/bridge_domain.md at develop · CiscoDevNet/terraform-provider-aci · GitHub"
+        url: https://github.com/CiscoDevNet/terraform-provider-aci/blob/develop/docs/resources/bridge_domain.md
+
+  # ------------------------------------------------------------------ 7
+  - id: dcnauto-qz-12-07
+    objective: "1.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company opened its former VLANs with the preferred group, then started to filter some of them. The exhibit shows the policy of the VRF. Each EPG has its own bridge domain, with a subnet and unicast routing.
+
+        Which three flows does the fabric permit? (Choose three.)
+    exhibits:
+      - id: ex1
+        title: { en: "Policy of VRF PROD (summary)" }
+        body: |
+          ```text
+          VRF PROD    enforced, preferred group enabled
+          vzAny       no contract
+
+          EPG         prefGrMemb   Provides   Consumes
+          V10_WEB     include      -          DB-SQL
+          V20_APP     include      -          -
+          V30_DB      exclude      DB-SQL     -
+          V40_MGMT    exclude      -          -
+
+          Contract DB-SQL   scope VRF, filter TCP port 5432
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "SSH from `V10_WEB` to `V20_APP`" } }
+        - { id: b, text: { en: "SSH from `V10_WEB` to `V30_DB`" } }
+        - { id: c, text: { en: "TCP port 5432 from `V10_WEB` to `V30_DB`" } }
+        - { id: d, text: { en: "TCP port 5432 from `V20_APP` to `V30_DB`" } }
+        - { id: e, text: { en: "SSH between two hosts of `V40_MGMT`" } }
+        - { id: f, text: { en: "SSH from `V40_MGMT` to `V20_APP`" } }
+    answer:
+      optionIds: [a, c, e]
+    explanation:
+      correct:
+        en: |
+          Three different rules apply. `V10_WEB` and `V20_APP` are members of the preferred group, so all traffic between them is open. `V30_DB` is outside the group, so only its contract opens it, for its consumer and for port 5432. Inside `V40_MGMT`, no contract is needed, because traffic inside one EPG is permitted by default.
+      options:
+        b: { en: "`V30_DB` isn't in the preferred group. The contract permits port 5432 only, not SSH." }
+        d: { en: "`V20_APP` doesn't consume `DB-SQL`. Its membership of the preferred group doesn't give it access to an excluded EPG." }
+        f: { en: "`V40_MGMT` is excluded from the group and has no contract with any EPG." }
+    references:
+      - title: "Cisco ACI Contract Guide White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/application-centric-infrastructure/white-paper-c11-743951.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dcnauto-qz-12-08
+    objective: "1.2.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        VRF `PROD` contains 40 former VLANs in production and is set to `unenforced`. The security team wants to block the traffic between `V10_WEB` and `V30_DB` only. No other flow may be interrupted, at any time. An object must exist before another one refers to it, and the first block is added only after the team has proved that contracts keep the VRF open.
+
+        Which five actions should the engineer perform, in which order? Move the appropriate actions from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: enf, text: { en: "Set `pcEnfPref` to `enforced` on the VRF" } }
+        - { id: deny, text: { en: "Add a contract with a deny action between `V10_WEB` and `V30_DB`" } }
+        - { id: iso, text: { en: "Set `pcEnfPref` to `enforced` on each EPG" } }
+        - { id: perm, text: { en: "Create the contract `PERMIT-ALL`, whose subject uses the filter `default` of `common`" } }
+        - { id: rem, text: { en: "Remove the relations between vzAny and `PERMIT-ALL`" } }
+        - { id: chk, text: { en: "Check that the EPGs still communicate" } }
+        - { id: any, text: { en: "Make vzAny of the VRF provide and consume `PERMIT-ALL`" } }
+    answer:
+      sequence: [perm, any, enf, chk, deny]
+    explanation:
+      correct:
+        en: |
+          In an unenforced VRF, contracts have no effect, so a deny can't work there. If the VRF became enforced at once, all the traffic between EPGs would be dropped. The engineer first prepares the opening with `PERMIT-ALL` on vzAny, then enforces the VRF, and checks that nothing has changed. The deny comes last: a contract between two EPGs has priority over the vzAny rule, so only this pair is blocked.
+      options:
+        iso: { en: "On an EPG, this attribute isolates the hosts of the EPG from each other. It would interrupt flows inside each former VLAN." }
+        rem: { en: "vzAny keeps the other EPGs open. Without its relations, all the traffic between EPGs without another contract would be dropped." }
+    references:
+      - title: "Cisco ACI Contract Guide White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/application-centric-infrastructure/white-paper-c11-743951.html
+      - title: "Cisco Application Centric Infrastructure (ACI) Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-application-centric-infrastructure-design-guide.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dcnauto-qz-12-09
+    objective: "1.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team uses one script to migrate several sites, with one tenant for each site. In the other tenants, the former VLANs communicate freely. In the tenant `PROD`, only HTTPS passes between the EPGs: SSH and ping fail. The exhibit shows what a script reads in `PROD`.
+
+        What is the cause?
+    exhibits:
+      - id: ex1
+        title: { en: "Objects of the tenant PROD (summary)" }
+        body: |
+          ```text
+          fvCtx    PROD         pcEnfPref = enforced
+          vzAny    (VRF PROD)   provides PERMIT-ALL, consumes PERMIT-ALL
+          vzBrCP   PERMIT-ALL   scope = context
+          vzSubj   ANY          vzRsSubjFiltAtt: tnVzFilterName = default
+          vzFilter default
+          vzEntry  HTTPS        etherT = ip, prot = tcp, dFromPort = 443, dToPort = 443
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "vzAny is both provider and consumer, so only the replies to HTTPS sessions are permitted" } }
+        - { id: b, text: { en: "The scope `context` limits the contract to the EPGs that share one bridge domain" } }
+        - { id: c, text: { en: "The subject uses the filter `default` of `PROD`, which hides that of the tenant `common`" } }
+        - { id: d, text: { en: "The subject needs a second relation, which names the filter `common` for other protocols" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A relation contains only the name of its target. ACI looks for this name in the current tenant first, and in the tenant `common` only if it finds nothing. The filter `default` of `common` matches all traffic, but in `PROD` someone created a filter with the same name that contains only HTTPS. The other tenants have no such filter, so the same script gives the expected result there. The local filter must be renamed or removed.
+      options:
+        a: { en: "vzAny must be on both sides to open the traffic between all the EPGs. The other tenants use the same configuration with success." }
+        b: { en: "`context` means the VRF. The contract applies between all the EPGs of `PROD`, whatever their bridge domains." }
+        d: { en: "`common` is the name of a tenant, not of a filter. The filter `default` of this tenant already matches all protocols." }
+    references:
+      - title: "Cisco Application Centric Infrastructure Fundamentals, Release 6.2(x) - ACI Policy Model [Cisco Application Policy Infrastructure Controller (APIC)] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/aci-fundamentals/cisco-aci-fundamentals-62x/policy-model-62x.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dcnauto-qz-12-10
+    objective: "1.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Three VLANs of one VRF were migrated to Cisco ACI, and the old gateways were removed. As before, the hosts of the three VLANs must reach each other, and the hosts of one VLAN must reach their neighbors. The exhibit shows the configuration. The three EPGs are linked to the physical domain `LEGACY`, which the AAEP of the ports contains.
+
+        Which three changes are needed? (Choose three.)
+    exhibits:
+      - id: ex1
+        title: { en: "Configuration read on the APIC (summary)" }
+        body: |
+          ```text
+          VRF PROD     pcEnfPref = enforced
+          vzAny PROD   prefGrMemb = enabled, no contract
+          Domain       LEGACY, VLAN pool = 10-20
+
+          BD      VRF    unicastRoute   Subnet
+          BD_V10  PROD   yes            10.1.10.1/24
+          BD_V20  PROD   yes            10.1.20.1/24
+          BD_V30  PROD   no             10.1.30.1/24
+
+          EPG      BD      Static path   prefGrMemb   Contracts
+          V10_WEB  BD_V10  vlan-10       include      none
+          V20_APP  BD_V20  vlan-20       exclude      none
+          V30_DB   BD_V30  vlan-30       include      none
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Set `prefGrMemb` to `disabled` on vzAny" } }
+        - { id: b, text: { en: "Set `prefGrMemb` to `include` on `V20_APP`" } }
+        - { id: c, text: { en: "Set `pcEnfPref` to `enforced` on the three EPGs" } }
+        - { id: d, text: { en: "Set `unicastRoute` to `yes` on `BD_V30`" } }
+        - { id: e, text: { en: "Add VLAN 30 to the VLAN pool of `LEGACY`" } }
+        - { id: f, text: { en: "Set `tnFvBDName` to `BD_V10` for the three EPGs" } }
+    answer:
+      optionIds: [b, d, e]
+    explanation:
+      correct:
+        en: |
+          Follow the chain from the port to the policy. The static path of `V30_DB` uses VLAN 30, which the pool doesn't contain, so it can't be deployed. `BD_V30` has a subnet but doesn't route, so its hosts have no gateway. `V20_APP` is excluded from the preferred group and has no contract, so its traffic with the two other EPGs is dropped.
+      options:
+        a: { en: "This disables the preferred group for the whole VRF. As there is no contract, the three EPGs would be separated." }
+        c: { en: "On an EPG, this attribute blocks the traffic between the hosts of the same EPG. The setting that applies contracts is on the VRF." }
+        f: { en: "The three VLANs would share one broadcast domain, and the hosts of VLANs 20 and 30 would lose their gateways." }
+    references:
+      - title: "Troubleshoot ACI Access Policies - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/218029-troubleshoot-aci-access-policies.html
+      - title: "terraform-provider-aci/docs/resources/application_epg.md at develop · CiscoDevNet/terraform-provider-aci · GitHub"
+        url: https://github.com/CiscoDevNet/terraform-provider-aci/blob/develop/docs/resources/application_epg.md
