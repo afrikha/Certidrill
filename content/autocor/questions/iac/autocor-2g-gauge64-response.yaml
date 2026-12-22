@@ -1,0 +1,46 @@
+id: autocor-2g-gauge64-response
+objective: "2.7.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A report script reads the speed of an interface from a RESTCONF GET on the `ietf-interfaces` model, where `speed` has the type `yang:gauge64`. The exhibit shows the code and the error it raises.
+
+    Which change fixes the script?
+exhibits:
+  - id: code
+    title: { en: "Code and output" }
+    body: |
+      ```text
+      resp = session.get(f"{base}/data/ietf-interfaces:interfaces/interface=GigabitEthernet2",
+                         timeout=30)
+      resp.raise_for_status()
+      intf = resp.json()["ietf-interfaces:interface"][0]
+      print(intf["speed"] / 1_000_000, "Mbps")
+
+      Traceback (most recent call last):
+        File "report.py", line 9, in <module>
+          print(intf["speed"] / 1_000_000, "Mbps")
+      TypeError: unsupported operand type(s) for /: 'str' and 'int'
+      ```
+body:
+  options:
+    - { id: a, text: { en: 'Read the value as `intf["ietf-interfaces:speed"]`' } }
+    - { id: b, text: { en: 'Convert the value first: `int(intf["speed"]) / 1_000_000`' } }
+    - { id: c, text: { en: 'Send `Accept: application/yang-data+xml` so that numbers keep their type' } }
+    - { id: d, text: { en: 'Use `intf["speed"] // 1_000_000` for integer division' } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      `gauge64` is a 64-bit unsigned type, and RFC 7951 represents 64-bit integers as JSON strings, so `resp.json()` returns a Python `str`. The client converts it with `int()` before doing arithmetic; the same applies to `counter64` statistics.
+  options:
+    a: { en: "`speed` has the same module as its parent entry, so its member name is not qualified; the key lookup already works, the type is the problem." }
+    c: { en: "XML has no number type at all, so the value would still be text that the script must convert." }
+    d: { en: "Floor division between a `str` and an `int` raises the same `TypeError`." }
+references:
+  - title: "RFC 7951: JSON Encoding of Data Modeled with YANG"
+    url: https://www.rfc-editor.org/rfc/rfc7951.html
+  - title: "RFC 8343: A YANG Data Model for Interface Management"
+    url: https://www.rfc-editor.org/rfc/rfc8343.html

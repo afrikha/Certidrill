@@ -1,0 +1,47 @@
+id: autocor-2g-ip-subnet-mandatory
+objective: "2.7.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An engineer adds a secondary address to `GigabitEthernet2` with the `ietf-ip` entry in the exhibit. The server rejects it, saying that data is missing in the `address` entry.
+
+    Why is the entry rejected?
+exhibits:
+  - id: tree
+    title: { en: "Tree excerpt and address entry" }
+    body: |
+      ```text
+      +--rw address* [ip]
+         +--rw ip               inet:ipv4-address-no-zone
+         +--rw (subnet)
+         |  +--:(prefix-length)
+         |  |  +--rw prefix-length?   uint8
+         |  +--:(netmask)
+         |     +--rw netmask?         yang:dotted-quad
+         |             {ipv4-non-contiguous-netmasks}?
+         +--ro origin?          ip-address-origin
+
+      "address": [{"ip": "10.1.13.1"}]
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The `origin` leaf must be sent to say that the address is static" } }
+    - { id: b, text: { en: "The choice `subnet` has no `?`, so one of its cases must be present in every entry" } }
+    - { id: c, text: { en: "A list with a single entry must be encoded as an object, not as an array" } }
+    - { id: d, text: { en: "The key `ip` must be written as `\"ietf-ip:ip\"` because the list comes from an augment" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      In RFC 8340, `?` marks an optional leaf or choice. `(subnet)` has none, because RFC 8344 declares the choice `mandatory true`: each `address` entry needs either `prefix-length` or `netmask`. The leaves inside each case are marked `?` only because the choice itself carries the requirement.
+  options:
+    a: { en: "`origin` is `ro` (config false): it is reported by the server and must not appear in a configuration body." }
+    c: { en: "A list is always an array of objects in JSON, whatever the number of entries." }
+    d: { en: "Only the node where the namespace changes, `ietf-ip:ipv4`, is qualified; the nodes below it share its namespace." }
+references:
+  - title: "RFC 8340: YANG Tree Diagrams"
+    url: https://www.rfc-editor.org/rfc/rfc8340.html
+  - title: "RFC 8344: A YANG Data Model for IP Management"
+    url: https://www.rfc-editor.org/rfc/rfc8344.html

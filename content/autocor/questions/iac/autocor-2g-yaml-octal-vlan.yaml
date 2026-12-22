@@ -1,0 +1,41 @@
+id: autocor-2g-yaml-octal-vlan
+objective: "2.7.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    VLAN definitions exported from a spreadsheet are stored in the YAML file in the exhibit. A pipeline loads it with `yaml.safe_load()` and builds a RESTCONF body for the `vlan-list` of the IOS XE native model (key `id`, `uint16`). After the run, `SW3` has a VLAN 8 named `USERS` and no VLAN 10.
+
+    What is the cause?
+exhibits:
+  - id: yaml
+    title: { en: "vlans.yaml" }
+    body: |
+      ```text
+      vlans:
+        - id: 010
+          name: USERS
+        - id: 020
+          name: VOICE
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The device subtracts 2 from each VLAN ID because VLANs 1 and 2 are reserved" } }
+    - { id: b, text: { en: "PyYAML reads an unquoted integer with a leading zero as octal, so `010` becomes 8" } }
+    - { id: c, text: { en: "`json.dumps()` drops leading zeros and converts the value to hexadecimal" } }
+    - { id: d, text: { en: "A `uint16` key must be sent as a string, and the device parsed the string as octal" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      PyYAML implements YAML 1.1 implicit typing, where a plain integer starting with `0` is octal: `010` loads as 8 and `020` as 16. Write the IDs without leading zeros (`id: 10`), so that the body carries the JSON number 10.
+  options:
+    a: { en: "No such adjustment exists; the device created exactly the IDs it received." }
+    c: { en: "`json.dumps()` writes Python integers in decimal; the value was already 8 when the file was loaded." }
+    d: { en: "`uint16` is encoded as a JSON number in RFC 7951; the change happened in the YAML loader, not on the device." }
+references:
+  - title: "PyYAML Documentation"
+    url: https://pyyaml.org/wiki/PyYAMLDocumentation
+  - title: "yang/vendor/cisco/xe/17181/Cisco-IOS-XE-vlan.yang at main · YangModels/yang · GitHub"
+    url: https://github.com/YangModels/yang/blob/main/vendor/cisco/xe/17181/Cisco-IOS-XE-vlan.yang
