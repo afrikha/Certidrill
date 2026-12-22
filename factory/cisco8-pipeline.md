@@ -37,6 +37,7 @@ Started 2026-12-22, while PR #61 (wave 7) was waiting for CI, on the owner's ins
 | Q-ensld-1b | OK : 23 questions (brouillon), validate 0 problème ; retrait d'une route par défaut filtrée quand le hub perd le cœur : déduit, 2 questions à confirmer en FIX |
 | Q-sncf-1d | OK : 52 questions (brouillon), validate 0 problème ; 15 tableaux ou sorties déplacés de l'énoncé vers une annexe par l'orchestrateur ; sorties de cluster d'une version ancienne à relire en FIX |
 | C-sncf-7 | OK : chapitres 41 à 44 (EN) ; cours SNCF complet, check-cert 0 problème (45/45 objectifs) ; procédure ISE documentée pour l'ancien module EPS seulement |
+| Q-sncf-1a | OK : 46 questions (brouillon), validate 0 problème ; EtherChannel dans un bridge group en mode routé : pages Cisco en désaccord, à confirmer en FIX |
 
 ## Review / FIX notes
 - ENSLD, à éviter dans les questions (sources en désaccord, anciennes ou déduites) : valeur par défaut d'auto-summary EIGRP ; préférence ULA ou IPv4 (RFC 10076) ; nombre de VRF en VRF-lite et de routeurs par VLAN WAN ; fenêtre anti-rejeu maximale et délai OMP ; multipath-relax sur IOS XE ; ICMP avec NAT64 à états ; NSR OSPF sur StackWise Virtual ; nombre maximal d'instances MST ; délai Fast PoE ; puissance UPOE à l'équipement.
@@ -48,3 +49,4 @@ Started 2026-12-22, while PR #61 (wave 7) was waiting for CI, on the owner's ins
 - SNCF, FIX du cours : comparer les sorties CLI des chapitres 32 et 33 (packet-tracer, capture, firewall-engine-debug, system support trace) avec le texte complet des notes techniques Cisco 212321 et 214577, car elles ont été assemblées à partir d'extraits.
 - ENSLD, chapitre 12 à compléter en FIX : une route redescendue (leaked) est moins préférée que les routes de niveaux 1 et 2 (RFC 5302, 3.2) ; chapitre 11 : la RFC 3531 recommande les bits de gauche pour la partie gauche seulement.
 - SNCF, FIX de la banque : états PRIMARY et SECONDARY des sorties de cluster (note technique 216745, version 9.12) à comparer aux états affichés par la version 10.x ; chapitres 15 et 16 à compléter avec les faits listés dans Q-sncf-1d.
+- SNCF, FIX : sncf-1a-rt-etherchannel-member suit la restriction explicite du guide (EtherChannel refusé dans un bridge group en mode routé) alors que la page des interfaces ne précise pas le mode : à confirmer ou à remplacer.
