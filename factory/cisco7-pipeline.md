@@ -36,6 +36,7 @@ Started 2026-12-22, while PR #60 (wave 6) was waiting for CI, on the owner's ins
 | Q-dcaci-2a | OK : 58 questions (brouillon), validate 0 problème ; domaine 2 complet (102 questions) |
 | Q-dcaci-3c | OK : 34 questions (brouillon), validate 0 problème ; chapitre 33 à corriger en FIX : BFD multihop pris en charge depuis 5.0(1), IP SLA non pris en charge sur vPC |
 | Q-dcaci-3d | OK : 34 questions (brouillon), validate 0 problème ; domaine 3 complet (137 questions) |
+| C-enauto-4 | OK : chapitres 33, 34, 35, 36 (EN), check-cert 0 problème ; options de cisco.catalystcenter et variables système de l'éditeur de modèles non lues, non enseignées |
 
 ## Review / FIX notes
 - DCCOR, chapitre 17 et questions liées : SCVMM et vPod présentés comme pris en charge, à vérifier (rapport A-dcaci).
