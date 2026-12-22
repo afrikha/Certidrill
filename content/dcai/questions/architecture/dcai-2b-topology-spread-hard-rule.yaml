@@ -1,0 +1,43 @@
+id: dcai-2b-topology-spread-hard-rule
+objective: "2.2.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An LLM service has four replicas on three GPU servers. At the last rollout, gpu-03 was full. The scheduler placed three replicas on gpu-01 and one on gpu-02, and the failure of gpu-01 then stopped most of the service. In future, a replica must stay pending rather than make the distribution uneven by more than one. The exhibit shows the present constraint.
+
+    Which change is needed?
+exhibits:
+  - id: ex1
+    title: { en: "Pod template of the service (extract)" }
+    body: |
+      ```text
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: llm-chat
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Set `whenUnsatisfiable` to `DoNotSchedule`" } }
+    - { id: b, text: { en: "Set `maxSkew` to `3`" } }
+    - { id: c, text: { en: "Set `topologyKey` to `topology.kubernetes.io/zone`" } }
+    - { id: d, text: { en: "Set `maxSkew` to `2` and keep `ScheduleAnyway`" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      `ScheduleAnyway` makes the constraint a preference: the scheduler places the pod even if the skew becomes too large. With `DoNotSchedule`, a pod that would break the limit of `maxSkew` stays pending until a suitable server has room.
+  options:
+    b: { en: "A higher value allows a more uneven distribution, and the constraint would still be only a preference." }
+    c: { en: "This key spreads the pods over zones. Several replicas could still share one server." }
+    d: { en: "The limit would be higher than required, and `ScheduleAnyway` still accepts pods that exceed it." }
+references:
+  - title: "Pod Topology Spread Constraints | Kubernetes"
+    url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+  - title: "Cisco AI POD with FlashStack for Secure Enterprise AI Factories Design Guide - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/flashstack_aipod_secure_enterprise_ai_factories_design_guide.html
