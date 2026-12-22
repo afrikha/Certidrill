@@ -241,7 +241,7 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "support.google.com": ["/android/", "/drive/", "/websearch/", "/googleplay/"],
       "man7.org": ["/linux/man-pages/"],
       "docs.aws.amazon.com": ["/iam/", "/amazons3/", "/elasticloadbalancing/", "/directconnect/", "/security-ir/", "/awscloudtrail/", "/ebs/", "/vpc/", "/AWSEC2/", "/wellarchitected/", "/autoscaling/", "/vpn/", "/network-manager/", "/network-firewall/", "/whitepapers/latest/aws-vpc-connectivity-options/", "/interconnect/", "/waf/", "/kms/", "/securityhub/", "/config/", "/guardduty/", "/AmazonCloudWatch/"],
-      "aws.amazon.com": ["/compliance/"],
+      "aws.amazon.com": ["/compliance/", "/directconnect/sla/", "/vpn/site-to-site-vpn-sla/"],
       "cloud.google.com": ["/security/compliance/"],
       "docs.cloud.google.com": ["/network-connectivity/docs/", "/logging/docs/", "/vpc/docs/", "/firewall/docs/", "/nat/docs/", "/architecture/", "/armor/docs/", "/kms/docs/", "/docs/security/", "/security-command-center/docs/", "/iam/docs/", "/monitoring/docs/", "/vpc-service-controls/docs/"],
       "tetragon.io": ["/docs/"],
