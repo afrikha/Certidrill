@@ -1,0 +1,390 @@
+chapter: 33-omp-tlocs
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: ensdwi-qz-33-01
+    objective: "3.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Edge1 and Edge2 are WAN Edge routers at two different sites. The IPsec tunnel between them is up, and Edge1 has a route to the LAN prefix of Edge2.
+
+        How did Edge1 receive this route?
+    body:
+      options:
+        - { id: a, text: { en: "From Edge2, over an OMP session inside the IPsec tunnel" } }
+        - { id: b, text: { en: "From the SD-WAN Validator, during the authentication of Edge1" } }
+        - { id: c, text: { en: "From an SD-WAN Controller, which reflects the routes it receives from the routers" } }
+        - { id: d, text: { en: "From SD-WAN Manager, as part of the device configuration" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          WAN Edge routers have OMP sessions only with the SD-WAN Controllers. A Controller acts like a BGP route reflector: it receives the prefixes of Edge2, applies the centralized control policy if there is one, and advertises them to Edge1.
+      options:
+        a: { en: "WAN Edge routers never exchange OMP routes directly. The tunnel between them carries user traffic and BFD, not an OMP session." }
+        b: { en: "The Validator authenticates the router and introduces it to the other control components; it does not distribute prefixes." }
+        d: { en: "SD-WAN Manager pushes configurations and policies; prefixes learned at a site are distributed by OMP." }
+    references:
+      - title: "Design Zone for Branch/WAN - Cisco Catalyst SD-WAN Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/solutions/CVD/SDWAN/cisco-sdwan-design-guide.html
+      - title: "OMP route advertisements | Overlay Management Protocol | Cisco Catalyst SD-WAN Routing Configuration Guide, Release 26.x and Later - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/routing/routing-configuration-guide/OMP-routing-protocol-ref/omp-route-advertisements.html
+
+  # ------------------------------------------------------------------ 2
+  - id: ensdwi-qz-33-02
+    objective: "3.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer adds a tunnel interface with IPsec encapsulation to Edge4 but forgets to enter the `color` command.
+
+        Which color does the TLOC of this interface use?
+    body:
+      options:
+        - { id: a, text: "biz-internet" }
+        - { id: b, text: "default" }
+        - { id: c, text: "custom1" }
+        - { id: d, text: "public-internet" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          When no color is configured on a tunnel interface, its TLOC takes the color named `default`, which is one of the public colors. As with any other color, only one tunnel interface of the router can use it.
+      options:
+        a: { en: "`biz-internet` is a public color that must be configured explicitly." }
+        c: { en: "`custom1` is one of three public colors left for the engineer's own use; it is never assigned automatically." }
+        d: { en: "`public-internet` is a public color that must be configured explicitly." }
+    references:
+      - title: "Cisco IOS XE Catalyst SD-WAN Qualified Command Reference Guide - SD-WAN Tunnel Interface Commands [Cisco SD-WAN] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/command/iosxe/qualified-cli-command-reference-guide/m-sdwan-tunnel-interface-cmds.html
+
+  # ------------------------------------------------------------------ 3
+  - id: ensdwi-qz-33-03
+    objective: "3.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        DC1 and DC2 advertise 10.70.0.0/16 with two paths each, and a control policy gives the DC1 paths the higher OMP preference. The branches therefore receive only the two DC1 paths. When both fail, a branch has no path to the prefix until the Controllers send it one. The branches must hold a DC2 path in advance.
+
+        What should the engineer configure?
+    body:
+      options:
+        - { id: a, text: { en: "`send-path-limit 8` on the SD-WAN Controllers" } }
+        - { id: b, text: { en: "`ecmp-limit 8` on the branch routers" } }
+        - { id: c, text: { en: "`timers eor-timer 3600` on the branch routers" } }
+        - { id: d, text: { en: "`send-backup-paths` on the SD-WAN Controllers" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          By default, a Controller advertises only the best paths for a prefix. With `send-backup-paths`, it also advertises the first non-best path, here one through DC2. The branches can then switch to it without waiting for a new advertisement.
+      options:
+        a: { en: "This limit caps the number of paths sent. Two best paths are already below the default of 4, and raising the limit does not make the Controller send non-best paths." }
+        b: { en: "This limit applies to the paths that a router installs. It cannot add a path that the router never received." }
+        c: { en: "The end-of-RIB timer concerns the cleanup of routes that are not refreshed after an OMP session comes back; it does not add paths." }
+    references:
+      - title: "Configure OMP | Overlay Management Protocol | Cisco Catalyst SD-WAN Routing Configuration Guide, Release 26.x and Later - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/routing/routing-configuration-guide/OMP-routing-protocol-ref/configure-omp.html
+      - title: "Design Zone for Branch/WAN - Cisco Catalyst SD-WAN Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/solutions/CVD/SDWAN/cisco-sdwan-design-guide.html
+
+  # ------------------------------------------------------------------ 4
+  - id: ensdwi-qz-33-04
+    objective: "3.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Edge6 is a demonstration router that travels between trade shows. The security team requires that, once Edge6 has declared its OMP sessions down, it no longer forwards traffic with the routes it learned from the SD-WAN Controllers. The OMP settings of Edge6 are at their defaults.
+
+        Which command should the engineer enter under `sdwan omp` on Edge6?
+    body:
+      options:
+        - { id: a, text: "`no graceful-restart`" }
+        - { id: b, text: "`timers holdtime 60`" }
+        - { id: c, text: "`timers eor-timer 1`" }
+        - { id: d, text: "`timers advertisement-interval 5`" }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          OMP graceful restart is enabled by default: a router that loses its Controllers keeps forwarding with the OMP information in its cache, for 12 hours with the default timer. `no graceful-restart` disables this behavior, so Edge6 does not keep using the learned routes once its sessions are down.
+      options:
+        b: { en: "The hold time decides when the session is declared down. After that, graceful restart still lets Edge6 use its cached routes." }
+        c: { en: "The end-of-RIB timer runs after an OMP session has come back up; it has no effect while the Controllers are unreachable." }
+        d: { en: "The advertisement interval is the time between OMP update packets; it does not control the cached routes." }
+    references:
+      - title: "Configure OMP | Overlay Management Protocol | Cisco Catalyst SD-WAN Routing Configuration Guide, Release 26.x and Later - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/routing/routing-configuration-guide/OMP-routing-protocol-ref/configure-omp.html
+      - title: "OMP graceful restart | Overlay Management Protocol | Cisco Catalyst SD-WAN Routing Configuration Guide, Release 26.x and Later - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/routing/routing-configuration-guide/OMP-routing-protocol-ref/omp-graceful-restart.html
+
+  # ------------------------------------------------------------------ 5
+  - id: ensdwi-qz-33-05
+    objective: "3.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Edge9 has a biz-internet tunnel and an LTE tunnel configured with `last-resort-circuit`. The biz-internet tunnel failed, and the traffic moved to LTE as planned. During a test, the biz-internet tunnel comes back up, but the traffic stays on LTE for a few more seconds before it returns.
+
+        What explains this delay?
+    body:
+      options:
+        - { id: a, text: { en: "Edge9 waits for the OMP hold time to expire before it uses the restored tunnel." } }
+        - { id: b, text: { en: "Edge9 waits for the end-of-RIB timer to expire before it stops using the LTE tunnel." } }
+        - { id: c, text: { en: "Edge9 waits 7 seconds before it switches back from a circuit of last resort." } }
+        - { id: d, text: { en: "Edge9 waits for the hello tolerance to expire on the LTE control connection." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A circuit of last resort carries traffic only while the other tunnel interfaces are down. When the primary tunnel recovers, the router waits 7 seconds before it switches back, so the short delay is normal.
+      options:
+        a: { en: "The hold time, 300 seconds in current releases, closes an OMP session that receives no keepalives; it does not delay the use of a restored tunnel." }
+        b: { en: "The end-of-RIB timer, 300 seconds by default, concerns OMP routes that are not refreshed after a session returns." }
+        d: { en: "The hello tolerance decides when a silent control connection is declared down; the LTE connection does not have to fail for traffic to move back." }
+    references:
+      - title: "Cisco IOS XE Catalyst SD-WAN Qualified Command Reference Guide - SD-WAN Tunnel Interface Commands [Cisco SD-WAN] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/command/iosxe/qualified-cli-command-reference-guide/m-sdwan-tunnel-interface-cmds.html
+
+  # ------------------------------------------------------------------ 6
+  - id: ensdwi-qz-33-06
+    objective: "3.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Edge70 is the only router of site 70 and has the three TLOCs in the exhibit. The remote routers keep the default TLOC preference and weight, have BFD sessions up to all three TLOCs, and are not subject to any centralized policy. A maintenance window will take the MPLS circuit of site 70 down for one hour.
+
+        How do the remote routers distribute their flows toward site 70 before and during the maintenance?
+    exhibits:
+      - id: tlocs
+        title: { en: "Tunnel settings of Edge70 in SD-WAN Manager" }
+        body: |
+          | Color | IPSEC Preference | IPSEC Weight |
+          | --- | --- | --- |
+          | mpls | 100 | 4 |
+          | biz-internet | 100 | 1 |
+          | public-internet | 0 | 10 |
+    body:
+      options:
+        - { id: a, text: { en: "Before: 4 to mpls, 1 to biz-internet and 10 to public-internet. During: 1 to biz-internet and 10 to public-internet." } }
+        - { id: b, text: { en: "Before: 4 to mpls for each 1 to biz-internet. During: all to biz-internet." } }
+        - { id: c, text: { en: "Before: 4 to mpls for each 1 to biz-internet. During: 1 to biz-internet for each 10 to public-internet." } }
+        - { id: d, text: { en: "Before: all to mpls. During: all to biz-internet." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The TLOC preference is compared first, so only the two TLOCs with preference 100 are used, and their weights share the flows at about 4 to 1. When mpls goes down, biz-internet is the only TLOC left with the highest preference and takes all the flows. The public-internet TLOC is used only if both others fail.
+      options:
+        a: { en: "The weight does not share traffic among TLOCs of different preferences, so public-internet receives nothing while a TLOC with preference 100 is up." }
+        c: { en: "The loss of mpls does not change the preference of the two remaining TLOCs: biz-internet still wins with 100 against 0, whatever the weights are." }
+        d: { en: "mpls and biz-internet have the same preference. A higher weight gives mpls a larger share, not all the flows." }
+    references:
+      - title: "Configure VPN ethernet interface | VPN Ethernet Interface | Cisco Catalyst SD-WAN Interfaces Configuration Guide, Release 26.x and Later - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/interfaces/interfaces-configuration-guide/vpn-ethernet-intface/configure-vpn-ethernet-interface.html
+      - title: "Cisco IOS XE Catalyst SD-WAN Qualified Command Reference Guide - SD-WAN Tunnel Interface Commands [Cisco SD-WAN] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/command/iosxe/qualified-cli-command-reference-guide/m-sdwan-tunnel-interface-cmds.html
+
+  # ------------------------------------------------------------------ 7
+  - id: ensdwi-qz-33-07
+    objective: "3.4.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A mining company defines the role of each WAN circuit at its sites. All tunnel settings are at their defaults today, and each role must be met by changing one setting.
+
+        Drag the setting on the left to the circuit role that it meets on the right. Each setting can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: pref, text: { en: "A higher IPSEC Preference on the other TLOCs of the site" } }
+        - { id: weight, text: { en: "A higher IPSEC Weight on the other TLOCs of the site" } }
+        - { id: last, text: "`last-resort-circuit`" }
+        - { id: vman, text: "`vmanage-connection-preference 0`" }
+        - { id: maxc, text: "`max-control-connections 0`" }
+        - { id: group, text: { en: "One tunnel group ID for the private TLOCs, another for the internet TLOCs" } }
+        - { id: restrict, text: { en: "The restrict option on the private colors" } }
+      targets:
+        - { id: t1, text: { en: "Satellite: its tunnels and BFD sessions stay active for monitoring, but remote sites send no user traffic to it while another TLOC of the site is up" } }
+        - { id: t2, text: { en: "LTE: the circuit stays dormant until all the other tunnel interfaces of the router have failed" } }
+        - { id: t3, text: { en: "Partner network: it carries user traffic between sites, but none of the SD-WAN control components can be reached through it" } }
+        - { id: t4, text: { en: "Metered internet: it carries user traffic and connections to the SD-WAN Controllers, but never the connection to SD-WAN Manager" } }
+        - { id: t5, text: { en: "private1 and private2 networks, which are interconnected: their TLOCs form tunnels with each other, but not with internet TLOCs" } }
+    answer:
+      mapping: { t1: pref, t2: last, t3: maxc, t4: vman, t5: group }
+    explanation:
+      correct:
+        en: |
+          Remote sites send traffic only to the TLOCs with the highest preference, so raising the preference of the other TLOCs keeps the satellite tunnels up but unused. A circuit of last resort stays dormant instead. `max-control-connections 0` makes a tunnel carry data only, while `vmanage-connection-preference 0` excludes only the connection to SD-WAN Manager. TLOCs with the same tunnel group ID form tunnels whatever their colors, and TLOCs with different group IDs don't.
+      options:
+        weight: { en: "The weight shares flows among TLOCs of equal preference; the satellite TLOC would still receive a share." }
+        restrict: { en: "With restrict, a TLOC forms tunnels only with TLOCs of the same color, so private1 and private2 could no longer form tunnels with each other." }
+    references:
+      - title: "Cisco IOS XE Catalyst SD-WAN Qualified Command Reference Guide - SD-WAN Tunnel Interface Commands [Cisco SD-WAN] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/command/iosxe/qualified-cli-command-reference-guide/m-sdwan-tunnel-interface-cmds.html
+      - title: "Design Zone for Branch/WAN - Cisco Catalyst SD-WAN Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/solutions/CVD/SDWAN/cisco-sdwan-design-guide.html
+
+  # ------------------------------------------------------------------ 8
+  - id: ensdwi-qz-33-08
+    objective: "3.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Edge20 has the OMP configuration and the routes shown in the exhibits. There is no other `advertise` command on the router, and no centralized policy filters its routes.
+
+        Which three prefixes does Edge20 advertise into OMP? (Choose three.)
+    exhibits:
+      - id: cfg
+        title: { en: "OMP configuration of Edge20" }
+        body: |
+          ```text
+          sdwan
+           omp
+            address-family ipv4
+             advertise connected
+             advertise static
+            !
+            address-family ipv4 vrf 10
+             advertise bgp
+             advertise aggregate 10.20.0.0/16 aggregate-only
+            !
+           !
+          ```
+      - id: routes
+        title: { en: "Routes learned at the site" }
+        body: |
+          | VRF | Prefix | Source |
+          | --- | --- | --- |
+          | 10 | 10.20.8.0/24 | Connected |
+          | 10 | 10.20.9.0/24 | Connected |
+          | 10 | 172.16.20.0/24 | Static |
+          | 10 | 10.90.0.0/16 | BGP |
+          | 10 | 192.168.77.0/24 | EIGRP |
+          | 30 | 10.95.0.0/16 | BGP |
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "10.20.0.0/16 in VRF 10" } }
+        - { id: b, text: { en: "10.95.0.0/16 in VRF 30" } }
+        - { id: c, text: { en: "10.20.8.0/24 in VRF 10" } }
+        - { id: d, text: { en: "172.16.20.0/24 in VRF 10" } }
+        - { id: e, text: { en: "192.168.77.0/24 in VRF 10" } }
+        - { id: f, text: { en: "10.90.0.0/16 in VRF 10" } }
+    answer: { optionIds: [a, d, f] }
+    explanation:
+      correct:
+        en: |
+          The global address family applies to every VRF, so the connected and static routes of VRF 10 are candidates. The two connected /24 prefixes are inside 10.20.0.0/16, and `aggregate-only` replaces them with the aggregate. The static prefix is outside the aggregate and is advertised as it is. `advertise bgp` under VRF 10 adds 10.90.0.0/16.
+      options:
+        b: { en: "BGP is enabled only under VRF 10, and BGP routes are not advertised into OMP by default, so the BGP route of VRF 30 stays local." }
+        c: { en: "This prefix is more specific than the aggregate, and `aggregate-only` suppresses the more specific prefixes." }
+        e: { en: "EIGRP routes enter OMP only with `advertise eigrp`, which is configured neither globally nor for VRF 10." }
+    references:
+      - title: "Configure OMP | Overlay Management Protocol | Cisco Catalyst SD-WAN Routing Configuration Guide, Release 26.x and Later - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/routing/routing-configuration-guide/OMP-routing-protocol-ref/configure-omp.html
+      - title: "OMP route redistribution | Overlay Management Protocol | Cisco Catalyst SD-WAN Routing Configuration Guide, Release 26.x and Later - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/routing/routing-configuration-guide/OMP-routing-protocol-ref/omp-route-redistribution.html
+
+  # ------------------------------------------------------------------ 9
+  - id: ensdwi-qz-33-09
+    objective: "3.3.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        Edge5 has learned the five OMP paths to 10.30.0.0/16 in the exhibit. All of them are valid and active, have the same administrative distance, and point to TLOCs with BFD sessions up. The best-path settings of Edge5 are at their defaults, and the overlay uses neither Multi-Region Fabric nor affinity groups. For a failover test, an engineer withdraws the best path, waits, then withdraws the new best path, and so on.
+
+        In which order does Edge5 use the five paths? To answer, arrange the paths from the first one used to the last one used.
+    exhibits:
+      - id: paths
+        title: { en: "Attributes of the OMP paths to 10.30.0.0/16" }
+        body: |
+          | Path | OMP preference | Path type | TLOC preference | Origin | Origin metric |
+          | --- | --- | --- | --- | --- | --- |
+          | 1 | 100 | Transport gateway | 200 | Static | 0 |
+          | 2 | 100 | Direct | 50 | OSPF intra-area | 10 |
+          | 3 | 50 | Direct | 300 | Static | 0 |
+          | 4 | 100 | Direct | 0 | Static | 0 |
+          | 5 | 100 | Direct | 50 | eBGP | 30 |
+    body:
+      count: 5
+      actions:
+        - { id: p1, text: { en: "Path 1" } }
+        - { id: p2, text: { en: "Path 2" } }
+        - { id: p3, text: { en: "Path 3" } }
+        - { id: p4, text: { en: "Path 4" } }
+        - { id: p5, text: { en: "Path 5" } }
+    answer:
+      sequence: [p5, p2, p4, p1, p3]
+    explanation:
+      correct:
+        en: |
+          The OMP preference is compared first, so path 3 (50) comes last in spite of its TLOC preference of 300. Next, a direct path beats a transport gateway path by default, which puts path 1 fourth. Among the direct paths, the higher TLOC preference puts paths 2 and 5 ahead of path 4. Paths 2 and 5 tie on TLOC preference, and the origin type decides before the origin metric: eBGP ranks ahead of OSPF intra-area, so path 5 wins with its higher metric.
+    references:
+      - title: "OMP route redistribution | Overlay Management Protocol | Cisco Catalyst SD-WAN Routing Configuration Guide, Release 26.x and Later - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/routing/routing-configuration-guide/OMP-routing-protocol-ref/omp-route-redistribution.html
+
+  # ------------------------------------------------------------------ 10
+  - id: ensdwi-qz-33-10
+    objective: "3.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        DC-Edge1 and DC-Edge2 both advertise 10.0.0.0/8 with identical OMP route attributes, and the exhibit shows their TLOCs. The Controllers (formerly vSmart) advertise one path per TLOC to the branches, and no centralized policy is applied. Every branch router has BFD sessions up to all six data center TLOCs, but sends its traffic for 10.0.0.0/8 only to mpls TLOCs. Apart from the values in the exhibit, all OMP and tunnel settings are at their defaults.
+
+        Each branch must share its flows over all six data center TLOCs at the same time. Which three changes are required? (Choose three.)
+    exhibits:
+      - id: tlocs
+        title: { en: "TLOCs of the data center routers" }
+        body: |
+          | Router | Color | IPSEC Preference | IPSEC Weight |
+          | --- | --- | --- | --- |
+          | DC-Edge1 | mpls | 200 | 1 |
+          | DC-Edge1 | biz-internet | 0 | 1 |
+          | DC-Edge1 | private1 | 0 | 1 |
+          | DC-Edge2 | mpls | 200 | 1 |
+          | DC-Edge2 | biz-internet | 0 | 1 |
+          | DC-Edge2 | private1 | 0 | 1 |
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Configure `send-path-limit 6` on the branch routers." } }
+        - { id: b, text: { en: "Configure `ecmp-limit 6` on the branch routers." } }
+        - { id: c, text: { en: "Configure `ecmp-limit 6` on the DC-Edge routers." } }
+        - { id: d, text: { en: "Configure `send-path-limit 6` on the Controllers." } }
+        - { id: e, text: { en: "Set the IPSEC Preference of the two mpls TLOCs to 0." } }
+        - { id: f, text: { en: "Set the IPSEC Weight of the biz-internet and private1 TLOCs to 200." } }
+    answer: { optionIds: [b, d, e] }
+    explanation:
+      correct:
+        en: |
+          Three separate limits apply. The Controllers advertise at most 4 equal-cost paths per prefix by default, so they need a higher `send-path-limit` to send all six. The branches then prefer the mpls paths because of the TLOC preference of 200, so all six TLOCs need the same preference. Finally, a router installs only 4 OMP paths by default, so the branches need a higher `ecmp-limit`.
+      options:
+        a: { en: "On a branch router, this limit applies to the paths that the router itself advertises, not to those that it receives from the Controllers." }
+        c: { en: "This limit applies to the paths that a router installs. The paths to 10.0.0.0/8 must be installed on the branches, not on the routers that advertise the prefix." }
+        f: { en: "The weight shares flows only among TLOCs of equal preference; it does not offset the mpls preference of 200. Once the preferences are equal, the weights of 1 already use all the TLOCs." }
+    references:
+      - title: "Configure OMP | Overlay Management Protocol | Cisco Catalyst SD-WAN Routing Configuration Guide, Release 26.x and Later - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/routing/routing-configuration-guide/OMP-routing-protocol-ref/configure-omp.html
+      - title: "OMP route redistribution | Overlay Management Protocol | Cisco Catalyst SD-WAN Routing Configuration Guide, Release 26.x and Later - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/routing/routing-configuration-guide/OMP-routing-protocol-ref/omp-route-redistribution.html
