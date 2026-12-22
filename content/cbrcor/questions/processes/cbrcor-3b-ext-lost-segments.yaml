@@ -1,0 +1,44 @@
+id: cbrcor-3b-ext-lost-segments
+objective: "3.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An analyst wants to extract the program downloaded by 10.20.14.37. The HTTP export finishes without an error, but the folder is empty.
+
+    Which interpretation leads to the right next step?
+exhibits:
+  - id: ex1
+    title: { en: "Capture of the download (columns shortened)" }
+    body: |
+      ```text
+      $ tshark -r srv07.pcap -Y 'http or tcp.analysis.flags or tcp.ack == 14931'
+       4 10.20.14.37 → 203.0.113.80 HTTP GET /d/setup.exe HTTP/1.1
+      13 203.0.113.80 → 10.20.14.37 TCP  [TCP Previous segment not captured]
+                                         80 → 50112 [ACK] Seq=12601 Len=1400
+      15 10.20.14.37 → 203.0.113.80 TCP  50112 → 80 [ACK] Seq=78 Ack=14931
+      $ tshark -q -r srv07.pcap --export-objects http,out
+      $ ls out
+      $
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The capture lost packets, so take the file from the workstation" } }
+    - { id: b, text: { en: "The server cut the transfer, so the workstation never held the file" } }
+    - { id: c, text: { en: "The session is encrypted, so ask the workstation for its session keys" } }
+    - { id: d, text: { en: "The file used another protocol, so repeat the export for SMB objects" } }
+answer:
+  optionId: a
+explanation:
+  correct:
+    en: "Wireshark reports a segment that is absent from the capture, while the client acknowledges the whole response. The loss is therefore in the recording, not in the transfer. The object can't be rebuilt from this capture, but the workstation had a complete copy."
+  options:
+    b: { en: "The workstation acknowledged byte 14931, after the missing part. It received data that the capture doesn't contain." }
+    c: { en: "The GET request is readable: this is HTTP without encryption." }
+    d: { en: "The capture shows the HTTP request for `setup.exe` and the packets of its response." }
+references:
+  - title: "5.7. Exporting Data"
+    url: https://www.wireshark.org/docs/wsug_html_chunked/ChIOExportSection.html
+  - title: "tshark(1)"
+    url: https://www.wireshark.org/docs/man-pages/tshark.html

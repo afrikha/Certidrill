@@ -1,0 +1,51 @@
+id: cbrcor-3b-re-required-argument
+objective: "3.3.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A sandbox started `prn.exe` without arguments, and the program ended at once. The exhibit shows the function that the program calls first, then the code that uses its result. The argument count in `ecx` includes the name of the program.
+
+    Which command line lets the sandbox observe the rest of the program?
+exhibits:
+  - id: ex1
+    title: { en: "Disassembly (shortened)" }
+    body: |
+      ```text
+      fcn.1400014c2:          ; ecx = argument count, rdx = argument list
+        0x1400014c6   mov eax, 0
+        0x1400014cb   cmp ecx, 2
+        0x1400014ce   jle 0x1400014e8
+        0x1400014d0   mov rcx, qword [rdx + 8]
+        0x1400014d4   lea rdx, str.__sync             ; "--sync"
+        0x1400014db   call sub.msvcrt.dll_strcmp
+        0x1400014e0   test eax, eax
+        0x1400014e2   sete al
+        0x1400014e5   movzx eax, al
+        0x1400014e8   add rsp, 0x28
+        0x1400014ec   ret
+      caller:  0x14000154f   test eax, eax
+               0x140001551   jne 0x14000155f          ; rest of the program
+               0x140001553   mov eax, 0               ; end
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`prn.exe --sync`" } }
+    - { id: b, text: { en: "`prn.exe job1 job2`" } }
+    - { id: c, text: { en: "`prn.exe --sync job1`" } }
+    - { id: d, text: { en: "`prn.exe job1 --sync`" } }
+answer:
+  optionId: c
+explanation:
+  correct:
+    en: "`cmp ecx, 2` with `jle` rejects a count of 2 or less, so at least two arguments must follow the program name. `[rdx + 8]` is the first of them, and `strcmp` returns 0 only if it equals `--sync`. The function then returns 1, and `jne` in the caller goes to the rest of the program."
+  options:
+    a: { en: "The count is 2. The jump at `0x1400014ce` is taken for 2 or less, and the function returns 0." }
+    b: { en: "The count is 3, but the first argument is not `--sync`, so the comparison fails." }
+    d: { en: "The function compares the first argument, at `[rdx + 8]`. Here it is `job1`." }
+references:
+  - title: "Code Analysis - The Official Radare2 Book"
+    url: https://book.rada.re/analysis/code_analysis.html
+  - title: "Variables - The Official Radare2 Book"
+    url: https://book.rada.re/analysis/variables.html
