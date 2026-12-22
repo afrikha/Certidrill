@@ -1,0 +1,43 @@
+id: dcai-4c-nccl-wrong-interface
+objective: "4.4.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A job on one server works. The same job on two servers hangs during the initialization. The network team confirms that the servers reach each other through `ens1f0`. The exhibit shows the interfaces of each server and the line that `NCCL_DEBUG=INFO` helped to find.
+
+    What should the engineer change?
+exhibits:
+  - id: ex1
+    title: { en: "Interfaces (same on both servers)" }
+    body: |
+      ```text
+      Interface   State   Address
+      ---------   -----   ------------------------------------------
+      lo          up      127.0.0.1
+      docker0     up      172.17.0.1 (local containers)
+      ens1f0      up      198.51.100.x (reachable from all servers)
+
+      Interface selected by NCCL for its connections: docker0
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Set `NCCL_IB_TC` to the traffic class of the fabric" } }
+    - { id: b, text: { en: "Set `NCCL_DEBUG` to `WARN` to shorten the job output" } }
+    - { id: c, text: { en: "Set `NCCL_IB_TIMEOUT` to a higher value for the job" } }
+    - { id: d, text: { en: "Set `NCCL_SOCKET_IFNAME` to `ens1f0` for the job" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      NCCL detects the network interfaces automatically. If an interface is up but can't reach the other nodes, NCCL may still use it and then fail or hang during the initialization. `docker0` is a local bridge with the same address on every server. `NCCL_SOCKET_IFNAME` tells NCCL which interface to use.
+  options:
+    a: { en: "This marks the RDMA packets for QoS. It doesn't select the interface for the initial connections." }
+    b: { en: "This only changes the quantity of messages in the output." }
+    c: { en: "A longer timeout would only delay the failure. The chosen interface can't reach the other server." }
+references:
+  - title: "Networking Troubleshooting — NCCL 2.32.3 documentation"
+    url: https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting/networking_troubleshooting.html
+  - title: "Environment Variables — NCCL 2.32.3 documentation"
+    url: https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html

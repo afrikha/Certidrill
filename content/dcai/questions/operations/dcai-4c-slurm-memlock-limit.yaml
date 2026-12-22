@@ -1,0 +1,41 @@
+id: dcai-4c-slurm-memlock-limit
+objective: "4.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    After the installation of a new server, every NCCL job that Slurm starts on it fails with the warning of the exhibit. The administrator has already added `* soft memlock unlimited` and `* hard memlock unlimited` to `/etc/security/limits.conf`. The exhibit also shows two checks.
+
+    What remains to be done?
+exhibits:
+  - id: ex1
+    title: { en: "Message and checks" }
+    body: |
+      ```text
+      NCCL WARN Call to ibv_reg_mr failed
+
+      $ ssh gpu21 'ulimit -l'
+      unlimited
+
+      $ srun --nodelist=gpu21 bash -c 'ulimit -l'
+      64
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Make Slurm start its jobs with the new limit" } }
+    - { id: b, text: { en: "Add more physical memory to the new server" } }
+    - { id: c, text: { en: "Set the RoCEv2 GID index by hand for NCCL" } }
+    - { id: d, text: { en: "Add the two lines to the file a second time" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      RDMA must register memory that stays locked, and `ibv_reg_mr` fails if the limit is too low. The new limit applies to new login sessions, but the job started by Slurm still has a limit of 64 KB. A Slurm cluster needs a further step, so that jobs are launched with the updated limits. `ulimit -l` in a job then proves the correction.
+  options:
+    b: { en: "The limit concerns the memory that a process may lock, not the memory of the server." }
+    c: { en: "A wrong GID index causes an error of `ibv_modify_qp`, not of `ibv_reg_mr`." }
+    d: { en: "The file is correct, because a new SSH session already gets the unlimited value." }
+references:
+  - title: "Networking Troubleshooting — NCCL 2.32.3 documentation"
+    url: https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting/networking_troubleshooting.html

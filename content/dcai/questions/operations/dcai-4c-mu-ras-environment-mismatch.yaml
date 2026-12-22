@@ -1,0 +1,45 @@
+id: dcai-4c-mu-ras-environment-mismatch
+objective: "4.4.1"
+type: multi
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A job with 32 ranks has an unstable throughput. The fabric puts only packets with DSCP 24 (traffic class 96) in its no-drop RoCEv2 class. The engineer runs `ncclras -D`, and the exhibit shows an extract of the report.
+
+    Which two conclusions are correct? (Choose two.)
+exhibits:
+  - id: ex1
+    title: { en: "Extract of the RAS diagnostics" }
+    body: |
+      ```text
+      NCCL DIAG [OK]   GPU inventory: consistent across 32 ranks
+      NCCL DIAG [OK]   ECC: no uncorrected volatile errors across 32 ranks
+      NCCL DIAG [OK]   Xid/SXid: no events requiring immediate attention
+      NCCL DIAG [INFO] NCCL environment: NCCL_IB_TC=96 on rank(s) {0,1,...}
+                       24 ranks: 0 to 23
+      NCCL DIAG [INFO] NCCL environment: NCCL_IB_TC=0 on rank(s) {24,25,...}
+                       8 ranks: 24 to 31
+      ```
+body:
+  choose: 2
+  options:
+    - { id: a, text: { en: "All the ranks are configured correctly, because no line shows an error." } }
+    - { id: b, text: { en: "Ranks 24 to 31 run on GPUs that must be reset before the next job." } }
+    - { id: c, text: { en: "Ranks 24 to 31 send their RoCEv2 traffic outside the no-drop class." } }
+    - { id: d, text: { en: "A bandwidth test is still needed to judge the paths between the servers." } }
+    - { id: e, text: { en: "Ranks 0 to 23 use a wrong value, which must be changed to zero." } }
+answer: { optionIds: [c, d] }
+explanation:
+  correct:
+    en: |
+      `NCCL_IB_TC` defines the traffic class of the RoCEv2 packets. The value 96 corresponds to DSCP 24, and the value 0 to DSCP 0. The traffic of ranks 24 to 31 therefore enters the default class, where drops are possible. The diagnostics compare configurations but don't use the data paths of NCCL, so they don't replace a bandwidth test.
+  options:
+    a: { en: "`[INFO]` marks a condition that may need a review, such as this difference between ranks." }
+    b: { en: "The report shows no ECC error and no Xid. Only one environment variable is different." }
+    e: { en: "Traffic class 96 corresponds to DSCP 24, the value that the fabric expects." }
+references:
+  - title: "RAS — NCCL 2.32.3 documentation"
+    url: https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting/ras.html
+  - title: "Environment Variables — NCCL 2.32.3 documentation"
+    url: https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html
