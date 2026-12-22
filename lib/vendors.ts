@@ -227,7 +227,7 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "support.apple.com": ["/guide/", "/en-us/"],
       "support.google.com": ["/android/", "/drive/", "/websearch/", "/googleplay/"],
       "man7.org": ["/linux/man-pages/"],
-      "docs.aws.amazon.com": ["/iam/", "/amazons3/", "/elasticloadbalancing/", "/directconnect/", "/security-ir/", "/awscloudtrail/", "/ebs/", "/vpc/"],
+      "docs.aws.amazon.com": ["/iam/", "/amazons3/", "/elasticloadbalancing/", "/directconnect/", "/security-ir/", "/awscloudtrail/", "/ebs/", "/vpc/", "/AWSEC2/"],
       "docs.cloud.google.com": ["/network-connectivity/docs/interconnect/", "/logging/docs/"],
       "www.gnu.org": ["/software/bash/", "/software/diffutils/"],
       "github.com": ["/meraki/dashboard-api-python", "/ciscodevnet/", "/modelcontextprotocol/python-sdk", "/openconfig/public", "/openconfig/reference", "/yangmodels/yang", "/ktbyers/netmiko"],

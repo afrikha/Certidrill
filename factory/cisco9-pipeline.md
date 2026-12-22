@@ -27,6 +27,7 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 | Orchestrator | PR #62 (vague 8) fusionnée le 22/12/2026, branche remise sur main ; la vague 9 est poussée à partir d’ici |
 | C-cbrfir-1 | 4 chapitres, 0 problème |
 | Q-cbrfir-1b | 41 questions, 0 problème |
+| C-cbrfir-2 | 4 chapitres, 0 problème ; règle YARA, XOR et Base64 vérifiés par exécution |
 
 ## Review / FIX notes
 
@@ -36,3 +37,4 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 - Polymorphic / metamorphic: ATT&CK merges the two words; a question describes the mechanism.
 - GitHub repositories of Ghidra, edb-debugger and xortool are refused by the network: not cited, not worked around.
 - CBRCOR: MTTD, MTTA, MTTC and MTTR have no single definition: the stem gives the one used. Pyramid of Pain has no accepted source page: no question depends on it. "ISO 27101" (topic 1.4) is a typo for ISO/IEC 27001: said once in the course, never tested.
+- Staged containment is documented by AWS Security Incident Response (https://docs.aws.amazon.com/security-ir/latest/userguide/contain.html) for that service only. HxD, Ghidra and edb-debugger: general role only (pages refused), no finer detail in a question. When to revoke cloud credentials depends on the case: no ordering question on that step.
