@@ -38,6 +38,7 @@ Started 2026-12-22, while PR #60 (wave 6) was waiting for CI, on the owner's ins
 | Q-dcaci-3d | OK : 34 questions (brouillon), validate 0 problème ; domaine 3 complet (137 questions) |
 | C-enauto-4 | OK : chapitres 33, 34, 35, 36 (EN), check-cert 0 problème ; options de cisco.catalystcenter et variables système de l'éditeur de modèles non lues, non enseignées |
 | Q-enauto-2b | OK : 25 questions (brouillon), validate 0 problème ; content et save-config par RESTCONF fondés sur la RFC 8040 |
+| Q-enauto-1a | OK : 28 questions (brouillon), validate 0 problème ; deux réponses déduites des fichiers YANG 17.18.1 (deviation-mtu, deprecated-1718), à relire en FIX |
 
 ## Review / FIX notes
 - DCCOR, chapitre 17 et questions liées : SCVMM et vPod présentés comme pris en charge, à vérifier (rapport A-dcaci).
