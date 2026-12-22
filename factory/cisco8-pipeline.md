@@ -20,5 +20,6 @@ Started 2026-12-22, while PR #61 (wave 7) was waiting for CI, on the owner's ins
 | A-sncf | OK : 4 domaines, 45 objectifs (2.2, 2.5.b et 2.5.c découpés), 28 chapitres, banque 683, referential OK ; www.cisco.com a refusé une rafale de 32 requêtes (403), l'accès est normal à l'unité : les rédacteurs espacent leurs lectures et vérifient les pièges du profil |
 | Orchestrator | tâches SNCF générées (7 C, 13 Q) ; C-sncf-1..5 lancés, le reste en file |
 | PR #61 | fusionnée le 2026-12-22 (CI verte, SonarCloud « Passed », revue traitée) ; branche remise sur main |
+| C-ensld-5 | OK : chapitres 32 à 35 (EN), check-cert 0 problème ; chiffres SD-WAN tirés du guide de conception (Manager 20.6 au plus) ; fenêtre anti-rejeu et délai OMP contradictoires, à éviter dans les questions |
 
 ## Review / FIX notes
