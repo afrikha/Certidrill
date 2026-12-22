@@ -57,6 +57,7 @@ Started 2026-12-22, while PR #60 (wave 6) was waiting for CI, on the owner's ins
 | Q-enauto-3f | OK : 34 questions (brouillon), validate 0 problème ; chapitre 36 à corriger en FIX : SD-WAN Manager ferme la session la moins récemment utilisée au lieu de refuser la connexion |
 | Q-dcaci-6a | OK : 23 questions (brouillon), validate 0 problème |
 | Q-dcaci-1b | OK : 53 questions (brouillon), validate 0 problème ; comparées à 1c, paires proches listées dans le rapport ; domaine 1 complet (137 questions) |
+| Q-enauto-3a | OK : 35 questions (brouillon), validate 0 problème ; deux points d'accès SD-WAN lus dans le fichier OpenAPI, sans page DevNet |
 
 ## Review / FIX notes
 - DCCOR, chapitre 17 et questions liées : SCVMM et vPod présentés comme pris en charge, à vérifier (rapport A-dcaci).
