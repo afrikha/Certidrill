@@ -33,6 +33,7 @@ Started 2026-12-22, while PR #60 (wave 6) was waiting for CI, on the owner's ins
 | Q-dcaci-2b | OK : 44 questions (brouillon), validate 0 problème ; ARP flooding avec L2 Unknown Unicast en Flood : sources en désaccord, aucune réponse n'en dépend |
 | Q-dcaci-4a | OK : 46 questions (brouillon), validate 0 problème ; quelques symptômes déduits de règles documentées, à relire en FIX |
 | C-enauto-3 | OK : chapitres 26, 27, 31, 32 (EN), check-cert 0 problème ; champs de réponse de l'état d'action SD-WAN Manager non documentés, à éviter dans les questions |
+| Q-dcaci-2a | OK : 58 questions (brouillon), validate 0 problème ; domaine 2 complet (102 questions) |
 
 ## Review / FIX notes
 - DCCOR, chapitre 17 et questions liées : SCVMM et vPod présentés comme pris en charge, à vérifier (rapport A-dcaci).
