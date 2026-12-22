@@ -12,9 +12,9 @@ Multicast sends one copy of a stream over each link, whatever the number of rece
 | Weakness | State grows with sources × groups | RP position matters; links near the RP concentrate traffic |
 | Used by | SSM; PIM sparse mode after the switchover | PIM sparse mode at the start; bidirectional PIM always |
 
-**PIM sparse mode (any-source multicast, ASM)** uses both. The receiver joins the shared tree. The source's first-hop router registers with the RP. Then, by default, the last-hop router switches to the source tree as soon as the first packet arrives. In a normal design, the RP is therefore a **meeting place**, not a permanent forwarding point.
+**PIM sparse mode (any-source multicast, ASM)** uses both. The receiver joins the shared tree. The source's first-hop router registers with the RP. Then, by default, the last-hop router switches to the source tree as soon as the first packet arrives. In a normal design, the RP is therefore a **meeting place**, not a permanent forwarding point. **Dense mode** needs no RP but floods each stream, prunes, and repeats: avoid it over a WAN.
 
-You can keep traffic on the shared tree (`ip pim spt-threshold infinity`) to save state. The cost: the RP becomes part of the data path, for delay, capacity **and** availability. With the default behavior, established streams on the source tree survive the loss of the RP, and only new sources or receivers wait.
+You can keep traffic on the shared tree (`ip pim spt-threshold infinity`), for all groups or a list of them, to save state on the last-hop routers. The RP still learns each source and normally joins its tree. The cost: the RP becomes part of the data path, for delay, capacity **and** availability. With the default behavior, established streams on the source tree survive the loss of the RP, and only new sources or receivers wait.
 
 <!-- section: rpf | objectives: 4.4.1 -->
 ## RPF ties multicast to unicast routing
@@ -28,7 +28,9 @@ A router accepts a multicast packet only from the interface that its unicast rou
 | No route to an external source | No RPF interface | Import the route, or translate the source with service reflection |
 | Path change after a failure | Tree rebuilt after unicast converges | Tune unicast first: multicast is never faster |
 
-At Layer 2, **IGMP snooping** limits a stream to interested ports. It learns from the answers to IGMP queries, normally sent by a PIM router. In a VLAN with **no** multicast router, no one asks, so enable a snooping querier; otherwise group membership expires.
+At Layer 2, **IGMP snooping** limits a stream to interested ports. It learns from the answers to IGMP queries, normally sent by a PIM router. In a VLAN with **no** multicast router, no one asks, so enable a snooping querier; otherwise group membership expires. Only the last 23 bits of a group enter its MAC address, so 239.10.20.1 and 239.138.20.1 share one.
+
+With several routers on a segment, the PIM **designated router** joins the trees for the hosts: highest DR priority, then highest address. By default it [ignores HSRP](https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-multicast/b-ip-multicast/m_imc_hsrp_aware.html), so align the two roles.
 
 > **Exam trap.** Changing an IGP cost moves multicast as well: it changes the RPF interface. An answer that "tunes PIM metrics" on sparse mode is wrong; PIM reads the unicast table.
 
@@ -42,8 +44,8 @@ At Layer 2, **IGMP snooping** limits a stream to interested ports. It learns fro
 | Method | Strength | Limits |
 |---|---|---|
 | Static address | Predictable, easy to audit | Every router configured; no failover by itself |
-| Auto-RP | Dynamic; can be scoped | Cisco only; its own groups need dense mode or a listener function |
-| Bootstrap router (BSR) | Standard, multivendor, dynamic | RP announcements cannot be scoped; failover depends on timers |
+| Auto-RP | Dynamic; can be scoped by TTL | Cisco only; its own groups need the listener function, or sparse-dense mode, which floods any group without an RP |
+| Bootstrap router (BSR) | Standard, multivendor, dynamic | No scoping by TTL, only a domain border (`ip pim bsr-border`); failover depends on timers (RP holdtime 150 s by default) |
 | **Static address + Anycast RP** | Predictable **and** redundant | MSDP between the RPs in IPv4 |
 
 Cisco doesn't support Auto-RP and BSR together in one network.
@@ -65,7 +67,7 @@ ip msdp originator-id Loopback0
 - MSDP peers use their **unique** addresses, never the shared one, and announce themselves with it.
 - The shared address must not become the router ID of OSPF or BGP: duplicate IDs break adjacencies.
 - With three RPs or more, a mesh group limits the flooding of source announcements.
-- MSDP exists for IPv4 only. For IPv6, use PIM Anycast RP, which copies register messages between the RPs.
+- MSDP exists for IPv4 only. For IPv6, use PIM Anycast RP, which copies register messages between the RPs. IPv6 can also carry the address of a single RP inside the group address (*embedded RP*).
 
 **Failure mode.** Without MSDP, everything seems to work until a source and a receiver choose different RPs: some receivers hear nothing.
 
@@ -76,10 +78,10 @@ ip msdp originator-id Loopback0
 
 **Source Specific Multicast (SSM)** lets the receiver name the source. The last-hop router joins the source tree directly. No RP, no register, no MSDP, no shared tree. The reserved IPv4 range is 232.0.0.0/8.
 
-- *Meets:* one-to-many streams with known sources; protection against unwanted sources, because nobody receives a source that it didn't request; reuse of the same group by different sources.
-- *Limits:* applications and hosts must support IGMPv3 (MLDv2 for IPv6), and the application must know the source address. State grows with the number of sources.
-- *Transition:* for hosts with IGMPv2 only, [SSM mapping](https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-multicast/b-ip-multicast/m_imc_ssm_map-0.html) on the last-hop router supplies the source, from a static list or from DNS.
-- *Cost:* source redundancy moves to the application: two source addresses to join, or one address announced from two places.
+- *Meets:* one-to-many streams with known sources; protection against unwanted sources, because routers forward only requested sources; reuse of the same group by different sources. But [IGMP snooping filters by group only](https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/ip_mcast_rtng/b_1715_ip_mcast_rtng_9300_cg/configuring_ssm.html): inside a VLAN, sources that share a group mix.
+- *Limits:* applications and hosts must support IGMPv3 (MLDv2 for IPv6), and the application must know the source address. Older snooping switches may not recognize IGMPv3, and an old application that uses 232.0.0.0/8 without naming a source stops working (without SSM mapping). State grows with the number of sources.
+- *Transition:* in a sparse mode network, only the last-hop routers need SSM support. For hosts with IGMPv2 only, [SSM mapping](https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-multicast/b-ip-multicast/m_imc_ssm_map-0.html) on the last-hop router supplies the source, from a static list or from DNS.
+- *Cost:* source redundancy. Either the application joins two source addresses, or two sources share one address and each router joins the nearest. The second asks nothing of the application, but it is only a [warm standby](https://www.rfc-editor.org/rfc/rfc9856.html): one copy, with a loss during failover.
 
 [RFC 8815](https://www.rfc-editor.org/rfc/rfc8815.txt) recommends ending the use of ASM **between** domains and prefers SSM inside a domain where applications allow it.
 
@@ -106,8 +108,8 @@ Two organizations rarely accept the same RP: each wants to control its own sourc
 Cost and risks of MSDP:
 
 - **State.** Every active source is announced again every minute. A burst of false sources fills memory: set [SA limits](https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-multicast/b-ip-multicast/m_imc_msdp_im_pim_sim.html) on every peer.
-- **Leaks.** Filter private groups (239.0.0.0/8), private sources and the SSM range at the border. Add a multicast boundary on the interface.
-- **RPF of announcements.** With several peers, MSDP checks them against BGP paths. A stub site with one peer, or a default peer, avoids that dependency.
+- **Leaks.** Filter private groups (239.0.0.0/8), private sources and the SSM range at the border, never between the Anycast RPs of one domain. Add a multicast boundary on the interface that permits the exchanged groups. Between your own sites, a boundary keeps 239.255.0.0/16 (local scope) inside each one.
+- **RPF of announcements.** With several peers, MSDP checks them against BGP paths. A stub site with one peer, or a default peer, avoids that dependency. Several default peers without a prefix list work one at a time.
 
 If both sides control the application, SSM removes all of this: receivers join the remote source directly.
 
@@ -116,7 +118,7 @@ If both sides control the application, SSM removes all of this: receivers join t
 
 Sometimes neither addresses nor routing can be shared: the partner's group overlaps with yours, its source addresses have no route in your network, or it delivers unicast. [Service reflection](https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-multicast/b-ip-multicast/m_imc_service_reflect-0.html) ends the external stream on a border router and re-originates it inside with addresses that you choose. It works like NAT for multicast.
 
-A virtual interface (`Vif1`) joins the external group and becomes the **new source**. Its subnet is announced in your IGP, so the RPF check succeeds everywhere without importing any external route.
+A virtual interface (`Vif1`) joins the external group by static membership and becomes the **new source**, which the border router registers with the internal RP. Its subnet is announced in your IGP, so the RPF check succeeds everywhere without importing any external route.
 
 | Translation | Use |
 |---|---|
@@ -124,9 +126,9 @@ A virtual interface (`Vif1`) joins the external group and becomes the **new sour
 | Multicast to unicast | A segment or cloud receiver without multicast |
 | Unicast to multicast | A feed delivered as unicast, distributed inside to many receivers |
 
-Limits: only IP addresses are translated, not IGMP or PIM messages; one Vif per VRF; the translating router carries the whole stream. For redundancy, receive the feed at two border routers, each with its own translated source or group, and let the application choose. Two reflectors that send the same addresses only create duplicates or RPF drops.
+Limits: only IP addresses are translated, not IGMP or PIM messages; one Vif per VRF; the translating router carries the whole stream. For redundancy, receive the feed at two border routers, each with its own translated source or group, and let the application choose. Two reflectors that send the same addresses give one copy, from the nearest: a warm standby, with a loss during failover.
 
-> **Exam trap.** MSDP announces sources but doesn't change addresses. If the stem mentions **overlapping groups**, or "no external routes may enter the IGP", MSDP fails and service reflection answers.
+> **Exam trap.** MSDP announces sources but doesn't change addresses. If the stem mentions **overlapping groups** or source addresses, or "no external routes may enter the IGP", MSDP fails and service reflection answers.
 
 <!-- section: worked-example | objectives: 4.4.1, 4.5.1 -->
 ## Worked example: a commodity broker

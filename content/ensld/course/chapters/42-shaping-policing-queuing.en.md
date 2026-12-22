@@ -21,6 +21,8 @@ The table follows Cisco's [comparison of policing and shaping](https://www.cisco
 | "Excess may pass if there is room, but goes first under congestion" | Police with markdown (AF31 to AF32 or AF33) and WRED downstream |
 | "Limit backups at night, no drops" | Shape the class |
 
+**Size the burst for TCP.** TCP can send one round-trip time of data in a burst: at 100 Mbit/s and 40 ms, 500,000 bytes. A policer that accepts far less drops packets although the average rate is low.
+
 **Police near the source.** There is no reason to carry traffic across the network and drop it at the far end. When you mark down instead of dropping, stay inside the AF class: a two-rate policer keeps AF31 within the committed rate, marks the middle zone AF32 or AF33, and drops above the peak. Changing the **class** of the excess packets sends one flow through two queues and reorders it.
 
 > **Exam trap.** A policer on the enterprise's own WAN output is rarely the answer to "traffic exceeds the contract": it obeys the rate but discards bursts that a shaper would have absorbed. A shaper on input is never an answer.
@@ -43,9 +45,9 @@ interface GigabitEthernet0/0/0
 
 Points to settle at design time:
 
-- **Rate accounting.** The router's scheduler counts the Layer 2 header but not the frame check sequence or the gap between frames. If the provider counts more, small packets (voice) exceed the contract although the shaper respects it. Shape slightly below the contract, or adjust the overhead.
+- **Rate accounting.** On Ethernet, the router's scheduler counts the Layer 2 header (14 bytes) but not the frame check sequence (4) or the preamble and gap (20). If the provider counts more, small packets (voice) exceed the contract although the shaper respects it: a 200-byte packet is 214 bytes for one and 238 for the other. Shape slightly below the contract, or adjust the overhead.
 - **Priority passes through the parent.** Priority packets count in the shaped rate and are served first at the parent. If two priority levels exist in the child, they compete as equals at the parent.
-- **Hub to spoke.** A shaper at the hub's own rate doesn't protect a small branch: a hub with 1 Gbit/s floods a 40 Mbit/s site. Shape **per destination site** at the hub: a class per site, or per-tunnel QoS on DMVPN and SD-WAN.
+- **Hub to spoke.** A shaper at the hub's own rate doesn't protect a small branch: a hub with 1 Gbit/s floods a 40 Mbit/s site. Shape **per destination site** at the hub: a class per site, or per-tunnel QoS on DMVPN and SD-WAN. If the sites add up to more than the hub's own service, add a shaper at the hub's rate above them; IOS XE supports [three levels](https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/qos_mqc/configuration/xe-17/qos-mqc-xe-17-book/qos-hierar-sched.pdf) at most.
 - **The other direction.** Your output policy protects traffic from the site. Traffic **towards** the site is queued by the provider's edge router, which is why the class mapping below matters.
 
 > **Exam trap.** "The LLQ is configured, but voice breaks up when the 100 Mbit/s service on a 1 Gbit/s port is full" describes a missing shaper, not a priority queue that is too small.
@@ -72,13 +74,13 @@ The figures come from the [EasyQoS design guide](https://www.cisco.com/c/en/us/t
 
 **Voice and video in the same priority queue?** Large video packets and bursts delay small voice packets. Options: two priority levels, voice in level 1 and video in level 2; or voice alone in priority, and adaptive video in a bandwidth queue. Prefer the second on slow links and for conferencing that adapts its rate.
 
-**Bandwidth guarantees** are minimums, not caps. `bandwidth remaining percent` shares what priority leaves, and adapts when the shaped rate changes, so one template fits many sites.
+**Bandwidth guarantees** are minimums, not caps. `bandwidth remaining percent` shares what priority leaves, and adapts when the shaped rate changes, so one template fits many sites. Inside such a class, all flows share one queue by default; `fair-queue` creates 16 flow queues, so a large flow doesn't delay the small ones. It is useless in a policy on a tunnel interface, where all packets have the same outer header.
 
 **WRED** drops early so that TCP flows slow down at different times. It fits queues with mostly TCP. It has no place in the voice queue: voice doesn't slow down, so an early drop is pure loss.
 
-**Buffers.** A longer queue turns loss into delay. That helps a backup and harms a video call. "Increase the queue limit" never answers a latency requirement.
+**Buffers.** A longer queue turns loss into delay. That helps a backup and harms a video call. "Increase the queue limit" never answers a latency requirement. Size the queue from the accepted delay: 100 ms at 20 Mbit/s is 250,000 bytes.
 
-**On switches**, queues are few: a Catalyst 9300 port has eight, of which at most two have priority. Several DSCP values share a queue, so group them by behavior: elastic with elastic, real time with real time.
+**On switches**, queues are few: a Catalyst 9300 port has eight, of which at most two have priority. Several DSCP values share a queue, so group them by behavior, as [RFC 5127](https://www.rfc-editor.org/rfc/rfc5127.txt) does: elastic with elastic, real time with real time.
 
 <!-- section: provider-mapping | objectives: 4.2.4, 4.2.3 -->
 ## End to end: mapping to the provider's classes
@@ -88,10 +90,10 @@ A provider typically sells four to eight classes. Each has a list of accepted DS
 Mapping rules:
 
 1. **Rewrite at your WAN edge, on output**, to the values that the contract accepts. A class that arrives with an unlisted DSCP lands in default, and nothing in your configuration shows it.
-2. **Match the sizes.** If the provider's real-time class is 20 % of the rate, cap your priority class at 20 % as well. Sending 30 % of EF means that the provider drops a third of it, equally across all calls.
-3. **Don't mix TCP and UDP under pressure.** In a shared provider class, video over UDP doesn't slow down after a loss, while TCP does. Video wins and transactions collapse. Separate them if the number of classes allows it.
+2. **Match the sizes.** If the provider's real-time class is 20 % of the rate, cap your priority class at 20 % as well. Sending 30 % of EF means that the provider drops a third of it, equally across all calls. When the contract changes, reduce a shrinking class on your routers first (admission, then policer), but raise a growing class at the provider first.
+3. **Don't mix TCP and UDP under pressure.** In a shared provider class, video over UDP often doesn't slow down after a loss, while TCP does. Video wins and transactions collapse ([RFC 2914](https://www.rfc-editor.org/rfc/rfc2914.txt) shows the effect). Separate them if the number of classes allows it.
 4. **Keep your own queues.** You can run eight queues towards a four-class provider: your router still orders traffic within each provider class.
-5. **Plan the return.** If the provider rewrites the DSCP, the far site must reclassify on input. A tunnel avoids this: the provider sees and changes only the outer header.
+5. **Plan the return.** If the provider rewrites the DSCP, or your own output does (rule 1), the far site must reclassify on input. A tunnel avoids this: the provider sees and changes only the outer header.
 6. **Two providers, two maps.** After failover, traffic meets another list of classes. Each output interface needs its own rewrite.
 
 Over the Internet, no class exists after your router. You can still shape and queue on your side, and per site at the hub; you cannot ask for an SLA.

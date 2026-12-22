@@ -5,8 +5,8 @@ QoS creates no bandwidth. It decides who suffers when bandwidth runs out, and th
 
 Work in this order; each step removes options from the next.
 
-1. **Which applications does the business need?** Cisco's [EasyQoS design guide](https://www.cisco.com/c/en/us/td/docs/solutions/CVD/Dec2017/APIC-EM-EasyQoS-DesignGuide-Dec2017.pdf) sorts them into relevant, default and irrelevant. An executive sponsor settles disputes, not the network team.
-2. **What does each one tolerate?** Voice cares about delay, jitter and loss; a backup cares about total throughput. Common planning targets for voice are 150 ms one-way delay, 30 ms jitter and 1 % loss.
+1. **Which applications does the business need?** Cisco's [EasyQoS design guide](https://www.cisco.com/c/en/us/td/docs/solutions/CVD/Dec2017/APIC-EM-EasyQoS-DesignGuide-Dec2017.pdf) sorts them into relevant, default and irrelevant. The ranking is also a political question: get executive endorsement early.
+2. **What does each one tolerate?** Voice cares about delay, jitter and loss; a backup cares about total throughput. Cisco's [planning targets for voice](https://www.cisco.com/en/US/technologies/tk543/tk759/technologies_white_paper0900aecd80295aa1.pdf) are 150 ms one-way delay, 30 ms jitter and 1 % loss.
 3. **Where can congestion occur?** Anywhere a fast link feeds a slower one: WAN edge, hub towards a small branch, access uplinks, wireless.
 4. **What do the constraints allow?** Queues per switch port, classes sold by the provider, skills of the team.
 
@@ -24,13 +24,13 @@ The strategy is end to end and independent of platforms. The tactics adapt it to
 | Meets | Ample bandwidth, no real-time traffic | A quantified guarantee **per flow**, with a refusal when capacity is missing | Relative or provisioned guarantees **per class**, for thousands of flows |
 | Limits | No protection under congestion | Scale; applications and every hop must take part | No admission: a class can be oversubscribed |
 | Cost | None | Signaling, state, support on every hop | Consistent marking and policy everywhere |
-| Failure mode | Everything degrades together | A hop without RSVP gives no guarantee; a reroute needs a new reservation | One badly sized or wrongly marked class spoils all its flows |
+| Failure mode | Everything degrades together | A hop without RSVP passes its messages on but gives no guarantee; a reroute needs a new reservation | One badly sized or wrongly marked class spoils all its flows |
 
-Enterprises choose **DiffServ** by default because it scales: the core reads six bits and knows nothing about flows. [RFC 2998](https://www.rfc-editor.org/rfc/rfc2998.txt) presents the two models as complementary, not as rivals: IntServ gives explicit admission, DiffServ gives scale.
+Enterprises choose **DiffServ** by default because it scales: the core reads six bits and knows nothing about flows. [RFC 2998](https://www.rfc-editor.org/rfc/rfc2998.txt) presents the two models as complementary, not as rivals: IntServ gives explicit admission, DiffServ gives scale. IntServ offers two services: *guaranteed*, with a calculated bound on queuing delay, and *controlled load*, which only imitates an unloaded network. In DiffServ, the edge classifies, meters, marks, shapes or drops; each hop then applies a *per-hop behavior*.
 
 **What DiffServ cannot do** is say no. Suppose that the priority class is sized for 30 calls. Call 31 is marked exactly like the others, so the excess drops hit all 31 conversations, not only the last one. Two answers exist:
 
-- **Call admission control in the application.** The call agent counts calls per location and refuses the next one. It is simple, but static: it doesn't see the real path or a failed link.
+- **Call admission control in the application.** The call agent counts calls per location, or per link of a [network model](https://www.cisco.com/c/en/us/td/docs/voice_ip_comm/cucm/srnd/collab10/collab10/cac.pdf), and refuses the next one. It is simple, but static: it doesn't see the real path or a failed link. Limits per site don't protect a link shared by several sites; that link needs its own limit.
 - **RSVP for admission, DiffServ for forwarding.** RSVP checks the path and a bandwidth pool, while class-based queuing works on DSCP without per-flow classification. Cisco documents this combination as [RSVP scalability enhancements](https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/qos_rsvp/configuration/xe-17/qos-rsvp-xe-17-book/rsvp-scalability-xe.html). It suits complex topologies where capacity depends on the active path. The RSVP pool must match the size of the priority queue.
 
 | Requirement in the stem | Strategy |
@@ -74,7 +74,7 @@ Cisco follows [RFC 4594](https://www.rfc-editor.org/rfc/rfc4594.txt) with one de
 
 The swap is harmless inside one network and dangerous **between two**. After a merger, or towards a partner, a CS3 packet can be signaling on one side and broadcast video on the other. The exhibit shows two marking plans; the answer is a translation at the border.
 
-For scavenger traffic, [RFC 8622](https://www.rfc-editor.org/rfc/rfc8622.txt) now recommends the LE code point (decimal 1) instead of CS1, because some older networks treat CS1 as **better** than best effort. Follow the plan that your platforms and provider honor.
+For scavenger traffic, [RFC 8622](https://www.rfc-editor.org/rfc/rfc8622.txt) now recommends the LE code point (decimal 1) instead of CS1, because some older networks treat CS1 as **better** than best effort. Follow the plan that your platforms and provider honor. If a provider serves CS1 above its default class, rewrite the outer header at the WAN edge.
 
 > **Exam tip.** Check which source the stem follows. If it says "Cisco recommendations", signaling is CS3. If it quotes RFC 4594, signaling is CS5.
 
@@ -105,7 +105,7 @@ The trust boundary is the point where received markings are accepted or rewritte
 |---|---|---|
 | At the endpoint (its marking is trusted) | Managed devices: phones, video rooms, servers under policy | A user who marks everything EF takes the priority queue |
 | **Access switch port** | The general case: scales, stops abuse at the first hop | A policy on every access port |
-| Conditional: trust only if a Cisco phone is detected | Phone with a PC behind it, on ports that change use | Detection relies on Cisco Discovery Protocol: a convenience, not strong security |
+| Conditional: trust only if a Cisco phone is detected | Phone with a PC behind it, on ports that change use | The port loses its trust when no phone is detected. Detection relies on Cisco Discovery Protocol: a convenience, not strong security |
 | Distribution or WAN edge | Access switches that cannot mark | Local traffic is already mixed; more load on fewer devices |
 | Provider edge | Nothing you control | The provider re-marks or drops according to its contract |
 
@@ -158,7 +158,7 @@ The design point is the last class: without it, any marking that you did not for
 
 - Start from business relevance; QoS arbitrates congestion and never creates capacity.
 - DiffServ: per class, scales, cannot refuse. IntServ with RSVP: per flow, refuses, needs every hop. They combine: RSVP admits, DiffServ forwards.
-- An oversubscribed priority class degrades all calls: size it and control admission.
+- An oversubscribed priority class degrades all calls: size it for every application that uses it, not only voice, and control admission.
 - Mark finely, queue coarsely. Cisco swaps two RFC 4594 values: signaling CS3, broadcast video CS5.
 - Classify once near the source; DSCP survives routing and is copied to tunnel headers, CoS doesn't survive.
 - The trust boundary belongs at the access port; check the platform default, police trusted voice, reset the rest.

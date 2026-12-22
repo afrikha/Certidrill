@@ -25,7 +25,7 @@ The device sends the **full content** of the subscribed data at a fixed interval
 - **Meets**: trends, capacity planning, baselines, anomaly detection. Counters and gauges, such as interface octets, CPU and memory, change constantly and only make sense as a series.
 - **Limits**: an event between two samples is seen late, or not at all if the value returns. A link that fails for five seconds between two 60-second samples leaves no trace in its state (its flap counter may show it).
 - **Cost**: proportional to the number of objects and inversely proportional to the period, even at night.
-- **Failure mode**: gentle. A lost sample is replaced by the next one, and silence is a signal: if nothing arrives for two or three periods, something is broken.
+- **Failure mode**: gentle. A lost sample is replaced by the next one (a counter is cumulative, so the difference across the gap still includes the traffic), and silence is a signal: if nothing arrives for two or three periods, something is broken.
 
 On IOS XE the period has no default and cannot be shorter than one second. That a one-second period is possible is not a reason to choose it. Do the arithmetic first:
 
@@ -46,13 +46,13 @@ The device sends the full subscribed data once, for synchronization, then only t
 - **Meets**: fast notification of **states and events** that change rarely, such as neighbor relations, interface status or inventory.
 - **Limits**: not every object supports it. RFC 8641 names the reasons: a counter changes too often, a temperature gauge moves by meaningless tenths, or the platform cannot detect the change. Check per platform and path before promising it.
 - **Cost**: almost nothing on a calm network, but unpredictable. The load arrives **with the incident**, when a failure changes hundreds of states together.
-- **Failure mode**: ambiguous silence. "No update" means "no change" or "the subscription is dead", and a missed update leaves a wrong state in the database until the next change.
+- **Failure mode**: ambiguous silence. "No update" means "no change" or "the subscription is dead". RFC 8641 makes the device report a suspended subscription or an incomplete update, but a receiver that lost its connection learns nothing. A missed update leaves a wrong state in the database until the next change.
 
 Four design answers follow:
 
 1. **Prove that the source is alive.** gNMI defines a heartbeat interval that resends an unchanged value; check that the device supports it. Without it, add a slow periodic subscription, or supervise the subscription and its connection.
 2. **Resynchronize.** A slow periodic copy of the same states, for example every 15 minutes, corrects a missed change.
-3. **Control flapping.** The standard defines a *dampening period* that groups rapid changes. On IOS XE, the [telemetry guide](https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/model-driven-telemetry.html) accepts only 0, no dampening, for YANG push. An oscillating interface is then sent at every change, and the collector must group the alerts.
+3. **Control flapping.** The standard defines a *dampening period* that groups rapid changes. At its end the current value is sent, even if it is back to the original, which reveals the instability. On IOS XE, the [telemetry guide](https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/model-driven-telemetry.html) accepts only 0, no dampening, for YANG push. An oscillating interface is then sent at every change, and the collector must group the alerts.
 4. **Size for the storm.** When a collector returns, all devices send their full initial state at the same time.
 
 Selection also needs care: on IOS XE an on-change subscription names one object and doesn't follow changes in its child lists. Several narrow subscriptions replace a wide one. All platforms support at least 100, so the number is a budget to plan.
@@ -77,7 +77,7 @@ One subscription has one policy, so the last line needs two subscriptions on the
 <!-- section: collection-design | objectives: 5.3.1, 5.3.2 -->
 ## Designing the collection
 
-**Collector redundancy.** On IOS XE a configured subscription sends to one receiver, even if several are listed. Two active collectors therefore need two subscriptions, and double the load on the device. The alternative is one resilient receiving address, with a cluster or a message bus behind it.
+**Collector redundancy.** On IOS XE 17.18, a configured subscription sends only to the first valid receiver, even if several are listed (an older white paper says otherwise: check your release). Two active collectors therefore need two subscriptions, and double the load on the device. The alternative is one resilient receiving address, with a cluster or a message bus behind it.
 
 **Persistence.** A subscription kept in the device configuration survives a reload and reconnects by itself. One that a collector opens in its own session disappears with that session, so the collector must open it again. The first suits permanent monitoring; the second suits a troubleshooting session.
 
@@ -109,8 +109,8 @@ On IOS XE, gRPC appears in two ways: as the direct transport of configured telem
 |---|---|---|
 | `Capabilities` | Lists models, versions and encodings of the device | First step in a multivendor network |
 | `Get` | Reads a snapshot | For small sets; the specification advises `Subscribe` for large ones |
-| `Set` | Deletes, replaces, updates | One `Set` is one transaction: everything applies or everything is rolled back |
-| `Subscribe` | Telemetry: once, on request, or as a stream | A stream is sampled (periodic) or on-change |
+| `Set` | Deletes, replaces, updates, in this order | One `Set` is one transaction: everything applies or everything is rolled back. `update` changes only the listed elements; `replace` also removes the omitted ones |
+| `Subscribe` | Telemetry: `ONCE`, `POLL` or `STREAM` | A stream is sampled (periodic) or on-change. A sampled one can suppress unchanged values, with a heartbeat as proof of life |
 
 gNMI was designed by the OpenConfig project but is not limited to its models: native models work too.
 
@@ -122,7 +122,7 @@ gNMI was designed by the OpenConfig project but is not limited to its models: na
 | Transaction | Candidate, lock, confirmed commit | One request | One `Set` |
 | Best argument | Safest changes | Simplest client | One interface for configuration and telemetry |
 
-A `Set` protects against a half-applied change, not against a complete but wrong one. The base specification has no lock and no candidate. A *commit confirmed* extension exists; verify support before relying on it.
+A `Set` protects against a half-applied change, not against a complete but wrong one. The base specification has no lock, no candidate and no automatic return. A [*commit confirmed*](https://github.com/openconfig/reference/blob/master/rpc/gnmi/gnmi-commit-confirmed.md) extension adds a rollback, after 10 minutes by default; verify support before relying on it.
 
 The specification requires TLS, with mutual certificate authentication. IOS XE can also run an insecure server: a laboratory convenience, never a design. Certificates for hundreds of devices are the main operating cost of gNMI, so plan enrollment and renewal first. Software images, reboots and certificate operations belong to a sister set of services, **gNOI**.
 

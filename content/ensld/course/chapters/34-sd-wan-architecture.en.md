@@ -20,7 +20,7 @@ The requirement that this architecture meets is central policy over many sites a
 All control connections are DTLS or TLS and are always started by the WAN Edge, which suits sites behind NAT and stateful firewalls.
 
 1. **WAN Edge to Validator**: on each transport, always DTLS, and temporary. Once the router knows the other components, the connection closes.
-2. **WAN Edge to Manager**: one permanent connection over **one** transport only. You can influence which one, for example to keep management traffic off a metered cellular link.
+2. **WAN Edge to Manager**: one permanent connection over **one** transport only. You can influence which one, for example to keep management traffic off a metered cellular link (preference 0 on its interface).
 3. **WAN Edge to Controllers**: permanent connections on each transport, to two Controllers by default. One OMP session per Controller runs on top.
 
 DTLS over UDP is the default. TLS over TCP is available towards the Manager and the Controllers, and can be easier through strict firewalls.
@@ -35,7 +35,7 @@ The consequence for a firewall design: branches need **outbound** access only, w
 The **Overlay Management Protocol (OMP)** runs between each WAN Edge and the Controllers, and between Controllers. It carries three kinds of routes:
 
 - **OMP routes**: the prefixes of a site, for one service VPN;
-- **TLOC routes**: the transport attachment points of a site;
+- **TLOC routes**: the transport attachment points of a site, with their private and public addresses, preference, weight and site ID;
 - **service routes**: network services, such as a firewall, that a site offers to others.
 
 A **TLOC** (transport locator) identifies one WAN attachment with three values: the **system IP** of the router, a **color** and an **encapsulation** (IPsec or GRE). An OMP route points to a TLOC as its next hop, as a BGP route points to a next hop address, and it is usable only if a tunnel to that TLOC is up. Moving, preferring or hiding a site is done by acting on its TLOCs.
@@ -47,9 +47,9 @@ The **color** names the transport. It is more than a label:
 
 Choosing `mpls` for a transport that applies NAT between sites is therefore a design fault: the routers try addresses that they cannot reach, and tunnels stay down.
 
-The **site ID** groups routers of one location. Routers with the same site ID don't build tunnels between them, and policies refer to sites by this number, so a structured numbering plan (region, site type, number) pays off later.
+The **site ID** groups routers of one location. Routers with the same site ID don't build tunnels between them: two data centers that share an ID by mistake have no direct tunnel. Policies refer to sites by this number, so a structured numbering plan (region, site type, number) pays off later.
 
-By default OMP advertises connected, static and internal OSPF routes. Other protocols are advertised only if you ask, and OMP routes are not redistributed into the LAN protocol automatically. Plan both directions explicitly.
+By default OMP advertises connected, static and internal OSPF routes. The others are advertised only if you ask, [external OSPF routes](https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/routing/routing-configuration-guide/OMP-routing-protocol-ref/omp-route-redistribution.html) included: a prefix that the core redistributes into OSPF stays local. OMP routes are not redistributed into the LAN protocol automatically. Plan both directions explicitly.
 
 <!-- section: data-plane | objectives: 3.4.1 -->
 ## Data plane: tunnels, keys and segments
@@ -58,14 +58,14 @@ Without any restriction, each WAN Edge builds an IPsec tunnel to **every** TLOC 
 
 **Keys without IKE.** In the default model, each router generates its own key for each TLOC and sends it to the Controllers in OMP, over the encrypted control connection. The others receive it from there. No peer-to-peer negotiation takes place, which is why the mesh scales. The default lifetime is 24 hours. The *pairwise keys* option gives a different key to each pair of routers, so a compromised router exposes less, at a cost in memory and processing.
 
-**Path measurement.** BFD runs in every tunnel and cannot be turned off. By default it sends one probe per second and declares the tunnel down after seven losses. The same probes measure loss, latency and jitter for application-aware routing. Averages are computed over 10-minute intervals by default, so a degraded path ("brown-out") is left after minutes, while a dead path is left after seconds.
+**Path measurement.** BFD runs in every tunnel and cannot be turned off. By default it sends one probe per second and declares the tunnel down after seven losses. The same probes measure loss, latency and jitter for application-aware routing. The policy comes from the Controllers through OMP, but each router measures and chooses the path itself. By default, averages cover 10-minute intervals and the last six count, so leaving a degraded path ("brown-out") can take up to an hour, while a dead path is left after seconds.
 
 **Segmentation.** A VPN here is a routing table, isolated end to end by a label in the packet.
 
 | VPN | Use |
 |---|---|
 | 0 | Transport side: underlay interfaces and tunnels |
-| 512 | Out-of-band management |
+| 512 | Out-of-band management; ignored by OMP, never carried by the overlay |
 | Others (1 to 511 commonly) | Service side: users, voice, guests, building systems |
 
 Segments need no action from the provider and no extra tunnels, an advantage over one MPLS VPN per segment.
@@ -77,12 +77,12 @@ Before any router joins, the Manager must hold the signed list of authorized dev
 
 | Method | How the router finds the Validator | Needs at the site | Fits |
 |---|---|---|---|
-| Plug and Play | Cisco's cloud redirect service | DHCP, DNS and Internet access | Many branches, no engineer on site |
-| Bootstrap file | File on USB or flash with a minimal configuration | Someone to insert the medium | Static addresses, or MPLS without Internet access |
+| Plug and Play | Cisco's cloud redirect service | An automatic address (normally DHCP), DNS and Internet access | Many branches, no engineer on site |
+| Bootstrap file | File on USB or flash, generated by the Manager from the serial number and configuration of the router | Someone to insert the medium | Static addresses, or MPLS without Internet access |
 | One-time password | Token generated by the Manager | A virtual router image | Virtual and cloud routers |
 | Manual | Typed in the CLI | An engineer | Laboratory, exceptions |
 
-The choice depends on the transport present on day one. A site with only an MPLS circuit, without DHCP or a path to the Internet, cannot use Plug and Play; the classic wrong answer is to promise it "zero-touch".
+The choice depends on the transport present on day one. A site with only an MPLS circuit, without a path to the Internet, cannot use Plug and Play; the classic wrong answer is to promise it "zero-touch".
 
 Three provisioning habits save trouble at scale:
 
@@ -93,9 +93,9 @@ Three provisioning habits save trouble at scale:
 <!-- section: security-model | objectives: 3.4.1 -->
 ## Security of the fabric
 
-The model is zero trust between components: nobody connects because it knows an address. Each connection needs three matches: a **certificate** signed by a trusted authority, the same **organization name**, and presence of the serial number in the **authorized list**.
+The model is zero trust between components: nobody connects because it knows an address. A WAN Edge router checks that the **certificate** of a control component comes from a trusted authority and carries the same **organization name**. The control components check the router's certificate, and its serial number in the **authorized list**.
 
-- Hardware routers carry a factory certificate protected in a chip. Virtual routers have none: they use a one-time password first and then receive a certificate.
+- Most hardware routers carry a factory certificate protected in a chip. Virtual routers, and the ASR 1002-X, have none: they use a one-time password first and then receive a certificate.
 - To remove a stolen router, mark it invalid in the list. It loses its control connections and the other sites drop its tunnels.
 - The transport interface accepts only the services that you allow; SSH and NETCONF, for example, are blocked by default. A branch router can therefore face the Internet directly, though local Internet access for users still needs a firewall function.
 - Confidentiality covers site-to-site traffic only. Traffic that leaves directly to the Internet is not in the fabric, and needs on-box security or a cloud security service.
@@ -122,7 +122,7 @@ After the graceful restart time, routes learned through OMP are removed and the 
 
 | Option | Verdict |
 |---|---|
-| Plug and Play everywhere | Fails on the 40 MPLS shops: no DHCP, no redirect service |
+| Plug and Play everywhere | Fails on the 40 MPLS shops: no path to the redirect service |
 | Engineer with CLI in each shop | Meets the technical needs, fails on staffing |
 | One MPLS VPN for payments, one for guests | Depends on the provider and does not cover broadband shops |
 | **Plug and Play for 260, bootstrap file on USB for 40, one service VPN per segment** | Meets all |
@@ -138,4 +138,4 @@ After the graceful restart time, routes learned through OMP are removed and the 
 - The default overlay is a full mesh, with BFD in every tunnel.
 - Certificates, organization name and authorized serial list admit a device; removing it from the list excludes it.
 - Loss of the Manager or the Validator doesn't stop traffic; loss of all Controllers does after the graceful restart time.
-- Plug and Play needs DHCP, DNS and Internet access; otherwise use a bootstrap file.
+- Plug and Play needs an automatic address (normally DHCP), DNS and Internet access; otherwise use a bootstrap file.

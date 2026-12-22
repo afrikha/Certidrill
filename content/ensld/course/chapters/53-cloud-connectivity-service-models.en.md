@@ -5,12 +5,12 @@ Moving an application to the cloud moves the far end of your WAN. The designer m
 
 1. **Where are the users?** In branches, in one data center, or at home.
 2. **What must be guaranteed?** Bandwidth, delay and loss under contract, or best effort.
-3. **How much data leaves the cloud?** Providers charge outbound volume, and the rate differs between the Internet and private connections.
+3. **How much data leaves the cloud?** Providers charge outbound volume, and the rate differs between the Internet and private connections. [ExpressRoute](https://learn.microsoft.com/en-us/azure/expressroute/expressroute-introduction), for example, has a metered plan, with free inbound data, and an unlimited one: the outbound volume decides.
 4. **How soon, and for how long?** A VPN takes hours; a physical port with its fiber takes weeks or months.
 5. **Must it be encrypted, and by whom?** Private does not mean encrypted.
 6. **One cloud or several?**
 
-Private options exchange routes with the cloud over BGP, run by you or by your carrier, so the design also includes prefixes, filters and a preferred path in both directions.
+Private options exchange routes with the cloud over BGP, run by you or by your carrier, so the design also includes prefixes, filters and a preferred path in both directions. The cloud chooses the return path by the [longest prefix](https://docs.aws.amazon.com/directconnect/latest/UserGuide/routing-and-bgp.html) first; for the same prefix, Azure prefers [ExpressRoute to a VPN](https://learn.microsoft.com/en-us/azure/expressroute/use-s2s-vpn-as-backup-for-expressroute-privatepeering). A summary on the private connection and longer prefixes on the backup VPN therefore bring the return traffic over the VPN.
 
 <!-- section: connectivity-options | objectives: 5.5.1 -->
 ## Connectivity options compared
@@ -26,7 +26,7 @@ Private options exchange routes with the cloud over BGP, run by you or by your c
 
 The names differ by provider: AWS Direct Connect, Azure ExpressRoute, Google Cloud Interconnect. Microsoft's [ExpressRoute connectivity models](https://learn.microsoft.com/en-us/azure/expressroute/expressroute-connectivity-models) show the generic choice: exchange colocation, point-to-point Ethernet, any-to-any IP VPN, or a direct port.
 
-**Dedicated or partner?** On AWS a dedicated port comes in 1, 10, 100 or 400 Gbit/s, and its speed can't be changed later: you order a new one. A [hosted connection](https://docs.aws.amazon.com/directconnect/latest/UserGuide/hosted_connection.html) starts at 50 Mbit/s, carries one virtual interface instead of up to 51, and is **policed** by AWS. Shape on your router to the purchased rate, or bursts are dropped.
+**Dedicated or partner?** On AWS a dedicated port comes in 1, 10, 100 or 400 Gbit/s, and its speed can't be changed later: you order a new one. The order of work is port request, authorization letter (LOA-CFA) for the cross-connect, virtual interface, BGP, test. A [hosted connection](https://docs.aws.amazon.com/directconnect/latest/UserGuide/hosted_connection.html) starts at 50 Mbit/s, carries one virtual interface instead of up to 51, and is **policed** by AWS. Shape on your router to the purchased rate, or bursts are dropped.
 
 > **Exam trap.** "MPLS direct connect" and "direct connect" answer different questions. The first adds the cloud to an existing any-to-any VPN: right for many branches. The second connects **one place** to the cloud: branches then cross that place first.
 
@@ -45,7 +45,7 @@ If a rule says "encrypted between every site and the cloud", MACsec at the excha
 
 **High availability.** One connection, even with two links to the same location, stops when the location does. Critical workloads need two locations, ideally with separate paths (chapter 33).
 
-**Unlimited routes.** Providers limit the number of prefixes they accept, and exceeding the limit **closes the BGP session**. The default is 100 per address family on an AWS private or transit interface, and 4,000 IPv4 prefixes on Azure private peering. A summarization error on your side can therefore cut the cloud. Summarize and filter outbound, and monitor the count.
+**Unlimited routes.** Providers limit the number of prefixes they accept, and exceeding the limit **closes the BGP session**. The default is 100 per address family on an AWS private or transit interface, and 4,000 IPv4 prefixes on Azure private peering. Both can be raised (to 1,000 and 10,000). A summarization error on your side can therefore cut the cloud. Summarize and filter outbound, and monitor the count.
 
 **Access to everything.** Virtual networks with private addresses and public cloud services use different attachments: private or transit interfaces versus public ones on AWS, private versus Microsoft peering on Azure. A design with only the first gives no access to a storage service on its public address. Microsoft recommends connecting its public peering to your DMZ, not to the core.
 
@@ -92,7 +92,7 @@ For the network designer, each model leaves a different job:
 |---|---|---|---|
 | What you design | Addressing, routing, segmentation, filtering, gateways: the cloud is a site of yours | Access to a service: public or private address, name resolution, allowed sources | Internet exit, path quality, identity |
 | Natural connection | Private connection or VPN | Private attachment, or Internet with TLS | Internet, local exit |
-| Typical fault | Address overlap with a branch; forgotten patching of the operating system | Assuming that private connectivity to IaaS also covers PaaS | Backhauling traffic, or buying a private circuit for it |
+| Typical fault | Address overlap with a branch; forgotten patching of the operating system | Assuming that private connectivity to IaaS also covers PaaS: it takes a [private endpoint](https://learn.microsoft.com/en-us/azure/private-link/private-endpoint-overview) in the virtual network, and names that resolve to its address, from the sites too | Backhauling traffic, or buying a private circuit for it |
 | What you give up | Least | Operating system choice, some portability | Almost all control; you depend on the provider's roadmap |
 
 Microsoft itself writes that Microsoft 365 was created to be reached over the Internet, and recommends ExpressRoute for it only in specific scenarios. Suspect a "private circuit for SaaS" option unless the stem gives a reason.
@@ -109,7 +109,7 @@ The deployment model says **for whom** the infrastructure runs; the service mode
 | Used by | One organization | Anyone, shared infrastructure | Two or more distinct clouds, bound together so that data and applications can move |
 | Location | On your premises **or** at a third party | At the provider | Both |
 | Meets | Strict control, special hardware, steady load | Variable load, speed, many regions | Regulated data kept in, elastic parts outside |
-| Cost profile | Investment, capacity bought for the peak | Pay per use, outbound traffic | Both, plus the connection and the skills |
+| Cost profile | Investment, capacity bought for the peak; cheaper above a break-even rate of use | Pay per use, outbound traffic | Both, plus the connection and the skills |
 | Network consequence | Your own data center design | Entry point, security, outbound volume | The connection becomes **critical infrastructure** |
 
 Often misread:

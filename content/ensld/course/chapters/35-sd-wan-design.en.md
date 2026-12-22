@@ -22,7 +22,7 @@ Each component protects itself differently, and mixing up the three models is a 
 | Controller | Active/active, full mesh of OMP sessions between them, identical policies | At least two, in different places; one alone must be able to carry the load |
 | Manager | Single node, or a 3-node or 6-node cluster; plus a standby at another location | The cluster gives scale and survives a node, **not** a site |
 
-Cluster members must stay close, within 4 ms of each other according to the [design guide](https://www.cisco.com/c/en/us/td/docs/solutions/CVD/SDWAN/cisco-sdwan-design-guide.html), so stretching a cluster over two distant data centers is not a disaster recovery plan. The plan is a second Manager, or cluster, at the other location, with replicated or restored data.
+Cluster members must stay close, within 4 ms of each other according to the [design guide](https://www.cisco.com/c/en/us/td/docs/solutions/CVD/SDWAN/cisco-sdwan-design-guide.html), so stretching a cluster over two distant data centers is not a disaster recovery plan. The plan is a second Manager, or cluster, at the other location, with replicated or restored data. An administrator triggers the [switchover](https://www.cisco.com/c/en/us/td/docs/routers/sdwan/configuration/ha-scaling/ios-xe-17/high-availability-book-xe/m-disaster-recovery.html), and replication runs every 15 minutes by default.
 
 > **Exam trap.** "Three Managers in one cluster" does not answer "must survive the loss of a data center". A standby at another site does.
 
@@ -64,7 +64,7 @@ Three ways to give two routers both transports:
 2. a switch in front shares each circuit: cheap, but the switch becomes a shared element;
 3. **TLOC extension**: each router owns one circuit and extends it to its neighbor over a direct link. Two circuits are enough, and no switch is needed.
 
-TLOC extension has its own rules: the extended subnet must be routable in the MPLS network, or behind NAT on the Internet side, and a cellular interface cannot be extended.
+TLOC extension has its own rules: the extended subnet must be routable in the MPLS network, or behind NAT on the Internet side, and a cellular interface cannot be extended (an Ethernet interface connected to an external modem can).
 
 **Active/active or not.** By default all tunnels to a destination are used equally. TLOC *preference* makes one path primary (highest wins); *weight* shares traffic in proportion. A cellular link can be a **last-resort circuit**, which comes up only when the others are down: low cost, slower failover.
 
@@ -82,7 +82,7 @@ TLOC extension has its own rules: the extended subnet must be routable in the MP
 | Main risk | VRRP stays active on a router that lost its WAN | Routing loops and unwanted transit |
 
 - With VRRP, **track the WAN**, through OMP or through a list of overlay prefixes. A prefix list reacts faster, because it doesn't wait for the OMP hold timer. Track on the primary router only; otherwise a common failure can make both step down.
-- With Layer 3, redistribution in both directions at two routers invites loops. The platform marks overlay routes (OSPF down bit, EIGRP and BGP equivalents), but a second routing domain on the LAN may lose the marking, so filter at the edges.
+- With Layer 3, redistribution in both directions at two routers invites loops. The platform marks overlay routes (OSPF down bit, EIGRP and BGP equivalents), but a second routing domain on the LAN may lose the marking, so filter at the edges. A marked OSPF route gets distance 252, behind OMP (251); without the mark, it keeps 110 and wins.
 - Keep traffic **symmetric** when a stateful firewall or application recognition runs on the routers: prefer the same router on the LAN side (VRRP priority, routing cost) and on the WAN side (TLOC or OMP route preference).
 
 <!-- section: security-design | objectives: 3.5.1 -->
@@ -98,11 +98,11 @@ TLOC extension has its own rules: the extended subnet must be routable in the MP
 
 **QoS.** The provider reads only the outer header, so the DSCP written there must match its classes: five internal classes on a four-class MPLS service need a rewrite rule. Shape to the contracted rate, not to the interface speed, or the provider drops at random. A hub with 1 Gbit/s overruns a 20 Mbit/s branch, so use **per-tunnel QoS**: branches announce their downstream rate and the hub shapes to each. It acts from hub to spoke only.
 
-Because packets are queued after encryption, low-priority packets arrive late and can fall outside the anti-replay window. The symptom is loss in low-priority classes without congestion drops; the answer is a larger window or a separate sequence space per class, which IOS XE routers support.
+Because packets are queued after encryption, low-priority packets arrive late and can fall outside the anti-replay window. The symptom is loss in low-priority classes without congestion drops; IOS XE routers reduce it by creating a separate sequence number space for each class. The design still chooses the window size, and a similar number of classes at both ends.
 
-**Application-aware routing** moves an application when loss, delay or jitter exceeds its class limits. It chooses between existing paths; it cannot repair a site with one bad link. Forward error correction and packet duplication can, at a cost in bandwidth.
+**Application-aware routing** moves an application when loss, delay or jitter exceeds its class limits. It chooses between existing paths; it cannot repair a site with one bad link. [Forward error correction](https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/policies/policies-configuration-guide/config_and_monitor_fec.html) can: a parity packet rebuilds one lost packet in each group of four, which suits isolated losses. Packet duplication sends copies through another tunnel, so it needs a second path. Both cost bandwidth.
 
-**Multicast.** Sources and receivers use PIM sparse mode or SSM and IGMP on the service side; OMP carries the group information between sites, so the provider needs no multicast. A branch does not copy a stream to 200 sites itself: it sends one copy to a **replicator**, a WAN Edge at a site with high bandwidth, usually the data center. No replicator, no overlay multicast. Bidirectional PIM is not supported over the fabric, so an application that depends on it needs another solution.
+**Multicast.** Sources and receivers use PIM sparse mode or SSM and IGMP on the service side; OMP carries the group information between sites, so the provider needs no multicast. A branch does not copy a stream to 200 sites itself: it sends one copy to a **replicator**, a WAN Edge at a site with high bandwidth, usually the data center. No replicator, no overlay multicast. [Bidirectional PIM and IPv6 multicast](https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/routing/routing-configuration-guide/multicast-overlay/multicast-overlay-routing-for-sd-wan.html) are not supported over the fabric, so an application that depends on them needs another solution. The RP can be a WAN Edge router or another Layer 3 device of the site. Hub-and-spoke multicast needs a topology made by centralized control policy, with the replicator at the hub, and no on-demand tunnels between spokes.
 
 <!-- section: worked-example | objectives: 3.5.1 -->
 ## Worked example: a national logistics company
@@ -118,7 +118,7 @@ Because packets are queued after encryption, low-priority packets arrive late an
 | MPLS control path | Through the data centers towards the Internet | No control on MPLS leaves depots without control when broadband fails |
 | Multicast | Replicators in both data centers | A single replicator site stops the channel when it is lost |
 
-**Accepted cost.** Region numbers must be built into the site IDs before the first depot, and moving a depot to another region becomes a policy change.
+**Accepted cost.** Region numbers must be the leading digits of the site IDs before the first depot, because policies select sites by lists and ranges, without wildcards, and moving a depot to another region becomes a policy change.
 
 <!-- section: key-points -->
 ## Key points

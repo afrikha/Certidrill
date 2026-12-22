@@ -36,7 +36,7 @@ IOS XE implements the three families side by side. They overlap, with different 
 
 Two details separate OpenConfig from the others in questions. Its `config` and `state` containers put the intended and the actual value next to each other, which makes it convenient to check that a change took effect and to feed telemetry. And it is written by **users** of equipment, for the functions they run in several vendors' networks; IETF models come from a standards process.
 
-**Vendor-neutral is not the same as identical everywhere.** A device that cannot implement a standard node as written declares it in a **deviation**. [RFC 7950](https://www.rfc-editor.org/rfc/rfc7950) gives the example of a BGP model without a peer limit on a server that supports only 16 peers: the 17th peer is valid for the model and refused by the device. A design that promises "one payload for all vendors" must therefore include a check of the models, revisions and deviations that each platform and release really announces.
+**Vendor-neutral is not the same as identical everywhere.** A device that cannot implement a standard node as written declares it in a **deviation**: not supported, another limit, another default. It matters only if it touches a node or value that your design sends. [RFC 7950](https://www.rfc-editor.org/rfc/rfc7950) gives the example of a BGP model without a peer limit on a server that supports only 16 peers: the 17th peer is valid for the model and refused by the device. A design that promises "one payload for all vendors" must therefore include a check of the models, revisions and deviations that each platform and release really announces.
 
 > **Exam trap.** "The network has two vendors" rules out native models as the common layer. "The feature exists only on Cisco devices" rules out IETF and OpenConfig for that feature. When a stem contains both sentences, the answer is a combination, not one family.
 
@@ -81,7 +81,7 @@ Both protocols act on the same YANG data. They differ in what the client can con
 
 RFC 8040 states that RESTCONF is **not intended to replace NETCONF**. It offers a subset, without explicit datastores and locks, in exchange for simplicity. Its protection against two writers is optimistic: the client can send back the entity tag it read earlier, and the server refuses the edit if the resource has changed meanwhile.
 
-**Confirmed commit** is the feature that decides many scenarios. The device applies the candidate and starts a timer. If the change cut the management path, the confirmation never arrives and the device returns to the previous configuration by itself. No client-side script can offer that, because the script has lost its connection too.
+**Confirmed commit** is the feature that decides many scenarios. The device applies the candidate and starts a timer. If the change cut the management path, the confirmation never arrives and the device returns to the previous configuration by itself. The end of the session that sent the commit has the same effect at once, unless the commit is *persistent*. Confirm only after the slowest expected effect of the change. No client-side script can offer that, because the script has lost its connection too.
 
 > **Exam trap.** Port, encoding and transport are the easy differences. The deciding ones are the lock, the candidate datastore and the confirmed commit. "Must return to the previous configuration if the router becomes unreachable" means NETCONF, even when the developers prefer JSON.
 
@@ -90,22 +90,22 @@ RFC 8040 states that RESTCONF is **not intended to replace NETCONF**. It offers 
 
 **One device.** With the candidate datastore, a series of edits becomes active in one commit. The candidate is shared by all sessions, so lock it first; otherwise your commit also applies somebody else's unfinished work.
 
-**Several devices.** Neither protocol gives a network-wide transaction. RFC 6241 says that NETCONF contains the primitives on which one can be built, and describes the method: lock all the devices, load and validate everywhere, commit everywhere with confirmation, then confirm. An **orchestrator** does this. If a VPN needs matching changes on 40 routers, "use NETCONF" is only half of the answer.
+**Several devices.** Neither protocol gives a network-wide transaction. RFC 6241 says that NETCONF contains the primitives on which one can be built, and describes the method: lock all the devices, load and validate everywhere, commit everywhere with confirmation, then confirm. An **orchestrator** does this. If a VPN needs matching changes on 40 routers, "use NETCONF" is only half of the answer. (Cisco's [white paper](https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9300-series-switches/catalyst-programmability-automation-wp.html) says that NETCONF sessions "permit the notion of networkwide transactions": it means these primitives.) Reserve the method for changes that break a service when partial.
 
 **Both protocols on one device.** They share the same datastores, which creates surprises:
 
-- A NETCONF lock makes RESTCONF edits fail with a 409 conflict. That is a protection, so clients must retry later.
+- A NETCONF lock makes RESTCONF edits fail with a 409 conflict, while reads continue. That is a protection, so clients must retry later.
 - On a device whose running datastore is not directly writable, each RESTCONF edit goes through the candidate and is committed immediately, **together with whatever another session left there**. It can even act as the confirmation of a commit in progress.
 - On IOS XE, enabling the candidate datastore ends the current sessions, and running is then no longer writable through NETCONF. Decide it before production, for all devices of a role, and adapt every client.
 
 | Failure | Consequence | Design answer |
 |---|---|---|
-| A client dies while holding a lock | Lock released when the session ends; other writers wait until then | Short locks, session supervision |
+| A client dies while holding a lock | Only this session can unlock; the lock ends with the session, which another one can end with `<kill-session>` | Short locks, session supervision |
 | A forgotten global lock | CLI and other tools can't change the device | A documented way to end the session |
 | Change cuts management access | Device lost | Confirmed commit, out-of-band access |
 | Orchestrator down | No changes; forwarding continues | Backup, manual procedure |
 
-**Security.** Both expose full configuration rights. On IOS XE, users need privilege level 15 unless access rules grant less to others. Use centralized AAA, one account per application, a management VRF, and filters that accept only the automation servers. RESTCONF adds the HTTPS server of the device to the attack surface. Also check platform restrictions: Cisco's [RESTCONF guide](https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/restconf_protocol.html) lists it as unsupported with dual IOSd or software redundancy.
+**Security.** Both expose full configuration rights. On IOS XE, users need privilege level 15 unless access rules grant less to others. Use centralized AAA, one account per application, a management VRF, and filters that accept only the automation servers. On IOS XE these are [service-level access lists](https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/grpc-network-operations-interface.html); without them, every NETCONF and RESTCONF connection request is accepted. RESTCONF adds the HTTPS server of the device to the attack surface. Also check platform restrictions: Cisco's [RESTCONF guide](https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/restconf_protocol.html) lists it as unsupported with dual IOSd or software redundancy.
 
 <!-- section: decision-table | objectives: 5.1.1, 5.2.1 -->
 ## Decision table
