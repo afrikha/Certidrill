@@ -170,7 +170,7 @@ resource "nxos_ospf" "underlay" {
 }
 ```
 
-No attribute of `nxos_ospf` refers to the feature, so without `depends_on` both start together. On ACI, a reference is normally enough: `tenant_dn = aci_tenant.prod.id` creates the dependency, while the literal `tenant_dn = "uni/tn-PROD"` hides it. Prefer the reference; HashiCorp presents `depends_on` as a last resort, because it makes plans more conservative.
+No attribute of `nxos_ospf` refers to the feature, so without `depends_on` both start together. On ACI, a reference is normally enough: `parent_dn = aci_tenant.prod.id` creates the dependency, while the literal `parent_dn = "uni/tn-PROD"` hides it. Prefer the reference; HashiCorp presents `depends_on` as a last resort, because it makes plans more conservative.
 
 `terraform graph` prints the edges Terraform knows. `Error: Cycle:` followed by resource names means that they refer to each other: remove one of the references. `-target` is for recovery, not for repairing an order problem in every run.
 
