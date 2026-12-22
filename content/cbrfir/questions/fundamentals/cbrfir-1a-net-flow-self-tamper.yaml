@@ -1,0 +1,39 @@
+id: cbrfir-1a-net-flow-self-tamper
+objective: "1.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Router R3 is suspected of compromise. Its loopback address is 192.0.2.3. Both R3 and the upstream switch SW-UP export unsampled flow records to the same collector, and R3 normally also reports the traffic that it originates itself. The analyst has ruled out address spoofing. The exhibit shows all records found for 198.51.100.60 on one night.
+
+    What is the best interpretation?
+exhibits:
+  - id: ex1
+    title: { en: "Collector query: destination or source 198.51.100.60" }
+    body: |
+      ```text
+      Exporter  Start     Proto  Source           Destination          Pkts  Bytes
+      SW-UP     01:00:04  UDP    192.0.2.3:40112  198.51.100.60:5533   210   294000
+      SW-UP     02:00:05  UDP    192.0.2.3:40113  198.51.100.60:5533   198   277200
+      SW-UP     03:00:04  UDP    192.0.2.3:40115  198.51.100.60:5533   205   287000
+
+      Exporter R3: 0 records
+      ```
+body:
+  options:
+    - { id: a, text: { en: "R3 forwards this traffic for an internal host that is behind NAT." } }
+    - { id: b, text: { en: "SW-UP counts the same packets several times, so its records are wrong." } }
+    - { id: c, text: { en: "R3 sends this traffic itself, and its own flow export cannot be trusted." } }
+    - { id: d, text: { en: "R3 answers requests from 198.51.100.60, so it exports no record for them." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "The upstream switch sees one-way UDP traffic with long payloads from the router's own address, which the router's export does not mention. Cisco's guidance on telemetry warns that a compromised device may tamper with its own records, for example by leaving out its command and control traffic. An independent observation point is needed."
+  options:
+    a: { en: "The source is the loopback address of R3, and R3 would export records for traffic it forwards." }
+    b: { en: "Duplicate counting would raise the counters. It would not create flows that do not exist." }
+    d: { en: "There is no flow from 198.51.100.60 to R3, so these are not replies." }
+references:
+  - title: "Telemetry-Based Infrastructure Device Integrity Monitoring"
+    url: https://sec.cloudapps.cisco.com/security/center/resources/network_integrity_monitoring.html

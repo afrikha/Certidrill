@@ -32,6 +32,7 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 | C-cbrfir-6 | 4 chapitres, 0 problème |
 | C-cbrfir-5 | 4 chapitres, 0 problème |
 | C-cbrcor-1 | 4 chapitres, 0 problème ; hôtes ajoutés pour la conformité et la cyberassurance |
+| Q-cbrfir-1a | 49 questions, 0 problème |
 
 ## Review / FIX notes
 
