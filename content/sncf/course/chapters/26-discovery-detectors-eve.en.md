@@ -62,7 +62,7 @@ Advanced settings worth knowing:
 
 What is this data for? The host profile tells the system whether the target of an attack runs the vulnerable software, so intrusion events get a meaningful impact. It also feeds correlation rules, compliance allow lists (chapter 27) and intrusion rule recommendations (chapter 25).
 
-Changes need a **deployment**. Enabling or disabling traffic-based user detection for HTTP, FTP or MDNS also restarts Snort during that deployment, which interrupts inspection for a moment.
+Changes need a **deployment**. Enabling or disabling traffic-based user detection for HTTP, FTP or MDNS also restarts Snort during that deployment, which interrupts inspection for a moment. The other protocols (POP3, IMAP, LDAP...) are not in Cisco's list of changes that restart Snort.
 
 <!-- section: detectors | objectives: 2.3.2 -->
 ## Application detectors
@@ -75,7 +75,7 @@ A detector recognises an application from its traffic: a port, a byte pattern, a
 | Web application | Cisco | No, always on |
 | Client | VDB or system updates, or imported from Cisco professional services | Yes |
 | Port-based application protocol | Cisco, based on well-known ports | Yes |
-| Fingerprint-based application protocol | Cisco, based on application fingerprints | Yes |
+| Fingerprint-based application protocol ("Firepower-based" in the guide) | Cisco, based on application fingerprints | Yes |
 | Custom | You | Yes; you can also edit, export and delete it |
 
 Rules for managing them:
@@ -85,9 +85,9 @@ Rules for managing them:
 - You cannot deactivate the last active detector of an application used in a deployed policy, nor delete a detector in use there.
 - Some detectors depend on others: deactivating one can disable its dependents, and the system warns you.
 
-> **Exam trap.** Activating or deactivating a detector, or deleting an active custom one, **restarts Snort immediately, without a deployment**, on the managed devices of the domain and its child domains. Plan it in a maintenance window.
+> **Exam trap.** Activating or deactivating a detector, saving and reactivating or deleting an active custom one, or creating a user-defined application **restarts Snort immediately, without a deployment**, on the managed devices of the domain and its child domains. Plan it in a maintenance window. Saving an inactive detector restarts nothing.
 
-Identification has limits that explain many "why did my rule not match?" questions. The device needs a response from the server, so the first packets pass before the application is known. For encrypted traffic that is not decrypted, only certificate information is available, and applications of one company can share an identification. For **referred traffic** (an advertisement loaded by a social network page), write the rule on the referred application, not on the site that refers to it.
+Identification has limits that explain many "why did my rule not match?" questions. The device needs a response from the server, so the first packets pass before the application is known. For encrypted traffic that is not decrypted, only handshake information (server name, certificate) is available, and applications of one company can share an identification. For **referred traffic** (an advertisement loaded by a social network page), write the rule on the referred application, not on the site that refers to it.
 
 In Snort 3, application detection runs for all networks by default. Narrowing the networks in the discovery policy limits what enters the network map; do not rely on it to switch off application identification.
 
@@ -101,13 +101,13 @@ Create a custom detector for an in-house application, or for one that Cisco does
 | **Basic** | Fields in the web interface: protocol, optional ports, direction, patterns | A port, string, URL or certificate name is enough |
 | **Advanced** | A `.lua` file written outside the Management Center and uploaded | The logic is more complex (OpenAppID style) |
 
-A basic detector can search for ASCII or hexadecimal patterns at any offset, or for typed patterns such as a URL, a user agent, an SSL host, a certificate common name or a SIP server. If you add several patterns to an application protocol detector, the traffic must match **all** of them. An advanced file may not use system calls or file I/O, and you should never upload one from an untrusted source.
+A basic detector can search for ASCII or hexadecimal patterns at any offset, or for typed patterns such as a URL, a user agent, an SSL host, a certificate common name or a SIP server. The SSL host is compared with the server name of the Client Hello, so it works without decryption. If you add several patterns to an application protocol detector, the traffic must match **all** of them. An advanced file may not use system calls or file I/O, and you should never upload one from an untrusted source.
 
 The order of work is:
 
 1. Create the user-defined application if needed.
 2. Create the detector, choose Basic or Advanced, and define its patterns or upload the file.
-3. Test it against a packet capture. The file must be 256 KB or smaller: a larger one is truncated and the result can mislead.
+3. Test it against a packet capture. The file must be 256 KB or smaller: a larger one is truncated and the result can mislead. Correct its checksums first.
 4. Save, then **activate** it. A new detector does nothing until it is active.
 5. Use the application in an access control rule and deploy.
 
@@ -135,12 +135,12 @@ EVE produces two different scores in connection events and unified events (the c
 
 It can act on the second one. In **Monitor** mode, EVE only reports. In **Protect** mode, it blocks connections whose threat confidence reaches the level you choose; the reason in the event is "Encrypted Visibility Block". These settings changed in 10.0: older books show other screens. A session with the highest threat confidence also raises an **indication of compromise** on the host.
 
-**Exception rules** stop EVE from blocking known good traffic. They match a process name as EVE writes it (case and spaces count), source or destination networks, or destination dynamic attributes. An exempted connection is marked "EVE Exempted" and only escapes the EVE block; it is not trusted or fastpathed.
+**Exception rules** stop EVE from blocking known good traffic. Since 10.0, they form one list for every policy with EVE, edited in the global domain only. They match a process name as EVE writes it (case and spaces count), source or destination networks, or destination dynamic attributes. An exempted connection is marked "EVE Exempted" and only escapes the EVE block; it is not trusted or fastpathed.
 
 <!-- section: eve-applications | objectives: 2.3.4, 2.3.2 -->
 ## EVE and application control
 
-The two topics meet in **EVE process assignments**. In a custom application detector, you assign a process name found by EVE to an application, with a minimum process confidence from 0 to 100. Once the detector is active, an encrypted session of that process is identified as the application, and access control rules can use it. The connection event then shows "Encrypted Visibility Engine" as detection type, instead of "AppID".
+The two topics meet in **EVE process assignments**. In a custom application detector, you assign a process name found by EVE to an application, with a minimum process confidence from 0 to 100. Once the detector is active, an encrypted session of that process is identified as the application, and access control rules can use it. The connection event then shows "Encrypted Visibility Engine" as detection type; without an assignment it stays "AppID".
 
 | Requirement | Answer |
 | --- | --- |

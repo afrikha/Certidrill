@@ -7,7 +7,7 @@ Security Intelligence is the first phase of access control after the prefilter p
 
 | Object type | Matches | Configured in |
 | --- | --- | --- |
-| Network lists and feeds | Source or destination IP address | Security Intelligence settings of the access control policy |
+| Network lists, feeds and network objects (no range or group objects) | Source or destination IP address | Security Intelligence settings of the access control policy |
 | URL lists and feeds | Requested URL | Same place |
 | DNS lists and feeds | Domain name in a DNS query | Rules of the DNS policy |
 
@@ -15,14 +15,14 @@ Security Intelligence is the first phase of access control after the prefilter p
 | --- | --- | --- |
 | Origin | A file you upload, or the system Global lists | A source the Management Center downloads regularly |
 | Changes | Upload a new version of a custom list | Picked up at each update |
-| Redeploy after a content change | Yes for a custom list, no for the Global lists | No |
+| Redeploy after a content change | No: deploy only when you first add the list to a policy | No |
 | Typical use | A short in-house list | Cisco Talos intelligence, or a partner's file on a web server |
 
-Cisco's feeds are sorted into categories such as **CnC**, **Malware**, **Phishing**, **Exploitkit**, **Cryptomining** and **Tor_exit_node**. These are not the URL filtering categories, even when the names look alike. By default a feed updates every two hours; you can change the frequency.
+Cisco's feeds are sorted into categories such as **CnC**, **Malware**, **Phishing**, **Exploitkit**, **Cryptomining** and **Tor_exit_node**. These are not the URL filtering categories, even when the names look alike. By default the Management Center downloads a feed every two hours; you can change the frequency. Devices look for updates every 30 minutes (24 hours on the Secure Firewall 200 series).
 
 The system provides a **Global Block** list and a **Global Do Not Block** list for each of network, URL and DNS. An analyst can add an address, URL or domain to them directly from an event, and the change takes effect **without a deployment**. This is the answer to "stop this host now".
 
-> **Exam trap.** The Global lists cannot be limited to a zone and cannot be set to monitor-only. If a block must apply to one zone only, use your own object and add it for that zone.
+> **Exam trap.** The Global lists cannot be limited to a zone and cannot be set to monitor-only. If a block or an exemption must apply to one zone only, use your own object and add it for that zone; for several zones, add it once per zone.
 
 <!-- section: precedence-monitor | objectives: 2.2.2 -->
 ## Do Not Block, Block and monitor-only
@@ -59,7 +59,7 @@ To put it in service:
 4. Select the DNS policy in the **Security Intelligence** settings of the access control policy.
 5. Deploy the access control policy.
 
-A rule can also have zone, network and VLAN conditions, and since 10.0 dynamic attributes such as security group tags. All conditions must match; any one value inside a condition is enough. DNS rules have no application, URL or port condition.
+A rule can also have zone, **source** network and VLAN conditions (VLAN on inline sets only), and since 10.0 dynamic attributes such as security group tags. All conditions must match; any one value inside a condition is enough. DNS rules have no application, URL or port condition. The **action of the rule** decides, whatever the name or type of the list: a Do Not Block list in a Drop rule is dropped.
 
 > **Exam trap.** A DNS policy that is saved but not selected in the access control policy does nothing. Cisco also requires the network discovery policy to be applied on the device for DNS matching to work.
 
@@ -112,7 +112,7 @@ Step  Traffic                                      What FTD1 sees
 
 Step 4 only helps if the client's connection to the sinkhole address is **routed through the firewall**. Choose a sinkhole address outside the client's subnet, and check the path.
 
-The sinkhole object holds an IPv4 address, an IPv6 address, and one of two behaviors:
+The sinkhole object holds an IPv4 address and an IPv6 address (both mandatory), and one of two behaviors. Unlike lists and feeds, a changed sinkhole object must be deployed.
 
 | Object setting | Follow-on connection | Event |
 | --- | --- | --- |
@@ -134,7 +134,7 @@ The object can also carry an indication of compromise type, so that the client i
 | Nothing is blocked by domain | DNS policy not selected in Security Intelligence, change not deployed, or client uses a path that avoids the firewall | Check the association, deploy, check the path |
 | The client connects directly to an IP address | No DNS query took place | Use network lists as well |
 
-A DNS policy is not the only DNS control. **DNS filtering** is a different feature: an access control setting, **Enable reputation enforcement on DNS traffic**, applies the URL **category and reputation** conditions of access control rules during the DNS lookup. It belongs to URL filtering and its license. The **Umbrella DNS connector** redirects queries to the Umbrella cloud, whose policy applies in addition to local inspection.
+A DNS policy is not the only DNS control. **DNS filtering** is a different feature: an access control setting, **Enable reputation enforcement on DNS traffic**, applies the URL **category and reputation** conditions of access control rules during the DNS lookup. If the rule has an application condition, DNS must be in it. It belongs to URL filtering and its license. The **Umbrella DNS connector** redirects queries to the Umbrella cloud, whose policy applies in addition to local inspection.
 
 | Requirement | Feature |
 | --- | --- |

@@ -23,11 +23,11 @@ Choose from the requirement:
 | Protocols that cannot use PAT | Dynamic NAT, if the pool is large enough |
 | Do not translate traffic to a VPN peer | Identity NAT or NAT exemption |
 
-With dynamic NAT, the pool can run out. The option to **fall through to interface PAT** gives a way out. For dynamic PAT, a pool has its own options:
+With dynamic NAT, the pool can run out. The option to **fall through to interface PAT** gives a way out, if the destination interface is not a bridge group member. For dynamic PAT, a pool has its own options:
 
 - **Round robin** takes one port from each address in turn, instead of using all the ports of an address first.
 - **Extended PAT** counts ports per destination service rather than per address, so the same port can be used again. It is not available for interface PAT.
-- **Block allocation** reserves a block of ports for each host, for large-scale PAT. It works with round robin, not with extended PAT.
+- **Block allocation** reserves a block of ports for each host, for large-scale PAT. It reduces logging: the system logs the block, not each translation inside it. It works with round robin, not with extended PAT.
 
 Limits of the platform: NAT works in routed and transparent mode, but not on **passive, inline or inline tap** interfaces. NAT between IPv4 and IPv6 needs routed interfaces. NAT applies to traffic that goes through the device, not to traffic that the device itself starts.
 
@@ -100,8 +100,8 @@ The hand-written exemption is a **manual, static** rule in **section 1**, above 
 
 ```text
 Section 1, static, inside zone to outside zone
-Original source       SITE-A-NET  10.1.1.0/24
-Translated source     SITE-A-NET  10.1.1.0/24
+Original source       SITE-A-NET  10.10.1.0/24
+Translated source     SITE-A-NET  10.10.1.0/24
 Original destination  SITE-B-NET  10.2.2.0/24
 Translated dest.      SITE-B-NET  10.2.2.0/24
 ```
@@ -128,7 +128,7 @@ The network around the firewall must also deliver packets for the mapped address
 
 If you disable proxy ARP on an ordinary static rule, you need correct routes upstream.
 
-**Translate DNS replies.** An internal client asks a public DNS server for `www.example.com` and receives the mapped address 203.0.113.10, but the server is on the client's side of the firewall. With this option on the static rule, the device rewrites the address in the DNS reply to the real one, and the client reaches the server directly. The option is not available if the static rule also translates a port.
+**Translate DNS replies.** An internal client asks a public DNS server for `www.example.com` and receives the mapped address 203.0.113.10, but the server is on the client's side of the firewall. With this option on the static rule, the device rewrites the address in the DNS reply to the real one, and the client reaches the server directly. The option is not available if the static rule also translates a port, or in a manual rule that specifies a destination.
 
 <!-- section: verification | objectives: 2.5.2 -->
 ## Verification and troubleshooting
@@ -144,16 +144,16 @@ If you disable proxy ARP on an ordinary static rule, you need correct routes ups
 Manual NAT Policies (Section 1)
 1 (inside) to (outside) source static SITE-A-NET SITE-A-NET destination static SITE-B-NET SITE-B-NET
     translate_hits = 0, untranslate_hits = 0
-    Source - Origin: 10.1.1.0/24, Translated: 10.1.1.0/24
+    Source - Origin: 10.10.1.0/24, Translated: 10.10.1.0/24
     Destination - Origin: 10.2.2.0/24, Translated: 10.2.2.0/24
 
 Auto NAT Policies (Section 2)
 1 (dmz) to (outside) source static DMZ-WEB 203.0.113.10
     translate_hits = 12, untranslate_hits = 340
-    Source - Origin: 10.1.3.10/32, Translated: 203.0.113.10/32
+    Source - Origin: 10.10.3.10/32, Translated: 203.0.113.10/32
 2 (inside) to (outside) source dynamic INSIDE-NET PAT-ADDRESS
     translate_hits = 5120, untranslate_hits = 0
-    Source - Origin: 10.1.1.0/24, Translated: 203.0.113.5/32
+    Source - Origin: 10.10.0.0/16, Translated: 203.0.113.5/32
 ```
 
 Read the counters with the direction in mind. `translate_hits` counts new connections in the direction of the rule, `untranslate_hits` those in the opposite direction. Here, DMZ-WEB receives connections from outside (340), as a published server should. The exemption has no hits: either no traffic was sent to site B, or it matched something else.
@@ -161,7 +161,7 @@ Read the counters with the direction in mind. `translate_hits` counts new connec
 | Symptom | First cause to check |
 | --- | --- |
 | Correct rule, zero hits | An earlier rule matches, or the interface is not in the zone of the rule |
-| New rule ignored by a current connection | Existing connections keep their translation: end them, or clear the translations |
+| New rule ignored by a current connection | Existing connections keep their translation: end the connection with `clear conn` |
 | Published server unreachable, no `untranslate_hits` | Packets do not arrive: route or ARP for the mapped address |
 | `untranslate_hits` increases, connection blocked | Access control rule written with the mapped address |
 | Traffic to the VPN peer goes to the Internet | Missing exemption, or placed under a broader rule |

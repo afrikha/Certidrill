@@ -32,12 +32,12 @@ The brackets hold the distance, then the metric. A packet to `10.20.9.5` goes to
 
 > **Exam trap.** The static route above does not win because its distance is 1; it wins because it is more specific. An OSPF `/24` inside that `/21` would beat it.
 
-When a better route appears, an open connection **keeps its original path** by default; if that path fails, it is torn down after the connection holddown time (15 seconds by default). With a floating connection timeout, it is closed after that timeout and can be rebuilt on the better path. Only interfaces of the same ECMP zone let the flow move without being torn down.
+When a better route appears, an open connection **keeps its original path** by default; if that path fails, it is torn down after the connection holddown time (15 seconds by default). With a floating connection timeout (0 by default, which means never; at least 30 seconds), it is closed after that timeout and can be rebuilt on the better path. Only interfaces of the same ECMP zone let the flow move without being torn down.
 
 <!-- section: static-management-routes | objectives: 2.5.3 -->
 ## Static routes and the management routing tables
 
-A static route on the device's **Routing** page needs an interface, one or more network objects, a **Gateway** and a **Metric** (1 to 255, default 1).
+A static route on the device's **Routing** page needs an interface, one or more network objects, a **Gateway** and a **Metric** (default 1).
 
 | Requirement | Setting |
 | --- | --- |
@@ -85,7 +85,8 @@ A **virtual router** is a separate routing table for a group of interfaces, so t
 | Policy-based site-to-site VPN and remote access VPN | No | Yes |
 
 - Virtual routers are not isolated by security policy: a rule with the zone **any** applies to all of them. Put the interfaces of each virtual router in their own zones, and name the source interface in NAT rules when addresses overlap.
-- Route leaks are **one-way** and do not chain: the return route is a second leak, and a leak from VR1 to VR2 and another from VR2 to VR3 do not connect VR1 to VR3.
+- Route leaks are **one-way** and do not chain: connections opened **from the other side** need a second leak, and a leak from VR1 to VR2 and another from VR2 to VR3 do not connect VR1 to VR3.
+- Internet access for two virtual routers with the same subnet: in each, a default route to the global outside interface without a gateway; in the global one, the default route with its gateway; and one PAT rule per inside interface, each with its own translated address.
 - Traffic from the device to DNS, or to AAA servers used by VPN, leaves through the global virtual router.
 
 > **Exam trap.** "EIGRP must run in the guest virtual router" cannot be configured. In a user-defined virtual router the dynamic protocols are OSPFv2 and BGP.
@@ -98,7 +99,7 @@ Policy-based routing (PBR) chooses the exit by something other than the destinat
 1. Create an **extended access list** object that describes the traffic. A Block entry excludes traffic from PBR; it does not drop it. One entry holds either a destination address or an application, user or SGT, not both.
 2. Add a policy-based route on the **ingress** interface.
 3. Under **Send To**, choose egress interfaces or a next-hop IP address.
-4. With egress interfaces, choose the ordering: by order, by interface priority (lowest value first), or by a measured value.
+4. With egress interfaces, choose the ordering: by order, by interface priority (lowest value first; equal values share the traffic), or by a measured value.
 
 | Ordering | Prefers the interface with |
 | --- | --- |
@@ -107,7 +108,7 @@ Policy-based routing (PBR) chooses the exit by something other than the destinat
 
 Measured orderings need **path monitoring** on the interfaces (ICMP or HTTP probes). Matching on an application needs DNS that crosses the firewall **in clear text** and **trusted DNS servers**: the device recognizes the application from the DNS answer, before the first packet of the connection. If clients use encrypted DNS, the rule does not match.
 
-Limits: routed interfaces of the global virtual router only; a static virtual tunnel interface can be an egress but not an ingress, a dynamic one cannot be an egress. The chosen egress still needs a valid route.
+Limits: routed interfaces of the global virtual router only; a static virtual tunnel interface can be an egress but not an ingress, a dynamic one cannot be an egress. On a cluster, PBR cannot match an application, user or SGT. Unicast RPF drops PBR traffic, so disable it. The chosen egress still needs a valid route.
 
 The order of decisions for a new connection is:
 

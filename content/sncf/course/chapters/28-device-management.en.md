@@ -18,7 +18,7 @@ If registration fails, compare the key and NAT ID on both sides, check the devic
 
 **Device groups** make it easier to select several devices, for example for deployment. Adding the primary unit of a high availability pair adds both.
 
-> **Exam trap.** **Unregistering** a device cuts the management connection but leaves the configuration on it: the device keeps processing traffic. The configuration is removed when you register the device again, even with the same Management Center, so export it first.
+> **Exam trap.** **Unregistering** a device cuts the management connection but leaves the configuration on it: the device keeps processing traffic. The configuration is removed when you register the device again, even with the same Management Center, so export it first. The export holds the **device settings** only (interfaces, inline sets, routing, DHCP, associated objects). It can be imported only to the same device with the same software version, not from a standalone device to a high availability pair or the reverse, and must then be deployed.
 
 <!-- section: certificates | objectives: 2.5.1 -->
 ## Certificates
@@ -69,7 +69,7 @@ A platform settings policy groups unrelated features of the device itself, which
 | --- | --- |
 | SSH access | SSH works on the Management interface by default; this setting is needed to allow it on **data** interfaces, from given networks |
 | HTTP access | For data interfaces only; port 443 by default |
-| ICMP access | Who may ping the firewall's interfaces; as soon as one rule exists, everything else is denied |
+| ICMP access | Who may ping the firewall's interfaces; as soon as an interface has one rule, everything else is denied on **that interface** |
 | External authentication | Users of the device CLI, through LDAP or RADIUS; one active object per policy |
 | DNS | Resolution through data interfaces; the Management interface's DNS is set in the CLI |
 | Syslog | Destinations, severity filters, event lists by class, severity or message ID |
@@ -85,10 +85,10 @@ Settings that name an interface use security zones or interface groups. If an in
 
 Two settings need extra care:
 
-- **UCAPL/CC compliance** cannot be disabled once enabled: only a reimage goes back. Set it before you build a high availability pair.
+- **UCAPL/CC compliance** cannot be disabled once enabled: only a reimage goes back. It requires routed mode and no evaluation license. Set it before you build a high availability pair: it cannot be changed on a unit in a pair.
 - The **performance profile**, which shares CPU cores between the data plane and Snort, needs a reboot after deployment, and cannot be changed on units in a pair or a cluster.
 
-> **Exam trap.** The syslog settings here are mainly for device messages. **Security events** (connection, Security Intelligence, intrusion, file and malware) are sent to syslog through the logging settings of the access control policy. "Connection events must reach the SIEM" is not solved by a severity filter in platform settings.
+> **Exam trap.** The syslog settings here are mainly for device messages. **Security events** (connection, Security Intelligence, intrusion, file and malware) are sent to syslog through the logging settings of the access control policy. That policy can reuse the syslog servers of platform settings, but **each rule** must also log to syslog; most other syslog platform settings do not apply to these events. "Connection events must reach the SIEM" is not solved by a severity filter in platform settings.
 
 <!-- section: health-policy | objectives: 2.5.1 -->
 ## Health policy
@@ -117,7 +117,7 @@ Statuses are Normal, Warning, Critical, Error, Recovered and Disabled.
 <!-- section: deployment | objectives: 2.5.1 -->
 ## Deployment
 
-Saving changes the Management Center; **deploying** changes the device. A deployment is needed after changes to access control and the policies it calls, NAT, platform settings, health policies, routing, interfaces and reusable objects. It is also needed after intrusion rule and VDB updates. A policy marked **out of date** on a device has not been deployed there. A few actions are immediate and need none: correlation policies, alert responses (except those that send connection logs) and application detector states.
+Saving changes the Management Center; **deploying** changes the device. A deployment is needed after changes to access control and the policies it calls, NAT, platform settings, health policies, routing, interfaces and reusable objects. It is also needed after intrusion rule and VDB updates. A policy marked **out of date** on a device has not been deployed there. A few actions are immediate and need none: correlation policies, alert responses (except those that send connection logs), application detector states, and updates of Security Intelligence feeds and URL filtering data.
 
 | Function | Rules |
 | --- | --- |
@@ -125,17 +125,17 @@ Saving changes the Management Center; **deploying** changes the device. A deploy
 | Selective deployment | Choose which policies go; policies that depend on each other go together; not possible for scheduled deployments |
 | Preview | Shows changes and pending CLI; not available for some parts, such as network discovery and network analysis policies |
 | History | Successful, failed and rollback deployments, with a transcript |
-| Rollback | Returns to one of the last ten versions; **disruptive**: connections are cut and routing tables reset; then deploy again before another rollback |
+| Rollback | Returns to one of the last ten versions; **disruptive**: connections are cut and routing tables reset. Snort binaries and the geolocation database are not reverted. The changes stay pending in the Management Center: deploy again before another rollback |
 
 A **full** deployment is required for the first one after an upgrade or restore, and after interface or virtual router changes.
 
-Some deployments **restart Snort**: the first after a software update that changes the Snort binary, a change of the highest MTU on data interfaces, adding or removing a decryption policy, or disabling the option that inspects traffic during policy application. The **Inspect Interruption** column announces it before you deploy. What happens to traffic depends on the interface:
+Some deployments **restart Snort**: the first after a software update that changes the Snort binary, a change of the highest MTU on data interfaces, adding or removing a decryption policy, some file, identity and discovery policy changes, or disabling the option that inspects traffic during policy application. Creating or breaking a high availability pair restarts Snort **at once** on both devices. The **Inspect Interruption** column announces it before you deploy; it considers all out-of-date policies, even in a selective deployment. What happens to traffic depends on the interface:
 
 | Interfaces | During a Snort restart |
 | --- | --- |
 | Inline set with fail-open for Snort down | Passes without inspection |
 | Inline set without it | Dropped |
-| Routed or transparent | Existing TCP flows pass with the preserve-connection feature; new flows are dropped |
+| Routed or transparent | Existing TCP and UDP flows pass with the preserve-connection feature, with exceptions such as decrypted TLS; new flows are dropped |
 | Passive, inline tap | Never interrupted: the device handles a copy |
 
 > **Exam tip.** "The administrator corrected the rule, but `packet-tracer` on the device still shows the old result" has one first answer: the change was saved, not deployed.
@@ -148,6 +148,6 @@ Some deployments **restart Snort**: the first after a software update that chang
 - Certificate = enrollment object + device; enrollment starts at once and creates a trustpoint of the same name. Manual needs an administrator; ACME needs 10.0.
 - Internal CA for outbound decryption, internal certificate for inbound; neither is an enrollment object.
 - Platform settings: one shared policy for SSH on data interfaces, NTP, SNMP, device syslog, timeouts, external authentication of CLI users.
-- Security event syslog is set in the access control policy.
+- Security event syslog is set in the access control policy and in each rule.
 - Health policy: modules and thresholds; health monitor alerts send notifications; exclusions silence planned work.
 - Save, then deploy. Errors block, warnings do not. Check the Inspect Interruption column. Rollback is disruptive.

@@ -100,16 +100,17 @@ Limits that become questions:
 The decision is always made in the cloud; the **data path** can differ:
 
 - **Cloud enforcement**: the traffic passes through Secure Access, then reaches the resource through a tunnel or a resource connector. This is the usual path for a remote user.
-- **Local enforcement**: Secure Access authorizes the connection, but the traffic goes to **Threat Defense**. On-site users avoid a detour through the cloud, and the data of a sensitive application stays local.
-- **Cloud or local**: **trusted network detection** in Secure Client chooses. On a trusted network the traffic goes to Threat Defense, elsewhere to the cloud.
+- **Local enforcement**: Secure Access authorizes the connection, gives the client a signed token and redirects it to **Threat Defense**, which verifies the token and opens a new connection to the resource. With **Local only**, this also applies to remote users. On-site users avoid a detour through the cloud, and the data of a sensitive application stays local.
+- **Cloud or local**: **trusted network detection** in Secure Client chooses. On a trusted network the traffic goes to Threat Defense, elsewhere to the cloud. A trusted network is defined by DNS servers, DNS domains or trusted servers: one value is enough inside a criterion, but all the criteria that you define must match. A device can be associated with only one trusted network.
 
 > **Exam trap.** The Management Center's access control **rules are ignored** for universal ZTNA traffic. To refuse a user a private resource, change the access rule in Secure Access; a Block rule in the access control policy has no effect on it.
 
 Requirements and limits:
 
 - Management Center and Threat Defense 7.7.10 or later, integrated with a Security Cloud Control tenant; a Smart License account with export-controlled features (no evaluation mode); a Secure Access subscription that includes private access.
-- A device identity certificate in **PKCS#12** format, whose common name matches the device's FQDN and is also a subject alternative name. Secure Client, Secure Access and Threat Defense authenticate each other with mutual TLS.
-- **Routed** mode, global virtual router. A high availability pair is supported; **clusters**, multi-instance mode and transparent mode are not.
+- A device identity certificate in **PKCS#12** format, whose common name matches the device's FQDN **exactly** and is also a subject alternative name. Secure Client, Secure Access and Threat Defense authenticate each other with mutual TLS.
+- **Routed** mode, global virtual router. A high availability pair is supported; **clusters**, multi-instance mode, transparent mode and jumbo frames are not. Policies are not enforced on traffic that crosses a site-to-site tunnel.
+- DNS on the device must resolve the FQDNs of the private resources.
 - Protocols in which the **server** opens the data connection, such as active FTP, do not work.
 
 > **Exam tip.** Same user, same resource, on site and at home, one policy: universal ZTNA. The word that decides is often "SSH", "RDP" or "managed laptop", which excludes the clientless model.

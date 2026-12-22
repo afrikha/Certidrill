@@ -33,7 +33,7 @@ The order of configuration follows from the dependencies:
 | --- | --- |
 | **AD** | Microsoft Active Directory: passive and active authentication, all captive portal methods |
 | **LDAP** | Other LDAP directories: captive portal only |
-| **Microsoft Entra ID** (formerly Azure AD) | Passive authentication with ISE, and captive portal |
+| **Microsoft Entra ID** (formerly Azure AD) | Passive authentication with ISE, and active authentication (captive portal) through **SAML** |
 | **LOCAL** | Local accounts for remote access VPN authentication |
 
 Points that decide questions:
@@ -42,7 +42,7 @@ Points that decide questions:
 - Each AD realm needs a **unique AD Primary Domain**. In a forest with trusts, create one realm for each domain that contains users you care about.
 - Use **LDAPS** or **STARTTLS** to protect the connection. The directory hostname must match the name in the server's certificate.
 - A user deleted from the directory is not removed from the Management Center automatically.
-- User downloads can run on a schedule or on demand. Rules on a group match only users that the Management Center has downloaded.
+- User downloads can run on a schedule or on demand. Rules on a group match only users that the Management Center has downloaded: the realm's **included and excluded groups** limit the download, and a user who belongs to no group is not downloaded. A Global Catalog server cannot be a realm directory.
 
 A **realm sequence** is an ordered list of two or more AD realms, searched from first to last. You need it because of this behavior: if a user is not found in the realm of the matching identity rule, the user is marked **Unknown** and **no further identity rules are evaluated**.
 
@@ -78,7 +78,7 @@ With this policy, a contractor's laptop in 10.1.20.0/22 has no passive mapping, 
 | Source | What it provides | Choose it when |
 | --- | --- | --- |
 | **ISE** | User sessions through pxGrid, **security group tags**, endpoint profile, location | The network already authenticates with 802.1X on ISE |
-| **ISE-PIC** | User sessions only: no SXP mappings, no ISE attributes | You need Active Directory logins, without full ISE |
+| **ISE-PIC** | User sessions only: no SXP mappings, no ISE attributes | It is already installed: no longer sold since November 2025, support ends in November 2027; Cisco recommends ISE |
 | **pxGrid Cloud identity source** | ISE data through the cloud, for dynamic objects and users | ISE is connected to pxGrid Cloud |
 | **Passive identity agent** | Logins read from the Kerberos events of domain controllers | No ISE; agent installed on a Windows machine of the domain |
 | **TS Agent** | Which user owns a connection on a shared terminal server | Many users behind one IP address |
@@ -117,7 +117,7 @@ The captive portal needs more parts than any other source:
 | --- | --- |
 | A device with a **routed interface** | The user is redirected to it; use a zone condition if the device also has inline interfaces |
 | An internal **server certificate** (RSA; DSA and ECDSA are not supported) | The login page is served over TLS |
-| An access control rule that **allows TCP port 885**, the default, to the device address | Otherwise the browser times out on the redirect |
+| An access control rule that **allows TCP port 885**, the default, to the device address (the port can be 885 or 1025 to 65535, so never 443) | Otherwise the browser times out on the redirect |
 | A decryption policy with a **Decrypt - Resign** rule for the **Unknown** user | An HTTPS request can be redirected only if it was decrypted |
 | Identity and decryption policies both associated with the access control policy | Neither works alone |
 
@@ -125,8 +125,8 @@ Authentication happens on **HTTP and HTTPS traffic only**. A new user who starts
 
 | Method | Realm | Notes |
 | --- | --- | --- |
-| **HTTP Basic** | Any realm or a sequence | Any LDAP or AD directory |
-| **HTTP Response Page** | Any realm or a sequence | Customizable login page |
+| **HTTP Basic** | An LDAP or AD realm, or a sequence | Browser prompt |
+| **HTTP Response Page** | An LDAP or AD realm, or a sequence | Customizable login page |
 | **NTLM** | One AD realm | Not available for an LDAP realm |
 | **Kerberos** | One AD realm with LDAPS, AD Join Username and Password | Device hostname under 15 characters, DNS name required |
 | **HTTP Negotiate** | One AD realm | Tries Kerberos, then falls back to NTLM |
@@ -147,7 +147,7 @@ Other options: after a number of failed logins (3 by default) a user can be iden
 
 These identities can be used in access control rules, so that nothing is left to chance: for example a limited Internet rule for Guest and a block for Failed Authentication. A user condition applies to the user who **initiates** the connection.
 
-A user session ends when a source reports a logoff, when someone deletes it, or when the realm's timeout expires: 1440 minutes (24 hours) by default for each user type. After a timeout the user is Unknown until a new login is seen.
+A user session ends when a source reports a logoff, when someone deletes it, or when the realm's timeout expires: 1440 minutes (24 hours) by default for each user type. After a timeout the user is Unknown until a new login is seen, except failed captive portal users.
 
 <!-- section: troubleshooting | objectives: 2.2.3 -->
 ## Troubleshooting by symptom
@@ -156,7 +156,7 @@ A user session ends when a source reports a logoff, when someone deletes it, or 
 | --- | --- |
 | Everyone is Unknown, sessions exist on ISE | Identity policy not associated or not deployed; users not downloaded; clocks not synchronized between ISE and the Management Center |
 | Users of one domain only are Unknown | Missing realm, or no realm sequence |
-| Users are seen in events but a group rule never matches | Group not downloaded, or user not a member in the downloaded data |
+| Users are seen in events but a group rule never matches | Group not downloaded (excluded, or not in the included groups), or user not a member in the downloaded data |
 | Login page never appears on HTTPS sites | No Decrypt - Resign rule for Unknown users |
 | `ERR_CONNECTION_TIMED_OUT` after the redirect | Port 885 not allowed, or the redirect name resolves to the wrong interface |
 | Some users lose their mapping on a small device | Too many mappings: limit them with an **identity mapping filter** in the identity policy |

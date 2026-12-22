@@ -36,7 +36,7 @@ Choose the base event first, because it decides which conditions are available.
 | Malware event | Detection by the network, by endpoints, or retrospective |
 | Discovery event | A new host or a new server port appears |
 | User activity | A login by a given user |
-| Host input event | A host attribute or vulnerability was changed by hand or by import |
+| Host input event | A host attribute or vulnerability was changed by hand or by import (not the *definition* of a user-defined attribute, nor a vulnerability impact qualification) |
 | Connection event | Traffic to a country, a port or an application, or of an unusual size |
 | Traffic profile change | Volume or rate leaves the learned baseline |
 | VPN troubleshooting event | A problem reported on a VPN |
@@ -45,8 +45,8 @@ A condition has a category, an operator and a value; conditions are joined with 
 
 | Constraint | What it adds | Not available with |
 | --- | --- | --- |
-| **Host profile qualification** | The host involved must have certain properties in its profile (operating system, criticality, an application) | Malware events |
-| **User qualification** | The user involved must have certain properties (name, department) | Traffic profile changes |
+| **Host profile qualification** | The host involved must have certain properties in its profile (operating system, criticality, an application) | Malware events, traffic profile changes, detection of a new IP host |
+| **User qualification** | The user involved must have certain properties (name, department) | Traffic profile changes, user activity |
 | **Connection tracker** | After the first match, the system watches later connections and triggers only if they reach a count, a volume or a number of hosts in a given time | Malware events, traffic profile changes, VPN troubleshooting events |
 | **Snooze period** | After triggering, the rule stays silent for an interval, even if the condition is met again | |
 | **Inactive period** | The rule does not trigger during planned windows (daily, weekly, monthly) | |
@@ -104,9 +104,9 @@ Each list adds a host attribute with one of three values:
 
 Evaluation starts when the list joins an active correlation policy. After that, the system evaluates a host again when its operating system changes, a server port opens or closes, a server changes, a new client, web application or protocol appears, or a jailbroken mobile device is detected.
 
-> **Exam trap.** The **initial** evaluation marks hosts Non-Compliant but generates **no allow list events** for them, so no response is launched. The same is true when you save changes to a list in use. Events come only when a host *goes out of* compliance later. To find the hosts that were already bad, look at the host attribute or the violations, not at your alerts.
+> **Exam trap.** The **initial** evaluation marks hosts Non-Compliant but generates **no allow list events** for them, so no response is launched. The same is true when you save changes to a list in use, or to a shared host profile that it uses. Events come only when a host *goes out of* compliance later. To find the hosts that were already bad, look at the host attribute or the violations, not at your alerts.
 
-Allow lists rely on network discovery: hosts and applications must be discovered on the target networks. When information is partial, the system does not record a violation.
+Allow lists rely on network discovery: hosts and applications must be discovered on the target networks. When information is partial, the system does not record a violation: a host whose operating system is not identified yet stays compliant. ARP, IP, TCP and UDP are always permitted.
 
 <!-- section: traffic-profiles | objectives: 2.3.3 -->
 ## Traffic profiles
@@ -127,7 +127,7 @@ After activation, the profile **learns for the length of its PTW**. Rules writte
 A correlation rule based on a traffic profile change compares current traffic with the profile. It can use:
 
 - **Raw values**: more than a given number of connections or bytes.
-- **Standard deviations** from the mean: for example, three standard deviations above, which adapts to the normal variation of the site.
+- **Standard deviations** from the mean: for example, three standard deviations above, which adapts to the normal variation of the site. To detect drops as well as rises, the rule needs an upper and a lower limit.
 - **Velocity data**: the rate of change between data points, to catch a sudden rise rather than a high level.
 
 <!-- section: responses | objectives: 2.3.3 -->
@@ -137,8 +137,8 @@ A correlation rule based on a traffic profile change compares current traffic wi
 | --- | --- |
 | Alert response | Sends email, SNMP, syslog or webhook messages from the Management Center |
 | Nmap scan | Scans the host to refresh its operating system and servers |
-| Set attribute value | Writes a host attribute, for example to tag a suspect host |
-| Cisco IOS null route | Adds a null route on a router for the address involved |
+| Set attribute value | Writes a host attribute on a host involved in the event, for example to tag a suspect; one remediation per value |
+| Cisco IOS null route | Adds a null route on a router, by Telnet with level 15 access. Four types: **Block Source**, **Block Destination**, and the **Network** version of each, which takes a mask and blocks the whole range |
 | Cisco ISE Adaptive Network Control (ANC) | Applies or clears an ANC policy in ISE, for example quarantine (chapter 43) |
 
 An email alert needs a mail relay host in the system configuration. A remediation is always configured in an **instance** of its module: one instance per router, for example. Each run produces a **remediation status event** with the result, which is the first place to look when nothing happened on the router.
@@ -159,7 +159,7 @@ A **response group** launches several responses together, such as an email and a
 
 - Rules and allow lists work only inside an **active** correlation policy; changes to it are immediate.
 - Eight base event types: intrusion, malware, discovery, user activity, host input, connection, traffic profile change, VPN troubleshooting.
-- Host profile qualification is not available for malware events; connection trackers are not available for malware, traffic profile and VPN troubleshooting events.
+- Host profile qualification is not available for malware events, traffic profile changes or new IP hosts; connection trackers are not available for malware, traffic profile and VPN troubleshooting events.
 - Snooze limits repetition after a trigger; inactive periods follow a schedule.
 - Allow list = permitted operating systems, applications and protocols for target hosts; values Compliant, Non-Compliant, Not Evaluated.
 - The first evaluation of an allow list creates no events; only later changes do.

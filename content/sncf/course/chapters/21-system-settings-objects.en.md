@@ -20,16 +20,16 @@ A second consequence of this separation: a user account created on the Managemen
 
 | Setting | Default | What to know |
 | --- | --- | --- |
-| **Access list** | TCP 443 (HTTPS) and 22 (SSH) open to **any** address | Limits which addresses reach the manager. SNMP (161) is closed until you add it. If you delete the entry that covers your own address, you lose access when you save |
+| **Access list** | TCP 443 (HTTPS) and 22 (SSH) open to **any** address | Limits which addresses reach the manager. SNMP (161) is closed: enable SNMP in the system configuration, then add it to the list. If you delete the entry that covers your own address, you lose access when you save |
 | **Session timeout** | Browser: 60 minutes; CLI: 0 (never) | Maximum 1440 minutes for each. Users with the Administrator role cannot be exempted |
-| **HTTPS certificate** | Self-generated server certificate | Import one signed by your own authority to remove browser warnings; you can also require **client certificates** |
+| **HTTPS certificate** | Self-generated server certificate | Import one signed by your own authority to remove browser warnings; you can also require **client certificates**, signed by the same CA as the server certificate. If your browser has no valid one when you save, you lose web access |
 | **Login banner** | None | Text shown before login |
 | **REST API preferences** | Enabled | Clear it if no tool uses the API |
 | **User configuration** | No limit on password reuse or on concurrent sessions, no timed lockout | Set limits here to harden the user accounts |
 
-Users are **internal** (local database) or **external**, with LDAP or RADIUS; single sign-on uses SAML 2.0. Each web user has one or more **roles**. Know the difference between **Network Admin** (network policies, objects, deployment), **Access Admin** (access control policies), **Security Approver** (views and deploys, but does not edit policies) and **Security Analyst** (events). After five failed logins (the default maximum for a new account), the account is locked; the predefined `admin` account is exempt unless security certification compliance is enabled.
+Users are **internal** (local database) or **external**, with LDAP or RADIUS; single sign-on uses SAML 2.0. Each web user has one or more **roles**. Know the difference between **Network Admin** (network policies, objects, deployment), **Access Admin** (access control policies, but **cannot deploy**), **Security Approver** (views and deploys, but does not edit policies) and **Security Analyst** (events). After five failed logins (the default maximum for a new account), the account is locked; the predefined `admin` account is exempt unless security certification compliance is enabled.
 
-**UCAPL/CC compliance** hardens the manager for government standards. It **cannot be reversed** without a reimage, it reboots the manager, and it disables remote storage of backups and reports. The manager and its devices must use the same mode: otherwise, the manager receives no events from them.
+**UCAPL/CC compliance** hardens the manager for government standards. It **cannot be reversed** without a reimage, it reboots the manager, and it disables remote storage of backups and reports. The manager and its devices must use the same mode: otherwise, the manager receives no events from them. Enable it on the manager first, then on the devices with a platform settings deployment, which reboots them.
 
 > **Exam trap.** "Restrict SSH to the manager" is the access list of the system configuration. "Restrict SSH to the firewall" is the platform settings policy of the device.
 
@@ -56,12 +56,12 @@ Users are **internal** (local database) or **external**, with LDAP or RADIUS; si
 
 | Feature | Question it answers |
 | --- | --- |
-| **Audit log** | Who did what on the manager? Can be sent to a syslog server (UDP 514, or TLS) or an HTTP server |
+| **Audit log** | Who did what on the manager? Can be sent to syslog servers (up to five; only one with TLS) or an HTTP server |
 | **Change reconciliation** | What changed in the last 24 hours? A daily report by mail; it does not cover interface or routing changes on devices |
-| **Change management** | Who must approve a change before it is deployed? Changes belong to a ticket with 1 approver by default, 5 at most |
+| **Change management** | Who must approve a change before it is deployed? Create and open a ticket, edit, submit, approve, deploy; 1 approver by default, 5 at most |
 | **Comments on rule change** (access control preferences) | Why was this rule changed? **Disabled** by default; can be **Optional** or **Required** |
 
-You cannot turn off change management while tickets are still open: approve or discard them first.
+Administrator and Network Admin can edit in tickets and approve them, Access Admin only edits, Security Approver only approves. You cannot turn off change management while a ticket is **In Progress, On Hold, Rejected or Pending Approval**: complete or discard it first.
 
 The access control preferences also hold **Object-group optimization**: the device receives optimized groups built from the network objects of the rules. The first deployment after you enable it can take much longer and use more CPU, so plan it for a quiet period.
 
@@ -74,10 +74,10 @@ An object gives a name to one or more values. Policies refer to the name: when t
 
 | Object | Content and limits |
 | --- | --- |
-| **Network** | Host, range, network or FQDN; groups can be nested up to 10 levels |
-| **Port** | TCP or UDP ports, ICMP types and codes, other protocols |
+| **Network** | Host, range, network or FQDN; groups can be nested up to 10 levels. A **wildcard** object (Snort 3, IPv4) has a non-contiguous mask, for example `10.10.0.10/255.255.0.255` for host .10 of every branch |
+| **Port** | TCP or UDP ports, ICMP types and codes, other protocols. If a rule has source and destination ports, all must use the same transport protocol |
 | **URL**, **VLAN tag** | A URL or a VLAN ID or range |
-| **Geolocation** | Countries or continents; updates of the geolocation database add new countries to a continent |
+| **Geolocation** | Countries or continents; updates of the geolocation database add new countries to a continent, after a deployment |
 | **Application filter** | Applications chosen by type, risk, business relevance, category and tag |
 | **File list** | SHA-256 values: the clean list and the custom detection list; the clean list wins |
 | **Variable set**, **Security Intelligence** list or feed, **sinkhole** | Used by intrusion, Security Intelligence and DNS policies (later chapters) |
@@ -90,7 +90,7 @@ Rules that questions test:
 - **You cannot delete an object that is in use**; **Find Usage** shows where. Deleting a group does not delete its members.
 - A device receives an object only if a policy assigned to it uses the object.
 - A literal value typed in a rule is not an object: it does not follow later changes.
-- An **FQDN** network object matches the addresses that DNS returns, so the device needs DNS servers in its platform settings. It works in access control and prefilter rules, and as the translated destination of a manual NAT rule, but not in identity rules.
+- An **FQDN** network object matches the addresses that DNS returns, so the device needs DNS servers in its platform settings; those of the Management interface are not used. It works only in access control, prefilter and manual NAT rules (as translated destination).
 - You can import many network, port, URL and VLAN tag objects from a CSV file, up to 1000 at a time.
 
 <!-- section: overrides | objectives: 2.4.1 -->
@@ -124,7 +124,7 @@ Both are **interface objects** that group interfaces, and both may span several 
 | Membership | An interface belongs to **one zone only** | An interface can belong to **several groups**, and to one zone |
 | Used in | Every policy that uses interface objects | Only some policies, such as NAT, prefilter and QoS |
 
-All interfaces in one object must have the **same type**: routed, switched (bridge group members), inline or passive. You cannot change the type later, and you cannot convert a zone into a group. If an interface does not appear in the list for a zone, compare the types. The dedicated Management interface belongs to neither.
+All interfaces in one object must have the **same type**: routed, switched (bridge group members), inline or passive. You cannot change the type later, and you cannot convert a zone into a group. If an interface does not appear in the list for a zone, compare the types. Loopback and management-only interfaces can only be in groups; the dedicated Management interface belongs to neither.
 
 Zones make a policy independent of the hardware: a rule from `inside-zone` to `outside-zone` works on every device, whatever the interface names. An interface **without** a zone does not match a rule that has a zone condition, so its traffic continues to the next rules and may reach the default action.
 

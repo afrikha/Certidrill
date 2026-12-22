@@ -15,14 +15,14 @@ Threat Defense runs two engines. **Lina** receives the packet, handles interface
 | 6. Access control rules | First match, top-down | Allow can call file and intrusion policies |
 | 7. Default action | Everything that matched no rule | Can call an intrusion policy, never a file policy |
 
-If no decryption policy is associated, access control rules handle encrypted sessions on what is visible. By default, intrusion and file inspection of **encrypted payloads** is disabled.
+Cisco states that stages 2 to 5 come before the access control rules, but gives no detailed order between user identification and network analysis: do not rely on it. If no decryption policy is associated, access control rules handle encrypted sessions on what is visible. By default, intrusion and file inspection of **encrypted payloads** is disabled.
 
 > **Exam trap.** Security Intelligence, decryption and user identification happen **before** the access control rules. A Trust rule at the top of the policy therefore does not save a connection from a Security Intelligence block, and does not stop it from being decrypted. Only a prefilter Fastpath skips all of them; a **Do Not Decrypt** rule skips decryption alone.
 
 <!-- section: prefilter | objectives: 2.2.1 -->
 ## Prefilter: Fastpath, Block or Analyze
 
-Every access control policy has exactly one prefilter policy; one prefilter policy can serve several access control policies.
+Every access control policy has exactly one prefilter policy; one prefilter policy can serve several access control policies. Its default action (analyze or block) concerns **plaintext tunnels only**; other traffic that matches no prefilter rule continues.
 
 | Property | Tunnel rule | Prefilter rule |
 | --- | --- | --- |
@@ -61,7 +61,7 @@ An Allow rule with an intrusion policy finds nothing in an HTTPS download that w
 <!-- section: rule-order | objectives: 2.2.1 -->
 ## Rules, sections and inheritance
 
-A rule matches when **all** its configured conditions match: zones, networks, VLAN tags, users, applications, ports, URLs, dynamic attributes (including security group tags), time range. Rules are numbered from 1 and evaluated top-down; the first match handles the connection, except **Monitor**.
+A rule matches when **all** its configured conditions match: zones, networks, VLAN tags, users, applications, ports, URLs, dynamic attributes (including security group tags), time range. VLAN tag conditions match only on **inline sets**. A rule with zones is deployed only to devices that have interfaces in them. Rules are numbered from 1 and evaluated top-down; the first match handles the connection, except **Monitor**.
 
 Each policy has a **Mandatory** and a **Default** section. When a policy inherits from a base policy, its rules are nested between the base policy's two sections:
 
@@ -78,14 +78,16 @@ Corporate rules nobody may override go in the parent's **Mandatory** section; co
 
 Order rules so that cheap decisions come first:
 
-1. Blocks, then trusts, on Layers 3 and 4 only.
-2. Blocks on applications and URLs.
-3. Allow rules with intrusion and file policies.
-4. The default action.
+1. Monitor rules (see the early packets below for the exception).
+2. Blocks and trusts on Layers 3 and 4 only.
+3. Blocks on applications and URLs.
+4. Allow rules without deep inspection.
+5. Allow rules with intrusion and file policies.
+6. The default action.
 
 Specific rules go above general ones, otherwise they are **shadowed** and never match. The editor can show redundant and shadowed rules, and hit counts reveal rules that match nothing. A hit count increases on the first packet of a connection; Monitor rules have none.
 
-> **Exam trap.** Deployed rules are not applied to **existing** connections. After you deploy a new Block rule, a long-lived session can continue until it ends or is cleared: test with a new connection.
+> **Exam trap.** Deployed rules are normally not applied to **existing** connections; the exception is a connection that is still being inspected, for example by an intrusion policy. After you deploy a new Block rule, a long-lived session can continue until it ends or is cleared: test with a new connection.
 
 <!-- section: rule-actions | objectives: 2.2.1 -->
 ## What each action really does
@@ -93,14 +95,14 @@ Specific rules go above general ones, otherwise they are **shadowed** and never 
 | Action | Traffic | Intrusion / file policy | Remember |
 | --- | --- | --- | --- |
 | **Allow** | Passes | Optional, independently of each other | Order: discovery, then file, then intrusion |
-| **Trust** | Passes | No | No discovery either |
+| **Trust** | Passes | No | No discovery either; can keep FTP or SIP secondary channels from opening: use Allow |
 | **Monitor** | Not decided | No | Logs the end of the connection, evaluation continues |
 | **Block** | Dropped silently | No | On Layers 3 and 4, Lina drops the first packet |
 | **Block with reset** | Dropped, connection reset | No | The client fails fast instead of timing out |
 | **Interactive Block** | Warning page; the user can continue | Yes, once bypassed | Then behaves as Allow; the bypass lasts 600 seconds by default |
 | **Interactive Block with reset** | Same for web traffic | Yes, once bypassed | Resets matching non-web traffic |
 
-Interactive Block only makes sense for web traffic, because it needs a browser page. The system shows **no** response page when an access control rule blocks an encrypted connection that was not decrypted, when the connection is reset, or when the block happens before the URL is identified.
+Interactive Block only makes sense for web traffic, because it needs a browser page. The system shows **no** response page when an access control rule blocks an encrypted connection that was not decrypted, or when the block happens before the URL is identified. If response pages are enabled, a blocked web request gets the page **instead of** the reset, even with Block with reset; other traffic is reset.
 
 An Allow rule without an intrusion policy still differs from Trust: the traffic can be inspected for discovery data, on networks that the network discovery policy monitors.
 
@@ -115,7 +117,7 @@ Those packets are not ignored. The advanced setting **Intrusion Policy used befo
 
 Three consequences appear in questions:
 
-- A Block rule on an application lets the TCP handshake complete. Lina holds this rule as a `permit`, because only Snort can decide.
+- A Block rule on an application lets the TCP handshake complete. Lina holds this rule as a `permit`, because only Snort can decide. Exception: a rule limited to the application's **default ports** can be enforced without letting the first packets pass.
 - A connection that ends up matching a **Trust** rule can show an **Intrusion Block** reason: an application rule placed above kept the session pending, and the early intrusion policy dropped it. Move the Layer 3 and 4 Trust rule above the application rule.
 - A **Monitor** rule with a Layer 7 condition also lets early packets pass, even if a later rule would block them.
 
@@ -152,12 +154,15 @@ With a Layer 4 Block rule, the first SYN is dropped in the `ACCESS-LIST` phase w
 
 To inspect files on traffic that currently reaches the default action, add an Allow rule at the bottom with a file policy: the default action cannot carry one. Each unique **pair** of intrusion policy and variable set counts as one policy, and the number a device supports depends on its model.
 
+A very large flow can overload Snort: **elephant flow detection** (Snort 3) can **bypass** it (no more inspection) or **throttle** it (slower, still inspected) when Snort is under stress. It does not apply to fastpathed, trusted or encrypted flows.
+
 Logging is separate from matching. Logging of the default action is disabled at first. New rules do not log either, unless an administrator changes that preference (possible since 10.1); Monitor is the exception.
 
 | Rule action | Logging available |
 | --- | --- |
 | Block, Block with reset | Beginning of the connection |
-| Allow, Trust, Interactive Block | Beginning or end |
+| Allow, Trust | Beginning or end; a TCP connection trusted on its first packet gives only an end event |
+| Interactive Block | Beginning when the warning page appears; beginning or end once bypassed |
 | Monitor | End, always |
 
 Prefer the **end** for allowed traffic, when the application and URL are known, and avoid logging both. A missing connection event is not proof that traffic was dropped: check the rule's logging first.
@@ -175,4 +180,4 @@ Prefer the **end** for allowed traffic, when the application and URL are known, 
 - Early packets are inspected by the **Intrusion Policy used before Access Control rule is determined**, not by the default action.
 - Interactive Block: 600-second bypass by default, no page for undecrypted HTTPS.
 - Layer 4 blocks are dropped by Lina at the first packet; Layer 7 blocks need Snort and a few packets.
-- New rules do not affect existing connections; shadowed rules never match; blocks log at the beginning.
+- New rules do not affect existing connections, except those still being inspected; shadowed rules never match; blocks log at the beginning.

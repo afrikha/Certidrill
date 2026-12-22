@@ -16,13 +16,15 @@ Lina passes a packet to Snort when a policy requires it; Snort inspects it and r
 
 One exception to the process model: on the Secure Firewall 6160 and 6170, Snort 3 runs two processes by default.
 
-**LSP updates** come from Cisco Talos. They bring new and changed intrusion rules, inspector rules and default settings, and can modify every system-provided policy, so they also affect custom policies built on them. Affected policies are marked out of date and must be **deployed** again.
+**LSP updates** come from Cisco Talos. They bring new and changed intrusion rules, inspector rules and default settings, and can modify every system-provided policy, so they also affect custom policies built on them, even through another custom policy. Affected policies are marked out of date and must be **deployed** again.
 
-**SnortML** runs beside the signature engine. A neural network trained on malicious and normal requests examines HTTP input and gives the probability of an exploit, so it can catch a variant of a known type of attack that no signature describes. It is an inspector (`snort_ml`) with its own intrusion rule. Which base policies enable it changed between 10.0 and 10.1, so check your policy instead of assuming.
+**SnortML** runs beside the signature engine. A neural network trained on malicious and normal requests examines HTTP input and gives the probability of an exploit, so it can catch a variant of a known type of attack that no signature describes. It is an inspector (`snort_ml`) with its own intrusion rule, 411:1; enabling the rule also enables the inspector. Which base policies enable it changed between 10.0 and 10.1, so check your policy instead of assuming.
 
 > **Exam trap.** Snort is designed to inspect each flow **once**. If a flow crosses the device twice (another VLAN, a hairpin through a fabric), the second pass can be dropped with `Drop-reason: (stream) Blocked or blacklisted by the stream preprocessor`. The guide's workaround is a prefilter Fastpath rule for one of the passes, not an intrusion rule change.
 
-Some changes restart Snort at deployment and interrupt inspection for a short time; changing the total number of intrusion or network analysis policies in use is one of them.
+With **asymmetric routing**, Snort sees one direction only. It still inspects that side, without extra configuration, but with fewer normalizations.
+
+Some changes restart Snort at deployment and interrupt inspection for a short time; changing the total number of network analysis policies in use is one of them.
 
 <!-- section: two-policies | objectives: 2.2.4, 2.4.2 -->
 ## Two policies, two places
@@ -40,7 +42,7 @@ The device selects the network analysis policy **before** the access control rul
 
 > **Exam trap.** "Use a stricter network analysis policy for the traffic of access control rule 5" is not possible. You select network analysis policies with **network analysis rules**, on zones, networks and VLAN tags only.
 
-Both policies must be consistent. If an intrusion rule needs an inspector that is disabled in the network analysis policy, the system uses the inspector anyway with its current settings, while the interface still shows it as disabled.
+Both policies must be consistent: you select them separately, and the system does not coordinate the pair. If an intrusion rule needs an inspector that is disabled in the network analysis policy, the system enables and uses the inspector anyway, while the interface still shows it as disabled. In the other direction, an inspector that finds an anomaly raises an event only if its **inspector rule** is enabled in the intrusion policy; most are disabled by default.
 
 <!-- section: network-analysis-policy | objectives: 2.2.4 -->
 ## Configuring network analysis
@@ -49,7 +51,7 @@ A new access control policy uses one default network analysis policy for all tra
 
 1. Select another system-provided policy as the **Default Network Analysis Policy**.
 2. Create a custom policy on a base policy, change some inspectors, and select it as the default.
-3. Add **network analysis rules** that apply different custom policies to different zones, networks or VLANs. Rules are evaluated top-down, first match wins; traffic that matches none uses the default policy.
+3. Add **network analysis rules** that apply different custom policies to different zones, networks or VLANs. Rules are evaluated top-down, first match wins; traffic that matches none uses the default policy. The source zone is the one where the traffic **originates**, and VLAN tags match only on inline sets.
 
 Cisco calls level 3 an advanced task. Use it for a real difference in traffic, for example an industrial zone.
 
@@ -68,9 +70,9 @@ Default network analysis policy: Balanced Security and Connectivity
 | **Singleton** | One; the settings apply to all the traffic of the policy | `arp_spoof`, `rate_filter`, `binder` |
 | **Multiton** | Several, each for its own network, port or VLAN | `http_inspect`, `ssh`, `iec104` |
 
-The **binder** inspector decides which inspector handles a flow: its rules are read from top to bottom. The autodetection **wizard** examines the first payload and binds the right inspector, so HTTP on an unusual port still reaches `http_inspect`. Autodetection does not work for `modbus`, `cip`, `s7commplus`, `iec104` and `gtp_inspect`: configure their ports.
+The **binder** inspector decides which inspector handles a flow: its rules are read from top to bottom. The autodetection **wizard** examines the first payload and binds the right inspector, so HTTP on an unusual port still reaches `http_inspect`. Autodetection does not work for `modbus`, `cip`, `s7commplus`, `iec104` and `gtp_inspect`: configure their ports. A new instance of a multiton inspector needs a matching binder rule, or the upload fails.
 
-Settings can be edited in the interface or as **JSON**. When you upload JSON, choose between merging with the existing overrides and replacing them. Upload only the settings that you change: every uploaded value becomes an override that no longer follows Talos updates.
+Settings can be edited in the interface or as **JSON**. When you upload JSON, **Merge** keeps the existing overrides, but the file wins for the inspectors it contains; **Replace** removes all previous overrides. Upload only the settings that you change: every uploaded value, even one equal to the default, becomes an override that no longer follows Talos updates.
 
 > **Exam trap.** The **Detection** inspection mode of the network analysis policy is deprecated since 7.4. Cisco recommends **Prevention**, and the change cannot be reverted. To test an inspector rule, set the rule itself to Alert.
 
@@ -156,7 +158,7 @@ This rule matches HTTP on **any port**, as long as Snort identified the service.
 3. Include the group in the intrusion policy and set the rule action: uploaded rules are **disabled** by default.
 4. Deploy.
 
-A Snort 3 custom rule cannot be edited in place: delete it and create it again. Snort 2 custom rules can be converted, but the settings of a Snort 2 network analysis policy must be redone by hand.
+A Snort 3 custom rule cannot be edited in place: set it to Disable, delete it and create it again. Snort 2 custom rules can be converted, but the settings of a Snort 2 network analysis policy must be redone by hand.
 
 <!-- section: tuning | objectives: 2.4.2, 2.6.1 -->
 ## Variables, thresholds and suppression
@@ -165,10 +167,12 @@ Rules use variables such as `$HOME_NET` (protected networks), `$EXTERNAL_NET` an
 
 | Need | Tool |
 | --- | --- |
-| The same event floods the console | **Threshold**: Limit, Threshold or Both, by source or destination |
+| The same event floods the console | **Threshold**, by source or destination, for a count and a period. **Limit**: only the first events, up to the count. **Threshold**: one event each time the count is reached. **Both**: one event per period, once the count is reached. A rule has one threshold; a new one replaces it |
 | A known scanner triggers a rule | **Suppression** for this source address |
 | The rule is irrelevant for everyone | Disable it with a rule override |
 | Trusted traffic must not be inspected at all | Trust rule or prefilter Fastpath |
+| A slow rule delays packets | **Rule latency threshold**: suspends the rule and related rules for a time |
+| One packet takes too long | **Packet latency threshold**: stops the inspection of this packet |
 
 Thresholds and suppression act on **events**: the rule is still evaluated.
 
