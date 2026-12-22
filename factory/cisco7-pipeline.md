@@ -20,3 +20,7 @@ Started 2026-12-22, while PR #60 (wave 6) was waiting for CI, on the owner's ins
 | A-dcaci | OK : 6 domaines, 35 objectifs (2.2, 3.1 et 3.2 découpés), 24 chapitres, banque 683, referential OK ; poids par sujet et par sous-sujet ajoutés à cisco_tasks.py. À corriger à part : le chapitre 17 de DCCOR présente SCVMM et vPod comme pris en charge |
 | PR #60 | fusionnée le 2026-12-22 (CI verte, SonarCloud « Passed », revue traitée) ; branche remise sur main |
 | Orchestrator | tâches générées (6 C et 17 Q pour ENAUTO, 6 C et 16 Q pour DCACI) ; C-enauto-1..5 et C-dcaci-1..5 lancés, le reste en file |
+
+## Review / FIX notes
+- DCCOR, chapitre 17 et questions liées : SCVMM et vPod présentés comme pris en charge, à vérifier (rapport A-dcaci).
+- `cisco.dnac` et `dnacentersdk` cités par des cours et des questions déjà publiés en brouillon : à revoir à part (rapport R-cisco-13).
