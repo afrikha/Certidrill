@@ -21,6 +21,7 @@ Started 2026-12-22, while PR #60 (wave 6) was waiting for CI, on the owner's ins
 | PR #60 | fusionnée le 2026-12-22 (CI verte, SonarCloud « Passed », revue traitée) ; branche remise sur main |
 | Orchestrator | tâches générées (6 C et 17 Q pour ENAUTO, 6 C et 16 Q pour DCACI) ; C-enauto-1..5 et C-dcaci-1..5 lancés, le reste en file |
 | C-dcaci-3 | OK : chapitres 21, 22, 31, 32 (EN), check-cert 0 problème ; valeurs MCP (délai 180 s, 256 ou 2000 VLAN, Per-VLAN Disable) contradictoires, à éviter dans les questions |
+| C-dcaci-5 | OK : chapitres 43, 51, 52, 53 (EN), check-cert 0 problème ; chemins de menu variables selon les pages, 13 points dans le rapport |
 
 ## Review / FIX notes
 - DCCOR, chapitre 17 et questions liées : SCVMM et vPod présentés comme pris en charge, à vérifier (rapport A-dcaci).
