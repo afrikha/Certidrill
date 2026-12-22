@@ -5,26 +5,40 @@ difficulty: 1
 status: draft
 stem:
   en: |
-    During tests, an ambiguous question makes a network agent request tool calls again and again. Each call returns quickly, but the conversation never reaches a final answer, the process runs until an operator stops it, and the LLM API usage grows the whole time.
+    A network agent prints the value returned by the function in the exhibit. `run_tool_calls()` executes the calls that the model requested and appends their results to `history`. Most questions print the model's answer, but one ambiguous question prints `None` after several successful tool calls.
 
-    Which control should the developer add to the agent loop?
+    What is the cause?
+exhibits:
+  - id: code
+    title: { en: "Agent loop" }
+    body: |
+      ```text
+      MAX_TOOL_TURNS = 5
+
+
+      async def ask(client: Client, history: list[dict], tools: list[dict]) -> str:
+          for _ in range(MAX_TOOL_TURNS):
+              reply = await chat_completion(history, tools)
+              history.append({"role": "assistant", **reply})
+              if not reply["tool_calls"]:
+                  return reply["content"]
+              await run_tool_calls(client, history, reply["tool_calls"])
+      ```
 body:
   options:
-    - { id: a, text: { en: "A timeout on each `call_tool()` request to the MCP server" } }
-    - { id: b, text: { en: "`raise_on_error=False` on each `call_tool()` request" } }
-    - { id: c, text: { en: "A maximum number of tool turns per question, then a stop message" } }
-    - { id: d, text: { en: "A `readOnlyHint` annotation on each tool of the server" } }
+    - { id: a, text: { en: "The model gave a final answer, but the loop dropped it because the reply had no tool calls" } }
+    - { id: b, text: { en: "The results of the tool calls are missing from the history, so the function has no text to return" } }
+    - { id: c, text: { en: "The turn limit was reached before a final answer, and no statement after the loop returns a message" } }
+    - { id: d, text: { en: "`MAX_TOOL_TURNS` cancelled the last tool call while it was running, and its result became `None`" } }
 answer: { optionId: c }
 explanation:
   correct:
     en: |
-      A cap on tool turns (`MAX_TOOL_TURNS` in the MCP client tutorial) bounds how many rounds of tool calls one question can trigger. When it is reached, the loop returns a message such as "Stopped: tool-call limit reached." instead of running and spending indefinitely.
+      The `for` loop stops a model that keeps requesting tools after five rounds, which is what a turn limit is for. The function then ends without a `return`, and Python returns `None`. A statement after the loop, such as `return "Stopped: tool-call limit reached."`, tells the operator why there is no answer; the MCP client tutorial also reports that it stopped after `MAX_TOOL_TURNS`.
   options:
-    a: { en: "A timeout bounds the duration of one call. Here each call is fast; the problem is the number of calls." }
-    b: { en: "`raise_on_error=False` changes how failed calls are reported. The calls in this scenario succeed, and nothing limits their number." }
-    d: { en: "Annotations are hints about a tool's behavior. They do not limit how many times the model can request a tool." }
+    a: { en: "A reply without tool calls is the final answer, and the function returns its text in that case." }
+    b: { en: "The stem says that `run_tool_calls()` appends the results; the returned text comes from the model's reply, not from the history." }
+    d: { en: "The constant only limits the number of rounds; it does not interrupt a call. A timeout on `call_tool()` would do that." }
 references:
-  - title: Build an MCP client
+  - title: Build an MCP client - Model Context Protocol
     url: https://modelcontextprotocol.io/docs/develop/build-client
-  - title: "OWASP LLM10: 2025 Unbounded Consumption"
-    url: https://genai.owasp.org/llmrisk/llm102025-unbounded-consumption/

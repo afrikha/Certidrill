@@ -5,41 +5,44 @@ difficulty: 2
 status: draft
 stem:
   en: |
-    The exhibit shows how an MCP server named netops is protected. A client presents a token that is signed by the same identity provider and has not expired, but its `aud` claim is `catalyst-reporting`, another application of the company.
+    The exhibit shows an MCP server whose `set_vlan` tool changes production switches with an administrative account. An agent that reads tickets and syslog messages uses it. The developer says that unwanted changes are now impossible, because only a client with a valid token issued for `netops-mcp` can call the tool.
 
-    What happens, and why is this the intended behavior?
+    Which assessment of this claim is correct?
 exhibits:
   - id: code
-    title: { en: "Server authentication" }
+    title: { en: "Server (extract)" }
     body: |
       ```text
-      from fastmcp import FastMCP
-      from fastmcp.server.auth.providers.jwt import JWTVerifier
-
       auth = JWTVerifier(
           jwks_uri="https://idp.example.com/.well-known/jwks.json",
           issuer="https://idp.example.com",
           audience="netops-mcp",
       )
       mcp = FastMCP("netops", auth=auth)
+
+
+      @mcp.tool
+      def set_vlan(device: str, interface: str, vlan: int) -> str:
+          """Assign an access VLAN to a switch port."""
+          ...
       ```
 body:
   options:
-    - { id: a, text: { en: "The server rejects the token, because a token issued for another service must not be reused to call this server" } }
-    - { id: b, text: { en: "The server accepts the token, because the signature and the issuer are valid for this identity provider" } }
-    - { id: c, text: { en: "The server accepts the token but exposes only the tools marked with the readOnlyHint annotation" } }
-    - { id: d, text: { en: "The server rejects the token, because each service must use a different identity provider" } }
+    - { id: a, text: { en: "It is wrong: the agent holds a valid token, so injected text that steers it can still trigger `set_vlan`" } }
+    - { id: b, text: { en: "It is right: the audience check rejects every request that an operator did not type" } }
+    - { id: c, text: { en: "It is right, provided that the tool also carries the `destructiveHint` annotation" } }
+    - { id: d, text: { en: "It is wrong: a token that the same identity provider issued for another service is accepted too" } }
 answer: { optionId: a }
 explanation:
   correct:
     en: |
-      The `JWTVerifier` validates signature, expiration, issuer and audience; the `audience` check makes the server reject tokens meant for other systems. The MCP security guidance requires servers to accept only tokens explicitly issued for them, so that a token obtained for one service cannot be replayed against another.
+      The `JWTVerifier` authenticates the caller: it checks signature, expiration, issuer and audience. It says nothing about why the caller sends a request, and the authorized agent reads tickets and logs that can carry injected instructions. Limiting that risk takes the controls against excessive agency: an account with fewer rights, constrained parameters and human approval of the change.
   options:
-    b: { en: "A valid signature and issuer are not enough: the audience must also match the value the server expects." }
-    c: { en: "Annotations do not filter tools by token; an invalid token is rejected." }
-    d: { en: "Several services can share one identity provider; the audience claim is what separates their tokens." }
+    b: { en: "A token identifies the client, not the origin of the text that led the model to request the call." }
+    c: { en: "Annotations are hints that clients may ignore; they do not prevent a call." }
+    d: { en: "The `audience` value makes the server reject tokens issued for other services, even from the same identity provider." }
 references:
   - title: "Authentication - FastMCP"
     url: https://gofastmcp.com/docs/servers/auth/authentication
-  - title: "Security Best Practices - Model Context Protocol"
-    url: https://modelcontextprotocol.io/docs/tutorials/security/security_best_practices
+  - title: "LLM06:2025 Excessive Agency - OWASP Gen AI Security Project"
+    url: https://genai.owasp.org/llmrisk/llm062025-excessive-agency/

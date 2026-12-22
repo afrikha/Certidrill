@@ -5,28 +5,28 @@ difficulty: 2
 status: draft
 stem:
   en: |
-    An engineer runs a FastMCP server with the Streamable HTTP transport on a laptop, for an MCP host on the same laptop only. A security review asks how the server is protected against DNS rebinding, where a web page opened in the browser tries to reach the local server.
+    A FastMCP server ends with `mcp.run()`, and the desktop MCP host of one engineer launches it. The team wants several agents on other hosts to share the same server, so an engineer changes the call to `mcp.run(transport="http", host="192.0.2.50", port=8000)`.
 
-    Which two measures does the MCP specification require or recommend for this case? (Choose two.)
+    Which two consequences does this change have? (Choose two.)
 body:
   choose: 2
   options:
-    - { id: a, text: { en: "Validate the `Origin` header of incoming requests and answer HTTP 403 when it is invalid." } }
-    - { id: b, text: { en: "Bind the server to `127.0.0.1` instead of all interfaces (`0.0.0.0`)." } }
-    - { id: c, text: { en: "Serve the server with the SSE transport instead of Streamable HTTP." } }
-    - { id: d, text: { en: "Declare every tool with `annotations={\"readOnlyHint\": True}`." } }
-    - { id: e, text: { en: "Create the server with `mask_error_details=True`." } }
+    - { id: a, text: { en: "One running server process now handles the requests of several clients." } }
+    - { id: b, text: { en: "The server is now a network service, so it needs an auth provider to refuse unknown callers." } }
+    - { id: c, text: { en: "Every tool function must be rewritten as `async def`, because HTTP requests are asynchronous." } }
+    - { id: d, text: { en: "Each `@mcp.tool` decorator must be replaced by an HTTP route with its own path." } }
+    - { id: e, text: { en: "Each MCP host now starts its own copy of the server as a subprocess when it connects." } }
 answer: { optionIds: [a, b] }
 explanation:
   correct:
     en: |
-      The Streamable HTTP section of the specification says that servers must validate the `Origin` header (HTTP 403 when it is present and invalid) and, when running locally, should bind only to localhost; it also recommends authentication. FastMCP validates `Host` and `Origin` by default for `run()` on a loopback address.
+      Over stdio, each client launches its own server process. Over Streamable HTTP, one long-running process serves many clients at a URL. The server no longer relies on the security of a local process: any host that can reach the port can call the tools unless authentication is configured, and FastMCP's auth providers apply to the HTTP transports.
   options:
-    c: { en: "SSE is the deprecated HTTP transport; it adds no protection against DNS rebinding." }
-    d: { en: "Annotations are untrusted hints to clients; they do not stop a remote page from sending requests." }
-    e: { en: "Masking hides exception details in results; it does not block requests from a malicious origin." }
+    c: { en: "Synchronous tools work with every transport; FastMCP runs them in a thread pool." }
+    d: { en: "The transport does not change the tool code: all tools are served by one MCP endpoint, `/mcp` by default." }
+    e: { en: "That describes stdio, the transport that the server used before the change." }
 references:
-  - title: "Streamable HTTP - Model Context Protocol"
-    url: https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http
-  - title: "HTTP Deployment - FastMCP"
-    url: https://gofastmcp.com/docs/deployment/http
+  - title: "Running Your Server - FastMCP"
+    url: https://gofastmcp.com/docs/deployment/running-server
+  - title: "Authentication - FastMCP"
+    url: https://gofastmcp.com/docs/servers/auth/authentication
