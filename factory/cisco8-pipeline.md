@@ -41,6 +41,7 @@ Started 2026-12-22, while PR #61 (wave 7) was waiting for CI, on the owner's ins
 | Q-ensld-1c | OK : 55 questions (brouillon), validate 0 problème ; trou noir et lien direct entre ABR déduits de la RFC 2328 |
 | Q-sncf-1c | OK : 54 questions (brouillon), validate 0 problème ; deux extraits de show failover assemblés, à comparer en FIX ; chapitre 14 à compléter (5 faits) |
 | Q-sncf-1b | OK : 53 questions (brouillon), validate 0 problème ; raisons de « Would have dropped » tirées du guide 7.6 ; chapitres 12 et 13 à compléter |
+| Q-ensld-1d | OK : 44 questions (brouillon), validate 0 problème ; identifiants de cluster différents : déduit de la RFC 4456 |
 
 ## Review / FIX notes
 - ENSLD, à éviter dans les questions (sources en désaccord, anciennes ou déduites) : valeur par défaut d'auto-summary EIGRP ; préférence ULA ou IPv4 (RFC 10076) ; nombre de VRF en VRF-lite et de routeurs par VLAN WAN ; fenêtre anti-rejeu maximale et délai OMP ; multipath-relax sur IOS XE ; ICMP avec NAT64 à états ; NSR OSPF sur StackWise Virtual ; nombre maximal d'instances MST ; délai Fast PoE ; puissance UPOE à l'équipement.

@@ -1,0 +1,42 @@
+id: ensld-1d-rr-shared-id-one-session
+objective: "1.5.4"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A design for 20 sites was tested in a lab with the configuration in the exhibit. Each site has one iBGP session: sites 1 to 10 to RR1, and sites 11 to 20 to RR2. All the sessions are up, but sites 1 to 10 have no routes from sites 11 to 20.
+
+    What is the flaw in the design?
+exhibits:
+  - id: ex1
+    title: { en: "Lab configuration" }
+    body: |
+      ```text
+      RR1                                      RR2
+      router bgp 64500                         router bgp 64500
+       bgp cluster-id 0.0.0.10                  bgp cluster-id 0.0.0.10
+       neighbor 10.0.0.2 remote-as 64500        neighbor 10.0.0.1 remote-as 64500
+       neighbor SITES peer-group                neighbor SITES peer-group
+       neighbor SITES remote-as 64500           neighbor SITES remote-as 64500
+       neighbor SITES route-reflector-client    neighbor SITES route-reflector-client
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The session between the reflectors must be an eBGP session between two member ASs" } }
+    - { id: b, text: { en: "The clients of the two reflectors must be fully meshed with each other" } }
+    - { id: c, text: { en: "The reflectors must be clients of each other so that they exchange client routes" } }
+    - { id: d, text: { en: "Reflectors that share a cluster ID need a session from every client" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "RR1 receives the routes of sites 11 to 20 from RR2 with cluster ID 0.0.0.10 in the CLUSTER_LIST. That is also its own ID, so it ignores them. Reflectors with one cluster ID only work together if each client peers with all of them; otherwise, each group of clients needs its own cluster ID."
+  options:
+    a: { en: "Reflectors of the same AS peer with iBGP. Member ASs belong to confederations, which this design doesn't use." }
+    b: { en: "Avoiding a mesh between clients is the purpose of reflection. A mesh of 20 sites isn't required." }
+    c: { en: "A reflector passes client routes to its non-client peers already. A client relation wouldn't remove the shared ID from the CLUSTER_LIST." }
+references:
+  - title: "RFC 4456: BGP Route Reflection: An Alternative to Full Mesh Internal BGP (IBGP)"
+    url: https://www.rfc-editor.org/rfc/rfc4456.html
+  - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - Configuring Internal BGP Features [Cisco IOS XE 17] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_irg-int-features-0.html
