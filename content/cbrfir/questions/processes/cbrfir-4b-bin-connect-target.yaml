@@ -1,0 +1,45 @@
+id: cbrfir-4b-bin-connect-target
+objective: "4.5.1"
+type: multi
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The exhibit shows a function of an x86-64 Linux program. It writes a `sockaddr_in` structure to the stack: the address family in the first two bytes, then the port in two bytes and the IPv4 address in four bytes. The port and the address are stored in network byte order.
+
+    To which address and to which port does the program connect? (Choose two.)
+exhibits:
+  - id: ex1
+    title: { en: "objdump -d agent (extract)" }
+    body: |
+      ```text
+      119c:  e8 df fe ff ff           call   1080 <socket@plt>
+      11a1:  89 c7                    mov    %eax,%edi
+      11a3:  48 89 e6                 mov    %rsp,%rsi
+      11af:  66 c7 04 24 02 00        movw   $0x2,(%rsp)
+      11b5:  66 c7 44 24 02 20 fb     movw   $0xfb20,0x2(%rsp)
+      11bc:  c7 44 24 04 cb 00 71 4d  movl   $0x4d7100cb,0x4(%rsp)
+      11c4:  ba 10 00 00 00           mov    $0x10,%edx
+      11c9:  e8 a2 fe ff ff           call   1070 <connect@plt>
+      ```
+body:
+  choose: 2
+  options:
+    - { id: a, text: { en: "Port 64288" } }
+    - { id: b, text: { en: "Address 203.0.113.77" } }
+    - { id: c, text: { en: "Address 77.113.0.203" } }
+    - { id: d, text: { en: "Port 443" } }
+    - { id: e, text: { en: "Port 8443" } }
+answer: { optionIds: [b, e] }
+explanation:
+  correct:
+    en: "An x86 processor stores a constant with the lowest byte first. `$0x4d7100cb` therefore becomes the bytes `cb 00 71 4d`, which are 203, 0, 113 and 77. The instruction bytes show the same order. `$0xfb20` becomes `20 fb`, and `0x20fb` is 8443 in network byte order. The analyst can now search the flow records for this address and port."
+  options:
+    a: { en: "`0xfb20` is the constant as the little-endian processor reads it. The bytes in memory are `20 fb`, and network order gives `0x20fb`." }
+    c: { en: "This reads the constant from left to right. The processor writes the lowest byte, `cb`, first." }
+    d: { en: "443 is `0x01bb`. These bytes do not appear in the instructions." }
+references:
+  - title: "ip(7) - Linux manual page"
+    url: https://man7.org/linux/man-pages/man7/ip.7.html
+  - title: "objdump(1) - Linux manual page"
+    url: https://man7.org/linux/man-pages/man1/objdump.1.html
