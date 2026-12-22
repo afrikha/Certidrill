@@ -4,7 +4,7 @@
 
 ## Sources
 
-AWS Site-to-Site VPN pages and RFC 7296 read with curl on 2026-12-22. On www.cisco.com, with WebFetch, one page per message: notes 115934 and 81824, and the 17.x IKEv2 guide. WebFetch returns extracts of the two long pages (81824 and the guide), up to character 100,000.
+AWS Site-to-Site VPN pages and RFC 7296 read with curl on 2026-12-22. On www.cisco.com, with WebFetch, one page at a time: notes 115934 and 81824, and the 17.x IKEv2 guide. One slip against the access rule: the WebFetch of note 81824 was sent in the same message as a local Bash call. WebFetch returns extracts of the two long pages (81824 and the guide), up to character 100,000.
 
 ## Doubts
 
