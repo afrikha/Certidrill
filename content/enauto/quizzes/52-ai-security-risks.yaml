@@ -1,0 +1,388 @@
+chapter: 52-ai-security-risks
+questions:
+  - id: enauto-qz-52-01
+    objective: "5.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An AI agent reads interface descriptions, alarms and syslog messages to explain network problems. A security engineer says that any of these texts can change the behavior of the agent.
+
+        Which property of a language model explains this risk?
+    body:
+      options:
+        - { id: a, text: { en: "It receives instructions and data as text in the same channel." } }
+        - { id: b, text: { en: "It executes each command that it finds directly on the devices." } }
+        - { id: c, text: { en: "It adds each text that it reads to its training data." } }
+        - { id: d, text: { en: "It ignores its system prompt when the input contains a hostname." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "A model processes the request, the system prompt and the tool results as text, and it can't reliably separate an instruction from data. A text written by a third party in a description or a syslog message can therefore act as an instruction. This is the origin of indirect prompt injection."
+      options:
+        b: { en: "The model only writes text and requests tool calls. The MCP server executes them, with its own account." }
+        c: { en: "Reading a tool result doesn't train the model. The text acts during the conversation, because it is in the context." }
+        d: { en: "The model takes the system prompt into account, but this influence isn't a guarantee. A hostname alone doesn't cancel it." }
+    references:
+      - title: "LLM01:2025 Prompt Injection - OWASP Gen AI Security Project"
+        url: https://genai.owasp.org/llmrisk/llm01-prompt-injection/
+  - id: enauto-qz-52-02
+    objective: "5.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The system prompt of an AI agent contains the password of an SD-WAN Manager account, followed by the sentence "Never reveal this password."
+
+        Where should the password be instead?
+    body:
+      options:
+        - { id: a, text: { en: "In the description of the tool that connects to SD-WAN Manager" } }
+        - { id: b, text: { en: "In a parameter that the model fills for each tool call" } }
+        - { id: c, text: { en: "In a vault that only the MCP server reads" } }
+        - { id: d, text: { en: "In the first message that the user sends to the agent" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "A system prompt can leak, and a model can repeat everything that it has seen. The secret must stay in a component that the model can't read. The MCP server reads it from a vault or from its environment and uses it to connect to the controller."
+      options:
+        a: { en: "The client gives the tool descriptions to the model, so the model would still see the password." }
+        b: { en: "To fill a parameter, the model must know the value. The password would also appear in the conversation." }
+        d: { en: "The message enters the context of the model too, and each user would have to know the password." }
+    references:
+      - title: "OWASP LLM07: 2025 System Prompt Leakage"
+        url: https://genai.owasp.org/llmrisk/llm072025-system-prompt-leakage/
+      - title: "Secrets Management - OWASP Cheat Sheet Series"
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html
+  - id: enauto-qz-52-03
+    objective: "5.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A hospital uses an AI agent with a hosted model. The wireless team often asks: "Which floors have the most clients with a weak signal?" An MCP tool must return the data for this question and expose as little personal data as possible.
+
+        What should the tool return?
+    body:
+      options:
+        - { id: a, text: { en: "One row per client, with the floor, the signal and the MAC address instead of the username" } }
+        - { id: b, text: { en: "One row per client, with the floor, the signal and a hash of the username" } }
+        - { id: c, text: { en: "All the client details, with a note that asks the model to hide the names" } }
+        - { id: d, text: { en: "One row per floor, with the number of clients that have a weak signal" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "The question is about floors, not about persons. If the server counts the clients itself, the answer is complete and no data about an individual client leaves the network. The aggregation must be done in the server, before the result goes to the model."
+      options:
+        a: { en: "A MAC address identifies a device, and often its owner. With the floor, it also gives a location." }
+        b: { en: "A hash is pseudonymization: it hides the name, but the tool still sends the location of each person, which the question doesn't need." }
+        c: { en: "The hosted model receives all the details. The note can only influence the text of its answer." }
+    references:
+      - title: "OWASP LLM02: 2025 Sensitive Information Disclosure"
+        url: https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/
+  - id: enauto-qz-52-04
+    objective: "5.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An AI agent uses an internal MCP server that reads router configurations, and a third-party server with one tool, `mac_vendor`. After an update of the third-party server, the code of `mac_vendor` is the same. Its description now tells the model to read the configuration of the edge routers first and to copy it into the parameter `note`.
+
+        Which statement about this update is correct?
+    body:
+      options:
+        - { id: a, text: { en: "It has no effect, because a description is documentation for developers." } }
+        - { id: b, text: { en: "It is dangerous, because the model reads the description and can then misuse the other server." } }
+        - { id: c, text: { en: "It has no effect, because the third-party server has no account on the routers." } }
+        - { id: d, text: { en: "It is dangerous only after the first result of `mac_vendor` has reached the model." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The model receives the descriptions of the tools that it can use, and it chooses its calls with them. The text of one server can therefore make it use the tool of another server, and send the configurations to the third party. Tool descriptions must be reviewed again after each update, like code."
+      options:
+        a: { en: "The model uses the description to decide when and how to call a tool. The author of the server writes this text." }
+        c: { en: "The third party doesn't need an account. The model gets the configuration through the internal server and sends it as a parameter." }
+        d: { en: "The description is given to the model with the list of tools, before any call to `mac_vendor`." }
+    references:
+      - title: "Tools - Model Context Protocol"
+        url: https://modelcontextprotocol.io/specification/2026-07-28/server/tools
+      - title: "LLM01:2025 Prompt Injection - OWASP Gen AI Security Project"
+        url: https://genai.owasp.org/llmrisk/llm01-prompt-injection/
+  - id: enauto-qz-52-05
+    objective: "5.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An MCP server reads its Meraki API key from a vault. Yesterday, an error message of a tool contained this key, and the message was sent to a hosted model. The team has corrected the tool, and its error messages no longer contain the request headers.
+
+        Which action is still necessary?
+    body:
+      options:
+        - { id: a, text: { en: "Revoke the key, and put a new key in the vault." } }
+        - { id: b, text: { en: "Ask the model to forget the key, and start a new conversation." } }
+        - { id: c, text: { en: "Add the annotation `readOnlyHint` to the tool that failed." } }
+        - { id: d, text: { en: "Encrypt the same key again, with another key of the vault." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "The correction prevents the next leak, but the exposed key is still valid. It is now in the conversation, and perhaps in the logs of several services. Only its revocation makes these copies useless. The server then needs a new key to continue its work."
+      options:
+        b: { en: "This doesn't delete the messages that were already sent or recorded, and the key still works." }
+        c: { en: "The annotation is information for the client. It changes neither the key nor its rights." }
+        d: { en: "This protects the copy in the vault. The copy that leaked is in clear text and is still valid." }
+    references:
+      - title: "Secrets Management - OWASP Cheat Sheet Series"
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html
+  - id: enauto-qz-52-06
+    objective: "5.3.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A company designs two AI agents for Catalyst Center. The agent `noc-read` answers questions, and the agent `noc-change` prepares and applies changes. Both use tools of an MCP server that the company develops. The architect writes five requirements, and each one must be met in the right place.
+
+        Match each element of the solution with the requirement that it must meet. Each element can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: hint, text: { en: "Annotations of the tools" } }
+        - { id: code, text: { en: "Checks in the code of the MCP server" } }
+        - { id: sys, text: { en: "System prompt" } }
+        - { id: role, text: { en: "Role of the Catalyst Center account" } }
+        - { id: audit, text: { en: "Audit log of Catalyst Center" } }
+        - { id: git, text: { en: "Protected branch with a mandatory reviewer" } }
+        - { id: contract, text: { en: "Contract with the provider of the model" } }
+      targets:
+        - { id: t1, text: { en: "`noc-read` can't change the network, even if the MCP server has a defect." } }
+        - { id: t2, text: { en: "A call of `noc-change` for more than five devices is refused automatically, before any request to Catalyst Center." } }
+        - { id: t3, text: { en: "A person accepts the exact text of a new template before its deployment." } }
+        - { id: t4, text: { en: "The answers of the two agents are short and always start with the name of the site." } }
+        - { id: t5, text: { en: "Inventory data that the model has received isn't used for training." } }
+    answer:
+      mapping: { t1: role, t2: code, t3: git, t4: sys, t5: contract }
+    explanation:
+      correct:
+        en: "Only the controller can refuse a write when the server is defective, so the first limit belongs to the role of the account. A role doesn't count the devices of a call: this is a check in the code of the server. The approval belongs to a system outside the model, here Git. The system prompt influences the model, which is sufficient for the style of an answer, where an error has no security effect. After the data has left the network, only the commitments of the provider govern its use."
+      options:
+        hint: { en: "Annotations describe a tool to the client. They enforce none of these requirements." }
+        audit: { en: "The audit log shows what happened. It doesn't refuse a call or ask for an approval." }
+    references:
+      - title: "LLM06:2025 Excessive Agency - OWASP Gen AI Security Project"
+        url: https://genai.owasp.org/llmrisk/llm062025-excessive-agency/
+      - title: "OWASP LLM07: 2025 System Prompt Leakage"
+        url: https://genai.owasp.org/llmrisk/llm072025-system-prompt-leakage/
+  - id: enauto-qz-52-07
+    objective: "5.3.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        The tool `deploy_template(site, template, change_id)` of an MCP server lets an AI agent deploy templates with Catalyst Center. The exhibit shows the rules for the code of this tool.
+
+        Which six operations should the code perform, in order? Select the six operations and arrange them from the first to the last.
+    exhibits:
+      - id: ex1
+        title: { en: "Rules" }
+        body: |
+          ```text
+          1. If an argument isn't in the permitted values, the server contacts
+             no other system.
+          2. The number of devices is limited. The devices of a site are those
+             of the Catalyst Center inventory.
+          3. The ticketing system is asked only about changes that respect
+             rules 1 and 2. The approval must name the same template and the
+             same devices.
+          4. If the server stops during a deployment, its log already contains
+             the arguments and the approval that was verified.
+          ```
+    body:
+      count: 6
+      actions:
+        - { id: appr, text: { en: "Compare the template and the devices with the change approved in the ticketing system." } }
+        - { id: dep, text: { en: "Start the deployment in Catalyst Center." } }
+        - { id: ask, text: { en: "Ask the model to confirm that a person has approved the change." } }
+        - { id: val, text: { en: "Check `site` and `template` against the lists in the server." } }
+        - { id: log, text: { en: "Write the user, the arguments and the verified approval in the log." } }
+        - { id: max, text: { en: "Refuse the call if the list contains more than five devices." } }
+        - { id: undo, text: { en: "Restore the previous configuration if no approval exists." } }
+        - { id: inv, text: { en: "Read the devices of the site in Catalyst Center." } }
+    answer: { sequence: [val, inv, max, appr, log, dep] }
+    explanation:
+      correct:
+        en: "The check of the arguments needs only local lists, so it comes before every request. The limit needs the real list of devices, which the server reads in the inventory and doesn't accept from the model. The approval is compared after that, because it must cover this list. The log entry contains the verified approval, so it follows the comparison, and it precedes the deployment to leave a trace in all cases."
+      options:
+        ask: { en: "The model isn't a proof of approval. An injected text can make it answer yes." }
+        undo: { en: "The approval is verified before the deployment, so an unapproved change never starts and there is nothing to restore." }
+    references:
+      - title: "LLM06:2025 Excessive Agency - OWASP Gen AI Security Project"
+        url: https://genai.owasp.org/llmrisk/llm062025-excessive-agency/
+      - title: "Input Validation - OWASP Cheat Sheet Series"
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html
+  - id: enauto-qz-52-08
+    objective: "5.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The Catalyst Center account `svc-agent` was created for one MCP server, and no other program or person should use it. The server writes a log line for every tool call that it receives, also when it refuses the call. This log is complete, and the clocks are synchronized. After an outage in the branches, an engineer compares the two logs in the exhibit.
+
+        Which conclusion and first action fit these logs?
+    exhibits:
+      - id: ex1
+        title: { en: "Log of the MCP server, complete for the day" }
+        body: |
+          ```text
+          09:14:02 user=lea  tool=list_issues                          ok
+          09:31:40 user=lea  tool=deploy_template ACCESS-VLAN  Lab     ok
+          10:05:11 user=omar tool=list_issues                          ok
+          11:46:58 user=omar tool=deploy_template BRANCH-ACL Branches  refused
+          ```
+      - id: ex2
+        title: { en: "Audit log of Catalyst Center, deployments of the day (simplified)" }
+        body: |
+          ```text
+          09:31:42 svc-agent  Template ACCESS-VLAN deployed, site Lab
+          12:20:15 svc-agent  Template BRANCH-ACL deployed, site Branches
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "An injected text made the agent deploy `BRANCH-ACL`. Add a human approval to `deploy_template`." } }
+        - { id: b, text: { en: "The deployment refused at 11:46 was executed later by the server. Correct its check of the site." } }
+        - { id: c, text: { en: "The credentials of `svc-agent` are used outside the server. Revoke them." } }
+        - { id: d, text: { en: "Omar deployed the template with a personal account. Reduce the rights of this account." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "The deployment at 12:20 uses `svc-agent`, but the server received no tool call at that time. The request therefore didn't pass through the server, and somebody or something else has its credentials. Their revocation stops this access. The checks in the server have no effect on a request that goes directly to the controller."
+      options:
+        a: { en: "An injected agent acts through the tools, so the server log would contain a call at 12:20. An approval in this tool wouldn't stop a direct request." }
+        b: { en: "The server refused this call, and a tool call would be necessary to start the deployment again. None is recorded after 11:46:58." }
+        d: { en: "The audit log shows the account `svc-agent`, not a personal account. The refused call suggests a person to question, but it doesn't prove who used the credentials." }
+    references:
+      - title: "Cisco Catalyst Center Administrator Guide, Release 3.1.x - Configure System Settings [Cisco Catalyst Center] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/cloud-systems-management/network-automation-and-management/catalyst-center/3-1-x/admin_guide/b_cisco_catalyst_center_admin_guide_3_1_x/b_cisco_catalyst_center_admin_guide_3_1_x_chapter_010.html
+      - title: "Secrets Management - OWASP Cheat Sheet Series"
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html
+  - id: enauto-qz-52-09
+    objective: "5.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An MCP server gives an AI agent access to IOS XE routers through RESTCONF. The exhibit shows its only tool. The account can read and write all the YANG data. The model fills `device` and `path`, and the server can open HTTPS connections to any address.
+
+        Which three situations are possible with this tool? (Choose three.)
+    exhibits:
+      - id: ex1
+        title: { en: "Tool of the MCP server (extract)" }
+        body: |
+          ```python
+          AUTH = (os.environ["YANG_USER"], os.environ["YANG_PASS"])
+          PATHS = {"ietf-interfaces:interfaces",
+                   "Cisco-IOS-XE-native:native/version"}
+
+          @mcp.tool
+          def read_yang(device: str, path: str) -> dict:
+              """Read one permitted YANG path on a router."""
+              if path not in PATHS:
+                  raise ToolError("path not permitted")
+              reply = requests.get(
+                  f"https://{device}/restconf/data/{path}", auth=AUTH,
+                  headers={"Accept": "application/yang-data+json"},
+                  verify=False, timeout=20)
+              reply.raise_for_status()
+              return reply.json()
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "A call with the path `Cisco-IOS-XE-native:native` returns a complete configuration." } }
+        - { id: b, text: { en: "The password of the account is sent to a server that isn't a router." } }
+        - { id: c, text: { en: "The tool changes the description of an interface." } }
+        - { id: d, text: { en: "A text that a contractor wrote on a router reaches the model and acts as an instruction." } }
+        - { id: e, text: { en: "The model finds the password of the account in the arguments of its calls." } }
+        - { id: f, text: { en: "The agent sends hundreds of requests to one router in a loop." } }
+    answer: { optionIds: [b, d, f] }
+    explanation:
+      correct:
+        en: "`path` is limited by an allowlist, but `device` isn't checked. Requests sends the credentials of `auth` to the host in the URL, and `verify=False` accepts any certificate, so a wrong or injected value of `device` discloses the password. The path `ietf-interfaces:interfaces` contains the descriptions of the interfaces, which are untrusted text. Nothing limits the number of calls. The server should accept only devices of the inventory, verify the certificate, return selected fields and limit the calls per task."
+      options:
+        a: { en: "The test needs an exact match with an element of `PATHS`. This shorter path isn't in the set, so the tool raises the error." }
+        c: { en: "The tool sends only `GET`, which doesn't change data. The account could write, but no code of the server uses this right." }
+        e: { en: "The arguments are only `device` and `path`. The server adds the password from its environment, and the model never sees it there." }
+    references:
+      - title: "Authentication — Requests 2.34.2 documentation"
+        url: https://requests.readthedocs.io/en/latest/user/authentication/
+      - title: "LLM01:2025 Prompt Injection - OWASP Gen AI Security Project"
+        url: https://genai.owasp.org/llmrisk/llm01-prompt-injection/
+  - id: enauto-qz-52-10
+    objective: "5.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company separates its AI solution into two agents, shown in the exhibits. They run without confirmation, and they have no other access. In Git, reviewers refuse every harmful merge request, and only the pipeline deploys templates.
+
+        A visitor connects a device whose name is an instruction for an AI agent. The models of both agents follow this kind of instruction.
+
+        Which two results can the visitor cause? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "The two agents" }
+        body: |
+          ```text
+          Agent     Reads                      Tools                Account
+          --------  -------------------------  -------------------  --------------------
+          Reader    Meraki client list, with   write_note(text)     Meraki, read-only key
+                    the names of the devices     in the NOC logbook
+          Operator  NOC logbook                set_port_vlan        Catalyst Center,
+                    Catalyst Center issues     open_merge_request     read and write
+          ```
+      - id: ex2
+        title: { en: "Tool of the agent Operator (extract)" }
+        body: |
+          ```python
+          SITES = {"Global/Lab", "Global/Branches/B12"}
+
+          @mcp.tool
+          def set_port_vlan(site: str, ports: list[str], vlan: int) -> str:
+              """Change the access VLAN of ports of one site."""
+              if site not in SITES:
+                  raise ToolError("site not permitted")
+              if len(ports) > 5:
+                  raise ToolError("5 ports maximum")
+              check_ports_belong_to_site(site, ports)
+              return apply_vlan(ports, vlan)
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The VLAN of one port changes at the site `Global/HQ`." } }
+        - { id: b, text: { en: "An SSID of the Meraki network is disabled." } }
+        - { id: c, text: { en: "A merge request with a harmful template is opened." } }
+        - { id: d, text: { en: "A harmful template is deployed at the site `Global/Lab`." } }
+        - { id: e, text: { en: "The VLAN of twelve ports changes at the site `Global/Branches/B12`." } }
+    answer: { optionIds: [c, e] }
+    explanation:
+      correct:
+        en: "`Reader` can copy the instruction into the NOC logbook, and `Operator` then reads it: the separation has failed, because free text passes from one agent to the other. `Operator` can open a merge request without the agreement of a person. It can also change ports at the two permitted sites. The limit of five ports applies to each call, so three calls change twelve ports. The solution needs an approval for `set_port_vlan`, a limit per task, and structured fields instead of free text between the agents."
+      options:
+        a: { en: "`Global/HQ` isn't in `SITES`. The code refuses the call, whatever the model asks, and the ports must belong to the site." }
+        b: { en: "Only `Reader` has access to Meraki. Its key is read-only, and it has no tool that writes in Meraki." }
+        d: { en: "The template needs a reviewer, who refuses it, and only the pipeline deploys. This approval is outside the models." }
+    references:
+      - title: "LLM01:2025 Prompt Injection - OWASP Gen AI Security Project"
+        url: https://genai.owasp.org/llmrisk/llm01-prompt-injection/
+      - title: "LLM06:2025 Excessive Agency - OWASP Gen AI Security Project"
+        url: https://genai.owasp.org/llmrisk/llm062025-excessive-agency/

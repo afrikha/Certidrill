@@ -118,6 +118,7 @@ Started 2026-12-22, while PR #60 (wave 6) was waiting for CI, on the owner's ins
 | QZ-enauto-44 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | QZ-dcaci-62 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | QZ-enauto-41 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
+| QZ-enauto-52 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 
 ## Review / FIX notes
 - DCCOR, chapitre 17 et questions liées : SCVMM et vPod présentés comme pris en charge, à vérifier (rapport A-dcaci).
