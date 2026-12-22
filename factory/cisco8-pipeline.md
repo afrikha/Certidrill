@@ -89,6 +89,7 @@ Started 2026-12-22, while PR #61 (wave 7) was waiting for CI, on the owner's ins
 | QZ-sncf-26 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | QZ-sncf-25 | 10 (dragdrop 1, multi 3, ordering 1, single 5), 0 problème |
 | QZ-sncf-27 | 10 (dragdrop 1, multi 4, ordering 1, single 4), 0 problème |
+| QZ-ensld-24 | 10 (dragdrop 1, multi 1, ordering 1, single 7), 0 problème |
 
 ## Review / FIX notes
 - ENSLD, à éviter dans les questions (sources en désaccord, anciennes ou déduites) : valeur par défaut d'auto-summary EIGRP ; préférence ULA ou IPv4 (RFC 10076) ; nombre de VRF en VRF-lite et de routeurs par VLAN WAN ; fenêtre anti-rejeu maximale et délai OMP ; multipath-relax sur IOS XE ; ICMP avec NAT64 à états ; NSR OSPF sur StackWise Virtual ; nombre maximal d'instances MST ; délai Fast PoE ; puissance UPOE à l'équipement.
