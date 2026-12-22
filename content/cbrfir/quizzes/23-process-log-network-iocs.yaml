@@ -1,0 +1,425 @@
+chapter: 23-process-log-network-iocs
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: cbrfir-qz-23-01
+    objective: "2.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Event 4688 in the Security log of a workstation gives the `NewProcessId` value `0x0b54` for a suspicious program. The program is still running when the memory of the workstation is captured. The process list of the memory image shows decimal PIDs.
+
+        Which PID belongs to the program?
+    body:
+      options:
+        - { id: a, text: { en: "1154" } }
+        - { id: b, text: { en: "2900" } }
+        - { id: c, text: { en: "2885" } }
+        - { id: d, text: { en: "21515" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "Event 4688 writes the process ID in hexadecimal. `0x0b54` is 11 × 256 + 5 × 16 + 4 = 2900. The analyst must convert the value before joining the event with the memory image, and must also compare the start time, because Windows reuses PIDs."
+      options:
+        a: { en: "This value only puts the digits 11, 5 and 4 side by side. Each position in a hexadecimal number has a weight: 256, 16 and 1." }
+        c: { en: "2885 is `0x0b45`, with the last two digits exchanged." }
+        d: { en: "21515 is `0x540b`, with the two bytes exchanged. The event writes the number in normal reading order." }
+    references:
+      - title: "4688(S) A new process has been created. - Windows 10 | Microsoft Learn"
+        url: https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4688
+
+  # ------------------------------------------------------------------ 2
+  - id: cbrfir-qz-23-02
+    objective: "2.3.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The account `svc-invoice` exists only to run one Windows service on a server. An analyst first notes what is normal for this account, and then looks for exceptions.
+
+        Which logon type is normal in event 4624 when the service starts?
+    body:
+      options:
+        - { id: a, text: { en: "Type 2 (Interactive)" } }
+        - { id: b, text: { en: "Type 3 (Network)" } }
+        - { id: c, text: { en: "Type 5 (Service)" } }
+        - { id: d, text: { en: "Type 9 (NewCredentials)" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "Type 5 means that the Service Control Manager started a service. This is the expected logon of an account that only runs a service. Any other type, above all an interactive or Remote Desktop logon, is an anomaly that needs an explanation."
+      options:
+        a: { en: "Type 2 is the logon of a user at the computer itself. A service account has no reason to appear there." }
+        b: { en: "Type 3 is a logon from the network, for example to a shared folder. It does not record the start of a service." }
+        d: { en: "Type 9 keeps the local identity and uses other credentials for outbound connections. A normal service start does not create it." }
+    references:
+      - title: "4624(S) An account was successfully logged on. - Windows 10 | Microsoft Learn"
+        url: https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4624
+
+  # ------------------------------------------------------------------ 3
+  - id: cbrfir-qz-23-03
+    objective: "2.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        On an isolated workstation, `C:\Windows\System32\notepad.exe` has kept a connection to an unknown external address open for two hours. The file has a valid Microsoft signature and the same hash as on every other workstation. The user had opened a text file with it.
+
+        What should the analyst examine next?
+    body:
+      options:
+        - { id: a, text: { en: "The behavior of a copy of notepad.exe in a sandbox" } }
+        - { id: b, text: { en: "The other workstations that have a file with this hash" } }
+        - { id: c, text: { en: "The code of notepad.exe on the disk, with a disassembler" } }
+        - { id: d, text: { en: "The memory of this process, for code that was injected" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "The name, the path, the signature and the hash are all normal, but the behavior is not: a text editor does not keep an external connection open. The file is legitimate, so the code that communicates is probably not in the file. Injected code runs under the name of a legitimate process, and only the memory of the process can show it."
+      options:
+        a: { en: "The sandbox would run the genuine file, which does nothing unusual." }
+        b: { en: "The hash is that of a Windows program, so every healthy workstation has it." }
+        c: { en: "The hash and the signature already show that the file on the disk is the original one." }
+    references:
+      - title: "Process Injection, Technique T1055 - Enterprise | MITRE ATT&CK®"
+        url: https://attack.mitre.org/techniques/T1055/
+
+  # ------------------------------------------------------------------ 4
+  - id: cbrfir-qz-23-04
+    objective: "2.3.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An alert contains the CloudTrail record in the exhibit. The instances of the company reach the AWS APIs only through the address 192.0.2.10. A colleague wants to close the alert, because the call was refused.
+
+        What should the analyst do next?
+    exhibits:
+      - id: ex1
+        title: { en: "CloudTrail record (extract)" }
+        body: |
+          ```text
+          "eventTime": "2026-12-14T03:12:55Z",
+          "eventSource": "s3.amazonaws.com",
+          "eventName": "ListBuckets",
+          "sourceIPAddress": "198.51.100.61",
+          "errorCode": "AccessDenied",
+          "userIdentity": {
+            "type": "AssumedRole",
+            "arn": "arn:aws:sts::111122223333:assumed-role/order-worker/i-0b2c3d4e5f6a7b8c9"
+          }
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Search all the events of this role and address, including successful calls" } }
+        - { id: b, text: { en: "Close the alert, and add the refused call to the monthly report on permissions" } }
+        - { id: c, text: { en: "Search CloudTrail for the process that sent the call from the instance" } }
+        - { id: d, text: { en: "Terminate the instance, so that its role can no longer be used by anyone" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "The credentials belong to the role of an instance, but the call came from an address that the instances never use. The likely explanation is that the temporary credentials were stolen. The error concerns only this call. Other calls may have succeeded, so the analyst needs the full activity of the role and of the address."
+      options:
+        b: { en: "The refusal does not explain why the credentials of an instance are used from outside the company." }
+        c: { en: "CloudTrail records API calls and identities, not processes. This call was not even sent from the usual address of the instance." }
+        d: { en: "This destroys evidence on the instance, where the leak probably started, before anyone has examined it." }
+    references:
+      - title: "CloudTrail record contents for management, data, and network activity events"
+        url: https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-event-reference-record-contents.html
+      - title: "CloudTrail userIdentity element - AWS CloudTrail"
+        url: https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-event-reference-user-identity.html
+
+  # ------------------------------------------------------------------ 5
+  - id: cbrfir-qz-23-05
+    objective: "2.3.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A workstation sends data in long, random subdomains of `sync.example.net`. All computers use the internal resolver, and the firewall allows port 53 to the internet from this resolver only. More workstations may be infected. The company must keep its name resolution.
+
+        Which measure stops this channel for all the workstations?
+    body:
+      options:
+        - { id: a, text: { en: "Block port 53 from the workstations to the internet on the firewall" } }
+        - { id: b, text: { en: "Block port 53 from the resolver to the internet on the firewall" } }
+        - { id: c, text: { en: "Block the domain `sync.example.net` on the internal resolver" } }
+        - { id: d, text: { en: "Block the address of the first workstation on the internal resolver" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "In this tunnel, the workstation speaks only to the trusted resolver, which forwards the queries to the servers of the domain. The data therefore leaves through the resolver. If the resolver refuses this domain, the channel is closed for every client, and all other names still work."
+      options:
+        a: { en: "The firewall already does this. The tunnel does not need a direct connection from the workstation to the internet." }
+        b: { en: "This stops the tunnel, but also the resolution of external names for the whole company." }
+        d: { en: "Other infected workstations could still use the same domain." }
+    references:
+      - title: "Application Layer Protocol: DNS, Sub-technique T1071.004 - Enterprise | MITRE ATT&CK®"
+        url: https://attack.mitre.org/techniques/T1071/004/
+
+  # ------------------------------------------------------------------ 6
+  - id: cbrfir-qz-23-06
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Malware was confirmed on two workstations. The exhibit compares the malicious process on each of them. The EDR of the company records command lines and connections. No approved program uses the remote address. The team now wants to find other infected workstations, with as few false alerts as possible.
+
+        Which two searches should the team run? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Malicious process on the two workstations" }
+        body: |
+          ```text
+                           FIN-PC08                           HR-PC21
+          Program          C:\Windows\System32\rundll32.exe   C:\Windows\System32\rundll32.exe
+          Program SHA-256  3e90b7... (valid signature)        3e90b7... (valid signature)
+          Library          C:\ProgramData\Ridge\rdgcore.dll   C:\ProgramData\Ridge\mvtstat.dll
+          Library SHA-256  5be1d4...                          c40a92...
+          Function         RidgeSync                          RidgeSync
+          Parent           explorer.exe                       explorer.exe
+          PID              6408                               6408
+          Connection       198.51.100.40:443                  198.51.100.40:443
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Files that have the SHA-256 value of the program, 3e90b7..." } }
+        - { id: b, text: { en: "Connections from any program to 198.51.100.40 on port 443" } }
+        - { id: c, text: { en: "Files that have one of the two SHA-256 values of the libraries" } }
+        - { id: d, text: { en: "Command lines with the folder Ridge and the function RidgeSync" } }
+        - { id: e, text: { en: "Processes that have the PID 6408 and the parent explorer.exe" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: "A good indicator is common to the infected systems and absent from the healthy ones. The two workstations share the folder and the function name in the command line, and the remote address, which no approved program uses. The file name and the hash of the library change on each workstation, so they describe one copy only."
+      options:
+        a: { en: "This is the genuine Windows program. The search would return every healthy workstation with the same version." }
+        c: { en: "The library is different on each workstation. This search finds copies of these two files, but probably none of the others." }
+        e: { en: "Each system assigns its own PIDs. The same value on two workstations is a coincidence, and a new start gives another value." }
+    references:
+      - title: "System Binary Proxy Execution: Rundll32, Sub-technique T1218.011 - Enterprise | MITRE ATT&CK®"
+        url: https://attack.mitre.org/techniques/T1218/011/
+
+  # ------------------------------------------------------------------ 7
+  - id: cbrfir-qz-23-07
+    objective: "2.3.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A web application runs in containers behind a gateway. An alert reports that a container started a command interpreter, which the application never does. The exhibits show all the activity of that minute, in UTC. The account `k.osei` belongs to an employee who works from 198.51.100.24. The clocks are synchronized.
+
+        Which session and which container should the investigation follow first?
+    exhibits:
+      - id: ex1
+        title: { en: "Gateway log" }
+        body: |
+          ```text
+          Time      Client         Request  Method and path  Status
+          10:14:02  198.51.100.24  r-7f21   POST /reports    200
+          10:14:02  203.0.113.50   r-7f22   POST /reports    200
+          10:14:05  203.0.113.50   r-7f23   GET  /orders     200
+          ```
+      - id: ex2
+        title: { en: "Container output and runtime events" }
+        body: |
+          ```text
+          Time      Container  Message
+          10:14:02  reports-a  request=r-7f22 user=k.osei session=s-44 remote=10.0.2.15
+          10:14:02  reports-b  request=r-7f21 user=k.osei session=s-91 remote=10.0.2.15
+          10:14:03  reports-a  runtime event: /bin/sh started by the application process
+          10:14:05  orders-a   request=r-7f23 user=k.osei session=s-44 remote=10.0.2.15
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Session s-91 and container reports-a" } }
+        - { id: b, text: { en: "Session s-91 and container reports-b" } }
+        - { id: c, text: { en: "Session s-44 and container orders-a" } }
+        - { id: d, text: { en: "Session s-44 and container reports-a" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "The interpreter started in `reports-a`, one second after this container received the request `r-7f22`. The gateway log gives the client of this request: 203.0.113.50, which is not the address of the employee. The application log gives its session: `s-44`. The request identifier is the only reliable join here, because two requests have the same second, the same path and the same user, and the application sees only the address of the gateway."
+      options:
+        a: { en: "The container is right, but `s-91` belongs to the request `r-7f21`, which another container processed." }
+        b: { en: "This is the request of the employee from the usual address. No interpreter started in `reports-b`." }
+        c: { en: "The session is right, but `orders-a` only received a later request. The interpreter started in another container." }
+    references:
+      - title: "Logging - OWASP Cheat Sheet Series"
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html
+
+  # ------------------------------------------------------------------ 8
+  - id: cbrfir-qz-23-08
+    objective: "2.3.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Data was stolen from the server HR-04 between 20:00 and 06:00. The exhibit shows the first records of a series of 40 similar connections. HR-04 normally sends about 30 MB per day to the internet. The only volume rule of the company reports a connection in which a host sends more than 100 MB, and it did not react.
+
+        Every night, 30 other servers send approved exports to partners, with 50 to 90 MB per connection. Monitoring agents on all servers contact their vendor every 15 minutes.
+
+        Which new rule would have detected the theft with the fewest false alerts?
+    exhibits:
+      - id: ex1
+        title: { en: "Flow records of HR-04 (UTC)" }
+        body: |
+          ```text
+          Start     Duration  Destination         Bytes sent  Bytes received
+          20:00:04  00:01:12  203.0.113.140:443   42,016,300         212,400
+          20:15:02  00:01:10  203.0.113.140:443   41,988,120         209,850
+          20:30:05  00:01:13  203.0.113.140:443   42,103,770         214,020
+          20:45:03  00:01:11  203.0.113.140:443   42,040,510         211,300
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Report each connection in which a host sends more than 40 MB to an external address" } }
+        - { id: b, text: { en: "Report hosts whose daily total sent to the internet is far above their usual level" } }
+        - { id: c, text: { en: "Report each connection in which a host receives more than 40 MB from the internet" } }
+        - { id: d, text: { en: "Report hosts that contact the same external address at regular intervals of 15 minutes" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "Each connection stays under the limit, but 40 connections of 42 MB make about 1.7 GB, more than 50 times the usual daily volume of HR-04. A cumulative total, compared with the host's own usual level, shows this. Large but usual exports of other servers do not trigger the rule. Secure Network Analytics has a similar event, Suspect Data Loss, which counts the cumulative upload of a host to an outside host."
+      options:
+        a: { en: "This rule detects the theft, but it also reports the approved exports of 30 servers every night. A sender can also make the parts smaller." }
+        c: { en: "This is the wrong direction. HR-04 received only about 0.2 MB in each connection." }
+        d: { en: "The series is regular, but this rule would report the monitoring agents of all the servers." }
+    references:
+      - title: "Cisco Secure Network Analytics Security Events and Alarm Categories 7.5.3"
+        url: https://www.cisco.com/c/dam/en/us/td/docs/security/stealthwatch/management_console/securit_events_alarm_categories/7_5_3_Security_Events_and_Alarm_Categories_DV_1_0.pdf
+      - title: "Data Transfer Size Limits, Technique T1030 - Enterprise | MITRE ATT&CK®"
+        url: https://attack.mitre.org/techniques/T1030/
+
+  # ------------------------------------------------------------------ 9
+  - id: cbrfir-qz-23-09
+    objective: "2.3.2"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        An intruder started `orsync.exe` on the server DB-03, after moving from computer to computer with Remote Desktop. The exhibits show the relevant Security events, in UTC. They are complete for Remote Desktop sessions and for `mstsc.exe`, the Remote Desktop client.
+
+        Which four computers form the path of the intruder, and in which order? Move the four computers to the answer area and arrange them from the first to the last.
+    exhibits:
+      - id: ex1
+        title: { en: "Addresses" }
+        body: |
+          ```text
+          ADM-02  10.30.2.15       DB-03   10.30.7.9        MON-01  10.30.2.40
+          APP-07  10.30.5.7        JMP-01  10.30.9.44       WKS-21  10.30.4.21
+          ```
+      - id: ex2
+        title: { en: "Events 4624 (logon) and 4688 (new process)" }
+        body: |
+          ```text
+          Computer  Time      Event  Logon ID  Detail
+          APP-07    01:12:06  4624   0x43a1c8  type 10 from 10.30.9.44
+          APP-07    01:58:32  4624   0x44be10  type 10 from 10.30.2.15
+          APP-07    02:20:02  4688   0x43a1c8  mstsc.exe
+          DB-03     02:19:40  4624   0x91c0aa  type 3 from 10.30.2.40
+          DB-03     02:20:11  4624   0x91d2f4  type 10 from 10.30.5.7
+          DB-03     02:21:03  4688   0x91d2f4  orsync.exe
+          JMP-01    00:40:51  4624   0x2c0199  type 10 from 10.30.2.15
+          JMP-01    01:03:17  4624   0x2d7705  type 10 from 10.30.4.21
+          JMP-01    01:11:58  4688   0x2d7705  mstsc.exe
+          WKS-21    00:52:30  4624   0x1b66e0  type 2 from 127.0.0.1
+          WKS-21    01:03:09  4688   0x1b66e0  mstsc.exe
+          ```
+    body:
+      count: 4
+      actions:
+        - { id: db, text: { en: "DB-03" } }
+        - { id: adm, text: { en: "ADM-02" } }
+        - { id: jmp, text: { en: "JMP-01" } }
+        - { id: mon, text: { en: "MON-01" } }
+        - { id: wks, text: { en: "WKS-21" } }
+        - { id: app, text: { en: "APP-07" } }
+    answer:
+      sequence: [ wks, jmp, app, db ]
+    explanation:
+      correct:
+        en: "Work backward, one Logon ID at a time. `orsync.exe` ran in the session `0x91d2f4`, opened from APP-07. On APP-07, `mstsc.exe` ran in the session `0x43a1c8`, opened from JMP-01. On JMP-01, it ran in the session `0x2d7705`, opened from WKS-21. There, it ran in a local session (type 2), so the path starts at WKS-21, which is the next computer to examine."
+      options:
+        adm: { en: "ADM-02 opened sessions on JMP-01 and APP-07, but no Remote Desktop client was started in them. The times alone suggest a link that the Logon IDs exclude." }
+        mon: { en: "MON-01 opened a network session (type 3) on DB-03 shortly before the program started, but the program ran in another session." }
+    references:
+      - title: "4624(S) An account was successfully logged on. - Windows 10 | Microsoft Learn"
+        url: https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4624
+      - title: "4688(S) A new process has been created. - Windows 10 | Microsoft Learn"
+        url: https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4688
+
+  # ------------------------------------------------------------------ 10
+  - id: cbrfir-qz-23-10
+    objective: "2.3.3"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        An analyst checks a draft report about the servers APP-07 (10.30.5.7) and REP-02 (10.30.2.15). The exhibits show the only evidence so far. All times are in UTC, the clocks are synchronized, and there is no address translation between the servers. The flow records are complete for both servers from 00:00 to 03:00. No data from the disk, the memory or the logs of REP-02 has been collected yet.
+
+        Match each statement of the draft with its status. Each status can be used more than once.
+    exhibits:
+      - id: ex1
+        title: { en: "Security log of APP-07 (extract)" }
+        body: |
+          ```text
+          01:41:20  4624  LogonType 3   TargetLogonId 0x8a41c2   IpAddress 10.30.2.15
+          01:41:22  4697  ServiceName OrlaSync   SubjectLogonId 0x8a41c2
+                          ServiceFileName C:\ProgramData\Orla\orsync.exe
+          01:41:23  4688  NewProcessId 0x17d4
+                          NewProcessName C:\ProgramData\Orla\orsync.exe
+          01:41:25  5156  ProcessID 6100   SourcePort 50112
+                          DestAddress 203.0.113.90   DestPort 443
+          02:05:00  5156  ProcessID 7212   SourcePort 50190
+                          DestAddress 198.51.100.34   DestPort 443
+                          Application \device\harddiskvolume3\program files\halden\hbackup.exe
+          ```
+      - id: ex2
+        title: { en: "Flow records, connections to the internet" }
+        body: |
+          ```text
+          Start     Source            Destination             Bytes sent  Bytes received
+          00:21:10  10.30.2.15:49810  203.0.113.90:443             1,412             980
+          00:31:12  10.30.2.15:49822  203.0.113.90:443             1,412             980
+          ...       [REP-02 continues every 10 minutes, same volumes]
+          01:41:25  10.30.5.7:50112   203.0.113.90:443             1,412             980
+          01:51:26  10.30.5.7:50131   203.0.113.90:443             1,412             980
+          02:01:24  10.30.5.7:50158   203.0.113.90:443             1,412             980
+          02:05:00  10.30.5.7:50190   198.51.100.34:443    2,150,000,000      14,000,000
+          ```
+    body:
+      reuse: true
+      items:
+        - { id: shown, text: { en: "Shown by the evidence" } }
+        - { id: open, text: { en: "Possible, but not shown" } }
+        - { id: contra, text: { en: "Contradicted by the evidence" } }
+      targets:
+        - { id: t1, text: { en: "The program orsync.exe also runs on REP-02." } }
+        - { id: t2, text: { en: "The service OrlaSync was installed in a session opened from REP-02." } }
+        - { id: t3, text: { en: "APP-07 contacted 203.0.113.90 before REP-02 did." } }
+        - { id: t4, text: { en: "The transfer of 2.15 GB was an approved backup." } }
+        - { id: t5, text: { en: "The process orsync.exe opened the connection that carried 2.15 GB." } }
+        - { id: t6, text: { en: "The process orsync.exe on APP-07 connected to 203.0.113.90." } }
+    answer:
+      mapping: { t1: open, t2: shown, t3: contra, t4: open, t5: contra, t6: shown }
+    explanation:
+      correct:
+        en: "Events 4624 and 4697 share the Logon ID `0x8a41c2`, and the session came from 10.30.2.15. `0x17d4` is 6100, so `orsync.exe` opened the connection from port 50112. The connection from port 50190 belongs to PID 7212, another process. REP-02 contacted 203.0.113.90 at 00:21:10, 80 minutes before APP-07. The same beacon on REP-02 suggests the same program, but flow records do not name a process. The name and the path of `hbackup.exe` do not prove that the program is genuine or that the transfer was approved: this must be checked with the owner of the backup."
+    references:
+      - title: "4697(S) A service was installed in the system. - Windows 10 | Microsoft Learn"
+        url: https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4697
+      - title: "5156(S) The Windows Filtering Platform has permitted a connection. - Windows 10 | Microsoft Learn"
+        url: https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-5156

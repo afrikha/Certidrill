@@ -72,6 +72,7 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 | QZ-cbrfir-21 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | FIX-cbrfir-bank-processes | 102 questions relues, 5 quasi-doublons réécrits, 2 options changées, 47 titres de références complétés ; 0 problème |
 | QZ-cbrfir-24 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
+| QZ-cbrfir-23 | 10 (dragdrop 1, multi 1, ordering 1, single 7), 0 problème |
 
 ## Review / FIX notes
 
