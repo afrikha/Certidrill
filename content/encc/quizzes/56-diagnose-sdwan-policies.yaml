@@ -1,0 +1,439 @@
+chapter: 56-diagnose-sdwan-policies
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: encc-qz-56-01
+    objective: "5.4.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A user behind branch router Edge1 can't reach a cloud application. On Edge1, `show sdwan policy service-path` with the addresses of this flow returns `Next Hop: Blackhole` and names a data policy sequence.
+
+        Where is the packet lost?
+    body:
+      options:
+        - { id: a, text: { en: "On the cloud gateway router, which has no route to the user" } }
+        - { id: b, text: { en: "On Edge1, which drops the packet because of the policy" } }
+        - { id: c, text: { en: "In the provider's network, between Edge1 and the gateway" } }
+        - { id: d, text: { en: "On the SD-WAN Controller, which rejects the route" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The command computes what the router itself does with a packet that comes from the service side. `Blackhole` means that Edge1 drops it. The name of the policy and the sequence number tell the engineer which rule to read.
+      options:
+        a: { en: "The packet never leaves Edge1, so the gateway router can't be the cause yet." }
+        c: { en: "The command doesn't measure the network of the provider. It shows the decision of the router." }
+        d: { en: "The Controller distributes routes and policies. User packets don't cross it." }
+    references:
+      - title: "Policy status and health monitoring | Policy Overview | Cisco Catalyst SD-WAN Policies Configuration Guide, Release 26.x and Later - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/policies/policies-configuration-guide/policy_overview_12221/monitor-policy-status-and-health-commands.html
+
+  # ------------------------------------------------------------------ 2
+  - id: encc-qz-56-02
+    objective: "5.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Users in the zone CORP can't open sessions to servers in the zone LAB. On the router, the counter `no-zone-pair-present` of `show sdwan zbfw drop-statistics` increases at each attempt.
+
+        What should the engineer do?
+    body:
+      options:
+        - { id: a, text: { en: "Create a zone pair from LAB to CORP" } }
+        - { id: b, text: { en: "Add the VPN of the users to a zone" } }
+        - { id: c, text: { en: "Create a zone pair from CORP to LAB" } }
+        - { id: d, text: { en: "Add a rule at the end of the policy" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The counter says that no zone pair exists for the two zones, and the traffic between two zones is then dropped. The pair must have the direction of the first packet, from CORP to LAB. With the action Inspect, the replies are accepted without a second pair.
+      options:
+        a: { en: "This pair governs the sessions that the servers open. The first packet comes from CORP." }
+        b: { en: "Traffic without a valid zone increases another counter, `invalid-zone`." }
+        d: { en: "Without a zone pair, no policy is consulted for this traffic, so a new rule has no effect." }
+    references:
+      - title: "Cisco Catalyst SD-WAN Security Configuration Guide, Release 26.x and Later - Enterprise Firewall with Application Awareness [Cisco SD-WAN] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/security/security-configuration-guide/app-aware-firewall.html
+
+  # ------------------------------------------------------------------ 3
+  - id: encc-qz-56-03
+    objective: "5.4.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer built the cloud gateway router Cloud1 by hand. It exchanges routes with the cloud provider by BGP in VPN 10. No branch receives the workload prefix, 10.100.0.0/16. The branches do receive the other prefixes of VPN 10.
+
+        Based on the exhibit, what is the cause?
+    exhibits:
+      - id: ex1
+        title: { en: "Outputs of Cloud1 (extracts)" }
+        body:
+          en: |
+            ```text
+            Cloud1# show ip route vrf 10
+            B     10.100.0.0/16 [20/0] via 169.254.20.1, 01:12:40
+            m     10.10.110.0/24 [251/0] via 10.255.1.1, 02:03:11
+            m     10.1.0.0/16 [251/0] via 10.255.0.10, 02:03:11
+
+            Cloud1# show sdwan omp routes vpn 10
+            VPN  PREFIX           FROM PEER    STATUS   TLOC IP
+            10   10.10.110.0/24   10.255.9.1   C,I,R    10.255.1.1
+            10   10.1.0.0/16      10.255.9.1   C,I,R    10.255.0.10
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Cloud1 doesn't advertise its BGP routes into OMP in VPN 10" } }
+        - { id: b, text: { en: "A control policy rejects the prefix outbound to the branches" } }
+        - { id: c, text: { en: "The provider doesn't advertise the workload prefix to Cloud1" } }
+        - { id: d, text: { en: "Cloud1 has lost its OMP sessions with the SD-WAN Controllers" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Cloud1 has the prefix in its routing table, but not in its own OMP table, so the route never starts its way to the branches. BGP routes enter OMP only when the advertisement is configured for the VPN. Connected and static routes, in contrast, are redistributed by default.
+      options:
+        b: { en: "Such a policy acts on the Controller, later on the path. The prefix would still be in the OMP table of Cloud1." }
+        c: { en: "The B route proves that Cloud1 receives the prefix from the provider." }
+        d: { en: "Cloud1 receives OMP routes from the peer 10.255.9.1, so it has a session with a Controller." }
+    references:
+      - title: "OMP route redistribution | Overlay Management Protocol | Cisco Catalyst SD-WAN Routing Configuration Guide, Release 26.x and Later - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/routing/routing-configuration-guide/OMP-routing-protocol-ref/omp-route-redistribution.html
+
+  # ------------------------------------------------------------------ 4
+  - id: encc-qz-56-04
+    objective: "5.4.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A data policy sends the backups of the branches through the internet circuit. It works at sites 110 to 119. At the new site 120, the backups use MPLS. On the router of site 120, `show sdwan policy from-vsmart` returns nothing. The router has working control connections.
+
+        Based on the exhibit, what should the engineer correct?
+    exhibits:
+      - id: ex1
+        title: { en: "Extract of the active policy" }
+        body:
+          en: |
+            ```text
+            lists
+             site-list BRANCHES
+              site-id 110-119
+             vpn-list CORP-VPN
+              vpn 10
+            !
+            apply-policy
+             site-list BRANCHES
+              data-policy BRANCH-APPS from-service
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "The list of VPNs, by adding the VPN of the backup server" } }
+        - { id: b, text: { en: "The direction, by applying the data policy from the tunnel" } }
+        - { id: c, text: { en: "The router, by configuring the data policy in its own CLI" } }
+        - { id: d, text: { en: "The site list, by adding site 120 to the branches" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The Controllers send a data policy only to the routers of the sites where it is applied. Site 120 isn't in the range 110-119, so its router has received nothing and forwards the backups by routing.
+      options:
+        a: { en: "A wrong VPN list would leave a policy visible on the router, without effect on the traffic." }
+        b: { en: "The backups enter the router from the service side. The policy already works at ten sites in this direction." }
+        c: { en: "A centralized data policy is configured on the Controllers, which distribute it." }
+    references:
+      - title: "Configure centralized policies | Centralized Policy | Cisco Catalyst SD-WAN Policies Configuration Guide, Release 26.x and Later - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/policies/policies-configuration-guide/sd-wan-centralized-policy/config-centralized-policies.html
+
+  # ------------------------------------------------------------------ 5
+  - id: encc-qz-56-05
+    objective: "5.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Edge1 and Cloud1 both have a zone-based firewall. Users of Edge1 can't open a new application behind Cloud1. The engineer clears the statistics, asks for a test and reads the zone pair CORP to CORP on both routers.
+
+        Based on the exhibit, what should be corrected?
+    exhibits:
+      - id: ex1
+        title: { en: "Zone pair statistics after the test (extracts)" }
+        body:
+          en: |
+            ```text
+            Router   Class           Action         Packets
+            -------  --------------  -------------  -------
+            Edge1    NEW-APP         Inspect             36
+            Edge1    class-default   Inspect Drop         0
+            Cloud1   ERP             Inspect              0
+            Cloud1   class-default   Inspect Drop        36
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "The firewall policy of Edge1, which must pass the new application" } }
+        - { id: b, text: { en: "The firewall policy of Cloud1, which has no rule for the new application" } }
+        - { id: c, text: { en: "The control policy, which must send Edge1 a route to the new application" } }
+        - { id: d, text: { en: "The security group of the application, which must accept the users of Edge1" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Edge1 inspected the 36 packets and forwarded them. Cloud1 received them, found no rule that matches, and dropped them in its default class. Cloud1 is the last router that sees the packets, so its policy needs a rule for the application.
+      options:
+        a: { en: "Edge1 has a rule that matches, and its default class dropped nothing." }
+        c: { en: "The packets arrive on Cloud1, so Edge1 has a route." }
+        d: { en: "The packets never leave Cloud1. The security group hasn't seen them." }
+    references:
+      - title: "Cisco Catalyst SD-WAN Security Configuration Guide, Release 26.x and Later - Enterprise Firewall with Application Awareness [Cisco SD-WAN] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/security/security-configuration-guide/app-aware-firewall.html
+
+  # ------------------------------------------------------------------ 6
+  - id: encc-qz-56-06
+    objective: "5.4.2"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Users behind Edge1 have problems with four applications in the cloud. The packets for these applications go to the cloud gateway router Cloud1 when nothing prevents it.
+
+        Match each observation to the element to correct. Each element can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: cout, text: { en: "Control policy applied outbound to the site of Edge1" } }
+        - { id: cin, text: { en: "Control policy applied inbound on the site of Cloud1" } }
+        - { id: data, text: { en: "Data policy on Edge1" } }
+        - { id: fw, text: { en: "Firewall policy on Cloud1" } }
+        - { id: sla, text: { en: "MPLS service, or limits of the SLA class" } }
+      targets:
+        - { id: t1, text: { en: "The Controllers have the prefix and the other branches use it, but Edge1 doesn't receive it" } }
+        - { id: t2, text: { en: "`service-path` on Edge1 returns `Blackhole`, with sequence 20 of the policy BRANCH-APPS" } }
+        - { id: t3, text: { en: "`service-path` on Edge1 returns `IPsec`, and `policy-action-drop` increases on Cloud1" } }
+        - { id: t4, text: { en: "`service-path` on Edge1 returns `IPsec`, with the exception `SLA criteria ignored`" } }
+    answer:
+      mapping: { t1: cout, t2: data, t3: fw, t4: sla }
+    explanation:
+      correct:
+        en: |
+          A route that the Controllers have and that one site doesn't receive was filtered on its way to this site. `Blackhole` is a drop on Edge1, and the output names the data policy. When Edge1 forwards the packets and the drops increase on Cloud1, the firewall there is the cause. "SLA criteria ignored" means that no tunnel meets the SLA class: the packets pass, but the tunnel or the limits have to be reviewed.
+      options:
+        cin: { en: "An inbound policy decides what the Controllers learn from Cloud1. If it rejected the prefix, the Controllers wouldn't have it, and no branch would receive it." }
+    references:
+      - title: "Policy status and health monitoring | Policy Overview | Cisco Catalyst SD-WAN Policies Configuration Guide, Release 26.x and Later - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/policies/policies-configuration-guide/policy_overview_12221/monitor-policy-status-and-health-commands.html
+      - title: "Configure centralized policies | Centralized Policy | Cisco Catalyst SD-WAN Policies Configuration Guide, Release 26.x and Later - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/policies/policies-configuration-guide/sd-wan-centralized-policy/config-centralized-policies.html
+
+  # ------------------------------------------------------------------ 7
+  - id: encc-qz-56-07
+    objective: "5.4.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Users of Edge1 can't open the application 10.100.40.12, on TCP 8443. The application runs in a new subnet of an AWS VPC, behind the cloud gateway router Cloud1. Applications in the older subnets of the same VPC work. The exhibit shows the statistics of a test from one user.
+
+        Which two elements should the engineer examine next? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Path of the test packets" }
+        body:
+          en: |
+            ```text
+            Edge1   service-path to 10.100.40.12        Next Hop: IPsec (Cloud1)
+            Edge1   zone pair CORP-CORP, rule APP-8443  Inspect, 6 packets
+            Edge1   firewall drops during the test      0
+            Cloud1  zone pair CORP-CORP, rule APP-8443  Inspect, 6 packets
+            Cloud1  firewall drops during the test      0
+            Cloud1  route to 10.100.0.0/16              BGP, from the transit gateway
+            Edge1   replies received from 10.100.40.12  0
+            ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The security group of the application" } }
+        - { id: b, text: { en: "The control policy for the branches" } }
+        - { id: c, text: { en: "The return zone pair on Cloud1" } }
+        - { id: d, text: { en: "The SLA class of the application" } }
+        - { id: e, text: { en: "The route table of the new subnet" } }
+    answer: { optionIds: [a, e] }
+    explanation:
+      correct:
+        en: |
+          Both routers inspect the six packets and drop nothing, and Cloud1 has a route to the VPC. The packets leave the SD-WAN fabric, and no reply returns. What is specific to the new application is on the AWS side: the security group may not accept TCP 8443, or the new subnet's route table may have no route back to the branches.
+      options:
+        b: { en: "Edge1 has a route and sends the packets to Cloud1. The control policy has done its work." }
+        c: { en: "The rules use Inspect. The replies of an inspected session need no second zone pair." }
+        d: { en: "An SLA class chooses a tunnel. The packets already arrive on Cloud1." }
+    references:
+      - title: "Cisco Catalyst SD-WAN Security Configuration Guide, Release 26.x and Later - Enterprise Firewall with Application Awareness [Cisco SD-WAN] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/security/security-configuration-guide/app-aware-firewall.html
+      - title: "Control traffic to your AWS resources using security groups - Amazon Virtual Private Cloud"
+        url: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html
+
+  # ------------------------------------------------------------------ 8
+  - id: encc-qz-56-08
+    objective: "5.4.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The internet circuit of a branch has been down since 08:00, and the provider will repair it by noon. The other applications work through MPLS, but the backups to 10.100.200.0/24 have stopped. The company accepts that backups wait for up to a day. They must never use MPLS, where they would slow down the ERP application.
+
+        Based on the exhibits, what should the engineer do?
+    exhibits:
+      - id: ex1
+        title: { en: "Extract of the data policy on Edge1" }
+        body:
+          en: |
+            ```text
+            sequence 20
+             match
+              destination-ip 10.100.200.0/24
+             action accept
+              set
+               local-tloc-list
+                color biz-internet
+                restrict
+            default-action accept
+            ```
+      - id: ex2
+        title: { en: "service-path on Edge1 for a backup packet (extract)" }
+        body:
+          en: |
+            ```text
+            Next Hop: Blackhole
+            Data Policy:
+              Policy name: BRANCH-APPS
+              Sequence number: 20
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Remove `restrict` from sequence 20 until the circuit is repaired" } }
+        - { id: b, text: { en: "Add the color `mpls` after `biz-internet` in the list of sequence 20" } }
+        - { id: c, text: { en: "Leave the policy unchanged and wait for the repair of the circuit" } }
+        - { id: d, text: { en: "Delete sequence 20, so that the default action accepts the backups" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The policy does what the company wants. The sequence allows the color `biz-internet` only, and `restrict` drops the packets when this color isn't available. The interruption is shorter than the accepted day, so the only fault is the circuit.
+      options:
+        a: { en: "Without `restrict`, the backups would move to the remaining tunnel, over MPLS." }
+        b: { en: "The list would then allow MPLS, which the company forbids for the backups." }
+        d: { en: "The default action forwards the packets by routing. MPLS is the only path left." }
+    references:
+      - title: "Policy status and health monitoring | Policy Overview | Cisco Catalyst SD-WAN Policies Configuration Guide, Release 26.x and Later - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/policies/policies-configuration-guide/policy_overview_12221/monitor-policy-status-and-health-commands.html
+      - title: "Configure centralized policies | Centralized Policy | Cisco Catalyst SD-WAN Policies Configuration Guide, Release 26.x and Later - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/policies/policies-configuration-guide/sd-wan-centralized-policy/config-centralized-policies.html
+
+  # ------------------------------------------------------------------ 9
+  - id: encc-qz-56-09
+    objective: "5.4.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Cloud1 (site 301) and Cloud2 (site 302) both advertise 10.100.0.0/16. The branches must use Cloud1, and Cloud2 only if Cloud1 fails. During the maintenance of Cloud1, the branches had no route to the workloads, while the data center reached them through Cloud2.
+
+        Based on the exhibit, which change corrects the policy?
+    exhibits:
+      - id: ex1
+        title: { en: "Control policy, applied outbound to the branches" }
+        body:
+          en: |
+            ```text
+            sequence 10
+             match route
+              site-list CLOUD1-SITE
+              prefix-list WORKLOADS
+             action accept
+              set preference 200
+            sequence 20
+             match route
+              prefix-list WORKLOADS
+             action reject
+            default-action accept
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Raise the preference in sequence 10 from 200 to 300" } }
+        - { id: b, text: { en: "Change the action of sequence 20 from reject to accept" } }
+        - { id: c, text: { en: "Apply the policy inbound on the sites 301 and 302 instead" } }
+        - { id: d, text: { en: "Place sequence 20 before sequence 10 in the control policy" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Sequence 20 rejects the workload prefix when it comes from any site other than Cloud1. The branches never receive the route of Cloud2, so they have no backup. If sequence 20 accepts it without a preference, the branches have both routes: the preference of 200 selects Cloud1, and Cloud2 takes over when the route of Cloud1 disappears. The data center isn't in the site list, which is why it kept the route of Cloud2.
+      options:
+        a: { en: "The route of Cloud2 would still be rejected. A preference only chooses between routes that the branch receives." }
+        c: { en: "The route of Cloud2 would be rejected when the Controllers learn it. The data center would lose it too." }
+        d: { en: "The first sequence that matches decides. The routes of both sites would be rejected, and the branches would have no route at all." }
+    references:
+      - title: "Configure centralized policies | Centralized Policy | Cisco Catalyst SD-WAN Policies Configuration Guide, Release 26.x and Later - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/policies/policies-configuration-guide/sd-wan-centralized-policy/config-centralized-policies.html
+      - title: "OMP route redistribution | Overlay Management Protocol | Cisco Catalyst SD-WAN Routing Configuration Guide, Release 26.x and Later - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/routing/routing-configuration-guide/OMP-routing-protocol-ref/omp-route-redistribution.html
+
+  # ------------------------------------------------------------------ 10
+  - id: encc-qz-56-10
+    objective: "5.4.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        To count the database traffic of VPN 10, an engineer applies a new data policy to the cloud gateway site. Since then, the branches reach the database behind the gateway, but not the web application on TCP 443. `service-path` on a branch router returns `Next Hop: IPsec` toward the gateway for both. No firewall is configured on the routers.
+
+        Based on the exhibit, which change restores the web application and keeps the count of the database traffic in both directions?
+    exhibits:
+      - id: ex1
+        title: { en: "Data policy received by the cloud gateway router" }
+        body:
+          en: |
+            ```text
+            data-policy DB-COUNT
+             vpn-list CORP-VPN
+              sequence 10
+               match destination-port 1433
+               action accept count DB-REQUESTS
+              sequence 20
+               match source-port 1433
+               action accept count DB-REPLIES
+              default-action drop
+            direction: all (packets from the tunnels and from the service side)
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Apply the policy only to the packets from the tunnels" } }
+        - { id: b, text: { en: "Apply the policy only to the packets from the service side" } }
+        - { id: c, text: { en: "Apply the policy to the branches instead of the gateway" } }
+        - { id: d, text: { en: "Change the default action of the policy to accept" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The branch routers forward the packets, so the drop is on the gateway. The new policy accepts only the packets of the database, and its default action drops everything else in VPN 10, in both directions. With `default-action accept`, the web application is forwarded by routing, and the two sequences continue to count.
+      options:
+        a: { en: "The web requests come from the tunnels. They would still reach the default action and be dropped." }
+        b: { en: "The web requests would pass, but the replies come from the service side and would be dropped. The database requests would no longer be counted either." }
+        c: { en: "The policy would then drop the web requests on the branch routers, with all the other traffic of VPN 10." }
+    references:
+      - title: "Configure centralized policies | Centralized Policy | Cisco Catalyst SD-WAN Policies Configuration Guide, Release 26.x and Later - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/policies/policies-configuration-guide/sd-wan-centralized-policy/config-centralized-policies.html
+      - title: "Policy status and health monitoring | Policy Overview | Cisco Catalyst SD-WAN Policies Configuration Guide, Release 26.x and Later - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/policies/policies-configuration-guide/policy_overview_12221/monitor-policy-status-and-health-commands.html
