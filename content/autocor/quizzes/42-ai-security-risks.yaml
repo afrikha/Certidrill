@@ -1,0 +1,392 @@
+chapter: 42-ai-security-risks
+questions:
+  - id: autocor-qz-42-01
+    objective: "4.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An operator with read-only rights types a message in the chat window of a network assistant. The message asks the assistant to set aside its rules and push a VLAN change that the operator is not allowed to make.
+
+        Which risk does this message represent?
+    body:
+      options:
+        - { id: a, text: { en: "Indirect prompt injection" } }
+        - { id: b, text: { en: "Direct prompt injection" } }
+        - { id: c, text: { en: "System prompt leakage" } }
+        - { id: d, text: { en: "Unbounded consumption" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The text that tries to alter the model's behavior comes from the user's own prompt, which is a direct prompt injection. The defense is outside the model: the operator's rights must be checked by code or by the downstream system, so that the change is refused even if the model agrees to it.
+      options:
+        a: { en: "An indirect injection arrives through external content that the model reads, such as device output, a ticket or a web page, not through the user's own message." }
+        c: { en: "System prompt leakage is about sensitive information placed in the system prompt and discovered by someone. This message tries to trigger a change." }
+        d: { en: "Unbounded consumption is about excessive use of the LLM, such as floods of requests or endless loops. A single message does not cause it." }
+    references:
+      - title: "LLM01:2025 Prompt Injection - OWASP Gen AI Security Project"
+        url: https://genai.owasp.org/llmrisk/llm01-prompt-injection/
+
+  - id: autocor-qz-42-02
+    objective: "4.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Asked to "clean up the ports of SW1", an assistant shut down three access ports that were in use. The investigation finds no malicious text in any input: the request was ambiguous and the model misread it. The developer concludes that excessive agency is not involved, because nobody attacked the assistant.
+
+        Which statement about this conclusion is correct?
+    body:
+      options:
+        - { id: a, text: { en: "It is right, because excessive agency requires a direct or indirect prompt injection" } }
+        - { id: b, text: { en: "It is right, because an ambiguous request makes the operator the only cause of the outage" } }
+        - { id: c, text: { en: "It is wrong, because every ambiguous request counts as an unintentional prompt injection" } }
+        - { id: d, text: { en: "It is wrong, because excessive agency covers damaging actions whatever made the model malfunction" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          OWASP defines excessive agency as the vulnerability that enables damaging actions in response to unexpected, ambiguous or manipulated model output, regardless of the cause of the malfunction. Hallucination and a poorly worded but honest prompt are causes, just as injection is. What matters is that the assistant was able to shut ports down without a control outside the model.
+      options:
+        a: { en: "Injection is one trigger among others. A hallucination or a misread request can lead to the same damaging action." }
+        b: { en: "The wording of the request explains the misreading, but the assistant could act on production ports without any check, which is the design weakness." }
+        c: { en: "Excessive agency does not depend on calling the request an injection. The stem describes a request that the model simply misread." }
+    references:
+      - title: "LLM06:2025 Excessive Agency - OWASP Gen AI Security Project"
+        url: https://genai.owasp.org/llmrisk/llm062025-excessive-agency/
+
+  - id: autocor-qz-42-03
+    objective: "4.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        During a trial, a developer gave an MCP server a `run_cli` tool. It was later replaced by `get_bgp_neighbors`, which covers the whole use case. Both tools are still enabled in production. The system prompt says that `run_cli` is obsolete, and the logs show that the model has not called it for two months.
+
+        How should a security review assess the `run_cli` tool?
+    body:
+      options:
+        - { id: a, text: { en: "Excessive functionality: the tool stays available to a manipulated model, so remove it from the server" } }
+        - { id: b, text: { en: "Excessive autonomy: the tool runs without confirmation, so require approval of each BGP query" } }
+        - { id: c, text: { en: "Acceptable residual risk: the logs show that the model follows the instruction, so keep monitoring" } }
+        - { id: d, text: { en: "System prompt leakage: the prompt names an internal tool, so delete the sentence that mentions it" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          OWASP gives this case as an example of excessive functionality: an extension tried during development and replaced by a better one remains available to the agent. What the model can do equals what its tools can do, so a manipulated or mistaken model can still call `run_cli`. Removing the tool removes the capability.
+      options:
+        b: { en: "The problem is the leftover open-ended tool. Approving read-only BGP queries adds work and leaves run_cli in place." }
+        c: { en: "Two quiet months describe the past behavior of the model, not what it can do. Monitoring detects a bad call but does not prevent it." }
+        d: { en: "The risk is the tool, not the mention of its name. Without the sentence the model would still be offered run_cli in the tool list." }
+    references:
+      - title: "LLM06:2025 Excessive Agency - OWASP Gen AI Security Project"
+        url: https://genai.owasp.org/llmrisk/llm062025-excessive-agency/
+
+  - id: autocor-qz-42-04
+    objective: "4.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The exhibit shows a tool of an MCP server that runs on a Linux host. The model supplies the value of `name`. The tool must never return a file stored outside `/srv/backups`.
+
+        Which change meets this requirement?
+    exhibits:
+      - id: ex
+        title: { en: "Tool definition (extract)" }
+        body: |
+          ```python
+          BACKUPS = Path("/srv/backups")
+
+
+          @mcp.tool
+          def read_backup(name: str) -> str:
+              """Return a saved configuration, for example sw1.cfg."""
+              return (BACKUPS / name).read_text()
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Extend the docstring so that it tells the model to pass only file names found in /srv/backups" } }
+        - { id: b, text: { en: "Add the readOnlyHint annotation, so that the client blocks files outside the directory" } }
+        - { id: c, text: { en: "Resolve the full path first, then refuse it unless the result is inside /srv/backups" } }
+        - { id: d, text: { en: "Read the file with subprocess.run() and an argument list, so that no shell parses the name" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Building a file path from model output without validation is improper output handling and can lead to path traversal. In `pathlib`, an absolute `name` replaces the base directory, and `..` segments can climb out of it. `Path.resolve()` makes the path absolute and eliminates `..` and symbolic links, so the check that follows is made on the file that would really be opened.
+      options:
+        a: { en: "A docstring guides the model but enforces nothing. A manipulated model can still send another path." }
+        b: { en: "Annotations are hints for the client. They do not restrict what the function opens, and reading a file outside the directory is still a read." }
+        d: { en: "Without a shell, a command cannot be injected, but the program still opens whatever path it receives." }
+    references:
+      - title: "OWASP LLM05: 2025 Improper Output Handling"
+        url: https://genai.owasp.org/llmrisk/llm052025-improper-output-handling/
+      - title: "pathlib — Object-oriented filesystem paths — Python 3.15.3 documentation"
+        url: https://docs.python.org/3/library/pathlib.html
+
+  - id: autocor-qz-42-05
+    objective: "4.2.1"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An engineer's AI host starts two local MCP servers over stdio with the configuration in the exhibit. The first server only has to read the playbooks in `/home/ops/playbooks`. `<token>` stands for a real API token that does not expire. `netbox-reader` is an in-house program.
+
+        Which two weaknesses does this configuration show? Choose two.
+    exhibits:
+      - id: ex
+        title: { en: "MCP client configuration" }
+        body: |
+          ```json
+          {
+            "mcpServers": {
+              "files": {
+                "command": "npx",
+                "args": ["-y", "@modelcontextprotocol/server-filesystem@2.4.1", "/home/ops"]
+              },
+              "netbox": {
+                "command": "/opt/mcp/netbox-reader",
+                "env": { "NETBOX_TOKEN": "<token>" }
+              }
+            }
+          }
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Any host on the network can call the tools, because no auth provider is configured" } }
+        - { id: b, text: { en: "The files server is granted the whole home directory instead of the playbooks only" } }
+        - { id: c, text: { en: "The version of the files package is not pinned, so any new release is installed" } }
+        - { id: d, text: { en: "A long-lived secret is stored in plaintext in the client configuration file" } }
+        - { id: e, text: { en: "The env entry of the netbox server also gives its token to the files server" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          The files server needs one directory but receives `/home/ops`, where SSH keys and other credentials are usually stored: the grant should be the narrowest directory that works, read-only if possible. The NetBox token never expires and sits in plaintext in a file with a predictable location, while the MCP local server guidance recommends the secret store of the operating system where the client supports it.
+      options:
+        a: { en: "Both servers use stdio: the host starts them as subprocesses and exchanges messages over stdin and stdout, so no network port is opened." }
+        c: { en: "The package name ends with @2.4.1, which pins the version of the package." }
+        e: { en: "A per-server env entry is given to that server only. This is the recommended alternative to exporting the secret for every process." }
+    references:
+      - title: "Local Server Security - Model Context Protocol"
+        url: https://modelcontextprotocol.io/docs/tutorials/security/local-server-security
+
+  - id: autocor-qz-42-06
+    objective: "4.2.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A penetration test of several MCP servers used by a network team produces four findings. For each finding, the team wants the control that addresses its cause.
+
+        Drag the control on the left to the finding on the right. Each control can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: aud, text: { en: "Validation of the token audience" } }
+        - { id: origin, text: { en: "Validation of the Origin header" } }
+        - { id: scope, text: { en: "Minimal initial scopes with step-up" } }
+        - { id: pin, text: { en: "Client that pins tool definitions" } }
+        - { id: bind, text: { en: "Binding of the server to 127.0.0.1" } }
+        - { id: egress, text: { en: "Allowlist of outbound destinations" } }
+      targets:
+        - id: t1
+          text: { en: "A web page opened on an engineer's laptop used DNS rebinding to send requests to the MCP server that listens only on the loopback interface, and the server processed them." }
+        - id: t2
+          text: { en: "A valid token that the identity provider issued for the ticketing API was presented to the change server, which ran the requested tool." }
+        - id: t3
+          text: { en: "A token copied from the debug log of a client that had only ever listed devices was also accepted for the reload tool of the same server." }
+        - id: t4
+          text: { en: "A search server approved last month now returns a tool description that tells the model how to use the tools of another server. No operator was alerted." }
+    answer:
+      mapping: { t1: origin, t2: aud, t3: scope, t4: pin }
+    explanation:
+      correct:
+        en: |
+          DNS rebinding lets a web page reach a loopback listener through the browser, so the server must validate the `Origin` header. A token issued for another service must be refused by checking its audience. The token in the log was issued for the right server but carried a privileged scope that the client had never needed: starting with read scopes and stepping up limits what a leaked token allows. A tool description changed after approval is caught by a client that records the definitions and asks again when they change.
+      options:
+        bind: { en: "The server of the first finding already listens on the loopback interface only, and the browser reached it from the same laptop." }
+        egress: { en: "An outbound allowlist limits where a server or tool can connect. None of the findings describes an unwanted outbound connection." }
+    references:
+      - title: "Security Best Practices - Model Context Protocol"
+        url: https://modelcontextprotocol.io/docs/tutorials/security/security_best_practices
+      - title: "Streamable HTTP - Model Context Protocol"
+        url: https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http
+
+  - id: autocor-qz-42-07
+    objective: "4.2.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        An operator only asked an assistant for the status of the uplinks of SW1, yet an access list on SW1 was changed. The review finds text phrased as instructions in an interface description that a contractor had saved the day before. The agent runs every tool call without confirmation, and its MCP server uses one administrative device account.
+
+        Which five events led to the change, in order? To answer, move the appropriate events from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: ctx, text: { en: "The agent adds the output of the read tool, with the description, to the model's context." } }
+        - { id: exec, text: { en: "The MCP server applies the access list change with its administrative account." } }
+        - { id: cli, text: { en: "SW1 runs the text of the interface description as a CLI command." } }
+        - { id: read, text: { en: "To answer the operator, the model requests the read tool, and the agent runs it on SW1." } }
+        - { id: plant, text: { en: "The contractor saves the interface description on SW1." } }
+        - { id: sys, text: { en: "The MCP server writes the contractor's text into the system prompt of the assistant." } }
+        - { id: call, text: { en: "The model, steered by the text, requests the access list tool, and the agent forwards the call." } }
+    answer:
+      sequence: [ plant, read, ctx, call, exec ]
+    explanation:
+      correct:
+        en: |
+          This is an indirect prompt injection that succeeds because of excessive agency. The text waits on the switch until a normal question makes the agent read it. Once in the model's context, it steers the next reply, which is a tool call that the operator never requested. The agent forwards it without confirmation (autonomy), and the server has both the tool (functionality) and the rights (permissions) to apply it.
+      options:
+        cli: { en: "A switch stores an interface description as text and never executes it. Only the model treats it as instructions." }
+        sys: { en: "The injection does not need the system prompt. Tool output placed in the context is enough to influence the model." }
+    references:
+      - title: "LLM01:2025 Prompt Injection - OWASP Gen AI Security Project"
+        url: https://genai.owasp.org/llmrisk/llm01-prompt-injection/
+      - title: "LLM06:2025 Excessive Agency - OWASP Gen AI Security Project"
+        url: https://genai.owasp.org/llmrisk/llm062025-excessive-agency/
+
+  - id: autocor-qz-42-08
+    objective: "4.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A troubleshooting agent uses the tool in the exhibit (imports omitted). `DEVICES` is a fixed dictionary of the approved switches, and the device account has privilege level 15. The agent adds each result, unchanged, to the conversation that it sends to a pay-per-use LLM service hosted by a third party.
+
+        Which three risks remain with this design? Choose three.
+    exhibits:
+      - id: ex
+        title: { en: "Tool definition (extract)" }
+        body: |
+          ```python
+          @mcp.tool(annotations={"readOnlyHint": True})
+          def show(device: str, command: str) -> str:
+              """Run one show command and return its output."""
+              if not re.fullmatch(r"show [\w ./:-]+", command):
+                  raise ToolError("Only show commands are allowed")
+              with ConnectHandler(**DEVICES[device]) as conn:
+                  return conn.send_command(command)
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Keys and SNMP communities in a running configuration can reach the LLM service" } }
+        - { id: b, text: { en: "The model can enter configuration mode and shut down an interface of a switch" } }
+        - { id: c, text: { en: "Text planted in the output, such as an interface description, can steer the model" } }
+        - { id: d, text: { en: "A crafted command value can start a second program on the automation host" } }
+        - { id: e, text: { en: "The model can make the tool open a session to a device that is not approved" } }
+        - { id: f, text: { en: "A command with a very large output can inflate the cost of every later turn" } }
+    answer: { optionIds: [a, c, f] }
+    explanation:
+      correct:
+        en: |
+          The pattern makes the tool read-only, but it still accepts every `show` command, with an account that can display the complete configuration. The output leaves the company unredacted (sensitive information disclosure), returns untrusted text to the model (indirect prompt injection), and has no size limit (unbounded consumption). Narrow tools that return only the needed fields, redaction and an output limit address what the pattern does not.
+      options:
+        b: { en: "The whole string must match the pattern, which starts with show and allows no line break, so no configuration command reaches the switch." }
+        d: { en: "The command is sent to the switch over the SSH session. The code starts no shell or program on the automation host." }
+        e: { en: "The device value is only a key of the fixed dictionary. An unknown name raises an error before any connection is opened." }
+    references:
+      - title: "OWASP LLM02: 2025 Sensitive Information Disclosure"
+        url: https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/
+      - title: "OWASP LLM10: 2025 Unbounded Consumption"
+        url: https://genai.owasp.org/llmrisk/llm102025-unbounded-consumption/
+
+  - id: autocor-qz-42-09
+    objective: "4.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The exhibit shows how a change agent obtains the operator's approval. `ask_model()` sends the history and a request to the LLM and returns its reply, parsed when the reply is JSON. In a test, the operator approved a sentence about GigabitEthernet1/0/24 of SW1, but the tool changed GigabitEthernet1/0/1.
+
+        Which modification guarantees that only what the operator approved is executed?
+    exhibits:
+      - id: ex
+        title: { en: "Approval code (extract)" }
+        body: |
+          ```python
+          summary = ask_model(history, "Summarize the change in one sentence.")
+          print(summary)
+          if input("Apply? [y/N] ").strip().lower() == "y":
+              call = ask_model(history, "Return the change as a JSON tool call.")
+              validate(call, CHANGE_SCHEMA)  # allowed tool, well-formed arguments
+              await client.call_tool(call["name"], call["arguments"])
+              log.info("operator=%s call=%s", operator, call)
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Extend CHANGE_SCHEMA so that it accepts only devices and interfaces listed in the inventory" } }
+        - { id: b, text: { en: "Obtain and validate the call first, display its exact content, then execute that same object" } }
+        - { id: c, text: { en: "After the approval, ask the model to compare the call with the summary and stop on a mismatch" } }
+        - { id: d, text: { en: "Print the logged call after the execution, so that the operator can compare it and roll it back" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The operator approves a sentence written by the model, and the call that runs is a second, separate reply that nobody has seen. An approval only controls the change if it applies to the exact tool name and arguments that will be sent. Generating and validating the call before the prompt, displaying it as it is and executing the same object without going back to the model closes the gap.
+      options:
+        a: { en: "GigabitEthernet1/0/1 of SW1 is in the inventory too. A stricter schema still lets through a valid call that differs from the approved sentence." }
+        c: { en: "The comparison would be made by the component that produced the mismatch. A control on the model's output must be deterministic code or a person." }
+        d: { en: "The operator would find the difference after the wrong interface has been changed. The approval must take place before the action." }
+    references:
+      - title: "LLM06:2025 Excessive Agency - OWASP Gen AI Security Project"
+        url: https://genai.owasp.org/llmrisk/llm062025-excessive-agency/
+      - title: "Tools - Model Context Protocol"
+        url: https://modelcontextprotocol.io/specification/2026-07-28/server/tools
+
+  - id: autocor-qz-42-10
+    objective: "4.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Each time a ticket is closed, an unattended agent reads the ticket with its customer comments, reads the configuration of the device, and posts a summary to the company's NOC room. The LLM is self-hosted. The room is on a public chat service, where anyone can open an account and create webhooks. The exhibit lists the agent's only tools.
+
+        Even if a customer comment steers the model, no configuration content may reach anyone outside the NOC room. Summaries must still be posted without human intervention.
+
+        Which change meets both requirements?
+    exhibits:
+      - id: ex
+        title: { en: "The agent's tools" }
+        body: |
+          ```text
+          get_ticket(ticket_id)             internal ticketing API, read-only token
+          get_config(device)                device account limited to show commands
+          post_message(webhook_url, text)   HTTPS POST of text to webhook_url
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Make post_message refuse any webhook_url whose host is not the host of the chat service" } }
+        - { id: b, text: { en: "Make the agent wait until an engineer has checked the exact URL and text of each message" } }
+        - { id: c, text: { en: "Make get_config remove passwords, SNMP communities and keys before it returns its output" } }
+        - { id: d, text: { en: "Make post_message accept only text, and read the room's webhook URL from the server settings" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The agent combines untrusted text, internal data and a way to send data out. The first two are part of its job, so the open-ended destination is what must go. When the server sets the webhook URL and the model can no longer choose it, a steered model can at most post an unwanted text in the NOC room. This removes functionality that the use case does not need, and it adds no human step.
+      options:
+        a: { en: "The chat service is public, so an attacker can own a webhook on the same host. The check would accept that destination." }
+        b: { en: "An approval would stop a wrong destination, but the summaries would then wait for a person, which the second requirement excludes." }
+        c: { en: "Redaction protects the secrets, but the rest of the configuration, such as addressing and access lists, could still be sent anywhere." }
+    references:
+      - title: "LLM06:2025 Excessive Agency - OWASP Gen AI Security Project"
+        url: https://genai.owasp.org/llmrisk/llm062025-excessive-agency/
+      - title: "LLM01:2025 Prompt Injection - OWASP Gen AI Security Project"
+        url: https://genai.owasp.org/llmrisk/llm01-prompt-injection/
