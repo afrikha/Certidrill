@@ -1,0 +1,37 @@
+id: sncf-3b-cap-nat-empty-outside
+objective: "3.3.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Host 10.1.10.20 opens connections to 198.51.100.80 on TCP port 443 through `FTD1`. Dynamic NAT translates the inside network to 203.0.113.5 on OUTSIDE. The connections work and CAPI shows them, but CAPO stays empty. (See the exhibit.)
+
+    Why is CAPO empty?
+exhibits:
+  - id: ex1
+    title: { en: "Captures on FTD1" }
+    body: |
+      ```text
+      capture CAPI interface INSIDE match tcp host 10.1.10.20 host 198.51.100.80 eq 443
+      capture CAPO interface OUTSIDE match tcp host 10.1.10.20 host 198.51.100.80 eq 443
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The packets leave with the source address 203.0.113.5." } }
+    - { id: b, text: { en: "A `raw-data` capture records only packets that enter an interface." } }
+    - { id: c, text: { en: "Snort forwards the packets, so Lina captures cannot see them on OUTSIDE." } }
+    - { id: d, text: { en: "Two captures with different names cannot run at the same time." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "Egress packets are captured just before transmission, after translation. On OUTSIDE the source is the mapped address, so a filter on 10.1.10.20 matches nothing. The engineer should match 203.0.113.5 or use `any` as the source."
+  options:
+    b: { en: "Without restriction, a raw-data capture records inbound and outbound packets of the interface." }
+    c: { en: "Snort returns a verdict to Lina, which forwards the packet. A Lina capture sees it at the egress interface." }
+    d: { en: "Several captures can be active together." }
+references:
+  - title: "Cisco Secure Firewall Threat Defense Command Reference - a - clear e [Cisco Secure Firewall Threat Defense] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/security/firepower/command_ref/b_Command_Reference_for_Firepower_Threat_Defense/ac_1.html
+  - title: "Firepower Data Path Troubleshooting Phase 1: Packet Ingress - Cisco"
+    url: https://www.cisco.com/c/en/us/support/docs/security/firepower-ngfw/214574-firepower-data-path-troubleshooting-phas.html
