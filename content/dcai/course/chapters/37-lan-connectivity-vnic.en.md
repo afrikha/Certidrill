@@ -92,15 +92,17 @@ The vNIC **Connection** field is separate: disabled, **usNIC** (user-space, bypa
 <!-- section: vnic-rdma | objectives: 3.2.4 -->
 ## RoCEv2 on a VIC vNIC
 
-RoCE is a section of the **Ethernet Adapter Policy**, not of the QoS policy. **Enable RDMA over Converged Ethernet** reveals the version, queue pairs, memory regions and resource groups. Values Cisco gives for NVMe over Fabrics with RoCEv2 on Linux:
+RoCE is a section of the **Ethernet Adapter Policy**, not of the QoS policy. **Enable RDMA over Converged Ethernet** reveals the version, queue pairs, memory regions and resource groups. Cisco's VIC guide gives these values for NVMe over Fabrics with RoCEv2. They depend on the **operating system**:
 
-| Field | Value |
-| --- | --- |
-| Version | **Version 2** (VIC 1400, 14000 and 15000 do not support version 1) |
-| Queue pairs / memory regions / resource groups | 1024 / 131072 / 8 |
-| Class of Service | 5 |
-| Interrupts, mode | 256, MSIx |
-| Receive / transmit / completion queues | 1 / 1 / 2 |
+| Field | Linux | ESXi |
+| --- | --- | --- |
+| Version | **Version 2** | **Version 2** |
+| Queue pairs / memory regions / resource groups | 256 / 131072 / 2 | 1024 / 131072 / 8 |
+| Class of Service | 5 | 5 |
+| Interrupts, mode | At least 8, MSIx | 256, MSIx |
+| Receive / transmit / completion queues | Not given | 1 / 1 / 2 |
+
+VIC 1400, 14000 and 15000 adapters do not support version 1. On ESXi, the guide requires a VIC 15000.
 
 A working RDMA path needs every link of this chain:
 
@@ -118,9 +120,9 @@ Limits that become questions:
 - **No fabric failover** on a RoCEv2 vNIC in Intersight (stated for Linux and ESXi), and **no bonding** on Linux. Use one vNIC per fabric and storage multipathing.
 - Not on the same vNIC as VMQ, NVGRE or QinQ, and not with usNIC. For VXLAN and GENEVE offload, check the guide of the operating system: the Help Center matrix refuses GENEVE and RoCEv2 even on two different vNICs of the adapter, while the VIC guide accepts it on different interfaces.
 - Cisco's VIC guide lists Layer 3 routing and booting from the NVMe namespace as unsupported for this NVMe over RoCEv2 use, even though the RoCEv2 protocol is routable.
-- The RDMA MTU is the highest power of two below the Ethernet MTU, capped at **4096**: 1500 gives 1024, 9000 gives 4096.
+- For Windows, the guide derives the RDMA MTU from the Ethernet MTU: a power of two, capped at **4096**. Its examples are 1500 → 1024, 4096 → 4096 and 9000 → 4096. It gives no such rule for Linux or ESXi.
 
-On Linux, Cisco's procedure sets the RoCE type of service to 186 after every reboot. In binary, 186 is DSCP 46 plus ECN bits `10`, and the first three bits of DSCP 46 equal 5, the CoS of the Platinum class. The host mark and the UCS class therefore agree.
+On Linux, the order of the procedure is: enable IOMMU and reboot, install the matched drivers and reboot, load `nvme-rdma`, set the RoCE type of service, then discover and connect. The type of service is **186**, written to `default_roce_tos` under `/sys/kernel/config/rdma_cm/` after every reboot. In binary, 186 is DSCP 46 plus ECN bits `10`, and the first three bits of DSCP 46 equal 5, the CoS of the Platinum class. The host mark and the UCS class therefore agree.
 
 ```bash
 cat /proc/cmdline | grep iommu
@@ -155,7 +157,7 @@ Order for a new RDMA-capable server:
 | Ping works, large frames fail | vNIC MTU above the class MTU somewhere on the path |
 | Policy edited, nothing changed | The profile is *Inconsistent*: deploy, then activate |
 
-> **Exam tip.** The drift check of a standalone server ignores the CDN and PCI Order fields. A profile shown as *OK* does not prove the interface order: look in the operating system.
+> **Exam tip.** Drift detection ignores the CDN and PCI Order fields, on a standalone server and in Intersight Managed Mode. A profile shown as *OK* does not prove the interface order: look in the operating system.
 
 <!-- section: key-points -->
 ## Key points

@@ -8,9 +8,9 @@ Hyperfabric is a cloud service operated by Cisco. The controller is not installe
 | Option | What you get |
 | --- | --- |
 | **Cloud-managed networking** | A Hyperfabric Ethernet fabric. Servers, GPUs and storage from any vendor |
-| **Full stack** | Hyperfabric network, Cisco UCS servers with NVIDIA GPUs, optional partner storage (VAST Data), optional NVIDIA AI Enterprise software. The **Premier** license tier applies |
+| **Full stack** | Hyperfabric network, Cisco UCS or Supermicro servers with NVIDIA GPUs, partner storage such as VAST Data, NVIDIA AI Enterprise as an option. The **Premier** license tier applies |
 
-Every switch needs a subscription, and all the switches of one fabric use the same tier.
+The [FAQ](https://www.cisco.com/c/en/us/products/collateral/data-center-networking/nexus-hyperfabric/nexus-hyperfabric-ai-faq.html) states that Supermicro support starts with the NVIDIA GB300 NVL72 rack-scale system. Every switch needs a subscription, and all the switches of one fabric use the same tier.
 
 | Requirement | Tool |
 | --- | --- |
@@ -57,8 +57,8 @@ The cabling strategy has two independent settings:
 5. **Review, comment and push.** Edits are staged. They change nothing until they are pushed.
 6. **Install and cable** with the cabling plan. The **On-site page** opens on a phone from a link or QR code and checks each connection as it is made.
 7. **Connect the exit node**, the switch whose management port reaches the Internet. The other switches reach the cloud through it.
-8. **Claim** each device: it now belongs to your organization.
-9. **Bind** each device to its position in the blueprint. The model must match, and the device then downloads its configuration.
+8. **Claim** each device: it now belongs to your organization. The first switch needs the claim code of its serial console. The next ones can be claimed without a code when they are connected directly to a claimed switch. A server can't be claimed through its BMC port.
+9. **Bind** each device to its position in the blueprint. The model must match. You keep the configuration of the blueprint or that of the device. In the portal, the binding is a staged change too: **review and push it**, and the device then downloads its configuration.
 10. **Validate**: a green outline means no issue, yellow an unexpected condition that should not disrupt, red a problem that can disrupt operation.
 
 | Term | Question it answers |
@@ -70,9 +70,9 @@ The cabling strategy has two independent settings:
 
 The full-stack servers are claimed and bound in the same way. They also need the **Hyperfabric agent**, and the documented procedure sets the BlueField-3 adapter to **NIC mode**, power-cycles the server and installs the agent as a pod in the `cisco-hf` namespace. The cloud controller also offers a REST API, with Ansible and Terraform providers.
 
-Lossless transport is part of the design: the data sheet describes RoCEv2 on a lossless backend, with NVIDIA adaptive routing on backend switches. The documentation read for this course shows no PFC or ECN thresholds to type. When a question requires tuning those values, look for Nexus Dashboard or NX-OS.
+Lossless transport is part of the design: the data sheet describes RoCEv2 on a lossless backend, with NVIDIA adaptive routing on backend switches. Telemetry includes PFC pauses and ECN marks. When a question requires tuning the thresholds, look for Nexus Dashboard or NX-OS.
 
-> **Exam trap.** A claimed switch with no configuration is not faulty. It has not been **bound**. The reverse error exists too: a new leaf in the blueprint that was saved but never pushed does not exist for the fabric.
+> **Exam trap.** A claimed switch with no configuration is not faulty. It has not been **bound**, or the binding has not been pushed. The same error exists in the design: a new leaf in the blueprint that was saved but never pushed does not exist for the fabric.
 
 <!-- section: intersight-gpu-servers | objectives: 3.3.4 -->
 ## Intersight: what it manages for AI
@@ -83,9 +83,9 @@ Intersight sees GPU servers through three doors, and the available functions dif
 | --- | --- | --- |
 | **X-Series nodes with an X580p PCIe node** | Behind fabric interconnects, Intersight Managed Mode | Everything: domain, chassis and server profiles, firmware, GPU assignment by policy |
 | **C-Series rack servers**, such as C240 M8 | Behind fabric interconnects, or standalone through the Cisco IMC | Server profiles and policies, firmware, operating system installation |
-| **Dense GPU servers**, C885A M8 and C845A M8 | Standalone only | Cisco's January 2026 design guide limits them to inventory, health alerts, KVM launch, power actions and basic metrics on the C885A |
+| **Dense GPU servers**, C885A M8 and C845A M8 | Standalone only | Inventory, health alerts, launch of the BMC or KVM, power actions, metrics, and operating system installation on the C885A |
 
-The Help Center now also accepts server profiles for the C845A. Support grows with the releases, so read the version in the question.
+Support for the dense GPU servers grows with the releases. Cisco's January 2026 design guide didn't yet list operating system installation on the C885A M8; the [Help Center](https://intersight.com/help/saas/operate/servers) now does, and it also accepts server profiles for the C845A. Read the version in the question.
 
 Consequences for a deployment plan:
 
@@ -129,7 +129,7 @@ For AI nodes that must be identical, templates matter more than profiles:
 4. Create a **resource pool**. A Server Pool Qualification Policy can fill it by hardware: minimum and maximum number of GPUs, GPU model, vendor.
 5. **Derive** the profiles, up to 100 per action and 400 per template.
 6. **Deploy**, then **Activate**.
-7. Install the operating system. Do not do it during a profile deployment: Intersight refuses both at the same time.
+7. Install the operating system, by hand or with the [Intersight wizard](https://intersight.com/help/saas/resources/installing_an_operating_system) (Advantage tier). Don't unassign the profile of a standalone server during the installation: the workflow fails.
 
 **Deploy** stages the configuration. **Activate** reboots the server to apply it. The option **Reboot Immediately to Activate** joins the two. During a training run, deploy now and activate in the maintenance window.
 
@@ -138,23 +138,25 @@ For AI nodes that must be identical, templates matter more than profiles:
 | Not Deployed | Server assigned, nothing sent yet |
 | **Inconsistent**, reason *Not Deployed* | A policy changed after the last deployment |
 | **Inconsistent**, reason *Not Activated* | Staged, waiting for a reboot |
-| **Inconsistent**, reason *Out of Sync* | Someone changed the server outside Intersight. Drift is checked every 30 minutes |
+| **Inconsistent**, reason *Out of Sync* | Someone changed the server outside Intersight. Drift is checked every 30 minutes, but not for every policy |
 | OK | The server matches the profile |
 
 A profile attached to a template cannot be edited: change the template, or detach the profile first. Editing the template updates all its profiles but **reboots nothing** until each one is deployed and activated.
 
-> **Exam trap.** One node of 32 slows the whole training job after a BIOS change made in its Cisco IMC. The template is not the culprit. The node is *Inconsistent, Out of Sync*. View the changes, then deploy its profile again to restore the common configuration.
+**Drift detection has limits.** In Intersight Managed Mode, it doesn't cover the BIOS, Boot Order, Storage, Virtual Media and Syslog policies. The profile stays *OK* after such a change.
 
-Policy-driven configuration, templates, and Ansible or Terraform automation need the **Essentials** tier. **Advantage** adds, among other functions, metrics collected every minute instead of every 10 minutes.
+> **Exam trap.** One of 32 **standalone** C-Series servers slows the whole job after a BIOS change made in its Cisco IMC. The template is not the culprit. The profile is *Inconsistent, Out of Sync*: view the changes, then deploy it again. With an X-Series node in Intersight Managed Mode, the same change is **not** reported.
+
+Policy-driven configuration, templates, and Ansible or Terraform automation need the **Essentials** tier. **Advantage** adds operating system installation, Workflow Designer, tunneled vKVM and, among other functions, metrics collected every minute instead of every 10 minutes.
 
 <!-- section: key-points -->
 ## Key points
 
 - Nexus Hyperfabric: a cloud controller run by Cisco, with a network-only or a full-stack option. No on-premises controller. A cloud outage stops changes, not traffic.
-- Order: organization, blueprint, bill of materials, ports, push, cabling, exit node, **claim, bind**, assertions.
+- Order: organization, blueprint, bill of materials, ports, push, cabling, exit node, **claim, bind**, push the binding, assertions.
 - Rail groups count 8; GPU servers use *distributed* cabling. *Strict* reports an error where *best effort* adapts.
-- Intersight manages X-Series and C-Series servers with profiles. On the C885A M8 it was limited to inventory, health and power functions in Cisco's January 2026 design.
+- Intersight manages X-Series and C-Series servers with profiles. On the C885A M8 it offers inventory, health, power actions and operating system installation. Its backend NICs aren't configured by a server profile.
 - The PCIe Connectivity Policy assigns 1, 2 or 4 GPUs of an X580p, of one model, within the same half of the chassis, with an immediate reboot.
-- Template, derive, deploy, activate. *Not Deployed*, *Not Activated* and *Out of Sync* are three different causes of *Inconsistent*.
+- Template, derive, deploy, activate. *Not Deployed*, *Not Activated* and *Out of Sync* are three different causes of *Inconsistent*. In Intersight Managed Mode, a BIOS change at the endpoint is not detected.
 
 Sources: [Hyperfabric Getting Started](https://www.cisco.com/c/en/us/td/docs/dcn/hyperfabric/software/cisco-nexus-hyperfabric-getting-started.html), [Hyperfabric Configure Fabrics](https://www.cisco.com/c/en/us/td/docs/dcn/hyperfabric/software/cisco-nexus-hyperfabric-configure-fabrics.html), [AI Solutions with Cisco Nexus Hyperfabric data sheet](https://www.cisco.com/c/en/us/products/collateral/data-center-networking/nexus-hyperfabric/nexus-hyperfabric-ai-ds.html) and [FAQ](https://www.cisco.com/c/en/us/products/collateral/data-center-networking/nexus-hyperfabric/nexus-hyperfabric-ai-faq.html), [Intersight Servers](https://intersight.com/help/saas/configure/servers), [Configuring UCS Server Policies](https://intersight.com/help/saas/resources/server_policies).

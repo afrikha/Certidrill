@@ -59,9 +59,9 @@ DLB is still Layer 3 ECMP: the routing protocol installs the same equal-cost nex
 | Order of packets | Kept, if the aging time is well chosen | **Not kept** |
 | Distribution | Nearly uniform | Uniform |
 | Requirement on the hosts | None | NICs that accept packets out of order |
-| Cisco's test, compared with ECMP | +18.6 % (43.48 against 36.66 GB/s) | +37.5 % (50.39 GB/s) |
+| Published result, compared with ECMP | +18.6 % (43.48 against 36.66 GB/s) | +37.5 % (50.39 GB/s) |
 
-The figures come from one [Cisco test](https://www.cisco.com/c/en/us/products/collateral/switches/nexus-9000-series-switches/nexus-9000-series-switches-ai-clusters-wp.html) with a collective operation, 8 uplinks and 8 downlinks per leaf. With other traffic, the gains will differ.
+The figures come from a Cisco [white paper](https://www.cisco.com/c/en/us/products/collateral/switches/nexus-9000-series-switches/nexus-9000-series-switches-ai-clusters-wp.html), for one collective operation with 8 uplinks and 8 downlinks per leaf. They aren't a guarantee for other traffic.
 
 **The aging time is the key setting of the flowlet mode.** The switch may move a flow only if it has been silent for longer than this time. The guide says to choose it from the **round-trip time** of the fabric:
 
@@ -116,7 +116,7 @@ Configured Interface-list : all
 Applied Interface-list : all
 ```
 
-The configured and applied modes differ, so the change is waiting for a reload. `show system config reload-pending` confirms it.
+The configured and applied modes differ, so the change is waiting for a reload. For DLB, `show system config reload-pending` shows only a pending **interface list**, so compare the two lines above for a mode.
 
 **With NVIDIA SuperNICs**, `hardware profile spectrum-x` makes the switch work with the adaptive routing of the NIC. It needs LLDP and no reload, and it is used with the per-packet mode. On the NVIDIA-based N9164E-NS4-O, per packet is the only DLB mode.
 
@@ -150,9 +150,11 @@ interface Ethernet1/1
   service-policy type qos input DLB-IN
 ```
 
-Traffic outside the class uses regular ECMP. This is the answer when SuperNICs and ordinary servers share a fabric: per packet for the first, ECMP or flowlet for the others. Attach the policy to **routed** interfaces, not under `system qos`. A change between a plain mode and a policy-driven mode needs a reload.
+Traffic outside the class uses regular ECMP. On Silicon One, `mode policy-driven mixed` allows both methods at the same time, and `default ecmp`, `flowlet` or `per-packet` after it sets the method for the rest. The number of supported ECMP groups then falls from 512 to 256. On CloudScale, from release 10.6(2)F, the class uses `set dlb mode global`: it takes the policy-driven mode of the hardware profile.
 
-An interface accepts one ingress `type qos` policy. In production, put `set qos-group 3` (chapter 33) and `set dlb mode` in the same class.
+Policy-driven DLB is the answer when SuperNICs and ordinary servers share a fabric: per packet for the first, ECMP or flowlet for the others. Attach the policy to **routed** interfaces, not under `system qos`. A change between a plain mode and a policy-driven mode needs a reload.
+
+An interface accepts one ingress `type qos` policy, so plan the classification of chapter 33 and the DLB classes together.
 
 <!-- section: failures | objectives: 3.1.4 -->
 ## Link failures and unequal paths
@@ -181,7 +183,7 @@ If a local uplink fails, ECMP and DLB both send its flows to the remaining ports
 | DLB configured, distribution unchanged | Reload pending, or an ECMP member outside the DLB list |
 | NICs report packets out of order after a change | Aging time too short, or per-packet mode with unsuitable NICs |
 
-To verify, compare the transmit rate of all uplinks during a collective test, for example with `show interface counters` at intervals. Good distribution means similar rates on every uplink, not a good average. A single point-to-point test between two hosts proves little, because it creates only a few flows.
+To verify, compare the transmit rate of all uplinks during a collective test, for example with `show interface counters` at intervals. Good distribution means similar rates on every uplink, not a good average. **Jain's fairness index** expresses it in one number: 1 when all links carry the same load, lower when the load is concentrated. A single point-to-point test between two hosts proves little, because it creates only a few flows.
 
 <!-- section: key-points -->
 ## Key points

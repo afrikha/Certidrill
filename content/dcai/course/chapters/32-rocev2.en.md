@@ -19,7 +19,7 @@ Consequences for the design:
 - An access list, a firewall or a QoS class that must match RoCEv2 matches UDP destination port 4791. The source port is not fixed.
 - The InfiniBand transport header holds the **destination queue pair**, the RDMA equivalent of a connection. The packets of one queue pair keep the same source port, so they follow the same ECMP path (chapter 34).
 
-A receiver that finds a gap in the sequence numbers asks for a retransmission, and the operation is delayed. That is why RoCE wants a lossless class. NVIDIA's [RoCE documentation](https://docs.nvidia.com/doca/sdk/RDMA-over-Converged-Ethernet/index.html) recommends PFC and says that it must be enabled on **all endpoints and switches** of the path. Global pause (IEEE 802.3x) would stop all traffic of the link, including management and storage.
+A receiver that finds a gap in the sequence numbers asks for a retransmission, and the operation is delayed. That is why RoCE wants a lossless class. NVIDIA's [RoCE documentation](https://networking-docs.nvidia.com/doca/sdk/RDMA-over-Converged-Ethernet) recommends PFC and says that it must be enabled on **all endpoints and switches** of the path. Global pause (IEEE 802.3x) would stop all traffic of the link, including management and storage.
 
 > **Exam trap.** RoCEv2 uses UDP, but it is reliable: the retransmission is done by the InfiniBand transport in the adapter. "UDP, therefore loss does not matter" is wrong.
 
@@ -38,14 +38,14 @@ cma_roce_mode -d mlx5_0 -p 1 -m 2
 ```
 
 - **No IP address, no usable RoCEv2 entry.** GID entries are created when an address is configured on the interface.
-- **NCCL** 2.21 and later chooses the entry by itself, RoCEv2 by default. NVIDIA advises against setting `NCCL_IB_GID_INDEX` by hand on these versions: a wrong index leads to a queue pair error at start.
+- **NCCL** 2.21 and later chooses the entry by itself, RoCEv2 by default (`NCCL_IB_ROCE_VERSION_NUM`, used only when no index is set). NVIDIA advises against setting `NCCL_IB_GID_INDEX` by hand on these versions: a wrong index leads to a queue pair error at start.
 
 A typical symptom of a v1 entry: RDMA works between two servers of the same VLAN and fails between racks, while `ping` works everywhere.
 
 <!-- section: mtu | objectives: 3.1.2 -->
 ## MTU: two values, one path
 
-The **RDMA MTU** is the payload of one packet: a power of two, at most 4,096 bytes. It depends on the **Ethernet MTU** of the interface. Cisco's [RoCEv2 guide for UCS VIC adapters](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/ucs-manager/GUI-User-Guides/RoCEv2-Configuration/4-1/b-RoCE-Configuration-Guide-4-1/b_RoCE_Config_Guide_Test_chapter_010.html) gives the rule: the highest power of two that is less than the Ethernet MTU.
+The **RDMA MTU** is the payload of one packet: a power of two, at most 4,096 bytes. It depends on the **Ethernet MTU** of the interface. For SMB Direct on Windows, Cisco's [RoCEv2 guide for UCS VIC adapters](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/ucs-manager/GUI-User-Guides/RoCEv2-Configuration/4-1/b-RoCE-Configuration-Guide-4-1/b_RoCE_Config_Guide_Test_chapter_010.html) gives a rule: the highest power of two that is less than the Ethernet MTU. The table applies it:
 
 | Ethernet MTU of the interface | RDMA MTU | Packets for a 1 MiB message |
 | --- | --- | --- |
@@ -55,7 +55,7 @@ The **RDMA MTU** is the payload of one packet: a power of two, at most 4,096 byt
 
 An interface left at 1500 sends four times as many packets for the same data. On NVIDIA adapters, `ibv_devinfo` shows the result as `active_mtu`.
 
-- The Ethernet MTU must be larger than 4,096 to leave room for the headers. Values above that do not increase the RDMA payload, but storage traffic over TCP benefits from 9000.
+- Choose an Ethernet MTU clearly above 4,096: the frame also carries headers. Cisco's page maps an Ethernet MTU of exactly 4096 to an RDMA MTU of 4096, which doesn't follow its own rule. Values such as 9000 don't increase the RDMA payload, but storage traffic over TCP benefits from them.
 - The fabric must accept at least the MTU of the hosts, and **both hosts** must agree. The usual choice is 9000 on the hosts and 9216 on the switches.
 - On NX-OS, the MTU of a no-drop class in the network-qos policy also sizes the headroom of PFC.
 
@@ -85,7 +85,8 @@ mlnx_qos -i eth2 --trust dscp
 mlnx_qos -i eth2 --pfc 0,0,0,1,0,0,0,0
 
 # 2. Mark the RDMA traffic with DSCP 24
-cma_roce_tos -d mlx5_0 -t 96
+mkdir -p /sys/kernel/config/rdma_cm/mlx5_0
+echo 96 > /sys/kernel/config/rdma_cm/mlx5_0/ports/1/default_roce_tos
 echo 96 > /sys/class/infiniband/mlx5_0/tc/1/traffic_class
 
 # 3. ECN for priority 3: receiver side (np) and sender side (rp)
@@ -94,13 +95,13 @@ cat /sys/class/net/eth2/ecn/roce_rp/enable/3
 ```
 
 - In step 1, the default table of the adapter maps DSCP 24 to 31 to priority 3 and DSCP 48 to 55 to priority 6. A DSCP outside 24 to 31 needs its own mapping, for example `mlnx_qos -i eth2 --dscp2prio set,40,3`.
-- In step 2, the first command applies to connections opened by the RDMA connection manager. The second sets a global value for the queue pairs of the device.
-- **The application can set its own value.** NCCL has the variable `NCCL_IB_TC`, and [without a configured value it uses traffic class 0](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html). With DSCP 24, set `NCCL_IB_TC=96`, or force the global value on the adapter.
+- In step 2, `default_roce_tos` is the default for connections opened by the RDMA connection manager. Some NVIDIA support articles set the same value with the utility `cma_roce_tos`. The last command sets a global value for the queue pairs of the device.
+- **The application can set its own value**, for example with `rdma_set_option()`. NCCL has the variable [`NCCL_IB_TC`](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html). By default, it uses the traffic class configured for the communicator, or **0** if there is none. With DSCP 24, set `NCCL_IB_TC=96`, or force the global value on the adapter. `NCCL_IB_FIFO_TC` gives another class to its small control messages only.
 - These settings are lost at reboot. In a Kubernetes cluster, let an operator apply them: NVIDIA's NIC configuration operator uses DSCP trust, PFC on priority 3, and DSCP 48 with 802.1p priority 6 for CNPs, but a ToS of **0** unless you change it ([documentation](https://docs.nvidia.com/networking/network-operator/nic-conf-operator/configuration-details)).
 
 **Which DSCP?** There is no universal value. Cisco's 2023 validated design uses 24 for RoCEv2 and 48 for CNP, and the default proposed by Nexus Dashboard has changed between releases. What matters is that hosts, leafs and spines use the same.
 
-> **Exam trap.** `NCCL_IB_TC=24` or `-t 24` marks DSCP **6**, because 24 / 4 = 6. The switch sends the traffic to the default queue.
+> **Exam trap.** `NCCL_IB_TC=24`, or a ToS of 24 in `default_roce_tos`, marks DSCP **6**, because 24 / 4 = 6. The switch sends the traffic to the default queue.
 
 <!-- section: cnp-exchange | objectives: 3.1.2 -->
 ## Congestion notification, step by step
@@ -124,7 +125,7 @@ If the packets cross a VXLAN fabric, the VTEP copies the DSCP to the outer heade
 | Element | Requirement | Symptom if missing |
 | --- | --- | --- |
 | Host interface | IP address, RoCEv2 GID selected | Fails between subnets, works inside one |
-| Host MTU | Larger than 4,096, the same on both hosts | Low throughput, or large messages fail |
+| Host MTU | Clearly above 4,096, the same on both hosts | Low throughput, or large messages fail |
 | Host marking | DSCP of the design, set also in NCCL | Traffic in the default queue, drops |
 | Host PFC | Same priority as the switch, DSCP trusted | The host ignores the pauses, drops at the leaf |
 | Host ECN | Sender and receiver roles enabled | CE marks but no slowdown, many PFC pauses |
@@ -144,6 +145,7 @@ RoCE traffic is processed by the adapter, so it does **not appear in the ordinar
 | `np_ecn_marked_roce_packets` | Receiver | RoCEv2 packets that arrived with CE |
 | `np_cnp_sent` | Receiver | CNPs it sent |
 | `rp_cnp_handled` | Sender | CNPs it used to slow down |
+| `rp_cnp_ignored` | Sender | CNPs it received but didn't use: check that ECN is enabled for the sender role |
 | `out_of_sequence` | Receiver | Packets out of order: loss or per-packet load balancing |
 | `packet_seq_err` | Sender | Sequence errors reported by the other side: retransmissions |
 | `local_ack_timeout_err` | Sender | No acknowledgment in time |
@@ -159,7 +161,7 @@ Switch:    PFC pauses                                stay low
 ```
 
 - Marked packets but no CNP sent: the notification role is disabled on the receiver.
-- CNPs sent but none handled: they are lost or delayed on the way back, or the reaction role is disabled. Check the class of DSCP 48 on every switch.
+- CNPs sent but none handled: if `rp_cnp_ignored` grows, the reaction role is disabled. If not, they are lost or delayed on the way back. Check the class of DSCP 48 on every switch.
 - All ECN counters at 0 with drops on the leaf: the traffic is not in the RoCEv2 queue. Check the marking, starting with NCCL.
 
 Then measure with `ib_write_bw` between two hosts (chapter 41), first with host memory and then with GPU memory. If only the second is slow, the fabric is not the cause.
@@ -169,8 +171,8 @@ Then measure with `ib_write_bw` between two hosts (chapter 41), first with host 
 
 - RoCE v1 is Layer 2 only (EtherType `0x8915`). RoCEv2 is routable, on UDP destination port 4791, with DSCP and ECN.
 - The GID entry chosen by the application decides the version. It needs an IP address.
-- RDMA MTU: a power of two up to 4,096, below the Ethernet MTU. An interface at 1500 gives 1,024.
-- ToS = DSCP × 4. DSCP 24 is ToS 96. NCCL uses traffic class 0 unless you set it.
+- RDMA MTU: a power of two, at most 4,096. An interface at 1500 gives 1,024, and one at 9000 gives 4,096.
+- ToS = DSCP × 4. DSCP 24 is ToS 96. NCCL uses traffic class 0 unless a value is configured for the communicator or with `NCCL_IB_TC`.
 - Host: trust DSCP, PFC on the same priority as the switch, ECN in both roles. The settings are not persistent.
 - The switch marks CE, the receiver sends the CNP, the sender slows down. CNPs travel in the priority queue.
 - Check the chain of counters: marked, CNP sent, CNP handled. PFC pauses must stay rare.

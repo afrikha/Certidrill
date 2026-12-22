@@ -28,15 +28,16 @@ A `type qos` policy reads the packet on ingress and chooses an internal **qos-gr
 | --- | --- |
 | `match dscp 24` | The normal choice: the host marks, the switch trusts |
 | `match cos 3` | Tagged Layer 2 traffic only |
-| `match access-group name …` | Hosts that cannot mark. An ACL can also match RoCEv2 with `eq rocev2` and test fields of its transport header |
+| `match access-group name …` | Hosts that cannot mark: add `set dscp` to `set qos-group`, so that the next switches recognize the packets. An ACL can also match RoCEv2 with `eq rocev2` and test fields of its transport header |
 | `match ip roce 4791` | RoCE by UDP port |
 
 Rules from the [classification](https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/configuring-classification.html) and [marking](https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/configuring-marking.html) chapters that explain many failures:
 
 - **Without a policy, the DSCP is preserved but not used.** An untagged packet marked 24 crosses the switch with its marking intact, in the default queue, where it can be dropped.
+- **The first matching class wins**, so a general class comes last. In an ACL used by a class map, `permit` and `deny` are ignored: only the match counts.
 - **`match-all` behaves like `match-any`** in a `type qos` class map. Two match lines never mean "both conditions".
 - **A classification policy under `system qos` does not cover Layer 2 switch ports.** Attach it to each interface.
-- **If a Layer 2 port and its VLAN both have a policy, only the port policy applies.**
+- **If a Layer 2 port and its VLAN both have a policy, only the port policy applies.** The policy of a port channel applies to all its members, whatever policy a member has.
 - **Fragments go to the default queue.** An MTU error that fragments packets also takes them out of the no-drop class.
 - **Routed packets have no usable CoS.** On a routed leaf-spine link, only the DSCP survives.
 
@@ -131,22 +132,24 @@ The qos-group exists **only inside one switch**. It is not carried on the wire, 
 | Sending NIC | Marks DSCP 24 for data and 48 for CNPs | Its own PFC and scheduler |
 | Leaf | Host ports **and** uplinks | All ports |
 | Spine | All fabric ports | All ports |
-| Receiving leaf | Uplinks (and the NVE interface with VXLAN) | All ports |
+| Receiving leaf | Uplinks (and, with VXLAN, the NVE interface if the platform supports it) | All ports |
 | Receiving NIC | DSCP 24 to its lossless priority | Sends PFC and CNPs |
 
 Congestion often forms on the **last** hop, where several senders converge on one GPU port. The data reaches that leaf through its uplinks. If AI-IN is attached only to the host ports, this data falls into the default queue exactly where protection matters most.
 
 **VXLAN fabrics.** The original packet is hidden inside a new UDP packet between the leaf switches. Two behaviors keep QoS working, as Cisco's [RoCE over VXLAN paper](https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/roce-storage-implementation-over-nxos-vxlan-fabrics.html) shows:
 
-- On ingress, the leaf (VTEP) copies the inner DSCP to the outer header. The spines can therefore classify on DSCP 24 without looking inside the tunnel. This is the default **uniform** mode, which also carries the outer value back to the inner packet at the exit.
-- On egress, the policy must also be attached to the tunnel interface, to classify traffic after decapsulation:
+- On ingress, the leaf (VTEP) copies the inner DSCP to the outer header. The spines can therefore classify on DSCP 24 without looking inside the tunnel. This is the default **uniform** mode, which also carries the outer value back to the inner packet at the exit. If a provider changes the outer DSCP, `qos-mode pipe` under `interface nve1` keeps the inner one.
+- On egress, a policy on the tunnel interface classifies the traffic after decapsulation. It is accepted in the input direction only:
 
 ```text
 interface nve1
   service-policy type qos input AI-IN
 ```
 
-> **Exam trap.** The symptom "lossless inside a rack, drops between racks" in a VXLAN fabric often has this cause: the policy is on the physical ports of the egress leaf but not on `nve1`.
+**This last step depends on the platform.** The [VXLAN QoS chapter](https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/vxlan/cisco-nexus-9000-series-nx-os-vxlan-configuration-guide-release-106x/m_configuring_vxlan_qos_93x.html) says that a QoS policy on the NVE interface isn't supported on the N9364E-SG2 and on the Nexus 9808 and 9804, which are Silicon One switches. Use it on CloudScale leaf switches such as the 9300-FX3.
+
+> **Exam trap.** The symptom "lossless inside a rack, drops between racks" with CloudScale leaf switches often has this cause: the policy is on the physical ports of the egress leaf but not on `nve1`.
 
 <!-- section: verification | objectives: 3.1.3 -->
 ## Verify from the marking to the queue
@@ -183,5 +186,5 @@ Example Corp sees drops in the default queue of leaf 2 during training. On leaf 
 - Use DSCP in a routed fabric: CoS does not survive routing. Without a policy, the DSCP is preserved but has no effect.
 - `match-all` acts like `match-any`. `system qos` does not classify Layer 2 ports. Fragments use the default queue.
 - MTU: host 9000, switch interface 9216, no-drop class 9216. The network-qos MTU only sizes the PFC buffers.
-- Attach the policy to host ports, uplinks and, with VXLAN, to `nve1`. The outer DSCP is copied from the inner one.
+- Attach the policy to host ports, uplinks and, with VXLAN on CloudScale leaf switches, to `nve1`. The N9364E-SG2, 9808 and 9804 don't support it there. The outer DSCP is copied from the inner one.
 - Check in order: marking, policy, queue, PFC state, next hop.

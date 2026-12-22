@@ -7,7 +7,7 @@ In the **Manage > Fabrics** page, **Actions > Create fabric** starts a wizard th
 
 | Fabric type | What it builds | Choose it when |
 | --- | --- | --- |
-| **AI Routed** (AI Data Center Routed) | eBGP-based Clos fabric on Cisco N9000 switches, optimized for AI | A dedicated backend with one tenant: plain IP routing is enough |
+| **AI Routed** (AI Data Center Routed) | eBGP-based Clos fabric on Cisco N9000 switches, optimized for AI | Plain IP routing is enough, typically a dedicated backend for one team |
 | **AI VXLAN EVPN** (AI Data Center VXLAN) | VXLAN EVPN fabric with the AI settings | Several tenants or teams need separate VRFs, or Layer 2 must stretch across racks |
 | **External** fabric, AI use | Switches outside the generated underlay, monitored or managed | Connecting an AI network built another way, including for AI job monitoring |
 | **AI monitored** (new in 4.3.1) | Nothing: the fabric already exists | Watching an AI fabric that something else configures |
@@ -20,13 +20,13 @@ Two limits decide many questions:
 
 One Nexus Dashboard cluster can manage the backend and the frontend together. In Cisco's AI POD training design, a three-node cluster manages both. They remain two fabrics, each with its own type and settings.
 
-> **Exam trap.** "Isolate three business units on one shared GPU backend" points to **AI VXLAN EVPN**, not AI Routed. Both types carry RoCEv2 and both offer the same AI QoS policy. The overlay is the difference.
+> **Exam trap.** "Isolate three business units on one shared GPU backend" points to **AI VXLAN EVPN**, not AI Routed. Both types carry RoCEv2 and both offer the same AI QoS policy. AI VXLAN EVPN is the type built around the overlay that carries the VRFs between leaves. This is a design recommendation: the 4.3.1 documentation sets no limit of one tenant for AI Routed.
 
 <!-- section: build-workflow | objectives: 3.3.1 -->
 ## From an empty fabric to a deployed one
 
-1. **Create the fabric.** Pick the type, then the configuration mode. **Default** asks for the minimum: name, location, BGP ASN, license tier, telemetry, security domain. **Advanced** adds a step with every template field, and is needed for out-of-band telemetry.
-2. **AI Settings.** This step exists only for AI fabrics: the QoS policy and dynamic load balancing.
+1. **Create the fabric.** Pick the type, then the configuration mode. **Default** asks for the minimum: name, location, BGP ASN, license tier, in-band telemetry. **Advanced** adds the security domain, out-of-band telemetry, the network operating system and a step with every template field.
+2. **AI Settings**: the QoS policy and dynamic load balancing. The wizard shows this step only for AI fabrics, and only in **Advanced** mode. In Default mode, it goes from the settings to the summary, and you change the AI settings later by editing the fabric.
 3. **Add switches**, from the fabric's **Inventory > Switches** tab.
 4. **Set the role** of each switch: leaf, spine, border, super spine.
 5. **Recalculate and deploy.** Nexus Dashboard compares the intent with each switch, shows the pending commands, and pushes them when you confirm.
@@ -35,10 +35,10 @@ One Nexus Dashboard cluster can manage the backend and the frontend together. In
 | Way to add a switch | Use |
 | --- | --- |
 | **Discover** with *Preserve Config* cleared | Reachable switch, greenfield: its configuration is cleaned, except the management access |
-| **Discover** with *Preserve Config* checked | Brownfield import. Refused in a routed fabric |
-| **Bootstrap (POAP)** | Factory-fresh switch: it gets an address by DHCP, and Nexus Dashboard installs it |
+| **Discover** with *Preserve Config* checked (the default) | Brownfield import. Refused in a routed fabric |
+| **Bootstrap (POAP)** | Factory-fresh switch: it gets an address by DHCP, and Nexus Dashboard installs it. First enable Bootstrap in the fabric settings, with a DHCP server |
 
-Set the role before the first deployment. Afterwards only some changes are accepted: a leaf can become a border, not a spine.
+Set the role before the first deployment. Afterwards only some changes are accepted, and only if the switch has no overlay: leaf to border or border gateway, or spine to border spine. A leaf never becomes a spine, or the reverse.
 
 | Status | Meaning | Action |
 | --- | --- | --- |
@@ -60,7 +60,7 @@ The routed type runs eBGP from leaf to spine. Its AS design is one field:
 
 Options refine this. **Allow Same ASN On Leafs** gives all leaves one ASN in Multi-AS mode. **Allow Unique ASN on Border** gives borders their own ASN in Same-Tier-AS mode, by applying the `leaf_bgp_asn` policy to each. In Multi-AS mode, **ASN Auto Allocation** assigns the numbers from a range.
 
-The underlay uses IPv4 unless you enable the IPv6 option. Without a VXLAN overlay, the default gateway of the hosts comes from HSRP or VRRP, a choice that cannot change once networks exist. AI Routed fabrics can also run SONiC switches: greenfield only, IPv4 underlay, out-of-band management, and only the spine, leaf and border roles.
+The underlay uses IPv4 unless you enable the IPv6 option. Without a VXLAN overlay, the default gateway of the hosts comes from HSRP or VRRP, a choice that cannot change once networks exist. AI Routed fabrics can also run SONiC switches, chosen in Advanced mode: greenfield only, Multi-AS, IPv4 underlay, out-of-band management, and only the spine, leaf and border roles. A SONiC fabric can't mix images, and it has no freeform configuration and no HSRP or VRRP.
 
 <!-- section: ai-qos-policy | objectives: 3.3.1 -->
 ## The AI QoS and queuing policy
@@ -83,7 +83,7 @@ What a deployment then configures:
 
 - the network-qos and queuing policies, on **every** switch;
 - the classification policy and PFC, on **intra-fabric links**;
-- the classification policy on the NVE interface, in a VXLAN fabric;
+- the classification policy on the NVE interface, in a VXLAN fabric. NX-OS doesn't support this on the N9364E-SG2, 9808 and 9804 (chapter 33);
 - the PFC watchdog, on the switches, the intra-fabric links, and the host ports where PFC is enabled.
 
 Restrictions:
@@ -143,7 +143,7 @@ Dynamic load balancing is a check box in the AI settings, followed by a mode:
 
 | Requirement or symptom | Answer |
 | --- | --- |
-| New 400G backend, one tenant, eBGP | AI Routed, 400G policy |
+| New 400G backend for one team, eBGP, no overlay | AI Routed, 400G policy |
 | Same backend, tenants separated by VRF | AI VXLAN EVPN |
 | NICs mark RoCEv2 with a value the template does not match | User-defined policy with that DSCP, or change the NICs |
 | Existing AI fabric, configuration must not change | AI monitored or external fabric in monitored mode |
@@ -158,8 +158,8 @@ Telemetry is chosen at creation, and the features depend on the **license tier**
 <!-- section: key-points -->
 ## Key points
 
-- AI Routed = eBGP Clos, one tenant. AI VXLAN EVPN = the same AI settings with multitenancy. Both are greenfield only.
-- Order: create, AI settings, add switches, roles, **Recalculate and deploy**, host ports, deploy again. Saving is not deploying.
+- AI Routed = eBGP Clos, the simple choice for one team. AI VXLAN EVPN = the same AI settings with an overlay for multitenancy. Both are greenfield only.
+- Order: create, AI settings (Advanced mode), add switches, roles, **Recalculate and deploy**, host ports, deploy again. Saving is not deploying.
 - Multi-AS gives each leaf its own ASN; Same-Tier-AS shares one per tier. Spines always share one.
 - The AI QoS policy follows the predominant link speed. User-defined exposes DSCP, WRED, bandwidth. CNP DSCP is 48; the RoCEv2 default changed between releases, so match it to the NICs.
 - The fabric policy covers intra-fabric links. Host ports need **Enable priority flow control** and **Enable QoS Configuration**.

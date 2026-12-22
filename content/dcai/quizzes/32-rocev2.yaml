@@ -100,7 +100,7 @@ questions:
     type: single
     stem:
       en: |
-        An administrator prepared a new GPU server by hand: DSCP trust and PFC with `mlnx_qos`, and the traffic class of the RDMA device in `/sys/class/infiniband`. RoCEv2 worked for weeks. Since a planned reboot, the leaf switch drops RoCEv2 packets of this server during bursts. Neither the switch configuration nor the application has changed.
+        An administrator prepared a new GPU server by hand: DSCP trust and PFC with `mlnx_qos`, and the traffic class of the RDMA device in `/sys/class/infiniband`. All these commands change the running state only, and nothing saves them. RoCEv2 worked for weeks. Since a planned reboot, the leaf switch drops RoCEv2 packets of this server during bursts. Neither the switch configuration nor the application has changed.
 
         What should the administrator do to solve the problem permanently?
     body:
@@ -130,7 +130,7 @@ questions:
     type: single
     stem:
       en: |
-        Yesterday, a network team changed the load balancing of its leaf switches. Today, the RoCEv2 jobs are slower. The exhibit compares the counters of one hour before and after the change.
+        Yesterday, a network team changed the load balancing of its leaf switches. Today, the RoCEv2 jobs are slower. The exhibit compares the counters of one hour before and after the change. `out_of_sequence` counts the packets that arrive out of order. The adapters accept no reordered packets: they treat them as a loss and ask for the data again.
 
         What explains the slower jobs?
     exhibits:
@@ -143,7 +143,6 @@ questions:
           Drops on all the switch ports          0               0
           CE marks on all the switch ports       12,400          11,900
           out_of_sequence on the receivers       0               2,318,554
-          Adapters accept reordered packets      no              no
           ```
     body:
       options:
@@ -155,7 +154,7 @@ questions:
     explanation:
       correct:
         en: |
-          `out_of_sequence` counts packets that arrive out of order, because of a loss or of several paths. No switch port dropped a packet, so the paths are the reason: with per-packet balancing, the packets of one queue pair overtake each other. Adapters that do not accept this treat it as a loss and ask for the data again.
+          Packets arrive out of order because of a loss or of several paths. No switch port dropped a packet, so the paths are the reason: with per-packet balancing, the packets of one queue pair overtake each other. The adapters treat this as a loss, and the data that they ask for again takes additional time.
       options:
         b: { en: "The exhibit shows no drop on any switch port, and a marked packet is forwarded normally." }
         c: { en: "Missing CNPs would increase the queues, the marks and the pauses, not `out_of_sequence`. The number of marks has hardly changed." }
@@ -278,8 +277,9 @@ questions:
         title: { en: "Servers and access list between the racks" }
         body: |
           ```text
-          $ cma_roce_mode -d mlx5_0 -p 1
-          RoCE v1
+          RDMA connection manager, mlx5_0 port 1
+            Default RoCE mode     1 (RoCE v1)
+            Mode 2                RoCEv2, not selected
 
           ip access-list RACK-TO-RACK
             10 permit icmp any any

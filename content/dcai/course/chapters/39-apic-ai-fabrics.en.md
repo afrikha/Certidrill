@@ -32,7 +32,7 @@ Path: **Fabric > Access Policies > Policies > Global > QoS Class**, then the lev
 | Congestion Notification | **Enabled**: packets that WRED would drop are marked instead |
 | Min / Max Threshold | Percentages of the maximum queue length |
 | Probability, Weight | Marking probability between the thresholds; weight 0 to 7, low values follow the current queue length |
-| Forward Non-ECN Traffic | Optional: keeps packets without ECN support from being dropped under congestion |
+| Forward Non-ECN Traffic | Optional: keeps packets without ECN support from being dropped under congestion. Configurable only when Congestion Notification is enabled |
 | **PFC Admin State** | Enabled |
 | **No-Drop CoS**, or PFC No-Drop DSCP | The value that identifies the lossless class |
 | Scope | **Fabric-wide PFC**, or IntraTor when source and destination share one leaf |
@@ -108,7 +108,7 @@ For AI storage, the Custom QoS policy is the natural tool, because one EPG carri
 | 48 (CS6) | `level6`, strict priority, no PFC | Congestion notification and control |
 | Anything else | `level3` | Default |
 
-Then select the policy in the EPG. Endpoints in the same EPG need no contract to communicate, so a storage EPG that contains the GPU nodes and the array works without one. If you put them in two EPGs, a contract is needed, and a QoS class set in it **overrides** the Custom QoS policy.
+Then select the policy in the EPG. Endpoints in the same EPG need no contract to communicate, so a storage EPG that contains the GPU nodes and the array works without one. If you put them in two EPGs, each EPG needs the policy, because it acts on the traffic that its own endpoints send. A contract is also needed, and a QoS class set in it **overrides** the Custom QoS policy.
 
 If the hosts classify by CoS, enable **Preserve COS: Dot1p Preserve** on the QoS Class page first. Otherwise the original CoS is lost inside the fabric, and a rule based on it does not work.
 

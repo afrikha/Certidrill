@@ -47,6 +47,7 @@ A policy can be attached to many domain profiles. One edit therefore affects eve
 An AI cluster often grows by identical domains. A **domain profile template** holds the common policies:
 
 - You derive profiles from it, at most 25 in one action and 80 per template.
+- When you attach an existing profile to a template, the settings of the template replace those of the profile.
 - A profile attached to a template cannot be edited. Change the template, or **detach** the profile.
 - A change in the template is inherited by its profiles, which then show *Not Deployed Changes*. Each one still has to be deployed.
 - A template can be deleted only when no profile is attached to it.
@@ -90,7 +91,7 @@ Fields of the [System QoS policy](https://intersight.com/help/saas/resources/dom
 
 If you enable Silver with a weight of 5, the total becomes 25 and Platinum falls to 40 %, although nobody changed its weight.
 
-**Watchdog arithmetic.** 500 ms × 2 = 1000 ms is accepted, 500 × 3 is refused, and 200 × 5 is accepted. The default interval is not the one of NX-OS (100 ms), so read which product the question names.
+**Watchdog arithmetic.** The product must be at most 1000: 500 ms × 2 and 200 × 5 are accepted, 500 × 3 is refused. The meaning isn't the one of NX-OS. The Help Center describes the product as the total time that a queue **remains in the shutdown state**, while NX-OS uses it as the time **before** the shutdown (chapter 31). The default interval is also different (500 ms, not 100 ms), so read which product the question names.
 
 Changes to the MTU, drop setting or CoS of an active class are not harmless: the UCS Manager [guide](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/ucs-manager/GUI-User-Guides/Network-Mgmt/4-3/b_UCSM_Network_Mgmt_Guide_4_3/b_UCSM_Network_Mgmt_Guide_chapter_01000.html) warns of brief interruptions "for all traffic". In Intersight Managed Mode, plan the same change in a maintenance window.
 
@@ -108,7 +109,7 @@ The [Ethernet QoS policy](https://intersight.com/help/saas/resources/server_poli
 | Burst | 1,024 to 1,000,000 bytes, default 10,240 | FI-attached servers |
 | Enable Trust Host CoS | Keeps the CoS set by the operating system | All |
 
-- **The vNIC MTU must not be larger than the class MTU.** A vNIC at 9000 in a class at 1500 sends frames that the fabric interconnect does not accept.
+- **The vNIC MTU must not be larger than the class MTU.** A vNIC at 9000 in a class at 1500 loses its large frames.
 - **Trust Host CoS** is needed when one vNIC carries several kinds of traffic that the host marks itself. When it is off, all the traffic of the vNIC takes the CoS of its class.
 - One vNIC for RoCEv2 and another for management is the simpler design: each has its own QoS policy.
 
@@ -159,16 +160,17 @@ The NTP policy gives the fabric interconnects a time source and a time zone:
 | Field | Rule |
 | --- | --- |
 | Enable NTP | Turns the service on |
-| NTP servers | At least **one**, at most **four**, by address or host name |
+| NTP servers | At least **one**, at most **four** (**three** for standalone C8XX servers), by address or host name |
 | Time zone | Used by the services of the fabric interconnects |
 
 - **A host name needs DNS.** The DNS servers are in another domain policy, **Network Connectivity**. If the policy is missing, the names of the NTP servers cannot be resolved.
 - **The policy depends on the type of server.** For FI-attached servers, NTP is a **domain** policy and does not exist in the server profile. For standalone C-Series servers, it is a policy of the **server** profile.
 - **It does not set the clock of the operating system.** Linux on the GPU nodes needs its own NTP client, with the same sources.
+- **It has no PTP setting.** Precision Time Protocol, for a higher precision, is an option of the Ethernet Adapter policy on VIC 15000 adapters.
 
 Why does an AI cluster need accurate time? To explain a slow training step, you compare the log of the job, the counters of the switches, the events of Intersight and the metrics of the GPUs. The stall may last a few milliseconds. If the clocks differ by 40 seconds, the PFC storm seems to come **after** the failure that it caused. Fabric interconnect metrics in Intersight also need a valid NTP configuration, and a missing NTP configuration is one of the checks when a target loses its connection to Intersight.
 
-Use the same servers for fabric interconnects, switches, hosts and log collectors, and three or four of them rather than one or two, so that a wrong one can be recognized. Use UTC everywhere if sites are in several time zones: the time zone changes the display, not the synchronization.
+Use the same servers for fabric interconnects, switches, hosts and log collectors, and four independent ones where the policy allows it: with two, nobody can tell which one is wrong. [RFC 8633](https://www.rfc-editor.org/rfc/rfc8633) recommends at least four sources that don't share one reference. Use UTC everywhere if sites are in several time zones: the time zone changes the display, not the synchronization.
 
 > **Exam trap.** Logs that differ by **exactly one or several hours** show a time zone problem. A difference of some seconds or minutes, or one that grows, shows that NTP does not work on one of the devices.
 
@@ -181,5 +183,5 @@ Use the same servers for fabric interconnects, switches, hosts and log collector
 - System QoS defines the classes: unique CoS, relative weight, drop or no-drop, MTU up to 9216. Best Effort always drops, Fibre Channel never.
 - The Ethernet QoS policy puts a vNIC in a class with **Priority** (FI-attached) or **Class of Service** (standalone). Its MTU must fit in the class MTU.
 - RoCEv2 in UCS: Platinum, CoS 5, no drops, MTU 9216, PFC on the uplinks, and the same CoS on the Nexus.
-- Domain PFC watchdog: 500 ms by default, and interval × multiplier up to 1000.
-- NTP policy: one to four servers, DNS for host names, domain profile for FI-attached servers.
+- Domain PFC watchdog: 500 ms by default, and interval × multiplier up to 1000. The product is the duration of the shutdown, not the delay before it.
+- NTP policy: one to four servers (three on standalone C8XX), DNS for host names, domain profile for FI-attached servers.

@@ -31,7 +31,7 @@ At 100–127 VAC, a PSU delivers only 1,400 W, so each figure is divided by two.
 
 | Other setting | Effect |
 | --- | --- |
-| **Extended Power Capacity** | Borrows from the redundant PSUs: +15 % in the redundant modes. In Grid with six PSUs, 8,400 W becomes **9,660 W** |
+| **Extended Power Capacity** | Borrows from the redundant PSUs: +15 % in the redundant modes. In Grid with six PSUs, 8,400 W becomes **9,660 W**. With four PSUs (2+2), 5,600 W becomes 6,440 W |
 | **Power Save Mode** | Puts the PSUs that are not needed in standby. They start again when the demand increases or a PSU fails |
 | **Dynamic Power Rebalancing** | Moves unused power to the components that need it |
 | **Power Allocation (Watts)** | A fixed limit for the chassis. **0** means "all the power that the redundancy mode allows" |
@@ -51,7 +51,7 @@ Three more rules:
 
 - For a full chassis at the first discovery, Cisco's [tech note](https://www.cisco.com/c/en/us/support/docs/servers-unified-computing/unified-computing-system/223066-configure-power-policy-on-ucs-x9508.html) recommends N+1 temporarily, until the servers have run power profiling. Then restore Grid.
 - With an X580p GPU node, do not change to a mode with **less** available power on a running chassis. A [known defect](https://www.cisco.com/c/en/us/td/docs/unified_computing/Intersight/Chassis-Firmware/6-0/Release_Notes_for_Cisco_UCS_X9508_Chassis_Firmware_Release_6_0.html) (CSCwr31737) can leave servers or GPUs with insufficient power. The workaround is to return to the previous setting.
-- A chassis with a fixed Power Allocation cannot join a **Power Group** in the interface. Choose one method: a limit for one chassis, or a shared budget for several.
+- A chassis with a fixed Power Allocation cannot join a **Power Group** in the interface. Choose one method: a limit for one chassis, or a shared budget for several. The group shows *Insufficient Power* when its budget doesn't cover the minimum needs of its chassis. Intersight adds a 10 % buffer to these minimums, but not to the rated power of fabric interconnects and fabric extenders.
 
 <!-- section: server-power | objectives: 3.2.2 -->
 ## Server: priority, restore and profiling
@@ -99,7 +99,7 @@ On some C-Series servers (C220 and C240 M7, C225 and C245 M8), **Hybrid Slot Con
 **M.2 boot volume.** The boot-optimized controller, called MSTOR-RAID, supports **RAID 1** or JBOD. In the policy, you give a virtual drive name and the slot of the controller: `MSTOR-RAID-1`, `MSTOR-RAID-2` or both. On the [X210c M8](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/x/hw/x210c-m8/install/b-x210c-m8-install/m-servicing-the-compute-node.html):
 
 - Use two drives of the same capacity. With 240 GB and 480 GB, the volume has 240 GB.
-- The boot mode is UEFI. M.2 drives cannot be replaced while the node runs.
+- The boot mode is UEFI. M.2 drives cannot be replaced while the node runs. After the replacement of one drive, accept the prompt to import the configuration, and the rebuild starts. If both drives are replaced, create the volume again and reinstall the operating system.
 - The Boot Order policy must also point to this volume: the storage policy creates it, but does not make the server start from it.
 
 > **Exam trap.** The administrator adds a drive group with the slots of the M.2 drives, and the deployment does not give a boot volume. Drive groups are not for the M.2 controller. Enable **M.2 RAID Configuration**.
@@ -129,11 +129,11 @@ RAID 50 and RAID 60 stripe the data over two to eight **spans**, each with its o
 | **Access Policy** | Read Write, Read Only, Blocked |
 | **Set as Boot Drive** | Marks this volume for the boot. Not possible on C-Series with 4K native drives |
 
-**Hot spares.** A **global** hot spare serves all the drive groups of the controller, and a **dedicated** one serves a single group. The Tri-Mode M1 24G controllers do not support the global type and accept only one dedicated spare per group.
+**Hot spares.** A **global** hot spare serves all the drive groups of the controller, and a **dedicated** one serves a single group. The Tri-Mode M1 24G controllers do not support the global type and accept only one dedicated spare per group. They don't support the access policy of a virtual drive either.
 
 **Drive states.** *Unconfigured Good* means ready for a RAID group, and *JBOD* means given to the operating system. **Unused Disks State** changes the drives that the policy does not use. **Default Drive State** decides what happens to a new drive on a few M6 controllers, and any choice of JBOD or RAID 0 there requires *No Change* in Unused Disks State.
 
-**Deletion.** The policy creates virtual drives but does not delete them. Delete them on the Storage Controllers page of the server. Decommissioning a server does not erase its RAID groups or its data: before reuse, erase the drives explicitly.
+**Deletion.** The policy creates virtual drives but does not delete them. Delete them on the Storage Controllers page of the server. Decommissioning a server does not erase its RAID groups or its data: before reuse, erase the drives explicitly. In Intersight Managed Mode, a **Scrub policy** with the Disk option deletes data on the local drives when the server profile is unassigned.
 
 > **Exam trap.** RAID 0 on local NVMe is a good answer for a dataset cache and a bad one for the only copy of a checkpoint. Read what happens if the data is lost: "can be downloaded again" allows RAID 0.
 

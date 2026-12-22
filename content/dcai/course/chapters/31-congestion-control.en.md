@@ -61,11 +61,13 @@ switch(config-if)# priority-flow-control mode on
 
 Rules from the guide:
 
-- Apply the same interface QoS policy on all PFC interfaces, and change the PFC configuration when there is no traffic. A change of the network-qos policy can drop traffic on any port.
-- For cables **longer than 100 meters**, the pause buffer thresholds must be configured (`pause buffer-size … pause threshold … resume threshold …` in an ingress queuing policy). Below that length, the defaults are used.
+- An interface QoS policy takes precedence over the system policy. Apply the same interface policy on all PFC interfaces, and change the PFC configuration when there is no traffic. A change of the network-qos policy can drop traffic on any port.
+- For cables **longer than 100 meters**, the pause buffer thresholds must be configured (`pause buffer-size … pause threshold … resume threshold …` in an ingress queuing policy). The guide states this for the Nexus 9300-GX platforms and repeats it in the configuration procedure. Below that length, the setting is optional.
 - Broadcast and multicast traffic is not supported in a no-drop queue.
 - Add `receive` to `pause pfc-cos 3` for **asymmetric PFC**: the switch obeys the pauses it receives and sends none.
 - The number of no-drop classes depends on the platform. One class for RoCEv2 is enough.
+- On the Nexus 9808 and 9804, the PFC priority and the qos-group must have the same number.
+- For troubleshooting, the global command `priority-flow-control override-interface mode off` disables PFC on all interfaces without changing their configuration.
 
 Check the operational state and the counters (output format from Cisco's [RoCE storage paper](https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/roce-storage-implementation-over-nxos-vxlan-fabrics.html)):
 
@@ -103,14 +105,14 @@ switch(config-if)# priority-flow-control watch-dog-interval on
 | --- | --- | --- | --- |
 | `watch-dog interval` | 100 ms | 100 to 1000 ms | Polls the queue every 200 ms |
 | `watch-dog shutdown-multiplier` | 1 | 1 to 10 | Shuts a stuck queue after 200 × 3 = **600 ms** |
-| `auto-restore multiplier` | 10 | 0 to 100, never set 0 | Restores it after 200 × 10 = **2 s** without pause frames |
-| `watch-dog-interval on interface-multiplier` (interface) | None | 1 to 10 | Replaces the shutdown multiplier on that port |
+| `auto-restore multiplier` | 10 | 0 to 100, never set 0 | Restores it after 200 × 10 = **2 s** without pause frames. A pause received in this time restarts the timer |
+| `watch-dog-interval on interface-multiplier` (interface) | None | 1 to 10 | Replaces the shutdown multiplier on that port. Entering the command again without it removes it |
 
 - The guide says that the watchdog "should be configured at global and also at an interface".
 - It acts only on **no-drop queues**. The other queues of the port continue to work.
 - With `watch-dog-interval on disable-action`, the switch writes a syslog message and does not shut the queue. Use it to observe before you enforce.
 - `show queuing pfc-queue detail` shows the state of each queue, with its shutdown, restore and drop counters. `priority-flow-control recover interface ethernet 1/1 qos-group 3` restores a queue by hand.
-- Some platforms do not support it: the 10.6(x) guide excludes the Nexus 9164E-NS4-O.
+- Some platforms do not support it: the 10.6(x) guide excludes the Nexus 9164E-NS4-O, where PFC also needs classification by DSCP, not by an access list.
 
 A short interval can shut a queue during a long but legitimate congestion. A long one lets a storm block the fabric for longer.
 
@@ -138,6 +140,8 @@ The last column explains a surprising symptom: a host that does not set the ECN 
 
 **Choosing the thresholds.** A low minimum marks early: short queues and low latency, but senders may slow down for small bursts and leave bandwidth unused. A high minimum keeps the links full, with longer queues and more risk of reaching PFC. The [2023 validated design](https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cvd-for-data-center-networking-blueprint-for-ai.html) uses 150 KB and 3,000 KB, the [AI POD training design](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/cisco_ai_pod_for_training_design.html) 950 KB and 3,000 KB.
 
+Always write the thresholds. Without them, the default depends on the platform: marking starts at 100 KB on a Nexus 9300-GX2, and at 0 on a 9364E-SG2.
+
 In every case the ECN thresholds must be reached **before** the PFC xOFF threshold. ECN is the normal control and PFC the safety net.
 
 **AFD is the alternative to WRED**, and both cannot run on the system at the same time:
@@ -147,9 +151,10 @@ In every case the ECN thresholds must be reached **before** the PFC xOFF thresho
 | Marks | All flows of the queue alike | Only elephant flows, in proportion to their rate |
 | Main setting | Minimum and maximum thresholds | One target depth, for example `afd queue-desired 1500 kbytes ecn` (recommended at 100G) |
 | Detection of elephants | None | Elephant trap, about 1 MB sent by default |
+| Profile | None | `hardware qos afd profile`: `burst` is the default, `mesh` corrects faster and stays closer to the target, `ultra-burst` absorbs more |
 | Not supported on | See the guide for each platform | Nexus 9808 and 9364E-SG2, among others |
 
-> **Exam trap.** The switch only marks. It never sends the congestion notification packet and never slows a sender itself. That exchange belongs to the hosts (chapter 32).
+> **Exam trap.** The switch only marks, and the next switches leave a CE mark unchanged. A switch never sends the congestion notification packet and never slows a sender itself. That exchange belongs to the hosts (chapter 32).
 
 <!-- section: ets | objectives: 3.1.1 -->
 ## ETS: sharing the link
@@ -161,7 +166,7 @@ ETS gives each traffic class a guaranteed part of the bandwidth. If a class does
 | `priority level 1` | Strict priority: served before the others, for small and urgent traffic such as CNPs |
 | `bandwidth percent 60` | **Minimum** of 60 % of the link rate |
 | `bandwidth remaining percent 90` | 90 % of what the priority queue leaves |
-| `shape min 0 gbps max 100 gbps` | **Maximum** of 100 Gbps: the only real cap |
+| `shape min 0 gbps max 100 gbps` | **Maximum** of 100 Gbps: the only real cap. It can be added to a class that has a bandwidth or priority setting |
 
 When a priority queue exists, the other queues can only share the rest, so the designs use `bandwidth remaining percent`:
 
