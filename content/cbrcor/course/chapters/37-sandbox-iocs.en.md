@@ -95,7 +95,7 @@ The exam topic doesn't define "complex". In this course, a **simple** indicator 
 | AND on the same object | More precise | Name and path are weak alone: `netcfg.exe` **in** the public folder |
 | OR | Broader coverage | Several known domains or hashes of the same family |
 | Two events, no order | More precise | Both are suspicious only together |
-| Event followed by another | More precise, needs synchronized clocks | The sequence is the evidence: program created, then connection |
+| Event followed by another | More precise; convert times to one time zone and correct the known error of each clock first | The sequence is the evidence: program created, then connection |
 | Time window | Removes coincidences | Always, when several events are combined |
 | Count | Separates one connection from a repeated one | Regular contact with a server |
 | Pattern (wildcard, regular expression) | Broader coverage | The value changes but its form is constant |
@@ -109,7 +109,7 @@ STIX 2.1 can express most of these constructs in the `pattern` of an indicator:
  FOLLOWEDBY [domain-name:value = 'update.example.net']) WITHIN 600 SECONDS
 ```
 
-Read it from the inside out. Each pair of brackets is one observation, so name and folder must belong to the **same file**. `FOLLOWEDBY` requires the domain at the same time or later. The parentheses matter: `WITHIN` then covers both observations. Without them, it would apply to the last one only, and the domain could appear weeks after the file.
+Read it from the inside out. Each pair of brackets is one observation, so name and folder must belong to the **same file**. `FOLLOWEDBY` requires the domain at the same time or later. The parentheses matter: `WITHIN` then covers both observations. Without them, it would apply to the last one only, and the domain could appear weeks after the file. `REPEATS 3 TIMES` follows the same rule.
 
 > **Exam trap.** `AND` between two separate brackets doesn't mean "same host". It only requires two different observations. If the platform doesn't group events by host, a file on one computer and a query from another can satisfy it.
 
@@ -152,12 +152,13 @@ correlation:
 level: high
 ```
 
-- The rule no longer contains the file name, the hash or the domain. It would find the next version of this malware, with another name and another server, as long as it uses the same folder.
+- The rule no longer contains the file name, the hash or the domain. It would find the next version of this malware, as long as it uses the same folder.
+- In a selection, the fields are joined by AND, and the values of a list by OR. The modifier `all` (`CommandLine|contains|all`) requires every value.
 - `temporal` requires both events within 10 minutes in any order. `temporal_ordered` adds the order, but the Sigma documentation advises caution: clock differences between sources can invert events, and not every platform supports it.
-- `event_count` counts events and `value_count` counts distinct values, for example one host that resolves many different names.
+- `event_count` counts events and `value_count` counts distinct values, for example one host that resolves many different names. Choose window and threshold from two measurements, the rhythm of the malware and the maximum of a healthy host, and keep `group-by`.
 - The unit is case-sensitive: `10m` is ten minutes, `10M` is ten months.
 
-If the malware waits an hour before it contacts its server, this rule stays silent. That is the price of each added condition.
+If the malware waits an hour before it contacts its server, this rule stays silent.
 
 | Symptom | Cause | Correction |
 | --- | --- | --- |
@@ -188,7 +189,7 @@ If the malware waits an hour before it contacts its server, this rule stays sile
 | Byte sequence (YARA) | File and memory scanners | Copies packed in another way |
 | Combined events | SIEM, EDR correlation | Events that aren't collected or synchronized |
 
-Then search for victims in two ways, as NIST SP 800-83 recommends: in the evidence already collected (fast, but aging) and by checking the hosts now (accurate, but to be repeated, because hosts that are off are missed).
+Then search for victims in two ways, as NIST SP 800-83 recommends: in the evidence already collected (fast, but aging) and by checking the hosts now (accurate, but to be repeated, because hosts that are off are missed). Report those that didn't answer as "not checked", never as healthy.
 
 | Match | Next step |
 | --- | --- |
@@ -203,10 +204,9 @@ Then search for victims in two ways, as NIST SP 800-83 recommends: in the eviden
 <!-- section: key-points -->
 ## Key points
 
-- An observable becomes an indicator when the sample caused it, it is specific and stable, and a tool can search for it.
+- An indicator is caused by the sample, specific, stable and searchable.
 - Compare with a clean run to remove system noise, and with a second run to find stable values.
 - Hashes are precise and fragile, addresses change quickly; path, persistence value and domain usually last longer.
-- Dropped files have their own hash, which can be different at every run.
 - A complex indicator combines observations with AND, OR, order, count, time window and exclusions.
 - In STIX, brackets hold one observation, `FOLLOWEDBY` adds order, and `WITHIN` needs parentheses to cover the whole group. In Sigma, `group-by` keeps the events of the same host together.
 - Broad indicators find victims, precise ones block. Each condition trades false positives for false negatives.
