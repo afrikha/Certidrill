@@ -1,0 +1,466 @@
+chapter: 43-fastmcp-server
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: autocor-qz-43-01
+    objective: "4.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An AI agent gets network information through the Model Context Protocol (MCP).
+
+        Which MCP participant coordinates the MCP clients and passes the tool names, descriptions and input schemas to the model?
+    body:
+      options:
+        - { id: a, text: { en: "The MCP server" } }
+        - { id: b, text: { en: "The MCP host" } }
+        - { id: c, text: { en: "The transport layer" } }
+        - { id: d, text: { en: "The MCP client" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The host is the AI application: an IDE, a chat application or your own agent. It creates one MCP client for each server, collects the tool definitions through these clients and gives them to the model. It also runs the calls that the model asks for.
+      options:
+        a: { en: "The server provides the tools, resources and prompts. It answers `tools/list`, but it does not manage the clients or talk to the model on behalf of the application." }
+        c: { en: "The transport layer (stdio or Streamable HTTP) only carries the JSON-RPC messages between a client and a server." }
+        d: { en: "A client keeps the connection to a single server. The host creates it and decides what the model receives." }
+    references:
+      - title: "Architecture overview - Model Context Protocol"
+        url: https://modelcontextprotocol.io/docs/learn/architecture
+
+  # ------------------------------------------------------------------ 2
+  - id: autocor-qz-43-02
+    objective: "4.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The exhibit shows two resources of a FastMCP server. `DEVICES` maps device names, including `R1`, to management addresses.
+
+        What happens on the server when a client reads the URI `inventory://devices/R1`?
+    exhibits:
+      - id: code
+        title: { en: "network_info.py (extract)" }
+        body: |
+          ```python
+          @mcp.resource("inventory://devices")
+          def list_devices() -> dict:
+              return {"devices": sorted(DEVICES)}
+
+
+          @mcp.resource("inventory://devices/{name}")
+          def device_details(name: str) -> dict:
+              return {"name": name, "address": DEVICES[name]}
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "`list_devices()` runs, and FastMCP keeps only the entry for `R1`." } }
+        - { id: b, text: { en: "Both functions run, and FastMCP merges the two dictionaries." } }
+        - { id: c, text: { en: "The read fails, because no resource is registered with this exact URI." } }
+        - { id: d, text: { en: "`device_details()` runs with `name` set to `R1`." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A URI with a `{placeholder}` declares a resource template. The URI that the client reads matches `inventory://devices/{name}`, so FastMCP takes `R1` from the URI and passes it to the parameter with the same name.
+      options:
+        a: { en: "`list_devices()` answers only for its own static URI, `inventory://devices`. FastMCP does not filter the result of one resource to answer for another." }
+        b: { en: "One read is answered by one function: the one whose URI or template matches." }
+        c: { en: "A template needs no registration per device. Any URI that matches its pattern is served by the function." }
+    references:
+      - title: "Resources & Templates - FastMCP"
+        url: https://gofastmcp.com/docs/servers/resources
+
+  # ------------------------------------------------------------------ 3
+  - id: autocor-qz-43-03
+    objective: "4.3.1"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An engineer adds the tool in the exhibit to a FastMCP 4 server, then examines the definition that a client receives from `tools/list`.
+
+        Which two statements describe this definition? Choose two.
+    exhibits:
+      - id: code
+        title: { en: "Tool definition" }
+        body: |
+          ```python
+          @mcp.tool
+          def get_log_entries(
+              device: str,
+              limit: Annotated[int, Field(ge=1, le=50)] = 10,
+          ) -> list[dict]:
+              """Return the most recent log entries of a device.
+
+              Args:
+                  device: Device name from inventory://devices, for example R1.
+              """
+              return read_log(DEVICES[device], limit)
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The text after `device:` is the description of the `device` property in the input schema." } }
+        - { id: b, text: { en: "The tool description contains the whole docstring, including the `Args:` section." } }
+        - { id: c, text: { en: "The input schema gives `limit` a minimum of 1, a maximum of 50 and a default of 10." } }
+        - { id: d, text: { en: "The input schema omits `limit`, because the parameter has a default value." } }
+        - { id: e, text: { en: "The definition has no output schema, because only the docstring describes the result." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          FastMCP splits the docstring: the text above `Args:` becomes the tool description, and each entry under `Args:` becomes the description of that parameter in the schema. The type hints, the `Field` constraints and the default become JSON Schema keywords, here `minimum`, `maximum` and `default`.
+      options:
+        b: { en: "Only the text above `Args:` becomes the tool description. The entries under `Args:` go to the parameters." }
+        d: { en: "A default makes a parameter optional: it is left out of `required`, but it stays in the properties, so the model can still set it." }
+        e: { en: "FastMCP derives an output schema from the return annotation, here `list[dict]`." }
+    references:
+      - title: "Tools - FastMCP"
+        url: https://gofastmcp.com/docs/servers/tools
+
+  # ------------------------------------------------------------------ 4
+  - id: autocor-qz-43-04
+    objective: "4.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The file `network_info.py` defines a FastMCP server object named `mcp`. Before a review, an engineer wants a command that prints the tools with their parameter names, types and descriptions in the terminal, then exits. No request may be sent to a network device.
+
+        Which command should the engineer use?
+    body:
+      options:
+        - { id: a, text: "`fastmcp run network_info.py:mcp`" }
+        - { id: b, text: "`fastmcp dev inspector network_info.py`" }
+        - { id: c, text: "`fastmcp list network_info.py`" }
+        - { id: d, text: "`fastmcp call network_info.py get_interfaces device=R1`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `fastmcp list` acts as an MCP client: it connects to the server, asks for its tools and prints them as function signatures with their descriptions. No tool is executed, so no device is contacted.
+      options:
+        a: { en: "`fastmcp run` starts the server on the stdio transport and waits for a client. It does not print the tools." }
+        b: { en: "This command starts the MCP Inspector, an interactive tool in the browser. It does not print the list and exit." }
+        d: { en: "`fastmcp call` executes the tool. Its function sends a request to R1, and the output is the result, not the tool definition." }
+    references:
+      - title: "Client Commands - FastMCP"
+        url: https://gofastmcp.com/docs/cli/client
+      - title: "Running Servers - FastMCP"
+        url: https://gofastmcp.com/docs/cli/running
+
+  # ------------------------------------------------------------------ 5
+  - id: autocor-qz-43-05
+    objective: "4.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A FastMCP tool changes the description of one interface. Its signature is shown in the exhibit. An agent calls the tool four times for router R1, each time with a valid `device` and a short `description`. All four interfaces exist on R1, but one call returns a validation error, and its function never runs.
+
+        Which `interface` value causes the error?
+    exhibits:
+      - id: code
+        title: { en: "Tool signature" }
+        body: |
+          ```python
+          @mcp.tool
+          def set_description(
+              device: str,
+              interface: Annotated[str, Field(pattern=r"^[A-Za-z]+[0-9/.]+$")],
+              description: Annotated[str, Field(max_length=64)],
+          ) -> str:
+          ```
+    body:
+      options:
+        - { id: a, text: "`Port-channel10`" }
+        - { id: b, text: "`GigabitEthernet0/0/1.100`" }
+        - { id: c, text: "`Tunnel10`" }
+        - { id: d, text: "`GigabitEthernet0/0/2`" }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The pattern accepts one or more letters, then only digits, slashes and dots until the end. The hyphen in `Port-channel10` belongs to neither group, so validation fails before the function runs. The schema is stricter than the device: the pattern must allow a hyphen if the tool has to manage port channels.
+      options:
+        b: { en: "The second group accepts digits, `/` and `.`, so the name of a subinterface matches." }
+        c: { en: "Letters followed by digits match the pattern. The slash and the dot are allowed, not required." }
+        d: { en: "`GigabitEthernet` matches the letters, and `0/0/2` contains only digits and slashes." }
+    references:
+      - title: "Tools - FastMCP"
+        url: https://gofastmcp.com/docs/servers/tools
+
+  # ------------------------------------------------------------------ 6
+  - id: autocor-qz-43-06
+    objective: "4.3.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        The exhibit shows the tools of a FastMCP server. `DEVICES` contains only `SW1`. `patch_vlan()` sends a RESTCONF request and raises `requests.HTTPError` when the device answers with an HTTP error.
+
+        A client makes five calls, and all of them fail. Match each call with what happens. Each outcome can be used once, more than once, or not at all.
+    exhibits:
+      - id: code
+        title: { en: "vlan_server.py (imports and helper functions omitted)" }
+        body: |
+          ```python
+          mcp = FastMCP("network-info", mask_error_details=True)
+          VlanId = Annotated[int, Field(ge=1, le=4094)]
+
+          @mcp.tool
+          def set_vlan_name(device: str, vlan_id: VlanId, name: str) -> str:
+              if device not in DEVICES:
+                  raise ToolError(f"Unknown device {device}.")
+              return patch_vlan(DEVICES[device], vlan_id, name)
+
+          @mcp.tool(tags={"lab"})
+          def reload_device(device: str) -> str:
+              return send_reload(DEVICES[device])
+
+          mcp.disable(tags={"lab"})
+          ```
+    body:
+      reuse: true
+      items:
+        - { id: hidden, text: { en: "The server does not make the tool available, so no arguments are checked and no function runs." } }
+        - { id: invalid, text: { en: "Validation rejects the arguments, and the function does not run." } }
+        - { id: message, text: { en: "The function runs, and the client receives the message written by the developer." } }
+        - { id: masked, text: { en: "The function runs, and the client receives a generic error." } }
+        - { id: raw, text: { en: "The function runs, and the client receives the text of the original exception." } }
+      targets:
+        - id: t1
+          text: { en: "`set_vlan_name` with `{\"device\": \"SW9\", \"vlan_id\": 20, \"name\": \"VOICE\"}`" }
+        - id: t2
+          text: { en: "`set_vlan_name` with `{\"device\": \"SW9\", \"vlan_id\": 5000, \"name\": \"VOICE\"}`" }
+        - id: t3
+          text: { en: "`set_vlan_name` with `{\"device\": \"SW1\", \"vlan_id\": 20, \"name\": \"VOICE\"}`, while SW1 answers with HTTP 401" }
+        - id: t4
+          text: { en: "`reload_device` with `{\"device\": \"SW1\"}`" }
+        - id: t5
+          text: { en: "`set_vlan_name` with `{\"device\": \"SW1\", \"vlan_id\": 20}`" }
+    answer:
+      mapping: { t1: message, t2: invalid, t3: masked, t4: hidden, t5: invalid }
+    explanation:
+      correct:
+        en: |
+          FastMCP first looks for the tool, then validates the arguments, then calls the function. A disabled tool cannot be called. VLAN 5000 breaks the `le=4094` constraint, and the last call lacks the required `name`, so neither reaches the function; the check of `SW9` in the body never takes place in the second call. In the first call the arguments are valid for the schema, and the function raises a `ToolError`, whose message is always sent. The HTTP 401 raises an ordinary exception, which `mask_error_details=True` replaces with a generic message.
+      options:
+        raw: { en: "The text of an ordinary exception reaches the client only when masking is off. This server sets `mask_error_details=True`." }
+    references:
+      - title: "Tools - FastMCP"
+        url: https://gofastmcp.com/docs/servers/tools
+      - title: "Component Visibility - FastMCP"
+        url: https://gofastmcp.com/docs/servers/visibility
+
+  # ------------------------------------------------------------------ 7
+  - id: autocor-qz-43-07
+    objective: "4.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        On a developer's laptop, `python network_info.py` starts the server in the exhibit, and clients see only the read tools. In production, a service starts the same file with the command shown under the code. There, an agent has listed `set_description` and has changed an interface with it.
+
+        The write tools must stay unavailable however the server is started. Which change meets the requirement?
+    exhibits:
+      - id: code
+        title: { en: "network_info.py (extract) and production command" }
+        body: |
+          ```text
+          mcp = FastMCP("network-info", auth=auth)
+
+          @mcp.tool(tags={"write"})
+          def set_description(device: str, interface: str, text: str) -> str:
+              ...
+
+          if __name__ == "__main__":
+              mcp.disable(tags={"write"})
+              mcp.run(transport="http", port=8000)
+
+          $ fastmcp run network_info.py:mcp --transport http --port 8000
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Move `mcp.disable(tags={\"write\"})` after `mcp.run()`, so that it applies to the running server." } }
+        - { id: b, text: { en: "Move `mcp.disable(tags={\"write\"})` out of the `if` block, to the top level of the module." } }
+        - { id: c, text: { en: "Remove `--transport` and `--port` from the command, so that the CLI uses the values in the file." } }
+        - { id: d, text: { en: "Add `annotations={\"destructiveHint\": True}` to the tool, so that the server refuses the calls." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `fastmcp run` imports the module and takes the `mcp` object from it. The module is not the main program, so nothing in the `if __name__ == "__main__":` block runs, including the call that hides the write tools. A statement at the top level runs on every import and also when the file is executed directly.
+      options:
+        a: { en: "The call would still be in a block that the CLI ignores. On the laptop it would run only after the server stops, because `run()` blocks." }
+        c: { en: "The CLI ignores the block whatever its options are. Without them the server would use stdio, with the write tool still available." }
+        d: { en: "Annotations are hints for the client. The server does not refuse a call because of them." }
+    references:
+      - title: "Running Servers - FastMCP"
+        url: https://gofastmcp.com/docs/cli/running
+      - title: "Component Visibility - FastMCP"
+        url: https://gofastmcp.com/docs/servers/visibility
+
+  # ------------------------------------------------------------------ 8
+  - id: autocor-qz-43-08
+    objective: "4.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A GitLab CI job imports a FastMCP server object and tests it with `Client(mcp)`. The tests compare what the client receives from `list_tools()` and `call_tool()` with the expected values. The same code is then deployed twice: desktop hosts launch it over stdio, and a shared instance uses Streamable HTTP with a `JWTVerifier`.
+
+        Which two defects stay hidden from this kind of test, whatever tools, arguments and expected values are used? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "An unknown device name returns a generic error instead of a message that names the inventory." } }
+        - { id: b, text: { en: "A write tool is still offered, because the module disables a misspelled tag." } }
+        - { id: c, text: { en: "The `audience` value is wrong, so the server rejects the tokens issued for it." } }
+        - { id: d, text: { en: "The `limit` parameter accepts 0, because its `Field` has no lower bound." } }
+        - { id: e, text: { en: "A tool writes a progress line to stdout with `print()` before it returns its result." } }
+    answer: { optionIds: [c, e] }
+    explanation:
+      correct:
+        en: |
+          With a server object, the client exchanges MCP messages in memory: there is no HTTP request and no subprocess. Bearer tokens are checked only on the HTTP transports, so a wrong audience has no effect in these tests. Likewise, the output of `print()` corrupts the session only when stdout carries the protocol, as it does with stdio. Both defects need a test against the deployed form of the server.
+      options:
+        a: { en: "The error text is part of the tool result. A test that calls the tool with an unknown device and `raise_on_error=False` can compare it." }
+        b: { en: "Visibility applies to every client. `list_tools()` would show the write tool, and the comparison with the expected list would fail." }
+        d: { en: "Validation runs in memory as it does in production. A call with `limit` set to 0 would succeed where the test expects an error." }
+    references:
+      - title: "Testing your FastMCP Server - FastMCP"
+        url: https://gofastmcp.com/docs/servers/testing
+      - title: "stdio - Model Context Protocol"
+        url: https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio
+
+  # ------------------------------------------------------------------ 9
+  - id: autocor-qz-43-09
+    objective: "4.3.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        An engineer runs `python check.py`, which tests the server of the first exhibit in memory. The script ends without an exception.
+
+        Which five lines do the `print()` calls of the two files write, and in which order? To answer, move the appropriate lines from the list to the answer area and arrange them in the order in which they appear.
+    exhibits:
+      - id: server
+        title: { en: "network_info.py (imports omitted)" }
+        body: |
+          ```python
+          mcp = FastMCP("network-info")
+
+          @mcp.resource("inventory://devices")
+          def list_devices() -> str:
+              print("inventory loaded")
+              return "R1, SW1"
+
+          @mcp.tool
+          def last_events(limit: Annotated[int, Field(ge=1, le=50)]) -> str:
+              print(f"tool runs with {limit}")
+              return f"{limit} events"
+          ```
+      - id: client
+        title: { en: "check.py (imports omitted)" }
+        body: |
+          ```python
+          async def main() -> None:
+              async with Client(mcp) as client:
+                  print("resources:", len(await client.list_resources()))
+                  await client.read_resource("inventory://devices")
+                  for limit in (500, "5"):
+                      result = await client.call_tool(
+                          "last_events", {"limit": limit}, raise_on_error=False)
+                      print("error:", result.is_error)
+
+          asyncio.run(main())
+          ```
+    body:
+      count: 5
+      actions:
+        - { id: run5, text: "`tool runs with 5`" }
+        - { id: loaded, text: "`inventory loaded`" }
+        - { id: errfalse, text: "`error: False`" }
+        - { id: res0, text: "`resources: 0`" }
+        - { id: errtrue, text: "`error: True`" }
+        - { id: run500, text: "`tool runs with 500`" }
+        - { id: res1, text: "`resources: 1`" }
+    answer:
+      sequence: [res1, loaded, errtrue, run5, errfalse]
+    explanation:
+      correct:
+        en: |
+          The decorator registers the resource, so it is listed at once, but its function runs only when a client reads the URI: `resources: 1` comes before `inventory loaded`. The value 500 violates `le=50`, so validation fails before the function runs, and `raise_on_error=False` returns the failure as a result with `is_error` set to `True`. By default, FastMCP converts the string `"5"` to the integer 5, so the second call runs the function and succeeds.
+      options:
+        res0: { en: "Listing does not depend on the function having run. A static resource is listed as soon as it is registered." }
+        run500: { en: "A value that breaks a schema constraint never reaches the body of the function." }
+    references:
+      - title: "Resources & Templates - FastMCP"
+        url: https://gofastmcp.com/docs/servers/resources
+      - title: "Tools - FastMCP"
+        url: https://gofastmcp.com/docs/servers/tools
+
+  # ------------------------------------------------------------------ 10
+  - id: autocor-qz-43-10
+    objective: "4.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An engineer reviews the tool in the exhibit. `DEVICES` maps `SW1` to its management address, `192.0.2.21`. `VLAN_LIST`, `HEADERS` and `AUTH` are defined elsewhere in the file. When the switch answers with HTTP 404, the text of the `requests.HTTPError` is `404 Client Error: Not Found for url:`, followed by the requested URL.
+
+        Which three statements describe how this server behaves? Choose three.
+    exhibits:
+      - id: code
+        title: { en: "network_info.py (extract)" }
+        body: |
+          ```python
+          mcp = FastMCP("network-info", mask_error_details=True)
+
+          @mcp.tool(annotations={"readOnlyHint": True})
+          def get_vlan(device: str, vlan_id: int) -> dict:
+              """Return the configuration of one VLAN."""
+              url = f"https://{DEVICES[device]}/restconf/data/{VLAN_LIST}={vlan_id}"
+              resp = requests.get(url, headers=HEADERS, auth=AUTH)
+              try:
+                  resp.raise_for_status()
+              except requests.HTTPError as exc:
+                  raise ToolError(f"Query failed: {exc}")
+              return resp.json()
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "For VLAN 20 on SW1, an HTTP 404 from the switch sends the management address to the client." } }
+        - { id: b, text: { en: "For VLAN 20 on SW1, an HTTP 404 from the switch gives a result with `isError` set to false." } }
+        - { id: c, text: { en: "For VLAN 5000 on SW1, the server sends a RESTCONF request to the switch." } }
+        - { id: d, text: { en: "For VLAN 20 on SW9, the client receives an error that does not say that the device is unknown." } }
+        - { id: e, text: { en: "For VLAN `\"20\"` (a string) on SW1, the server rejects the call before the function runs." } }
+        - { id: f, text: { en: "For VLAN 20 on SW1, FastMCP ends the call if the switch sends no answer for 30 seconds." } }
+    answer: { optionIds: [a, c, d] }
+    explanation:
+      correct:
+        en: |
+          The text of the exception includes the URL, and masking never applies to a `ToolError`, so copying the exception into one sends the address of the switch to the client. `vlan_id` is a plain `int` without a range, so 5000 is valid for the schema and goes into the request. `SW9` raises a `KeyError`, an ordinary exception: masking replaces it with a generic error, and the model does not learn that it must choose another device. The fixes are a fixed `ToolError` message, `Field(ge=1, le=4094)` and an explicit check of the device name.
+      options:
+        b: { en: "Catching the HTTP error does not make the call succeed: the code raises a `ToolError`, which becomes a result with `isError: true`." }
+        e: { en: "By default, FastMCP converts compatible input such as `\"20\"` to an integer. Only `strict_input_validation=True` rejects it." }
+        f: { en: "FastMCP has no default timeout for tools, and `requests` does not time out unless `timeout` is set. Nothing in this code ends the wait." }
+    references:
+      - title: "Tools - FastMCP"
+        url: https://gofastmcp.com/docs/servers/tools
+      - title: "Quickstart — Requests 2.34.2 documentation"
+        url: https://requests.readthedocs.io/en/latest/user/quickstart/
