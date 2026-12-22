@@ -106,6 +106,7 @@ Started 2026-12-22, while PR #60 (wave 6) was waiting for CI, on the owner's ins
 | QZ-dcaci-12 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | QZ-dcaci-13 | 10 (dragdrop 1, multi 3, ordering 1, single 5), 0 problème |
 | QZ-dcaci-15 | 10 (dragdrop 2, multi 2, single 6), 0 problème |
+| FIX-enauto-bank-controller | OK : 14 questions modifiées (3 sur le fond, 11 sur les références), aucune erreur sur les questions ; paramètres de temps ThousandEyes v7 tranchés (startDate/endDate) ; banque ENAUTO entièrement relue (5 domaines) ; corrections de chapitre signalées pour FIX-enauto-course dans le rapport |
 
 ## Review / FIX notes
 - DCCOR, chapitre 17 et questions liées : SCVMM et vPod présentés comme pris en charge, à vérifier (rapport A-dcaci).
