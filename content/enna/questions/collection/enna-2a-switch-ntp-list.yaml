@@ -1,0 +1,41 @@
+id: enna-2a-switch-ntp-list
+objective: "2.1.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A Catalyst 9300 hosts an Enterprise Agent, current version. The clock of the switch is synchronized with the internal server 10.1.1.10, which the VLAN of the agent can reach. ThousandEyes still warns that it is unable to determine the clock offset of the agent. The security team doesn't allow NTP to the internet.
+
+    Based on the exhibit, which change removes the warning?
+exhibits:
+  - id: ex1
+    title: { en: "Firewall log and run options" }
+    body: |
+      ```text
+      Firewall
+        DENY  udp  10.1.40.12 -> pool.ntp.org   port 123
+        DENY  udp  10.1.40.12 -> pool.ntp.org   port 123
+
+      Agent 10.1.40.12, app-resource docker
+        prepend-pkg-opts
+        run-opts 1 "-e TEAGENT_ACCOUNT_TOKEN=<token>"
+        run-opts 2 "--hostname sw-floor3"
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Set `TEAGENT_PROXY_BYPASS_LIST` to 10.1.1.10 in the run options of the agent." } }
+    - { id: b, text: { en: "Add a second `ntp server` command to the configuration of the switch." } }
+    - { id: c, text: { en: "Set `TEAGENT_NTP_LIST` to 10.1.1.10 in the run options of the agent." } }
+    - { id: d, text: { en: "Set `name-server0` to 10.1.1.10 in the application configuration." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "The agent uses the clock of the switch, but it also sends its own NTP requests to measure the offset. They go to pool.ntp.org by default, and the firewall drops them. The `TEAGENT_NTP_LIST` variable, set in `run-opts`, directs them to the internal server. The application must be stopped and deactivated before the change."
+  options:
+    a: { en: "The bypass list concerns web requests sent through a proxy, not NTP." }
+    b: { en: "The switch is already synchronized. Its NTP configuration doesn't change where the agent sends its own requests." }
+    d: { en: "This sets the DNS server of the container. The requests would still go to pool.ntp.org." }
+references:
+  - title: "Advanced Configuration Options for CAF Agents | ThousandEyes Documentation"
+    url: https://docs.thousandeyes.com/product-documentation/global-vantage-points/enterprise-agents/configuring/advanced-configuration-options-for-caf-agents
