@@ -140,9 +140,9 @@ apply-policy
 
 **What the SLA covers.** The measurements come from BFD between the two WAN Edge routers, Edge1 and Cloud1. They say nothing about the path behind the cloud router: transit gateway, VPC, load balancer or server. A slow application with compliant tunnels is a problem beyond Cloud1.
 
-**What AAR can choose.** AAR selects a tunnel among those that routing allows. In chapter 45, Cloud1 has preference 200, so the choice is between the two colors of Cloud1. AAR does not move the traffic to the data center because the tunnels to Cloud1 are slow; the data center path is used when the cloud gateway's routes disappear.
+**What AAR does not decide.** Its action names an SLA class and colors, not a site. The choice between the cloud gateway and the data center belongs to the control policy of chapter 45: plan the fallback there, and do not count on AAR for it. When a branch has a single color, a **remote preferred color** selects the TLOC at the other end; with **Restrict to Remote Color**, the traffic uses no other one.
 
-**Reaction time.** With the default values, a poll interval of 10 minutes and a multiplier of 6, a slow degradation takes 10 to 60 minutes to move the traffic. Enhanced AAR lowers this to seconds, but must be enabled at **both** ends: the cloud gateway routers count too.
+**Reaction time.** The router compares the **mean** of several poll intervals with the SLA class, so a recent loss is averaged with older values. With the defaults (10 minutes, multiplier 6), the mean covers one hour. Cisco's policies guide says that these values take action only every hour; its design guide says 10 minutes at best and 60 at worst. Enhanced AAR lowers this to seconds, but must be enabled at **both** ends: the cloud gateway routers count too.
 
 <!-- section: both-policies | objectives: 4.3.3 -->
 ## When a flow matches both policies
@@ -182,7 +182,7 @@ Points specific to the cloud path:
 
 - **Shape below the narrowest point.** Queues work only where the congestion is. If the branch port is 1 Gbps and the internet service delivers 200 Mbps, drops occur at the provider, without priorities, until the interface is shaped to 200 Mbps.
 - **The internet does not honor your marking.** DSCP can help on an MPLS service that sells classes; on an internet circuit, the useful tools are the shaper and the queues of the sender (chapter 22).
-- **The outer header.** The transport provider reads the DSCP of the outer IP header. A rewrite rule sets it per forwarding class on the WAN interface; policy groups do not support rewrite rules.
+- **The outer header.** The transport provider reads the DSCP of the outer IP header. A rewrite rule sets it per forwarding class on the WAN interface. Policy groups do not support rewrite policies: add yours with the CLI add-on of the configuration group.
 
 > **Exam trap.** A QoS map without classification changes nothing: user traffic stays in the default queue. Classification without a QoS map changes nothing either. The two halves are configured in different places.
 
@@ -196,6 +196,7 @@ Conditions and side effects:
 - The devices must be in a configuration group, and the VPNs of the policy are recognized by the **name** they have there. A VPN configured by CLI template is not offered.
 - In the policy's own rules, the base action **Accept** must be selected: drop is the default action, and only a counter and a log can be added to it.
 - A change to an Application Priority & SLA policy is pushed to **all** devices associated with the policy group and to the Controllers, whatever devices you select in the deployment. NGFW, DNS security and SIG policies go only to the selected devices.
+- Removing a device from a policy group does not remove its policies. Take the policy out of the group and deploy, or move the device to an empty policy group.
 - To treat the replies, the cloud gateway routers need an Application Priority & SLA policy too, usually in their own policy group.
 
 Check a flow before users do. `show sdwan policy service-path` tells which tunnel or exit a given packet would take, and which AAR and data policy sequences it matches; `show sdwan policy from-vsmart` lists the policies received. Chapter 56 uses both.
@@ -207,7 +208,7 @@ Check a flow before users do. `show sdwan policy service-path` tells which tunne
 - Every one of them acts on the sender. Replies from the cloud need policies on the cloud gateway routers.
 - `nat use-vpn 0` is for public SaaS; private cloud workloads stay in the overlay. `nat fallback` avoids drops when the local exit is lost.
 - `restrict` on a local TLOC and `strict` on an SLA class both prefer a drop to a wrong path; leave them out when continuity matters.
-- AAR measures Edge1 to Cloud1 only, and chooses among the paths that OMP preferences left.
+- AAR measures Edge1 to Cloud1 only, on the mean of several intervals: with the defaults, it can take an hour to react. The choice of the site belongs to the control policy.
 - A data policy color overrides the AAR colors, but keeps the SLA class and `strict`.
 - QoS needs classification, queues and a shaper set to the rate really delivered.
 - Changes to Application Priority & SLA reach every device of the policy group and the Controllers.

@@ -28,7 +28,7 @@ A packet from a branch to a cloud workload crosses three routing domains. A poli
 | Cloud router to the provider's transit gateway, virtual hub or router | BGP in the service VPN | Route policy on the cloud router (localized control policy) |
 | Inside the cloud | VPC or VNet route tables, transit route tables | Provider settings, or the tag matrix of Cloud OnRamp for Multicloud |
 
-The cloud router joins the first two domains: it advertises BGP routes into OMP (`advertise bgp`) and OMP routes into BGP (`redistribute omp`). With Cloud OnRamp for Multicloud, SD-WAN Manager builds this part (chapter 41).
+The cloud router joins the first two domains: it advertises BGP routes into OMP (`advertise bgp`) and OMP routes into BGP (`redistribute omp`). With Cloud OnRamp for Multicloud, SD-WAN Manager builds this part (chapter 41). `advertise network` announces one prefix into OMP, if the VRF has a non-OMP route for it. An AS path cannot be set in the route map of the redistribution into BGP: use an outbound route map on the BGP neighbor.
 
 Limits that decide a question:
 
@@ -124,9 +124,9 @@ The preference has no unit; only the comparison counts. Both colors of Cloud1 re
 
 > **Exam trap.** Applied `in` on site list CLOUD-GW, the same preference would be stored in the Controller's table and advertised to all sites, the data center included. If only branches must change their path, the direction is `out`, toward the branches.
 
-**Count the paths.** By default, a Controller advertises four paths (route and TLOC) per prefix. Here three routers with two colors each can produce six. Raise `send-path-limit` under `omp` on the Controllers, or a branch may never learn the path that the policy wants to prefer.
+**Count the paths.** By default, a Controller advertises four paths (route and TLOC) per prefix. Here three routers with two colors each can produce six. Raise `send-path-limit` under `omp` on the Controllers, or a branch may never learn the path that the policy wants to prefer. A router also installs at most four OMP paths by default. To share the load over more equal paths, raise its `ecmp-limit` too (1 to 16).
 
-> **Exam trap.** The prefix list contains 10.100.0.0/16 exactly. If the cloud router advertises 10.100.20.0/24 and 10.100.30.0/24 instead of the /16, sequence 10 does not match. Check what is really advertised with `show sdwan omp routes vpn 10` before you write the list.
+> **Exam trap.** The prefix list contains 10.100.0.0/16 exactly. If the cloud router advertises 10.100.20.0/24 and 10.100.30.0/24 instead of the /16, sequence 10 does not match. Check what is really advertised with `show sdwan omp routes vpn 10` before you write the list. In the other direction, rejecting a /24 does not block it while the /16 is still advertised.
 
 <!-- section: topology-choices | objectives: 4.3.2 -->
 ## Which topology for a cloud site?
@@ -135,10 +135,12 @@ The preference has no unit; only the comparison counts. Both colors of Cloud1 re
 |---|---|---|
 | Direct access from every branch to the cloud gateway | None (full mesh), or a custom topology that keeps the gateway's TLOCs | Shortest path, more tunnels on each branch |
 | All cloud traffic inspected in the data center | `match route` the cloud prefix, `set tloc-list` the hub TLOCs, applied `out` to the branches | Adds the detour through the hub |
-| Same, but direct access if the hub is lost | Same, plus `set tloc-action primary` | Without a TLOC action, the behavior is `strict`: if the intermediate hop is down, traffic does not reach the destination |
+| Same, but direct access if the hub is lost | Same, plus `set tloc-action primary`, with the service TE configured on the hub | Without a TLOC action, the behavior is `strict`: if the intermediate hop is down, traffic does not reach the destination |
 | Branches communicate through the cloud gateway | Hub and Spoke with site 301 as hub | The cloud routers carry branch-to-branch traffic: size them for it |
 | Site-to-site traffic between regions over the provider's backbone | Global setting **Full Mesh of Transit VPCs** of Cloud OnRamp (AWS) | The transit VPCs of the gateways are meshed across regions |
 | A firewall in the path between VPNs | `set service` toward the router that advertises the service | Chapter 44: the zone seen after service chaining |
+
+A TLOC action has a condition: the hub must reach the source and the final destination through the same TLOC. If the hub changes transport between the two (a **disjoint underlay**), the policy fails.
 
 Two rules avoid most errors. First, rejecting TLOCs and rejecting routes go together: a route whose next-hop TLOC was filtered cannot be used. Second, a hub-and-spoke needs routes of the other spokes that point to the hub; rejecting them, as sequence 30 does, isolates the branches completely, which is what requirement 3 asked for.
 
@@ -168,6 +170,8 @@ The definition for the first row looks like this (lists and application left out
   default-action accept
  !
 ```
+
+In Cisco's [tech note](https://www.cisco.com/c/en/us/support/docs/routers/sd-wan/217758-cisco-sd-wan-zone-based-firewall-zbfw.html), each of these policies is applied **`in`** on the site that announces the routes: here, SHARE-PORTAL on site 301 and the second one on the branches. On Edge1, the firewall then needs the zone pair from VPN 30 to VPN 10, the VPN of origin of the shared route (chapter 44).
 
 Export only the portal prefix. Exporting the /16 would give partners a route to every production workload, and leave the firewall of chapter 44 as the only barrier. The cloud side must also know the partner range: the return route in the VPC and transit route tables, and the security group of the portal.
 

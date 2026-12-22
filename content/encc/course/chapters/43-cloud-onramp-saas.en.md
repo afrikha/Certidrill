@@ -14,7 +14,7 @@ Each site plays a role:
 | Gateway site | It offers its internet access to the client sites | Regional data center, carrier-neutral facility |
 | Hybrid | Its own circuits or a gateway site, whichever is better | Branch with a weak local circuit |
 
-An exit can also be a **tunnel to a cloud security service**: a SIG tunnel from Release 17.6.1a, an SSE tunnel from Release 26.1.1. The tunnel can start at the branch or at the gateway site.
+An exit can also be a **tunnel to a cloud security service**: a SIG tunnel from Release 17.6.1a (the guide lists this option for 17.18.x and earlier), an SSE tunnel from Release 26.1.1. The tunnel can start at the branch or at the gateway site.
 
 Rules for the gateway sites:
 
@@ -22,6 +22,7 @@ Rules for the gateway sites:
 - The gateway reaches the internet through **VPN 0** or through a **service VPN**. All the edge routers of one gateway site must use the same type.
 - With VPN 0, you choose all the DIA circuits or a list of colors. With a service VPN, you choose the interfaces router by router.
 - If you name no interface, the router uses a physical interface of VPN 0 that has NAT enabled.
+- To change the service VPN of the gateway interfaces, detach the site, update the interfaces, then attach the site again.
 
 > **Exam trap.** A client site without local internet access isn't excluded from the feature. The gateway site probes the application on its own interfaces, and the client site sends the application there through the overlay.
 
@@ -77,7 +78,7 @@ The router must recognize the application **on the first packet** of a flow. If 
 | DIA interface | An SD-WAN tunnel interface configured on it. Without one, the exit isn't probed |
 | DNS | The name server must not be reachable only through the overlay |
 | Webex | A default route in the service VPN; SD-WAN Manager reaches Cisco's list of Webex regions |
-| Interfaces | No cellular or VLAN interface; loopback and dialer from 17.13.1a |
+| Interfaces | No cellular or VLAN interface; loopback and dialer from 17.13.1a; no PPP interface at a gateway site |
 | ICMP | Not steered, from 17.8.1a |
 
 The third row surprises candidates. A circuit used only for internet access carries no fabric tunnel, so it may have no tunnel interface. The guide asks for one, with a default or dummy color, so that the probes can run.
@@ -121,7 +122,8 @@ If the company requires inspection in the cloud, the tunnels of chapter 42 becom
 - With SSE, select all the tunnels or a specific one. All the devices of a site share the same SSE instance.
 - The SIG configuration needs a valid **tracker source IP**, because the probes use it as their source.
 - The DNS server must be on the internet and reachable through the SIG tunnel.
-- Microsoft 365 telemetry and Webex server-side metrics aren't available on a site that uses SIG exits.
+- Microsoft 365 telemetry and Webex server-side metrics aren't available on a site that uses SIG exits. From Manager 20.6.1 to 20.13.x, one such site removes them from the whole network.
+- At a gateway site, enable NBAR protocol discovery on the SIG tunnel interfaces.
 - IPv6 isn't supported on SIG exits.
 
 On the router, the exits chosen for a branch look like this:

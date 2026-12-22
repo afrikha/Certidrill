@@ -12,7 +12,7 @@ SD-WAN Manager uses two names. **Secure internet gateway (SIG)** is the older fe
 | Providers | Secure Access (IPsec); Zscaler (IPsec or GRE); Umbrella (IPsec) | Any gateway that accepts IPsec or GRE |
 | Layer 7 tracker | Created and attached by default | You create it and attach it |
 
-For Secure Access, SD-WAN Manager provisions a **network tunnel group** for each router and gives the router the attributes that it needs. The tunnel type is IPsec and can't be changed.
+For Secure Access, SD-WAN Manager provisions a **network tunnel group** for each router and gives the router the attributes that it needs. The tunnel type is IPsec and can't be changed. With a manual tunnel, you create the group in Secure Access with static routing. Its tunnel ID becomes the local IKE identity of the router, and its passphrase the pre-shared key.
 
 | Integration | First releases (IOS XE, Manager) |
 | --- | --- |
@@ -35,7 +35,7 @@ Most failed deployments come from this list:
 | DNS server and `ip domain lookup` on the router, internet access | The router resolves and calls the provider |
 | NAT enabled on the internet-facing interface | The tunnel uses an interface with NAT by default |
 
-You enter the credentials once, under **Administration > Settings > Cloud Credentials**. In Secure Access, the key needs read and write access to network tunnel groups, tunnels and identities, and read access to regions. The secret is shown once: if you lose it, create another key.
+You enter the credentials once, under **Administration > Settings > Cloud Credentials**. In Secure Access, the key needs read and write access to network tunnel groups, tunnels and identities, and read access to regions. The secret is shown once: if you lose it, create another key. Before you change the credentials, remove the existing SSE configuration with the credentials that created it.
 
 If the router also runs an NGFW policy with rules on the self zone, those rules must inspect DNS and HTTPS. Otherwise the router can't complete its exchange with the SSE API.
 
@@ -45,7 +45,7 @@ If the router also runs an NGFW policy with rules on the self zone, those rules 
 The work has three steps: credentials, tunnels, redirection. The tunnels are defined in **Configuration > Policy Groups > Secure Internet Gateway/Secure Service Edge**. The button is **Add Secure Service Edge**, or **Add Secure Internet Access** in some releases (20.18).
 
 1. Choose the provider and, if you want it, context sharing.
-2. Enter the **source IP address of the tracker**, without a mask. Use a device-specific value: each router needs its own.
+2. Enter the **source IP address of the tracker**, without a mask. Use a device-specific value: each router needs its own, a private address outside 169.254.0.0/16, a range reserved for the tunnel endpoints.
 3. Add the tunnels: name (`ipsec1`), source interface, and data center, **Primary** or **Secondary**.
 4. Choose the **region**. The secondary region is selected automatically.
 5. Under High Availability, add the **interface pairs**.
@@ -67,7 +67,7 @@ Parameters to know:
 
 The lists still contain weak values such as Diffie-Hellman group 2 for perfect forward secrecy. They exist for old peers, not for a new design.
 
-> **Exam trap.** Changing the provider or the tunnel type takes **two deployments**: remove the old configuration and deploy, then add the new one and deploy. The tunnel group of a deleted configuration remains in the Secure Access dashboard: delete it by hand before you provision the router again.
+> **Exam trap.** Changing the provider or the tunnel type takes **two deployments**: remove the old configuration and deploy, then add the new one and deploy. The tunnel group of a deleted configuration remains in the Secure Access dashboard, named after the chassis ID of the router: delete it by hand before you provision the router again.
 
 <!-- section: high-availability | objectives: 4.1.2 -->
 ## Active and backup tunnels
@@ -80,11 +80,11 @@ An **interface pair** joins an active tunnel, to the primary data center, with a
 | Active and active | Two or more active tunnels without backup |
 | Both | Several pairs, each with its backup |
 
-Each tunnel has a **weight** from 1 to 255. With equal weights, the router shares the flows equally (ECMP). With weights of 10 and 20, the traffic is divided in a 10:20 ratio.
+Each tunnel has a **weight** from 1 to 255. With equal weights, the router shares the flows equally (ECMP). With weights of 10 and 20, the traffic is divided in a 10:20 ratio. An option of the SIG feature, source-only load sharing, sends all the flows of a source address through one tunnel. The mapping isn't sticky: when a tunnel fails, a source can move to another tunnel.
 
 Why several active tunnels? The throughput of one tunnel is limited: Cisco's Secure Access documents size it at 1 Gbps. A site that needs more builds several tunnels, each from its own loopback, in the same tunnel group. The maximum number of pairs depends on the release and on the provider, so take it from the question.
 
-Every tunnel to the same provider still crosses your WAN circuits. For a site with two internet providers, source the tunnels from both.
+Every tunnel to the same provider still crosses your WAN circuits. For a site with two internet providers, source the tunnels from both. At a site with two routers, each router has its own tunnel group, and NAT is enabled on the Secure Access side, so that both can send traffic from the same subnet.
 
 > **Exam trap.** Tunnels defined without an interface pair stay down. The tunnel list looks complete and the credentials work, but High Availability is empty.
 
