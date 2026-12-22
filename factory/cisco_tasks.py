@@ -59,16 +59,21 @@ TOPIC_WEIGHTS = {"ccna": {
     "2.1": 0.9, "2.2": 1.2, "2.3": 1.8, "2.4": 1.8, "2.5": 1.2,
     "3.1": 1.2, "3.2": 0.9, "3.3": 1.7, "3.4": 0.8, "3.5": 1.0, "3.6": 1.1,
     "4.1": 0.6, "4.2": 0.9, "4.3": 1.0, "4.4": 1.2, "4.5": 0.9, "4.6": 1.1, "4.7": 1.3,
+}, "dcai": {
+    "1.1": 1.2, "1.2": 0.6, "1.3": 0.6, "1.4": 1.0, "1.5": 1.6, "1.6": 0.8,
+    "2.1": 1.4, "2.2": 1.4, "2.3": 1.3, "2.4": 0.8, "2.5": 0.9,
+    "3.1": 1.5, "3.2": 1.1, "3.3": 1.0,
+    "4.1": 0.8, "4.2": 1.1, "4.3": 1.2, "4.4": 1.3,
 }}
 # Share of each lettered sub-topic inside its topic, when they must not be equal (default 1.0).
-OBJECTIVE_WEIGHT = {"dcaci": {"1.6.1": 0.6, "1.6.2": 0.5, "1.6.3": 0.8, "1.6.4": 1.1, "1.6.5": 1.2, "1.6.6": 1.7, "1.6.7": 1.1}, "sncf": {"1.3.1": 0.7, "1.3.2": 1.5, "1.3.3": 0.8, "1.3.4": 0.8, "1.3.5": 1.2, "2.2.1": 1.6, "2.2.2": 0.8, "2.2.3": 0.9, "2.2.4": 0.7, "2.5.2": 1.2, "2.5.3": 0.9, "2.5.4": 1.1, "2.5.5": 0.8}}.get(cert, {})
+OBJECTIVE_WEIGHT = {"dcai": {"3.1.1": 1.5, "3.1.3": 1.1, "3.1.4": 0.9}, "dcaci": {"1.6.1": 0.6, "1.6.2": 0.5, "1.6.3": 0.8, "1.6.4": 1.1, "1.6.5": 1.2, "1.6.6": 1.7, "1.6.7": 1.1}, "sncf": {"1.3.1": 0.7, "1.3.2": 1.5, "1.3.3": 0.8, "1.3.4": 0.8, "1.3.5": 1.2, "2.2.1": 1.6, "2.2.2": 0.8, "2.2.3": 0.9, "2.2.4": 0.7, "2.5.2": 1.2, "2.5.3": 0.9, "2.5.4": 1.1, "2.5.5": 0.8}}.get(cert, {})
 # Other certifications: equal weight per topic unless set here.
 TOPIC_WEIGHT = TOPIC_WEIGHTS.get(cert, {})
 # Pipeline file of each wave (default: wave 2).
 WAVE = {"encor": "cisco3", "enarsi": "cisco4", "scor": "cisco4", "sise": "cisco5", "dccor": "cisco5", "ensdwi": "cisco6", "autocor": "cisco6", "enauto": "cisco7", "dcaci": "cisco7", "sncf": "cisco8", "ensld": "cisco8", "cbrcor": "cisco9", "cbrfir": "cisco9", "dcnauto": "cisco10", "dcai": "cisco10"}
 NETWORK = cert in ("ccna", "ccst-net", "encor", "enarsi", "sise", "ensdwi")
 # Data center: NX-OS (Nexus 9000) is the CLI of the exam, not IOS XE.
-NXOS = cert in ("dccor", "dcnauto", "dcai")
+NXOS = cert in ("dccor", "dcnauto")
 # ACI: the fabric is configured on the APIC (GUI, REST API), not on the switches.
 ACI = cert in ("dcaci",)
 # Design exam: choices from requirements, no configuration syntax.
@@ -85,6 +90,11 @@ EXTRA = {"dcnauto": (
     "AUTOCOR, ENAUTO, DCCOR and DCACI already teach some of these subjects on other platforms (grep `content/{autocor,enauto,dccor,dcaci}/`): stay on NX-OS, Nexus Dashboard and ACI, and do not copy their text or their questions. "
     "Run every Python script, Jinja2 template and shell command that can run without a device, in your scratch folder, and paste the real output; check playbooks and HCL against the module or resource page. "
     "The Terraform Registry only renders with JavaScript: read it with the pre-installed Chromium (Playwright), or read the provider documentation on github.com/CiscoDevNet. If a site refuses access, don't work around it: use another accepted source and note it."
+), "dcai": (
+    "Read `factory/reports/A-dcai.md` first (facts checked, pages that disagree, points for the writers) and the names and versions of `factory/reports/R-cisco-21.md`. "
+    "DCCOR already teaches the basics of AI networking, UCS and Intersight (grep `RoCE`, `Intersight` in `content/dccor/`): go further, and do not copy its text or its questions. "
+    "Recompute every throughput, capacity, power and PUE figure with a short script (bits and bytes, decimal and binary units), and give in the stem or exhibit every figure that decides. "
+    "The Intersight Help Center only renders with JavaScript, in the shadow DOM: read it with the pre-installed Chromium (Playwright). If a site refuses access, don't work around it: use another accepted source and note it."
 )}.get(cert, "")
 
 
