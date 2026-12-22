@@ -1,0 +1,50 @@
+id: enauto-3b-cc-command-runner-report
+objective: "3.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A script runs `show ntp status` on several switches with Catalyst Center Command Runner. The exhibit shows an extract of the result file, which the script has loaded into the list `results`. The report must contain one entry per device: the output of the command, or `None` when there is no output.
+
+    Which expression builds the report?
+exhibits:
+  - id: file
+    title: { en: "Result file (extract)" }
+    body: |
+      ```json
+      [
+        {"deviceUuid": "3f0c9a52-7f1e-4c55-9d0b-1e6a8b7c2d01",
+         "commandResponses": {
+           "SUCCESS": {"show ntp status": "Clock is synchronized, stratum 3 ..."},
+           "FAILURE": {}, "BLACKLISTED": {}}},
+        {"deviceUuid": "8b7d14e6-2a90-4f3b-b1c8-5c9e0f4a7b02",
+         "commandResponses": {
+           "SUCCESS": {},
+           "FAILURE": {"show ntp status": "..."}, "BLACKLISTED": {}}}
+      ]
+      ```
+  - id: var
+    title: { en: "Variable" }
+    body: |
+      ```python
+      CMD = "show ntp status"
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`{r[\"deviceUuid\"]: r[\"commandResponses\"][\"SUCCESS\"][CMD] for r in results}`" } }
+    - { id: b, text: { en: "`{r[\"deviceUuid\"]: r[\"commandResponses\"][\"SUCCESS\"].get(CMD) for r in results}`" } }
+    - { id: c, text: { en: "`{r[\"deviceUuid\"]: r[\"commandResponses\"].get(CMD) for r in results}`" } }
+    - { id: d, text: { en: "`{r[\"deviceUuid\"]: r.get(\"SUCCESS\", {}).get(CMD) for r in results}`" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      Each element of the list has a `deviceUuid` and a `commandResponses` object, whose `SUCCESS` part maps a command to its output. The `.get()` method returns `None` when the command is not in `SUCCESS`, so the second switch appears in the report without an exception.
+  options:
+    a: { en: "For the second switch, `SUCCESS` is empty. The index raises a `KeyError` and no report is produced." }
+    c: { en: "The keys at this level are `SUCCESS`, `FAILURE` and `BLACKLISTED`, never a command. Every value would be `None`." }
+    d: { en: "`SUCCESS` is inside `commandResponses`. At this level it is never found, so every value would be `None`." }
+references:
+  - title: "Run read-only commands on devices to get their real-time configuration - Cisco Catalyst Center API 3.1.6 - Cisco DevNet"
+    url: https://developer.cisco.com/docs/catalyst-center/run-read-only-commands-on-devices-to-get-their-real-time-configuration/

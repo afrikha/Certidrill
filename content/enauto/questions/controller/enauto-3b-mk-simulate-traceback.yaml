@@ -1,0 +1,47 @@
+id: enauto-3b-mk-simulate-traceback
+objective: "3.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Before a change, an engineer runs a Meraki script with `simulate=True` to test it without modifying the organization. The script stops with the error in the exhibit. The same script worked in production last month.
+
+    What is the cause?
+exhibits:
+  - id: code
+    title: { en: "Script (extract)" }
+    body: |
+      ```python
+      dashboard = meraki.DashboardAPI(suppress_logging=True, simulate=True)
+      actions = build_actions(dashboard, org_id)
+      batch = dashboard.organizations.createOrganizationActionBatch(
+          org_id, actions, confirmed=True, synchronous=False)
+      print("Batch", batch["id"])
+      ```
+  - id: err
+    title: { en: "Error" }
+    body: |
+      ```text
+          print("Batch", batch["id"])
+                         ~~~~~^^^^^^
+      TypeError: 'NoneType' object is not subscriptable
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The API key belongs to a read-only administrator, so the batch was refused." } }
+    - { id: b, text: { en: "The batch is asynchronous, so it has an ID only when it is completed." } }
+    - { id: c, text: { en: "In simulation mode, the SDK sends no POST request and the method returns `None`." } }
+    - { id: d, text: { en: "In simulation mode, GET requests are not sent, so the list `actions` is empty." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      With `simulate=True`, the SDK doesn't send POST, PUT and DELETE requests, so there is no response to decode and the method returns `None`. Code that uses the result of a write, such as the batch ID, must handle this case in a dry run.
+  options:
+    a: { en: "A refused request raises `meraki.APIError`. Here, no request was sent for the batch." }
+    b: { en: "The ID is in the reply to the creation, for both types of batch. It is needed to follow an asynchronous batch." }
+    d: { en: "GET requests are still sent in simulation mode. An empty list would not make the variable `batch` equal to `None`." }
+references:
+  - title: "GitHub - meraki/dashboard-api-python: Official Dashboard API library (SDK) for Python · GitHub"
+    url: https://github.com/meraki/dashboard-api-python

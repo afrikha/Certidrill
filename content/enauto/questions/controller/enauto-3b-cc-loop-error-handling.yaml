@@ -1,0 +1,47 @@
+id: enauto-3b-cc-loop-error-handling
+objective: "3.2.1"
+type: multi
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The script in the exhibit deploys a template to 40 switches with `catalystcentersdk`. One hostname in the list has a typing error, and Catalyst Center sometimes answers a deployment with an HTTP error. In both cases, the script stops and the remaining switches are not processed. A problem with one switch must be recorded without affecting the others.
+
+    Which two changes are necessary? (Choose two.)
+exhibits:
+  - id: code
+    title: { en: "Script (extract)" }
+    body: |
+      ```python
+      from catalystcentersdk import CatalystCenterAPI, ApiError
+
+      api = CatalystCenterAPI()
+      results = {}
+      for name in hostnames:
+          device = api.devices.get_device_list(hostname=name).response[0]
+          reply = api.configuration_templates.deploy_template_v2(
+              **request_for(device.id))
+          results[name] = wait_for_task(api, reply.response.taskId)
+      ```
+body:
+  choose: 2
+  options:
+    - { id: a, text: { en: "Put the whole `for` loop in one `try` block that catches `ApiError`." } }
+    - { id: b, text: { en: "Check that the inventory returns exactly one device; if not, record the hostname and continue." } }
+    - { id: c, text: { en: "Create the client with `wait_on_rate_limit=False` so that errors are returned faster." } }
+    - { id: d, text: { en: "Catch `ApiError` around the calls inside the loop, record the error and continue." } }
+    - { id: e, text: { en: "Replace `[0]` with `[-1]` so that an empty list returns `None`." } }
+answer: { optionIds: [b, d] }
+explanation:
+  correct:
+    en: |
+      An unknown hostname returns an empty list, so `[0]` raises an `IndexError`, not an SDK exception: the number of devices found must be checked. An HTTP error raises `ApiError`: when it is caught inside the loop, the script records it and continues with the next switch.
+  options:
+    a: { en: "The first exception would still end the loop, so the remaining switches would not be processed." }
+    c: { en: "This removes the automatic wait after a 429 response, which creates one more error to handle." }
+    e: { en: "On an empty list, `[-1]` raises an `IndexError` too." }
+references:
+  - title: "Quickstart — catalystcentersdk 3.2.3.0.5 documentation"
+    url: https://catalystcentersdk.readthedocs.io/en/latest/api/quickstart.html
+  - title: "Get Device list - Cisco Catalyst Center API 3.1.6 - Cisco DevNet"
+    url: https://developer.cisco.com/docs/catalyst-center/get-device-list/
