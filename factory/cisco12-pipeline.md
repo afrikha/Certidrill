@@ -53,6 +53,7 @@ Set up on 2026-12-22, during the correction passes of wave 11, on the owner's in
 | Q-sdsi-2b | 42 questions (31 single, 7 multi, 3 dragdrop, 1 ordering), 0 problème |
 | Q-sdsi-1d | 61 questions (45 single, 10 multi, 4 dragdrop, 2 ordering), 0 problème |
 | Q-sdsi-1b | 54 questions (39 single, 9 multi, 4 dragdrop, 2 ordering), 0 problème ; domaine infrastructure complet (205) |
+| Q-sdsi-2c | 39 questions (28 single, 7 multi, 3 dragdrop, 1 ordering), 0 problème |
 
 ## Review / FIX notes
 - A-sdsi, for the writers: no question on the difference between incident handling and incident response tools, on whether FedRAMP or CMMC is a regulatory or an industry document, or on signatures that could wait (NIST IR 8547 calls their migration urgent too: the stem gives the deciding fact). HIPAA, CMMC, ISO/IEC 27001 and the GDPR text have no page that can be read from here: scope only, given in the stem, or a distractor. A stem on Duo Push says which push (standard, or with proximity verification).
