@@ -19,3 +19,5 @@ Set up on 2026-12-22, during the correction passes of wave 11, on the owner's in
 | A-sdsi | 4 domaines, 36 objectifs, 30 chapitres ; tâches de rédaction créées |
 
 ## Review / FIX notes
+- A-sdsi, for the writers: no question on the difference between incident handling and incident response tools, on whether FedRAMP or CMMC is a regulatory or an industry document, or on signatures that could wait (NIST IR 8547 calls their migration urgent too: the stem gives the deciding fact). HIPAA, CMMC, ISO/IEC 27001 and the GDPR text have no page that can be read from here: scope only, given in the stem, or a distractor. A stem on Duo Push says which push (standard, or with proximity verification).
+- A-enna, for the writers: no metric exists for 'wired to wireless' or for syslog in the ThousandEyes alert reference; CPU Utilization and Memory Load concern Windows Endpoint Agents only. State in the stem the meaning of 'DOM load time' and of BGP 'Reachability' (two definitions each). A leak question gives both the origin AS and the path.
