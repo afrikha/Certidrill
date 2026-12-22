@@ -57,6 +57,7 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 | Q-cbrfir-4b | 60 questions, 0 problème |
 | QZ-cbrfir-15 | 10 (dragdrop 1, multi 3, ordering 1, single 5), 0 problème |
 | QZ-cbrfir-12 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
+| QZ-cbrfir-17 | 10 (dragdrop 1, multi 1, ordering 1, single 7), 0 problème |
 
 ## Review / FIX notes
 
