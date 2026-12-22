@@ -37,12 +37,13 @@ Recall is 95%, accuracy about 99%, and yet precision is 95 / 10,094, below 1%: m
 
 | Symptom | Probable cause | Action |
 | --- | --- | --- |
-| Excellent in the lab, poor in production | Training data differs from yours, or test data was seen in training | Evaluate on separate, recent, local data |
-| Results get worse month after month | **Drift**: users, applications or attacks changed | Retrain on a schedule and after major changes |
+| Excellent in the lab, poor in production | Training data differs from yours, or test data was seen in training | Evaluate on separate, recent, local data; split training and test by date |
+| Results get worse month after month | **Drift**: users, applications or attacks changed | Monitor precision and recall; retrain on recent labeled data when they fall or after a major change, not on a fixed schedule alone |
 | Known attack traffic is considered normal | The baseline was learned during a compromise | Clean the training period, then retrain |
 | Alerts explode after a merger | New population compared with an old baseline | New baseline, separate groups |
+| A slow, regular growth never raises an alert | The profile adapts constantly and learns it as normal | Compare with a fixed, clean profile, regenerated from time to time |
 
-Fewer false positives usually cost more false negatives. The stem gives the preference: a hospital that must not block a care application accepts more manual review.
+Fewer false positives usually cost more false negatives. The stem gives the preference: a hospital that must not block a care application accepts more manual review. Compare the expected number of alerts with what the team can handle.
 
 <!-- section: read-anomaly | objectives: 2.1.1 -->
 ## Read the output of a detection model
@@ -77,7 +78,7 @@ A TIP is the place where intelligence is collected, cleaned, enriched, scored, s
 | Stage | What the platform automates |
 | --- | --- |
 | Collect | Feeds, advisories, sharing communities, internal incidents and sandbox results |
-| Normalize and deduplicate | One format; five sources reporting the same domain become one record with five sources |
+| Normalize and deduplicate | One format; five sources reporting the same domain become one record with five sources. Feeds that repeat the same original report count as **one** source |
 | Enrich | Registration, hosting, related files, actors, techniques, internal sightings |
 | Score and prioritize | Source trust, confidence, severity, relevance to your sector and assets |
 | Distribute | SIEM watchlists, firewall and DNS policies, endpoint tools, partners |
@@ -91,7 +92,7 @@ A TIP is the place where intelligence is collected, cleaned, enriched, scored, s
 
 SP 800-150 describes good indicators as **timely, relevant, accurate, specific and actionable**. A feed about point-of-sale malware can be accurate and still useless for a company with no shops.
 
-STIX 2.1 describes the content and TAXII 2.1 transports it over HTTPS. In TAXII 2.1, clients request objects from **collections**; channels, for push delivery, are reserved for a later definition.
+STIX 2.1 describes the content, with objects such as Indicator (a pattern to detect), Sighting (something was seen), Relationship (a link between two objects) and Course of Action (an action to prevent or respond). TAXII 2.1 transports it over HTTPS. In TAXII 2.1, clients request objects from **collections**; channels, for push delivery, are reserved for a later definition.
 
 <!-- section: scoring-expiry | objectives: 2.11.1 -->
 ## Confidence, expiry and sharing limits
@@ -113,7 +114,7 @@ STIX 2.1 describes the content and TAXII 2.1 transports it over HTTPS. In TAXII 
 }
 ```
 
-`confidence` (0 to 100) is the confidence of the **creator** in the data, not the severity. If the property is missing, confidence is unspecified, not zero. If `valid_until` is missing, the indicator has no end date, so the platform needs its own expiry rule.
+`confidence` (0 to 100) is the confidence of the **creator** in the data, not the severity. If the property is missing, confidence is unspecified, not zero. If `valid_until` is missing, the indicator has no end date, so the platform needs its own expiry rule. `revoked` set to `true` is permanent: the creator no longer considers the object valid, so the platform should also remove it from the tools that received it.
 
 Sources use different scales, so a platform converts them. In Splunk's threat intelligence management, the source's original score is the *passthru* score, the converted one is the *normalized* score, and the aggregate is the *priority* score. Source weights change the influence of each source, and safelists remove items that must never be used.
 
@@ -141,7 +142,7 @@ Sharing follows TLP 2.0: `TLP:RED` for the named recipients only, `TLP:AMBER` fo
 
 SP 800-150 links the choice to trust in the source and to tolerance for disruption: some organizations accept an occasional wrong block, others only monitor.
 
-A new indicator also needs a look **backwards**. Matching only future events misses a host that contacted the domain last week, so run a search over retained logs when a high-confidence indicator arrives.
+A new indicator also needs a look **backwards**. Matching only future events misses a host that contacted the domain last week, so run a search over retained logs when a high-confidence indicator arrives. A match in your own SIEM shows presence, not malice: it raises the priority of a review, not the confidence.
 
 > **Exam tip.** Many matches and few incidents: do not buy another feed. Measure each source by its confirmed detections and false positives, then lower its weight or remove it.
 
@@ -150,11 +151,11 @@ A new indicator also needs a look **backwards**. Matching only future events mis
 
 | Task | What the model does | What the analyst checks |
 | --- | --- | --- |
-| Read reports | Extracts indicators, actors and techniques from text | Context: the report may list a legitimate site used as an example |
+| Read reports | Extracts indicators, actors and techniques from text | Context: the report may list a legitimate site used as an example. The extraction score says that the value was read correctly, not that it is malicious |
 | Group activity | Clusters samples, domains or events by common features | A shared host or tool does not prove the same actor |
 | Predict new infrastructure | Scores domains by name, age and hosting | New is not malicious: a campaign site is new too |
 | Rank | Orders indicators by relevance and internal sightings | Whether critical assets are concerned |
-| Match behavior | Compares sequences of events with known techniques | Whether an administrator explains them |
+| Match behavior | Compares sequences of events with known techniques | Whether an approved change explains **every** event, destination included; a port number alone doesn't prove a protocol |
 
 Algorithmically generated domains show the value and the limit. Cisco Talos describes the statistical properties used by its models: character distribution, entropy and n-gram frequency. No list could contain names that are created each day, but a model can score them.
 
@@ -181,7 +182,7 @@ Talos describes the same division of work for its threat hunting: the AI engine 
 
 - Category with labels: classification. Groups without labels: clustering. Unusual for this entity: baseline and anomaly detection. Future value: forecasting.
 - K-means needs the number of groups; DBSCAN finds it. Known fixed condition: write a rule.
-- With rare attacks, look at precision and recall, not accuracy. Watch for drift and for baselines learned during a compromise.
+- With rare attacks, look at precision and recall, not accuracy. Retrain when results fall. Watch for baselines learned during a compromise.
 - TIP: collect, normalize, deduplicate, enrich, score, distribute, expire. SIEM matches, SOAR acts.
 - Confidence is not severity; no `valid_until` means no end date. Respect TLP before any export.
 - Block automatically only with high confidence, low impact and an expiry; use safelists; search past logs too.

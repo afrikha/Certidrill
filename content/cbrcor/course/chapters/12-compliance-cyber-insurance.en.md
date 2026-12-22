@@ -1,4 +1,4 @@
-Topic 1.4 gives you a situation and asks which compliance standard, and therefore which industry, it belongs to. The reflex is always the same: which data, whose data, which kind of organization, and who demands the proof. Topic 1.5 asks what cyber risk insurance is for: it covers part of the financial consequences of an incident. It does not repair a weakness, prevent an attack or remove responsibility. This chapter gives the purpose of each standard at exam level; it is not legal advice.
+Topic 1.4 gives you a situation and asks which compliance standard, and therefore which industry, it belongs to. The reflex is always the same: which data, whose data, which kind of organization, and who demands the proof. Topic 1.5 asks what cyber risk insurance is for: it covers part of the financial consequences of an incident. It does not repair a weakness, prevent an attack or remove the organization's own duties. This chapter gives the purpose of each standard at exam level; it is not legal advice.
 
 <!-- section: law-standard-attestation | objectives: 1.4.1 -->
 ## Law, industry standard, certification or audit report
@@ -34,13 +34,13 @@ The Cisco topic prints "ISO 27101". Read it as **ISO/IEC 27001**, the informatio
 | ISO/IEC 27001 | Information in general, through an information security management system (ISMS) | Any sector, any country | ISMS, certification, continual improvement |
 | Other data privacy laws | Personal or health data of a population | Depends on the law | The country, state or type of data named in the stem |
 
-**HIPAA**, the US health law, is not in Cisco's list but is a typical "data privacy" case and a frequent distractor. It applies to covered entities (health care providers, health plans, clearinghouses) and to their business associates. It protects health information, so it points to health care.
+**HIPAA**, the US health law, is not in Cisco's list but is a typical "data privacy" case and a frequent distractor. It applies to covered entities (health care providers, health plans, clearinghouses) and to their business associates. It protects health information, so it points to health care. Another example is **FERPA**, which protects students' education records at institutions that receive funds from the US Department of Education.
 
 Three points complete the table:
 
-- **PCI DSS** (current version 4.0.1) follows the card data, not the sector. A hospital cafeteria that takes cards is concerned; a shop that never touches card data because a provider handles the whole payment has a much smaller scope.
+- **PCI DSS** (current version 4.0.1) follows the card data, not the sector. A hospital cafeteria that takes cards is concerned; a shop that never touches card data because a provider handles the whole payment has a much smaller scope. A cloud provider's attestation covers its own part: it doesn't make the customer compliant.
 - **FISMA**, the Federal Information Security Modernization Act of 2014, updates the 2002 law of the same acronym. NIST SP 800-53 states that its controls are mandatory for federal information systems, a term that includes systems used or operated by a contractor on behalf of an agency.
-- **FedRAMP** offers standardized, reusable security assessments of cloud services, so that every agency does not repeat the same review. Its process has been changing since 2025; the exam tests what it is for.
+- **FedRAMP** offers standardized, reusable security assessments of cloud services, so that every agency does not repeat the same review. It doesn't replace the agency's decision: each agency still authorizes its own use of the service. Its process has been changing since 2025; the exam tests what it is for.
 
 > **Exam trap.** FISMA and FedRAMP both say "US federal". FISMA concerns the **agency** and its systems; FedRAMP concerns the **cloud service** the agency wants to use. "A SaaS vendor wants its first federal customer" points to FedRAMP.
 
@@ -66,7 +66,7 @@ The type is a separate question. A **Type 1** report covers the design of the co
 | Marketing wants a report to publish on the website | SOC 3 |
 | A customer wants a certificate for the management system | ISO/IEC 27001 |
 
-Read the report before trusting it: which services are in scope, which period, which exceptions the auditor noted, and which controls the customer must operate itself.
+Read the report before trusting it: which services are in scope, which period, which exceptions the auditor noted, and which controls the customer must operate itself (listed as **user entity responsibilities**).
 
 <!-- section: inferring-from-evidence | objectives: 1.4.1 -->
 ## Inferring the standard during an investigation
@@ -87,7 +87,7 @@ erp-fin02            0   general ledger, no export detected             -
 
 Under GDPR, the **controller** (the organization that decides why and how personal data is processed) notifies the supervisory authority within 72 hours of becoming aware of a personal data breach, unless a risk to people is unlikely. If the risk is high, it also informs the people concerned without undue delay. A **processor**, such as a hosting provider, notifies its controller without undue delay. The most serious infringements can cost up to 20 million euros or 4 % of worldwide annual turnover, whichever is higher.
 
-For US federal agencies, CISA's playbook requires notification to CISA within one hour of incident determination. Other regimes have other deadlines: the playbook must list them, and the legal team decides.
+For US federal agencies, CISA's playbook requires notification to CISA within one hour of incident determination. Other regimes and contracts have other deadlines: the playbook must list them, and the legal team decides. Each deadline starts from its own event (incident declared, breach known, card data confirmed), so the first event doesn't always give the first deadline.
 
 > **Exam trap.** The location of the server or of the head office doesn't decide whether GDPR applies. A company in the United States that offers goods to people in the EU is concerned. The clue is the people, not the country of the data center.
 
@@ -98,13 +98,13 @@ For US federal agencies, CISA's playbook requires notification to CISA within on
 
 Risk can be accepted, mitigated, avoided, or transferred or shared. **Cyber risk insurance** (cyber insurance, cybersecurity insurance) is the usual example of transfer: against a premium, an insurer bears part of the financial consequences of an incident. NIST SP 800-40 Rev. 4 describes it as "sharing some of the consequences with another party".
 
-Its purpose is to make a rare but severe loss bearable, for an organization that has already reduced its risk to a reasonable level. NIST SP 800-39 states the limit: transfer reduces neither the likelihood of a harmful event nor its consequences in terms of harm to operations, assets and people.
+Its purpose is to make a rare but severe loss bearable, for an organization that has already reduced its risk to a reasonable level. NIST SP 800-39 says that a transfer shifts responsibility or liability for a risk, but states the limit: it reduces neither the likelihood of a harmful event nor its consequences in terms of harm to operations, assets and people.
 
 | Insurance can | Insurance can't |
 | --- | --- |
 | Pay part of the response and recovery costs | Patch a vulnerability or stop an attack |
 | Compensate lost income during an interruption, if the policy covers it | Restore data without a usable backup |
-| Cover legal defense and claims from third parties | Transfer legal responsibility for the protected data |
+| Cover legal defense and claims from third parties | Remove the organization's own duties toward the people whose data it protects |
 | Give access to a breach hotline, lawyers or investigators, if included | Restore customer trust |
 
 Coverage is usually described in two parts. The US Federal Trade Commission gives these examples:
@@ -117,7 +117,7 @@ Coverage is usually described in two parts. The US Federal Trade Commission give
 | Income lost through business interruption | Other settlements, damages and judgments |
 | Crisis management, public relations, cyber extortion | |
 
-Every policy is different. Amounts, deductibles and exclusions are in the contract, not in a general rule.
+Every policy is different. The deductible is the part that the company pays first; the limit is the most that the insurer pays. Amounts and exclusions are in the contract, not in a general rule. If a vendor holds the data, check that the policy covers attacks on it.
 
 > **Exam trap.** "The company bought insurance, so the vulnerability no longer needs a fix" is wrong. The likelihood hasn't changed, and the insurer may refuse to pay, or to renew, if the security that the company declared doesn't exist.
 

@@ -14,7 +14,7 @@ A risk exists where a threat can use a vulnerability of an asset and cause harm.
 | Impact | Magnitude of the harm | How bad? | Two days without appointments |
 | Control | A measure that lowers likelihood or impact | What reduces it? | MFA; offline backups |
 
-Remove one element and the risk disappears. SP 800-30 gives the example of an organization without database management systems: it is not vulnerable to SQL injection, so it isn't exposed to that risk, whatever the attackers do.
+Remove one element and the risk disappears. A flaw that needs physical access, for example, is a high risk only where the attacker can touch the system. SP 800-30 gives the example of an organization without database management systems: it is not vulnerable to SQL injection, so it isn't exposed to that risk, whatever the attackers do.
 
 SP 800-30 sorts threat sources into four types: **adversarial** (individuals, groups, organizations, states), **accidental** (errors by users or administrators), **structural** (failure of equipment, software or environmental controls) and **environmental** (natural or man-made disasters, infrastructure outages). An answer that considers only attackers misses three of them.
 
@@ -35,7 +35,7 @@ SP 800-30 determines the overall likelihood in three steps:
 
 For an adversary, step 1 depends on **capability**, **intent** and **targeting**. For errors, failures and natural events, it relies on history and statistics. The period must be stated: "high in the next 12 months" means something, "high" alone doesn't.
 
-The two parts react to different facts. A published exploit or active exploitation in your sector raises step 1. Multifactor authentication, segmentation or a removed service lowers step 2.
+The two parts react to different facts. A published exploit or active exploitation in your sector raises step 1. Multifactor authentication, segmentation or a removed service lowers step 2. The adversary can also react: SP 800-30 calls **threat shifting** a change of target, timing or method to get around a control, so a new control is a reason to assess the paths that remain.
 
 SP 800-30 combines them with this example scale (Table G-5):
 
@@ -89,7 +89,7 @@ The matrix isn't symmetrical. A very likely event with a low impact stays a low 
 | Semi-quantitative | Scales or bins, such as 0 to 100 | Finer ranking, still easy to translate into levels | The numbers have no meaning outside the scale |
 | Quantitative | Numbers with real meaning, such as money and frequency | Supports cost-benefit decisions | Needs data, time and explicit assumptions |
 
-The usual quantitative measure is the **annualized loss expectancy** (ALE): the loss for one occurrence, called the single loss expectancy (SLE), multiplied by the expected number of occurrences per year. An outage that costs 80,000 and is expected once every four years (0.25 per year) gives an ALE of 20,000. A control that costs 6,000 per year and halves the frequency saves 10,000 per year: it is justified. The result is only as good as the two estimates.
+The usual quantitative measure, named in NIST IR 8286A Rev. 1 (December 2025), is the **annualized loss expectancy** (ALE): the loss for one occurrence, called the single loss expectancy (SLE), multiplied by the expected number of occurrences per year. An outage that costs 80,000 and is expected once every four years (0.25 per year) gives an ALE of 20,000. A control that costs 6,000 per year and halves the frequency saves 10,000 per year: it is justified. The result is only as good as the two estimates.
 
 > **Exam trap.** A semi-quantitative score isn't money. A risk scored 80 is not "twice" a risk scored 40, and two scores from different tools can't be compared or added.
 
@@ -106,7 +106,7 @@ SP 800-30 describes three orientations. They use the same factors in a different
 
 The starting point can bias the result: a list of scanner findings won't reveal the dishonest administrator or the single supplier. SP 800-30 notes that adding a second orientation makes the analysis more rigorous.
 
-It also warns against pairing one threat with one vulnerability. One event can use several weaknesses in sequence, and one weakness can serve several threats. A **threat scenario**, a set of threat events ordered in time, shows why three "medium" findings (an exposed test server, a reused password, a flat network) can form one high risk.
+It also warns against pairing one threat with one vulnerability. One event can use several weaknesses in sequence, and one weakness can serve several threats. A **threat scenario**, a set of threat events ordered in time, shows why three "medium" findings (an exposed test server, a reused password, a flat network) can form one high risk. In the same way, look at risks together (**aggregation**): several moderate risks with one common cause, such as a shared identity provider, can exceed moderate for the organization.
 
 The assessment process has four steps: **prepare** (purpose, scope, assumptions, sources, model), **conduct** (threat sources, threat events, vulnerabilities and predisposing conditions, likelihood, impact, risk), **communicate** the results and share the information, and **maintain** the assessment by monitoring the risk factors. A new exploit, a merger or a cloud migration is a reason to update it.
 
@@ -134,9 +134,9 @@ ID  Priority  Risk description                              Category  Likelihood
 | Mitigate | Lowers likelihood or impact | A control exists at a reasonable cost |
 | Avoid | The activity or technology is removed | The activity isn't worth its risk |
 | Transfer or share | Another party bears part of the consequences | Insurance, contract; the harm itself remains |
-| Accept | Nothing more is done, except monitoring | The risk is within tolerance and the owner agrees in writing |
+| Accept | Nothing more is done, except monitoring | The risk is within tolerance and the owner agrees; the register keeps the decision |
 
-What remains after the measures is the **residual risk**. It is compared with the **risk tolerance** set by the organization. If it is above, add a measure or choose another response; if it is within, accept it formally. A **compensating control** replaces a recommended control that can't be applied, for example isolating a medical device that can't be patched. The vulnerability is still there, but the risk is lower.
+What remains after the measures is the **residual risk**. It is compared with the **risk tolerance** set by the organization. If it is above, add a measure or choose another response; if it is within, the owner can accept it. A **compensating control** replaces a recommended control that can't be applied, for example isolating a medical device that can't be patched. The vulnerability is still there, but the risk is lower.
 
 The analyst analyzes and recommends. The **risk owner** decides, because that person answers for the activity.
 

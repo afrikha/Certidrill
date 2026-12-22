@@ -1,20 +1,20 @@
-A playbook turns an incident response plan into steps that any analyst on shift can follow, and that a SOAR platform can partly run. Topic 1.1 asks you to interpret the parts of a playbook, topic 1.2 to choose the tools a scenario needs, and topic 1.3 to apply a playbook to common cases: unauthorized elevation of privilege, denial of service and website defacement. Exam items show an extract and ask what a component does, what is missing, which tool fits or which step comes next.
+A playbook turns an incident response plan into steps that any analyst on shift can follow, and that a SOAR platform can partly run. Topics 1.1 to 1.3 ask you to interpret its components, choose the tools a scenario needs, and apply it to unauthorized elevation of privilege, denial of service and website defacement.
 
 <!-- section: plan-playbook-runbook | objectives: 1.1.1 -->
 ## Policy, plan, playbook and runbook
 
-NIST SP 800-61 Rev. 3 describes playbooks as "actionable steps or tasks for people to perform during various scenarios or situations". They document procedures, which are based on the incident response policy and plan.
+NIST SP 800-61 Rev. 3 describes playbooks as "actionable steps or tasks for people to perform during various scenarios or situations".
 
 | Document | Answers | Typical content |
 | --- | --- | --- |
-| Policy | Who must do what, with which authority? | Management commitment, scope, definitions, roles, who may disconnect or shut down an asset, severity guidelines |
+| Policy | Who must do what, with which authority? | Scope, roles, who may disconnect or shut down an asset, severity guidelines |
 | Incident response plan | How does the organization respond in general? | Organization, communication, resources, coordination with outside parties |
 | Playbook | How do we handle this type of incident? | Trigger, decisions, tasks, owners, escalation for one scenario |
 | Runbook | How do I perform this one task? | Exact procedure, prerequisites, expected result, how to undo it |
 
-Some organizations use the last two words as synonyms. The useful distinction: a **playbook** has branches (the result of a step decides the next one); a **runbook** is a procedure with a predictable result. "Handle a suspected account compromise" is a playbook; "disable an account and revoke its sessions" is a runbook it calls.
+Some organizations use the last two words as synonyms. The useful distinction: a **playbook** has branches (a result decides the next step), and a **runbook** is a procedure with a predictable result. "Handle a suspected account compromise" is a playbook; "disable an account" is a runbook it calls.
 
-> **Exam trap.** If the stem asks where the **authority** to shut down a production server is defined, the answer is the policy. The decisions specific to ransomware are in the playbook; the exact steps to isolate a host in the EDR console are in the runbook.
+> **Exam trap.** The **authority** to shut down a production server is defined in the policy, the decisions specific to ransomware in the playbook, and the exact steps to isolate a host in the EDR console in the runbook.
 
 <!-- section: playbook-components | objectives: 1.1.1 -->
 ## The components of a playbook
@@ -22,9 +22,9 @@ Some organizations use the last two words as synonyms. The useful distinction: a
 | Component | What it contains | What goes wrong without it |
 | --- | --- | --- |
 | Trigger (initiating condition) | The alert, report or threshold that starts the playbook | Started too late, or for every weak signal |
-| Scope and exclusions | The incident types, assets and severities it covers, and those it doesn't | Applied to the wrong case |
+| Scope and exclusions | The incident types and assets it covers, and those it doesn't | Applied to the wrong case |
 | Roles and owners | Who does each task, who decides, who is informed | Two people do a task, or nobody does |
-| Prerequisites | Tools, permissions, access, contacts | The analyst discovers at 3 a.m. that access is missing |
+| Prerequisites | Tools, permissions, contacts | Access is missing at 3 a.m. |
 | Process steps | Ordered actions with their expected result | Results depend on who is on shift |
 | Decision points | Conditions that choose a branch | False positives get the full response |
 | Approval gates | Actions that need a named authority | An automated step stops a critical service |
@@ -33,11 +33,9 @@ Some organizations use the last two words as synonyms. The useful distinction: a
 | End state | The condition that closes the playbook | Incidents closed while the attacker is still present |
 | Review data | Version, author, last test, metrics | Outdated steps and contacts |
 
-CISA's incident response playbook for US federal agencies shows a clear scope: confirmed malicious activity for which a major incident has been declared or not yet been reasonably ruled out, such as lateral movement or a compromised administrator account. It does not apply when a user clicks a phishing email and no compromise results.
+CISA's playbook for US federal agencies shows a clear scope: confirmed malicious activity for which a major incident has been declared or not yet reasonably ruled out, such as lateral movement. It does not apply when a user clicks a phishing email and no compromise results. In Cisco XDR, the Cisco Managed Incident Playbook groups its tasks in four phases: identification, containment, eradication and recovery.
 
-Phases group the tasks: the Cisco Managed Incident Playbook in Cisco XDR uses identification, containment, eradication and recovery. In Splunk Enterprise Security, a response plan is a template of phases whose tasks can have an owner and require a note.
-
-Read this extract as an exam exhibit:
+Read this extract:
 
 ```text
 PLAYBOOK  PB-07 Suspicious privileged group change      Version 3.1   Last tested 2026-10-06
@@ -53,24 +51,25 @@ Step  Action                                         Owner        Tool          
 5     Search for other actions by both accounts      Tier 2       SIEM            6
 ```
 
-Interpretation: step 1 separates approved work from incidents, step 2 uses the phone because email may be compromised, step 3b collects evidence **before** step 4 changes the accounts, and the approval has a deputy after 15 minutes. Missing from the extract: recovery, notification and an end state.
+Step 2 uses the phone because email may be compromised, step 3b collects evidence **before** step 4 changes the accounts, and the approval passes to a deputy after 15 minutes. Missing: recovery, notification and an end state.
 
-> **Exam trap.** An owner and an approver are different roles. Tier 2 **performs** step 4; the incident manager **authorizes** it. An answer that lets the tool act alone at an approval gate ignores the playbook.
+> **Exam trap.** An owner and an approver are different roles. Tier 2 **performs** step 4; the incident manager **authorizes** it.
 
 <!-- section: playbook-logic | objectives: 1.1.1 -->
 ## Reading the logic of a machine-readable playbook
 
-CACAO Security Playbooks 2.0, an OASIS specification, is an open JSON format for sharing playbooks between organizations and tools. You don't need the syntax, but its vocabulary helps you read any automated playbook:
+CACAO Security Playbooks 2.0, an OASIS specification, is an open JSON format for sharing playbooks. Its vocabulary helps you read any automated playbook:
 
 | CACAO element | Meaning |
 | --- | --- |
-| Playbook types | Attack, detection, engagement, investigation, mitigation, notification, prevention, remediation |
-| Step types | `start`, `end`, `action`, `playbook-action` (calls another playbook), `parallel`, `if-condition`, `while-condition`, `switch-condition` |
-| `on_success`, `on_failure`, `on_completion` | The next step when this one succeeds, fails, or finishes whatever the result |
+| Playbook types | Attack, detection, engagement, investigation, mitigation (when remediation isn't initially possible), notification, prevention, remediation |
+| Step types | `start`, `end`; `action` (processes its commands in the listed order); `playbook-action` (calls another playbook); `parallel` (waits for all its branches); `if-condition` (two outcomes); `switch-condition` (compares one variable with several values); `while-condition` (repeats while its condition is true) |
+| `on_success`, `on_failure` | The next step when this one succeeds or fails |
+| `on_completion` | The single next step once the commands are completed; can't be combined with the other two |
 | `timeout` | Time in milliseconds after which the step is considered failed |
 | Agent and target | The agent executes the command; the target is what it acts on |
-| `severity` and `priority` | Seriousness of the condition (100 is the highest); order among playbooks (1 is the highest, 100 the lowest) |
-| `impact` | The effect that **running the playbook** may have on the organization, not the damage of the incident |
+| `severity`, `priority` | Seriousness of the condition (100 is the highest); order among playbooks (1 is the highest, 100 the lowest) |
+| `impact` | The effect that **running the playbook** may have, not the damage of the incident |
 
 ```json
 "action--7c1e0f52-3b0a-4d55-9a53-1f2f6b1c9e01": {
@@ -86,42 +85,45 @@ CACAO Security Playbooks 2.0, an OASIS specification, is an open JSON format for
 }
 ```
 
-This step is **manual**: a person isolates the machine. Without success within 900,000 ms (15 minutes), the step counts as failed and the playbook follows `on_failure`, for example an escalation. The extract doesn't prove that isolation happened; only the execution record does.
+This step is **manual**. Without success within 900,000 ms (15 minutes), it counts as failed and the playbook follows `on_failure`. The extract doesn't prove that isolation happened; only the execution record does.
 
-In a SOAR platform, the approval gate is a step too: the Prompt block of Splunk SOAR asks a user or role and waits, until the required response time has passed. A good design states what happens then: escalate, not silently continue.
+In a SOAR platform, the approval gate is a step too: the Prompt block of Splunk SOAR asks a user or role and waits, until the required response time has passed. A good design then escalates and doesn't silently continue.
 
-> **Exam tip.** A purely investigative playbook has a low `impact` and suits full automation. One that changes firewall rules or moves laptops to a quarantine VLAN has a higher `impact`: keep human approval, at least for critical assets.
+> **Exam tip.** A purely investigative playbook has a low `impact` and suits full automation. One that changes firewall rules has a higher `impact`: keep human approval.
 
 <!-- section: tools-for-scenario | objectives: 1.2.1 -->
 ## Choosing the tools a scenario needs
 
-Start from the question the step must answer, then choose the tool that holds that data or can take that action.
+Choose the tool that holds the data or can take the action.
 
 | The step must… | Tool category | Not enough on its own |
 | --- | --- | --- |
 | Correlate events from many sources, search history | SIEM | Doesn't see what was never logged |
 | See processes, files and command lines on a host; isolate it | EDR | Needs an agent: blind on unmanaged devices |
 | Know who talked to whom, how much, when | Flow records (NetFlow, IPFIX) | No payload |
+| Link an address and a time to a device | DHCP and address translation (NAT) logs | A MAC address can be falsified |
+| Know who did what, and when, in a cloud account | Provider's audit log | No activity inside the servers |
 | Read the content of an exchange | Full packet capture | Storage cost; encrypted payload stays unreadable |
-| Test a suspicious file safely | Sandbox | Malware may detect the sandbox |
+| Test a suspicious file safely | Sandbox, private for a targeted sample: a public service can alert the attacker | Malware may detect the sandbox |
 | Know whether an address, domain or hash is known | Threat intelligence platform | "Unknown" doesn't mean harmless |
 | Detect a user who departs from normal behavior | UEBA | Needs a baseline; an anomaly is not a proof |
 | Disable an account, revoke sessions, change group membership | Directory or identity provider | Doesn't clean the host |
+| Quarantine a device that accepts no agent | Network access control, by MAC or IP address | The network must enforce it |
 | Detect a changed web page or system file | File integrity monitoring | Shows the change, not who made it |
-| Block malicious HTTP requests to an application | Web application firewall (WAF) | Doesn't absorb a saturated link |
+| Block malicious HTTP requests | Web application firewall (WAF) | Doesn't relieve a saturated link |
 | Absorb a volumetric flood | Upstream DDoS mitigation service, ISP, CDN | Must be arranged before the attack |
 | Establish which data left | DLP, proxy and storage access logs | Encrypted content escapes inspection |
-| Track tasks, approvals and evidence | Case management or ticketing | Doesn't act |
-| Chain these tools through their APIs | SOAR | Automates decisions you have already defined |
+| Track tasks and approvals | Case management or ticketing | Doesn't act |
+| Chain these tools through their APIs | SOAR | Automates only decisions already defined |
 
-Then check the constraints: is an agent possible (IoT, contractor laptop)? Is the tool independent of the compromised system? CISA advises out-of-band communication, and notifying users of compromised systems by phone rather than email.
+Don't use a tool that the attacker may control: CISA advises out-of-band communication, and not notifying users of compromised machines by email. An abuse report must give the source port and an accurate time, because many devices can share one public address.
 
-> **Exam trap.** Match the tool to the **step**, not to the incident. In a phishing case, the email gateway finds the other recipients, the sandbox analyzes the attachment, the EDR shows who ran it and the identity provider stops the stolen password.
+> **Exam trap.** Match the tool to the **step**, not to the incident. In one phishing case, the email gateway finds the other recipients, the sandbox analyzes the attachment and the EDR shows who ran it.
 
 <!-- section: privilege-elevation | objectives: 1.3.1 -->
 ## Applying a playbook: unauthorized elevation of privilege
 
-MITRE ATT&CK describes the Privilege Escalation tactic as techniques used "to gain higher-level permissions on a system or network": exploitation of a flaw, abuse of an elevation mechanism, account manipulation or use of valid accounts. The analyst sees the result in the logs:
+In MITRE ATT&CK, Privilege Escalation covers the exploitation of a flaw, the abuse of an elevation mechanism, account manipulation and the use of valid accounts. The logs show the result:
 
 ```text
 2026-12-14 02:11:48  SRV-FILE02  EventID 4672  Special privileges assigned to new logon.
@@ -133,8 +135,8 @@ MITRE ATT&CK describes the Privilege Escalation tactic as techniques used "to ga
 ```
 
 - **Proves**: `svc-backup2` opened a session with sensitive privileges and, in that same session (same Logon ID), added `t.moreau` to the local Administrators group.
-- **Does not prove**: that the change was unauthorized, who was using the service account, or that `t.moreau` knows about it. Event 4672 alone is common: every logon of the Local System account generates it.
-- **Next**: look for an approved change, then find the logon that opened session `0x5A31C7` (event 4624) and its source.
+- **Does not prove**: that the change was unauthorized, or who was using the service account. Event 4672 alone is common: every logon of the Local System account generates it.
+- **Next**: look for an approved change, then the logon that opened this session (event 4624) and its source.
 
 On Linux, `sudo` logs successful and failed attempts:
 
@@ -142,27 +144,27 @@ On Linux, `sudo` logs successful and failed attempts:
 Dec 14 02:20:31 web01 sudo: tmoreau : user NOT in sudoers ; TTY=pts/0 ; PWD=/home/tmoreau ; USER=root ; COMMAND=/usr/bin/id
 ```
 
-This is a **refused** attempt: evidence of an intention or a mistake, not of an elevation.
+This is a **refused** attempt, like "command not allowed" or "3 incorrect password attempts": not an elevation. A line without a reason is a command that sudo accepted.
 
 | Step | Action |
 | --- | --- |
 | 1. Validate | Compare with change tickets; call the owner of the account that made the change |
-| 2. Scope | Same account and same source on other systems; new accounts, scheduled tasks, services, keys |
-| 3. Preserve | Export logs; capture memory and disk image if the host needs forensic analysis |
+| 2. Scope | Same account and source on other systems; new accounts, scheduled tasks, services, keys |
+| 3. Preserve | Export logs; capture memory and disk if the host needs forensic analysis |
 | 4. Contain | Remove the added membership, disable the accounts involved, revoke their sessions, isolate the host if needed |
-| 5. Eradicate | Fix the cause: patch the exploited flaw, correct the rights, rotate exposed passwords, keys and service account secrets; remove persistence |
-| 6. Recover and learn | Restore legitimate access with least privilege, monitor the accounts, add a detection, update the playbook |
+| 5. Eradicate | Fix the cause: patch the flaw, correct the rights (such as a sudo rule `NOPASSWD: ALL`), rotate exposed passwords, keys and service account secrets; remove persistence (such as an added setuid file owned by root) |
+| 6. Recover and learn | Restore legitimate access with least privilege, monitor, add a detection, update the playbook |
 
-> **Exam trap.** Removing the user from the group is containment, not eradication. If the service account's password is still known to the attacker, the membership comes back. "Why did it recur?" points to the root cause.
+> **Exam trap.** Removing the user from the group is containment, not eradication. If the attacker still knows the service account's password, the membership comes back.
 
 <!-- section: dos-ddos | objectives: 1.3.1 -->
 ## Applying a playbook: DoS and DDoS
 
-A **DoS** attack comes from one or a few computers; a **DDoS** attack comes from many, often a botnet. CISA sorts the techniques into three types, which can be combined, and the type decides the response:
+A **DoS** attack comes from one or a few computers; a **DDoS** attack comes from many, often a botnet. CISA sorts the techniques into three types, which can be combined:
 
 | Type | Exhausts | What you see | First effective action |
 | --- | --- | --- | --- |
-| Volumetric | Bandwidth | Saturated internet link, large inbound volume, often UDP from reflectors | Filtering **upstream**: ISP, DDoS mitigation service, CDN |
+| Volumetric | Bandwidth | Saturated internet link, often UDP from reflectors | Filtering **upstream**: ISP, DDoS mitigation service, CDN |
 | Protocol (layers 3 and 4) | Connection state on servers, firewalls, load balancers | Many incomplete connections, moderate bandwidth | SYN cookies, filtering at the edge, mitigation service |
 | Application (layer 7) | CPU, threads, database of one application | Normal bandwidth, many valid-looking requests to one costly URL | WAF rules, rate limiting, challenge for bots, caching |
 
@@ -173,18 +175,20 @@ A **DoS** attack comes from one or a few computers; a **DDoS** attack comes from
 14:02:11.100271 IP 192.0.2.14.33019 > 203.0.113.20.443: Flags [S], seq 401177265, win 1024, length 0
 ```
 
-If thousands of such lines arrive per second and no handshake completes, this is a SYN flood, a protocol attack. The capture doesn't prove who sends it: source addresses can be spoofed, so blocking them one by one may hit innocent hosts. In a reflection attack, the visible sources are usually legitimate public servers.
+If thousands of such lines arrive per second and no handshake completes, this is a SYN flood, a protocol attack. Source addresses can be spoofed, so blocking them one by one may hit innocent hosts. In a reflection attack, the visible sources are usually legitimate servers.
 
-CISA lists the response steps in this sequence: identify the attack, activate the incident response plan, notify the ISP or hosting provider, gather evidence (timestamps, addresses, captures, logs), filter traffic, enable the mitigation service, scale up capacity, use a CDN, communicate, then learn from the attack. Most of them only work if contracts, contacts and a traffic baseline existed before; "identify" includes ruling out a failed change or a legitimate peak.
+CISA lists these steps: identify the attack, activate the incident response plan, notify the ISP or hosting provider, gather evidence, filter traffic, enable the mitigation service, add capacity, communicate, learn. Contracts, contacts and a traffic baseline must exist before; "identify" includes ruling out a failed change or a legitimate peak.
 
-> **Exam trap.** When the internet link itself is full, a rule on your own firewall drops packets that have already crossed the link. The next step is the provider. Conversely, when bandwidth is normal and one search page is overloaded, more bandwidth changes nothing.
+Measures have side effects. A discard route protects the network but takes the attacked address offline; a limit per source address also hits the users who share this address.
 
-> **Exam tip.** While the team fights a DDoS, keep watching the other alerts: ATT&CK notes that a network denial of service can serve as a distraction from other malicious activity.
+> **Exam trap.** When the internet link is full, a rule on your own firewall drops packets that have already crossed it: call the provider. When bandwidth is normal and one search page is overloaded, more bandwidth changes nothing.
+
+> **Exam tip.** During a DDoS, keep watching the other alerts: ATT&CK notes that it can distract from other malicious activity.
 
 <!-- section: website-defacement | objectives: 1.3.1 -->
 ## Applying a playbook: website defacement
 
-Defacement modifies visual content, so it is an attack on **integrity**. ATT&CK distinguishes external defacement (public sites) from internal defacement (intranet pages, desktop wallpaper). The page is a symptom: somebody obtained write access through a vulnerable application, a stolen credential or a cloud storage permission.
+Defacement modifies visual content, so it is an attack on **integrity**. ATT&CK distinguishes external defacement (public sites) from internal defacement (intranet pages, desktop wallpaper), which often comes after other objectives were reached: look beyond the altered server. The page is a symptom: somebody obtained write access.
 
 ```text
 $ sha256sum -c /secure/web-baseline.sha256
@@ -197,30 +201,29 @@ sha256sum: WARNING: 1 computed checksum did NOT match
 ```
 
 - **Proves**: `index.html` differs from the baseline, and the CMS accepted a save request authenticated as `editor3` from 203.0.113.77.
-- **Does not prove**: that `editor3` acted personally, that the two facts are linked (compare the file's modification time), or that nothing else was changed. New files are not in the baseline list, so the check ignores them.
-- **Next**: check with the editor, search all requests from that address and account, and look for files added to the web directories.
+- **Does not prove**: that `editor3` acted personally, that the two facts are linked (compare the file's modification time, after converting both times to the same time zone), or that nothing else was changed. The check ignores new files, which are not in the baseline.
+- **Next**: call the editor, search all requests from that address and account, and look for added files.
 
 | Step | Action |
 | --- | --- |
-| 1. Confirm | Compare with the baseline; rule out a planned publication, a DNS change or a third-party script |
-| 2. Preserve | Copy the altered page, web server, CMS and authentication logs, and the disk image if required, before restoring |
-| 3. Contain | Take the server out of rotation and show a static maintenance page; disable the account used; block the access path |
+| 1. Confirm | Compare with the baseline; rule out a planned publication or a third-party script. If a DNS record was altered, act in the DNS zone, not on the server |
+| 2. Preserve | Copy the altered page, the logs, and the disk image if required, before restoring |
+| 3. Contain | Show a static maintenance page from another server; disable the account used; block the access path |
 | 4. Find the cause | Vulnerable component, stolen credential, exposed administration page, storage permissions |
 | 5. Eradicate | Patch, remove added files and accounts, rotate the secrets of the site and its database |
 | 6. Recover | Redeploy from a clean, trusted source; verify checksums; monitor closely |
-| 7. Communicate and learn | One spokesperson, agreed message; add integrity monitoring and restrict administration access |
+| 7. Communicate and learn | One spokesperson; add integrity monitoring, restrict administration access |
 
-ATT&CK also warns that a defaced site can prepare later attacks on its visitors, so check whether scripts were added, not only images and text.
+A defaced site can also prepare attacks on its visitors, so check whether scripts were added.
 
-> **Exam trap.** Restoring the backup immediately destroys evidence and brings back the same vulnerability: the site is defaced again. Preserve, contain, fix the cause, then restore.
+> **Exam trap.** Restoring the backup immediately destroys evidence and brings back the same vulnerability. Preserve, contain, fix the cause, then restore.
 
 <!-- section: key-points -->
 ## Key points
 
-- Policy gives authority, the plan organizes the response, a playbook guides one scenario with its decisions, a runbook details one task.
-- Know what each component prevents: trigger, scope, owners, prerequisites, steps, decision points, approval gates, escalation, evidence handling, end state, review data.
-- In CACAO 2.0, `on_failure` also follows a `timeout`, and `impact` is the effect of running the playbook, not the damage of the incident.
-- Choose the tool by the question the step asks: EDR for execution on a host, SIEM for correlation, flows for volumes, packet capture for content, identity provider to stop an account, SOAR to chain tools.
-- Privilege elevation: validate against changes, scope the account, preserve, contain, fix the root cause. Event 4732 shows a member added to a local group; 4672 alone is common.
-- DDoS: volumetric is filtered upstream, protocol attacks exhaust connection state, application attacks need WAF and rate limits; source addresses may be spoofed.
-- Defacement is an integrity incident: preserve, contain, fix the entry point, then redeploy from a clean source.
+- Policy gives authority, the plan organizes the response, a playbook guides one scenario, a runbook details one task.
+- In CACAO 2.0, `on_failure` also follows a `timeout`, `on_completion` excludes the two others, and `impact` is the effect of running the playbook.
+- Choose the tool by the step, not by the incident.
+- Privilege elevation: validate, scope, preserve, contain, fix the root cause. Event 4672 alone is common.
+- DDoS: the exhausted resource decides the response; a full link is filtered upstream.
+- Defacement is an integrity incident: preserve, contain and fix the entry point before you restore.

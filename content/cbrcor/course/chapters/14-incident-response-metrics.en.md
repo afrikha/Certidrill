@@ -32,7 +32,13 @@ The work is not a straight line. If eradication reveals a new infected host, tha
 | Recover | Is it safe to go back to production? | Backups were checked **before** use, restored assets were checked, owners confirm normal operation |
 | Close and improve | What do we change? | After-action report written, improvement actions have an owner and a date |
 
-Two tasks run through every step: recording actions and preserving evidence with its integrity and provenance, and communicating with the people who need to know.
+Two tasks run through every step. The first is to record actions, as soon as an incident is suspected, and to preserve evidence with its integrity and provenance. The second is to communicate; Rev. 3 separates coordination (parties with a role in the response), notification (affected people, regulators), public communication (media) and information sharing (threat information, usually voluntary).
+
+Three rules protect the end of the workflow:
+
+- **Rebuild** a host instead of cleaning it when an attacker had administrator access, system files were replaced, the host is unstable after cleaning, or the extent of the infection is in doubt. Install the missing update before the host is reconnected.
+- If every backup is later than the intrusion, reinstall from a trusted source and import checked data.
+- SP 800-184 asks for two things before recovery starts in earnest: basic knowledge of the adversary's objective, and high confidence in how access is kept. The full root cause can come later.
 
 > **Exam trap.** The "next step" is often the one the team skipped. If a stem says that the malware was deleted and asks what comes next, check first whether the scope was established. Cleaning one host while the same account is active on three others is not eradication.
 
@@ -67,7 +73,7 @@ C comes first: privacy data, privileged access and an action **in progress** tha
 <!-- section: contain-decisions | objectives: 1.7.1 -->
 ## Choose the containment
 
-The criteria are the potential damage, the need for evidence, service availability, the time and resources needed, the effectiveness (partial or full) and the duration of the measure.
+The criteria are the potential damage, the need for evidence, service availability, the time and resources needed, the effectiveness (partial or full) and the duration of the measure (emergency, temporary or permanent). Give each measure an end date and an owner.
 
 | Situation | Better decision |
 | --- | --- |
@@ -77,14 +83,16 @@ The criteria are the potential damage, the need for evidence, service availabili
 | Volumetric DDoS that fills the internet link | Upstream filtering by the provider; a local firewall rule acts after the link is full |
 | A request to "watch the attacker for a while" | Ask the legal department first: the delay lets the attacker go further |
 
-Do not assume that isolation ends the damage: Rev. 2 describes a malicious process that destroys data when its regular pings fail.
+Do not assume that isolation ends the damage: Rev. 2 describes a malicious process that destroys data when its regular pings fail. After isolation, check what still runs on the host.
+
+Against a skilled attacker, isolated actions can reveal the response. Map the known accesses and cut them together, unless waiting costs more, for example because data is leaving.
 
 Automatic containment is an option in Rev. 3, for example quarantining a file or moving an endpoint to an isolated network. Handlers must still be able to choose actions by hand.
 
 <!-- section: metric-definitions | objectives: 1.8.1 -->
 ## Metrics: always check the two end points
 
-A time metric is the distance between two events. **There is no single definition** of the usual acronyms, so a stem gives the one it uses. The set below follows the AWS Security Incident Response Guide; other tools measure other intervals.
+A time metric is the distance between two events. **There is no single definition** of the usual acronyms, so a stem gives the one it uses. The set below follows the AWS technical guide on incident response; other tools measure other intervals.
 
 | Metric | From | To | A high value points to |
 | --- | --- | --- | --- |
@@ -139,7 +147,7 @@ Read it in three moves:
 2. **What got worse?** Acknowledgement. Alert volume grew more than three times and analysts now need over three hours to take an alert.
 3. **Is containment really worse?** No. MTTC includes the wait. After acknowledgement, containment took 3 h 40 in Q2 and 3 h 20 in Q3.
 
-The recommendation is to tune and group the noisy new rules and automate enrichment, not to disable all 60 and not to rewrite the containment playbook.
+The recommendation is to tune and group the noisy new rules and automate enrichment, not to disable all 60 and not to rewrite the containment playbook. Before you promise a gain, recalculate the whole timeline: when steps run in parallel, the gains of two changes don't simply add up.
 
 | Observation | Area to improve |
 | --- | --- |

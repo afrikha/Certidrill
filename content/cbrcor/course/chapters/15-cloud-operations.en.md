@@ -9,10 +9,10 @@ NIST SP 800-145 defines four deployment models. The test is **who the infrastruc
 | --- | --- | --- | --- |
 | Private | One organization, with several internal consumers | On or off premises; run by the organization, a third party or both | Most control and the widest access to logs; most work if you run it |
 | Community | Organizations with shared concerns (mission, compliance, security requirements) | On or off premises; run by members, a third party or both | Common rules; incidents and evidence can concern several members |
-| Public | The general public | On the provider's premises | Least visibility into the platform; contract and provider tools decide what you see |
+| Public | The general public; the owner can be a business, a university or a government | On the provider's premises | Least visibility into the platform; contract and provider tools decide what you see |
 | Hybrid | Two or more distinct clouds bound by technology that makes data and applications portable | Mixed | Two sets of logs, identities and procedures to correlate |
 
-> **Exam trap.** A private cloud hosted and operated by a third party is still private. A data center plus a SaaS subscription that exchange nothing is not a hybrid cloud in the NIST sense: the clouds must be bound together.
+> **Exam trap.** A private cloud hosted and operated by a third party is still private. A data center plus a SaaS subscription that exchange nothing is not a hybrid cloud in the NIST sense: the clouds must be bound together. An isolated virtual network at a public provider is still public cloud.
 
 **Multicloud**, the use of several providers, is a common word but not one of the four NIST models. For a SOC its effect is concrete: field names, time formats, severity scales and identity names differ from one provider to another, so normalization comes before correlation.
 
@@ -21,7 +21,7 @@ Choose the model from the constraint in the stem:
 | Requirement | Model |
 | --- | --- |
 | Several hospitals must share a platform built for the same health rules | Community |
-| Dedicated infrastructure, but no staff to run it | Private, operated by a third party |
+| Dedicated infrastructure, but no staff to run it | Private, operated by a third party: protect both perimeters and the link between them |
 | Unpredictable peaks, no sensitive data, no hardware budget | Public |
 | Sensitive database stays in the private cloud, web tier overflows to a provider at peak times | Hybrid (cloud bursting) |
 
@@ -111,15 +111,17 @@ Flow logs answer another question: did traffic pass?
 2 123456789012 eni-0a1b2c3d4e5f67890 - - - - - - - 1796264470 1796264530 - SKIPDATA
 ```
 
-In the default format, the fields after the interface are source, destination, source port, destination port, protocol, packets, bytes, start, end, action and log status. The first line shows 56 MB sent to an outside host on port 443, accepted. It gives the volume, not the content: it could be a backup. The second shows a blocked SSH attempt. The third says that records were **skipped**: the absence of a flow in that minute is not proof that nothing happened.
+In the default format, the fields after the interface are source, destination, source port, destination port, protocol, packets, bytes, start, end, action and log status. The first line shows about 59 MB (58,720,256 bytes) sent to an outside host on port 443, accepted. It gives the volume, not the content: it could be a backup. A flow record names no identity and doesn't show whether a sign-in succeeded. The second shows a blocked SSH attempt. The third says that records were **skipped**: the absence of a flow in that minute is not proof that nothing happened. `NODATA`, by contrast, means that the interface had no traffic in the interval.
+
+Control plane logs have limits too. By default, a CloudTrail trail records management events but not **data events**, such as the reading of an object in a bucket. Default retention can be short: the Azure activity log keeps events for 90 days, so export it if you need more.
 
 <!-- section: respond | objectives: 1.10.1 -->
 ## Investigate and contain on IaaS
 
-Collecting evidence from a cloud server follows an order, because elasticity works against you. The AWS Security Incident Response Guide gives this one for an instance:
+Collecting evidence from a cloud server follows an order, because elasticity works against you. The AWS technical guide on incident response gives this one for an instance; SP 800-86 instead collects volatile data, such as memory, before the disks:
 
 1. Record its metadata: identifiers, addresses, image, attached rules, launch time.
-2. Protect it: enable termination protection, keep its volumes after termination, tag it as under investigation.
+2. Protect it: enable termination protection, keep its volumes after termination, tag it as under investigation. Termination protection doesn't stop Auto Scaling from terminating an instance.
 3. Take a **disk snapshot**.
 4. Acquire **memory**, which a snapshot does not contain.
 5. Collect live artifacts only if disk or memory can't be acquired, or for a valid reason: it modifies the system.
@@ -136,9 +138,9 @@ Containment takes three forms:
 | Technique and access | Remove permissions, deactivate keys, revoke temporary credentials | A long-term key and the sessions created from it are two separate things: treat both |
 | Destination | Isolate the target by filtering, or stop it | A subnet rule hits every host of the subnet; a shutdown loses memory |
 
-> **Exam trap.** On AWS, changing a security group does not cut **tracked** connections that already exist; it only blocks new ones. If the stem says the attacker's session is still open after the change, that is why.
+> **Exam trap.** On AWS, changing a security group does not immediately cut **tracked** connections that already exist; it only blocks new ones. If the stem says the attacker's session is still open after the change, that is why. A network ACL that blocks the traffic in either direction breaks existing connections, but it applies to the whole subnet: deny only the attacker's address.
 
-On PaaS, SP 800-144 describes containment as reducing or removing the function that the attacker uses, for example with a web application firewall, or taking the whole application offline. For a flaw in the platform itself, only the provider can act.
+On PaaS, SP 800-144 describes containment as reducing or removing the function that the attacker uses, for example by filtering certain users or features with a web application firewall, or taking the whole application offline. If the attacker uses a stolen account, disable it **and** end its open sessions; blocking addresses is weak, because they change. For a flaw in the platform itself, only the provider can act.
 
 <!-- section: choose-and-prepare | objectives: 1.10.1 -->
 ## Choose the platform and prepare the provider
@@ -163,6 +165,6 @@ Settle these points **before** signing, since contracts are hard to change durin
 - Elasticity destroys local evidence: export logs, inventory through the API, watch the control plane first.
 - The customer always keeps data and access. OS patching is the customer's on IaaS, the provider's on PaaS; code and libraries stay with the customer on both.
 - PaaS: no agent, no memory image; write and export application logs.
-- Control plane logs show who changed what; flow logs show volume and verdict, not content; `SKIPDATA` is a gap.
+- Control plane logs show who changed what; flow logs show volume and verdict, not content or identity; `SKIPDATA` is a gap.
 - IaaS evidence: metadata, protection, snapshot, memory, detach, isolate. Keys and existing sessions need separate treatment.
 - Put log access, notification, evidence and authority in the contract.
