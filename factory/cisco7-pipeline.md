@@ -122,6 +122,7 @@ Started 2026-12-22, while PR #60 (wave 6) was waiting for CI, on the owner's ins
 | QZ-enauto-51 | 10 (dragdrop 1, multi 3, ordering 1, single 5), 0 problème |
 | QZ-enauto-45 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | FIX-dccor-vmm | OK : chapitre 17 de DCCOR, une question de quiz et une question de banque corrigés (SCVMM et vPod remplacés par Nutanix AHV), réponses inchangées, validate, check-cert et check-quiz 0 problème |
+| QZ-enauto-53 | 10 (dragdrop 1, multi 3, ordering 1, single 5), 0 problème |
 
 ## Review / FIX notes
 - DCCOR, chapitre 17 et questions liées : SCVMM et vPod présentés comme pris en charge, à vérifier (rapport A-dcaci).

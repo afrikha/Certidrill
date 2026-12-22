@@ -1,0 +1,460 @@
+chapter: 53-fastmcp-server
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: enauto-qz-53-01
+    objective: "5.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A NOC uses an AI client that is connected to a FastMCP server. The operators want to choose "Diagnose a branch" in a menu of the client, enter the name of the site, and send a prepared text to the model.
+
+        Which FastMCP element should the developer add to the server?
+    body:
+      options:
+        - { id: a, text: { en: "A function decorated with `@mcp.tool`" } }
+        - { id: b, text: { en: "A function decorated with `@mcp.resource(\"noc://diagnose\")`" } }
+        - { id: c, text: { en: "A function decorated with `@mcp.prompt`" } }
+        - { id: d, text: { en: "A function decorated with `@lifespan`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A prompt is a template that the user selects, often in a menu, and its parameters are filled in before the text goes to the model. The three types of object differ by who decides to use them: the user for a prompt, the application for a resource, the model for a tool.
+      options:
+        a: { en: "The model decides to call a tool during its reasoning. The operator doesn't select it in a menu of templates." }
+        b: { en: "A resource gives data that the application reads by URI, for example a list of routers." }
+        d: { en: "The lifespan prepares objects such as API clients when the server starts. Users and models don't see it." }
+    references:
+      - title: "Overview - Model Context Protocol"
+        url: https://modelcontextprotocol.io/specification/2026-07-28/server
+      - title: "Prompts - FastMCP"
+        url: https://gofastmcp.com/docs/servers/prompts
+
+  # ------------------------------------------------------------------ 2
+  - id: enauto-qz-53-02
+    objective: "5.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An MCP client starts a FastMCP server over stdio. During a test, the developer wants one of the tools to write a line of text before each RESTCONF request. The variable `url` contains the address of the request.
+
+        Which statement can the developer add to the tool without a risk for the MCP session?
+    body:
+      options:
+        - { id: a, text: { en: "`print(f\"GET {url}\")`" } }
+        - { id: b, text: { en: "`print(f\"GET {url}\", flush=True)`" } }
+        - { id: c, text: { en: "`sys.stdout.write(f\"GET {url}\\n\")`" } }
+        - { id: d, text: { en: "`print(f\"GET {url}\", file=sys.stderr)`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          With stdio, the standard output of the server process carries the MCP messages, and nothing else may be written there. The standard error is free for logs, so `file=sys.stderr` is safe.
+      options:
+        a: { en: "`print()` writes to the standard output by default, in the middle of the protocol messages." }
+        b: { en: "`flush=True` only sends the text immediately. The destination is still the standard output." }
+        c: { en: "This writes to the standard output directly, with the same effect as `print()`." }
+    references:
+      - title: "stdio - Model Context Protocol"
+        url: https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio
+
+  # ------------------------------------------------------------------ 3
+  - id: enauto-qz-53-03
+    objective: "5.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A FastMCP server is created with `mask_error_details=True`. When router R1 doesn't answer, `requests` raises a `ConnectTimeout` whose text contains the management address of R1. The agent receives only `Error calling tool 'interface_problems'`.
+
+        The agent must be able to tell the user that R1 is unreachable, but no address may leave the server. What should the developer do in the tool?
+    body:
+      options:
+        - { id: a, text: { en: "Catch the exception and raise `RuntimeError(\"R1 is unreachable.\")`." } }
+        - { id: b, text: { en: "Catch the exception and raise `ToolError(\"R1 is unreachable.\")`." } }
+        - { id: c, text: { en: "Catch the exception and raise `ToolError(str(exc))`, where `exc` is the exception." } }
+        - { id: d, text: { en: "Catch the exception and return an empty list of interfaces." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The message of a `ToolError` always reaches the client, even when the server masks error details. The developer therefore writes a text that helps the agent and contains nothing confidential. Unexpected exceptions stay masked.
+      options:
+        a: { en: "`RuntimeError` is an ordinary exception. With `mask_error_details=True`, its text is replaced with the same general message." }
+        c: { en: "The text of the original exception contains the management address, and a `ToolError` is not masked." }
+        d: { en: "The agent would conclude that R1 has no interface with a problem." }
+    references:
+      - title: "Tools - FastMCP"
+        url: https://gofastmcp.com/docs/servers/tools
+
+  # ------------------------------------------------------------------ 4
+  - id: enauto-qz-53-04
+    objective: "5.4.1"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An engineer uses a FastMCP server on a workstation, over stdio. Now 20 colleagues need the same tools in their own MCP clients. The company wants one instance in the data center, where the controller credentials stay, and only these colleagues may call the tools.
+
+        Which two actions should the engineer take? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Start the server with `mcp.run(transport=\"http\")` and publish it through a TLS reverse proxy." } }
+        - { id: b, text: { en: "Give each colleague an `mcpServers` file with the `command` of the server and its `env` values." } }
+        - { id: c, text: { en: "Add the annotation `readOnlyHint` to each tool, so that unknown clients can't call it." } }
+        - { id: d, text: { en: "Configure an authentication provider on the server to verify the MCP clients." } }
+        - { id: e, text: { en: "Add a `password` parameter to each tool, so that the model sends it with each call." } }
+    answer: { optionIds: [ a, d ] }
+    explanation:
+      correct:
+        en: |
+          Streamable HTTP lets several clients share one server process over the network, and the proxy adds the encryption. This transport is open to anybody who can reach the port, so the server must also authenticate its clients. The controller credentials stay in the environment of this single instance.
+      options:
+        b: { en: "Each client would start its own local process, and the credentials would be copied to 20 workstations." }
+        c: { en: "An annotation is information for the client. It doesn't refuse any call." }
+        e: { en: "The password would pass through the context of the model. Credentials are never tool parameters." }
+    references:
+      - title: "HTTP Deployment - FastMCP"
+        url: https://gofastmcp.com/docs/deployment/http
+      - title: "Authentication - FastMCP"
+        url: https://gofastmcp.com/docs/servers/auth/authentication
+
+  # ------------------------------------------------------------------ 5
+  - id: enauto-qz-53-05
+    objective: "5.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A FastMCP server is generated from the OpenAPI document of Catalyst Center, with the code in the exhibit. All its tools work after a start. About one hour later, they all fail with the status 401, until somebody restarts the server.
+
+        Which change corrects the problem permanently?
+    exhibits:
+      - id: ex1
+        title: { en: "Server (extract)" }
+        body: |
+          ```python
+          token = request_token(BASE_URL, USER, PASSWORD)
+          client = httpx2.AsyncClient(
+              base_url=BASE_URL,
+              headers={"X-Auth-Token": token},
+              timeout=30,
+          )
+          mcp = FastMCP.from_openapi(
+              openapi_spec=spec, client=client, route_maps=READ_ONLY_MAPS)
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Give the `AsyncClient` an `auth` object that requests a new token after a 401." } }
+        - { id: b, text: { en: "Increase the `timeout` value of the `AsyncClient` from 30 to 86,400 seconds." } }
+        - { id: c, text: { en: "Send the same token in an `Authorization: Bearer` header of the `AsyncClient`." } }
+        - { id: d, text: { en: "Add a `RouteMap` that makes the token operation of the API a tool for the model." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The code requests one token at the start and puts it in a fixed header. A Catalyst Center token is valid for 60 minutes, and then the API returns 401. The HTTP client must therefore renew it, which an authentication object can do for all the generated tools.
+      options:
+        b: { en: "This value limits the time that the client waits for the network. It has no effect on the life of the token." }
+        c: { en: "Catalyst Center reads the token in `X-Auth-Token`. An expired token is refused in any header." }
+        d: { en: "The model would receive the token, but the header of the `AsyncClient` would still contain the old one. Authentication belongs in the code." }
+    references:
+      - title: "Authentication - Cisco Catalyst Center API 3.1.6 - Cisco DevNet"
+        url: https://developer.cisco.com/docs/catalyst-center/authentication/
+      - title: "OpenAPI 🤝 FastMCP - FastMCP"
+        url: https://gofastmcp.com/docs/integrations/openapi
+
+  # ------------------------------------------------------------------ 6
+  - id: enauto-qz-53-06
+    objective: "5.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        In the Meraki dashboard, three devices of the network `N_12` are offline. An AI agent calls the tool in the exhibit with this network and receives an empty list. With `limit` set to 50, it receives one of the three devices.
+
+        The tool must give the correct result with its default values, whatever the number of offline devices in the organization. Which change is necessary?
+    exhibits:
+      - id: ex1
+        title: { en: "Tool" }
+        body: |
+          ```python
+          @mcp.tool(annotations={"readOnlyHint": True})
+          def branch_devices_down(
+              network_id: str,
+              ctx: Context,
+              limit: Annotated[int, Field(ge=1, le=50)] = 20,
+          ) -> list[dict]:
+              """List the offline devices of one branch."""
+              rows = ctx.lifespan_context["meraki"].organizations \
+                  .getOrganizationDevicesAvailabilities(
+                      ORG_ID, total_pages="all", statuses=["offline"])
+              return [{"name": r["name"], "serial": r["serial"]}
+                      for r in rows[:limit] if r["network"]["id"] == network_id]
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Raise the maximum in `Field` to 1,000, so that the agent can ask for more rows." } }
+        - { id: b, text: { en: "Select the rows of the network first, then keep the first `limit` rows of the result." } }
+        - { id: c, text: { en: "Add `perPage=1000` to the SDK call, so that the reply contains all the devices." } }
+        - { id: d, text: { en: "Raise a `ToolError` for an empty list, so that the agent calls again with a higher `limit`." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `rows` contains the offline devices of the whole organization. `rows[:limit]` keeps the first 20 of them, and only then does the condition look for the network. The devices of `N_12` are further in the list, so they are lost before the test. The limit must apply to the rows that match, or the network must be a filter of the API request (`networkIds`).
+      options:
+        a: { en: "The default value would still be 20, and the result would still depend on the position of the devices in the list of the organization." }
+        c: { en: "`total_pages=\"all\"` already reads all the pages. The rows are lost later, in the last line." }
+        d: { en: "The first call would still be wrong, and a branch without a problem would give an error. With 50 rows, the list isn't empty but it is incomplete." }
+    references:
+      - title: "Get Organization Devices Availabilities - Meraki Dashboard API v1 - Cisco Meraki Developer Hub"
+        url: https://developer.cisco.com/meraki/api-v1/get-organization-devices-availabilities/
+      - title: "Tools - FastMCP"
+        url: https://gofastmcp.com/docs/servers/tools
+
+  # ------------------------------------------------------------------ 7
+  - id: enauto-qz-53-07
+    objective: "5.4.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A user asks an AI agent: "Does 10.10.2.1 have interface errors?" This is the management address of R2. The agent uses the FastMCP server in the exhibit, and its application reads a resource when the model asks for it. The model follows the messages that it receives.
+
+        Which six events occur, and in which order? To answer, move the appropriate events from the list to the answer area and arrange them in the correct order.
+    exhibits:
+      - id: ex1
+        title: { en: "Server (extract)" }
+        body: |
+          ```python
+          EDGES = {"R1": "10.10.1.1", "R2": "10.10.2.1"}
+
+          @mcp.resource("inventory://iosxe", mime_type="application/json")
+          def iosxe_inventory() -> dict:
+              return {"routers": EDGES}
+
+          @mcp.tool
+          def interface_problems(device: str, ctx: Context) -> list[dict]:
+              """List the interfaces of an IOS XE router that have errors."""
+              if device not in EDGES:
+                  raise ToolError(f"Unknown router {device}. Read inventory://iosxe.")
+              return read_problems(ctx.lifespan_context["iosxe"], EDGES[device])
+          ```
+    body:
+      count: 6
+      actions:
+        - { id: get, text: { en: "The server sends a RESTCONF request to the address that `EDGES` gives for R2." } }
+        - { id: schema, text: { en: "FastMCP returns a validation error, because an address isn't a router name." } }
+        - { id: accept, text: { en: "FastMCP validates `10.10.2.1` against the input schema and runs the function." } }
+        - { id: second, text: { en: "The model proposes a call with `device` set to `R2`." } }
+        - { id: first, text: { en: "The model proposes a call with `device` set to `10.10.2.1`." } }
+        - { id: direct, text: { en: "The server sends a RESTCONF request to the address that the model wrote." } }
+        - { id: read, text: { en: "The application reads `inventory://iosxe` and gives the content to the model." } }
+        - { id: refuse, text: { en: "The function raises a `ToolError`, and its message goes back to the model." } }
+    answer:
+      sequence: [ first, accept, refuse, read, second, get ]
+    explanation:
+      correct:
+        en: |
+          Nothing in the description says that `device` is a name, so the model sends the address of the user. The type is `str`, so the schema accepts it and the function runs. The allowlist then refuses the value, and the message of the `ToolError` says where to find the valid names. The inventory links the address to R2, and the second call sends the request.
+      options:
+        schema: { en: "The input schema only asks for a string. The refusal comes from the test on `EDGES` in the function, not from the validation." }
+        direct: { en: "The address of the model is never used as a destination. The function takes the address from `EDGES`, with the router name as the key." }
+    references:
+      - title: "Tools - FastMCP"
+        url: https://gofastmcp.com/docs/servers/tools
+      - title: "Resources & Templates - FastMCP"
+        url: https://gofastmcp.com/docs/servers/resources
+
+  # ------------------------------------------------------------------ 8
+  - id: enauto-qz-53-08
+    objective: "5.4.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A developer generates a FastMCP server from an OpenAPI document of Catalyst Center. The exhibit shows the only route maps that the developer passes to `FastMCP.from_openapi()`.
+
+        What does FastMCP do with each operation, and why? Match each operation with the correct explanation. Each explanation can be used once, more than once, or not at all.
+    exhibits:
+      - id: ex1
+        title: { en: "Route maps" }
+        body: |
+          ```python
+          route_maps=[
+              # Rule 1
+              RouteMap(methods=["PUT", "DELETE"], mcp_type=MCPType.EXCLUDE),
+              # Rule 2
+              RouteMap(methods=["GET"], pattern=r"/network-device$",
+                       mcp_type=MCPType.TOOL),
+              # Rule 3
+              RouteMap(pattern=r"/network-device", mcp_type=MCPType.EXCLUDE),
+              # Rule 4
+              RouteMap(methods=["GET"], pattern=r"/assuranceIssues",
+                       mcp_type=MCPType.TOOL),
+          ]
+          ```
+    body:
+      reuse: true
+      items:
+        - { id: r1, text: { en: "Rule 1 excludes it." } }
+        - { id: r2, text: { en: "Rule 2 makes it a tool." } }
+        - { id: r3, text: { en: "Rule 3 excludes it." } }
+        - { id: r4, text: { en: "Rule 4 makes it a tool." } }
+        - { id: tool, text: { en: "None of the four rules matches, and it becomes a tool." } }
+        - { id: none, text: { en: "None of the four rules matches, and it is excluded." } }
+      targets:
+        - { id: t1, text: { en: "`GET /dna/intent/api/v1/network-device`" } }
+        - { id: t2, text: { en: "`GET /dna/intent/api/v1/network-device/config`" } }
+        - { id: t3, text: { en: "`POST /dna/intent/api/v1/network-device`" } }
+        - { id: t4, text: { en: "`DELETE /dna/intent/api/v1/network-device/{id}`" } }
+        - { id: t5, text: { en: "`POST /dna/intent/api/v1/assuranceIssues/resolve`" } }
+    answer:
+      mapping: { t1: r2, t2: r3, t3: r3, t4: r1, t5: tool }
+    explanation:
+      correct:
+        en: |
+          FastMCP tests the rules in order, and the first one that matches the method and the path decides. The `$` of rule 2 stops it from matching `/network-device/config`, and its method list stops it from matching the POST: both reach rule 3, which has no method list. Rule 1 already decides for the DELETE, although rule 3 would match it too. Rule 4 accepts only GET, so the POST that resolves issues reaches the default rule of FastMCP, which makes each remaining operation a tool.
+      options:
+        r4: { en: "Rule 4 matches the path of the last operation, but not its method." }
+        none: { en: "Without a final `RouteMap(mcp_type=MCPType.EXCLUDE)`, an operation that no rule matches is exposed, and here it can write to the controller." }
+    references:
+      - title: "OpenAPI 🤝 FastMCP - FastMCP"
+        url: https://gofastmcp.com/docs/integrations/openapi
+
+  # ------------------------------------------------------------------ 9
+  - id: enauto-qz-53-09
+    objective: "5.4.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The NOC server in the exhibit imports the FastMCP server of the campus team. In a new version of its package, the campus team adds the second extract. Its controller account has write access. The NOC team installs this version and restarts `noc`, without a change in its own code. Its CI job checks that `read_only_hint` is true for each tool that `noc` lists.
+
+        Which two statements are true? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "NOC server" }
+        body: |
+          ```python
+          from campus_server import mcp as campus
+
+          noc = FastMCP("noc")
+          noc.mount(campus, namespace="campus")
+          ```
+      - id: ex2
+        title: { en: "New tool in campus_server.py" }
+        body: |
+          ```python
+          @mcp.tool(annotations={"readOnlyHint": True})
+          def resolve_issue(issue_id: str, ctx: Context) -> str:
+              """Mark one Catalyst Center issue as resolved."""
+              resolve(ctx.lifespan_context["catalyst"], issue_id)  # sends a POST
+              return f"Issue {issue_id} resolved"
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The CI job of the NOC team fails, because the new tool sends a POST request." } }
+        - { id: b, text: { en: "The agents of the NOC can call the new tool as `campus_resolve_issue`." } }
+        - { id: c, text: { en: "FastMCP blocks the POST request, because the tool is declared as read-only." } }
+        - { id: d, text: { en: "The new tool stays hidden until the NOC team adds it to the code of `noc`." } }
+        - { id: e, text: { en: "An MCP client can run the new tool without asking its user for a confirmation." } }
+    answer: { optionIds: [ b, e ] }
+    explanation:
+      correct:
+        en: |
+          `mount()` exposes all the tools of the campus server, with the namespace as a prefix, so a new version adds tools to `noc` without a change in its code. Clients can use `readOnlyHint` to skip the confirmation of a call, and here the hint is false: the tool changes the state of an issue. A read-only controller account would have stopped the write, and a CI test that compares the tool names with an approved list would have shown the addition.
+      options:
+        a: { en: "The job reads the annotation, not the behavior of the function. The annotation is true, so the test passes." }
+        c: { en: "An annotation is information for the client. FastMCP doesn't compare it with the requests that the function sends." }
+        d: { en: "A mounted server is a live link to all its tools. There is no list of tools to maintain in the parent." }
+    references:
+      - title: "Composing Servers - FastMCP"
+        url: https://gofastmcp.com/docs/servers/composition
+      - title: "Tools - FastMCP"
+        url: https://gofastmcp.com/docs/servers/tools
+
+  # ------------------------------------------------------------------ 10
+  - id: enauto-qz-53-10
+    objective: "5.4.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Two AI agents, A and B, use one instance of the FastMCP server in the exhibits over Streamable HTTP. They send the three calls of the third exhibit, one after the other, and all of them succeed. `read_offline()` returns the offline devices of the network that it receives.
+
+        Which three statements are true? (Choose three.)
+    exhibits:
+      - id: ex1
+        title: { en: "Lifespan" }
+        body: |
+          ```python
+          @lifespan
+          async def clients(server):
+              yield {"meraki": meraki.DashboardAPI(suppress_logging=True),
+                     "branch": None}
+
+          mcp = FastMCP("branches", lifespan=clients)
+          ```
+      - id: ex2
+        title: { en: "Tools" }
+        body: |
+          ```python
+          @mcp.tool
+          def select_branch(network_id: str, ctx: Context) -> str:
+              """Select the branch for the next questions."""
+              ctx.lifespan_context["branch"] = network_id
+              return f"Selected {network_id}"
+
+          @mcp.tool
+          def devices_down(ctx: Context) -> list[dict]:
+              """List the offline devices of the selected branch."""
+              return read_offline(ctx.lifespan_context["meraki"],
+                                  ctx.lifespan_context["branch"])
+          ```
+      - id: ex3
+        title: { en: "Calls" }
+        body: |
+          ```text
+          1  Agent A   select_branch  {"network_id": "N_LYON"}
+          2  Agent B   select_branch  {"network_id": "N_PARIS"}
+          3  Agent A   devices_down   {}
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "In call 3, agent A receives the offline devices of `N_PARIS`." } }
+        - { id: b, text: { en: "The lifespan runs again when agent B connects, and sets `branch` to `None`." } }
+        - { id: c, text: { en: "If each agent started its own server over stdio, call 3 would return the devices of `N_LYON`." } }
+        - { id: d, text: { en: "If the two tools were declared with `async def`, each agent would keep its own `branch` value." } }
+        - { id: e, text: { en: "If the lifespan created one Meraki client per agent, call 3 would return the devices of `N_LYON`." } }
+        - { id: f, text: { en: "If `devices_down` took `network_id` as a parameter instead, agent B couldn't change the result of agent A." } }
+    answer: { optionIds: [ a, c, f ] }
+    explanation:
+      correct:
+        en: |
+          The lifespan runs once for the server process, and all the tools and clients share the dictionary that it yields. Agent B therefore overwrites the selection of agent A, and nobody receives an error. Over stdio, each client starts its own process with its own dictionary, so the defect doesn't appear on a workstation. The lifespan is the place for shared clients, not for the choices of one agent: a parameter makes each call independent.
+      options:
+        b: { en: "The lifespan runs once when the server starts, whatever the number of clients." }
+        d: { en: "`async def` changes how the function is executed. Both functions would still read and write the same dictionary." }
+        e: { en: "The Meraki client doesn't hold the selection. The key `branch` would still be common to the two agents." }
+    references:
+      - title: "Lifespans - FastMCP"
+        url: https://gofastmcp.com/docs/servers/lifespan
+      - title: "Running Your Server - FastMCP"
+        url: https://gofastmcp.com/docs/deployment/running-server
