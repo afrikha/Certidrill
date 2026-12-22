@@ -119,6 +119,7 @@ Started 2026-12-22, while PR #60 (wave 6) was waiting for CI, on the owner's ins
 | QZ-dcaci-62 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | QZ-enauto-41 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | QZ-enauto-52 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
+| QZ-enauto-51 | 10 (dragdrop 1, multi 3, ordering 1, single 5), 0 problème |
 
 ## Review / FIX notes
 - DCCOR, chapitre 17 et questions liées : SCVMM et vPod présentés comme pris en charge, à vérifier (rapport A-dcaci).
@@ -128,3 +129,4 @@ Started 2026-12-22, while PR #60 (wave 6) was waiting for CI, on the owner's ins
 - ENAUTO, enauto-3f-te-time-range-400 : la question emploie from/to pour l'API ThousandEyes v7, la page de l'API dit startDate/endDate (rapport Q-enauto-4b). À trancher dans FIX-enauto-bank-controller.
 - CML 2.11 propose des images d'AP et de client sans fil (rapport Q-enauto-4a) : corriger le chapitre 41 d'ENAUTO et toute phrase contraire dans les autres cours.
 - ENAUTO, enauto-2c-ans-backup-missing : l'explication de l'option d dit que la collecte de facts standard n'est pas adaptée à IOS XE ; à corriger avec le chapitre 24 dans FIX-enauto-course (rapport QZ-enauto-24).
+- CCNA Automation, ccnaauto-3b-ise-ers-enable : l'option a et l'explication disent que les services d'API d'ISE sont désactivés par défaut ; depuis ISE 3.4, seul ERS l'est (OpenAPI est activée). Réponse inchangée, texte à préciser à part.
