@@ -130,6 +130,7 @@ Started 2026-12-22, while PR #61 (wave 7) was waiting for CI, on the owner's ins
 | FIX-sncf-course (partie 1) | OK : chapitres 11 à 16 et 31 à 33 corrigés ; aucun quiz ni question de banque à changer ; check-cert 0. À faire par un humain : comparer les sorties CLI des chapitres 32 et 33 aux notes techniques 212321 et 214577 dans un navigateur (comparaison faite sur extraits seulement) |
 | FIX-ensld-course (partie 3) | OK : chapitres 34, 35, 41 à 44 et 51 à 53 corrigés ; aucun quiz ni question de banque à changer ; check-cert 0 ; cours ENSLD entièrement relu |
 | FIX-sncf-course (partie 3) | OK : chapitres 34, 35 et 41 à 44 corrigés, une référence ajoutée au quiz 43 (question 07), NAT ID précisé au chapitre 28 ; aucune question de banque à changer ; check-cert 0 ; cours SNCF entièrement relu. Temps de lecture recalculés pour SNCF et ENSLD |
+| Orchestrator, contrôles finaux | OK : content:validate, check-cert et check-quiz 0 problème (SNCF, ENSLD) ; content:check 0 erreur ; 561 tests réussis, 52 ignorés ; seed deux fois, second passage sans changement ; SPECS-CISCO-8 écrit |
 
 ## Review / FIX notes
 - ENSLD, à éviter dans les questions (sources en désaccord, anciennes ou déduites) : valeur par défaut d'auto-summary EIGRP ; préférence ULA ou IPv4 (RFC 10076) ; nombre de VRF en VRF-lite et de routeurs par VLAN WAN ; fenêtre anti-rejeu maximale et délai OMP ; multipath-relax sur IOS XE ; ICMP avec NAT64 à états ; NSR OSPF sur StackWise Virtual ; nombre maximal d'instances MST ; délai Fast PoE ; puissance UPOE à l'équipement.
@@ -154,3 +155,4 @@ Started 2026-12-22, while PR #61 (wave 7) was waiting for CI, on the owner's ins
 - SNCF : sncf-1a-tr-mac-learning-disabled corrigée par FIX-sncf-bank-deployment (option a remplacée).
 - SNCF : ISE-PIC n'est plus vendu depuis le 03/11/2025 (fin de support 30/11/2027) : revoir sncf-4b-px-pic-possible-rule (déploiement neuf) dans FIX-sncf-bank-integration et ajouter la mention aux chapitres 24 et 43. Entra ID avec le portail captif : pages 10.x contradictoires, aucune question ne doit en dépendre.
 - ENSLD chapitre 13, exemple « If A fails, B takes over immediately, although C has the better total » : contraire au RFC 7868 §3.2, à corriger dans FIX-ensld-course. SNCF chapitre 14, redémarrage d'une unité suspendue : à corriger dans FIX-sncf-course.
+- Vague terminée le 22/12/2026 : SNCF et ENSLD complets en brouillon, contrôles finaux et double chargement de test réussis (docs/SPECS-CISCO-8.md). Pas de PR sans demande du propriétaire.
