@@ -1,4 +1,4 @@
-The dashboards of Cisco Secure Access (chapter 52) answer questions about Secure Access. A security operations team works on incidents that cross products, and keeps logs for longer than one console does. Topic 5.4 asks you to **implement** the integration of cloud security telemetry with **Cisco XDR** and **Splunk**: which connection to create, on which side, with which credentials, and what to check when nothing arrives.
+A security operations team works on incidents that cross products, and keeps logs for longer than the Secure Access console (chapter 52) does. Topic 5.4 asks you to **implement** the integration with **Cisco XDR** and **Splunk**: which connection, on which side, with which credentials, and what to check when nothing arrives.
 
 <!-- section: choose-integration | objectives: 5.4.1 -->
 ## Which integration for which need
@@ -12,8 +12,6 @@ The dashboards of Cisco Secure Access (chapter 52) answer questions about Secure
 | Be informed in Splunk when somebody changes an access rule | **Alert rule** in Secure Access, sent to Splunk |
 | Show Secure Access dashboards in Splunk and act on a destination list from there | **Secure Access App** for Splunk |
 | Search Splunk data during an XDR investigation | Splunk integration **in XDR** |
-
-These integrations can be combined.
 
 > **Exam trap.** XDR receives **detections** from Secure Access, not the full event log. "Produce the web requests of a user for the last ten months" cannot come from XDR: it needs logs that were exported and kept.
 
@@ -33,27 +31,25 @@ Steps:
 
 1. In Secure Access, create a dedicated API key with the permissions that the integration guide requests. Copy the secret when it is displayed.
 2. In XDR, open the Secure Access integration, enter the key and the secret, and save.
-3. Investigate a domain that Secure Access has seen recently: a sighting must appear.
-4. Check the detections (next section).
+3. Investigate a domain that Secure Access has seen recently: a sighting must appear. Then check the detections (next section).
 
 What becomes available:
 
 | Place in XDR | Result |
 | --- | --- |
 | Incidents | Detections of Secure Access take part in correlation; the source column shows Cisco Secure Access |
-| Investigate | Intelligence and sightings for the observable |
 | Dashboard | Cards with Secure Access data |
 | Assets | Devices reported by Secure Access |
 | Automation | Ready-made actions and workflows for Secure Access |
 
-Give the key only what is necessary. A key that can only read serves investigation, but a workflow that adds a domain to a destination list needs the right to **write** policies.
+Give the key only what is necessary: reading is enough for investigation.
 
-> **Exam trap.** "Investigations show Secure Access data, but the workflow that blocks the domain fails with an authorization error." The integration works. The key lacks the write permission on policies.
+> **Exam trap.** "Investigations show Secure Access data, but the workflow that adds the domain to a destination list fails with an authorization error." The integration works. The key lacks the right to **write** policies.
 
 <!-- section: xdr-verify | objectives: 5.4.1 -->
 ## Checking and using the data in XDR
 
-An empty incident list does not prove that the integration is broken: perhaps nothing deserved an incident. Open the **Detections** page and filter by the source Cisco Secure Access.
+An empty incident list does not prove that the integration is broken. Open the **Detections** page and filter by the source Cisco Secure Access.
 
 | Observation | Conclusion |
 | --- | --- |
@@ -73,9 +69,9 @@ The **incident action** explains how a detection contributes:
 
 An administrator changes this action with **incident tuning rules**: exclude rules are read first, then include rules (**Promote** or **Context**), and the first match decides. They do not apply to past detections.
 
-**Response.** From an observable, the pivot menu offers the actions of the integrated products. For Secure Access, it allows investigation, and workflows installed from the Automation Exchange add other actions, such as an update of a destination list. The blocking itself is done by Secure Access: the destination list must be used by a **rule that blocks it**, high enough in the policy (chapter 34).
+**Response.** From an observable, the pivot menu offers the actions of the integrated products. For Secure Access, it allows investigation, and workflows installed from the Automation Exchange add other actions, such as an update of a destination list. The blocking itself is done by a rule of Secure Access (chapter 34).
 
-> **Exam trap.** The workflow succeeded, the domain is in the destination list, and users still reach it. XDR did its part. Check in Secure Access that a Block rule uses this list and that no higher rule allows the traffic first.
+> **Exam trap.** The workflow succeeded, the domain is in the destination list, and users still reach it. Check in Secure Access that a **Block rule** uses this list and that no higher rule allows the traffic first.
 
 <!-- section: splunk-two-paths | objectives: 5.4.1 -->
 ## Secure Access to Splunk: two paths
@@ -90,13 +86,13 @@ An administrator changes this action with **incident tuning rules**: exclude rul
 | Credential | AWS access key ID and secret | HEC token |
 | Use | Baseline, compliance, hunting, long retention | Alerting |
 
-**HEC** is the HTTP Event Collector, the Splunk function that receives events over HTTP or HTTPS and authenticates the sender with a **token**.
+**HEC**, the HTTP Event Collector of Splunk, receives events over HTTP or HTTPS and authenticates the sender with a **token**.
 
 Security events are, for example, requests to destinations in the categories command and control, malware or phishing, IPS and DLP events, zero trust requests with a reason for the block, and VPN connections that failed.
 
 > **Exam trap.** Read the direction of the flow. "The firewall policy forbids any inbound connection to Splunk" excludes the push to HEC and leaves the S3 bucket. "The alert cannot wait for the next collection" excludes S3.
 
-Both paths can work together. The same security event can then arrive twice: decide which path feeds the alerts.
+With both paths together, the same security event can arrive twice: decide which path feeds the alerts.
 
 <!-- section: s3-path | objectives: 5.4.1 -->
 ## Path 1: S3 bucket and add-on
@@ -171,9 +167,9 @@ Format                  Splunk
 Security events         DNS, HTTP, firewall, IPS, DLP, ZTNA, RAVPN
 ```
 
-The other format, **Cloud Events**, is intended for other receivers. An organization can have ten webhooks and three push integrations, and a message carries up to ten events. Rules and other objects appear as **identifiers** (numbers or UUIDs): the Secure Access API translates them into names.
+The other format, **Cloud Events**, is intended for other receivers. Rules and other objects appear as **identifiers** (numbers or UUIDs): the Secure Access API translates them into names.
 
-**Alert rules** can use the same webhook and token. A rule can report the creation, deletion, modification or reordering of access rules: a good complement, since a push of security events does not show configuration changes.
+**Alert rules** can use the same webhook and token. A rule can report the creation, deletion, modification or reordering of access rules, which a push of security events does not show.
 
 <!-- section: splunk-app | objectives: 5.4.1 -->
 ## App, add-on and XDR side by side
@@ -192,34 +188,31 @@ In the app, dashboards for DNS, web, firewall, DLP, VPN and ZTA use the events t
 | `cs_supervisor` | Status and severity of incidents only |
 | `cs_user` | View the dashboards |
 
-> **Exam trap.** The app is installed, its API key is valid, and some dashboards are empty. Install and configure the **add-on**, then select its index in the app. An app displays; an add-on collects.
+> **Exam trap.** The app is installed, its API key is valid, and some dashboards are empty. Install and configure the **add-on**, then select its index in the app.
 
 <!-- section: troubleshooting | objectives: 5.4.1 -->
 ## Troubleshooting
-
-Follow the event: logged, exported, collected, indexed.
 
 | Symptom | Check |
 | --- | --- |
 | One rule's traffic is absent from Splunk and from Activity Search | Logging disabled on the rule |
 | Only blocked or risky requests of a rule are present | **Log Only Security Events** on the rule |
-| **Last sync** has not moved since the bucket policy was changed | Export paused after 24 hours: correct the policy, then **Start Logging** |
+| **Last sync** has not moved since the bucket policy was changed | Export paused |
 | Files in the bucket, nothing in Splunk | AWS key, region, prefix, event types of the input |
 | Collection stopped on the day of a key rotation | New key not entered in the add-on |
 | Events present, fields not extracted | Log header not enabled |
 | The bucket works, but the push does not | HEC reachable over HTTPS, token in the **password** field |
-| Ordinary web requests are absent from the push | Normal: security events only |
 | The API key is refused since the site changed its public address | Network restrictions of the key |
 | Times are shifted compared with the console | The log files in S3 are in UTC |
 
-> **Exam tip.** Begin with Activity Search. If the event is not there either, the problem is before the export, and no change in Splunk will help.
+> **Exam tip.** Begin with Activity Search. If the event is not there either, no change in Splunk will help.
 
 <!-- section: key-points -->
 ## Key points
 
 - XDR for detections, incidents and response; Splunk for complete logs, long retention and custom searches.
-- XDR is linked by an API key: Investigate, Reports, Deployments, Policies. Blocking needs the write permission and a rule that uses the list.
-- Verify in XDR with the Detections page; severity **Unknown** is normal for Secure Access.
+- XDR is linked by an API key. Blocking needs the write permission and a rule that uses the list.
+- Verify in XDR with the Detections page.
 - S3 and add-on: Splunk reads, all logs, every 10 minutes. Push: Secure Access sends to HEC, security events only, near real time.
 - Cisco-managed bucket: 30 days, keys rotated every 90 days. Own bucket: you decide, but 24 hours of failure pause the export until a manual restart.
 - HEC token in the webhook's password field, over HTTPS.

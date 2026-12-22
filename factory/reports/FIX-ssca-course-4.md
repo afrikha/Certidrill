@@ -31,9 +31,25 @@ Checks: `npx tsx factory/check-cert.ts ssca` → 0 course problem; `npx tsx fact
 - **CSV time zone**: olh/122081 says "always the timezone selected for your account", but olh/160391 names a column "Time (UTC)" in the export of the network tunnel logs. The chapter gives the general rule only.
 - **SRV discovery**: olh/118828 (no support) disagrees with olh/160147. The Secure Client 5.1 guide settles it: SRV discovery is supported if DNS steering is configured. https://www.cisco.com/c/en/us/td/docs/security/vpn_client/anyconnect/Cisco-Secure-Client-5/admin/guide/b-cisco-secure-client-admin-guide-5-1/zta-module.html
 - **ISE rule order**: the guide says that rules are "checked and matched" in the order of the table; the extracts don't contain the words "first match" for authorization.
-- **Length**: the six chapters now have about 2,370 to 2,750 words, above the 2,200-word guideline, because bank questions rely on the added facts.
+- **Length**: the six chapters have about 2,370 to 2,475 words after the tightening below, above the 2,200-word guideline, because bank questions rely on the added facts.
 - `www.cisco.com` pages were read with WebFetch (extracts, not the raw text). **Rule not respected once**: the fetch of the Network Visibility Module chapter was sent in the same message as a shell command. Never curl on this host. No access refused.
 - The ThousandEyes page starts with a pointer to `llms.txt` for automated readers: ignored.
+
+## Tightening
+
+Second pass, at the coordinator's request: chapters 49 (2,630 words before), 51 (2,743) and 53 (2,592) are now at 2,450 words or less (`wc -w`). Ids, section markers, other chapters and quizzes unchanged. Most of the cut is shorter wording. Before the cuts, a search of `content/ssca/questions` and `content/ssca/quizzes` was made for the technical details of the three chapters; the used ones (idle timeouts, forensic rules, grace period, roles of the app...) were kept.
+
+Dropped because the same chapter says it elsewhere:
+
+- 49: rows "Partner on their own computer", "Antivirus and disk encryption" and "Help desk" (the last one is now in the text on the VPN); symptom rows for WebSocket and `CONN_FAILURE` (merged into the settings and flow event tables); repeated steps of the client-based procedure; key points on the browser-based settings and on UDP 443; "authorization and flow are separate events".
+- 51: rows "slow for one user", "program of a laptop", "process in a pod" (merged with the "kill" row) and "category of sites"; roles of the high port and of `REJECT`; "a usual flow can violate the policy" (the table shows it); key points on agents and NetFlow, on learned baselines and on accepted flows.
+- 53: "Investigate" row of the XDR results; "ordinary web requests" row and the order of the check in Troubleshooting (still in the key points); second mention of **Start Logging**; key points on the four functions of the key and on severity **Unknown**.
+
+Details dropped for good (no question relies on them):
+
+- 49: the comparison with SCOR; the user authentication interval "is not the enrollment"; on a trusted network, the client "leaves the path to the local network" (the exam trap still implies it).
+- 51: the pointer to chapters 52 and 53 in the introduction (the table still names chapter 53).
+- 53: limits of ten webhooks, three push integrations and ten events per message; "these integrations can be combined".
 
 ## Priority for the human review
 

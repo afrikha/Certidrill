@@ -135,6 +135,7 @@ Set up on 2026-12-22, during the correction passes of wave 10, on the owner's in
 | FIX-encc-course-4 (51–56) | 6 chapitres et 3 quiz corrigés ; 0 problème |
 | FIX-encc-course-3 (41–46) | 6 chapitres et 1 quiz corrigés ; 0 problème |
 | FIX-ssca-course-4 (47–49, 51–53) | 6 chapitres et 3 quiz corrigés (chapitres de 2 368 à 2 743 mots, resserrage demandé pour 49, 51, 53) ; 0 problème |
+| FIX-ssca-course-4, resserrage | chapitres 49, 51 et 53 ramenés à 2 447 mots au plus ; 0 problème |
 
 ## Review / FIX notes
 - ENCC, points of A-encc for all writers: "active-active needs two tunnels and BGP" is not a general rule (Azure requires BGP with several on-premises devices; on AWS, ECMP needs BGP and a transit gateway; HA VPN always uses BGP). GRE to a native cloud endpoint is confirmed for AWS Transit Gateway Connect only, carried by a VPC or Direct Connect attachment, not by the internet; GRE to Cisco Secure Access is not confirmed. FedRAMP vocabulary is changing: test the principle, not the words. Network ACLs (stateless) exist on the AWS side only. AWS MTU values and default DH groups are given in the stem.
