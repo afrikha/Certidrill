@@ -1,0 +1,425 @@
+chapter: 44-source-of-truth
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcnauto-qz-44-01
+    objective: "4.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A server saves the running configuration of all the Nexus switches every night. A manager proposes to use these files as the source of truth of the network.
+
+        Why is this a bad choice?
+    body:
+      options:
+        - { id: a, text: { en: "The files are plain text, and a source of truth must be a relational database" } }
+        - { id: b, text: { en: "The files describe what the switches run, including any error made by hand" } }
+        - { id: c, text: { en: "The files can't be read by an automation tool such as Ansible or pyATS" } }
+        - { id: d, text: { en: "The files contain only the startup configuration, not the current changes" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A source of truth stores the state that the team wants. A backup is a copy of the state that exists. If somebody makes an error on a switch, the next backup contains the error, and a comparison with it finds nothing wrong.
+      options:
+        a: { en: "The format doesn't decide. Intent can be stored in a database such as NetBox, or in files in Git." }
+        c: { en: "Tools can read these files. The problem is the meaning of the data, not the access to it." }
+        d: { en: "The stem says that the running configuration is saved, so the current changes are in the files. This is exactly the problem." }
+    references:
+      - title: "Introduction to NetBox | NetBox Labs Docs"
+        url: https://netboxlabs.com/docs/netbox/introduction/
+
+  # ------------------------------------------------------------------ 2
+  - id: dcnauto-qz-44-02
+    objective: "4.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A merge request must show the NX-OS commands that `cisco.nxos.nxos_vlans` would generate for the VLANs read from NetBox. The job runs on a server that can't reach any switch.
+
+        Which `state` should the task use?
+    body:
+      options:
+        - { id: a, text: { en: "`gathered`" } }
+        - { id: b, text: { en: "`parsed`" } }
+        - { id: c, text: { en: "`merged`" } }
+        - { id: d, text: { en: "`rendered`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `rendered` turns the data of the task into device commands and returns them in the key `rendered`. It works offline, so a reviewer can read the commands before any switch is involved.
+      options:
+        a: { en: "`gathered` reads the VLANs of a switch and returns them as structured data. It needs a connection." }
+        b: { en: "`parsed` also works offline, but in the other direction: it turns the text of a configuration into structured data." }
+        c: { en: "`merged` compares the data with a switch and changes it. It needs a connection, in check mode too." }
+    references:
+      - title: "Network Resource Modules — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/network/user_guide/network_resource_modules.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dcnauto-qz-44-03
+    objective: "4.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A drift job compares the VLANs of `Leaf101` with NetBox. An engineer checks the web interface of NetBox: the 72 VLANs of the switch are all there, in the group `dc1-fabric`, with the status Active. NetBox uses its default settings. The exhibit shows the code and its output.
+
+        What should the engineer change in the script?
+    exhibits:
+      - id: script
+        title: { en: "Script (extract) and output" }
+        body: |
+          ```text
+          reply = requests.get(f"{url}/api/ipam/vlans/", timeout=10,
+                               params={"group": "dc1-fabric", "status": "active"},
+                               headers={"Authorization": f"Bearer {token}"})
+          reply.raise_for_status()
+          want = {vlan["vid"] for vlan in reply.json()["results"]}
+          extra = sorted(have - want)
+          print(f"source of truth: {len(want)}  switch: {len(have)}")
+          print(f"unexpected: {len(extra)}, from VLAN {extra[0]} to VLAN {extra[-1]}")
+
+          source of truth: 50  switch: 72
+          unexpected: 22, from VLAN 151 to VLAN 172
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Read the next pages, as long as the field `next` contains a URL" } }
+        - { id: b, text: { en: "Convert each `vid` with `int()`, so that both sets have the same type" } }
+        - { id: c, text: { en: "Remove the parameter `status`, which hides a part of the VLANs" } }
+        - { id: d, text: { en: "Import the 22 unexpected VLANs into NetBox, then run the job again" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          NetBox returns 50 objects per page by default, and the script reads one page only. The reply contains the address of the next page in `next`, and `None` on the last page. A loop on this field reads the 72 VLANs, and the false drift disappears.
+      options:
+        b: { en: "If the types were different, no VLAN would match. Here, 50 VLANs match." }
+        c: { en: "The engineer has checked that the 72 VLANs are active, so the filter removes none of them." }
+        d: { en: "These VLANs are already in NetBox. The comparison is wrong, not the source of truth." }
+    references:
+      - title: "REST API Overview | NetBox Labs Docs"
+        url: https://netboxlabs.com/docs/netbox/integrations/rest-api/
+
+  # ------------------------------------------------------------------ 4
+  - id: dcnauto-qz-44-04
+    objective: "4.5.1"
+    difficulty: 2
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A company automates a fabric that Nexus Dashboard manages. NetBox holds the design, and a pipeline connects the systems.
+
+        Match each item with the place where it belongs. Each place can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: nb, text: { en: "NetBox" } }
+        - { id: git, text: { en: "Git" } }
+        - { id: vault, text: { en: "The secret manager" } }
+        - { id: nd, text: { en: "Nexus Dashboard" } }
+        - { id: sw, text: { en: "No system of intent: it is read from the switches" } }
+        - { id: bak, text: { en: "The server of the nightly backups" } }
+      targets:
+        - { id: t1, text: { en: "The ports that each cable must connect" } }
+        - { id: t2, text: { en: "The playbooks and the Jinja2 templates" } }
+        - { id: t3, text: { en: "The API token that the pipeline uses" } }
+        - { id: t4, text: { en: "The complete expected configuration of each leaf switch" } }
+        - { id: t5, text: { en: "The number of BGP neighbors that are established now" } }
+    answer:
+      mapping: { t1: nb, t2: git, t3: vault, t4: nd, t5: sw }
+    explanation:
+      correct:
+        en: |
+          Each type of data has one owner. NetBox owns the design (cabling, addresses, VLANs), Git owns the code, and a secret manager gives the token to the pipeline at run time. Nexus Dashboard generates and stores the expected configuration of the switches of its fabric. The number of established neighbors is a state, so it is read from the network.
+      options:
+        bak: { en: "A backup is a copy of the state at a given time. It owns none of these items." }
+        sw: { en: "Only the established neighbors are a state. The expected number of neighbors would be intent, derived from the design." }
+    references:
+      - title: "Introduction to NetBox | NetBox Labs Docs"
+        url: https://netboxlabs.com/docs/netbox/introduction/
+      - title: "Cisco Nexus Dashboard - Configuration Compliance, Release 4.3.1 - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nd/4x/articles-431/configuration-compliance.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dcnauto-qz-44-05
+    objective: "4.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Nexus Dashboard manages a fabric with its default compliance settings. During the night, an engineer changes the MTU of an interface of `Leaf101` through the CLI, and tells nobody.
+
+        What does Nexus Dashboard do at the next compliance check?
+    body:
+      options:
+        - { id: a, text: { en: "It adds the new MTU to the intent, and the switch stays In-Sync" } }
+        - { id: b, text: { en: "It restores the old MTU on the switch at once, without any deployment" } }
+        - { id: c, text: { en: "It marks the switch Out-of-Sync and prepares commands that restore the old MTU" } }
+        - { id: d, text: { en: "It reports nothing, because it only compares the changes that it deployed itself" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The check compares the running configuration with the intent stored in Nexus Dashboard. They differ, so the status becomes Out-of-Sync. By default, the intent has priority: the pending configuration removes the manual change, and an engineer deploys it.
+      options:
+        a: { en: "This is reconciliation, a choice that somebody makes to keep a supported manual change. It isn't the default handling." }
+        b: { en: "The check only prepares the pending commands. The switch changes when they are deployed." }
+        d: { en: "The comparison uses the running configuration of the switch, whatever the origin of the change." }
+    references:
+      - title: "Cisco Nexus Dashboard - Configuration Compliance, Release 4.3.1 - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nd/4x/articles-431/configuration-compliance.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dcnauto-qz-44-06
+    objective: "4.5.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer runs a play with `hosts: role_leaf:role_spine`, a pattern that selects the hosts of both groups. The inventory comes from the file in the exhibit. The run ends without an error.
+
+        Which switches does the play configure?
+    exhibits:
+      - id: inv
+        title: { en: "netbox.yml" }
+        body: |
+          ```yaml
+          plugin: netbox.netbox.nb_inventory
+          api_endpoint: https://netbox.example.com
+          plurals: false
+          group_by:
+            - role
+          query_filters:
+            - site: dc1
+          device_query_filters:
+            - status: active
+            - has_primary_ip: 'true'
+          ```
+      - id: devices
+        title: { en: "Devices in NetBox" }
+        body: |
+          ```text
+          Name       Site  Role    Status   Primary IP
+          Leaf101    dc1   leaf    Active   192.0.2.101
+          Leaf102    dc1   leaf    Planned  192.0.2.102
+          Leaf103    dc1   leaf    Active   -
+          Leaf104    dc1   leaf    Active   192.0.2.104
+          Leaf201    dc2   leaf    Active   192.0.2.201
+          Border101  dc1   border  Active   192.0.2.111
+          Spine101   dc1   spine   Active   192.0.2.121
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "`Leaf101`, `Leaf104`, `Border101` and `Spine101`" } }
+        - { id: b, text: { en: "`Leaf101`, `Leaf104` and `Spine101`" } }
+        - { id: c, text: { en: "`Leaf101`, `Leaf103`, `Leaf104` and `Spine101`" } }
+        - { id: d, text: { en: "`Leaf101`, `Leaf104`, `Leaf201` and `Spine101`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A device must pass all the filters: site `dc1`, status Active and a primary IP address. `Leaf101`, `Leaf104`, `Border101` and `Spine101` remain in the inventory. The play then selects the groups `role_leaf` and `role_spine`, so it leaves out `Border101`. The missing switches cause no error, because Ansible never hears of them.
+      options:
+        a: { en: "`Border101` is in the inventory, but in the group `role_border`, which the play doesn't select." }
+        c: { en: "`Leaf103` has no primary IP address, and the filter `has_primary_ip` removes it." }
+        d: { en: "`Leaf201` is in the site `dc2`. The filter of `query_filters` applies to devices too." }
+    references:
+      - title: "netbox.netbox.nb_inventory inventory – NetBox inventory source — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/collections/netbox/netbox/nb_inventory_inventory.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dcnauto-qz-44-07
+    objective: "4.5.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A company wants each change of a VLAN in its fabric to follow a complete automated process. NetBox holds the intent, and it must stay the only origin of a change. Nothing may reach production before a review of the exact difference and a test in a simulated topology.
+
+        Which six steps form the process, in order? To answer, move the appropriate steps from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 6
+      actions:
+        - { id: sim, text: { en: "The pipeline applies the reviewed configuration to a simulated topology" } }
+        - { id: copy, text: { en: "The pipeline writes the VLAN table of the switches into NetBox" } }
+        - { id: val, text: { en: "pyATS compares the switches with the values expected by NetBox" } }
+        - { id: appr, text: { en: "The change of the VLAN is approved and saved in NetBox" } }
+        - { id: prod, text: { en: "The pipeline deploys the configuration to the production fabric" } }
+        - { id: hook, text: { en: "A webhook of NetBox starts the pipeline" } }
+        - { id: cli, text: { en: "An engineer creates the VLAN on one leaf switch, as a model" } }
+        - { id: diff, text: { en: "The pipeline reads the intent, renders the configuration and shows the difference" } }
+    answer:
+      sequence: [ appr, hook, diff, sim, prod, val ]
+    explanation:
+      correct:
+        en: |
+          The intent changes first, and the event of NetBox starts the pipeline. The pipeline reads the intent and shows the difference for the review, then tests the same configuration in a simulated topology. Production comes next. The validation uses the values of the source of truth, so it can find an error that the deployment itself has introduced.
+      options:
+        copy: { en: "This reverses the direction: the network would define the intent, and any error on a switch would become correct." }
+        cli: { en: "A change that starts on a switch isn't in NetBox, and it starts no pipeline." }
+    references:
+      - title: "Webhooks | NetBox Labs Docs"
+        url: https://netboxlabs.com/docs/netbox/integrations/webhooks/
+      - title: "Introduction to NetBox | NetBox Labs Docs"
+        url: https://netboxlabs.com/docs/netbox/introduction/
+
+  # ------------------------------------------------------------------ 8
+  - id: dcnauto-qz-44-08
+    objective: "4.5.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An architect reviews the integration of NetBox with a fabric managed by Nexus Dashboard. NetBox must stay the source of truth of the VLANs and the VNIs, and a wrong or old value must never be deployed without a person noticing it.
+
+        Which two rules of the design must be changed? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The pipeline creates the networks through the API of Nexus Dashboard, and never connects to the leaf switches" } }
+        - { id: b, text: { en: "After each nightly comparison, a script updates NetBox with the values found on the switches" } }
+        - { id: c, text: { en: "The validation takes the expected BGP neighbors from the cabling and the AS numbers in NetBox" } }
+        - { id: d, text: { en: "If NetBox doesn't answer, the pipeline deploys the list that it saved during its last run" } }
+        - { id: e, text: { en: "Engineers can read the VNI of a VLAN in Nexus Dashboard, but they change it only in NetBox" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          A script that copies every difference into NetBox makes the network the owner of the intent: a manual error becomes the official value, and no comparison finds it any more. A saved list can be out of date, so the pipeline must stop when the source of truth is unavailable. A delay is better than a deployment of old values.
+      options:
+        a: { en: "This rule is correct. Nexus Dashboard stays the only system that writes on the switches of its fabric." }
+        c: { en: "This rule is correct. The expected values come from the design, not from the network under test." }
+        e: { en: "This rule is correct. Other systems may show a copy of a field, as long as one system owns it." }
+    references:
+      - title: "Introduction to NetBox | NetBox Labs Docs"
+        url: https://netboxlabs.com/docs/netbox/introduction/
+      - title: "Cisco Nexus Dashboard - Configuration Compliance, Release 4.3.1 - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nd/4x/articles-431/configuration-compliance.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dcnauto-qz-44-09
+    objective: "4.5.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team applies the VLANs of its source of truth to a standalone Nexus switch with `cisco.nxos.nxos_vlans`. The exhibit shows the switch and the list given to the module. After the run:
+
+        - each VLAN of the list must be exactly as the list describes it, without the VNI that somebody added by hand to VLAN 10;
+        - VLAN 77 must stay until its owner is found.
+
+        Which `state` meets the requirements in one run?
+    exhibits:
+      - id: sw
+        title: { en: "VLANs of the switch" }
+        body: |
+          ```text
+          vlan 1
+          vlan 10
+            name WEB
+            vn-segment 99010
+          vlan 20
+            name APP-OLD
+          vlan 77
+            name LAB
+          ```
+      - id: list
+        title: { en: "List built from the source of truth" }
+        body: |
+          ```yaml
+          - vlan_id: 10
+            name: WEB
+          - vlan_id: 20
+            name: APP
+          - vlan_id: 30
+            name: STORAGE
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "`merged`" } }
+        - { id: b, text: { en: "`overridden`" } }
+        - { id: c, text: { en: "`deleted`" } }
+        - { id: d, text: { en: "`replaced`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `replaced` works VLAN by VLAN, only on the VLANs of the list. It removes from VLAN 10 the `vn-segment` that the list doesn't contain, renames VLAN 20 and creates VLAN 30. VLAN 77 isn't in the list, so the module doesn't touch it.
+      options:
+        a: { en: "`merged` renames VLAN 20 and creates VLAN 30, but it never removes an attribute. The VNI of VLAN 10 would stay, because the list says nothing about it." }
+        b: { en: "`overridden` also corrects VLAN 10, but it applies the list to the whole switch, so it removes VLAN 77." }
+        c: { en: "`deleted` removes the VLANs of the list from the switch. It creates nothing." }
+    references:
+      - title: "cisco.nxos.nxos_vlans module – VLANs resource module — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/nxos/nxos_vlans_module.html
+      - title: "Network Resource Modules — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/network/user_guide/network_resource_modules.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dcnauto-qz-44-10
+    objective: "4.5.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        NetBox owns the interface settings of a Data Center VXLAN EVPN fabric. A pipeline sends them to Nexus Dashboard, the only system that writes on the switches. The exhibit compares four settings of `Leaf101`. The history is known:
+
+        - Eth1/10: the design was changed in NetBox this morning.
+        - Eth1/11: somebody typed a command on the switch during a test. The design hasn't changed.
+        - Eth1/12: a change made through the CLI was reconciled in Nexus Dashboard, and the architects have now accepted it as permanent.
+
+        Match each interface with the action that makes the three systems agree on the right value. Each action can be used once or not at all.
+    exhibits:
+      - id: cmp
+        title: { en: "Comparison of three systems" }
+        body: |
+          ```text
+          Interface  Setting      NetBox   Nexus Dashboard  Running config
+                                           (intent)         of Leaf101
+          Eth1/10    MTU          9216     1500             1500
+          Eth1/11    Description  ESX-21   ESX-21           TEST
+          Eth1/12    Access VLAN  120      130              130
+          Eth1/13    Description  ESX-23   ESX-23           ESX-23
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: pipe, text: { en: "Run the pipeline from NetBox to Nexus Dashboard, and deploy" } }
+        - { id: pend, text: { en: "Deploy the pending commands that Nexus Dashboard has prepared" } }
+        - { id: rec, text: { en: "Reconcile the manual change in Nexus Dashboard" } }
+        - { id: nb, text: { en: "Change the value in NetBox through a reviewed request" } }
+        - { id: none, text: { en: "Do nothing" } }
+        - { id: cli, text: { en: "Write the value on the switch with `cisco.nxos`" } }
+      targets:
+        - { id: t1, text: { en: "Eth1/10" } }
+        - { id: t2, text: { en: "Eth1/11" } }
+        - { id: t3, text: { en: "Eth1/12" } }
+        - { id: t4, text: { en: "Eth1/13" } }
+    answer:
+      mapping: { t1: pipe, t2: pend, t3: nb, t4: none }
+    explanation:
+      correct:
+        en: |
+          For Eth1/10, the new intent hasn't left NetBox yet, so the pipeline must carry it to Nexus Dashboard and to the switch. For Eth1/11, the two systems of intent agree and only the switch differs: the switch is Out-of-Sync, and the pending commands restore `ESX-21`. For Eth1/12, the switch is In-Sync, but the value accepted by the architects is missing in NetBox. Without this correction, the next run of the pipeline would bring VLAN 120 back.
+      options:
+        rec: { en: "Reconciliation keeps a manual change by adding it to the intent. On Eth1/11, it would keep the text of the test and create a difference with NetBox." }
+        cli: { en: "This adds a second writer to a fabric managed by Nexus Dashboard. The value of Eth1/10 would then be Out-of-Sync, because the intent is still 1500." }
+    references:
+      - title: "Cisco Nexus Dashboard - Configuration Compliance, Release 4.3.1 - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nd/4x/articles-431/configuration-compliance.html
+      - title: "Introduction to NetBox | NetBox Labs Docs"
+        url: https://netboxlabs.com/docs/netbox/introduction/
