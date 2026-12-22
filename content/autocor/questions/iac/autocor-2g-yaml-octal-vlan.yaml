@@ -5,9 +5,9 @@ difficulty: 2
 status: draft
 stem:
   en: |
-    VLAN definitions exported from a spreadsheet are stored in the YAML file in the exhibit. A pipeline loads it with `yaml.safe_load()` and builds a RESTCONF body for the `vlan-list` of the IOS XE native model (key `id`, `uint16`). After the run, `SW3` has a VLAN 8 named `USERS` and no VLAN 10.
+    VLAN definitions exported from a spreadsheet are stored in the YAML file in the exhibit. A pipeline loads it with PyYAML and builds a RESTCONF body for the `vlan-list` of the IOS XE native model (key `id`, `uint16`). After the run, `SW3` has a VLAN 8 named `USERS` and no VLAN 10. The engineer prints what the loader returns.
 
-    What is the cause?
+    Which change gives the expected VLANs 10 and 20?
 exhibits:
   - id: yaml
     title: { en: "vlans.yaml" }
@@ -19,23 +19,30 @@ exhibits:
         - id: 020
           name: VOICE
       ```
+  - id: out
+    title: { en: "Python session" }
+    body: |
+      ```text
+      >>> print(yaml.safe_load(open("vlans.yaml")))
+      {'vlans': [{'id': 8, 'name': 'USERS'}, {'id': 16, 'name': 'VOICE'}]}
+      ```
 body:
   options:
-    - { id: a, text: { en: "The device subtracts 2 from each VLAN ID because VLANs 1 and 2 are reserved" } }
-    - { id: b, text: { en: "PyYAML reads an unquoted integer with a leading zero as octal, so `010` becomes 8" } }
-    - { id: c, text: { en: "`json.dumps()` drops leading zeros and converts the value to hexadecimal" } }
-    - { id: d, text: { en: "A `uint16` key must be sent as a string, and the device parsed the string as octal" } }
+    - { id: a, text: { en: "Send the body with `Content-Type: application/yang-data+xml`, so that the IDs keep their leading zero" } }
+    - { id: b, text: { en: "Write `id: 10` and `id: 20` in the YAML file, because the loader read `010` and `020` as octal numbers" } }
+    - { id: c, text: { en: "Add 2 to each ID before `json.dumps()`, because the serializer counts VLAN IDs from an offset" } }
+    - { id: d, text: { en: "Quote the IDs as `\"010\"` and `\"020\"`, because a `uint16` leaf is encoded as a JSON string" } }
 answer: { optionId: b }
 explanation:
   correct:
     en: |
-      PyYAML implements YAML 1.1 implicit typing, where a plain integer starting with `0` is octal: `010` loads as 8 and `020` as 16. Write the IDs without leading zeros (`id: 10`), so that the body carries the JSON number 10.
+      The output shows that the values changed in the YAML loader, before any JSON was built: 8 and 16 are octal 010 and 020. PyYAML follows YAML 1.1, where an unquoted integer with a leading zero is octal. Without the zero, the loader returns 10 and 20, and the body carries the JSON numbers that a `uint16` leaf needs.
   options:
-    a: { en: "No such adjustment exists; the device created exactly the IDs it received." }
-    c: { en: "`json.dumps()` writes Python integers in decimal; the value was already 8 when the file was loaded." }
-    d: { en: "`uint16` is encoded as a JSON number in RFC 7951; the change happened in the YAML loader, not on the device." }
+    a: { en: "The media type cannot restore a value that was already 8 when the file was loaded." }
+    c: { en: "`json.dumps()` writes the integers it receives, and the difference is not constant: `020` became 16, not 18." }
+    d: { en: "RFC 7951 encodes a `uint16` as a JSON number; quoting keeps the text `010`, a string that is the wrong type for the key." }
 references:
   - title: "PyYAML Documentation"
     url: https://pyyaml.org/wiki/PyYAMLDocumentation
-  - title: "yang/vendor/cisco/xe/17181/Cisco-IOS-XE-vlan.yang at main · YangModels/yang · GitHub"
-    url: https://github.com/YangModels/yang/blob/main/vendor/cisco/xe/17181/Cisco-IOS-XE-vlan.yang
+  - title: "RFC 7951: JSON Encoding of Data Modeled with YANG"
+    url: https://www.rfc-editor.org/rfc/rfc7951.html

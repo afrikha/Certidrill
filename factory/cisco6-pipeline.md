@@ -99,6 +99,7 @@ Started 2026-12-15, after wave 5 was merged (PR #58), under the owner's standing
 | QZ-ensdwi-62 | 10 (dragdrop 1, multi 1, ordering 1, single 7), 0 problème |
 | FIX-autocor-bank-automation-1 | OK : lots 1a 1b 1e ; 21 questions corrigées sur le fond, 26 sur les références seules ; content:validate 0 problème ; corrections de chapitre dans le rapport |
 | FIX-autocor-bank-ai-1 | OK : lots 4a 4e ; 24 questions corrigées sur le fond, 16 sur les références seules ; content:validate 0 problème ; corrections de chapitre dans le rapport |
+| FIX-autocor-bank-iac-2 | OK : lots 2e 2f 2g ; 21 questions corrigées sur le fond, 0 sur les références seules ; content:validate 0 problème ; corrections de chapitre dans le rapport |
 
 ## Review / FIX notes
 - ENSDWI Umbrella vs Secure Access : les guides Catalyst SD-WAN documentent à la fois l'intégration Cisco Umbrella et l'intégration Cisco Secure Access (depuis 20.13.1 / 17.13.1a) ; R-cisco-12 confirme qu'Umbrella n'est pas renommé côté SD-WAN, alors que le profil ENCOR parle de « Secure Access DNS Defense (formerly Umbrella DNS) ». Décision orchestrateur : écrire les deux noms tels que les guides SD-WAN les emploient ; aucune réponse ne doit dépendre du choix entre ces noms.
