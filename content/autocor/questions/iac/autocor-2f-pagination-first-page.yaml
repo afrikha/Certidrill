@@ -1,0 +1,42 @@
+id: autocor-2f-pagination-first-page
+objective: "2.6.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The NetBox web interface shows 180 active devices at site `branch-12`. An engineer runs the script in the exhibit to build the list of devices to configure. NetBox runs with its default settings.
+
+    Why does the script print `50`?
+exhibits:
+  - id: code
+    title: { en: "build_targets.py (extract)" }
+    body: |
+      ```text
+      resp = session.get(
+          f"{NETBOX_URL}/api/dcim/devices/",
+          params={"site": "branch-12", "status": "active"},
+          timeout=10,
+      )
+      resp.raise_for_status()
+      devices = resp.json()["results"]
+      print(len(devices))
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The API token only has view permission on 50 of the devices" } }
+    - { id: b, text: { en: "NetBox returns the brief representation by default, which truncates the list" } }
+    - { id: c, text: { en: "Only the first page is returned; the script must follow each `next` URL" } }
+    - { id: d, text: { en: "The 10-second timeout stops the transfer after the first 50 objects" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      NetBox list endpoints are paginated: the response contains `count` (180 here), `next`, `previous` and `results`, and the default page size is 50 (`PAGINATE_COUNT`). Reading only `results` of the first response silently drops the other pages. The script must request each `next` URL until it is null, or raise `limit` within `MAX_PAGE_SIZE`.
+  options:
+    a: { en: "Nothing in the scenario restricts permissions, and the number matches the default page size exactly; `count` in the response would still show 180." }
+    b: { en: "The brief format is returned only when `brief=true` is requested, and it shortens each object, not the number of objects." }
+    d: { en: "A `requests` timeout raises an exception when the server does not answer in time; it does not cut a JSON list at 50 objects." }
+references:
+  - title: "REST API Overview | NetBox Labs Docs"
+    url: https://netboxlabs.com/docs/netbox/integrations/rest-api/

@@ -1,0 +1,34 @@
+id: autocor-2f-order-webhook-flow
+objective: "2.6.1"
+type: ordering
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An engineer changes the VLAN assignment of an interface of SW9 in NetBox. An event rule with a webhook action, a secret on the webhook, a signature-checking receiver and a deployment pipeline are in place, and the pipeline records the result of its post-change validation in NetBox.
+
+    Which five steps happen in sequence after the engineer saves the change? To answer, move the appropriate steps from the list of steps to the answer area and arrange them in the correct order.
+body:
+  count: 5
+  actions:
+    - { id: send, text: { en: "The `rqworker` process sends the HTTP request to the receiver" } }
+    - { id: patch, text: { en: "The pipeline validates SW9 and updates a custom field of SW9 in NetBox through the REST API" } }
+    - { id: queue, text: { en: "NetBox evaluates the event rule and places the webhook in its Redis queue" } }
+    - { id: sync, text: { en: "NetBox sends the request before saving the change and waits for a 2XX answer" } }
+    - { id: verify, text: { en: "The receiver recomputes the HMAC-SHA512 of the raw body and compares it with `X-Hook-Signature`" } }
+    - { id: reserialize, text: { en: "The receiver re-serializes the parsed JSON and signs it with SHA-256" } }
+    - { id: trigger, text: { en: "The receiver starts the deployment pipeline for SW9 only" } }
+answer:
+  sequence: [ queue, send, verify, trigger, patch ]
+explanation:
+  correct:
+    en: |
+      When the change is saved, the matching event rule fires and NetBox queues the webhook in Redis, so the user does not wait. The `rqworker` process then sends the request. The receiver checks `X-Hook-Signature` against the HMAC-SHA512 of the raw body before acting, starts the pipeline for the affected device, and the pipeline writes its validation result back to data it owns, such as a custom field.
+  options:
+    sync: { en: "Webhooks are sent asynchronously by the background worker after the change is saved; the user's request does not wait for the receiver." }
+    reserialize: { en: "NetBox signs the raw body with HMAC-SHA512; a SHA-256 digest of re-serialized JSON would never match the header." }
+references:
+  - title: "Webhooks | NetBox Labs Docs"
+    url: https://netboxlabs.com/docs/netbox/integrations/webhooks/
+  - title: "Webhooks | NetBox Labs Docs"
+    url: https://netboxlabs.com/docs/netbox/models/extras/webhook/

@@ -1,0 +1,44 @@
+id: autocor-2f-ip-address-rerun
+objective: "2.6.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A provisioning playbook runs the task in the exhibit for each new router. After the pipeline is re-run three times for router R5, NetBox shows three addresses from `10.255.0.0/24` attached to its Loopback0 instead of one.
+
+    Which change makes the task converge on one address per router?
+exhibits:
+  - id: task
+    title: { en: "Playbook task" }
+    body: |
+      ```text
+      - name: Allocate the Loopback0 address
+        netbox.netbox.netbox_ip_address:
+          netbox_url: https://netbox.example.com
+          netbox_token: "{{ netbox_token }}"
+          data:
+            prefix: 10.255.0.0/24
+            interface:
+              name: Loopback0
+              device: "{{ inventory_hostname }}"
+          state: new
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add `query_params: [prefix]` so that the prefix makes the address unique" } }
+    - { id: b, text: { en: "Change `state` to `present`" } }
+    - { id: c, text: { en: "Replace `prefix` with `address: 10.255.0.0/24`" } }
+    - { id: d, text: { en: "Run the task with `check_mode: true`" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      `state: new` forces the allocation of the next available address in the prefix on every run, which is useful for anycast but not idempotent. With `present`, the module first checks whether an address of that prefix is already attached to the interface and returns it, allocating the next free one only when none exists.
+  options:
+    a: { en: "`query_params` changes which attributes identify an existing object; with `state: new` the module still creates an address on every run." }
+    c: { en: "`address` names one specific address to find or create; it does not allocate the next free address of a prefix, and with `state: new` the module still creates it on every run." }
+    d: { en: "Check mode only reports what would change; the router would then get no address at all." }
+references:
+  - title: "netbox.netbox.netbox_ip_address module – Creates or removes IP addresses from NetBox — Ansible Community Documentation"
+    url: https://docs.ansible.com/projects/ansible/latest/collections/netbox/netbox/netbox_ip_address_module.html

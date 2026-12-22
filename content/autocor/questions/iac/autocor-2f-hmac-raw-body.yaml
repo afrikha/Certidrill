@@ -1,0 +1,44 @@
+id: autocor-2f-hmac-raw-body
+objective: "2.6.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A NetBox event rule sends webhooks to a receiver that starts deployment pipelines. A secret is set on the webhook, and the receiver uses the same value as `SECRET`. Every request is rejected with 403, although the secrets match on both sides. The exhibit shows the receiver's handler, which gets the request headers and the raw body bytes.
+
+    Why does the signature check fail?
+exhibits:
+  - id: code
+    title: { en: "receiver.py (extract)" }
+    body: |
+      ```text
+      def handle(headers, raw_body):
+          payload = json.loads(raw_body)
+          body = json.dumps(payload).encode()
+          expected = hmac.new(SECRET, body, hashlib.sha512).hexdigest()
+          if not hmac.compare_digest(expected, headers["X-Hook-Signature"]):
+              return 403
+          start_pipeline(payload["data"]["id"])
+          return 202
+      ```
+body:
+  options:
+    - { id: a, text: { en: "NetBox signs webhooks with HMAC-SHA256, so `hashlib.sha512` produces a different digest" } }
+    - { id: b, text: { en: "`hmac.compare_digest()` cannot compare a hex string with a header value" } }
+    - { id: c, text: { en: "The HMAC is computed over re-serialized JSON, not the bytes NetBox signed" } }
+    - { id: d, text: { en: "NetBox adds `X-Hook-Signature` only when the webhook uses a body template" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      `X-Hook-Signature` is the hex HMAC-SHA512 of the request body, keyed with the secret. Parsing and re-serializing the JSON can change spacing, key order or escaping, so the bytes no longer match what NetBox signed. The handler must compute the HMAC over `raw_body` as received, then compare in constant time as it already does.
+  options:
+    a: { en: "NetBox uses HMAC-SHA512, which is what the handler computes." }
+    b: { en: "`compare_digest()` accepts two `str` values, such as a `hexdigest()` result and a header value." }
+    d: { en: "The header is added whenever a secret is set, with or without a body template." }
+references:
+  - title: "Webhooks | NetBox Labs Docs"
+    url: https://netboxlabs.com/docs/netbox/models/extras/webhook/
+  - title: "hmac — Keyed-Hashing for Message Authentication — Python 3.15.3 documentation"
+    url: https://docs.python.org/3/library/hmac.html

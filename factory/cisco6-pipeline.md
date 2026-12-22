@@ -71,6 +71,7 @@ Started 2026-12-15, after wave 5 was merged (PR #58), under the owner's standing
 | Q-autocor-2d | OK : 47 questions, 0 problème ; doc virl2_client publiée limitée à 2.10 : run_cli_command et cml up --provision vérifiés dans le code du paquet |
 | Q-autocor-2b | OK : 47 questions, 0 problème ; messages de pip, Ansible et virl2-client vérifiés par exécution ; code de sortie Ansible pour hôte injoignable non vérifié |
 | QZ-ensdwi-11 | 10 (dragdrop 1, multi 1, ordering 1, single 7), 0 problème |
+| Q-autocor-2f | OK : 47 questions, 0 problème ; NetBox : valeurs de tag répétées combinées en ET selon la doc, chapitre 26 dit OU, à corriger en FIX |
 
 ## Review / FIX notes
 - ENSDWI Umbrella vs Secure Access : les guides Catalyst SD-WAN documentent à la fois l'intégration Cisco Umbrella et l'intégration Cisco Secure Access (depuis 20.13.1 / 17.13.1a) ; R-cisco-12 confirme qu'Umbrella n'est pas renommé côté SD-WAN, alors que le profil ENCOR parle de « Secure Access DNS Defense (formerly Umbrella DNS) ». Décision orchestrateur : écrire les deux noms tels que les guides SD-WAN les emploient ; aucune réponse ne doit dépendre du choix entre ces noms.
@@ -100,3 +101,4 @@ Started 2026-12-15, after wave 5 was merged (PR #58), under the owner's standing
 - C-autocor-3 : version 0.3.2 du fichier de topologie CML tirée des seules notes de version 2.11 (l'exemple officiel montre 0.1.0) : aucune réponse ne doit dépendre du numéro de version du schéma. Certains messages d'erreur Ansible et pip ont été vérifiés en exécutant les outils, sans page de documentation acceptée.
 - C-autocor-4 : la documentation montre le format du chemin du module Ansible restconf_config de façon incohérente ; le chapitre 27 envoie la charge avec requests. Aucune question ne doit dépendre de ce format de chemin.
 - Interruption du 2026-12-22 : limite hebdomadaire atteinte, 30 agents coupés (6 FIX-ensdwi-bank, 24 Q-autocor). Travail partiel relu et commité (Q-autocor-1e, 4b, 4c, 4d ; 1 question Colocation corrigée). Reprise des mêmes agents par groupes de 10 au plus.
+- ENSDWI, à traiter après les quiz (signalé par QZ-ensdwi-11) : la question ensdwi-1a-omp-send-path-limit compte un chemin par TLOC, or depuis IOS XE 17.18.2 les Controllers peuvent n'envoyer qu'une annonce par system IP ; préciser l'énoncé ou réécrire.
