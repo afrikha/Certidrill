@@ -71,6 +71,7 @@ Started 2026-12-22, while PR #60 (wave 6) was waiting for CI, on the owner's ins
 | QZ-dcaci-21 | 10 (dragdrop 3, multi 1, ordering 1, single 5), 0 problème |
 | Q-enauto-4a | OK : 46 questions (brouillon), validate 0 problème ; val-bfd-total-also-drops à relire en FIX ; chapitre 41 à corriger (images sans fil de CML) |
 | Q-enauto-5a | OK : 52 questions (brouillon), validate 0 problème ; domaine 5 complet (102 questions) ; deux pages DevNet citées non chargées (3 questions), à revérifier en FIX |
+| Q-enauto-4c | OK : 45 questions (brouillon), validate 0 problème ; mdt-receivers marqué deprecated dans le modèle 17.18.1, à traiter dans le chapitre 44 en FIX |
 
 ## Review / FIX notes
 - DCCOR, chapitre 17 et questions liées : SCVMM et vPod présentés comme pris en charge, à vérifier (rapport A-dcaci).

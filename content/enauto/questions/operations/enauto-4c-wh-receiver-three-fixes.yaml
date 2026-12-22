@@ -1,0 +1,45 @@
+id: enauto-4c-wh-receiver-three-fixes
+objective: "4.6.1"
+type: multi
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A reviewer reads the Meraki webhook receiver in the exhibit. The receiver must refuse the requests of unknown senders with an error code, never write the secret to a log, and answer within the time that Meraki allows. The function `run_diagnostics()` takes about ten seconds.
+
+    Which three changes are necessary? (Choose three.)
+exhibits:
+  - id: code
+    title: { en: "Receiver (extract)" }
+    body: |
+      ```python
+      @app.post("/meraki")
+      def meraki():
+          event = request.get_json()
+          log.info("received %s", event)
+          if event.get("sharedSecret") != SECRET:
+              return "", 200
+          run_diagnostics(event["networkId"])
+          return "", 200
+      ```
+body:
+  choose: 3
+  options:
+    - { id: a, text: { en: "Return the code 401 when the secret is wrong" } }
+    - { id: b, text: { en: "Read the secret in the header `X-Auth-Token`" } }
+    - { id: c, text: { en: "Remove `sharedSecret` from the event before the call to `log.info()`" } }
+    - { id: d, text: { en: "Return the code 503 after `run_diagnostics()`" } }
+    - { id: e, text: { en: "Start `run_diagnostics()` in a worker that reads a queue, after the answer" } }
+    - { id: f, text: { en: "Replace `request.get_json()` with `request.args`" } }
+answer: { optionIds: [a, c, e] }
+explanation:
+  correct:
+    en: |
+      The code 200 tells an unknown sender that its request was accepted, so an error code is needed. The default Meraki body contains the shared secret, so the event must not be logged as it arrives. Ten seconds exceed the two seconds that Meraki allows, so the slow work must come after the answer.
+  options:
+    b: { en: "By default, Meraki sends the shared secret in the JSON body, not in this header." }
+    d: { en: "An error code means that the delivery failed, so Meraki would send the event again." }
+    f: { en: "`request.args` contains the query string. The alert is in the JSON body." }
+references:
+  - title: "Meraki webhooks and sample webhooks schemas. - Meraki Webhook API - Cisco Meraki Developer Hub"
+    url: https://developer.cisco.com/meraki/webhooks/introduction/
