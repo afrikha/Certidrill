@@ -1,0 +1,42 @@
+id: autocor-3e-ansible-acme-second-run
+objective: "3.5.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A playbook obtains the certificate of `automation.example.com` from an ACME CA. The task in the exhibit reports `changed`, but no certificate file is written.
+
+    What must the playbook do to obtain the certificate?
+exhibits:
+  - id: task
+    title: { en: "First task of the playbook" }
+    body: |
+      ```yaml
+      - name: Create a challenge for automation.example.com
+        community.crypto.acme_certificate:
+          acme_directory: "{{ acme_directory_url }}"
+          account_key_src: /etc/pki/cert/private/account.key
+          csr: /etc/pki/cert/csr/automation.example.com.csr
+          fullchain_dest: /etc/pki/cert/crt/automation.example.com-fullchain.crt
+          challenge: dns-01
+          terms_agreed: true
+        register: acme_challenge
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Run the same task again unchanged, because the module publishes the TXT record itself before its second run." } }
+    - { id: b, text: { en: "Create the TXT record from `challenge_data`, then run the module again with the same options and `data: \"{{ acme_challenge }}\"`." } }
+    - { id: c, text: { en: "Add `acme_version: 1` to the task, because the ACME v1 protocol issues the certificate without a challenge." } }
+    - { id: d, text: { en: "Create the TXT record from `challenge_data`, then call `community.crypto.x509_certificate` with `provider: ownca`." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "`acme_certificate` works in two runs: the first returns `challenge_data` (for dns-01, the record name and the value to publish), and the playbook must fulfil the challenge with another module. The second run, with the same options plus `data` set to the registered result, lets the CA validate the challenge and writes the certificate."
+  options:
+    a: { en: "The module does not perform the challenge steps; without the TXT record, validation fails." }
+    c: { en: "The module accepts only `acme_version: 2`, and every ACME issuance requires the identifiers to be validated." }
+    d: { en: "The `ownca` provider signs with a local CA key that the playbook holds; it does not complete the ACME order." }
+references:
+  - title: "community.crypto.acme_certificate module – Create SSL/TLS certificates with the ACME protocol — Ansible Community Documentation"
+    url: https://docs.ansible.com/ansible/latest/collections/community/crypto/acme_certificate_module.html
