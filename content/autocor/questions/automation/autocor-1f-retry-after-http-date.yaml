@@ -1,0 +1,43 @@
+id: autocor-1f-retry-after-http-date
+objective: "1.6.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A retry helper worked for months against a rate-limited REST API. After a maintenance window, the API's 503 responses carry a different `Retry-After` value, and the helper crashes as shown in the exhibit.
+
+    Which change handles every `Retry-After` value that RFC 9110 allows?
+exhibits:
+  - id: tb
+    title: { en: "Code and traceback" }
+    body: |
+      ```text
+      delay = int(resp.headers["Retry-After"])
+      time.sleep(delay)
+
+      Traceback (most recent call last):
+        File "retry.py", line 14, in call
+          delay = int(resp.headers["Retry-After"])
+      ValueError: invalid literal for int() with base 10: 'Wed, 23 Dec 2026 10:15:00 GMT'
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Catch `ValueError` and retry immediately, because a date value means that the server is available again." } }
+    - { id: b, text: { en: "Use `float()` instead of `int()`, because `Retry-After` carries a number of seconds with a fractional part." } }
+    - { id: c, text: { en: "Read the `Expires` header instead, because a date in `Retry-After` is an invalid response from the server." } }
+    - { id: d, text: { en: "Use `int()` for an all-digit value; otherwise parse the HTTP date with `email.utils.parsedate_to_datetime()` and wait until then." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      RFC 9110 allows `Retry-After` to be either a number of seconds (`Retry-After: 120`) or an HTTP date (`Retry-After: Fri, 31 Dec 1999 23:59:59 GMT`). The helper must accept both: digits are seconds, and a date is parsed (for example with `email.utils.parsedate_to_datetime()`, which returns an aware datetime for GMT) and turned into a wait until that time.
+  options:
+    a: { en: "A date says until when to wait; retrying at once ignores the server's instruction and adds load during the maintenance." }
+    b: { en: "`delay-seconds` is a non-negative integer, and `float()` fails on a date just as `int()` does." }
+    c: { en: "An HTTP date is a valid `Retry-After` value; `Expires` concerns caching, not when to retry." }
+references:
+  - title: "RFC 9110: HTTP Semantics"
+    url: https://www.rfc-editor.org/rfc/rfc9110
+  - title: "email.utils: Miscellaneous utilities — Python 3.15.3 documentation"
+    url: https://docs.python.org/3/library/email.utils.html

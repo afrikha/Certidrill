@@ -1,0 +1,42 @@
+id: autocor-1f-method-headers-lost
+objective: "1.6.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A script obtains a Cisco Catalyst Center token and sends it as shown in the exhibit. The first call returns 200 OK; every later call made with the same session returns 401 Unauthorized, only seconds after the token was issued.
+
+    What is the cause?
+exhibits:
+  - id: code
+    title: { en: "inventory.py (extract)" }
+    body: |
+      ```text
+      session = requests.Session()
+      first = session.get(f"{BASE}/dna/intent/api/v1/network-device",
+                          headers={"X-Auth-Token": token},
+                          params={"offset": 1, "limit": 500}, timeout=(3.05, 30))
+      second = session.get(f"{BASE}/dna/intent/api/v1/network-device",
+                           params={"offset": 501, "limit": 500}, timeout=(3.05, 30))
+      ```
+body:
+  options:
+    - { id: a, text: { en: "A Catalyst Center token is valid for one request only, so a new token is needed for each call." } }
+    - { id: b, text: { en: "Headers passed to one request method are not persisted by the session, so the later calls carry no token." } }
+    - { id: c, text: { en: "The second call starts at `offset=501`, which needs a token with a broader scope than the first page." } }
+    - { id: d, text: { en: "A session sends custom headers only after the server has set a cookie, which Catalyst Center never does." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      Method-level parameters, headers included, apply to that request only: Requests merges them with the session's values but does not persist them, even when a session is used. The token must be set on the session, for example `session.headers["X-Auth-Token"] = token`, so that every call carries it until it expires after 60 minutes.
+  options:
+    a: { en: "A token is valid for 60 minutes and is reused for every call during that time." }
+    c: { en: "Pagination parameters do not change the authorization needed; the second call simply has no `X-Auth-Token` header." }
+    d: { en: "Session-level headers are sent with every request whether or not cookies exist; the problem is that the header was set per request." }
+references:
+  - title: "Advanced Usage — Requests 2.34.2 documentation"
+    url: https://requests.readthedocs.io/en/latest/user/advanced/
+  - title: "Authentication - Cisco Catalyst Center API 3.1.6 - Cisco DevNet"
+    url: https://developer.cisco.com/docs/catalyst-center/authentication/

@@ -1,0 +1,42 @@
+id: autocor-1f-renew-loop-recursion
+objective: "1.6.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A code review examines the Cisco Catalyst Center client method in the exhibit. `self.login()` requests a new token with `POST /dna/system/api/v1/auth/token`, calls `raise_for_status()` and stores the token in the `X-Auth-Token` session header.
+
+    What is wrong with the 401 handling?
+exhibits:
+  - id: code
+    title: { en: "client.py (extract)" }
+    body: |
+      ```text
+      def get(self, path, **params):
+          resp = self.session.get(f"{self.base_url}{path}",
+                                  params=params, timeout=(3.05, 30))
+          if resp.status_code == 401:
+              self.login()
+              return self.get(path, **params)
+          resp.raise_for_status()
+          return resp.json()
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The method requests a new token on 401, while Catalyst Center expects the client to wait 60 minutes for the old token to be renewed." } }
+    - { id: b, text: { en: "The recursive call drops the query parameters, so the repeated request returns a different set of devices." } }
+    - { id: c, text: { en: "If the new token is also rejected, the method calls itself without limit and requests a new token on every pass." } }
+    - { id: d, text: { en: "The method checks for 401 before `raise_for_status()`, so a 401 response is never raised as `requests.HTTPError`." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      Renewing the token on 401 is correct, because an expired Catalyst Center token returns 401 and the client must authenticate again. The handler must do it once: if the request still fails with 401 after a successful renewal, the problem is permissions or credentials, and the method must raise instead of looping. As written, it keeps logging in and recursing until Python stops it with a `RecursionError`.
+  options:
+    a: { en: "Catalyst Center does not renew tokens by itself; after expiry the client must request a new token, as the method does." }
+    b: { en: "The call passes `**params` again, so the query parameters are repeated unchanged." }
+    d: { en: "Handling 401 before `raise_for_status()` is intended, so that one renewal can happen; the flaw is the unbounded repetition." }
+references:
+  - title: "Authentication - Cisco Catalyst Center API 3.1.6 - Cisco DevNet"
+    url: https://developer.cisco.com/docs/catalyst-center/authentication/

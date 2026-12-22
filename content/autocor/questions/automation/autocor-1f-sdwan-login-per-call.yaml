@@ -1,0 +1,28 @@
+id: autocor-1f-sdwan-login-per-call
+objective: "1.6.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A new reporting script uses session-based authentication with Cisco Catalyst SD-WAN Manager. To avoid handling expiry, it sends `POST /j_security_check` before every API call and never calls `POST /logout`. After it is deployed, other integrations that use the same SD-WAN Manager start to fail with requests that are no longer authenticated, at random times.
+
+    What explains these failures?
+body:
+  options:
+    - { id: a, text: { en: "Each login renews the `JSESSIONID` of every client that shares the same username, so the older cookies are rejected." } }
+    - { id: b, text: { en: "Each login creates a new session, and when the concurrent session limit is reached SD-WAN Manager invalidates the least recently used session." } }
+    - { id: c, text: { en: "Each login counts as a bulk API call, and SD-WAN Manager logs out every client when the bulk API rate limit is reached." } }
+    - { id: d, text: { en: "Each login rotates the XSRF token for the whole system, so the other integrations' POST requests carry a stale token." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      Every successful `j_security_check` login opens a new session. SD-WAN Manager limits the number of concurrent sessions, and when a new session would exceed the limit, it invalidates the least recently used one, which may belong to another integration. Persistent authentication means logging in once, reusing the `JSESSIONID` until it expires, and logging out with `POST /logout` when done.
+  options:
+    a: { en: "Sessions are per login, not per username: a new login does not change the cookies of other sessions, it only adds a session." }
+    c: { en: "Bulk API limits apply to the `/dataservice/data/device/state` and `statistics` calls, and exceeding a rate limit does not log every client out." }
+    d: { en: "The XSRF token is obtained per session with `GET /dataservice/client/token`; one client's login does not rotate the token of other sessions." }
+references:
+  - title: "Authentication - Cisco Catalyst SD-WAN Manager API, Release 26.2 - Cisco DevNet"
+    url: https://developer.cisco.com/docs/sdwan/authentication/

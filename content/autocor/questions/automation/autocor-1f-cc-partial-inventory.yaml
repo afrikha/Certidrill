@@ -1,0 +1,40 @@
+id: autocor-1f-cc-partial-inventory
+objective: "1.6.1"
+type: single
+difficulty: 1
+status: draft
+stem:
+  en: |
+    A software compliance script reports the output in the exhibit. The Cisco Catalyst Center inventory shows 2,400 managed devices, and no API call failed.
+
+    Why does the script check only part of the inventory?
+exhibits:
+  - id: code
+    title: { en: "compliance.py (extract) and output" }
+    body: |
+      ```text
+      data = cc.get("/dna/intent/api/v1/network-device", offset=1, limit=500)
+      devices = data["response"]
+      print(f"Checked {len(devices)} devices")
+
+      $ python3 compliance.py
+      Checked 500 devices
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The intent API returns only the devices whose `reachabilityStatus` is `Reachable` unless a filter is added." } }
+    - { id: b, text: { en: "The token used by the script belongs to a user whose role can see only 500 devices of the inventory." } }
+    - { id: c, text: { en: "The `response` key holds only the first page of the JSON body, and the rest is in the `version` key." } }
+    - { id: d, text: { en: "The script sends one request for one page of 500 devices and never requests the following pages." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      `GET /dna/intent/api/v1/network-device` is paginated: `limit` returns at most 500 records per page, and `offset` (from 1) selects where the page starts. The script must loop, adding `limit` to `offset`, until a page holds fewer than 500 devices. Reading only the first response silently processes a partial inventory.
+  options:
+    a: { en: "`reachabilityStatus` is an optional filter; without it the list is not limited to reachable devices." }
+    b: { en: "Nothing in the stem points to a role restriction, and exactly 500 results matches the page size the script asked for." }
+    c: { en: "`response` holds the device array of the page; `version` is a string, not more devices." }
+references:
+  - title: "Get Device list - Cisco Catalyst Center API 3.1.6 - Cisco DevNet"
+    url: https://developer.cisco.com/docs/catalyst-center/get-device-list/

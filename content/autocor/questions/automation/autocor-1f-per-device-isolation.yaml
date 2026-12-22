@@ -1,0 +1,41 @@
+id: autocor-1f-per-device-isolation
+objective: "1.6.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A script collects the switch ports of 250 Meraki switches. One switch was removed from the organization the day before, and its call returns 404 Not Found. The run stops at that device, and the report is missing the 180 switches that follow it in the list.
+
+    Which change should the engineer make?
+exhibits:
+  - id: code
+    title: { en: "ports.py (extract)" }
+    body: |
+      ```text
+      for serial in serials:
+          resp = session.get(f"{BASE}/devices/{serial}/switch/ports",
+                             timeout=(3.05, 30))
+          resp.raise_for_status()
+          report.add(serial, resp.json())
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Remove `resp.raise_for_status()`, so that the 404 body is added to the report like the other results." } }
+    - { id: b, text: { en: "Retry the 404 call with exponential backoff until the switch answers, then continue the loop." } }
+    - { id: c, text: { en: "Catch `requests.HTTPError` inside the loop, record the serial and status as a failure, and continue with the next switch." } }
+    - { id: d, text: { en: "Wrap the whole loop in `try`/`except Exception: pass`, so that the script always ends normally." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      Per-device failures should be isolated: catching the error for one device, recording it, and continuing keeps one bad device from stopping the run. Errors that will repeat for every call (for example a 401 after renewal or a 403) should still stop the whole run, so the handler can re-raise those.
+  options:
+    a: { en: "Without the status check, the error object is stored as if it were port data, which hides the failure and corrupts the report." }
+    b: { en: "404 means the object does not exist; it is not a transient error, and retrying it changes nothing." }
+    d: { en: "Catching everything with `pass` around the loop still stops at the first error and silently hides it." }
+references:
+  - title: "Quickstart — Requests 2.34.2 documentation"
+    url: https://requests.readthedocs.io/en/latest/user/quickstart/
+  - title: "RFC 9110: HTTP Semantics"
+    url: https://www.rfc-editor.org/rfc/rfc9110

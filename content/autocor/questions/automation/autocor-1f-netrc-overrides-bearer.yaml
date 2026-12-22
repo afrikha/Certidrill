@@ -1,0 +1,30 @@
+id: autocor-1f-netrc-overrides-bearer
+objective: "1.6.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A Meraki script sets `session.headers["Authorization"] = f"Bearer {api_key}"` on a Requests session and works on the engineer's laptop. On a shared automation server, every call returns 401 Unauthorized with the same key. A debug print of `resp.request.headers` on the server shows `Authorization: Basic b3RoZXI6...`. The server account's home directory holds a `.netrc` file with an entry for `api.meraki.com` that another tool created.
+
+    What is the cause?
+body:
+  options:
+    - { id: a, text: { en: "The server sends the key through a proxy that converts Bearer headers into Basic headers." } }
+    - { id: b, text: { en: "Credentials found in `.netrc` override an `Authorization` header set with `headers`, so Requests sends Basic credentials." } }
+    - { id: c, text: { en: "The key reached the end of its 60-minute lifetime on the server, and the API falls back to Basic authentication." } }
+    - { id: d, text: { en: "Session headers are sent only for the first request, and later requests use the operating system's credentials." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      Requests gives custom headers less precedence than more specific sources: an `Authorization` header set with `headers` is overridden by credentials found in `.netrc` (or by the `auth=` parameter). The server's `.netrc` entry therefore replaces the Bearer key with Basic credentials, which the Meraki API rejects. Removing the entry, or passing the credential through `auth=`, fixes it.
+  options:
+    a: { en: "Nothing in the stem shows a proxy, and the Basic value comes from the `.netrc` entry for the same host." }
+    c: { en: "Meraki API keys stay valid until revoked; the 60-minute lifetime is that of OAuth access tokens." }
+    d: { en: "Headers set on a session are merged into every request it sends; the override comes from `.netrc`." }
+references:
+  - title: "Quickstart — Requests 2.34.2 documentation"
+    url: https://requests.readthedocs.io/en/latest/user/quickstart/
+  - title: "Authentication - Meraki Dashboard API v1 - Cisco Meraki Developer Hub"
+    url: https://developer.cisco.com/meraki/api-v1/authorization/

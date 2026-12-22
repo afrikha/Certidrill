@@ -1,0 +1,41 @@
+id: autocor-1f-log-leaks-token
+objective: "1.6.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A security review of a Cisco Catalyst Center automation flags the error handler in the exhibit. Its log file is shipped to a central logging platform that the whole operations team can read.
+
+    Which change fixes the finding while keeping the log useful for troubleshooting?
+exhibits:
+  - id: code
+    title: { en: "Error handler" }
+    body: |
+      ```text
+      except requests.HTTPError:
+          log.error("Call failed: %s %s -> %s, headers=%s, body=%s",
+                    resp.request.method, resp.url, resp.status_code,
+                    resp.request.headers, resp.text)
+          raise
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Log only the status code, so that neither the URL nor the response body reaches the platform." } }
+    - { id: b, text: { en: "Remove the request headers from the message and keep the method, URL, status and API error body." } }
+    - { id: c, text: { en: "Encode the request headers in Base64 before they are logged, so that the token is not readable." } }
+    - { id: d, text: { en: "Lower the message to `log.debug()`, so that it is written only when debug logging is turned on." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      `resp.request.headers` contains the `X-Auth-Token` header, so every failure writes a valid token where the whole team can read and reuse it. The error path should log the method, URL, status code, the API's error message and any request ID, but never the `Authorization` or `X-Auth-Token` header.
+  options:
+    a: { en: "Dropping the URL and error body removes what troubleshooting needs; only the secret headers have to go." }
+    c: { en: "Base64 is an encoding that anyone can reverse, so the token is still exposed." }
+    d: { en: "When debug logging is enabled, the token is still written; secrets must not reach the log at any level." }
+references:
+  - title: "Authentication - Cisco Catalyst Center API 3.1.6 - Cisco DevNet"
+    url: https://developer.cisco.com/docs/catalyst-center/authentication/
+  - title: "Advanced Usage — Requests 2.34.2 documentation"
+    url: https://requests.readthedocs.io/en/latest/user/advanced/

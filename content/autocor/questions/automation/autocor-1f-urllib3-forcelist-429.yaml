@@ -1,0 +1,44 @@
+id: autocor-1f-urllib3-forcelist-429
+objective: "1.6.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An engineer mounts the retry policy in the exhibit on a Requests session that calls the Meraki Dashboard API with GET requests. When the organization's rate limit is exceeded, the script stops at once with `requests.HTTPError: 429 Client Error` instead of waiting and retrying.
+
+    Which change makes the session wait for `Retry-After` and retry the 429 responses?
+exhibits:
+  - id: code
+    title: { en: "session setup" }
+    body: |
+      ```text
+      from requests import Session
+      from requests.adapters import HTTPAdapter
+      from urllib3.util import Retry
+
+      retries = Retry(total=5, backoff_factor=1,
+                      status_forcelist=[502, 503, 504])
+      session = Session()
+      session.mount("https://", HTTPAdapter(max_retries=retries))
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add `respect_retry_after_header=True`, because urllib3 ignores `Retry-After` unless this argument is set." } }
+    - { id: b, text: { en: "Add `allowed_methods={\"GET\"}`, because the default `allowed_methods` set does not include GET." } }
+    - { id: c, text: { en: "Mount the adapter on `\"http://\"` too, because 429 responses are returned over a plain HTTP redirect." } }
+    - { id: d, text: { en: "Add `429` to `status_forcelist`, because only the status codes listed there trigger a status retry." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      `status_forcelist` is the set of status codes that force a retry, and it does not contain 429 here, so the 429 response is returned and `raise_for_status()` raises. Once 429 is listed, `respect_retry_after_header` (True by default) makes urllib3 wait for the `Retry-After` value of 413, 429 and 503 responses before retrying.
+  options:
+    a: { en: "`respect_retry_after_header` already defaults to True; the 429 is not retried because it is not in `status_forcelist`." }
+    b: { en: "The default `allowed_methods` are DELETE, GET, HEAD, OPTIONS, PUT and TRACE, so GET is already retryable." }
+    c: { en: "The API is called over HTTPS and answers 429 directly; no plain HTTP redirect is involved." }
+references:
+  - title: "Utilities - urllib3 2.8.1 documentation"
+    url: https://urllib3.readthedocs.io/en/stable/reference/urllib3.util.html
+  - title: "Advanced Usage — Requests 2.34.2 documentation"
+    url: https://requests.readthedocs.io/en/latest/user/advanced/

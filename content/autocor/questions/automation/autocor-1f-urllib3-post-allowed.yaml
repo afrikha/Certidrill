@@ -1,0 +1,42 @@
+id: autocor-1f-urllib3-post-allowed
+objective: "1.6.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    To make a provisioning script "more resilient", an engineer changes the session's retry policy as shown in the exhibit. The script creates Meraki networks with `POST /organizations/{organizationId}/networks`. After a period of slow API responses, several networks exist twice.
+
+    What explains the duplicates?
+exhibits:
+  - id: code
+    title: { en: "Retry policy" }
+    body: |
+      ```text
+      retries = Retry(total=5, backoff_factor=1,
+                      status_forcelist=[429, 502, 503, 504],
+                      allowed_methods={"GET", "PUT", "DELETE", "POST"})
+      session.mount("https://", HTTPAdapter(max_retries=retries))
+      ...
+      session.post(url, json=network, timeout=(3.05, 10))
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`backoff_factor=1` makes urllib3 send each request twice by design, one second apart." } }
+    - { id: b, text: { en: "POST is now retried after read timeouts and 5xx responses, although the server may already have created the network." } }
+    - { id: c, text: { en: "The 429 status in `status_forcelist` makes Meraki apply the request a second time once the budget is available." } }
+    - { id: d, text: { en: "`HTTPAdapter` replays every request on the second connection of its pool when the first connection is slow." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      The default `allowed_methods` of urllib3 exclude POST and PATCH because they are not idempotent. Adding POST lets urllib3 retry it after read errors, which can have side effects because the request already reached the server, and after 5xx responses. RFC 9110 says a client SHOULD NOT automatically retry a non-idempotent request unless it can tell the original was not applied; the script should check whether the network exists before creating it again.
+  options:
+    a: { en: "`backoff_factor` only sets the sleep between retries; it never causes a retry by itself." }
+    c: { en: "A 429 response means the request was rejected, so the retried request is the first one applied." }
+    d: { en: "The connection pool reuses connections; it does not duplicate requests. Retries come only from the `Retry` policy." }
+references:
+  - title: "Utilities - urllib3 2.8.1 documentation"
+    url: https://urllib3.readthedocs.io/en/stable/reference/urllib3.util.html
+  - title: "RFC 9110: HTTP Semantics"
+    url: https://www.rfc-editor.org/rfc/rfc9110

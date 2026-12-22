@@ -1,0 +1,39 @@
+id: autocor-1f-meraki-action-batches
+objective: "1.6.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A provisioning script applies a new access VLAN to 400 switch ports of a Meraki organization with the loop in the exhibit. Each run receives many 429 responses, and other applications of the organization slow down while it runs.
+
+    Which change reduces the number of API calls the most?
+exhibits:
+  - id: code
+    title: { en: "vlan_update.py (extract)" }
+    body: |
+      ```text
+      for serial, port_id in ports:
+          resp = session.put(
+              f"{BASE}/devices/{serial}/switch/ports/{port_id}",
+              json={"vlan": 30}, timeout=(3.05, 30))
+          resp.raise_for_status()
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Run the loop in 10 parallel threads, so that the 400 updates finish before the rate limit resets." } }
+    - { id: b, text: { en: "Group the port updates into action batches, so that many changes are submitted in one transaction." } }
+    - { id: c, text: { en: "Read each port with a GET before its PUT, so that unchanged ports are confirmed first." } }
+    - { id: d, text: { en: "Replace each PUT with a POST to the same URL, because POST requests have a separate rate limit." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      Meraki action batches bundle many configuration requests (POST, PUT and DELETE) into one transaction, synchronously or asynchronously, which reduces the number of individual calls and conserves the organization's budget. Meraki recommends them for provisioning, while 429 responses must still be honoured with `Retry-After`.
+  options:
+    a: { en: "Parallel threads send the same number of requests faster into the shared organization budget, which causes more 429s." }
+    c: { en: "A GET per port doubles the number of calls; it is not needed for a write that is applied as a whole." }
+    d: { en: "The limit counts all requests of the organization; the method of the request does not give it a separate budget, and this URL is updated with PUT." }
+references:
+  - title: "Rate Limit - Meraki Dashboard API v1 - Cisco Meraki Developer Hub"
+    url: https://developer.cisco.com/meraki/api-v1/rate-limit/

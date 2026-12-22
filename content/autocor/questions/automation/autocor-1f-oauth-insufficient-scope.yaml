@@ -1,0 +1,40 @@
+id: autocor-1f-oauth-insufficient-scope
+objective: "1.6.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An automation client sends a request with a fresh OAuth 2.0 bearer access token and receives the response in the exhibit. The client's error handler currently requests a new token and repeats the call for any 401 or 403 response.
+
+    How should the handler react to this response?
+exhibits:
+  - id: resp
+    title: { en: "HTTP response" }
+    body: |
+      ```text
+      HTTP/1.1 403 Forbidden
+      WWW-Authenticate: Bearer realm="example",
+                        error="insufficient_scope",
+                        scope="inventory:write"
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Stop without repeating the call and report that the client needs a token granted the `inventory:write` scope." } }
+    - { id: b, text: { en: "Request a new token with the same client registration and repeat the call once, as for an expired token." } }
+    - { id: c, text: { en: "Wait for an exponential backoff interval and repeat the call, because the resource server is overloaded." } }
+    - { id: d, text: { en: "Repeat the call with the token in the `access_token` query parameter instead of the `Authorization` header." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      RFC 6750 defines `insufficient_scope` as a request that needs higher privileges than the token provides, answered with 403 and optionally the `scope` attribute that names the scope needed. The token is valid, so renewing it with the same grants changes nothing. The client should not repeat the request with the same credentials; the fix is a token (or client registration) with the required scope.
+  options:
+    b: { en: "Renewal fits `invalid_token` on a 401 (expired or revoked token); a new token with the same scope gets the same 403." }
+    c: { en: "Overload is signalled with 503 (or 429 for rate limiting); this response names a missing scope." }
+    d: { en: "Moving the token to the URL does not add privileges, and RFC 6750 says bearer tokens SHOULD NOT be passed in page URLs." }
+references:
+  - title: "RFC 6750: The OAuth 2.0 Authorization Framework: Bearer Token Usage"
+    url: https://www.rfc-editor.org/rfc/rfc6750
+  - title: "RFC 9110: HTTP Semantics"
+    url: https://www.rfc-editor.org/rfc/rfc9110

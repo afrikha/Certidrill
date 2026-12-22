@@ -1,0 +1,46 @@
+id: autocor-1f-flawed-retry-loop
+objective: "1.6.1"
+type: multi
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A reviewer examines the helper in the exhibit, which creates objects through a REST API. It is called for hundreds of objects in each run.
+
+    Which two problems does this helper have? (Choose two.)
+exhibits:
+  - id: code
+    title: { en: "create.py (extract)" }
+    body: |
+      ```text
+      def create(session, url, payload):
+          while True:
+              try:
+                  resp = session.post(url, json=payload, timeout=(3.05, 10))
+                  resp.raise_for_status()
+                  return resp.json()
+              except Exception:
+                  pass
+      ```
+body:
+  choose: 2
+  options:
+    - { id: a, text: { en: "It automatically repeats a non-idempotent POST after a timeout, which can create the same object twice." } }
+    - { id: b, text: { en: "It retries without any delay or limit, so a permanent error such as 400 loops forever and floods the API." } }
+    - { id: c, text: { en: "Its `timeout` limits the whole download to 10 seconds, so large responses are always cut off." } }
+    - { id: d, text: { en: "`raise_for_status()` raises only for 5xx responses, so 4xx errors are returned as if they were valid objects." } }
+    - { id: e, text: { en: "The `json=` argument does not set the `Content-Type` header, so the API rejects every payload it sends." } }
+answer: { optionIds: [a, b] }
+explanation:
+  correct:
+    en: |
+      POST is not idempotent: after a read timeout the object may already exist, and repeating the request can duplicate it, so the helper should check the state first. The loop has no attempt limit, no backoff and swallows every exception, so a 400 or 403 that will never succeed turns into an endless stream of requests. Bounded retries with backoff, limited to transient errors, are the fix.
+  options:
+    c: { en: "The read timeout is the wait between bytes from the server, not a limit on the whole download." }
+    d: { en: "`raise_for_status()` raises `HTTPError` for both 4xx and 5xx responses." }
+    e: { en: "`json=` encodes the payload and sets `Content-Type: application/json`; it is `data=` with a string that does not set it." }
+references:
+  - title: "RFC 9110: HTTP Semantics"
+    url: https://www.rfc-editor.org/rfc/rfc9110
+  - title: "Quickstart — Requests 2.34.2 documentation"
+    url: https://requests.readthedocs.io/en/latest/user/quickstart/
