@@ -85,6 +85,7 @@ Started 2026-12-22, while PR #60 (wave 6) was waiting for CI, on the owner's ins
 | Q-enauto-3b | OK : 34 questions (brouillon), validate 0 problème ; domaine 3 complet (205 questions) ; banque ENAUTO complète ; cc-command-runner-report à revérifier en FIX |
 | ENAUTO banque complète | OK : 683 questions (brouillon), content:validate 0 problème sur les questions, check-cert 0, simulate 10 examens sans manque (591/683 vues), minutes.py appliqué |
 | FIX-dcaci-bank-infrastructure | OK : 10 questions corrigées, aucune erreur sur les questions ; banque DCACI entièrement relue (6 domaines) ; corrections de chapitre signalées pour FIX-dcaci-course dans le rapport |
+| QZ-dcaci-34 | 10 (dragdrop 2, multi 2, ordering 1, single 5), 0 problème |
 
 ## Review / FIX notes
 - DCCOR, chapitre 17 et questions liées : SCVMM et vPod présentés comme pris en charge, à vérifier (rapport A-dcaci).

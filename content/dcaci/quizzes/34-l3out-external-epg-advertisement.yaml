@@ -1,0 +1,406 @@
+chapter: 34-l3out-external-epg-advertisement
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcaci-qz-34-01
+    objective: "3.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A packet from a remote office enters the fabric through a routed interface of `L3Out-WAN`. The L3Out contains three external EPGs.
+
+        What does the fabric examine to decide which external EPG the packet belongs to?
+    body:
+      options:
+        - { id: a, text: { en: "The interface that receives the packet" } }
+        - { id: b, text: { en: "The source IP address of the packet" } }
+        - { id: c, text: { en: "The VLAN encapsulation of the packet" } }
+        - { id: d, text: { en: "The source MAC address of the packet" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          An external EPG classifies by IP prefix. For traffic that comes in, the source address is compared with the subnets that have the scope External Subnets for the External EPG. For traffic that goes out, the destination address is used.
+      options:
+        a: { en: "The three external EPGs share the interfaces of the L3Out, so the interface cannot tell them apart." }
+        c: { en: "Port and VLAN are the usual criteria of an application EPG, not of an external EPG." }
+        d: { en: "The source MAC address is the one of the external router, whatever the remote network is. It is not a criterion of an external EPG." }
+    references:
+      - title: "Cisco Application Centric Infrastructure - ACI Fabric L3Out White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/application-centric-infrastructure/guide-c07-743150.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dcaci-qz-34-02
+    objective: "3.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        `L3Out-WAN` keeps the default route control settings. Its eBGP neighbor starts to announce 200 prefixes. The only subnet of the external EPG is 10.20.0.0/16, with the scope External Subnets for the External EPG.
+
+        Which of the announced prefixes does the border leaf accept?
+    body:
+      options:
+        - { id: a, text: { en: "Only 10.20.0.0/16" } }
+        - { id: b, text: { en: "10.20.0.0/16 and the longer prefixes inside it" } }
+        - { id: c, text: { en: "None, until an import scope is selected" } }
+        - { id: d, text: { en: "All 200 prefixes" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Import enforcement is off by default, so an L3Out accepts every route that its neighbor announces. The subnet of the external EPG has a classification scope: it decides which packets belong to the external EPG, not which routes are accepted.
+      options:
+        a: { en: "This would require Route Control Enforcement: Import on the L3Out and Import Route Control Subnet on 10.20.0.0/16." }
+        b: { en: "This is the range of addresses that the external EPG classifies. It does not filter routes." }
+        c: { en: "The import scope has an effect only after import enforcement is selected on the L3Out. By default, nothing is filtered." }
+    references:
+      - title: "Controls enabled for subnets configured under the L3Out network instance profile | WAN and Other External Network Forwarding | Cisco APIC Layer 3 Networking Configuration Guide, Release 6.2(x) - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/l3-configuration/cisco-apic-layer-3-networking-configuration-guide-62x/g-wan-and-other-external-network-forwarding-v2/controls-enabled-for-subnets-configured-under-layer3-outside-network-instance-profile.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dcaci-qz-34-03
+    objective: "3.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        `EPG-Web` provides the contract `web-ct`, whose scope is Application Profile. `EPG-App`, in the same application profile, consumes it and works. An engineer reuses `web-ct` for remote users: `Ext-Users`, the external EPG of `L3Out-WAN` in the same VRF, now consumes it too.
+
+        The servers of `EPG-Web` are attached to the border leaf, the routes are correct in both directions, and `Ext-Users` classifies the addresses of the users. Their sessions to `EPG-Web` are still dropped. What should the engineer do?
+    body:
+      options:
+        - { id: a, text: { en: "Set the scope of `web-ct` to VRF." } }
+        - { id: b, text: { en: "Associate `web-ct` with `L3Out-WAN` instead of `Ext-Users`." } }
+        - { id: c, text: { en: "Add Import Route Control Subnet to the subnets of `Ext-Users`." } }
+        - { id: d, text: { en: "Let `Ext-Users` provide `web-ct` and `EPG-Web` consume it." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The scope Application Profile limits a contract to the EPGs of one application profile. An external EPG is created under an L3Out and belongs to no application profile, so this scope cannot include it. With the scope VRF, the contract applies to `EPG-App` and to `Ext-Users`.
+      options:
+        b: { en: "An L3Out has no relation to a contract for user traffic. The external EPG is the object that provides or consumes it." }
+        c: { en: "This scope accepts routes when import enforcement is on. The routes are already correct, and it never permits a packet." }
+        d: { en: "The users open the sessions, so the external EPG is the consumer. Reversing the roles does not change the scope of the contract either." }
+    references:
+      - title: "Cisco Application Centric Infrastructure - ACI Fabric L3Out White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/application-centric-infrastructure/guide-c07-743150.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dcaci-qz-34-04
+    objective: "3.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        `L3Out-ISP` uses BGP and announces 192.168.30.0/24, the subnet of `BD-Web`, by means of the bridge domain association. An engineer adds the policy in the exhibit to `L3Out-ISP`. The external router now receives a default route from the fabric, but it no longer receives 192.168.30.0/24.
+
+        The router must receive both routes. What should the engineer change?
+    exhibits:
+      - id: policy
+        title: { en: "Default Route Leak Policy of L3Out-ISP" }
+        body: |
+          ```text
+          Setting    Value
+          ---------  -----------------------
+          Always     No
+          Criteria   Leak Default Route Only
+          Scope      Outside
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Set Always to Yes in the policy." } }
+        - { id: b, text: { en: "Add 192.168.30.0/24 to the external EPG with Import Route Control Subnet." } }
+        - { id: c, text: { en: "Set the criteria to Leak Default Route in Addition." } }
+        - { id: d, text: { en: "Add a second contract between `BD-Web` and the external EPG." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Leak Default Route Only announces the default route and denies every other prefix of the L3Out, including the bridge domain subnets. Leak Default Route in Addition announces the default route on top of the prefixes that the L3Out already announces.
+      options:
+        a: { en: "Always is ignored for BGP, and the default route is already announced. This setting does not restore the other prefixes." }
+        b: { en: "This scope concerns routes received from the external router when import enforcement is on. It does not announce an internal subnet." }
+        d: { en: "The subnet was announced before the policy was added, so its contract is in place. Contracts also apply to EPGs, not to bridge domains." }
+    references:
+      - title: "Cisco Application Centric Infrastructure - ACI Fabric L3Out White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/application-centric-infrastructure/guide-c07-743150.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dcaci-qz-34-05
+    objective: "3.2.2"
+    difficulty: 2
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A fabric has a working L3Out in `VRF1`. The network team sends four change requests to the ACI administrator.
+
+        Drag each object on the left to the request that is carried out in its settings on the right. Each object can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: vrf, text: { en: "VRF" } }
+        - { id: bd, text: { en: "Bridge domain" } }
+        - { id: ext, text: { en: "External EPG" } }
+        - { id: l3o, text: { en: "Root of the L3Out" } }
+        - { id: pod, text: { en: "Pod policy group" } }
+      targets:
+        - { id: t1, text: { en: "Announce a /32 route for each learned endpoint of a subnet" } }
+        - { id: t2, text: { en: "Change the direction in which contracts are enforced for L3Out traffic" } }
+        - { id: t3, text: { en: "Add the prefix of a new branch to those that a contract covers" } }
+        - { id: t4, text: { en: "Send a default route to the external routers" } }
+    answer:
+      mapping: { t1: bd, t2: vrf, t3: ext, t4: l3o }
+    explanation:
+      correct:
+        en: |
+          Advertise Host Routes is an option of the bridge domain. Policy Control Enforcement Direction (Ingress or Egress) is a setting of the VRF. Prefixes are classified by the subnets of the external EPG. The Default Route Leak Policy is configured on the L3Out.
+      options:
+        pod: { en: "The pod policy group applies the BGP route reflector policy to the switches. It distributes external routes inside the fabric, which already works here." }
+    references:
+      - title: "Cisco Application Centric Infrastructure - ACI Fabric L3Out White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/application-centric-infrastructure/guide-c07-743150.html
+      - title: "Advertise host routes | Routed cconnectivity to external networks | Cisco APIC Layer 3 Networking Configuration Guide, Release 6.2(x) - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/l3-configuration/cisco-apic-layer-3-networking-configuration-guide-62x/g_routed_connectivity_to_external_networks/advertise-host-routes.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dcaci-qz-34-06
+    objective: "3.2.2"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        The subnet of `BD-Web` is Advertised Externally, and the bridge domain is associated with `L3Out-WAN`, which uses OSPF in a regular area on `Leaf103`. All the endpoints of `BD-Web` are on `Leaf101`. The external router does not receive the subnet, because no contract exists yet. An engineer now adds the contract between `EPG-Web` and the external EPG.
+
+        Which five events bring the subnet into the routing table of the external router, in which order? To answer, move the appropriate events from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: lsa, text: { en: "`Leaf103` adds the subnet to its OSPF database as an external LSA." } }
+        - { id: vpn, text: { en: "`Leaf101` exports the subnet to the route reflector spines as a VPNv4 route." } }
+        - { id: push, text: { en: "The APIC deploys the subnet of the bridge domain to `Leaf103`." } }
+        - { id: ext, text: { en: "The external router installs a route to the subnet through `Leaf103`." } }
+        - { id: map, text: { en: "The redistribution route map of `Leaf103` permits the prefix." } }
+        - { id: imp, text: { en: "`Leaf103` imports the subnet into the VRF with a route target." } }
+        - { id: rib, text: { en: "`Leaf103` installs a pervasive static route toward the spine proxy." } }
+    answer:
+      sequence: [push, rib, map, lsa, ext]
+    explanation:
+      correct:
+        en: |
+          The contract makes the APIC deploy the bridge domain subnet on the border leaf, where it becomes a pervasive static route. Only a route that is in the table can be redistributed: the route map permits the prefix because of the scope and the association. The border leaf then originates an external LSA, and the external router computes its route from it.
+      options:
+        vpn: { en: "Bridge domain subnets are not carried by MP-BGP between leafs. VPNv4 distributes the external routes learned by the border leafs." }
+        imp: { en: "Importing with a route target is how a leaf receives external routes from the route reflectors. The APIC provides the bridge domain subnet directly." }
+    references:
+      - title: "Troubleshoot ACI External Forwarding - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/218046-troubleshoot-aci-external-forwarding.html
+      - title: "Cisco Application Centric Infrastructure - ACI Fabric L3Out White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/application-centric-infrastructure/guide-c07-743150.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dcaci-qz-34-07
+    objective: "3.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        `L3Out-Partner` uses BGP, and Import is selected under Route Control Enforcement. It is the only L3Out of `VRF1`, and `Ext-Partner` is its only external EPG. `EPG-App` has a contract with `Ext-Partner` that permits all IP traffic. The subnet of `EPG-App` is announced correctly, no route map is configured, and the partner does not announce a default route. The exhibit shows the routes that the partner announces and the subnets of `Ext-Partner`.
+
+        Which two partner hosts can exchange traffic with the servers of `EPG-App`? (Choose two.)
+    exhibits:
+      - id: partner
+        title: { en: "Announced routes and subnets of Ext-Partner" }
+        body: |
+          ```text
+          Routes announced by the partner
+            10.20.0.0/16   10.30.4.0/24   10.40.0.0/16   10.60.0.0/16
+
+          Subnet          Import Route     External Subnets for
+          of Ext-Partner  Control Subnet   the External EPG
+          --------------  ---------------  --------------------
+          10.20.0.0/16    Yes              Yes
+          10.30.0.0/16    Yes              Yes
+          10.40.0.0/16    Yes              No
+          10.60.0.0/16    Yes              No
+          10.60.0.0/17    No               Yes
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "10.60.200.5" } }
+        - { id: b, text: { en: "10.60.100.5" } }
+        - { id: c, text: { en: "10.30.4.10" } }
+        - { id: d, text: { en: "10.40.1.1" } }
+        - { id: e, text: { en: "10.20.7.9" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          A host needs an accepted route and a classification. The import scope matches the exact prefix and length, so 10.20.0.0/16, 10.40.0.0/16 and 10.60.0.0/16 are accepted. The classification scope covers every address inside its prefix: 10.20.7.9 is in 10.20.0.0/16, and 10.60.100.5 is in 10.60.0.0/17 (10.60.0.0 to 10.60.127.255).
+      options:
+        a: { en: "The route 10.60.0.0/16 is accepted, but 10.60.200.5 is outside 10.60.0.0/17. The host belongs to no external EPG, and its traffic is dropped." }
+        c: { en: "The host is classified by 10.30.0.0/16, but the import entry matches only a /16. The announced route 10.30.4.0/24 is rejected, so there is no route to the host." }
+        d: { en: "The route is accepted, but no subnet with the classification scope includes this address. Its traffic is dropped." }
+    references:
+      - title: "Controls enabled for subnets configured under the L3Out network instance profile | WAN and Other External Network Forwarding | Cisco APIC Layer 3 Networking Configuration Guide, Release 6.2(x) - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/l3-configuration/cisco-apic-layer-3-networking-configuration-guide-62x/g-wan-and-other-external-network-forwarding-v2/controls-enabled-for-subnets-configured-under-layer3-outside-network-instance-profile.html
+      - title: "Cisco Application Centric Infrastructure - ACI Fabric L3Out White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/application-centric-infrastructure/guide-c07-743150.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dcaci-qz-34-08
+    objective: "3.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        `Leaf103` is the only border leaf of `VRF1` and has four L3Outs in this VRF. Each L3Out has one external router, and the routers exchange no routes with each other. The three bridge domains in the exhibit have one subnet each. The subnets are Advertised Externally and are in the routing table of `Leaf103`. No route map or default route leak policy is configured, and the OSPF area is a regular area.
+
+        Which three announcements does `Leaf103` make? (Choose three.)
+    exhibits:
+      - id: l3outs
+        title: { en: "L3Outs of Leaf103 and bridge domain associations" }
+        body: |
+          ```text
+          L3Out        Protocol   External router
+          -----------  ---------  ---------------
+          L3Out-Core   OSPF       R1
+          L3Out-Lab    EIGRP      R2
+          L3Out-ISP    eBGP       R3
+          L3Out-DMZ    eBGP       R4
+
+          Bridge domain   Associated L3 Outs
+          --------------  ---------------------
+          BD-Web          L3Out-Core, L3Out-DMZ
+          BD-App          L3Out-ISP
+          BD-DB           L3Out-Lab
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "The subnet of `BD-App` to R4" } }
+        - { id: b, text: { en: "The subnet of `BD-DB` to R1" } }
+        - { id: c, text: { en: "The subnet of `BD-Web` to R3" } }
+        - { id: d, text: { en: "The subnet of `BD-Web` to R4" } }
+        - { id: e, text: { en: "The subnet of `BD-App` to R1" } }
+        - { id: f, text: { en: "The subnet of `BD-Web` to R2" } }
+    answer: { optionIds: [b, d, f] }
+    explanation:
+      correct:
+        en: |
+          On a border leaf, the OSPF and EIGRP L3Outs of one VRF share the route map that redistributes the bridge domain subnets. The associations of `BD-Web` with `L3Out-Core` and of `BD-DB` with `L3Out-Lab` therefore announce both subnets to R1 and R2. Each BGP L3Out has its own outbound route map: `L3Out-DMZ` announces `BD-Web` only, and `L3Out-ISP` announces `BD-App` only.
+      options:
+        a: { en: "`BD-App` is only in the outbound route map of `L3Out-ISP`. The other BGP L3Out has a separate route map." }
+        c: { en: "`BD-Web` is associated with `L3Out-DMZ`, but this does not change the outbound route map of `L3Out-ISP`." }
+        e: { en: "An association with a BGP L3Out adds the prefix to the outbound route map of this L3Out, not to the redistribution route map of OSPF and EIGRP." }
+    references:
+      - title: "Cisco Application Centric Infrastructure - ACI Fabric L3Out White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/application-centric-infrastructure/guide-c07-743150.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dcaci-qz-34-09
+    objective: "3.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        `L3Out-WAN` uses OSPF in a regular area on two border leafs. `Leaf103` is connected to R1 and `Leaf104` to R2, and R1 and R2 exchange no routes with each other. `BD-Web` is associated with `L3Out-WAN`, and its subnet, 192.168.10.0/24, is Advertised Externally. The exhibit shows the two EPGs of `BD-Web`. vzAny and the preferred group are not used, and the VRF enforces contracts.
+
+        During a cleanup, an engineer deletes `web-ct`. What is the result?
+    exhibits:
+      - id: epgs
+        title: { en: "EPGs of BD-Web before the cleanup" }
+        body: |
+          ```text
+          EPG       Active endpoints on   Contract with the external EPG
+          --------  --------------------  ------------------------------
+          EPG-Web   Leaf101, Leaf102      web-ct
+          EPG-Adm   Leaf104               (none)
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "R1 and R2 both keep the route, but external traffic to `EPG-Web` is dropped." } }
+        - { id: b, text: { en: "R1 and R2 both lose the route, and external traffic to `EPG-Web` is dropped." } }
+        - { id: c, text: { en: "R1 loses the route and R2 keeps it, but external traffic to `EPG-Web` is dropped." } }
+        - { id: d, text: { en: "R1 loses the route and R2 keeps it, so external traffic to `EPG-Web` uses R2." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `Leaf103` has no endpoint of `BD-Web`: it had the subnet only because of the contract, so the route disappears from its table and from R1. `Leaf104` has local endpoints of the bridge domain, so it keeps the subnet and continues to announce it to R2. A route does not permit traffic, however: without a contract, the packets that enter through `Leaf104` are dropped.
+      options:
+        a: { en: "The scope and the association are unchanged, but they only permit the prefix in the route map. `Leaf103` no longer has the subnet in its routing table, so it has nothing to announce." }
+        b: { en: "A contract is not the only reason for a subnet to be on a border leaf. The endpoints of `EPG-Adm` keep it on `Leaf104`." }
+        d: { en: "The routes are described correctly, but no contract links the external EPG with `EPG-Web` anymore. The traffic that reaches the fabric through R2 is not permitted." }
+    references:
+      - title: "Cisco Application Centric Infrastructure - ACI Fabric L3Out White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/application-centric-infrastructure/guide-c07-743150.html
+      - title: "Troubleshoot ACI External Forwarding - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/218046-troubleshoot-aci-external-forwarding.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dcaci-qz-34-10
+    objective: "3.2.2"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        An engineer reads the zoning rules of `VRF1` and must know which class (pcTag) the leafs give to external addresses. All the L3Outs use routed interfaces. The exhibit shows the complete list of external EPGs; all their subnets have only the scope External Subnets for the External EPG.
+
+        Drag each class on the left to the packet address on the right. Each class can be used once or not at all.
+    exhibits:
+      - id: classes
+        title: { en: "pcTags and external EPGs of VRF1" }
+        body: |
+          ```text
+          Object        pcTag   L3Out           Subnet
+          ------------  ------  --------------  --------------
+          VRF1          16386   -               -
+          EPG-App       49156   -               -
+          Ext-WAN       32771   L3Out-WAN       0.0.0.0/0
+          Ext-Partner   32772   L3Out-Partner   10.50.0.0/16
+          Ext-ISP       49160   L3Out-ISP       0.0.0.0/0
+
+          Interface subnet of L3Out-WAN: 172.16.1.0/30
+          Fabric 172.16.1.1, external router 172.16.1.2
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: c1, text: { en: "1" } }
+        - { id: c15, text: { en: "15" } }
+        - { id: c16386, text: { en: "16386" } }
+        - { id: c32771, text: { en: "32771" } }
+        - { id: c32772, text: { en: "32772" } }
+        - { id: c49160, text: { en: "49160" } }
+      targets:
+        - { id: t1, text: { en: "Source 10.50.1.7, in a packet that enters through `L3Out-WAN`" } }
+        - { id: t2, text: { en: "Source 198.51.100.20, in a packet that enters through `L3Out-ISP`" } }
+        - { id: t3, text: { en: "Destination 203.0.113.9, in a packet from `EPG-App`" } }
+        - { id: t4, text: { en: "Destination 172.16.1.2, in a packet from `EPG-App`" } }
+    answer:
+      mapping: { t1: c32772, t2: c16386, t3: c15, t4: c1 }
+    explanation:
+      correct:
+        en: |
+          The leafs use one longest prefix match table for the VRF. The address 10.50.1.7 matches 10.50.0.0/16, so it belongs to `Ext-Partner` even if the packet arrives on another L3Out. The addresses 198.51.100.20 and 203.0.113.9 match only 0.0.0.0/0, which gives the pcTag of the VRF to a source and the reserved pcTag 15 to a destination. The address 172.16.1.2 is in a directly connected subnet that no specific entry covers, so it keeps the pcTag 1, which bypasses contracts.
+      options:
+        c32771: { en: "The only subnet of `Ext-WAN` is 0.0.0.0/0, which never uses the pcTag of its external EPG." }
+        c49160: { en: "`Ext-ISP` also contains only 0.0.0.0/0. Its own pcTag is not used, and it shares its classes with `Ext-WAN`." }
+    references:
+      - title: "Troubleshoot ACI L3Out - Subnet 0.0.0.0/0 and System PcTag 15 - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/218113-troubleshoot-aci-l3out-subnet-0-0-0-0.html
+      - title: "Cisco Application Centric Infrastructure - ACI Fabric L3Out White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/application-centric-infrastructure/guide-c07-743150.html
