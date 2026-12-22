@@ -30,6 +30,7 @@ Set up on 2026-12-22, during the correction passes of wave 10, on the owner's in
 | C-ssca-4 | chapitres 32 à 35 (au plus 2 197 mots) ; guide utilisateur AI Defense illisible, le chapitre 33 s'appuie sur la fiche technique et l'architecture AI PODs |
 | C-ssca-5 | chapitres 36, 41, 42, 43 (au plus 2 196 mots) ; étapes d'application de Secure Workload tirées d'extraits de recherche, à confirmer en FIX |
 | C-ssca-6 | chapitres 44 à 47 (au plus 2 199 mots) ; sous-réseaux identiques derrière des connecteurs confirmés par Cisco si la ressource est définie et appelée par son FQDN |
+| Q-encc-1b | 48 questions, 0 problème |
 
 ## Review / FIX notes
 - ENCC, points of A-encc for all writers: "active-active needs two tunnels and BGP" is not a general rule (Azure requires BGP with several on-premises devices; on AWS, ECMP needs BGP and a transit gateway; HA VPN always uses BGP). GRE to a native cloud endpoint is confirmed for AWS Transit Gateway Connect only, carried by a VPC or Direct Connect attachment, not by the internet; GRE to Cisco Secure Access is not confirmed. FedRAMP vocabulary is changing: test the principle, not the words. Network ACLs (stateless) exist on the AWS side only. AWS MTU values and default DH groups are given in the stem.
