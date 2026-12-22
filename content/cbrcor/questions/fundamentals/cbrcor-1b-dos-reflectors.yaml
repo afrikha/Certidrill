@@ -5,12 +5,12 @@ difficulty: 3
 status: draft
 stem:
   en: |
-    A web server is flooded with UDP traffic. It never sends DNS queries to the internet. An analyst looks at the capture in the exhibit and proposes to report the source addresses as computers of a botnet and to block them permanently.
+    The web server 203.0.113.25 offers only HTTPS over TCP, and it never sends DNS queries to the internet. A flood that comes from thousands of addresses fills its internet link. The exhibit shows an extract. The DDoS playbook says: "Ask the provider for the filter that stops the attack and lets the customers through."
 
-    How should the incident lead answer?
+    Which filter should the team request for this server?
 exhibits:
   - id: ex1
-    title: { en: "tcpdump -n -q on the outside interface" }
+    title: { en: "tcpdump -n -q on the outside interface (extract)" }
     body: |
       ```text
       09:41:07.220114 IP 198.51.100.53.53 > 203.0.113.25.41822: UDP, length 1412
@@ -20,18 +20,18 @@ exhibits:
       ```
 body:
   options:
-    - { id: a, text: { en: "Agree, because the hosts that send the packets are the attacker's computers" } }
-    - { id: b, text: { en: "Refuse, because the capture shows normal answers to the server's own queries" } }
-    - { id: c, text: { en: "Agree, because a permanent block of the addresses frees the internet link" } }
-    - { id: d, text: { en: "Refuse, because the sources are probably real DNS servers that are abused" } }
+    - { id: a, text: { en: "Drop the UDP packets that are sent to destination port 53" } }
+    - { id: b, text: { en: "Drop all packets from the four source addresses in the extract" } }
+    - { id: c, text: { en: "Drop the TCP packets that are sent to destination port 443" } }
+    - { id: d, text: { en: "Drop the UDP packets that come from source port 53" } }
 answer: { optionId: d }
 explanation:
   correct:
-    en: "Large packets from UDP port 53 that nobody asked for are typical of a reflection attack. The attacker sends requests with the forged address of the victim, and legitimate public servers send their answers to it. A permanent block could harm the resolution of names; CISA suggests asking the provider for filtering by port and packet size."
+    en: "Port 53 is the source port of all the packets, and the destination ports vary. These are DNS answers that the server never requested, which is typical of a reflection attack. The server needs no UDP traffic from port 53, so the provider can drop it before the link without any effect on the customers. CISA suggests this type of filter by port and packet size."
   options:
-    a: { en: "The hosts probably answer requests that they received with a forged source address." }
-    b: { en: "The server sends no DNS queries to the internet, so these answers weren't requested." }
-    c: { en: "The packets cross the link before a local block. The sources can also change." }
+    a: { en: "The packets go to ports such as 41822 and 10755. Port 53 is their source, so this filter stops nothing." }
+    b: { en: "Thousands of other addresses send the same traffic, so the link stays full." }
+    c: { en: "This filter blocks the customers, who use HTTPS, and lets the UDP flood through." }
 references:
   - title: "Network Denial of Service: Reflection Amplification, Sub-technique T1498.002"
     url: https://attack.mitre.org/techniques/T1498/002/
