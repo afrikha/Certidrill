@@ -23,6 +23,7 @@ Started 2026-12-22, while PR #60 (wave 6) was waiting for CI, on the owner's ins
 | C-dcaci-3 | OK : chapitres 21, 22, 31, 32 (EN), check-cert 0 problème ; valeurs MCP (délai 180 s, 256 ou 2000 VLAN, Per-VLAN Disable) contradictoires, à éviter dans les questions |
 | C-dcaci-5 | OK : chapitres 43, 51, 52, 53 (EN), check-cert 0 problème ; chemins de menu variables selon les pages, 13 points dans le rapport |
 | C-dcaci-4 | OK : chapitres 33, 34, 41, 42 (EN), check-cert 0 problème ; Export Route Control Subnet : guide 6.2(x) et livre blanc L3Out en désaccord, enseigné pour le transit seulement |
+| C-dcaci-2 | OK : chapitres 14, 15, 16, 17 (EN), check-cert 0 problème ; ESG : sources Cisco en désaccord (EPG externe, labels de contrat, sélecteur par nom de VM), à éviter dans les questions |
 
 ## Review / FIX notes
 - DCCOR, chapitre 17 et questions liées : SCVMM et vPod présentés comme pris en charge, à vérifier (rapport A-dcaci).
