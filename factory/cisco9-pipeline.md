@@ -119,6 +119,7 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 | Q-cbrcor-2f | 59 questions, 0 problème |
 | QZ-cbrcor-29 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | QZ-cbrcor-28 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
+| QZ-cbrcor-27 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 
 ## Review / FIX notes
 
