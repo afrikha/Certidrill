@@ -1,0 +1,454 @@
+chapter: 37-sandbox-iocs
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: cbrcor-qz-37-01
+    objective: "3.7.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A sandbox run gives four indicators for a malicious program. The author then adds a few useless bytes to the end of the file. The behavior of the program doesn't change.
+
+        Which indicator no longer finds the new copy?
+    body:
+      options:
+        - { id: a, text: { en: "The name of its mutex" } }
+        - { id: b, text: { en: "The domain it contacts" } }
+        - { id: c, text: { en: "The SHA-256 of the file" } }
+        - { id: d, text: { en: "The autorun value it creates" } }
+    answer:
+      optionId: c
+    explanation:
+      correct:
+        en: "A hash describes the exact content of a file. One added byte gives a different SHA-256, so the known value matches the old copy only. Nothing has changed in what the program does, so the indicators based on its behavior still work."
+      options:
+        a: { en: "The program creates the same mutex as before, because its code hasn't changed." }
+        b: { en: "The added bytes don't change the server that the program contacts." }
+        d: { en: "The program still writes the same value in the registry to start at logon." }
+    references:
+      - title: "Obfuscated Files or Information: Binary Padding, Sub-technique T1027.001 - Enterprise | MITRE ATT&CK®"
+        url: https://attack.mitre.org/techniques/T1027/001/
+  # ------------------------------------------------------------------ 2
+  - id: cbrcor-qz-37-02
+    objective: "3.7.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company blocks the domain of a malware family on its DNS filtering service, and nowhere else. The sandbox report of a newer sample shows no DNS query. The program opens its sessions directly to 203.0.113.80, an address written in its code.
+
+        Which measure stops the sessions of the newer sample?
+    body:
+      options:
+        - { id: a, text: { en: "Block the address on the firewall, with an end date" } }
+        - { id: b, text: { en: "Block the domain on the resolver of each branch office too" } }
+        - { id: c, text: { en: "Block all the subdomains of the domain on the same service" } }
+        - { id: d, text: { en: "Block the hash of the older sample on the endpoints" } }
+    answer:
+      optionId: a
+    explanation:
+      correct:
+        en: "A DNS control only acts when a program asks for a name. This program already knows the address, so the control must be placed on the path of the connection. The indicator needs an end date, because an address can soon belong to someone else."
+      options:
+        b: { en: "Every resolver has the same limit: it isn't used by a program that already has the address." }
+        c: { en: "The program requests no name at all, so a wider list of names doesn't help." }
+        d: { en: "The newer sample is another file, with another hash." }
+    references:
+      - title: "SP 800-83 Rev. 1, Guide to Malware Incident Prevention and Handling for Desktops and Laptops"
+        url: https://csrc.nist.gov/pubs/sp/800/83/r1/final
+  # ------------------------------------------------------------------ 3
+  - id: cbrcor-qz-37-03
+    objective: "3.7.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An analyst wants an alert only when both events of a sandbox run occur on one computer within ten minutes. The correlation in the exhibit raises an alert for WS-14. On this computer, the program was created on 3 March and the DNS query was made on 20 May.
+
+        What should the analyst correct?
+    exhibits:
+      - id: ex1
+        title: { en: "Sigma correlation" }
+        body: |
+          ```yaml
+          correlation:
+            type: temporal
+            rules:
+              - public_lib_program
+              - public_lib_dns
+            group-by:
+              - Computer
+            timespan: 10M
+          level: high
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The type, because `temporal` doesn't apply any window" } }
+        - { id: b, text: { en: "The list of rules, because the DNS query must come first" } }
+        - { id: c, text: { en: "The grouping, because it joins events of several computers" } }
+        - { id: d, text: { en: "The window, because its value covers a much longer period" } }
+    answer:
+      optionId: d
+    explanation:
+      correct:
+        en: "The unit of `timespan` is case-sensitive: `M` means months and `m` means minutes. The rule accepts two events that are up to ten months apart. The value must be `10m`."
+      options:
+        a: { en: "`temporal` requires the events to occur within the `timespan`. It ignores their order, not the window." }
+        b: { en: "`temporal` accepts the two events in any order, so the order of the list has no effect." }
+        c: { en: "`group-by` with the computer name does the opposite: it keeps the events of each computer apart." }
+    references:
+      - title: "Correlations | Sigma Detection Format"
+        url: https://sigmahq.io/docs/meta/correlations.html
+  # ------------------------------------------------------------------ 4
+  - id: cbrcor-qz-37-04
+    objective: "3.7.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A rule alerts on connections to `files.example.net`. Its alerts are correct, but they always come after the data has left. The exhibit compares one sandbox run with the company's own logs. The team wants the earliest possible alert, and can review about ten matches a month.
+
+        Which event should the rule use?
+    exhibits:
+      - id: ex1
+        title: { en: "Events of the run, and company computers with the same event in 30 days" }
+        body: |
+          ```text
+          Time      Event                                                Computers
+          00:00:04  winword.exe opens a document from an email               2,140
+          00:00:31  rundll32.exe starts with C:\ProgramData\fnt\fnt.dll          3
+          00:52:10  C:\ProgramData\fnt\out.7z is created                         3
+          00:58:40  6 MB are sent to files.example.net                           3
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The opening of an emailed document by `winword.exe`" } }
+        - { id: b, text: { en: "The start of `rundll32.exe` with `fnt.dll` in its command line" } }
+        - { id: c, text: { en: "The creation of the archive `out.7z` in `C:\\ProgramData\\fnt`" } }
+        - { id: d, text: { en: "The transfer of at least 6 MB to `files.example.net`" } }
+    answer:
+      optionId: b
+    explanation:
+      correct:
+        en: "This is the first event that is specific to the malware: three computers in 30 days, which the team can review. It comes almost an hour before the transfer, so there is time to isolate the computer. A useful indicator is both early and specific."
+      options:
+        a: { en: "It comes first, but 2,140 computers do the same in their normal work. The team can't review them." }
+        c: { en: "It is specific and comes before the transfer, but almost 52 minutes later than another specific event." }
+        d: { en: "This is the last step. The alert would still come when the data has left." }
+    references:
+      - title: "SP 800-150, Guide to Cyber Threat Information Sharing"
+        url: https://csrc.nist.gov/pubs/sp/800/150/final
+      - title: "Sysmon - Sysinternals | Microsoft Learn"
+        url: https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon
+  # ------------------------------------------------------------------ 5
+  - id: cbrcor-qz-37-05
+    objective: "3.7.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        On Monday at 10:00, an endpoint tool looks for the service that a malware created in the sandbox. Of the 1,200 computers, 1,020 answer and four of them have the service. The other 180 are switched off or disconnected. The draft report says: "Four computers are infected."
+
+        What should the team do before it confirms this number?
+    body:
+      options:
+        - { id: a, text: { en: "Search the DNS logs of Monday at 10:00 for the 180 computers" } }
+        - { id: b, text: { en: "Run the same search again on the four computers that have the service" } }
+        - { id: c, text: { en: "Repeat the search until the 180 computers have answered" } }
+        - { id: d, text: { en: "Count the 180 computers as healthy, because no service runs on them" } }
+    answer:
+      optionId: c
+    explanation:
+      correct:
+        en: "A search on the computers themselves gives an accurate result, but only for those that answer at that moment. NIST SP 800-83 says that the scan must be repeated, because computers that are disconnected or shut off aren't identified. Until then, the report should say: four infected, 180 not checked."
+      options:
+        a: { en: "A computer that is switched off or disconnected makes no query that the company's resolver could record at that time." }
+        b: { en: "This confirms four known results. It says nothing about the 180 computers that didn't answer." }
+        d: { en: "The absence of an answer isn't a negative result. The service can be installed and start with the computer." }
+    references:
+      - title: "SP 800-83 Rev. 1, Guide to Malware Incident Prevention and Handling for Desktops and Laptops"
+        url: https://csrc.nist.gov/pubs/sp/800/83/r1/final
+  # ------------------------------------------------------------------ 6
+  - id: cbrcor-qz-37-06
+    objective: "3.7.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An analyst runs three samples of one malware family, then a clean installer that was built with the same packaging tool. The exhibit shows the results. The search on the company's computers must match the behavior of all three samples, and must not match that of the clean installer.
+
+        Which two conditions, each used alone, meet the requirement? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Results of the four runs" }
+        body: |
+          ```text
+                           Sample A         Sample B         Sample C         Clean installer
+          First mutex      Global\PkgSetup  Global\PkgSetup  Global\PkgSetup  Global\PkgSetup
+          Second mutex     mx-41c0-r        mx-41c0-r        mx-41c0-r        (none)
+          Program folder   C:\ProgramData\  C:\ProgramData\  C:\ProgramData\  C:\ProgramData\
+                             rly              rly              rly              exapp
+          Program name     a7.exe           k2.exe           x9.exe           app.exe
+          Scheduled task   RelayCheck       RelayCheck       (none)           (none)
+          Domain           r1.example.net   r1.example.net   r7.example.net   www.example.com
+          User agent       PkgGet/3.1       PkgGet/3.1       PkgGet/3.1       PkgGet/3.1
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Mutex `Global\\PkgSetup` AND user agent `PkgGet/3.1`" } }
+        - { id: b, text: { en: "Mutex `mx-41c0-r`" } }
+        - { id: c, text: { en: "Domain `r1.example.net` OR scheduled task `RelayCheck`" } }
+        - { id: d, text: { en: "Any program that starts from `C:\\ProgramData\\rly`" } }
+        - { id: e, text: { en: "User agent `PkgGet/3.1` AND a program in a subfolder of `C:\\ProgramData`" } }
+    answer:
+      optionIds: [b, d]
+    explanation:
+      correct:
+        en: "The second mutex and the folder `rly` are the only entries that the three samples share and that the clean run doesn't show. The program name changes in each sample, so the condition on the folder accepts any name."
+      options:
+        a: { en: "Both values come from the packaging tool. The clean installer has both, and joining two values that aren't specific doesn't separate it from the malware." }
+        c: { en: "Sample C uses another domain and creates no task. Even with OR, neither part matches it." }
+        e: { en: "The clean installer uses this user agent and `C:\\ProgramData\\exapp`, so it matches too." }
+    references:
+      - title: "SP 800-150, Guide to Cyber Threat Information Sharing"
+        url: https://csrc.nist.gov/pubs/sp/800/150/final
+      - title: "SP 800-83 Rev. 1, Guide to Malware Incident Prevention and Handling for Desktops and Laptops"
+        url: https://csrc.nist.gov/pubs/sp/800/83/r1/final
+  # ------------------------------------------------------------------ 7
+  - id: cbrcor-qz-37-07
+    objective: "3.7.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Four rules were written from sandbox reports. The exhibit shows what the team learned when it tested them. The clocks of all the sources are synchronized.
+
+        Match each rule with the correction that solves its problem. Each correction can be used once or not at all.
+    exhibits:
+      - id: ex1
+        title: { en: "Rules and test results" }
+        body: |
+          ```text
+          Rule 1   SHA-256 of the dropped program
+                   Three runs of the sample gave three values. Hosts found: 0
+          Rule 2   A program starts from C:\ProgramData
+                   Hosts found: 612. Fifty were examined, all of them healthy
+          Rule 3   Program created, then autorun value set, same host, 10 minutes
+                   Not raised on two infected hosts. Received by the SIEM from both:
+                   412 file events, 0 registry events. The value exists on both
+          Rule 4   Program created, then query for its domain, same host, 10 minutes
+                   Not raised on two infected hosts. Received by the SIEM from both:
+                   file 08:02, query 09:06 (first host); file 11:15, query 12:26 (second)
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: beh, text: { en: "Search for a behavior that all the runs share" } }
+        - { id: sec, text: { en: "Require a second event on the same host" } }
+        - { id: src, text: { en: "Collect the event type that is missing" } }
+        - { id: win, text: { en: "Lengthen the time window" } }
+        - { id: ord, text: { en: "Accept the events in any order" } }
+        - { id: exp, text: { en: "Extend the end date of the indicator" } }
+      targets:
+        - { id: r1, text: { en: "Rule 1" } }
+        - { id: r2, text: { en: "Rule 2" } }
+        - { id: r3, text: { en: "Rule 3" } }
+        - { id: r4, text: { en: "Rule 4" } }
+    answer:
+      mapping: { r1: beh, r2: sec, r3: src, r4: win }
+    explanation:
+      correct:
+        en: "Rule 1 relies on a value that changes at each run, so it must use what stays the same. Rule 2 has a single, very common condition, and a second event makes it precise. Rule 3 waits for registry events that never reach the SIEM: no change of window can help. In rule 4, both events are present and in the right order, but 64 and 71 minutes apart."
+      options:
+        ord: { en: "In rule 4, the file does come before the query. In rule 3, no registry event arrives, before or after the file." }
+        exp: { en: "No rule stopped because it had expired. A hash that changes at each run finds nothing, whatever its end date." }
+    references:
+      - title: "Correlations | Sigma Detection Format"
+        url: https://sigmahq.io/docs/meta/correlations.html
+      - title: "Sysmon - Sysinternals | Microsoft Learn"
+        url: https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon
+  # ------------------------------------------------------------------ 8
+  - id: cbrcor-qz-37-08
+    objective: "3.7.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        In several sandbox runs, a malware resolves `sync.example.net` at regular intervals. This domain belongs to a legitimate file service that the company also uses. An analyst prepares a Sigma correlation of type `event_count` on the queries for this name. It must find every computer that runs the malware, and no healthy computer. The exhibit gives the measurements.
+
+        Which settings meet the requirement?
+    exhibits:
+      - id: ex1
+        title: { en: "Queries for sync.example.net" }
+        body: |
+          ```text
+          Malware in the sandbox    one query every 4 to 6 minutes, without a pause
+
+          900 healthy computers     average per computer       2 in a working hour
+                                    maximum for one computer   6 in an hour,
+                                                               sometimes within 5 minutes
+                                    maximum for one computer   45 in a day
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "`group-by: Computer`, `timespan: 10m`, `gte: 4`" } }
+        - { id: b, text: { en: "`group-by: Computer`, `timespan: 1d`, `gte: 40`" } }
+        - { id: c, text: { en: "`group-by: Computer`, `timespan: 1h`, `gte: 8`" } }
+        - { id: d, text: { en: "No `group-by` field, `timespan: 1h`, `gte: 8`" } }
+    answer:
+      optionId: c
+    explanation:
+      correct:
+        en: "With one query every 4 to 6 minutes, the malware makes about 10 to 15 queries in an hour, always more than 8. A healthy computer never exceeds 6. The count must be made for each computer separately, which is the role of `group-by`."
+      options:
+        a: { en: "In 10 minutes, the malware makes three queries at most, which is below the threshold of 4. A healthy computer that makes 6 queries within 5 minutes raises an alert." }
+        b: { en: "The malware exceeds 40 queries in a day, but a healthy computer can reach 45 and would match too." }
+        d: { en: "The queries of all the computers are added together. The 900 healthy ones make about 1,800 in a working hour, so the rule would match without any infection." }
+    references:
+      - title: "Correlations | Sigma Detection Format"
+        url: https://sigmahq.io/docs/meta/correlations.html
+  # ------------------------------------------------------------------ 9
+  - id: cbrcor-qz-37-09
+    objective: "3.7.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        An analyst wants to describe a sample by the order of its actions. The sandbox computer records its events in UTC, with a correct clock. The network sensor of the laboratory displays the time in UTC+2, and its clock is 90 seconds fast. The sample was started at 08:14:05 UTC.
+
+        Which six events belong to the sequence of the sample, and in which order did they really occur? Move the appropriate events to the answer area and arrange them from the first to the last.
+    exhibits:
+      - id: ex1
+        title: { en: "Events recorded during the run" }
+        body: |
+          ```text
+          Sandbox computer (UTC)
+          08:14:05  viewer_inst.exe (the sample) starts
+          08:14:50  scheduled task "LibSync" created by viewer_inst.exe
+          08:15:40  C:\ProgramData\lib\lsync.exe created by viewer_inst.exe
+          08:16:05  CBS.log written by TiWorker.exe (also seen in the clean run)
+          08:16:20  lsync.exe started by the task "LibSync"
+          08:17:55  viewer_inst.exe deleted by lsync.exe
+
+          Network sensor (UTC+2, 90 seconds fast)
+          10:15:20  sandbox computer -> http://check.example.com/status
+          10:16:45  sandbox computer -> http://dl.example.net/lib.bin
+          10:18:40  sandbox computer -> http://ctl.example.org/in
+          ```
+    body:
+      count: 6
+      actions:
+        - { id: del, text: { en: "`viewer_inst.exe` is deleted" } }
+        - { id: chk, text: { en: "Request to `check.example.com`" } }
+        - { id: run, text: { en: "`lsync.exe` starts" } }
+        - { id: dl, text: { en: "Request to `dl.example.net`" } }
+        - { id: log, text: { en: "`CBS.log` is written" } }
+        - { id: task, text: { en: "The task `LibSync` is created" } }
+        - { id: ctl, text: { en: "Request to `ctl.example.org`" } }
+        - { id: file, text: { en: "`lsync.exe` is created" } }
+    answer:
+      sequence: [task, dl, file, run, ctl, del]
+    explanation:
+      correct:
+        en: "To convert the sensor's time to UTC, subtract two hours, then 90 seconds. The request to `dl.example.net` was made at 08:15:15, between the creation of the task (08:14:50) and that of `lsync.exe` (08:15:40). The request to `ctl.example.org` was made at 08:17:10, after the start of `lsync.exe` (08:16:20) and before the deletion (08:17:55). With the time zone alone, both requests would be placed too late."
+      options:
+        chk: { en: "This request was really made at 08:13:50 UTC, 15 seconds before the sample started. The sample can't be its cause." }
+        log: { en: "A Windows process writes this log, and the clean run shows it too. It is noise of the image." }
+    references:
+      - title: "SP 800-92, Guide to Computer Security Log Management"
+        url: https://csrc.nist.gov/pubs/sp/800/92/final
+      - title: "Correlations | Sigma Detection Format"
+        url: https://sigmahq.io/docs/meta/correlations.html
+  # ------------------------------------------------------------------ 10
+  - id: cbrcor-qz-37-10
+    objective: "3.7.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        After a sandbox analysis, a team writes the two base rules and the correlation in the exhibits. The SIEM evaluates every possible period of the length given in the correlation. The last exhibit shows all the events of six computers that concern the folder or the DNS.
+
+        Which three computers match the correlation? (Choose three.)
+    exhibits:
+      - id: ex1
+        title: { en: "Base rules (extract)" }
+        body: |
+          ```yaml
+          name: lib_program        # logsource category: file_event
+          detection:
+            selection:
+              TargetFilename|startswith: 'C:\Users\Public\Libraries\'
+              TargetFilename|endswith: '.exe'
+            condition: selection
+          ---
+          name: lib_query          # logsource category: dns_query
+          detection:
+            selection:
+              Image|startswith: 'C:\Users\Public\Libraries\'
+            condition: selection
+          ```
+      - id: ex2
+        title: { en: "Correlation" }
+        body: |
+          ```yaml
+          correlation:
+            type: temporal
+            rules:
+              - lib_program
+              - lib_query
+            group-by:
+              - Computer
+            timespan: 10m
+          ```
+      - id: ex3
+        title: { en: "Events (file = file created, dns = query made by this program)" }
+        body: |
+          ```text
+          PC-01  09:00  dns   C:\Users\Public\Libraries\upd.exe
+          PC-01  09:08  file  C:\Users\Public\Libraries\mon.exe
+          PC-02  09:02  file  C:\Users\Public\Libraries\netcfg.exe
+          PC-02  09:17  dns   C:\Users\Public\Libraries\netcfg.exe
+          PC-03  09:05  file  C:\Users\Public\Libraries\x64\netcfg.exe
+          PC-03  09:11  dns   C:\Users\Public\Libraries\x64\netcfg.exe
+          PC-04  09:20  file  C:\Users\Public\Libraries\netcfg.dll
+          PC-04  09:21  dns   C:\Users\Public\Libraries\run.exe
+          PC-05  09:30  file  C:\Users\Public\Libraries\netcfg.exe
+          PC-05  09:33  dns   C:\Windows\System32\svchost.exe
+          PC-06  09:40  file  C:\Users\Public\Libraries\setup.exe
+          PC-06  09:55  file  C:\Users\Public\Libraries\netcfg.exe
+          PC-06  10:00  dns   C:\Users\Public\Libraries\setup.exe
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "PC-01" } }
+        - { id: b, text: { en: "PC-02" } }
+        - { id: c, text: { en: "PC-03" } }
+        - { id: d, text: { en: "PC-04" } }
+        - { id: e, text: { en: "PC-05" } }
+        - { id: f, text: { en: "PC-06" } }
+    answer:
+      optionIds: [a, c, f]
+    explanation:
+      correct:
+        en: "The correlation needs one match of each base rule on the same computer within 10 minutes. On PC-01, the events are 8 minutes apart, and `temporal` accepts them in any order. On PC-03, `startswith` also accepts a subfolder. On PC-06, `netcfg.exe` is created 5 minutes before the query of `setup.exe`: nothing in the rule requires both events to concern the same program."
+      options:
+        b: { en: "Each base rule matches, but the two events are 15 minutes apart." }
+        d: { en: "The file created is a `.dll`, so `lib_program` doesn't match. The query alone isn't enough." }
+        e: { en: "The query comes from a Windows program in another folder, so `lib_query` doesn't match." }
+    references:
+      - title: "Correlations | Sigma Detection Format"
+        url: https://sigmahq.io/docs/meta/correlations.html
+      - title: "Modifiers | Sigma Detection Format"
+        url: https://sigmahq.io/docs/basics/modifiers.html
