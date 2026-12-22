@@ -45,8 +45,8 @@ Design rules:
 
 - Maximum **4 external borders** per site. Use the smallest number that meets the requirements: each border adds BGP sessions and one handoff per VN.
 - Pair the borders. Traffic is load balanced by default; a border **priority** (lower is preferred) steers traffic leaving the fabric, and AS path prepending steers traffic coming in. Set both, or the paths are asymmetric, which breaks a stateful firewall.
-- With LISP Pub/Sub, an external border needs a default route in its routing table in order to offer the default exit to the fabric.
-- **Dedicate the Layer 2 border.** It is exposed to loops and storms of the traditional network. Connect the traditional switches to one border node only (a stack or a StackWise Virtual pair gives redundancy), and disable the old gateway SVI. An edge node, including Fabric in a Box, cannot be a Layer 2 handoff border.
+- With LISP Pub/Sub, an external border needs a default route in its routing table in order to offer the default exit to the fabric. If it loses this route in a VN, the control plane tells the edge nodes to stop using it for this VN: no BGP session per VN is needed between the borders for this purpose.
+- **Dedicate the Layer 2 border.** It is exposed to loops and storms of the traditional network. Connect the traditional switches to one border node only (a stack or a StackWise Virtual pair, with the uplinks in one EtherChannel, gives redundancy), and disable the old gateway SVI, because the border takes the same gateway address for the VLAN. An edge node, including Fabric in a Box, cannot be a Layer 2 handoff border.
 
 > **Exam trap.** Registering data center prefixes with an internal border gains nothing when the site has a single exit: the traffic reaches the same nodes either way. The internal border is the answer only when there are **different** exits.
 
@@ -68,7 +68,7 @@ Rebuilding segmentation over an IP transit:
 - **VNs**: hand off one VLAN per VN to a peer that carries VRFs: one SD-WAN VPN, GRE tunnel, DMVPN cloud or MPLS VPN per VN.
 - **SGTs**: inline tagging if every hop (or the GRE or IPsec tunnel) supports it; otherwise SXP, which sends IP-to-SGT bindings over TCP, with its own scale limits.
 
-> **Exam trap.** "Same group policy across two sites, provider circuit limited to a 1,500-byte MTU" is a problem for an SD-Access transit: fabric packets cannot be fragmented. Get a jumbo-capable circuit, or use an IP transit plus SXP or tunnels. Lowering the TCP MSS on the anycast gateways is a supported workaround, but it helps TCP only: large UDP packets still fail.
+> **Exam trap.** "Same group policy across two sites, provider circuit limited to a 1,500-byte MTU" is a problem for an SD-Access transit: fabric packets cannot be fragmented. Get a jumbo-capable circuit, or use an IP transit plus SXP or tunnels. Lowering the TCP MSS on the anycast gateways is a supported workaround, but it helps TCP only: large UDP packets still fail. For them, Cisco asks to lower the MTU on the UDP application servers and to permit ICMP type 3 code 4 end to end.
 
 <!-- section: segmentation-services | objectives: 2.5.1 -->
 ## Segmentation and shared services
@@ -93,7 +93,7 @@ Plan the **critical VLAN**, where new endpoints land when all RADIUS servers are
 | Same VN and SGT policy for wired and wireless | Fabric-enabled wireless (recommended) |
 | Unsupported WLC or APs, or wired migration first | Over the top; accept two policies and central switching |
 | Corporate SSID in the fabric, guest SSID anchored in a DMZ controller | Mixed mode: the choice is made per SSID (dedicated WLC appliances) |
-| Guest traffic from several fabric sites must exit in one DMZ | Guest VN anchored to a **multisite remote border** |
+| Guest traffic from several fabric sites must exit in one DMZ | Guest VN anchored to a **multisite remote border**. The path between the sites needs a sufficient MTU, because VXLAN packets cannot be fragmented |
 
 Constraints that decide:
 
@@ -112,7 +112,7 @@ Constraints that decide:
 | Underlay multicast | Not needed | Required on **every** device in the path (PIM-SSM) |
 | Load | With 25 receiving edge nodes, a 10 Mbps stream becomes 250 Mbps on the source's uplink | One copy per link |
 | Choose it for | Few receivers, or an underlay you cannot change | Video, many edge nodes |
-| Limit | CPU and bandwidth of the first node | No IPv6 multicast |
+| Limit | CPU and bandwidth of the first node; described for IPv4 overlay multicast | No IPv6 multicast, within a site or across sites |
 
 The two modes are mutually exclusive in a site. The border nodes are the natural place for the overlay rendezvous point, since most sources are outside; existing external RPs can be reused.
 

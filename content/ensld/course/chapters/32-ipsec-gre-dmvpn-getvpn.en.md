@@ -16,11 +16,13 @@ Operations matter as much. A full mesh of point-to-point tunnels between n sites
 IPsec protects unicast IP between two peers, with IKE (preferably IKEv2) negotiating the keys. The design choice is how traffic is selected for encryption.
 
 - **Policy-based** (crypto map): an access list describes which source and destination pairs are encrypted. There is no interface to run OSPF on, to attach QoS to or to monitor, and each new subnet changes the access lists on both sides. Keep it for a partner whose device supports nothing else.
-- **Route-based** (virtual tunnel interface, VTI): the tunnel is a routable interface and whatever the routing table sends to it is encrypted. It carries multicast and routing protocols without GRE, and one security association protects "any to any". See the [IPsec VTI guide](https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-ipsec-virt-tunnl-0.html).
+- **Route-based** (virtual tunnel interface, VTI): the tunnel is a routable interface and whatever the routing table sends to it is encrypted. It carries multicast and routing protocols without GRE, and one security association protects "any to any"; a static VTI can also use an access list with chosen subnet pairs, for a partner whose firewall is policy-based. See the [IPsec VTI guide](https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-ipsec-virt-tunnl-0.html).
 
 IPsec has two modes. **Tunnel mode** encrypts the whole original packet and adds a new IP header; it is the default and is required when the peers protect traffic for hosts behind them. **Transport mode** keeps the original IP header and protects only the payload; it fits when the protected packet already goes from peer to peer, as a GRE packet does, and it saves 20 bytes.
 
-Static VTI fits a few permanent links or a cloud gateway. Its limit is the mesh arithmetic above; its main failure mode is quiet: with static routes and no tunnel liveness check, traffic is sent into a tunnel whose far end is dead. Run a routing protocol or dead peer detection over it.
+Static VTI fits a few permanent links or a cloud gateway. Its limit is the mesh arithmetic above; its main failure mode is quiet: with static routes and no tunnel liveness check, traffic is sent into a tunnel whose far end is dead. Run a routing protocol or dead peer detection over it. **On-demand** detection sends nothing when there is no traffic; a silent site needs the **periodic** mode.
+
+Behind address translation, use ESP encapsulated in UDP: AH protects the outer addresses, so it is incompatible with NAT. Avoid the algorithms that Cisco no longer recommends (DES, 3DES, MD5) and prefer AES-GCM.
 
 <!-- section: gre-and-mtu | objectives: 3.2.5, 3.2.4 -->
 ## GRE, and why the MTU is a design parameter
@@ -37,11 +39,13 @@ GRE adds 24 bytes, so a tunnel over a 1,500-byte path has an IP MTU of 1,476. IP
 
 If the MTU stays at 1,476 with IPsec below it, a 1,500-byte packet can be fragmented twice: once before GRE and once after encryption. The receiving router must then reassemble encrypted fragments in software, and throughput collapses. When the DF bit is set and a firewall filters the ICMP "fragmentation needed" messages, large packets simply vanish: pings work and small pages load, while file transfers hang.
 
-Set the tunnel MTU to 1,400 and clamp TCP MSS to 1,360 (1,400 minus 40 bytes of IPv4 and TCP headers) on every tunnel. MSS clamping helps TCP only.
+Set the tunnel MTU to 1,400 and clamp TCP MSS to 1,360 (1,400 minus 40 bytes of IPv4 and TCP headers; 1,340 for IPv6, whose header has 20 more bytes) on every tunnel. MSS clamping helps TCP only: a large UDP packet without the DF bit is fragmented **before** encapsulation, and the destination host reassembles it, not the remote router.
 
 > **Exam trap.** "Users can ping the data center but large transfers stall after the move to encrypted tunnels" points to MTU, not to routing or to a wrong key.
 
 The second GRE failure mode is **recursive routing**: the router learns the tunnel destination through the tunnel itself and the tunnel flaps. Keep transport and overlay routes separate, ideally with the transport interface in its own VRF.
+
+The third is the **dead peer**: a GRE interface stays up while its destination has a route. GRE keepalives do not work when both ends use IPsec tunnel protection, so run a routing protocol over the tunnel.
 
 <!-- section: dmvpn-phases | objectives: 3.2.1 -->
 ## DMVPN: any-to-any over any IP transport
@@ -55,9 +59,9 @@ DMVPN combines multipoint GRE, NHRP and an IPsec profile. Spokes register their 
 | Next hop in the spoke table | Hub | Must be the remote spoke | Can be the hub |
 | Summary or default route from the hub | Yes | No: breaks direct tunnels | Yes |
 | Hub hierarchy | Simple | Daisy-chained hubs | Regional and central hubs |
-| Fits | Hub-only traffic matrix | Existing networks | New designs |
+| Fits | Hub-only traffic matrix, or a hub that must inspect all traffic between spokes | Existing networks | New designs |
 
-In phase 3 the hub sends an NHRP redirect and the spoke installs a shortcut route. The first packets of a flow still cross the hub, then the direct tunnel takes over. A spoke can therefore hold a single summary route:
+In phase 3 the hub forwards the first packet and sends an NHRP redirect; the spoke sends a resolution request for the destination, the remote spoke replies with its transport address, and the first spoke installs a shortcut route. The first packets of a flow still cross the hub, then the direct tunnel takes over. A spoke can therefore hold a single summary route:
 
 ```text
 ! Hub1, phase 3
@@ -69,7 +73,7 @@ interface Tunnel0
  tunnel mode gre multipoint
 ```
 
-Cisco's [shortcut switching guide](https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipaddr_nhrp/configuration/xe-16-12/nhrp-xe-16-12-book/nhrp-switch-enhancemts-dmvpn.html) gives the scale: with 1,000 spokes, a phase 3 hub sends 1,000 advertisements (one summary per spoke) instead of about 1,000,000.
+Cisco's [shortcut switching guide](https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_nhrp-switch-enhancemts-dmvpn-0.html) gives the scale: with 1,000 spokes, a phase 3 hub sends 1,000 advertisements (one summary per spoke) instead of about 1,000,000.
 
 The routing protocol follows from this. EIGRP and BGP can summarize at the hub in phase 3. OSPF works, but all spokes sit in one area, so no summarization is possible between them and each change reaches every spoke.
 
@@ -80,8 +84,8 @@ The routing protocol follows from this. EIGRP and BGP can summarize at the hub i
 - **Two clouds, one hub each**: each spoke has two tunnels, so metrics can prefer one hub, or one transport, in both directions. Usual with two transports.
 - **Hub capacity**: the hub terminates every permanent tunnel. After a hub outage all spokes negotiate at once: size it for that moment.
 - **Slow spokes**: a data center link can overrun a 20 Mbit/s branch. [Per-tunnel QoS](https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-conn-dmvpn-per-tunnel-qos.html) lets the hub shape towards each spoke according to the NHRP group that the spoke announces. It works from hub to spoke only.
-- **NAT**: supported, with transport mode and a unique public address per spoke. Two spokes that are both behind port address translation cannot build a direct tunnel; their traffic stays on the hub.
-- **Multicast**: use PIM sparse mode, because dense mode and bidirectional PIM are not supported. The hub replicates each stream once per receiving spoke: ten branches on a 4 Mbit/s stream cost 40 Mbit/s of hub uplink.
+- **NAT**: supported, with transport mode and a unique public address per spoke. Two spokes that are both behind port address translation cannot build a direct tunnel; their traffic stays on the hub. Count it in the hub uplink, in both directions.
+- **Multicast**: use PIM sparse mode, because dense mode and bidirectional PIM are not supported. The hub replicates each stream once per receiving spoke: ten branches on a 4 Mbit/s stream cost 40 Mbit/s of hub uplink. With regional hubs in phase 3, the central hub sends one copy per regional hub.
 - **Authentication**: with a wildcard pre-shared key, one stolen router opens the whole VPN. Use certificates.
 
 To detect a hub failure in seconds, run BFD over the tunnels; it tests the real data path, unlike IKE keepalives.
@@ -101,8 +105,9 @@ That property explains its strengths and its main limit:
 
 Design points that decide availability:
 
-- **Key servers are critical.** Without one, new members cannot register and existing members lose their keys at expiry (the default lifetime is 86,400 seconds). Deploy at least two cooperative key servers, at different sites, with identical policies. One primary creates the keys; all accept registrations.
-- **Fail open by default.** Until a member registers, it forwards in clear text. If policy forbids that, configure fail-close; a branch without key server access is then isolated.
+- **Key servers are critical.** Without one, new members cannot register and existing members lose their keys at expiry (the traffic key and the rekey key have separate lifetimes). Deploy at least two cooperative key servers, at different sites, with identical policies. One primary creates the keys; all accept registrations.
+- **Fail open by default.** Until a member registers, it forwards in clear text. If policy forbids that, configure fail-close, with exceptions for the routing protocol and management (SSH); a branch without key server access is then isolated.
+- **Gradual migration.** With receive-only security associations on the key servers, members decrypt but still send clear text. Register all the sites, test encryption on two of them, then remove the setting.
 - **Path MTU discovery does not work**, because ICMP errors return to the original host and not to the encrypting router. Plan the MTU and MSS by hand.
 - **Shared keys** mean that a compromised member exposes the group, not one tunnel.
 

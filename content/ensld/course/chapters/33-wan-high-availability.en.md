@@ -27,11 +27,11 @@ Ask three more questions: how long may a failover last, how much capacity must s
 | Multihomed, two routers | One link per router, one provider each | A link, a provider or a router | A site-wide event | High |
 | Dual-multihomed | Two links to each of two providers | Combined failures | A site-wide event | Highest; data centers |
 
-**Single-homed is a legitimate design.** It fits a site that can work offline for a day, or one with a cellular backup. Don't run BGP there without a reason: there is only one way out.
+**Single-homed is a legitimate design.** It fits a site that can work offline for a day. Where no independent second path exists, keep the vital services local: DHCP, DNS, authentication and the main application. Don't run BGP there without a reason: there is only one way out.
 
 **Dual-homed** raises availability against circuit faults only. [RFC 4116](https://www.rfc-editor.org/rfc/rfc4116.txt) is explicit: several attachments to a single provider don't protect the site from the failure of that provider. When the stem says "must survive the outage of a provider", every single-provider option is out, whatever its number of links.
 
-**Two routers** need a first-hop redundancy protocol, or a routing protocol to the LAN switches, plus a direct transit link between them. Without that link, traffic that reaches the wrong router goes back out through the user VLAN.
+**Two routers** need a first-hop redundancy protocol, or a routing protocol to the LAN switches, plus a direct transit link between them. Without that link, traffic that reaches the wrong router goes back out through the user VLAN. If no cable can be added, a transit VLAN without hosts on the existing trunks does the same job.
 
 <!-- section: path-diversity | objectives: 3.3.2 -->
 ## Two providers are not two paths
@@ -54,7 +54,7 @@ Cloud providers apply the same rule. The [AWS Direct Connect resiliency models](
 
 Failover has two directions. Your routers decide how traffic leaves; other networks decide how it returns. Three problems follow.
 
-**Addressing.** With provider-independent addresses and your own AS number, you announce the same prefix to both providers and inbound traffic follows whichever announcement remains. With addresses from provider A only, provider B must agree to announce them and both must accept them; on the Internet, prefixes longer than /24 are commonly filtered. With NAT to each provider's own addresses, no BGP is needed, but every session breaks at failover and inbound services need DNS changes. That is fine for a branch, not for a data center.
+**Addressing.** With provider-independent addresses and your own AS number, you announce the same prefix to both providers and inbound traffic follows whichever announcement remains. With addresses from provider A only, provider B must agree to announce them and both must accept them; on the Internet, prefixes longer than /24 are commonly filtered. Networks that filter yours follow only provider A's aggregate, so an outage of provider A isolates the site from them. With NAT to each provider's own addresses, no BGP is needed, but every session breaks at failover and inbound services need DNS changes. Translate each session to the block of the provider it **leaves through**: ingress filtering drops any other source address. That is fine for a branch, not for a data center.
 
 **Asymmetry.** Traffic leaving through provider A and returning through provider B is normal on the Internet and harmless for plain routing. It breaks stateful firewalls and NAT, which must see both directions, and strict reverse path filtering. Either place the stateful device behind the point where the paths merge, share state between firewalls, or prefer one path **in both directions**: local preference for outbound traffic; AS-path prepending, communities or more specific prefixes for inbound traffic.
 
@@ -114,9 +114,9 @@ ip route 0.0.0.0 0.0.0.0 203.0.113.1 250
 
 The host route is the design point: the probe must always use the primary path. Otherwise it succeeds through the backup, the primary route returns, fails again, and the site flaps. Choose a target beyond the provider edge, ideally in your data center.
 
-On a site with two routers, tie the first-hop protocol to the **WAN state**, not only to the LAN interface; otherwise the active gateway keeps attracting traffic it can no longer forward.
+On a site with two routers, tie the first-hop protocol to the **WAN state**, not only to the LAN interface; otherwise the active gateway keeps attracting traffic it can no longer forward. Check the opposite case too: if the LAN port of the primary router fails, the first-hop role moves, but this router can still advertise the site prefix that it learns over the transit link, and the two directions diverge. Make the secondary router prefer the routes of the primary router to its own overlay.
 
-Don't tune everything to the minimum. Very short BFD timers on a cellular or congested path turn a brief loss into a full failover. Add a delay before returning to the primary, so an unstable circuit is not used too early.
+Don't tune everything to the minimum. Very short BFD timers on a cellular or congested path turn a brief loss into a full failover. Detection must be longer than the longest loss to tolerate, and at most the accepted outage minus convergence and session recovery. Add a delay before returning to the primary (on the **up** state of the tracked object only), so an unstable circuit is not used too early.
 
 > **Exam tip.** Match the mechanism to the failure in the stem. "The interface remained up" rules out interface tracking and plain floating static routes.
 

@@ -59,7 +59,7 @@ Two control plane designs exist, and a site and its SD-Access transit must use t
 | --- | --- | --- |
 | Status | **Recommended for new fabrics** | The original design (2017), still found |
 | Distribution to border nodes | Control plane nodes publish mappings to subscribers | BGP, with redistribution between LISP and BGP |
-| Design gain | Faster convergence, less protocol interaction, dynamic default border and backup internet through another site | None for a new site |
+| Design gain | Faster convergence, less protocol interaction. **Dynamic default border**: a border that loses its default route stops being an exit, without BGP per VN between the borders. **Backup internet**: a site can use the exit of another site over a Pub/Sub transit | None for a new site, and no automated migration to Pub/Sub yet |
 
 > **Exam trap.** Pub/Sub removes BGP **between fabric nodes**, not from the border handoff: toward external routers, the border still uses BGP. "No BGP anywhere" is not a property of SD-Access.
 
@@ -83,18 +83,18 @@ Roles are software functions. Small sites combine them; large ones separate them
 | | Fabric-enabled wireless | Over the top (OTT) |
 | --- | --- | --- |
 | Control traffic | CAPWAP from AP to WLC | CAPWAP from AP to WLC |
-| Client traffic | **VXLAN from the AP to its edge node** | CAPWAP to the WLC, carried by the fabric as ordinary IP traffic |
+| Client traffic | **VXLAN from the AP to its edge node**, which encapsulates again from its own Loopback 0 | CAPWAP to the WLC, carried by the fabric as ordinary IP traffic |
 | Policy | Same VN and SGT as wired users | Applied at or behind the WLC, separate from the fabric |
 | Bandwidth | Distributed: the WLC is not a data bottleneck | All client traffic converges on the WLC |
 | Use | Target design | Migration, or APs and WLCs that cannot join the fabric |
 
-In fabric mode, the WLC registers the wireless clients with the control plane nodes. When a client roams to an AP behind another switch, the WLC updates the mapping and the client keeps its address.
+In fabric mode, the WLC registers the wireless clients with the control plane nodes. When a client roams to an AP behind another switch, the new AP informs the WLC, the WLC updates the MAC entry, and the control plane node informs both edge nodes. The new edge node then updates the IP entry, and the client keeps its address.
 
 <!-- section: security-architecture | objectives: 2.4.1 -->
 ## Security: two levels of segmentation
 
 - **Macro-segmentation (VN).** Isolation of the routing tables. Two VNs exchange nothing unless a device outside the fabric, preferably a firewall, or an extranet policy connects them.
-- **Micro-segmentation (SGT).** Rules between groups **inside** a VN: a matrix of source group, destination group and contract, enforced where traffic leaves the fabric toward the destination. No address appears in the rule.
+- **Micro-segmentation (SGT).** Rules between groups **inside** a VN: a matrix of source group, destination group and contract, enforced where traffic leaves the fabric toward the destination: the packet carries only the source group, and the egress device knows the group of the destination. No address appears in the rule.
 
 Cisco ISE is **optional** for a fabric that uses only VNs. It becomes mandatory with SGTs and group policy. A third-party RADIUS server can authenticate users, but without ISE there is no micro-segmentation.
 
@@ -113,7 +113,7 @@ By default, a pair of groups with no rule is **permitted**. A default-deny polic
 | Policy | Groups, contracts and matrix, shared with ISE (IPv4 between the two) | The policy itself |
 | Operation | Health of devices, clients and fabric; software images; replacement of devices | Reaction to what assurance reports |
 
-Availability options: a single node (small deployments, or when an outage of the management plane is acceptable), a **three-node cluster** (high availability on one site), and disaster recovery toward a second location when the loss of a whole data center must not stop operations. Clusters of five or seven nodes do not exist. Large companies can connect several Catalyst Center clusters to one ISE deployment to share policy while each region manages its own fabrics.
+Availability options: a single node (small deployments, or when an outage of the management plane is acceptable), a **three-node cluster** (high availability on one site), and disaster recovery (1+1+1 or 3+3+1 nodes) toward a second location when the loss of a whole data center must not stop operations. Clusters of five or seven nodes do not exist. Large companies can connect several Catalyst Center clusters to one ISE deployment to share policy while each region manages its own fabrics. This needs multiple-cluster operation: the first cluster is the **author**, and up to four **readers** receive its groups and contracts. Clusters integrated independently share nothing.
 
 > **Exam trap.** A new VN that works inside the fabric but cannot reach the data center often means that the border was provisioned and the peer was not. The peer is outside the fabric, so its configuration is manual or template-based.
 

@@ -125,6 +125,7 @@ Started 2026-12-22, while PR #61 (wave 7) was waiting for CI, on the owner's ins
 | FIX-sncf-bank-integration | OK : 102 questions relues, 8 corrigées sur le fond, 2 sur les références, 43 titres de référence ; doublon réécrit et renommé sncf-4a-mal-first-time-analysis ; ISE-PIC présenté comme un serveur existant (vente arrêtée) ; aucune lettre de réponse changée ; content:validate 0 |
 | FIX-ensld-bank-services | OK : 137 questions relues, 9 corrigées sur le fond ou la source (dont ensld-4c-reflection-two-borders selon le RFC 9856), 17 titres de référence ; aucune lettre de réponse changée ; content:validate 0 |
 | FIX-sncf-bank-troubleshooting | OK : 171 questions relues, 19 corrigées sur le fond ou la source, 13 titres de référence ; aucune lettre de réponse changée ; content:validate 0 ; banque SNCF entièrement relue |
+| FIX-ensld-course (partie 2) | OK : chapitres 21 à 27 et 31 à 33 corrigés, une explication du quiz 27 précisée ; check-cert 0. Non confirmés : NSR OSPF sur StackWise Virtual, portée exacte des VLAN maps (page Cisco contradictoire) |
 
 ## Review / FIX notes
 - ENSLD, à éviter dans les questions (sources en désaccord, anciennes ou déduites) : valeur par défaut d'auto-summary EIGRP ; préférence ULA ou IPv4 (RFC 10076) ; nombre de VRF en VRF-lite et de routeurs par VLAN WAN ; fenêtre anti-rejeu maximale et délai OMP ; multipath-relax sur IOS XE ; ICMP avec NAT64 à états ; NSR OSPF sur StackWise Virtual ; nombre maximal d'instances MST ; délai Fast PoE ; puissance UPOE à l'équipement.

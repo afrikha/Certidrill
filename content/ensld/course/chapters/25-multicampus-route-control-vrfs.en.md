@@ -14,7 +14,7 @@ Summarize where a building block meets the rest of the network: distribution blo
 | Protocol | Where it can summarize | Design consequence |
 | --- | --- | --- |
 | EIGRP | Any router, on any interface | Freedom to add levels (block, campus, region) without redesign |
-| OSPF | ABR (between areas) or ASBR (external routes) only | Area borders must sit where you want the summaries: one area per distribution block or per campus |
+| OSPF | ABR (between areas) or ASBR (external routes) only | Area borders must sit where you want the summaries: one area per distribution block or per campus. A range condenses only the intra-area routes of an area, so there is **one** level of summary between areas: block summaries, then a campus summary, needs another boundary such as BGP |
 | IS-IS | Level borders, or where routes are redistributed | Same logic with levels |
 | BGP | Any BGP router that has a component in its table | Natural choice between campuses that are separate administrative domains |
 
@@ -86,7 +86,7 @@ Redistribution is needed after a merger, during a protocol migration, or between
 | Single point, mutual redistribution | Simplicity: no feedback possible | The router is a single point of failure |
 | One direction only; default route the other way | An edge campus with no other exit; nothing can feed back | Two exits, or a need for specific routes on both sides |
 | Two points, mutual redistribution, **tags** | Redundancy between two IGPs | Without tags or filters: loops, flapping, suboptimal paths |
-| eBGP between the campuses, each IGP redistributed into BGP at its border | Clear policy boundary, AS path loop prevention, separate administrations | More protocols to run; default convergence is slower than an IGP |
+| eBGP between the campuses, each IGP redistributed into BGP at its border | Clear policy boundary, AS path loop prevention, separate administrations. The AS path is lost when a route enters an IGP: each border advertises only the prefixes of its own campus | More protocols to run; default convergence is slower than an IGP |
 
 **Why two points are dangerous.** Router R1 redistributes an EIGRP route into OSPF. R2, the second boundary router, hears it from OSPF and redistributes it back into EIGRP. The route now lives without its origin. The standard cure is to mark each direction and refuse the mark on the way back, on **both** routers:
 
@@ -101,7 +101,7 @@ route-map EIGRP-TO-OSPF permit 20
  set tag 88
 ```
 
-**Administrative distance decides who is fooled.** Internal EIGRP is 90, OSPF 110, external EIGRP **170**. For an internal EIGRP route, R2 prefers its own EIGRP copy (90) and forwards correctly. For a route that is already *external* in EIGRP, R2 prefers the OSPF copy (110) and sends traffic through the wrong domain. Tags stop the feedback, but not that choice: add an inbound filter on R2 that refuses to install OSPF routes carrying EIGRP's tag. The cost is that R2 no longer has the path through R1 as a backup.
+**Administrative distance decides who is fooled.** Internal EIGRP is 90, OSPF 110, external EIGRP **170**. For an internal EIGRP route, R2 prefers its own EIGRP copy (90) and forwards correctly. For a route that is already *external* in EIGRP, R2 prefers the OSPF copy (110) and sends traffic through the wrong domain. Tags stop the feedback, but not that choice: add an inbound filter on R2 that refuses to install OSPF routes carrying EIGRP's tag. The cost is that R2 no longer has the path through R1 as a backup. To restore it, run EIGRP on the R1–R2 link too, so that R2 learns the same prefixes from R1 inside their own domain.
 
 To make one boundary router primary, give its redistributed routes a better metric than the other's. Redistribute **summaries** where possible: fewer routes to tag, and a flap on one side stays there.
 
@@ -117,7 +117,7 @@ A VRF is a separate routing and forwarding table on the same device. Each Layer 
 | MPLS Layer 3 VPN | Labels, with MP-BGP between edge devices | Many VRFs, any-to-any traffic | MPLS on all devices in the path; BGP and label skills |
 | VXLAN fabric (SD-Access, or BGP EVPN) | A VNI per VRF between fabric nodes | Many VRFs plus subnets or policy that must follow the user | A fabric to design and operate; larger MTU in the underlay |
 
-**Count before you choose.** With 5 VRFs and 10 routed links, VRF-lite needs 50 logical links: 100 interfaces to address and 50 routing adjacencies, instead of 10. A sixth VRF adds 10 links on every campus device in the path. In an MPLS VPN, a new VRF is configured only on the edge devices where it has members, because core devices hold no VPN routes. Cisco's campus virtualization guide considers VRF-lite complex to operate beyond about **8 VRFs** and points to MPLS above that. Treat the number as a guideline, not a platform limit.
+**Count before you choose.** With 5 VRFs and 10 routed links, VRF-lite needs 50 logical links: 100 interfaces to address and 50 routing adjacencies, instead of 10. A sixth VRF adds 10 links on every campus device in the path. In an MPLS VPN, a new VRF is configured only on the edge devices where it has members, because core devices hold no VPN routes. Cisco's campus virtualization guide, now old, considers VRF-lite complex to operate beyond about **8 VRFs** and presents MPLS for large numbers of VRFs. Treat the number as a guideline, not a platform limit.
 
 Other design points:
 
@@ -138,7 +138,7 @@ Most isolated groups still need DHCP, DNS or the internet. The connection point 
 | Shared services for all VRFs, no inspection required | Route leaking: a services VRF exchanges routes with each user VRF by route target, or prefix lists and route maps select global routes |
 | Two merged companies use the same addresses | Separate VRFs, plus NAT at the point where they must talk |
 
-Leak only the **service prefixes** into user VRFs and only the user prefixes into the services VRF. User VRFs then have no route to one another, because routes imported from one VRF are not passed on to a third. The leaking or firewall point is critical: deploy it as a pair.
+Leak only the **service prefixes** into user VRFs and only the user prefixes into the services VRF. User VRFs then have no route to one another, because routes imported from one VRF are not passed on to a third. A **default route** can still join them: if every VRF sends it to one exit router that knows all the user prefixes in one table, this router forwards between the groups. Put a firewall or a packet filter there. The leaking or firewall point is critical: deploy it as a pair.
 
 <!-- section: worked-example | objectives: 2.3.3, 2.3.4, 2.3.5, 2.3.7 -->
 ## Worked example: joining an acquired campus

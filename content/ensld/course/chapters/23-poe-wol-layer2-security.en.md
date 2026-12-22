@@ -9,7 +9,7 @@ First choose the standard from the power the **device** needs, not from the powe
 | --- | --- | --- | --- |
 | IEEE 802.3af (PoE) | 15.4 W | 12.95 W | 2 |
 | IEEE 802.3at (PoE+) | 30 W | 25.5 W | 2 |
-| Cisco UPOE | 60 W | 51 W | 4 |
+| Cisco UPOE | 60 W | 51 W (another Cisco paper gives 54.4 W) | 4 |
 | IEEE 802.3bt Type 4 (Cisco UPOE+) | 90 W | 71.3 W | 4 |
 
 Then compute the **budget of the switch**. The number of ports and the standard say nothing about it: a 48-port PoE+ switch needs 48 x 30 = 1,440 W to power every port at the maximum, and one default power supply does not provide that. Values from the Catalyst 9300 data sheet for a 48-port PoE+ model:
@@ -26,7 +26,7 @@ A second power supply is therefore either **capacity** or **redundancy**, not bo
 
 How the switch allocates power:
 
-- In `auto` mode, the default, ports are served first come, first served, from the class of the device and then CDP or LLDP. If the budget is exhausted, the new device gets no power.
+- In `auto` mode, the default, ports are served first come, first served, from the class of the device and then CDP or LLDP. A Class 4 (PoE+) device first gets 15.4 W, then up to 30 W after CDP or LLDP: count 30 W in the budget. If the budget is exhausted, the new device gets no power.
 - In `static` mode, power is reserved for the port even when nothing is connected. It suits devices that must always start, at the price of reserved watts.
 - `power inline port priority high` keeps a port among the last to be shut down when power runs short. All ports are low by default.
 
@@ -34,9 +34,9 @@ How the switch allocates power:
 | --- | --- | --- |
 | Devices stay on when one power supply fails | Budget of the **remaining** supply covers them; priority for the critical ports | More expensive supplies |
 | Power shared among the switches of a closet | Cisco StackPower: up to four switches in a ring | Modular-uplink models only. Power-sharing mode (default) keeps no reserve; redundant mode subtracts the largest supply from the budget |
-| Phones stay powered while the switch **reloads** | Perpetual PoE | Does not help if the switch loses power |
+| Phones stay powered while the switch **reloads** | Perpetual PoE, configured before the devices are connected (or shut and reopen the ports) | Does not help if the switch loses power, or during a firmware (MCU) upgrade |
 | Devices restart quickly after a **power cut** | Fast PoE, which needs perpetual PoE on the port | Devices that negotiate more power through LLDP wait for the operating system |
-| Devices stay on during a power cut | A UPS for the closet, sized with the PoE load | Battery cost and maintenance |
+| Devices stay on during a power cut | A UPS for the closet, sized with the PoE load **and** the switch itself | Battery cost and maintenance |
 
 Cisco warns that perpetual and fast PoE may not work as expected on power-stacked switches, because of the budget.
 
@@ -78,16 +78,18 @@ If the tool can only send local broadcasts, the gateway of the **server** VLAN a
 
 | Threat | Control | Prerequisite or limit |
 | --- | --- | --- |
-| Unknown device on a port | 802.1X, with MAC authentication bypass (MAB) for devices without a supplicant | RADIUS availability: plan a critical VLAN. A MAC address can be copied, so give MAB devices limited access |
-| MAC table flooding | Port security (default when enabled: one address, violation action shutdown) | Allow at least two addresses with a voice VLAN; not on DTP ports |
+| Unknown device on a port | 802.1X, with MAC authentication bypass (MAB) for devices without a supplicant | RADIUS availability: plan a critical VLAN (below). A MAC address can be copied, so give MAB devices limited access |
+| MAC table flooding | Port security (default when enabled: one address, violation action `shutdown`; `restrict` drops, logs and keeps the port up; `protect` drops silently) | Allow at least two addresses with a voice VLAN; not on DTP ports |
 | Rogue DHCP server | DHCP snooping | Uplinks toward the server must be trusted; all ports are untrusted by default |
 | ARP spoofing | Dynamic ARP inspection (DAI) | Uses the DHCP snooping bindings; static hosts need an ARP ACL |
 | IP address spoofing | IP Source Guard | Uses the same bindings; static hosts need a static binding or device tracking |
 | User switch or loop | BPDU guard on edge ports | Error-disables the port: plan the recovery |
+| Blocked port that stops receiving BPDUs, or a bundle configured on one side only | Loop guard; EtherChannel guard | Chapter 22 compares loop guard with UDLD |
 | New switch that takes the root role | Root guard on ports toward other switches | Blocks only while superior BPDUs arrive |
 | Broadcast storm | Storm control | Disabled by default; choose the threshold from a measured baseline |
-| VLAN hopping | Access mode and no DTP on user ports; unused native VLAN on trunks | Stopping DTP alone does not stop double tagging |
+| VLAN hopping | Access mode and no DTP on user ports; unused native VLAN on trunks | Stopping DTP alone does not stop double tagging: the first switch removes the outer tag (the native VLAN) and the next one reads the inner tag. Tagging the native VLAN (`vlan dot1q tag native`) is the alternative |
 | Host-to-host traffic inside a VLAN | Private VLANs, or protected ports on one switch | Protected ports act within one switch; port security is not supported on private VLAN ports |
+| **Some** traffic inside a VLAN (one TCP port, for example) | VLAN map (VACL) | Filters bridged and routed packets, without direction. If the map has a match clause for a packet type (IP or MAC), packets of this type that match nothing are **dropped**: end with a forward entry |
 | Eavesdropping on a link | MACsec (IEEE 802.1AE) | Hop by hop: both ends of each link must support it |
 
 **The dependency chain.** DHCP snooping builds the binding table; DAI and IP Source Guard only read it. The order of deployment follows:
@@ -102,7 +104,7 @@ Enabling DAI or IP Source Guard before the table is filled blocks valid hosts.
 
 **Position.** These controls belong on the access switch, where one port is one user. The distribution layer cannot identify the port of an attacker. Shorter Layer 2 domains also help: a VLAN limited to one closet limits ARP spoofing to that closet.
 
-**Failure policy.** Decide in the design what happens when the RADIUS servers are unreachable: closed (nobody new connects) or a critical VLAN with limited access. For a site that depends on a WAN link to reach its servers, this decision matters more than the choice of the EAP method.
+**Failure policy.** Decide in the design what happens when the RADIUS servers are unreachable: closed (nobody new connects) or a critical VLAN with limited access, with a critical **voice** VLAN for the phones. Two other VLANs look similar: the **restricted** VLAN receives clients that fail authentication, the **guest** VLAN clients that do not speak 802.1X. For a site that depends on a WAN link to reach its servers, this decision matters more than the choice of the EAP method.
 
 > **Exam trap.** Port security limits **how many** MAC addresses a port accepts. It does not authenticate a user, and it does not stop ARP spoofing by a valid host. "Only corporate users may connect" means 802.1X; "a host impersonates the gateway" means DAI with DHCP snooping.
 
@@ -136,11 +138,11 @@ The port priority is part of the answer: with the default low priority everywher
 <!-- section: key-points -->
 ## Key points
 
-- Choose the PoE standard from the power at the device: 12.95, 25.5, 51 or 71.3 W; compute the budget from the power at the port.
+- Choose the PoE standard from the power at the device: 12.95 W (802.3af), 25.5 W (802.3at) or 71.3 W (802.3bt Type 4); compute the budget from the power at the port.
 - A second power supply is redundancy only if the remaining one carries the critical load.
 - Perpetual PoE covers a reload, fast PoE speeds up the restart after a power cut, and only a UPS covers the cut itself.
 - StackPower pools supplies: power sharing gives capacity, redundant mode reserves the largest supply.
 - Wake on LAN across subnets needs directed broadcast on the client gateway, limited by an ACL; with 802.1X it also needs control direction `in` and PortFast.
 - DHCP snooping first, then DAI and IP Source Guard; static hosts need explicit entries.
-- 802.1X authenticates, port security counts addresses, DAI checks ARP, MACsec encrypts one hop.
+- 802.1X authenticates, port security counts addresses, DAI checks ARP, a VLAN map filters inside a VLAN, MACsec encrypts one hop.
 - Decide the behavior of 802.1X when RADIUS is unreachable.

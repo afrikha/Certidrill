@@ -23,7 +23,7 @@ Dense wavelength-division multiplexing carries many wavelengths on one fiber pai
 Design points:
 
 - **Distance is delay.** Light needs about 5 microseconds per kilometer of fiber, one way. Two data centers 80 km apart have 0.8 ms of round-trip time before any device adds its share. Synchronous replication lives within that budget; use the length of the fiber route, not the distance on a map.
-- **Protection is a choice.** An unprotected wavelength fails with its fiber. Either buy optical protection over a second route, or buy two unprotected wavelengths on different routes and let ECMP routing use both.
+- **Protection is a choice.** An unprotected wavelength fails with its fiber. Either buy optical protection over a second route (the only choice for a client that cannot change path by itself), or buy two unprotected wavelengths on different routes and let ECMP routing use both.
 - **All channels share the fate of the fiber.** Ten wavelengths on one fiber pair are one failure domain.
 - **No routing and no encryption** are included. MACsec fits Ethernet channels well, because the devices at both ends are direct neighbors; Fibre Channel needs its own encryption.
 
@@ -34,9 +34,9 @@ Metro Ethernet services are defined by the shape of the connection, whatever tec
 
 | Service | Shape | Typical provider technology | Use |
 | --- | --- | --- | --- |
-| E-Line | Point to point | Pseudowire (VPWS, EoMPLS) | Data center interconnect, headquarters to one large site |
-| E-LAN | Any to any: the provider behaves like a switch | VPLS or EVPN | A few sites in one region that exchange traffic directly |
-| E-Tree | Hub (root) to spokes (leaves); leaves cannot talk to each other | VPLS or EVPN with leaf isolation | Branches that need only the hub, wholesale or guest access |
+| E-Line | Point to point | Pseudowire (VPWS, EoMPLS) | Data center interconnect, headquarters to one large site. **Port-based** (EPL) uses a whole port; **VLAN-based** (EVPL) multiplexes several E-Lines on one port, one VLAN tag each |
+| E-LAN | Any to any: the provider behaves like a switch | VPLS or EVPN | A few sites in one region that exchange traffic directly. The provider may limit the MAC addresses it learns; an E-Line needs no MAC learning |
+| E-Tree | Hub (root) to spokes (leaves); leaves cannot talk to each other. Several roots are possible and reach one another: make a second data center a root too | VPLS or EVPN with leaf isolation | Branches that need only the hub, wholesale or guest access |
 
 **VPLS or EVPN?** Both offer a multipoint Ethernet service. With VPLS, provider devices learn MAC addresses by flooding, and a dual-homed site can use only one active link. EVPN advertises MAC addresses in BGP and supports **all-active multihoming**. If a stem asks for two active links from one site to a multipoint Layer 2 service, EVPN is the answer.
 
@@ -55,16 +55,16 @@ The provider is transparent: your routers see one another as direct neighbors, a
 
 Rules:
 
-- **Connect routers, not switches.** A router ends the broadcast domain at each site and shows the provider one MAC address. Extend a VLAN only for a real requirement (cluster, migration), and then prefer an overlay with loop protection.
-- **Count adjacencies.** On one E-LAN, *n* routers form up to n(n−1)/2 adjacencies: 10 for 5 sites, 1,225 for 50. OSPF reduces them with a designated router, but each site still floods to all. Cisco's Layer 2 WAN guide limited its validated design to 25 remote routers per VLAN: treat it as a guideline and split larger networks into several VLANs or a hub-and-spoke design.
+- **Connect routers, not switches.** A router ends the broadcast domain at each site and shows the provider one MAC address. Extend a VLAN only for a real requirement (cluster, migration), and then prefer an overlay with loop protection, such as VXLAN EVPN over routed links.
+- **Count adjacencies.** On one E-LAN, *n* routers form up to n(n−1)/2 adjacencies: 10 for 5 sites, 1,225 for 50. OSPF reduces them with a designated router, but each site still floods to all. The broadcast network type also assumes that every router reaches every other: if the provider loses the path between two sites only, their traffic is dropped. The point-to-multipoint type sends it through a third site, at the price of more adjacencies. Cisco's Layer 2 WAN guide limited its validated design to 25 remote routers per VLAN: treat it as a guideline and split larger networks into several VLANs or a hub-and-spoke design.
 - **Check the MTU** end to end, including 802.1Q tags, MACsec or MPLS labels of your own.
 - **Shape per remote site.** If the hub has 1 Gbps and a branch 50 Mbps, the hub can overrun the branch and the provider drops without looking at priorities. Use hierarchical QoS at the hub: a shaper per site with queuing inside it.
-- **Encrypt** with WAN MACsec if the service carries its frames transparently, or with IPsec.
+- **Encrypt** with WAN MACsec if the service carries its frames transparently, EAPOL key negotiation included (some routers can change the EAPOL destination address when the provider drops it), or with IPsec.
 
 <!-- section: l3vpn-design | objectives: 3.1.2, 3.2.3 -->
 ## Designing site-to-site with an MPLS Layer 3 VPN
 
-Your customer edge (CE) router peers only with the provider edge (PE) router. The provider keeps your routes in a VRF, carries them in MP-BGP and delivers any-to-any reachability. Adding site 51 needs one adjacency, not 50. In exchange, routing is **shared responsibility**: the provider's timers, route limits and policies are part of your convergence.
+Your customer edge (CE) router peers only with the provider edge (PE) router. The provider keeps your routes in a VRF, carries them in MP-BGP and delivers any-to-any reachability. Adding site 51 needs one adjacency, not 50. In exchange, routing is **shared responsibility**: the provider's timers, route limits and policies are part of your convergence. One summary per site keeps you under a route limit.
 
 The central decision is the PE-CE protocol:
 
@@ -73,7 +73,7 @@ The central decision is the PE-CE protocol:
 | Static | Single-homed small site | No failure detection beyond the link; provider must act on each change |
 | eBGP | The usual choice, and necessary in practice with two providers: policy, attributes, clear demarcation | Same AS number on all sites: a CE drops routes that contain its own AS |
 | OSPF | The provider offers it and the sites already run OSPF | Remote routes appear as inter-area or external: a backdoor link wins |
-| EIGRP | The provider offers it and the sites run EIGRP | Loops with backdoor links: Site of Origin |
+| EIGRP | The provider offers it and the sites run EIGRP | Loops with backdoor links or two PE connections: Site of Origin, with the **same** value on all the connections of a site and another value for each other site |
 
 Failure modes to recognize:
 
@@ -89,8 +89,9 @@ router bgp 65010
  neighbor 192.0.2.1 route-map NO-TRANSIT out
 ```
 
-- **Multicast.** The basic service is unicast. The provider must offer multicast VPN, or you tunnel multicast yourself.
-- **QoS.** The provider honors only the classes in the contract. Map your classes to them before the handoff (chapter 42).
+- **Not any-to-any.** To force traffic through a central site (firewall, internet exit), ask for a hub-and-spoke VPN: branches import only the hub's route target, and the hub announces a default route. Separate VPNs can also reuse the same addresses.
+- **Multicast and IPv6.** The basic service is IPv4 unicast. The provider must offer multicast VPN and IPv6 VPN, or you tunnel this traffic yourself.
+- **QoS.** The provider honors only the classes in the contract. Map your classes to them before the handoff (chapter 42). Several sites can fill the circuit of one site together, so only the output queue of the PE can protect its voice: a shaper at one site is not enough.
 
 > **Exam trap.** "The enterprise wants the provider to take no part in its routing" points to a Layer 2 VPN. "A small team wants to add sites without managing a mesh" points to a Layer 3 VPN. Bandwidth is not the criterion: both exist at the same speeds.
 
@@ -107,7 +108,7 @@ Limits that decide:
 
 - **Addressing.** The router usually receives a dynamic address, often behind the operator's NAT, so nobody can open a connection to it. The branch must start the tunnel (DMVPN spokes and SD-WAN edges do), or you buy a private APN or a static public address.
 - **Cost by usage.** Routing hellos, probes and backups consume the data plan even on an idle link. Restrict the applications allowed during backup.
-- **Variable quality.** Bandwidth and delay depend on signal and load. Survey the site and plan an external antenna. Two SIM cards from two operators protect against an operator failure, with a primary SIM and a failover to the second.
+- **Variable quality.** Bandwidth and delay depend on signal and load. Survey the signal (RSRP) of each operator at the site, and plan an external antenna with a short, low-loss cable. Two SIM cards from two operators protect against an operator failure, but one modem uses only one SIM at a time: no added bandwidth, and a failover that starts only after several minutes. Two active connections need two modems.
 
 5G adds bandwidth and lower latency where coverage exists, not a guarantee: only a contract, such as a network slice with an SLA, gives one.
 
@@ -123,7 +124,7 @@ With Cisco Catalyst SD-WAN, the customer edge becomes a **WAN Edge router** that
 
 Each transport is marked with a color, and all transports can be active together. Cellular can be active, or a circuit of last resort that stays silent until all others fail.
 
-Migrate the **data center first**: it becomes the transit between migrated and other sites. Then convert each branch completely. A branch that routes through both the overlay and the old WAN risks loops and becoming a transit site.
+Migrate the **data center first**: it becomes the transit between migrated and other sites. Then convert each branch completely. A branch that routes through both the overlay and the old WAN risks loops and becoming a transit site. If both must stay for a time, let the branch announce only its own prefixes on each side.
 
 > **Exam trap.** SD-WAN does not replace the transport. Two overlays over two circuits in the same duct fail together, and loss on every path cannot be routed around.
 
