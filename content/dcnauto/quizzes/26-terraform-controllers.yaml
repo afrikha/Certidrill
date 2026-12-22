@@ -1,0 +1,424 @@
+chapter: 26-terraform-controllers
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcnauto-qz-26-01
+    objective: "2.4.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An ACI fabric has 3 APICs, 2 spines and 40 leaf switches. An engineer writes the first Terraform configuration with the provider `CiscoDevNet/aci`.
+
+        Which address does the argument `url` of the provider contain?
+    body:
+      options:
+        - { id: a, text: { en: "The management address of each leaf switch, in a list" } }
+        - { id: b, text: { en: "The management address of a spine, with the NETCONF port" } }
+        - { id: c, text: { en: "The address of an APIC, with `https://`" } }
+        - { id: d, text: { en: "The address of the Terraform Registry, with `https://`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          On ACI, Terraform creates objects on the controller, not on the switches. The provider sends its REST requests to the web address of an APIC, and the APIC programs the leaf switches.
+      options:
+        a: { en: "The leaf switches of an ACI fabric are programmed by the APIC. Terraform has no session with them." }
+        b: { en: "The provider doesn't use NETCONF, and a spine isn't the configuration point of the fabric." }
+        d: { en: "Terraform downloads the provider from the registry, by using `source` in `required_providers`. It isn't the target of the configuration." }
+    references:
+      - title: "terraform-provider-aci/docs/index.md at main · CiscoDevNet/terraform-provider-aci · GitHub"
+        url: https://github.com/CiscoDevNet/terraform-provider-aci/blob/main/docs/index.md
+
+  # ------------------------------------------------------------------ 2
+  - id: dcnauto-qz-26-02
+    objective: "2.4.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A pipeline runs `terraform plan` against an APIC every few minutes, with a user name and a password. At times the login is refused, because the APIC limits the number of authentication requests.
+
+        What should the engineer configure in the provider `aci`?
+    body:
+      options:
+        - { id: a, text: { en: "`insecure = true`, so that the login is faster" } }
+        - { id: b, text: { en: "`private_key` and `cert_name`, so that each request is signed" } }
+        - { id: c, text: { en: "`annotation`, so that the APIC recognizes the requests of the pipeline" } }
+        - { id: d, text: { en: "`allow_existing_on_create = false`, so that fewer requests are sent" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          With a password, the provider must log in to obtain a token, and the APIC counts these logins. With signature-based authentication, the provider signs each request with the private key, and the APIC checks the signature with the certificate of the user. No login request is sent, so the limit isn't reached.
+      options:
+        a: { en: "This argument controls the verification of the certificate of the APIC. It doesn't change the number of logins." }
+        c: { en: "The annotation is a text written on the objects that Terraform manages. The APIC doesn't use it for the authentication." }
+        d: { en: "This argument stops Terraform when a new resource already exists on the APIC. It adds requests during the plan instead of removing the login." }
+    references:
+      - title: "terraform-provider-aci/docs/index.md at main · CiscoDevNet/terraform-provider-aci · GitHub"
+        url: https://github.com/CiscoDevNet/terraform-provider-aci/blob/main/docs/index.md
+
+  # ------------------------------------------------------------------ 3
+  - id: dcnauto-qz-26-03
+    objective: "2.4.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer wants one `aci_bridge_domain` block to create a bridge domain for each VLAN of a network-centric design. Later, any VLAN can be removed from the input variable, and the plan must then destroy only the bridge domain of this VLAN.
+
+        How should the engineer write the block?
+    body:
+      options:
+        - { id: a, text: { en: "With `count = length(var.vlans)`, and a list sorted by VLAN ID" } }
+        - { id: b, text: { en: "With `for_each`, and a map whose keys are the positions 0, 1, 2 in the list" } }
+        - { id: c, text: { en: "With `count = length(var.vlans)`, and `create_before_destroy = true`" } }
+        - { id: d, text: { en: "With `for_each`, and a map whose keys are the VLAN IDs" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Terraform identifies each instance of a `for_each` by its key. With the VLAN ID as the key, the address `aci_bridge_domain.seg["110"]` always designates the same VLAN, so the removal of one key affects only its own instance.
+      options:
+        a: { en: "The instances of `count` are identified by their position. When a VLAN leaves the list, each following VLAN moves to another position, and its bridge domain is replaced." }
+        b: { en: "A key that is a position has the same defect as `count`: the VLANs that follow the removed one receive another key." }
+        c: { en: "`create_before_destroy` changes the order of a replacement. The bridge domains that follow the removed VLAN would still be replaced." }
+    references:
+      - title: "for_each meta-argument reference | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/language/meta-arguments/for_each
+      - title: "count reference | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/language/meta-arguments/count
+
+  # ------------------------------------------------------------------ 4
+  - id: dcnauto-qz-26-04
+    objective: "2.4.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The configuration of the exhibit uses a physical domain that another team creates. The state is empty. The other team is late, and the domain `PHYS-DOM` doesn't exist on the APIC yet.
+
+        What happens when the engineer runs `terraform plan`?
+    exhibits:
+      - id: cfg
+        title: { en: "main.tf (excerpt)" }
+        body:
+          en: |
+            ```text
+            data "aci_physical_domain" "servers" {
+              name = "PHYS-DOM"
+            }
+
+            resource "aci_relation_to_domain" "web" {
+              parent_dn = aci_application_epg.web.id
+              target_dn = data.aci_physical_domain.servers.id
+            }
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "The plan fails, because Terraform can't read the domain" } }
+        - { id: b, text: { en: "The plan contains the creation of the domain, marked with `+`" } }
+        - { id: c, text: { en: "The plan succeeds, and `target_dn` is displayed as `(known after apply)`" } }
+        - { id: d, text: { en: "The plan succeeds without the relation, and a warning is displayed" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A data source reads an object that must already exist. Its only argument is known, so Terraform queries the APIC during the plan. The object is missing, the provider returns an error, and the planning stops.
+      options:
+        b: { en: "Only a `resource` block creates an object. A data source never does." }
+        c: { en: "`(known after apply)` is displayed when a value depends on a change of the same plan. Here the read isn't deferred, because the name is a constant." }
+        d: { en: "A failed read is an error, not a warning. Terraform doesn't drop a resource whose value is missing." }
+    references:
+      - title: "Query infrastructure data | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/language/data-sources
+      - title: "terraform-provider-aci/docs/data-sources/physical_domain.md at main · CiscoDevNet/terraform-provider-aci · GitHub"
+        url: https://github.com/CiscoDevNet/terraform-provider-aci/blob/main/docs/data-sources/physical_domain.md
+
+  # ------------------------------------------------------------------ 5
+  - id: dcnauto-qz-26-05
+    objective: "2.4.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A tenant contains 60 bridge domains that were created in the APIC GUI. A team wants to manage them with Terraform, and it has no HCL for them. It wants Terraform to write a first version of the `resource` blocks, which the team will review before any apply.
+
+        What should the team do?
+    body:
+      options:
+        - { id: a, text: { en: "Run `terraform import` with the DN of the tenant, which also writes the blocks of its children" } }
+        - { id: b, text: { en: "Write an `import` block per bridge domain, then run `terraform plan -generate-config-out=bds.tf`" } }
+        - { id: c, text: { en: "Write a `data` block per bridge domain, then run `terraform plan -out=bds.tf`" } }
+        - { id: d, text: { en: "Run `terraform plan -refresh-only -out=bds.tf`, then rename the resources in the file" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The option `-generate-config-out` makes `terraform plan` write a `resource` block for each `import` block whose target isn't in the configuration. The `id` of each `import` block is the DN of the bridge domain. The generated file is a starting point: the feature is experimental, and the team must review and simplify the file before the apply.
+      options:
+        a: { en: "The command imports one object into the state, for a `resource` block that must already exist. It writes no HCL and doesn't import the children." }
+        c: { en: "A data source only reads an object. The option `-out` saves a plan for `terraform apply`, not HCL." }
+        d: { en: "This mode compares the state with the APIC. The bridge domains aren't in the state, so there is nothing to refresh, and the saved file isn't HCL." }
+    references:
+      - title: "Generating configuration | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/language/import/generating-configuration
+
+  # ------------------------------------------------------------------ 6
+  - id: dcnauto-qz-26-06
+    objective: "2.4.2"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        The configuration of the exhibit is applied. The tenant and the VRF are managed in the same configuration. The variable `segments` is a map with two keys: `"110"`, with the gateway `10.1.110.1/24`, and `"120"`, with the gateway `10.1.120.1/24`. An engineer studies four changes. Each change is made alone, starting from the applied configuration.
+
+        Match each change with the summary of the next `terraform plan`. Each summary can be used once or not at all.
+    exhibits:
+      - id: cfg
+        title: { en: "main.tf (excerpt)" }
+        body:
+          en: |
+            ```text
+            resource "aci_bridge_domain" "seg" {
+              for_each        = var.segments
+              parent_dn       = aci_tenant.prod.id
+              name            = "VLAN${each.key}-BD"
+              arp_flooding    = "yes"
+              relation_to_vrf = { vrf_name = aci_vrf.prod.name }
+            }
+            resource "aci_subnet" "gw" {
+              for_each  = var.segments
+              parent_dn = aci_bridge_domain.seg[each.key].id
+              ip        = each.value.gateway
+            }
+            ```
+    body:
+      reuse: false
+      items:
+        - { id: p222, text: { en: "2 to add, 2 to change, 2 to destroy" } }
+        - { id: p101, text: { en: "1 to add, 0 to change, 1 to destroy" } }
+        - { id: p404, text: { en: "4 to add, 0 to change, 4 to destroy" } }
+        - { id: p020, text: { en: "0 to add, 2 to change, 0 to destroy" } }
+        - { id: p202, text: { en: "2 to add, 0 to change, 2 to destroy" } }
+      targets:
+        - { id: t1, text: { en: "The key `\"120\"` becomes `\"130\"`, with its gateway `10.1.130.1/24`" } }
+        - { id: t2, text: { en: "The name becomes `\"BD-${each.key}\"`" } }
+        - { id: t3, text: { en: "The gateway of VLAN 110 becomes `10.1.110.254/24`" } }
+        - { id: t4, text: { en: "The argument becomes `arp_flooding = \"no\"`" } }
+    answer:
+      mapping: { t1: p202, t2: p404, t3: p101, t4: p020 }
+    explanation:
+      correct:
+        en: |
+          What is part of the DN can't be changed in place. The new key replaces two instances, one bridge domain and its subnet. The new name pattern changes the DN of both bridge domains, and the DN of a subnet starts with the DN of its bridge domain, so the four objects are replaced. The IP address is part of the DN of a subnet, so one subnet is replaced. ARP flooding is a simple property, and it is updated in place on the two bridge domains.
+      options:
+        p222: { en: "This would be the result of a new name if the subnets could move to another bridge domain. A new `parent_dn` forces their replacement instead." }
+    references:
+      - title: "terraform-provider-aci/docs/resources/subnet.md at main · CiscoDevNet/terraform-provider-aci · GitHub"
+        url: https://github.com/CiscoDevNet/terraform-provider-aci/blob/main/docs/resources/subnet.md
+      - title: "terraform-provider-aci/docs/resources/bridge_domain.md at main · CiscoDevNet/terraform-provider-aci · GitHub"
+        url: https://github.com/CiscoDevNet/terraform-provider-aci/blob/main/docs/resources/bridge_domain.md
+
+  # ------------------------------------------------------------------ 7
+  - id: dcnauto-qz-26-07
+    objective: "2.4.2"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A company creates a new VXLAN EVPN fabric in Nexus Dashboard with the provider `CiscoDevNet/ndfc`. The fabric has no vPC. The resources only save the configuration in Nexus Dashboard, and one resource deploys the whole fabric to the switches. The engineer writes `depends_on` arguments to state the order.
+
+        Which five steps must Terraform perform, in order? To answer, move the appropriate steps from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: dep, text: { en: "Deploy the fabric with `ndfc_configuration_deploy`" } }
+        - { id: vrf, text: { en: "Create the VRFs with `ndfc_vrfs`" } }
+        - { id: nx, text: { en: "Create the VRFs on each leaf with `nxos_vrf`" } }
+        - { id: inv, text: { en: "Add the switches with `ndfc_inventory_devices`" } }
+        - { id: net, text: { en: "Create the networks with `ndfc_networks`" } }
+        - { id: vpc, text: { en: "Create the pairs of leaf switches with `ndfc_vpc_pair`" } }
+        - { id: fab, text: { en: "Create the fabric with `ndfc_fabric_vxlan_evpn`" } }
+    answer:
+      sequence: [fab, inv, vrf, net, dep]
+    explanation:
+      correct:
+        en: |
+          The fabric comes first, because the switches are added to it. The VRFs need the switches, and the networks belong to the VRFs. The global deployment is the last resource: it must depend on all the resources whose configuration it sends, otherwise it can run before a part of the intent is saved.
+      options:
+        nx: { en: "The provider `nxos` configures a switch directly, behind the controller. The VRFs of a managed fabric are created in Nexus Dashboard, so that each object has one owner." }
+        vpc: { en: "This resource comes between the switches and the VRFs when the fabric has vPC pairs. This one has none." }
+    references:
+      - title: "terraform-provider-ndfc/docs/index.md at main · CiscoDevNet/terraform-provider-ndfc · GitHub"
+        url: https://github.com/CiscoDevNet/terraform-provider-ndfc/blob/main/docs/index.md
+
+  # ------------------------------------------------------------------ 8
+  - id: dcnauto-qz-26-08
+    objective: "2.4.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An engineer updates an old configuration of the provider `aci` before the next major version, which removes the deprecated arguments. The new code must describe the same objects, and references must still guarantee that Terraform creates the tenant, then the VRF, then the bridge domain.
+
+        Which two changes should the engineer make? (Choose two.)
+    exhibits:
+      - id: cfg
+        title: { en: "main.tf (excerpt)" }
+        body:
+          en: |
+            ```text
+            resource "aci_vrf" "prod" {
+              tenant_dn = aci_tenant.prod.id
+              name      = "PROD-VRF"
+            }
+
+            resource "aci_bridge_domain" "web" {
+              tenant_dn          = aci_tenant.prod.id
+              name               = "WEB-BD"
+              relation_fv_rs_ctx = aci_vrf.prod.id
+            }
+            ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Replace `relation_fv_rs_ctx` with `relation_to_vrf = { vrf_name = \"PROD-VRF\" }`" } }
+        - { id: b, text: { en: "Replace `tenant_dn` with `parent_dn = aci_tenant.prod.id` in both resources" } }
+        - { id: c, text: { en: "Replace `relation_fv_rs_ctx` with `relation_to_vrf = { vrf_name = aci_vrf.prod.id }`" } }
+        - { id: d, text: { en: "Replace `tenant_dn` with `parent_dn = aci_tenant.prod.name` in both resources" } }
+        - { id: e, text: { en: "Replace `relation_fv_rs_ctx` with `relation_to_vrf = { vrf_name = aci_vrf.prod.name }`" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          `parent_dn` takes the DN of the parent, which is the `id` of the tenant. `relation_to_vrf` takes the name of the VRF, not its DN, so the value comes from `aci_vrf.prod.name`. Both values are references, so Terraform sees the dependencies and creates the objects in the right order.
+      options:
+        a: { en: "The value is right, but a constant string hides the dependency. Terraform could create the bridge domain before the VRF." }
+        c: { en: "The `id` of an `aci` resource is a DN such as `uni/tn-PROD/ctx-PROD-VRF`, whereas `vrf_name` expects only the name." }
+        d: { en: "The name `PROD` isn't a DN. The provider would build a wrong DN for the children, and the existing objects would be replaced." }
+    references:
+      - title: "terraform-provider-aci/docs/resources/bridge_domain.md at main · CiscoDevNet/terraform-provider-aci · GitHub"
+        url: https://github.com/CiscoDevNet/terraform-provider-aci/blob/main/docs/resources/bridge_domain.md
+      - title: "terraform-provider-aci/docs/guides/migration.md at main · CiscoDevNet/terraform-provider-aci · GitHub"
+        url: https://github.com/CiscoDevNet/terraform-provider-aci/blob/main/docs/guides/migration.md
+
+  # ------------------------------------------------------------------ 9
+  - id: dcnauto-qz-26-09
+    objective: "2.4.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The EPG `WEB-EPG` is in production. Its domain was attached with a separate resource, `aci_relation_to_domain.web`. An engineer deletes this block and writes the same domain in the inline list of the EPG. The exhibit shows the new code and the plan. The servers of the EPG must not lose their connectivity.
+
+        What should the engineer do before the apply?
+    exhibits:
+      - id: cfg
+        title: { en: "New code (excerpt)" }
+        body:
+          en: |
+            ```text
+            resource "aci_application_epg" "web" {
+              parent_dn = aci_application_profile.net.id
+              name      = "WEB-EPG"
+              relation_to_domains = [
+                { target_dn = "uni/phys-PHYS-DOM" }
+              ]
+            }
+            ```
+      - id: plan
+        title: { en: "terraform plan (excerpt)" }
+        body:
+          en: |
+            ```text
+              # aci_relation_to_domain.web will be destroyed
+              # (because aci_relation_to_domain.web is not in configuration)
+              - resource "aci_relation_to_domain" "web" {
+                  - parent_dn = "uni/tn-PROD/ap-NETWORK/epg-WEB-EPG" -> null
+                  - target_dn = "uni/phys-PHYS-DOM" -> null
+                }
+
+            Plan: 0 to add, 0 to change, 1 to destroy.
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Run `terraform state rm aci_relation_to_domain.web`, then plan again" } }
+        - { id: b, text: { en: "Nothing, because the inline list keeps the domain attached during the apply" } }
+        - { id: c, text: { en: "Add `lifecycle { prevent_destroy = true }` to the EPG, then plan again" } }
+        - { id: d, text: { en: "Put the block of the relation back, and keep the inline list in the EPG" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The two notations describe the same object of the APIC. The plan destroys this object because the state still contains the old resource, and nothing recreates it in the same run: the EPG shows no change. `terraform state rm` makes Terraform forget the relation without deleting it on the APIC. The next plan then reports no changes, and the inline list owns the relation.
+      options:
+        b: { en: "The plan contains one destroy and no change to the EPG. The domain would be detached until a later apply restores it." }
+        c: { en: "The rule would protect the EPG, which the plan doesn't destroy. The relation is another resource, and its block no longer exists." }
+        d: { en: "The same relation would then have two owners in the configuration. The provider documentation warns that this combination gives unexpected behavior." }
+    references:
+      - title: "terraform-provider-aci/docs/guides/migration.md at main · CiscoDevNet/terraform-provider-aci · GitHub"
+        url: https://github.com/CiscoDevNet/terraform-provider-aci/blob/main/docs/guides/migration.md
+
+  # ------------------------------------------------------------------ 10
+  - id: dcnauto-qz-26-10
+    objective: "2.4.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The network team manages the tenant `PROD` and the VRF `PROD-VRF` with Terraform. An application team has its own Terraform configuration and its own state. The exhibit shows its code. Its first apply ended without an error. A month later, the application team ran `terraform destroy` to remove its test, and the VRF used by the whole tenant disappeared from the APIC.
+
+        Which two measures, each taken alone before the first apply of the application team, would have prevented the deletion? (Choose two.)
+    exhibits:
+      - id: cfg
+        title: { en: "Code of the application team (excerpt)" }
+        body:
+          en: |
+            ```text
+            provider "aci" {}
+            data "aci_tenant" "prod" {
+              name = "PROD"
+            }
+            resource "aci_vrf" "prod" {
+              parent_dn = data.aci_tenant.prod.id
+              name      = "PROD-VRF"
+            }
+            resource "aci_bridge_domain" "test" {
+              parent_dn       = data.aci_tenant.prod.id
+              name            = "TEST-BD"
+              relation_to_vrf = { vrf_name = aci_vrf.prod.name }
+            }
+            ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The network team adds `prevent_destroy = true` to its own resource `aci_vrf`" } }
+        - { id: b, text: { en: "The application team imports the VRF into its state before the first apply" } }
+        - { id: c, text: { en: "The application team sets `allow_existing_on_create = false` in the provider block" } }
+        - { id: d, text: { en: "The application team sets a different `annotation` in the provider block" } }
+        - { id: e, text: { en: "The application team writes a block `data \"aci_vrf\"` instead of the resource" } }
+    answer: { optionIds: [c, e] }
+    explanation:
+      correct:
+        en: |
+          By default, `allow_existing_on_create` is `true`: the first apply silently took over the existing VRF, so the later destroy deleted it. With `false`, the first plan stops with the error `Object Already Exists`, and the VRF never enters the state. With a data source, the application team only reads the VRF, and a destroy doesn't concern it. The data source is the right design for an object that another team owns.
+      options:
+        a: { en: "`prevent_destroy` stops only the plans of the configuration that contains it. It sets no protection on the APIC against another state." }
+        b: { en: "The import puts the VRF in the state of the application team, which is exactly what makes `terraform destroy` delete it." }
+        d: { en: "The annotation is a text on the object. It gives no ownership rule, and it doesn't block a deletion." }
+    references:
+      - title: "terraform-provider-aci/docs/index.md at main · CiscoDevNet/terraform-provider-aci · GitHub"
+        url: https://github.com/CiscoDevNet/terraform-provider-aci/blob/main/docs/index.md
+      - title: "lifecycle meta-argument reference | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/language/meta-arguments/lifecycle
