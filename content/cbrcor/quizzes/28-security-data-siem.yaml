@@ -1,0 +1,440 @@
+chapter: 28-security-data-siem
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: cbrcor-qz-28-01
+    objective: "2.16.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An investigation needs the process creation events of a server for last week. The team discovers that the audit setting for these events has never been turned on.
+
+        What does this mean for the investigation?
+    body:
+      options:
+        - { id: a, text: { en: "The events are in the SIEM, but their fields must first be parsed" } }
+        - { id: b, text: { en: "The events are only on the server, in its local event log" } }
+        - { id: c, text: { en: "The events are in the archive, and a restoration is needed" } }
+        - { id: d, text: { en: "The events don't exist, and other evidence must be used" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The gap is at the first stage of the life cycle, the generation of the events. What a system never recorded can't be collected, parsed or restored later. The team must look at other sources, such as the EDR or the flow records, and turn on the setting for the future.
+      options:
+        a: { en: "Parsing extracts values from an event that was received. Here, no event was ever produced." }
+        b: { en: "The local log contains only what the audit settings record." }
+        c: { en: "An archive keeps events that existed. It can't contain events that were never recorded." }
+    references:
+      - title: "Guide to Computer Security Log Management"
+        url: https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-92.pdf
+
+  # ------------------------------------------------------------------ 2
+  - id: cbrcor-qz-28-02
+    objective: "2.17.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        In eight days, a SIEM recorded nine signals of different types about the same administrator account. Each type of signal is very common in the company and doesn't justify an alert.
+
+        Which technique brings this account to the attention of the analysts, without one alert for each signal?
+    body:
+      options:
+        - { id: a, text: { en: "Threshold on the number of events of one type" } }
+        - { id: b, text: { en: "Accumulation of risk scores for each entity" } }
+        - { id: c, text: { en: "Aggregation of identical events into one entry" } }
+        - { id: d, text: { en: "Match of each event with a list of indicators" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Each signal adds a small score to the account, and a single alert is raised when the total becomes high. The technique finds an entity with many weak signals, even if none of them is significant alone. The scores must be calibrated for the company.
+      options:
+        a: { en: "The nine signals are of different types, so the count of one type stays very low." }
+        c: { en: "Aggregation counts similar entries. These signals are different from each other." }
+        d: { en: "A match finds a known bad value in one event. These signals are common, and only their number is unusual." }
+    references:
+      - title: "How risk-based alerting works in Splunk Enterprise Security"
+        url: https://help.splunk.com/en/splunk-enterprise-security-7/risk-based-alerting/7.3/introduction/how-risk-based-alerting-works-in-splunk-enterprise-security
+
+  # ------------------------------------------------------------------ 3
+  - id: cbrcor-qz-28-03
+    objective: "2.16.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The firewalls of several branches send syslog messages to a central collector through the network of a provider. The security policy has two requirements for this path:
+
+        - The provider can't read the content of the messages.
+        - The transport protocol sends lost data again.
+
+        Which solution meets both requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Syslog over UDP, with a digest of each file in the archive" } }
+        - { id: b, text: { en: "Syslog over TCP, with write-once storage on the collector" } }
+        - { id: c, text: { en: "Syslog over TLS, with a check of the collector's certificate" } }
+        - { id: d, text: { en: "Syslog over UDP, with a second copy to another collector" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          TLS encrypts the messages on the way. In RFC 5425 it runs over TCP, which retransmits lost segments. Syslog over TLS has no acknowledgment at the level of the application, so messages can still be lost if the connection breaks: silent sources must be monitored as well.
+      options:
+        a: { en: "UDP neither encrypts nor retransmits. The digest detects a later change of the archived file." }
+        b: { en: "TCP retransmits, but the provider can read the messages. Write-once storage protects them only after they arrive." }
+        d: { en: "Two copies reduce the risk of loss, but nothing is sent again, and both copies are readable on the way." }
+    references:
+      - title: "RFC 5425: Transport Layer Security (TLS) Transport Mapping for Syslog"
+        url: https://www.rfc-editor.org/rfc/rfc5425
+
+  # ------------------------------------------------------------------ 4
+  - id: cbrcor-qz-28-04
+    objective: "2.16.1"
+    difficulty: 2
+    status: draft
+    shuffle: false
+    type: single
+    stem:
+      en: |
+        A company in Paris uses Splunk Enterprise. A gateway in Tokyo sends its events through a forwarder in Paris. The exhibit shows an event and the time zone settings.
+
+        Which time, in UTC, does the platform give to this event?
+    exhibits:
+      - id: ex1
+        title: { en: "Event and time zone settings" }
+        body: |
+          ```text
+          Raw event
+            2026-12-17 14:20:00 tyo-gw1 login result=failure user=pnowak
+
+          Settings
+            TZ attribute for the host tyo-gw1    Asia/Tokyo     (UTC+9)
+            Time zone given by the forwarder     Europe/Paris   (UTC+1)
+            Time zone of the indexing host       UTC
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "05:20:00" } }
+        - { id: b, text: { en: "13:20:00" } }
+        - { id: c, text: { en: "14:20:00" } }
+        - { id: d, text: { en: "23:20:00" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Splunk uses the zone in the event first, then the zone configured for the host, source or source type, then the zone of the forwarder, then the zone of the indexing host. The event contains no zone, so the setting for `tyo-gw1` applies. In UTC, 14:20 in Tokyo is 14:20 minus nine hours.
+      options:
+        b: { en: "This uses the zone of the forwarder, which comes after the zone configured for the host." }
+        c: { en: "This uses the zone of the indexing host, which is the last choice." }
+        d: { en: "This adds the nine hours. Tokyo is ahead of UTC, so they must be subtracted." }
+    references:
+      - title: "Specify time zones for timestamps"
+        url: https://help.splunk.com/en/splunk-enterprise/get-started/get-data-in/9.4/configure-timestamps/specify-time-zones-for-timestamps
+
+  # ------------------------------------------------------------------ 5
+  - id: cbrcor-qz-28-05
+    objective: "2.17.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A SIEM rule links two events that have the same source address within 30 minutes: a VPN logon from a new country, then a remote logon to a server. It didn't match the case in the exhibit, although one person caused both events.
+
+        What does the SIEM need to link these events?
+    exhibits:
+      - id: ex1
+        title: { en: "Normalized events of the case (UTC)" }
+        body: |
+          ```text
+          time       source   event           user      src            dest
+          09:04:12   VPN      logon success   rpatel    203.0.113.71   vpn01
+          09:15:40   EDR      remote logon    srvtask   10.60.3.14     SRV-20
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "A longer period between the VPN logon and the remote logon" } }
+        - { id: b, text: { en: "The log of the internal addresses that the VPN assigns" } }
+        - { id: c, text: { en: "A rule that joins the events on `user` in place of `src`" } }
+        - { id: d, text: { en: "An intelligence list that contains the public address" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The VPN log contains the public address, and the EDR contains the internal one. Only the record of the assignment says that the session of rpatel received 10.60.3.14 at that time. The rule can then use it to go from one address to the other. The missing piece is data, not a better threshold.
+      options:
+        a: { en: "The events are less than 12 minutes apart, so the period of 30 minutes is long enough." }
+        c: { en: "The user names are also different: the server was accessed with another account." }
+        d: { en: "The list could raise an alert on the VPN logon. It wouldn't say which internal address belongs to the session." }
+    references:
+      - title: "Guide to Computer Security Log Management"
+        url: https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-92.pdf
+
+  # ------------------------------------------------------------------ 6
+  - id: cbrcor-qz-28-06
+    objective: "2.16.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        To save storage, a team wants the collector to replace the denied connections of the firewall with the records in the exhibit. The original entries of these connections would be lost. Allowed connections would still be kept one by one.
+
+        Five rules read the firewall events. Each rule runs at 08:00, 08:15, 08:30 and so on, over the previous 15 minutes, and the records of these minutes are complete at that time. Which two rules can be adapted to the new records and still give the same alerts? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "New records for the denied connections" }
+        body: |
+          ```text
+          One record for each pair of src and dest, in each period of 5 minutes
+          (08:00-08:05, 08:05-08:10, ...)
+
+          period        src            dest         action    count
+          08:05-08:10   198.51.100.9   10.30.0.12   blocked      64
+          08:05-08:10   198.51.100.9   10.30.0.15   blocked      58
+          08:10-08:15   10.30.4.77     192.0.2.40   blocked       5
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "One source is denied on more than 20 ports of the same host" } }
+        - { id: b, text: { en: "One source has more than 500 denied connections in total" } }
+        - { id: c, text: { en: "One source is denied, then allowed less than 10 seconds later" } }
+        - { id: d, text: { en: "One internal host is denied at regular intervals of 60 seconds" } }
+        - { id: e, text: { en: "One source is denied toward more than 30 different hosts" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          The records keep the source, the destination and the count. Three periods cover exactly the 15 minutes of a rule, so the sum of the counts and the number of different destinations are the same as before. Aggregation loses what it doesn't write: here the port and the time of each connection. The needs of the rules must be checked before the originals are discarded.
+      options:
+        a: { en: "The records don't contain the destination port. A count of 64 can mean one port or 64 ports." }
+        c: { en: "The allowed connection has an exact time, but the denied one is only known to a period of 5 minutes." }
+        d: { en: "A count of 5 in five minutes is compatible with one connection per minute, but also with five in the same second." }
+    references:
+      - title: "Guide to Computer Security Log Management"
+        url: https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-92.pdf
+
+  # ------------------------------------------------------------------ 7
+  - id: cbrcor-qz-28-07
+    objective: "2.16.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A SIEM rule should alert when an account is added to an administrator group on a critical server. An authorized test was made this morning on four critical servers of different types, and no alert was raised. The exhibit shows the rule and what an engineer found.
+
+        Match each server with the stage of the data life cycle that must be corrected first. Each stage can be used once or not at all.
+    exhibits:
+      - id: ex1
+        title: { en: "Condition of the rule" }
+        body: |
+          ```text
+          action=added  AND  object=admin_group  AND  dest_priority=critical
+          ```
+      - id: ex2
+        title: { en: "Findings for the test events" }
+        body: |
+          ```text
+          Server   Local log        SIEM, search on the name of the server
+          SRV-A    Test recorded    Raw line of the test found. Fields: only _time and host
+          SRV-B    Test recorded    Test found. Fields: action=added object=admin_group
+                                    dest=SRV-B dest_priority=unknown
+          SRV-C    Test recorded    Last event found: yesterday, 17:52
+          SRV-D    Test recorded    Test found. Fields: op=ADD_MEMBER target_grp=Administrators
+                                    dest=SRV-D dest_priority=critical
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: gen, text: { en: "Generation" } }
+        - { id: col, text: { en: "Collection" } }
+        - { id: par, text: { en: "Parsing" } }
+        - { id: nor, text: { en: "Normalization" } }
+        - { id: enr, text: { en: "Enrichment" } }
+        - { id: dis, text: { en: "Disposal" } }
+      targets:
+        - { id: t1, text: { en: "SRV-A" } }
+        - { id: t2, text: { en: "SRV-B" } }
+        - { id: t3, text: { en: "SRV-C" } }
+        - { id: t4, text: { en: "SRV-D" } }
+    answer:
+      mapping: { t1: par, t2: enr, t3: col, t4: nor }
+    explanation:
+      correct:
+        en: |
+          For SRV-A, the line arrived, but no value was extracted from it: parsing. For SRV-B, the event fields are right and only the context of the asset is missing: enrichment. For SRV-C, the server recorded the test and the SIEM has received nothing since yesterday: collection. For SRV-D, the values were extracted, but under names and values that the rule doesn't know: normalization.
+      options:
+        gen: { en: "All four local logs contain the test, so the audit settings work." }
+        dis: { en: "The test was made this morning. Nothing shows that recent data was deleted: the events of SRV-C never arrived." }
+    references:
+      - title: "Guide to Computer Security Log Management"
+        url: https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-92.pdf
+      - title: "Overview of the Splunk Common Information Model"
+        url: https://help.splunk.com/en/data-management/common-information-model/8.5/introduction/overview-of-the-splunk-common-information-model
+
+  # ------------------------------------------------------------------ 8
+  - id: cbrcor-qz-28-08
+    objective: "2.17.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An analyst receives the search result in the exhibit and has no other information. `dc` returns the number of different values of a field.
+
+        Which two statements does the result prove? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Search over the last 24 hours and its result" }
+        body: |
+          ```text
+          index=auth tag=authentication
+          | stats count(eval(action="failure")) AS failures
+                  count(eval(action="success")) AS successes
+                  dc(user) AS users  dc(dest) AS systems  BY src
+
+          src             failures   successes   users   systems
+          203.0.113.18        1460           0       4         1
+          198.51.100.90        612           2     307         1
+          10.44.7.9              3         240       1        80
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "203.0.113.18 tried more than 1,000 times on one account" } }
+        - { id: b, text: { en: "198.51.100.90 made on average two attempts per account" } }
+        - { id: c, text: { en: "198.51.100.90 logged on with two different accounts" } }
+        - { id: d, text: { en: "10.44.7.9 logged on to more than 70 systems with one account" } }
+        - { id: e, text: { en: "203.0.113.18 has no access to any system of the company" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          198.51.100.90 made 614 attempts on 307 accounts, which is an average of two: the shape of password spraying. 10.44.7.9 used one account on 80 systems. Its 3 failures concern 3 systems at most, so it logged on to at least 77. This can be an attacker or an administration tool, and the asset inventory helps to decide.
+      options:
+        a: { en: "The result gives 1,460 failures for four accounts. If they are shared equally, each account has only 365." }
+        c: { en: "The two successes can belong to the same account. `dc(user)` counts the accounts of failures and successes together." }
+        e: { en: "The result covers 24 hours and the sources that are collected. An earlier logon or a system without logs would not appear." }
+    references:
+      - title: "stats"
+        url: https://help.splunk.com/en/splunk-enterprise/spl-search-reference/9.1/search-commands/stats
+
+  # ------------------------------------------------------------------ 9
+  - id: cbrcor-qz-28-09
+    objective: "2.17.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A SOC writes a correlation rule: a VPN logon from a new country, followed by the creation of a service on a server. The rule must detect the exercise in the exhibit and must not alert on the approved work. The field `identity` comes from the identity table of the SIEM.
+
+        Which condition should link the two events?
+    exhibits:
+      - id: ex1
+        title: { en: "VPN logons from a new country and creations of a service (UTC)" }
+        body: |
+          ```text
+          Exercise of the red team
+          09:02  vpn        user=mkeller        identity=E-1042  src=198.51.100.70  dest=vpn01
+          10:31  endpoint   user=CORP\keller.m  identity=E-1042  src=10.60.3.14     dest=SRV-31
+
+          Approved work of a traveling technician
+          13:05  vpn        user=adiallo        identity=E-2210  src=203.0.113.25   dest=vpn01
+          16:20  endpoint   user=CORP\diallo.a  identity=E-2210  src=10.60.3.90     dest=SRV-08
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The same `user`, with less than 2 hours between the events" } }
+        - { id: b, text: { en: "The same `identity`, with less than 1 hour between the events" } }
+        - { id: c, text: { en: "The same `identity`, with less than 2 hours between the events" } }
+        - { id: d, text: { en: "The same `identity`, with less than 4 hours between the events" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The user names differ between the VPN and the endpoint, so only `identity` links the events. The exercise took 89 minutes, and the approved work took 3 hours 15 minutes. A period of 2 hours separates them. With only two examples, the rule must still be tested on past data, because an attacker can also wait longer.
+      options:
+        a: { en: "The period is suitable, but `mkeller` and `CORP\\keller.m` are different values, so the rule never matches." }
+        b: { en: "The field is right, but the exercise has 89 minutes between its two events." }
+        d: { en: "The exercise is detected, but the approved work, with 3 hours 15 minutes, also raises an alert." }
+    references:
+      - title: "Format an asset or identity list as a lookup in Splunk Enterprise Security"
+        url: https://help.splunk.com/en/splunk-enterprise-security-7/administer/7.2/asset-and-identity-manual-registration/format-an-asset-or-identity-list-as-a-lookup-in-splunk-enterprise-security
+      - title: "Guide to Computer Security Log Management"
+        url: https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-92.pdf
+
+  # ------------------------------------------------------------------ 10
+  - id: cbrcor-qz-28-10
+    objective: "2.17.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        An analyst searches a SIEM for the activity of the laptop LT-88 on December 16. The time zones of the sources were never configured, so the first exhibit shows each time as the source wrote it.
+
+        Which four events belong to LT-88, and in which order did they really take place? Move the four events to the answer area and arrange them from first to last.
+    exhibits:
+      - id: ex1
+        title: { en: "Events found" }
+        body: |
+          ```text
+          Source        Time written   Host or address   Event
+          Firewall      04:23:40       10.7.1.66         Connection to 203.0.113.90
+          DNS server    08:39:00       10.7.1.66         Query for files.example.net
+          Proxy         08:41:10       10.7.1.40         Download of update.zip
+          File server   09:20:30       10.7.1.66         Reading of 2,100 files
+          Proxy         09:31:00       10.7.1.40         Upload of 900 MB
+          EDR           09:43:05       LT-88             New scheduled task
+          ```
+      - id: ex2
+        title: { en: "Clocks of the sources" }
+        body: |
+          ```text
+          Source        Clock
+          Firewall      UTC-5, correct
+          DNS server    UTC, correct
+          Proxy         UTC, correct
+          File server   UTC, 5 minutes slow
+          EDR           UTC+1, correct
+          ```
+      - id: ex3
+        title: { en: "DHCP leases (UTC)" }
+        body: |
+          ```text
+          Address     Computer   Lease
+          10.7.1.40   LT-88      07:30 to 09:15
+          10.7.1.40   PC-12      09:20 to 17:20
+          10.7.1.66   PC-30      06:10 to 08:50
+          10.7.1.66   LT-88      09:18 to 17:18
+          ```
+    body:
+      count: 4
+      actions:
+        - { id: read, text: { en: "Reading of 2,100 files" } }
+        - { id: up, text: { en: "Upload of 900 MB" } }
+        - { id: conn, text: { en: "Connection to 203.0.113.90" } }
+        - { id: task, text: { en: "New scheduled task" } }
+        - { id: dns, text: { en: "Query for files.example.net" } }
+        - { id: down, text: { en: "Download of update.zip" } }
+    answer:
+      sequence: [down, task, conn, read]
+    explanation:
+      correct:
+        en: |
+          In UTC, the download was at 08:41:10, the scheduled task at 08:43:05 (minus one hour), the connection at 09:23:40 (plus five hours) and the reading of the files at 09:25:30 (plus five minutes for the slow clock). LT-88 had the address 10.7.1.40 for the download and 10.7.1.66 for the last two events. The times must be corrected before the addresses are compared with the leases.
+      options:
+        up: { en: "At 09:31:00 UTC, the address 10.7.1.40 belonged to PC-12. The upload must be investigated on that computer." }
+        dns: { en: "At 08:39:00 UTC, the address 10.7.1.66 belonged to PC-30. LT-88 received it at 09:18." }
+    references:
+      - title: "Guide to Computer Security Log Management"
+        url: https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-92.pdf
