@@ -59,6 +59,7 @@ Started 2026-12-22, while PR #61 (wave 7) was waiting for CI, on the owner's ins
 | Q-sncf-3c | OK : 55 questions (brouillon), validate 0 problème ; niveau de détail de Security Cloud Control à juger en FIX |
 | Q-sncf-4a | OK : 52 questions (brouillon), validate 0 problème ; chapitre 41 à corriger (adresse IP des événements Secure Endpoint), 4 faits à ajouter aux chapitres 41 et 44 |
 | Q-ensld-5a | OK : 35 questions (brouillon), validate 0 problème ; deux questions NETCONF/RESTCONF (configuration candidate partagée) suivent la RFC 8040, non vérifiées sur IOS XE |
+| Q-ensld-5b | OK : 33 questions (brouillon), validate 0 problème ; échec de gNMI derrière un proxy HTTP/1.1 déduit |
 
 ## Review / FIX notes
 - ENSLD, à éviter dans les questions (sources en désaccord, anciennes ou déduites) : valeur par défaut d'auto-summary EIGRP ; préférence ULA ou IPv4 (RFC 10076) ; nombre de VRF en VRF-lite et de routeurs par VLAN WAN ; fenêtre anti-rejeu maximale et délai OMP ; multipath-relax sur IOS XE ; ICMP avec NAT64 à états ; NSR OSPF sur StackWise Virtual ; nombre maximal d'instances MST ; délai Fast PoE ; puissance UPOE à l'équipement.
