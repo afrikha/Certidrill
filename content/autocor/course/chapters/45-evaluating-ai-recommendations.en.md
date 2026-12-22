@@ -9,7 +9,7 @@ OWASP lists misinformation as a core LLM risk: the model produces false or misle
 | --- | --- | --- |
 | Hallucinated syntax or API | A command keyword, Ansible module parameter, RESTCONF path or SDK method that does not exist | Command reference, `ansible-doc`, the YANG model, the API reference |
 | Platform or version mismatch | Classic IOS or NX-OS syntax proposed for IOS XE; a feature absent from the running release | Release notes and the configuration guide of that release |
-| Stale knowledge | "Use the DNA Center API" or "log in to vManage": current names are Catalyst Center and Catalyst SD-WAN Manager; a deprecated module or option | Current documentation (the `dnacentersdk` and `cisco.dnac` packages keep the old name, the product does not) |
+| Stale knowledge | "Use the DNA Center API" or "log in to vManage": current names are Catalyst Center and Catalyst SD-WAN Manager; a deprecated module or option | Current documentation (the `dnacentersdk` and `cisco.dnac` packages keep the old name, the product does not; a separate `catalystcentersdk` package also exists) |
 | Wrong context | The recommendation assumes a topology, VLAN or address plan that is not yours | Source of truth and live state |
 | Incomplete data | The agent read the first page of a paginated API response, or a truncated tool output, and concludes "no devices are affected" | Pagination and counts in the raw API response |
 | Replace instead of merge | A command or method that overwrites a list or a subtree when the intent was to add one item | Command reference and protocol semantics (next sections) |
@@ -22,7 +22,7 @@ A confident tone, detailed explanations and even quoted "output" are not evidenc
 ## A verification workflow
 
 1. **Restate the claim.** What does the recommendation assert about the current state, and what change does it propose, on which devices?
-2. **Check the facts against the actual state.** Collect live data yourself (or check the raw tool output the agent used), not the assistant's summary of it.
+2. **Check the facts against the actual state.** Collect live data yourself (or check the raw tool output the agent used), not the assistant's summary of it. The data must be more recent than the last change.
 3. **Check the intended state.** Compare with the source of truth (NetBox, Nautobot, Git): is the proposed end state the one the design wants?
 4. **Check syntax and semantics against official documentation** for the exact platform and release.
 5. **Assess impact.** Does it merge or replace? Which other services, VLANs, neighbors or users does it touch? Is it reversible, and how?
@@ -75,10 +75,12 @@ The most frequent harmful mistake is a recommendation that **replaces** where th
 | Tool | Merges or adds | Replaces | Source |
 | --- | --- | --- | --- |
 | IOS XE trunk VLAN list | `switchport trunk allowed vlan add 30` | `switchport trunk allowed vlan 30` | IOS XE command reference |
-| RESTCONF | `PATCH` merges into the target resource | `PUT` replaces the target resource (`POST` creates a child) | RFC 8040 (chapter 13) |
+| RESTCONF | `PATCH` merges the nodes of the body into the target resource | `PUT` replaces the target resource (`POST` creates a child) | RFC 8040 (chapter 13) |
 | Ansible resource modules (`cisco.ios.ios_vlans`) | `state: merged` (the default) | `state: overridden` makes the VLAN configuration match the task exactly, removing unlisted VLANs; `replaced` rewrites the listed VLANs | docs.ansible.com (chapter 11) |
 | Terraform | In-place update (`~`) | `-/+ destroy and then create replacement`; the plan says the resource "must be replaced" | `terraform plan` output (chapter 12) |
 | Git | `git revert` adds a commit that undoes another | `git reset --hard` discards commits and working-tree changes | git-scm.com (chapter 21) |
+
+A merge works on the nodes of the data tree, not on the text inside a leaf. A leaf has one value, so a `PATCH` that sends a leaf replaces it, even when the value is a list written as a string, such as the allowed VLANs `"10,20"` of a trunk in the IOS XE native model.
 
 A generated playbook is checked the same way. This task was proposed to "add VLAN 30 to every access switch":
 
@@ -91,7 +93,7 @@ A generated playbook is checked the same way. This task was proposed to "add VLA
     state: overridden
 ```
 
-The module and its parameters exist (`vlan_id`, `name`, `state`), so a syntax check passes; the semantics are wrong. `overridden` would delete every VLAN that is not in the task. The accurate version uses `state: merged`. Running the playbook first with `ansible-playbook --check --diff` against a lab or one device shows the planned removals before anything changes.
+The module and its parameters exist (`vlan_id`, `name`, `state`), so a syntax check passes; the semantics are wrong. `overridden` would delete every VLAN that is not in the task. The accurate version uses `state: merged`. Running the playbook first with `ansible-playbook --check -v` against a lab or one device lists the `commands` that the module would send, the `no vlan` lines included. `--diff` adds a before-and-after view only for modules that support it; `ios_vlans` returns commands instead.
 
 Checks per artifact type:
 
@@ -108,7 +110,7 @@ Checks per artifact type:
 
 Checking one answer protects one change; an automation team also needs to know how often the assistant is right.
 
-- **Groundedness.** Every factual statement should be traceable to tool output or a retrieved document. OWASP's "RAG triad" assesses context relevance, groundedness, and question/answer relevance. An answer that cites no tool result for a claim about device state is unverified by construction.
+- **Groundedness.** Every factual statement should be traceable to tool output or a retrieved document. OWASP (LLM01, Prompt Injection) recommends evaluating responses with the **RAG triad**: context relevance, groundedness, and question/answer relevance. An answer that cites no tool result for a claim about device state is unverified by construction.
 - **Test sets with known answers.** Build questions against a lab topology whose correct answers you know ("Which interfaces on R1 are administratively down?"), score the assistant's answers, and rerun the set whenever the model (`LLM_MODEL`), the system prompt, the tools or the documents change. A regression shows up before production users notice it.
 - **Automatic validation.** Validate structured output with code: the proposed command against an allowlist, the generated payload against the YANG model, the playbook with `--check`.
 - **Human review with training.** OWASP recommends human oversight for critical decisions, with reviewers trained not to overrely on AI output.

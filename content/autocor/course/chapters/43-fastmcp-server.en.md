@@ -79,7 +79,7 @@ What FastMCP derives from the decorated function:
 
 Rules worth knowing: `*args` and `**kwargs` are not supported for tools (FastMCP must build a complete schema); synchronous tools run in a thread pool, so a blocking `requests` call does not block other requests; a primitive return such as `-> int` is wrapped as `{"result": ...}` in the structured content, and the FastMCP client unwraps it in `result.data`.
 
-**Errors.** Raise `ToolError` for an error the model can act on (unknown device, invalid range): the client receives a tool result with `isError: true` and the message. With `mask_error_details=True`, other exceptions (an HTTP 401 from the device, a `KeyError`) are masked, so internal details and addresses are not sent to the model; `ToolError` messages are still sent, so keep them safe. The MCP specification distinguishes these **tool execution errors** (`isError: true`, the model can retry with corrected arguments) from **protocol errors** (JSON-RPC errors, such as an unknown tool name).
+**Errors.** Raise `ToolError` for an error the model can act on (unknown device, invalid range): the client receives a tool result with `isError: true` and the message. With `mask_error_details=True`, other exceptions (an HTTP 401 from the device, a `KeyError`) are masked, so internal details and addresses are not sent to the model; `ToolError` messages are still sent, so keep them safe. The MCP specification distinguishes these **tool execution errors** (`isError: true`, the model can retry with corrected arguments) from **protocol errors** (JSON-RPC errors, such as an unknown tool name). A library can differ: FastMCP 4 returns an unknown or disabled tool as a result with `isError: true`.
 
 <!-- section: resources-prompts | objectives: 4.3.1 -->
 ## Resources, resource templates and prompts
@@ -135,7 +135,7 @@ from pydantic import Field
 @mcp.tool(annotations={"destructiveHint": False, "idempotentHint": True}, tags={"write"})
 def set_description(
     device: str,
-    interface: Annotated[str, Field(pattern=r"^[A-Za-z]+[0-9/.]+$")],
+    interface: Annotated[str, Field(pattern=r"^[A-Za-z-]+[0-9/.]+$")],
     description: Annotated[str, Field(max_length=64)],
 ) -> str:
     """Set the description of one interface; other settings stay unchanged."""
@@ -158,7 +158,7 @@ def set_description(
 mcp.disable(tags={"write"})  # hidden until the change-approval process is in place
 ```
 
-- `Field(pattern=...)`, `max_length`, `ge`/`le`, `Literal[...]` and `Enum` become JSON Schema constraints; a call that violates them fails validation before the function runs and returns an error the model can read.
+- `Field(pattern=...)`, `max_length`, `ge`/`le`, `Literal[...]` and `Enum` become JSON Schema constraints; a call that violates them fails validation before the function runs and returns an error the model can read, even with `mask_error_details=True`. Test a pattern against every interface type you manage: the hyphen in the first group is there for `Port-channel10`.
 - `quote(interface, safe='')` percent-encodes the `/` of `GigabitEthernet1/0/1` (`GigabitEthernet1%2F0%2F1`), as RESTCONF list keys require. PATCH merges; PUT would replace the whole interface entry (chapter 13).
 - By default FastMCP coerces compatible input (the string `"10"` for an `int`); `FastMCP(..., strict_input_validation=True)` rejects it.
 - Parameters injected with `Depends()` and the `Context` parameter are excluded from the schema the model sees: use them for credentials or per-request data the model must not supply.
@@ -196,7 +196,7 @@ fastmcp run network_info.py:mcp --transport http --port 8000      # HTTP
 fastmcp dev inspector network_info.py                             # MCP Inspector (stdio)
 ```
 
-`fastmcp run` imports the server object and ignores the `if __name__ == "__main__":` block. Default bind address is `127.0.0.1` and default port `8000`; `run()` cannot be called inside an async function (use `await mcp.run_async(...)`).
+`fastmcp run` imports the server object and ignores the `if __name__ == "__main__":` block, so anything placed there, such as a `mcp.disable(tags={"write"})`, is lost: keep visibility rules at the top level of the module. Default bind address is `127.0.0.1` and default port `8000`; `run()` cannot be called inside an async function (use `await mcp.run_async(...)`).
 
 > **Exam trap.** With stdio, stdout belongs to the protocol: the specification says the server must not write anything to stdout that is not a valid MCP message. A debugging `print()` corrupts the stream; log to stderr instead.
 
@@ -218,7 +218,7 @@ The `audience` check makes the server reject tokens issued for other services. F
 <!-- section: testing-server | objectives: 4.3.1 -->
 ## Testing the server with the FastMCP client
 
-The FastMCP `Client` connects to a server object in memory, a script over stdio or a URL over HTTP, with the same API.
+The FastMCP `Client` connects to a server object in memory, a script over stdio (passed as a `Path`: a bare string path is deprecated in FastMCP 4) or a URL over HTTP, with the same API.
 
 ```python
 import asyncio

@@ -44,6 +44,8 @@ On IOS XE, NETCONF-YANG (or gNXI for gNMI) must be enabled for telemetry to work
 | `ONCE` | One response with the current values, then the subscription ends |
 | `POLL` | Long-lived channel; the client asks for a fresh snapshot when it wants one |
 
+These modes come from the specification. **IOS XE supports only `STREAM`**, with `SAMPLE` or `ON_CHANGE` paths, so do not plan `ONCE`, `POLL` or `TARGET_DEFINED` subscriptions to an IOS XE device.
+
 `sync_response` tells the client that every requested path has been sent at least once. On IOS XE, `gnxi` starts the process, `gnxi secure-server` with `gnxi secure-trustpoint` enables the TLS server, whose default port is 9339, and `show gnxi state` checks it.
 
 > **Exam trap.** Units differ by interface: an IOS XE `update-policy periodic` value is in **centiseconds** (1000 = 10 s, minimum 100), a gNMI `sample_interval` is in **nanoseconds** (10000000000 = 10 s), and Telegraf takes a duration string (`"10s"`).
@@ -100,6 +102,7 @@ Telegraf's **Cisco Model-Driven Telemetry** input plugin is a dial-out receiver:
   username = "${GNMI_USER}"
   password = "${GNMI_PASSWORD}"
   encoding = "json_ietf"
+  tls_ca = "/etc/telegraf/ca.pem"
 
   [[inputs.gnmi.subscription]]
     name = "ifcounters"
@@ -109,7 +112,7 @@ Telegraf's **Cisco Model-Driven Telemetry** input plugin is a dial-out receiver:
     sample_interval = "10s"
 ```
 
-`service_address` defaults to `127.0.0.1:57000`, which accepts nothing from the network: listening on all interfaces needs an explicit value. TLS for the MDT plugin works only with the `grpc` transport (`tls_cert`, `tls_key`, and `tls_allowed_cacerts` for client authentication). The gNMI plugin's default encoding is `proto` and its `redial` default is `10s`. `${VAR}` substitutes environment variables anywhere in the Telegraf configuration, which keeps credentials out of the file.
+`service_address` defaults to `127.0.0.1:57000`, which accepts nothing from the network: listening on all interfaces needs an explicit value. TLS for the MDT plugin works only with the `grpc` transport (`tls_cert`, `tls_key`, and `tls_allowed_cacerts` for client authentication). The gNMI plugin uses TLS only when `tls_enable` is `true` or another TLS option is set: without `tls_ca` (or `tls_enable = true` when the host already trusts the CA), it cannot open a session to the IOS XE secure server on port 9339. Its default encoding is `proto` and its `redial` default is `10s`. `${VAR}` substitutes environment variables anywhere in the Telegraf configuration, which keeps credentials out of the file.
 
 > **Exam tip.** Match the collector to the subscription: a `receiver ip address ... protocol grpc-tcp` line on the device needs a listening dial-out plugin at that address and port; a gNMI subscription needs `gnxi` on the device and a dial-in client. A device configured for dial-out and a collector configured for dial-in wait for each other forever.
 
@@ -125,7 +128,7 @@ Telemetry describes the network; logs describe what the automation did. A strate
 | Webhook (chat, incident or ITSM endpoint) | Alert people on failures and completed changes | Rate limits, latency, the URL is a secret |
 
 
-- **Levels** with meaning: `DEBUG` (payloads in a lab), `INFO` (change started, device done), `WARNING` (retry, drift found), `ERROR` (device failed), `CRITICAL` (run aborted). Python's numeric levels are 10, 20, 30, 40, 50; the root logger defaults to `WARNING`.
+- **Levels** with meaning: `DEBUG` (payloads in a lab), `INFO` (change started, device done), `WARNING` (retry, drift found), `ERROR` (device failed), `CRITICAL` (run aborted). Python's numeric levels are 10, 20, 30, 40, 50; the root logger defaults to `WARNING`. A record accepted by the logger that receives the call also goes to the handlers of its parent loggers: the parents' own levels are not checked again, only the level of each handler.
 - **Context in every record**: change or ticket ID, device, operation, result, duration. `logger.error("push failed", extra={"device": "SW2"})` adds an attribute that a format string can print as `%(device)s`.
 - **Time**: UTC, milliseconds, NTP everywhere, or correlation fails.
 - **No secrets**: never log passwords, tokens or full `Authorization` headers. In Ansible, `no_log: true` on a task hides its arguments and results; `display_args_to_stdout` (default `False`) would print task arguments.
@@ -202,7 +205,7 @@ logger.addHandler(logging.handlers.QueueHandler(log_queue))
 listener.start()
 
 logger.info("change CHG0042 started on 14 devices")
-logger.error("SW2: RESTCONF PATCH returned 409 data-exists")
+logger.error("SW2: RESTCONF PATCH returned 409 in-use")
 listener.stop()
 ```
 
@@ -222,7 +225,7 @@ Ansible: `log_path` (or `ANSIBLE_LOG_PATH`) writes a log on the control node, an
 
 - MDT components: YANG models, publisher (`pubd`), subscription (stream, XPath filter, update policy, encoding, receiver), transport, collector, time-series storage, visualization; push replaces polling.
 - Dial-in = dynamic, collector opens the session, lost with it (NETCONF XML, gNMI JSON_IETF/PROTO); dial-out = configured, device connects and reconnects (gRPC kvGPB).
-- IOS XE `update-policy periodic` in centiseconds (minimum 100, no default) or `on-change`; gNMI `sample_interval` in nanoseconds; gNMI modes `STREAM` (default: `SAMPLE`, `ON_CHANGE`, `TARGET_DEFINED`), `ONCE`, `POLL`; gNMI requires TLS, IOS XE secure port 9339.
+- IOS XE `update-policy periodic` in centiseconds (minimum 100, no default) or `on-change`; gNMI `sample_interval` in nanoseconds; gNMI modes `STREAM` (default: `SAMPLE`, `ON_CHANGE`, `TARGET_DEFINED`), `ONCE`, `POLL`, of which IOS XE supports `STREAM` with `SAMPLE` or `ON_CHANGE`; gNMI requires TLS, IOS XE secure port 9339.
 - Troubleshoot with `show telemetry ietf subscription <id> detail` / `receiver` and `show telemetry internal subscription <id> stats`; receiver states `resolving`, `connecting`, `connected`.
 - Telegraf: `cisco_telemetry_mdt` listens for dial-out (default `127.0.0.1:57000`), `gnmi` dials in; `${VAR}` for secrets.
 - Logging strategy: meaningful levels, context (change ID, device), UTC with NTP, no secrets; file, syslog (UDP 514 by default, TCP optional), webhooks for alerts.

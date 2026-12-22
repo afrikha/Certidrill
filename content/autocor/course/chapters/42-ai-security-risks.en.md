@@ -69,10 +69,10 @@ MCP gives the model tools; the MCP specification and its security best practices
 | What you see | Risk | Fix |
 | --- | --- | --- |
 | HTTP transport, no authentication configured | FastMCP servers default to `auth=None`: anyone who can reach the endpoint can call every tool | Configure an auth provider (for example a JWT verifier that checks issuer and audience) or enforce it in a gateway and block direct access |
-| `host="0.0.0.0"` on a server meant for local use | Reachable from the whole network | Bind to `127.0.0.1` locally; the Streamable HTTP specification says servers must validate the `Origin` header (DNS rebinding) and, when running locally, should bind only to localhost |
+| `host="0.0.0.0"` on a server meant for local use | Reachable from the whole network | Bind to `127.0.0.1` locally; the Streamable HTTP specification says servers must validate the `Origin` header (DNS rebinding) and, when running locally, should bind only to localhost. Binding to 127.0.0.1 is **not an authentication boundary**: other local processes and, through the browser, web pages can still reach the port |
 | Server forwards the client's token unchanged to Catalyst Center or another API | Token passthrough (forbidden by the MCP authorization specification): no audience check, broken audit trail, confused deputy | Accept only tokens issued for this server; use the server's own credentials toward downstream APIs |
 | One token with every scope granted up front | Large blast radius if it leaks | Scope minimization: start with read scopes, step up only when a privileged tool is first used |
-| Third-party local (stdio) server installed from a one-line command | Runs with the user's privileges: code execution, access to files and credentials | Check provenance, pin versions, run in an isolated environment, show the exact command before consenting |
+| Third-party local (stdio) server installed from a one-line command | Runs with the user's privileges: code execution, access to files and credentials | Check provenance, pin versions, run in an isolated environment, show the exact command before consenting; give a file server the narrowest directory that works, read-only if possible, never the home directory |
 | Tool descriptions from a server you do not control | The model reads them as instructions: an injection surface | Review the tool list (MCP Inspector), prefer clients that pin tool definitions, keep few servers |
 | Tool marked `readOnlyHint: true` | Annotations are **hints**; clients must treat them as untrusted unless the server is trusted | Enforce read-only with credentials and server code, not with the annotation |
 | Tool that fetches any URL | Server-side request forgery (SSRF) toward internal addresses or cloud metadata | Allowlist destinations, block private ranges, use an egress proxy |
@@ -87,7 +87,7 @@ Credentials deserve their own check. A local stdio server may inherit the enviro
 | OWASP risk | In network automation | Control |
 | --- | --- | --- |
 | Sensitive information disclosure | Running configurations with passwords, SNMP communities, keys or customer data sent to an external LLM service; personal data in tickets | Redact before sending, choose a deployment that meets data-residency and privacy requirements, minimize the data each tool returns |
-| Improper output handling | Model output pasted into a CLI session, a shell (`shell=True`), `eval`, a SQL query or a file path | Treat the model like any untrusted user: validate against a schema or allowlist, parameterize, encode for the context |
+| Improper output handling | Model output pasted into a CLI session, a shell (`shell=True`), `eval`, a SQL query or a file path | Treat the model like any untrusted user: validate against a schema or allowlist, parameterize, encode for the context; resolve a file path first, then refuse it outside the allowed directory |
 | Misinformation | A hallucinated command, an invented Ansible parameter, a wrong subnet calculation presented confidently | Verify against device state and documentation before acting (chapter 45) |
 | Unbounded consumption | An agent loop that never stops calling tools; a flood of requests that exhausts the LLM budget (denial of wallet) | Cap tool turns, set timeouts, limit input size, rate limit and set budgets |
 
@@ -135,5 +135,5 @@ In answer options, "any command runs with administrative rights" and "unauthenti
 - Prompt injection can be direct (user) or indirect (device output, logs, tickets, documents, tool descriptions). It cannot be fully prevented; limit what a manipulated model can do.
 - The system prompt is neither a secret nor a security control: no credentials in it, no authorization by it.
 - Excessive agency has three causes: functionality, permissions, autonomy. Fix with fewer and narrower tools, least-privilege credentials (read-only keys), human approval and authorization in downstream systems.
-- MCP: authenticate HTTP servers (FastMCP defaults to `auth=None`), bind local servers to `127.0.0.1`, no token passthrough, minimal scopes, vet third-party and local servers, treat annotations and tool descriptions as untrusted.
+- MCP: authenticate HTTP servers (FastMCP defaults to `auth=None`), bind local servers to `127.0.0.1` (which does not authenticate the caller), no token passthrough, minimal scopes, vet third-party and local servers, treat annotations and tool descriptions as untrusted.
 - Validate model output before it reaches a CLI, shell or API; redact sensitive data; cap loops, timeouts and budgets.

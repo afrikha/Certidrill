@@ -88,7 +88,7 @@ Typical defects in generated network automation code:
 | Hallucinated API | A module parameter, SDK method, REST endpoint or YANG leaf that does not exist, or exists only in an older release | Checking the official documentation or YANG model; `terraform validate`; running against CML |
 | Retired names and versions | Code written from examples for old DNA Center or vManage releases instead of the current Catalyst Center (API 3.1.6) and Catalyst SD-WAN Manager (API 26.2) references | Documentation check, version pinning |
 | Insecure defaults | `verify=False`, hard-coded passwords, `shell=True`, no timeout | Code review, secret detection, static analysis |
-| Broken idempotence | A playbook that pushes raw commands every run | `ansible-playbook --check --diff` on a second run |
+| Broken idempotence | A playbook that pushes raw commands every run | A second run in the lab, which must report `changed=0`; `--check` replaces it only for modules that support check mode, because the others do nothing and report nothing |
 | Wrong scope | A loop that targets every device instead of a site | Review, small blast radius in tests |
 | Invented or typo-squatted dependency | A `pip install` of a package nobody on the team has vetted | Dependency review, pinned versions, internal package mirror |
 
@@ -109,7 +109,7 @@ The validation path for AI-assisted code is the normal one, applied without shor
 1. **Read and understand** every line; reject what you cannot explain.
 2. **Check against the source**: official documentation, YANG model, collection or provider reference.
 3. **Static checks**: Ansible Lint, `terraform validate` (syntax and internal consistency, no access to remote state or provider APIs), linters and secret detection in the pipeline.
-4. **Dry runs**: `ansible-playbook --check --diff`, `terraform plan`.
+4. **Dry runs**: `ansible-playbook --check --diff` (no result from modules without check-mode support), `terraform plan`.
 5. **Simulation**: run it against a Cisco Modeling Labs topology.
 6. **Change validation**: pyATS snapshots and tests before and after (chapter 33).
 7. **Peer review** in a merge request, with the AI assistance stated.

@@ -16,7 +16,7 @@ AUTOCOR topic 3.4 asks you to **implement change validation** for an automation 
 | Assert | `pyats run job job.py --testbed-file testbed.yaml` | Runs AEtest test scripts that pass or fail on explicit conditions |
 | Explore | `pyats shell --testbed-file testbed.yaml` | Python shell with the testbed loaded |
 
-The other subcommands you may meet: `pyats secret` (encode passwords), `pyats logs` (view run archives in a browser), `pyats clean` (device clean files), `pyats version` (installed packages). The help page of `pyats` notes that the subcommand list depends on the installed packages: `learn`, `parse` and `diff` come with the library (`pip install "pyats[library]"`); older material writes them `genie learn`, `genie parse` and `genie diff`.
+The other subcommands you may meet: `pyats secret` (encode passwords), `pyats logs` (view run archives in a browser), `pyats clean` (device clean files), `pyats version` (installed packages). The help page of `pyats` notes that the subcommand list depends on the installed packages: `learn`, `parse` and `diff` come with the library (`pip install "pyats[library]"`), and `pip install pyats` alone provides none of them; older material writes them `genie learn`, `genie parse` and `genie diff`.
 
 > **Exam trap.** Snapshots are taken **twice with the same command and scope**. A `pyats learn ospf` before the change and a `pyats learn all` after it produce different file sets: the diff then reports files present on one side only instead of the changes you care about.
 
@@ -58,7 +58,7 @@ Device-level credentials fall back to the `default` credential when a device has
 | `%ENC{...}` | Replaced by the decoded string (a secret string) | Value produced by `pyats secret encode`; `pyats create testbed interactive --encode-password` also obfuscates the passwords it writes |
 | `%CALLABLE{mylib.get_value}` | Replaced by the return value of a Python callable | Values computed from a source of truth |
 
-`pyats secret keygen` generates a key that you place in the pyATS configuration (`[secrets]` section, `string.key`); without it, `encode` and `decode` use a default cipher. The documentation asks you to lock down the file that holds the key: an `%ENC{}` value is obfuscation that anyone with the key, or with the default cipher, can decode, not a vault.
+By default, `%ENC{}` values are **not cryptographically secure**: any pyATS installation can decode them. To secure them, set `string.representer` to the Fernet representer in the `[secrets]` section of the pyATS configuration, add the key that `pyats secret keygen` generates as `string.key`, and restrict the permissions of that file: whoever reads the key can decode the passwords. Once the testbed is loaded, a password is a **secret string**: printing it gives asterisks, but `to_plaintext()` returns the real value, so never log its result.
 
 > **Exam tip.** `pyats validate testbed` is the cheap first check of a pipeline: it catches YAML errors and reports warnings (a device without interfaces, a missing platform) before any device is touched. Add `--connect` to test reachability and credentials as well.
 
@@ -80,7 +80,7 @@ pyats learn ospf interface config --testbed-file testbed.yaml --devices R1 R2 --
 pyats parse "show ip ospf neighbor" "show ip route" --testbed-file testbed.yaml --devices R1 --output pre_parse
 ```
 
-Useful options common to both: `--devices` (space-separated; all devices if omitted), `--via R1:cli` (which connection to use), `--archive-dir` (also store a .zip of the output). `learn` adds `--single-process` (one device at a time instead of in parallel); `parse` adds `--raw` (store the output without parsing it), `--fuzzy` (regular-expression command matching) and `--timeout`.
+Useful options common to both: `--devices` (space-separated; all devices if omitted), `--via R1:cli` (which connection to use), `--archive-dir` (also store a .zip of the output). `learn` adds `--single-process` (one device at a time instead of in parallel); `parse` adds `--raw` (store the output of a command that pyATS knows without parsing it), `--fuzzy` (regular-expression command matching) and `--timeout`.
 
 How to choose:
 
@@ -90,9 +90,9 @@ How to choose:
 | Check one value that only one show command displays | `pyats parse "<command>"` |
 | Record what changed in the running configuration | `pyats learn config` |
 | Broad baseline before a maintenance window | `pyats learn all` (slow: every feature, every device) |
-| The device answers "Feature not yet developed for this os" | That feature has no model for this OS: use `parse` on the relevant commands |
+| The summary says that the feature could not be learned ("Feature not yet developed for this os", or `NotImplementedError` in the exception file) | That feature has no model for this OS: use `parse` on the relevant commands |
 
-> **Exam trap.** `learn` takes feature names, `parse` takes commands. `pyats learn "show ip ospf neighbor"` and `pyats parse ospf` are both wrong. And a parser exists per command and per OS: `parse` fails on a command that has no parser for that OS, while `--raw` still saves its text.
+> **Exam trap.** `learn` takes feature names, `parse` takes commands. `pyats learn "show ip ospf neighbor"` and `pyats parse ospf` are both wrong. And a parser exists per command and per OS: `parse` fails on a command that has no parser for that OS ("Could not find parser"), and `--raw` does not change that: no output is saved for such a command.
 
 <!-- section: diff-snapshots | objectives: 3.4.1 -->
 ## Comparing snapshots with pyats diff
@@ -124,6 +124,8 @@ The two positional arguments are the pre-snapshot and the post-snapshot (two fil
 A line with `-` is a value of the pre-snapshot that is gone, `+` a value that appeared; a `-` and `+` pair on the same key is a **changed value**. Indentation gives the path: here the OSPF cost of Gi2 in area 0 on R1 went from 10 to 100. If the change request said "set cost 100 on R1 Gi2", this difference is expected; any other difference (a neighbor gone, a route missing) is a finding.
 
 Volatile keys would make every diff noisy, so the tool **excludes some keys by default**: for `learn` snapshots the list comes from `pts_datafile.yaml` (under `$VIRTUAL_ENV/genie_yamls/`), for `parse` snapshots from the verification datafile of each command.
+
+In pyATS 26.11, `pyats learn` also writes an `_exclude` list in each `_ops.txt` file, and `pyats diff` ignores those keys. For OSPF on IOS XE, the list contains `state`: a neighbor that goes from FULL to INIT does not appear in the default diff, while a neighbor that disappears does. Use `--no-default-exclusion`, or check the state explicitly (next section).
 
 | Option | Effect |
 | --- | --- |
@@ -181,7 +183,9 @@ def main(runtime):
     run(testscript="ospf_checks.py", runtime=runtime)
 ```
 
-Easypy passes the testbed given with `--testbed-file` to each task as its `testbed` parameter. Its exit codes make it a gate: **0** only when every test passed (100 % success rate), **1** for a success rate below 100 %, 2 for wrong command-line arguments, 3 for plugin errors, 4 for other unhandled exceptions. A CI job that runs `pyats run job` therefore fails when a check fails.
+The loops visit only the neighbors that the device still lists, so a neighbor that has **disappeared** is never examined and the test passes. Complete it with an expectation from outside the current output: the neighbor count of the pre-change snapshot, or the neighbor IDs of the source of truth.
+
+Easypy passes the testbed given with `--testbed-file` to each task as its `testbed` parameter. Its exit codes make it a gate: **0** only at a 100 % success rate (Passed, Passx and Skipped results count as success) with no plugin error, **1** for a success rate below 100 %, 2 for wrong command-line arguments, 3 for plugin errors, 4 for other unhandled exceptions. A CI job that runs `pyats run job` therefore fails when a check fails.
 
 In a GitLab CE pipeline (chapter 22), the snapshots and the checks map onto the prevalidation and post-validation stages:
 
@@ -234,5 +238,6 @@ post_validation:
 - Change validation = snapshot before, change, snapshot after with the same scope, `pyats diff`, then explicit checks.
 - Testbed: `devices` with `os`, `type`, `connections`; credentials through `%ENV{}`, `%ASK{}` or `%ENC{}` (from `pyats secret encode`); check it with `pyats validate testbed` (`--connect` to test logins).
 - `pyats learn <features>`: OS-independent feature models (`ospf`, `bgp`, `interface`, `config`, `all`); `pyats parse "<show command>"`: OS-specific parser schema; both write JSON files with `--output`.
-- `pyats diff pre post --output diff`: `-` old value, `+` new value; default exclusions from `pts_datafile.yaml` (learn) or the verification datafile (parse); `--exclude`, `--no-default-exclusion`, `--list-order`.
+- `pyats diff pre post --output diff`: `-` old value, `+` new value; default exclusions from `pts_datafile.yaml` and the `_exclude` list of the snapshot (learn) or the verification datafile (parse), which can hide the OSPF `state`; `--exclude`, `--no-default-exclusion`, `--list-order`.
+- A loop over the listed neighbors misses one that disappeared: compare with an expected list or count.
 - The diff informs; AEtest tests run by `pyats run job` decide, and their exit code (0 only at 100 % success) fails the CI job.

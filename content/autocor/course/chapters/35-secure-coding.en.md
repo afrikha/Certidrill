@@ -8,14 +8,14 @@ Any value the code did not create itself crosses a trust boundary and must be va
 | Weakness | How it appears in network automation | Defense |
 | --- | --- | --- |
 | Configuration injection | A free-text field (interface description, username) is pasted into a CLI template; a newline in it starts a new configuration line | Allowlist the characters (no control characters), limit the length; prefer structured APIs (RESTCONF, NETCONF) over CLI strings |
-| OS command injection | Code builds a shell command with user data and runs it with `shell=True` | Use a library call instead of a command; else `subprocess.run([...])` with a list of arguments (the default `shell=False`) |
+| OS command injection | Code builds a shell command with user data and runs it with `shell=True` | Use a library call instead of a command; else `subprocess.run([...])` with a list of arguments (the default `shell=False`). The list does not stop **argument injection** (a value that starts with `-` is read as an option), so validate each argument too |
 | Unsafe deserialization | `yaml.load()` on an uploaded file | `yaml.safe_load()`, which recognizes only standard YAML tags and cannot build arbitrary Python objects |
 | Code evaluation | `eval()` or `exec()` on received text | Parse data with `json.loads()` or a parser; never execute it |
 | Out-of-scope target | A request names a device or prefix outside the operator's scope | Semantic check against the source of truth and the user's permissions |
 
 The Python documentation states that `subprocess` never calls a shell implicitly, so shell metacharacters are passed as plain characters; with `shell=True` the application must quote every argument itself. OWASP's first defense goes further: avoid calling OS commands when a library function does the job.
 
-> **Exam trap.** Escaping or stripping "dangerous characters" is a denylist and fails on the case you did not think of. OWASP recommends defining what is accepted (allowlist) and rejecting everything else, and notes that validation does not replace injection-specific controls such as parameterized calls.
+> **Exam trap.** Escaping or stripping "dangerous characters" is a denylist and fails on the case you did not think of. OWASP recommends defining what is accepted (allowlist) and rejecting everything else, and notes that validation does not replace injection-specific controls such as parameterized calls. In a NETCONF payload built from text, for example, escape each value with `xml.sax.saxutils.escape()`, or build the document with an XML library, even after validation.
 
 <!-- section: input-validation | objectives: 3.6.1 -->
 ## Implementing input validation
@@ -49,6 +49,9 @@ def validate_access_port(req: dict) -> dict:
     gateway = ipaddress.ip_interface(str(req.get("gateway", "")))
     if gateway.version != 4 or not gateway.network.subnet_of(SITE_PREFIX):
         raise ValueError("gateway is not inside the site prefix")
+    net = gateway.network
+    if net.prefixlen != 24 or gateway.ip in (net.network_address, net.broadcast_address):
+        raise ValueError("gateway must be a host address with a /24 prefix length")
     return {"vlan_id": vlan_id, "interface": interface,
             "description": description, "gateway": str(gateway)}
 ```
@@ -60,6 +63,7 @@ def validate_access_port(req: dict) -> dict:
 | `[A-Za-z0-9 _.:/-]{1,64}` | Allowlist without newline or control characters, bounded length |
 | `ipaddress.ip_interface()` | The standard library parses the address and raises `ValueError` on `10.0.0.300/24`; no home-made IP regex |
 | `subnet_of(SITE_PREFIX)` | Semantic check: the gateway belongs to this site |
+| `prefixlen != 24`, network and broadcast addresses | `ip_interface()` also accepts `10.20.5.1` (read as a /32) and `10.20.5.0/24` (the network address): these checks keep only a usable gateway |
 | `raise ValueError` | Reject, log the reason, and do not try to "fix" the value |
 
 The same principle applies in the other tools of the solution:
@@ -68,7 +72,7 @@ The same principle applies in the other tools of the solution:
 | --- | --- |
 | Terraform | A `validation` block in a `variable`, with a `condition` that must be true and an `error_message` |
 | Ansible | `ansible.builtin.assert` with a `that` list of expressions and a `fail_msg`, run before the configuration tasks |
-| RESTCONF and NETCONF | The device validates the payload against the YANG types (ranges, patterns) and rejects invalid data, which a CLI screen-scraping script cannot rely on |
+| RESTCONF and NETCONF | The device validates the payload against the YANG types (ranges, patterns) and rejects invalid data with the error-tag `invalid-value` (RFC 7950), which a CLI screen-scraping script cannot rely on |
 
 ```yaml
 - name: Validate the request before touching the switches
@@ -76,24 +80,27 @@ The same principle applies in the other tools of the solution:
     that:
       - vlan_id | int >= 100
       - vlan_id | int <= 199
-      - vlan_name is match('^[A-Za-z0-9_-]{1,32}$')
+      - vlan_name is regex('[A-Za-z0-9_-]{1,32}', match_type='fullmatch')
     fail_msg: "Rejected: VLAN ID or name outside the allowed values"
 ```
+
+A value passed with `-e key=value` arrives as a string, so `| int` converts it before the comparison. `match_type='fullmatch'` tests the whole name, whereas `match('^...$')` would accept a name that ends with a newline.
 
 > **Exam tip.** When a question asks where to validate, the answer is "at the trust boundary, on the server side, before the change is built", not in a client form alone and not after the configuration has been pushed.
 
 <!-- section: authentication | objectives: 3.6.1 -->
 ## Authentication in automation code
 
-Two directions matter: how the automation authenticates **to** devices and platforms, and how it makes sure it talks to the **right** device.
+Three directions matter: how the automation authenticates **to** devices and platforms, how it makes sure it talks to the **right** device, and how it authenticates the callers of the endpoints **it exposes**.
 
 | Requirement | Practice |
 | --- | --- |
 | Identity | A dedicated service account per tool or pipeline, never a person's account, so it can be audited, restricted and revoked on its own |
-| Least privilege | Only the rights the job needs; a read-only role for collection jobs. IOS XE RESTCONF and NETCONF sessions are authenticated through AAA, and Cisco's guide admits RADIUS or TACACS+ users defined with privilege level 15, so such an account must be held by the automation alone and protected accordingly |
+| Least privilege | Only the rights the job needs; a read-only role for collection jobs. IOS XE authenticates RESTCONF and NETCONF sessions through AAA and authorizes them with NACM: by default, only users with privilege level 15 have access. A NACM rule-list can give read access to a group with a lower privilege level, so a collection job does not need level 15 |
 | Token-based APIs | Exchange credentials for a short-lived token, keep it in memory only, re-authenticate on 401 |
 | Server authentication | TLS verification with the organization's CA bundle (`verify=`), SSH host key verification (ncclient `hostkey_verify=True`, the default) |
 | Transport | HTTPS and SSH only; no credentials over HTTP or Telnet |
+| Endpoints you expose (webhook receiver, internal API) | Authenticate and authorize **every** request on the server; keys and tokens travel in headers, never in the URL, which server logs record |
 
 Catalyst Center illustrates the token workflow: `POST /dna/system/api/v1/auth/token` with Basic authentication returns a `Token`, which later calls send in the `X-Auth-Token` header; it remains valid for one hour.
 
@@ -157,6 +164,8 @@ A secret (password, API key, token, private key, SNMP community, vault password)
 
 OWASP advises against environment variables where feasible (process listings, child-process inheritance, crash dumps and diagnostic logs can expose them) and accepts them when no better method is possible, as in a CI job that receives masked variables. Whatever the source, read the secret at run time, fail fast with the variable **name** (never the value) when it is missing, and keep it out of exception messages and logs.
 
+For a planned rotation, use an overlap where the service accepts two credentials: create the new one, move every consumer to it, check that they all work, then revoke the old one.
+
 When a secret leaks into a repository:
 
 1. **Revoke or rotate it immediately**: it must be treated as compromised.
@@ -169,8 +178,8 @@ When a secret leaks into a repository:
 <!-- section: key-points -->
 ## Key points
 
-- Validate every value that crosses a trust boundary (forms, files, source of truth, API and LLM output): allowlist, syntax and semantics, `fullmatch`, bounded length, `ipaddress` for addresses; reject, do not repair.
-- Avoid shell commands; if needed, `subprocess.run([...])` without `shell=True`. `yaml.safe_load`, never `eval`. Prefer structured APIs, whose YANG types the device enforces, to CLI strings.
-- Authentication: dedicated least-privilege service accounts, short-lived tokens kept in memory and refreshed on 401 (Catalyst Center `X-Auth-Token`, one hour), TLS and SSH host key verification always on.
+- Validate every value that crosses a trust boundary (forms, files, source of truth, API and LLM output): allowlist, syntax and semantics, `fullmatch`, bounded length, `ipaddress` for addresses; reject, do not repair; escape values at the point of use.
+- Avoid shell commands; if needed, `subprocess.run([...])` without `shell=True` and with validated arguments. `yaml.safe_load`, never `eval`. Prefer structured APIs, whose YANG types the device enforces, to CLI strings.
+- Authentication: dedicated least-privilege service accounts (NACM on IOS XE), short-lived tokens kept in memory and refreshed on 401 (Catalyst Center `X-Auth-Token`, one hour), TLS and SSH host key verification always on.
 - Secrets: GitLab masked and protected variables, Ansible Vault with `no_log`, Terraform `sensitive` (still in state) or `ephemeral`, pyATS `%ENV{}`; never in code, `.gitlab-ci.yml` or logs.
 - Leak response: revoke or rotate first; history rewriting is not a fix; add secret detection to the pipeline.

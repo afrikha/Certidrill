@@ -7,14 +7,14 @@ Automation failures fall into layers. Each layer has its own evidence, and a fix
 
 | Layer | Typical evidence | Usual causes |
 | --- | --- | --- |
-| Name resolution and reachability | `ConnectionError` (name resolution failure, `Connection refused`); Ansible `[Errno -2] Name or service not known` | Wrong host or port, service not enabled (`restconf`, `netconf-yang`), ACL or firewall |
+| Name resolution and reachability | `ConnectionError` (name resolution failure, `Connection refused`), `ConnectTimeout`; Ansible `[Errno -2] Name or service not known` | Wrong host or port, service not enabled (`restconf`, `netconf-yang`), ACL or firewall that drops the packets |
 | Transport security | `SSLError ... CERTIFICATE_VERIFY_FAILED`; unknown SSH host key | Self-signed or unknown CA, name not in the certificate, host key not in `known_hosts` |
 | Authentication | HTTP 401; `AuthenticationError`; Ansible `Authentication failed` | Wrong or expired credentials or token, wrong authentication scheme |
 | Authorization | HTTP 403 (`access-denied`) | Account lacks the privilege or the API role |
 | Request syntax and model | HTTP 400, 404, 405, 406, 415; RESTCONF `invalid-value`, `unknown-element` | Wrong URI or module name, payload not matching the YANG model (chapter 27), wrong method or media type |
-| State conflict | HTTP 409 (`data-exists`, `data-missing`, `in-use`, `lock-denied`) | Object already there, missing, or datastore locked by another session |
+| State conflict | HTTP 409 (`resource-denied`, `data-exists`, `data-missing`, `in-use`) | Object already there, missing, or datastore locked by another session |
 | Rate and capacity | HTTP 429 with `Retry-After`, 503, timeouts | Too many calls, slow device or controller (chapter 16) |
-| Asynchronous outcome | 202 Accepted followed by a failed task | The request was accepted, the job failed later |
+| Asynchronous outcome | A successful response that returns a task, then a task with `status` `FAILURE` | The request was accepted, the job failed later |
 | Device behaviour | Syslog, `show` output, telemetry | Change applied but with an unexpected effect |
 
 The reading order:
@@ -30,7 +30,7 @@ The reading order:
 <!-- section: python-errors | objectives: 3.3.1 -->
 ## Reading Python tracebacks and requests exceptions
 
-Python prints the most recent call **last**. With chained exceptions (`During handling of the above exception, another exception occurred`), read the final block: it starts at your script and ends with the exception that reached it.
+Python prints the most recent call **last**. With chained exceptions (`During handling of the above exception, another exception occurred`), read the final block first: it ends with the exception that stopped the script. That exception can be an error raised inside an `except` clause, so read the block above it too, which shows the original failure; `raise ... from None` hides that block.
 
 ```text
 Traceback (most recent call last):
@@ -51,13 +51,13 @@ Line 21 of `push_intf.py` made the call; everything below it is library code. Th
 
 | Exception (all inherit from `requests.exceptions.RequestException`) | What it means | Look at |
 | --- | --- | --- |
-| `ConnectionError` ... `Failed to establish a new connection: [Errno 111] Connection refused` | Host reached, nothing listening on that port | Service enabled (`ip http secure-server`, `restconf`), port, ACL |
-| `SSLError` (a subclass of `ConnectionError`) ... `CERTIFICATE_VERIFY_FAILED` | TLS handshake done, certificate not trusted | CA bundle, certificate name |
-| `ConnectTimeout` / `ReadTimeout` (both `Timeout`; `ConnectTimeout` is also a `ConnectionError`) | No connection, or no bytes received for `timeout` seconds | Routing or filtering (connect), slow device or large request (read) |
+| `ConnectionError` ... `Failed to establish a new connection: [Errno 111] Connection refused` | The host, or a device in the path, answered with a refusal: usually nothing listens on that port | Service enabled (`ip http secure-server`, `restconf`), port |
+| `SSLError` (a subclass of `ConnectionError`) ... `CERTIFICATE_VERIFY_FAILED` | TLS handshake failed: the server certificate was not accepted | CA bundle, certificate name |
+| `ConnectTimeout` / `ReadTimeout` (both `Timeout`; `ConnectTimeout` is also a `ConnectionError`) | No connection, or no bytes received for `timeout` seconds | Routing, or an ACL or firewall that drops packets silently (connect); slow device or large request (read) |
 | `HTTPError: 401 Client Error: Unauthorized for url: ...` | Raised by `raise_for_status()` for a 4xx or 5xx | The status table below |
 | `JSONDecodeError` from `r.json()` | Body empty (for example a 204 No Content) or not JSON | Check `status_code` before decoding |
 
-Two quiet bugs produce no exception at all: without `timeout`, `requests` waits indefinitely, so a hung device freezes the run; and without `raise_for_status()` (or a status check), a 4xx or 5xx response is processed as if it were data. A successful `r.json()` does not mean the request succeeded: error bodies are JSON too.
+Two quiet bugs produce no exception at all: without `timeout`, `requests` waits indefinitely, so a hung device freezes the run; and without `raise_for_status()` (or a status check), a 4xx or 5xx response is processed as if it were data. A successful `r.json()` does not mean the request succeeded: error bodies are JSON too. A third bug hides in loops over devices: when the `except` clause only logs the error, `resp` still holds the response of the previous device and is processed again. End the clause with `continue`, or put the processing in an `else` clause.
 
 <!-- section: http-restconf-errors | objectives: 3.3.1 -->
 ## HTTP status codes and RESTCONF error bodies
@@ -70,7 +70,7 @@ Two quiet bugs produce no exception at all: without `timeout`, `requests` waits 
 | 404 Not Found | `invalid-value` | Wrong URI: module name, list key, unencoded `/` (`%2F`); or the resource does not exist |
 | 405 Method Not Allowed | `operation-not-supported` | Method not supported on that resource |
 | 406 / 415 | | `Accept` asks for an unsupported type / `Content-Type` of the body unsupported (for example `application/json` instead of `application/yang-data+json`) |
-| 409 Conflict | `data-exists`, `data-missing`, `in-use`, `lock-denied`, `resource-denied` | `POST` of an existing entry, delete of a missing one, datastore locked |
+| 409 Conflict | `resource-denied`, `data-exists`, `data-missing`, `in-use`, `lock-denied` | `POST` of an existing entry (`resource-denied` or `data-exists`), missing data (`data-missing`), datastore locked by a NETCONF client (`in-use`) |
 | 429 Too Many Requests | | Rate limit: wait for `Retry-After`, then retry (RFC 6585) |
 | 500, 503 | `operation-failed` (500) | Server-side failure or overload: retry later, check the device or controller logs |
 
@@ -81,7 +81,7 @@ Two quiet bugs produce no exception at all: without `timeout`, `requests` waits 
   "ietf-restconf:errors": {
     "error": [
       {
-        "error-type": "application",
+        "error-type": "protocol",
         "error-tag": "data-exists",
         "error-path": "/ietf-interfaces:interfaces/interface[name='Loopback100']",
         "error-message": "object already exists"
@@ -91,7 +91,7 @@ Two quiet bugs produce no exception at all: without `timeout`, `requests` waits 
 }
 ```
 
-Read it as: the script used `POST` to create Loopback100, which already exists. If the intent is "make sure it exists with these settings", `PATCH` (merge) or `PUT` (replace) on the entry is the idempotent choice.
+Read it as: the script used `POST` to create Loopback100, which already exists. RFC 8040 names the tag `resource-denied` for this case, while its own error example shows `data-exists`, so do not make a script depend on one of the two. If the intent is "make sure it exists with these settings", `PATCH` (merge) or `PUT` (replace) on the entry is the idempotent choice.
 
 <!-- section: netconf-ansible-errors | objectives: 3.3.1 -->
 ## ncclient and Ansible output
@@ -115,6 +115,8 @@ SW1                        : ok=1    changed=1    unreachable=0    failed=0    s
 SW2                        : ok=0    changed=0    unreachable=0    failed=1    skipped=0    rescued=0    ignored=0
 ```
 
+`failed` counts only the failures that nothing handled. A failure recovered by the `rescue` section of a block is counted in `rescued`, and one covered by `ignore_errors: true` in `ignored`: the play goes on, and the run can end with exit code 0. A green job with `rescued=1` or `ignored=1` still contains a task that failed.
+
 Network connection messages and their causes, from Ansible's network troubleshooting guide:
 
 | Message | Cause and fix |
@@ -134,7 +136,7 @@ For detail, set `ANSIBLE_LOG_PATH` and `ANSIBLE_DEBUG=True` and run with `-vvvv`
 <!-- section: controller-device-evidence | objectives: 3.3.1 -->
 ## Controller tasks and device-side evidence
 
-Controllers run long operations asynchronously. Catalyst Center answers such a request with **202 Accepted** and a task to follow:
+Controllers run long operations asynchronously. Catalyst Center answers such a request with a **task** to follow, not with the result:
 
 ```json
 {
@@ -146,7 +148,7 @@ Controllers run long operations asynchronously. Catalyst Center answers such a r
 }
 ```
 
-`202 Accepted` does not mean the operation succeeded: `GET` the task URL until it has an `endTime`, then read `isError`. A failed task carries `"isError": true` with a `progress` text and a `failureReason`, for example "Failed to create discovery" with "Discovery name is duplicate". A script that logs "done" after the 202 reports success for work that failed.
+This answer does not mean that the operation succeeded. Call `GET /dna/intent/api/v1/tasks/{id}` with the `taskId` until its `status` is no longer `PENDING`: `SUCCESS` or `FAILURE` is the outcome. After a failure, `GET /dna/intent/api/v1/tasks/{id}/detail` returns the `failureReason` and the `progress` text. A script that logs "done" when it receives the `taskId` reports success for work that may fail. Older scripts call `GET /dna/intent/api/v1/task/{taskId}`, wait for `endTime` and read `isError`: this call is deprecated.
 
 On the device, IOS XE system messages follow `seq no:timestamp: %facility-severity-MNEMONIC:description`, with severity 0 (emergencies) to 7 (debugging):
 
@@ -163,17 +165,17 @@ Correlating the sources settles most cases:
 | `ReadTimeout` on a large `PATCH` | Configuration change logged shortly after | The change was applied; the client gave up waiting. Check state before retrying a non-idempotent call |
 | Playbook `ok`, no change logged | Running configuration differs from intent | Wrong variables or host targeted: check the inventory and the source of truth (chapter 26) |
 | Repeated 401 after about an hour of success | Nothing | Token expired; refresh it before expiry (chapter 16) |
-| 409 `in-use` or `lock-denied` | Another NETCONF session holds a lock | Concurrent jobs: serialize changes per device |
-| Task `isError: true` | Controller task history | The request was valid; the operation failed for the reason given |
+| 409 `in-use` | Another NETCONF session holds a lock | Concurrent jobs: serialize changes per device |
+| Task `status` `FAILURE` | `failureReason` in the task detail | The request was valid; the operation failed for the reason given |
 | Telemetry shows interface down right after the push | `%LINEPROTO-5-UPDOWN` at the same time | The change worked as written but the intent was wrong: roll back, fix the data |
 
 <!-- section: key-points -->
 ## Key points
 
 - Classify before fixing: reachability, TLS, authentication, authorization, request and model, state conflict, rate, asynchronous outcome, device behaviour.
-- Tracebacks: read the last block, last line first, then the first frame in your own code; "Max retries exceeded" wraps every connection failure.
+- Tracebacks: read the last block, last line first, then the first frame in your own code, then the earlier block if exceptions are chained; "Max retries exceeded" wraps every connection failure.
 - `requests`: `ConnectionError` (refused, DNS), `SSLError` (certificate), `Timeout` (`ConnectTimeout`, `ReadTimeout`), `HTTPError` only through `raise_for_status()`; no timeout means waiting forever; `r.json()` fails on 204.
-- RESTCONF: 400 model mismatch, 401/403 access, 404 URI or missing resource, 406/415 media type, 409 `data-exists` / `data-missing` / `in-use`, 429 rate limit; `PATCH` never creates.
+- RESTCONF: 400 model mismatch, 401/403 access, 404 URI or missing resource, 406/415 media type, 409 `resource-denied` or `data-exists` (already there) / `in-use` (locked), 429 rate limit; `PATCH` never creates.
 - ncclient: `AuthenticationError`, `SSHUnknownHostError` (`hostkey_verify=True`), `TimeoutExpiredError`, `MissingCapabilityError`, `RPCError` with tag, severity, path and message.
-- Ansible: `unable to open shell` is a catch-all, `command timeout triggered` means raise `ansible_command_timeout` (default 30 s), `Unable to enter configuration mode` means `become: true`; debug with `ANSIBLE_LOG_PATH`, `ANSIBLE_DEBUG` and `-vvvv`; a correct rerun shows `changed=0`.
-- Catalyst Center 202 = accepted, not done: poll the task, read `isError` and `failureReason`. Device syslog `%SYS-5-CONFIG_I` with msec timestamps and NTP confirms when a change landed.
+- Ansible: `unable to open shell` is a catch-all, `command timeout triggered` means raise `ansible_command_timeout` (default 30 s), `Unable to enter configuration mode` means `become: true`; debug with `ANSIBLE_LOG_PATH`, `ANSIBLE_DEBUG` and `-vvvv`; a correct rerun shows `changed=0`; `rescued` and `ignored` count failures that the exit code hides.
+- Catalyst Center returns a `taskId`, not a result: poll `GET /dna/intent/api/v1/tasks/{id}` until `status` is `SUCCESS` or `FAILURE`, then read `failureReason` in `/detail`. Device syslog `%SYS-5-CONFIG_I` with msec timestamps and NTP confirms when a change landed.

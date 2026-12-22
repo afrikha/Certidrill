@@ -68,7 +68,7 @@ DNS.2 = gitlab.example.com
 | Key size | 4096 in Cisco's sample, 2048 if the CA requires it |
 | Chain file | Server certificate first, then the issuing CA, then the root, in chain order |
 
-If the CA returns a PKCS #7 bundle in DER format, `openssl pkcs7 -in server-cert-chain.p7b -inform DER -out server-cert-chain.pem -print_certs` converts it to a PEM chain. On Catalyst Center the chain and the key are imported in **System > Settings > System Certificates** (Import Certificate, PEM Chain option).
+If the CA returns a PKCS #7 bundle in DER format, `openssl pkcs7 -in server-cert-chain.p7b -inform DER -out server-cert-chain.pem -print_certs` converts it to a PEM chain. On Catalyst Center the chain and the key are imported in **System > Settings > Certificates > System Certificates** (Import Certificate, PEM Chain option).
 
 > **Exam trap.** The CA never needs the private key: you send the CSR, which holds only the public key. A process that sends the private key to the CA, or generates the key on a shared workstation and mails it around, is the wrong answer.
 
@@ -106,7 +106,7 @@ R1(config)# ip http secure-trustpoint EXAMPLE-CA
 | `crypto pki import ... certificate` | Imports the **identity certificate** returned by the CA |
 | `ip http secure-trustpoint` | The HTTPS server, which also serves RESTCONF, presents this trustpoint's certificate |
 
-A trustpoint holds a single CA certificate: with a chain, authenticate each root or intermediate on its own trustpoint, and authenticate the CA that signed the identity certificate on the trustpoint where you import it. The import fails with "You must authenticate the Certificate Authority" if that step was skipped. Verify with `show crypto pki certificates EXAMPLE-CA`, `show crypto pki trustpoints EXAMPLE-CA` and `show ip http server secure status`; `CRYPTO_PKI` messages in `show logging` reveal validity-date or CRL problems.
+A trustpoint holds a single CA certificate: with a chain, authenticate each root or intermediate on its own trustpoint, and authenticate the CA that signed the identity certificate on the trustpoint where you import it. The import fails with "You must authenticate the Certificate Authority" if that step was skipped. Verify with `show crypto pki certificates EXAMPLE-CA`, `show crypto pki trustpoints EXAMPLE-CA` and `show ip http server secure status`, whose `HTTP secure server trustpoint` line names the trustpoint configured for the HTTPS server; `CRYPTO_PKI` messages in `show logging` reveal validity-date or CRL problems.
 
 > **Exam tip.** Learn the order by what each step needs: the key pair before the trustpoint can request anything, the CSR before the CA can sign, the CA certificate before the identity certificate can be imported, and the imported certificate before `ip http secure-trustpoint` serves it.
 
@@ -117,8 +117,8 @@ The **Automatic Certificate Management Environment** (ACME, RFC 8555) automates 
 
 1. The client reads the CA's **directory** (`newNonce`, `newAccount`, `newOrder`, `revokeCert`, `keyChange`) and creates an **account**.
 2. It submits an **order** for the identifiers (DNS names) it wants.
-3. For each identifier, the CA returns an **authorization** with **challenges**; the client completes one to prove control.
-4. When all authorizations are valid, the order is `ready`: the client **finalizes** it by sending a PKCS #10 CSR (base64url-encoded DER).
+3. For each identifier, the CA returns an **authorization** with **challenges**; the client prepares the response to one of them, then sends a POST request to the challenge URL to ask the CA to validate it.
+4. When all authorizations are valid, the order is `ready`: the client **finalizes** it by sending a PKCS #10 CSR (base64url-encoded DER) that contains exactly the names of the order.
 5. The CA issues the certificate; the client **downloads** it as `application/pem-certificate-chain` (end-entity certificate first, then the certificates that certify it).
 
 Order states: `pending` → `ready` (all authorizations valid) → `processing` (after finalize) → `valid` (certificate issued), or `invalid` on error, failed or expired authorization.
@@ -157,9 +157,9 @@ with requests.Session() as s:
 
 | Client | How to trust a private CA |
 | --- | --- |
-| Python Requests | `verify="/path/ca.pem"` (file or `c_rehash`-processed directory), `Session.verify`, or the `REQUESTS_CA_BUNDLE` environment variable (`CURL_CA_BUNDLE` as fallback); by default Requests uses the `certifi` bundle |
+| Python Requests | `verify="/path/ca.pem"` (file or `c_rehash`-processed directory), `Session.verify`, or the `REQUESTS_CA_BUNDLE` environment variable (`CURL_CA_BUNDLE` as fallback); by default Requests uses the `certifi` bundle, which your file **replaces**: a script that also calls public sites needs both in one file |
 | Python `ssl` | `ssl.create_default_context(cafile="/path/ca.pem")`: certificate verification required (`CERT_REQUIRED`) |
-| GitLab server calling other HTTPS services | CA certificates in `/etc/gitlab/trusted-certs`, then `gitlab-ctl reconfigure` |
+| GitLab server calling other HTTPS services | CA certificates in `/etc/gitlab/trusted-certs`, one certificate per file, then `gitlab-ctl reconfigure` |
 | Mutual TLS (client certificate) | Requests `cert=("client.crt", "client.key")`; the key file must be unencrypted |
 
 Troubleshooting from the error:

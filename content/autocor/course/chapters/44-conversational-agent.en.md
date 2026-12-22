@@ -84,11 +84,11 @@ if __name__ == "__main__":
 
 Read it step by step:
 
-1. **Tool definitions.** `list_tools()` returns each tool's `name`, `description` and `input_schema` (FastMCP 4 and the MCP Python SDK v2 spell it in snake case; older SDK versions use `inputSchema`). Only allowlisted tools are offered: the model cannot request a tool it was never shown, and the loop refuses one anyway if it does.
+1. **Tool definitions.** `list_tools()` returns each tool's `name`, `description` and `input_schema` (FastMCP 4 and the MCP Python SDK v2 spell it in snake case; older SDK versions use `inputSchema`). Only allowlisted tools are offered, so the model is unlikely to request another one. It still can, because its reply is untrusted text: the check in the loop, when the call is executed, is what guarantees the allowlist.
 2. **Model call.** The system prompt, the whole history and the tool definitions are sent each time.
 3. **Answer or tool calls.** No tool call means a final answer: the loop returns it. Otherwise every requested call is executed. A model can request several calls in one turn.
 4. **Tool results.** Each result is appended with the `id` of the call it answers, so the model can match results to requests. With `raise_on_error=False`, a failed tool (`is_error`) still produces text, such as "Unknown device R9", which the model can use to correct its arguments instead of crashing the loop.
-5. **Limit.** `MAX_TOOL_TURNS` stops a model that keeps calling tools (cost, loops, runaway behavior).
+5. **Limit.** `MAX_TOOL_TURNS` stops a model that keeps calling tools (cost, loops, runaway behavior). It counts model requests, not calls. The calls of the last turn are executed, but their results are not sent to the model for this question: a better stop message lists the calls that ran, so that it never hides an executed write.
 
 `input()` blocks, so it runs on a worker thread (`asyncio.to_thread`) to keep the event loop free for the MCP connection, as the MCP client tutorial does.
 
@@ -122,7 +122,7 @@ FastMCP treats a transport source as trusted configuration: a string naming an e
 
 **Tool descriptions are prompts too.** The model chooses tools from their names, descriptions and parameter descriptions. A vague description ("Gets data") leads to wrong or missing calls; a precise one ("Return the name and admin state of every interface of a device") and constrained parameters (`Literal`, `pattern`) lead to correct calls. Fewer, well-separated tools are chosen more reliably than many overlapping ones.
 
-**Memory.** A chat-style LLM request carries the conversation it is given: the model keeps nothing between requests in this design, so the orchestrator stores `history` and resends it. History grows with every turn and every tool result, so long sessions hit the model's context window and cost more. Common remedies: keep the last N turns, summarize older turns, trim large tool outputs (return only the fields needed: name and state, not the whole interface tree), and start a new history per task.
+**Memory.** A chat-style LLM request carries the conversation it is given: the model keeps nothing between requests in this design, so the orchestrator stores `history` and resends it. History grows with every turn and every tool result, so long sessions hit the model's context window and cost more. Common remedies: keep the last N questions with everything that follows them (cut the history at a `user` message, never between a tool request and its results), summarize older turns, trim large tool outputs (return only the fields needed: name and state, not the whole interface tree), and start a new history per task.
 
 **Grounding.** Answers about the network must come from tool results (live state) or retrieved documents (standards, runbooks), not from the model's training data, which can be outdated (DNA Center is now Catalyst Center; vManage is now SD-WAN Manager). Ask for answers that cite the tool output they rely on, so that an operator can check them (chapter 45).
 
@@ -160,6 +160,8 @@ In the loop, a call to a tool in `NEEDS_APPROVAL` runs only if `await approved(c
 | Audit log of questions, tool calls, arguments, results and approvals | Orchestrator | Accountability, incident analysis |
 | Redaction of secrets in tool output before it reaches the model | Server tools | Sensitive information disclosure |
 
+**Timeouts.** A `call_tool()` timeout raises `MCPError`, even with `raise_on_error=False`, so the loop must catch it. It means that the agent stopped waiting, not that the tool stopped: the outcome of a timed-out write is **unknown**. Tell the model so, and check the real state before any retry.
+
 > **Exam tip.** When asked where to enforce "a change must be approved by an engineer", choose the application code that executes tool calls (or the downstream change system), not the system prompt and not a tool annotation.
 
 <!-- section: testing-agent | objectives: 4.4.1 -->
@@ -175,4 +177,5 @@ Because the LLM adapter is one function, the loop can be tested deterministicall
 - Pass credentials to stdio servers through `env`; remote servers take a bearer token; multi-server tool names are prefixed.
 - The orchestrator keeps the memory; trim or summarize it to fit the context window.
 - Model name, endpoint and keys come from configuration (`LLM_MODEL`), never from code.
+- A timed-out write has an unknown outcome: check the state before a retry.
 - Write tools need human approval in code, with the exact arguments shown and "no" as the default.
