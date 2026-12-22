@@ -1,0 +1,42 @@
+id: dcnauto-3b-curl-management-vrf
+objective: "3.3.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A server at 192.0.2.20 is reachable from N9K-1 only through mgmt0. The exhibit shows two tests. An engineer must read the health page of the server from Bash.
+
+    Which command should the engineer use?
+exhibits:
+  - id: ex1
+    title: { en: "Tests on N9K-1" }
+    body: |
+      ```text
+      N9K-1# ping 192.0.2.20 vrf management count 2
+      64 bytes from 192.0.2.20: icmp_seq=0 ttl=63 time=0.61 ms
+      64 bytes from 192.0.2.20: icmp_seq=1 ttl=63 time=0.55 ms
+      N9K-1# run bash
+      bash-4.2$ curl -s -m 5 http://192.0.2.20/health ; echo $?
+      28
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`sudo curl -s http://192.0.2.20/health`" } }
+    - { id: b, text: { en: "`curl -s --interface mgmt0 http://192.0.2.20/health`" } }
+    - { id: c, text: { en: "`vsh -c \"routing-context vrf management\" ; curl -s http://192.0.2.20/health`" } }
+    - { id: d, text: { en: "`sudo ip netns exec management curl -s http://192.0.2.20/health`" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      In the Linux system of the switch, a VRF is a network namespace, and Bash starts in the `default` namespace. The `curl` test times out (exit code 28) because that namespace has no path to the server. `ip netns exec management` runs `curl` in the namespace of the management VRF, as the `vrf management` keyword does for the NX-OS `ping`.
+  options:
+    a: { en: "`sudo` changes the user, not the network namespace. The request still leaves from the `default` namespace." }
+    b: { en: "Linux does not know the name `mgmt0`: the port is `eth1` there. The process would also still be in the `default` namespace." }
+    c: { en: "The routing context applies to the NX-OS session opened by `vsh -c`, which ends at once. It has no effect on `curl`." }
+references:
+  - title: "NX-OS Bash Shell DNS Configuration - Cisco"
+    url: https://www.cisco.com/c/en/us/support/docs/switches/nexus-9000-series-switches/213959-nx-os-bash-shell-dns-configuration.html
+  - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - Kernel Stack"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/m-kernel-stack.html
