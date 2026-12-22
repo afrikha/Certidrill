@@ -1,0 +1,389 @@
+chapter: 52-telemetry-grpc-gnmi
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: ensld-qz-52-01
+    objective: "5.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A collector has a periodic subscription, every 60 seconds, to the interface data of a switch in a warehouse. During the night, no user is connected, and the subscribed values stay the same for several minutes.
+
+        What does the switch send at the end of each period?
+    body:
+      options:
+        - { id: a, text: { en: "Nothing, until one of the values changes again" } }
+        - { id: b, text: { en: "Only the values that differ from the previous update" } }
+        - { id: c, text: { en: "All the subscribed values, even if they are identical" } }
+        - { id: d, text: { en: "A short message without data, to show that it is alive" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "A periodic update is a complete copy of the subscribed data, sent at each interval whether the data changed or not. The cost is therefore the same at night as during the day. In return, the series is regular, and an update that doesn't arrive is a useful signal."
+      options:
+        a: { en: "Silence while nothing changes is the behavior of an on-change subscription, after its initial copy." }
+        b: { en: "Sending only the differences also describes on-change publication. A periodic update doesn't depend on the previous one." }
+        d: { en: "The update itself shows that the switch is alive. It carries the data, not an empty message." }
+    references:
+      - title: "RFC 8641: Subscription to YANG Notifications for Datastore Updates"
+        url: https://www.rfc-editor.org/rfc/rfc8641.html
+  # ------------------------------------------------------------------ 2
+  - id: ensld-qz-52-02
+    objective: "5.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A development team starts to write a management tool that uses gRPC. An architect explains the role of each building block.
+
+        What do protocol buffers provide to the tool?
+    body:
+      options:
+        - { id: a, text: { en: "The definition of the service, from which client and server code is generated" } }
+        - { id: b, text: { en: "The connection on which many calls run in parallel between the two ends" } }
+        - { id: c, text: { en: "The certificates with which the tool and the devices prove their identity" } }
+        - { id: d, text: { en: "The YANG models that describe the configuration and the state of the devices" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "By default, a gRPC service and its messages are defined with protocol buffers. Code for the client and for the server is generated from this definition, in many languages. The same technology gives compact binary messages. For gNMI, the file `gnmi.proto` contains the definition."
+      options:
+        b: { en: "HTTP/2 does this. It is the transport of gRPC and carries many calls on one connection." }
+        c: { en: "Certificates belong to TLS, which protects the HTTP/2 connection." }
+        d: { en: "YANG models, for example those of OpenConfig, describe the data. gRPC doesn't know them, and protocol buffers don't supply them." }
+    references:
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - gNMI Protocol [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/gnmi.html
+      - title: "gRPC Network Management Interface (gNMI)"
+        url: https://github.com/openconfig/reference/blob/master/rpc/gnmi/gnmi-specification.md
+  # ------------------------------------------------------------------ 3
+  - id: ensld-qz-52-03
+    objective: "5.3.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A museum installs a new collector with an empty database. It opens on-change subscriptions, with default settings, to the hardware modules of the core switches. No module has been added or removed for a month.
+
+        What does the database contain a few seconds after the subscriptions start?
+    body:
+      options:
+        - { id: a, text: { en: "Nothing, until a module is added or removed" } }
+        - { id: b, text: { en: "The modules that changed since the last reload of each switch" } }
+        - { id: c, text: { en: "The history of the module changes that each switch has stored" } }
+        - { id: d, text: { en: "The complete list of the modules that are present now" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "An on-change subscription starts with one full copy of the subscribed data, which synchronizes the collector. Afterward, the switches send only the changes. The design must plan for this first copy, because many devices can send it at the same moment."
+      options:
+        a: { en: "Only the updates that follow the first copy wait for a change. Without the first copy, the collector couldn't know the starting state." }
+        b: { en: "The first copy doesn't depend on a reload. It contains all the subscribed data, changed or not." }
+        c: { en: "A subscription reports the present state and future changes. It doesn't replay past changes." }
+    references:
+      - title: "RFC 8641: Subscription to YANG Notifications for Datastore Updates"
+        url: https://www.rfc-editor.org/rfc/rfc8641.html
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - Model-driven telemetry [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/model-driven-telemetry.html
+  # ------------------------------------------------------------------ 4
+  - id: ensld-qz-52-04
+    objective: "5.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A radio station receives the octet counters of 200 links through periodic subscriptions, every 30 seconds. The data feeds a graph of the monthly traffic growth. During a short overload, the collector discarded one sample of each link.
+
+        What should the design plan for this kind of loss?
+    body:
+      options:
+        - { id: a, text: { en: "A restart of the subscriptions, so that the devices send their first copy again" } }
+        - { id: b, text: { en: "No special action, because the next sample brings the full current values" } }
+        - { id: c, text: { en: "An on-change subscription to the same counters, to fill the gaps" } }
+        - { id: d, text: { en: "A request to each device for the missing sample, from its local memory" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "Each periodic update is a full copy, so a loss repairs itself at the next period. An octet counter is also cumulative: the difference between the samples before and after the gap still contains all the traffic. A graph over a month loses nothing that matters."
+      options:
+        a: { en: "A new first copy gives the same current values as the next sample, 30 seconds later at most. The restart adds load after an overload." }
+        c: { en: "Octet counters change all the time. This subscription becomes a permanent flow, or is refused, and it increases the load of the collector." }
+        d: { en: "A design can't assume that devices store past updates for the collector. The monthly graph doesn't need this sample either." }
+    references:
+      - title: "RFC 8641: Subscription to YANG Notifications for Datastore Updates"
+        url: https://www.rfc-editor.org/rfc/rfc8641.html
+  # ------------------------------------------------------------------ 5
+  - id: ensld-qz-52-05
+    objective: "5.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company configures its Cisco IOS XE switches with gNMI and OpenConfig models. A new service needs a Cisco feature that the OpenConfig models don't cover. The native models of the switches cover it, and the switches accept these models through gNMI.
+
+        The service opens next month, and the tool must keep a single management protocol. What should the design do?
+    body:
+      options:
+        - { id: a, text: { en: "Configure the feature with NETCONF, and keep gNMI for everything else" } }
+        - { id: b, text: { en: "Replace gNMI with gRPC alone, which isn't tied to OpenConfig" } }
+        - { id: c, text: { en: "Use the native model for this feature, in the gNMI requests" } }
+        - { id: d, text: { en: "Wait until the OpenConfig models describe the feature" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "The OpenConfig project designed gNMI, but the protocol isn't limited to its models. A request can carry data of any suitable model, so native and OpenConfig models can be used side by side. The price is a template that works only with this vendor."
+      options:
+        a: { en: "NETCONF could configure the feature, but the tool would then need two management protocols." }
+        b: { en: "gRPC is a general framework. Without a service such as gNMI on top, it defines no operation to configure a switch." }
+        d: { en: "Nothing guarantees that the models will cover the feature, and the service opens next month." }
+    references:
+      - title: "gRPC Network Management Interface (gNMI)"
+        url: https://github.com/openconfig/reference/blob/master/rpc/gnmi/gnmi-specification.md
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - gNMI Protocol [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/gnmi.html
+  # ------------------------------------------------------------------ 6
+  - id: ensld-qz-52-06
+    objective: "5.4.1"
+    difficulty: 3
+    status: draft
+    shuffle: false
+    type: multi
+    stem:
+      en: |
+        A water utility changes its routers with NETCONF. The exhibit shows the procedure that its auditors approved. The utility wants to replace NETCONF with gNMI, on devices that implement the base gNMI specification without any extension.
+
+        Which two steps have no equivalent in gNMI on these devices, and need another solution? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Approved change procedure" }
+        body:
+          en: |
+            ```text
+            Step  Action on each router
+            ----  ------------------------------------------------------------
+            1     Open an encrypted session, certificates checked at both ends
+            2     Prevent other sessions from changing the configuration until
+                  the procedure ends
+            3     Send all the changes together; if the router refuses one of
+                  them, none is applied
+            4     If the tool doesn't confirm within 5 minutes, the router
+                  returns to its previous configuration by itself
+            5     Read the state of the interfaces that were changed
+            ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Step 1" } }
+        - { id: b, text: { en: "Step 2" } }
+        - { id: c, text: { en: "Step 3" } }
+        - { id: d, text: { en: "Step 4" } }
+        - { id: e, text: { en: "Step 5" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: "NETCONF offers a lock and a confirmed commit. The base gNMI specification has neither. Its transaction ends when the `Set` request succeeds: a change that is valid but cuts the access to the router stays in place. A *commit confirmed* extension of gNMI exists, but these devices don't implement it."
+      options:
+        a: { en: "The gNMI specification requires TLS, with certificates validated at both ends." }
+        c: { en: "One `Set` request is one transaction. If one change fails, the device returns to the state before the request." }
+        e: { en: "`Get` reads a small set of data such as these interface states. `Subscribe` can read them too." }
+    references:
+      - title: "gRPC Network Management Interface (gNMI)"
+        url: https://github.com/openconfig/reference/blob/master/rpc/gnmi/gnmi-specification.md
+      - title: "RFC 6241: Network Configuration Protocol (NETCONF)"
+        url: https://www.rfc-editor.org/rfc/rfc6241.html
+  # ------------------------------------------------------------------ 7
+  - id: ensld-qz-52-07
+    objective: "5.3.2"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A consultant reviews the telemetry of a railway company one year after its start. The exhibit lists four findings. The network devices themselves work correctly.
+
+        Drag the design fault on the left to the finding on the right that it explains. Each fault can be used once or not at all.
+    exhibits:
+      - id: ex1
+        title: { en: "Findings of the review" }
+        body:
+          en: |
+            ```text
+            Finding  Observation
+            -------  ---------------------------------------------------------
+            A        One morning, all devices stopped reporting at the same
+                     time. They still answered to ping and SSH.
+            B        After a reload, a switch reports nothing until an engineer
+                     restarts a job on the collector.
+            C        The collector is nearly idle for months. It loses updates
+                     each time that a core link fails.
+            D        A slow WAN link carries a constant stream of updates, day
+                     and night, since the last subscription was added.
+            ```
+    body:
+      reuse: false
+      items:
+        - { id: i1, text: { en: "The collector was sized for the average rate of on-change updates" } }
+        - { id: i2, text: { en: "The period is longer than the events that must be seen" } }
+        - { id: i3, text: { en: "Nobody owns the renewal of the certificates" } }
+        - { id: i4, text: { en: "Traffic counters are published on change" } }
+        - { id: i5, text: { en: "The subscription exists only in the session that the collector opened" } }
+        - { id: i6, text: { en: "The on-change subscriptions have no slow periodic copy" } }
+      targets:
+        - { id: t1, text: { en: "Finding A" } }
+        - { id: t2, text: { en: "Finding B" } }
+        - { id: t3, text: { en: "Finding C" } }
+        - { id: t4, text: { en: "Finding D" } }
+    answer:
+      mapping: { t1: i3, t2: i5, t3: i1, t4: i4 }
+    explanation:
+      correct:
+        en: "A common expiry date stops all TLS sessions together, while ping and SSH don't use these certificates. A subscription opened by the collector disappears with its session, unlike one kept in the device configuration. On-change load arrives with the incident, when hundreds of states change together, so an average rate says nothing about it. Finally, a traffic counter changes all the time, and its on-change subscription becomes a permanent flow."
+      options:
+        i2: { en: "This fault hides short events. It neither stops updates nor adds any, so it explains none of the findings." }
+        i6: { en: "Without this copy, a missed change leaves a wrong state in the database. The findings describe missing or excessive updates, not a wrong state." }
+    references:
+      - title: "Model Driven Telemetry White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9300-series-switches/model-driven-telemetry-wp.html
+      - title: "RFC 8641: Subscription to YANG Notifications for Datastore Updates"
+        url: https://www.rfc-editor.org/rfc/rfc8641.html
+  # ------------------------------------------------------------------ 8
+  - id: ensld-qz-52-08
+    objective: "5.3.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        An airport replaces SNMP polling with model-driven telemetry. The project has these constraints:
+
+        - Nobody knows yet which data each platform can publish, and the subscription plan may contain only supported data.
+        - The collector is bought once, for the load that results from the plan.
+        - The graphs of the operators must never be interrupted.
+        - Once the new graphs are validated, no data may be collected twice.
+
+        Which five steps should the project follow, in order? To answer, move five steps from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: s1, text: { en: "Stop the SNMP polling of the data that telemetry now supplies" } }
+        - { id: s2, text: { en: "Stop the SNMP polling, to free the devices for telemetry" } }
+        - { id: s3, text: { en: "Calculate the number of records per second, and install the collector" } }
+        - { id: s4, text: { en: "Check what each platform supports, periodically and on change" } }
+        - { id: s5, text: { en: "Start the subscriptions, and compare the new graphs with the SNMP graphs" } }
+        - { id: s6, text: { en: "Subscribe to all data every second, to measure the load" } }
+        - { id: s7, text: { en: "Choose a policy for each object, and a period where one is needed" } }
+    answer:
+      sequence: [s4, s7, s3, s5, s1]
+    explanation:
+      correct:
+        en: "The support of each platform limits the plan, so it is checked first. The policies and periods then give the load: objects divided by period for the periodic part, plus a reserve for bursts of changes. The collector is sized from this result. Both methods run together only while the graphs are compared, and the duplicate polling is then removed."
+      options:
+        s2: { en: "Without polling and before telemetry works, the operators have no graphs." }
+        s6: { en: "The load is calculated from the plan. One second is the most expensive period for data that rarely needs it, and the collector doesn't exist yet." }
+    references:
+      - title: "RFC 8641: Subscription to YANG Notifications for Datastore Updates"
+        url: https://www.rfc-editor.org/rfc/rfc8641.html
+      - title: "Model Driven Telemetry White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9300-series-switches/model-driven-telemetry-wp.html
+  # ------------------------------------------------------------------ 9
+  - id: ensld-qz-52-09
+    objective: "5.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retail bank publishes all its telemetry periodically. The hosting contract of the collector now allows an average of 300 records per second at most. The exhibit shows the present subscriptions and what the teams really need. Neighbor states change a few times per week.
+
+        The subscriptions that a proposal doesn't mention stay as they are. Which proposal respects the contract and all the needs?
+    exhibits:
+      - id: ex1
+        title: { en: "Present subscriptions and needs" }
+        body:
+          en: |
+            ```text
+            Data                  Records     Period   Need
+            --------------------  ----------  -------  ----------------------------
+            Uplink counters         1,000     10 s     A point at least every 10 s
+            Access port counters   24,000     30 s     A point at least every 5 min
+            CPU and memory          1,200     60 s     A point at least every 60 s
+            Neighbor states         1,500     5 s      A loss reported within 5 s
+
+            Records = records sent by all devices in each period
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Access port counters every 5 minutes, and neighbor states on change" } }
+        - { id: b, text: { en: "Access port counters every 5 minutes, and neighbor states every 30 seconds" } }
+        - { id: c, text: { en: "Access port counters every 5 minutes, and uplink counters every 30 seconds" } }
+        - { id: d, text: { en: "Access port counters on change, and neighbor states on change" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "Today, the load is 100 + 800 + 20 + 300 = 1,220 records per second. Access port counters every 5 minutes give 24,000 / 300 = 80. Neighbor states on change give almost nothing on average, and a loss is reported at once. The total is about 100 + 80 + 20 = 200 records per second, and every need is met."
+      options:
+        b: { en: "The load fits: 100 + 80 + 20 + 50 = 250. But the loss of a neighbor can stay unseen for up to 30 seconds, not 5." }
+        c: { en: "The neighbor states still cost 300 records per second, so the total is about 433. The uplinks also lose their point every 10 seconds." }
+        d: { en: "The counters of active ports change all the time. No period limits their updates any more, and the graphs lose their regular points." }
+    references:
+      - title: "RFC 8641: Subscription to YANG Notifications for Datastore Updates"
+        url: https://www.rfc-editor.org/rfc/rfc8641.html
+  # ------------------------------------------------------------------ 10
+  - id: ensld-qz-52-10
+    objective: "5.3.2"
+    difficulty: 3
+    status: draft
+    shuffle: false
+    type: single
+    stem:
+      en: |
+        A stock exchange designs the telemetry of its switches. The number of subscriptions per switch is a budget, so the architect calculates it before choosing the platform size. The exhibit shows the rules of the platform and the requirements.
+
+        What is the lowest number of subscriptions that each switch needs?
+    exhibits:
+      - id: ex1
+        title: { en: "Platform rules and requirements" }
+        body:
+          en: |
+            ```text
+            Rules for each subscription
+              Objects               1
+              Update policies       1 (periodic or on-change)
+              Receivers             1 (the first valid one, if several are listed)
+              On-change updates     an unchanged value is never repeated
+
+            Requirements
+              Interface counters    1 object, one point every 30 seconds
+              Neighbor states       4 objects, one for each protocol
+                                    - a change is reported within 2 seconds
+                                    - an unchanged state is sent at most once
+                                      every 5 minutes
+                                    - a state that is wrong in a database is
+                                      corrected within 10 minutes
+              Collectors            2, independent; each one receives all the
+                                    updates directly from the switch
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "9" } }
+        - { id: b, text: { en: "10" } }
+        - { id: c, text: { en: "14" } }
+        - { id: d, text: { en: "18" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "The counters need 1 periodic subscription. Each neighbor object needs 2: on-change for the speed, and a periodic copy every 5 to 10 minutes that corrects a missed change. That makes 1 + 4 x 2 = 9 for one collector. A subscription serves one receiver only, so the second collector needs its own set: 9 x 2 = 18."
+      options:
+        a: { en: "This is the set for one collector. Listing the second collector as another receiver doesn't make the switch send to both." }
+        b: { en: "(1 + 4) x 2 = 10 leaves out the periodic copies. A missed change then stays wrong in a database until the next change. A periodic copy every 2 seconds can't replace both, because it repeats unchanged states too often." }
+        c: { en: "10 + 4 = 14 sends the periodic copies to one collector only. The database of the other collector is never corrected." }
+    references:
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - Model-driven telemetry [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/model-driven-telemetry.html
+      - title: "RFC 8641: Subscription to YANG Notifications for Datastore Updates"
+        url: https://www.rfc-editor.org/rfc/rfc8641.html
