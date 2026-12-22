@@ -5,31 +5,33 @@ difficulty: 2
 status: draft
 stem:
   en: |
-    A team chose Ansible as its IaC framework partly because the change advisory board wants evidence of the exact configuration lines that a playbook would change on each switch, without changing any switch, before it approves a production run.
+    A team chose Ansible as its IaC framework partly because the change advisory board wants evidence, before it approves a production run, of what a playbook would change on each switch, without any change to the switches. The team produces that evidence with the command in the exhibit.
 
-    Which command produces that evidence?
+    How should the configuration tasks be written so that the evidence is complete?
 exhibits:
   - id: cmd
-    title: { en: "Command template" }
+    title: { en: "Evidence command" }
     body: |
       ```text
-      ansible-playbook -i inventory/prod.yml site.yml <options>
+      ansible-playbook -i inventory/prod.yml site.yml --check --diff
       ```
 body:
   options:
-    - { id: a, text: "`--syntax-check`" }
-    - { id: b, text: "`--list-tasks`" }
-    - { id: c, text: "`--check --diff`" }
-    - { id: d, text: "`--step`" }
+    - { id: a, text: { en: "With `ansible.builtin.raw`, which sends the exact commands to the switch" } }
+    - { id: b, text: { en: "With any module, plus `check_mode: false` on each configuration task" } }
+    - { id: c, text: { en: "With modules that support check mode, such as the `cisco.ios` resource modules" } }
+    - { id: d, text: { en: "With any module, plus `when: not ansible_check_mode` on each configuration task" } }
 answer: { optionId: c }
 explanation:
   correct:
     en: |
-      In check mode Ansible runs without making changes on remote systems, and modules that support it report the changes they would make. Diff mode adds before-and-after comparisons, and `--diff` can be combined with `--check`, which gives the board the lines that would change without touching the switches.
+      In check mode, modules that support it report the changes they would have made, and modules that do not support it report nothing and do nothing. The evidence is therefore complete only if every configuration task uses a module that supports check mode. The `cisco.ios` resource modules do: they compare the switch with the task and return the commands they would send.
   options:
-    a: { en: "`--syntax-check` only checks the playbook syntax; it does not contact the switches or show changes." }
-    b: { en: "`--list-tasks` lists the tasks that would run, not the configuration differences on each switch." }
-    d: { en: "`--step` asks for confirmation before each task but still makes the changes." }
+    a: { en: "`ansible.builtin.raw` does not support check mode, so its tasks are skipped and the evidence misses their changes." }
+    b: { en: "`check_mode: false` forces the task to run for real even with `--check`, so the evidence run would change the switches." }
+    d: { en: "This condition skips the configuration tasks during the check run, so the evidence would show none of their changes." }
 references:
-  - title: "Validating tasks: check mode and diff mode"
-    url: https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_checkmode.html
+  - title: "Validating tasks: check mode and diff mode — Ansible Community Documentation"
+    url: https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_checkmode.html
+  - title: "ansible.builtin.raw module – Executes a low-down and dirty command — Ansible Community Documentation"
+    url: https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/raw_module.html
