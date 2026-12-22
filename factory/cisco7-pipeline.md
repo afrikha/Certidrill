@@ -30,3 +30,4 @@ Started 2026-12-22, while PR #60 (wave 6) was waiting for CI, on the owner's ins
 ## Review / FIX notes
 - DCCOR, chapitre 17 et questions liées : SCVMM et vPod présentés comme pris en charge, à vérifier (rapport A-dcaci).
 - `cisco.dnac` et `dnacentersdk` cités par des cours et des questions déjà publiés en brouillon : à revoir à part (rapport R-cisco-13).
+- AUTOCOR, chapitre 14 : le gestionnaire iosxe de ncclient accepte une clé d'hôte inconnue (vérifié dans le code du paquet) ; ligne du tableau corrigée, questions relues sans changement.
