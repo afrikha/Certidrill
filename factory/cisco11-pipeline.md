@@ -123,6 +123,7 @@ Set up on 2026-12-22, during the correction passes of wave 10, on the owner's in
 | FIX-encc-bank-ipsec | 171 questions relues, 30 fichiers modifiés (2 quasi-doublons réécrits), 0 problème |
 | FIX-encc-bank-sdwan | 171 questions relues, 12 corrigées et 72 titres de référence complétés, 0 problème ; banque ENCC terminée |
 | FIX-ssca-bank-identity | 137 questions relues, 7 corrigées, 0 problème |
+| FIX-ssca-bank-concepts | 68 questions relues, 10 titres de référence complétés, 0 problème |
 
 ## Review / FIX notes
 - ENCC, points of A-encc for all writers: "active-active needs two tunnels and BGP" is not a general rule (Azure requires BGP with several on-premises devices; on AWS, ECMP needs BGP and a transit gateway; HA VPN always uses BGP). GRE to a native cloud endpoint is confirmed for AWS Transit Gateway Connect only, carried by a VPC or Direct Connect attachment, not by the internet; GRE to Cisco Secure Access is not confirmed. FedRAMP vocabulary is changing: test the principle, not the words. Network ACLs (stateless) exist on the AWS side only. AWS MTU values and default DH groups are given in the stem.
