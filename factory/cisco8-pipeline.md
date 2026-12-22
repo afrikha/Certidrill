@@ -65,6 +65,7 @@ Started 2026-12-22, while PR #61 (wave 7) was waiting for CI, on the owner's ins
 | Q-sncf-4b | OK : 50 questions (brouillon), validate 0 problème ; banque SNCF complète (683) ; confinement ISE fondé sur une note de la version 6.1, à vérifier en FIX |
 | QZ-ensld-11 | 10 (dragdrop 2, multi 1, single 7), 0 problème |
 | QZ-sncf-12 | 10 (dragdrop 1, multi 3, ordering 1, single 5), 0 problème |
+| QZ-sncf-11 | 10 (dragdrop 1, multi 2, single 7), 0 problème |
 
 ## Review / FIX notes
 - ENSLD, à éviter dans les questions (sources en désaccord, anciennes ou déduites) : valeur par défaut d'auto-summary EIGRP ; préférence ULA ou IPv4 (RFC 10076) ; nombre de VRF en VRF-lite et de routeurs par VLAN WAN ; fenêtre anti-rejeu maximale et délai OMP ; multipath-relax sur IOS XE ; ICMP avec NAT64 à états ; NSR OSPF sur StackWise Virtual ; nombre maximal d'instances MST ; délai Fast PoE ; puissance UPOE à l'équipement.
@@ -85,3 +86,4 @@ Started 2026-12-22, while PR #61 (wave 7) was waiting for CI, on the owner's ins
 - ENSLD, FIX du domaine wan : les valeurs par défaut SD-WAN de la série 3c viennent d'un guide fondé sur Manager 20.6 ; les vérifier sur un guide récent.
 - SNCF, chapitre 41 à corriger en FIX : un événement de fichier de Secure Endpoint porte l'adresse du poste (Receiving IP) ; seuls les événements rétrospectifs n'ont pas d'adresse. docs.xdr.security.cisco.com (documentation publique de Cisco) sert WebFetch normalement, seul le navigateur sans interface avait été refusé : hôte accepté avec WebFetch seulement ; ne pas insister s'il refuse.
 - ENSLD : banque complète, 684 questions (171/171/137/137/68 ; les quotas par domaine arrondis donnent 684 et non 683).
+- SNCF, banque deployment : sncf-1a-tr-mac-learning-disabled, l'option a (entrées ARP statiques) est défendable (le guide 10.x dit qu'une entrée ARP statique ajoute une entrée MAC statique) : à réécrire.
