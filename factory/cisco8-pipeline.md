@@ -44,6 +44,7 @@ Started 2026-12-22, while PR #61 (wave 7) was waiting for CI, on the owner's ins
 | Q-ensld-1d | OK : 44 questions (brouillon), validate 0 problème ; identifiants de cluster différents : déduit de la RFC 4456 |
 | Q-ensld-2a | OK : 60 questions (brouillon), validate 0 problème ; priorité BGP graceful restart / NSR du chapitre 21 à vérifier en FIX |
 | Q-sncf-3a | OK : 58 questions (brouillon), validate 0 problème ; chapitre 31 à corriger (blocked packets) |
+| Q-sncf-2a | OK : 53 questions (brouillon), validate 0 problème ; déploiement des listes Security Intelligence à vérifier dans le chapitre 23 ; 10 faits à ajouter au cours |
 
 ## Review / FIX notes
 - ENSLD, à éviter dans les questions (sources en désaccord, anciennes ou déduites) : valeur par défaut d'auto-summary EIGRP ; préférence ULA ou IPv4 (RFC 10076) ; nombre de VRF en VRF-lite et de routeurs par VLAN WAN ; fenêtre anti-rejeu maximale et délai OMP ; multipath-relax sur IOS XE ; ICMP avec NAT64 à états ; NSR OSPF sur StackWise Virtual ; nombre maximal d'instances MST ; délai Fast PoE ; puissance UPOE à l'équipement.
@@ -59,3 +60,4 @@ Started 2026-12-22, while PR #61 (wave 7) was waiting for CI, on the owner's ins
 - SNCF, FIX de la banque : les raisons de « Would have dropped » (série 1b) viennent du guide 7.6, aucune page 10.x trouvée ; la note technique 221692 documente ECMP avec suivi de route (peut lever la restriction).
 - ENSLD, chapitre 21 à vérifier en FIX : priorité entre BGP graceful restart et NSR (la page IOS XE suggère l'inverse du cours) ; aucune question n'en dépend. Chapitre 17 : FTP avec NAT64 à état, la page Cisco se contredit.
 - SNCF, chapitre 31 à corriger en FIX : « blocked packets » de show snort statistics désigne selon la référence des commandes des rejets du plan de données, pas des blocages de Snort ; aucune question n'en dépend.
+- SNCF, chapitre 23 à vérifier en FIX : une liste Security Intelligence personnalisée modifiée demande-t-elle un déploiement ? (le guide 10.x semble dire non) ; aucune question n'en dépend.
