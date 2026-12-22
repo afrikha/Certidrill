@@ -1,0 +1,40 @@
+id: dcai-4a-bm-nccl-socket-fallback
+objective: "4.1.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Two GPU servers have eight 400 Gb/s RoCE adapters each, and a 25 Gb/s management interface named `eno1`. `ib_write_bw` gives the expected result on each adapter, and NCCL AllReduce is good inside each server. Between the two servers, however, AllReduce reaches only about 3 GB/s. The exhibit shows the variables set in the job script.
+
+    Which line explains the result?
+exhibits:
+  - id: ex1
+    title: { en: "Variables in the job script" }
+    body: |
+      ```text
+      export NCCL_DEBUG=INFO
+      export NCCL_IB_HCA=mlx5
+      export NCCL_IB_DISABLE=1
+      export NCCL_SOCKET_IFNAME=eno1
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`NCCL_DEBUG=INFO`" } }
+    - { id: b, text: { en: "`NCCL_IB_HCA=mlx5`" } }
+    - { id: c, text: { en: "`NCCL_IB_DISABLE=1`" } }
+    - { id: d, text: { en: "`NCCL_SOCKET_IFNAME=eno1`" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      With `NCCL_IB_DISABLE=1`, NCCL doesn't use RDMA, on InfiniBand or RoCE, and falls back to IP sockets. The sockets use `eno1`, and 25 Gb/s is 3.125 GB/s, which matches the result. The adapters work, as the other test shows, but the job doesn't use them.
+  options:
+    a: { en: "This variable sets the level of the messages that NCCL writes. It doesn't change the transport." }
+    b: { en: "This filter keeps the adapters whose names begin with `mlx5`, so it would allow all the RoCE adapters." }
+    d: { en: "This variable selects the interface for IP sockets. On its own, it doesn't stop NCCL from using RDMA." }
+references:
+  - title: "Environment Variables — NCCL 2.32.3 documentation"
+    url: https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html
+  - title: "Networking Troubleshooting — NCCL 2.32.3 documentation"
+    url: https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting/networking_troubleshooting.html
