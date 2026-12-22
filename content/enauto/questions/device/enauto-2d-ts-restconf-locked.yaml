@@ -1,0 +1,68 @@
+id: enauto-2d-ts-restconf-locked
+objective: "2.6.1"
+type: multi
+difficulty: 3
+status: draft
+stem:
+  en: |
+    At 02:10, a RESTCONF `PATCH` to `R9` fails with `409 Conflict`. The same request succeeded on the other routers. The exhibits show the body of the response and two commands run on `R9` a few seconds later.
+
+    Which two conclusions are correct? (Choose two.)
+exhibits:
+  - id: ex1
+    title: { en: "Body of the response" }
+    body: |
+      ```json
+      {
+        "ietf-restconf:errors": {
+          "error": [
+            {
+              "error-type": "application",
+              "error-tag": "in-use"
+            }
+          ]
+        }
+      }
+      ```
+  - id: ex2
+    title: { en: "Commands on R9" }
+    body: |
+      ```text
+      R9# show netconf-yang datastores
+      Datastore Name             : running
+      Globally Locked By Session : 34
+      Globally Locked Time       : 2026-11-17T02:08:51+00:00
+
+      R9# show netconf-yang sessions
+      R: Global-lock on running datastore
+      C: Global-lock on candidate datastore
+      S: Global-lock on startup datastore
+
+      Number of sessions : 2
+
+      session-id  transport    username   source-host    global-lock
+      ----------------------------------------------------------------
+      33          netconf-ssh  monitor    192.0.2.30     None
+      34          netconf-ssh  backup     192.0.2.40     R
+      ```
+body:
+  choose: 2
+  options:
+    - { id: a, text: { en: "The `PATCH` tried to create an entry that already exists." } }
+    - { id: b, text: { en: "The session of `backup` must end or release its lock before the `PATCH` can succeed." } }
+    - { id: c, text: { en: "The session of `monitor` blocks the `PATCH`, because it was opened first." } }
+    - { id: d, text: { en: "The body of the `PATCH` must be corrected before a new attempt." } }
+    - { id: e, text: { en: "A client on 192.0.2.40 holds the lock on the running datastore." } }
+answer: { optionIds: [b, e] }
+explanation:
+  correct:
+    en: "The tag `in-use` says that the resource is locked. `show netconf-yang datastores` gives session 34 as the holder of the global lock, and `show netconf-yang sessions` shows that this session belongs to the user `backup` on 192.0.2.40. A NETCONF lock also stops RESTCONF edits, so the script can send the same request again when the lock is released."
+  options:
+    a: { en: "This case gives the tag `data-exists`. The tag here is `in-use`." }
+    c: { en: "The column `global-lock` shows `None` for session 33. An open session without a lock does not block other clients." }
+    d: { en: "The refusal comes from the lock. The same request works on the other routers." }
+references:
+  - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - NETCONF Protocol [Cisco IOS XE 17] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/netconf_protocol.html
+  - title: "RFC 8040: RESTCONF Protocol"
+    url: https://www.rfc-editor.org/rfc/rfc8040.html
