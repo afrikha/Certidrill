@@ -1,0 +1,36 @@
+# Cisco wave 9 — CCNP Cybersecurity: core exam (350-201 CBRCOR) and one concentration exam (300-215 CBRFIR, to confirm)
+
+Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's instruction "continue avec la vague suivante, ne t'arrête plus, ne fais plus attention aux crédits". Choice delegated as before ("Agis en autonomie et prends les décisions qui te semblent pertinentes"). Reason: the catalogue already has CCST Cybersecurity and CCNA Cybersecurity; the core exam and one concentration exam give a complete CCNP Cybersecurity.
+
+## Decisions
+- Same choices as the previous waves (owner, 2026-12-07): realistic mock exams (bank ≈ questionCount max × 10 × 1.05), pass threshold 80 % (Cisco publishes pass/fail only), all or nothing, types single/multi/dragdrop/ordering.
+- Defensive content only: detection, investigation, containment, recovery. No working attack code, no evasion technique.
+- Version: the newest version announced by Cisco, once R-cisco-17 (CBRCOR) and R-cisco-18 (CBRFIR, with a comparison to 300-220 CBRTHD) have confirmed it. If one of the exams is being retired, replace it before the architect step.
+- R-cisco-19 lists the remaining Cisco exams, to order the next waves.
+- Nothing of this wave is committed or pushed before PR #62 is merged (same working branch).
+- The weekly credit limit is lifted (owner, 2026-12-22). At most 10 agents at once.
+- Waves follow one another without waiting. A pull request is opened only when the owner asks for it.
+
+## Runs
+| Run | Result |
+|---|---|
+| Orchestrator | wave 9 set up. R-cisco-17, R-cisco-18 and R-cisco-19 launched |
+| R-cisco-18 | OK : CBRFIR v1.2 (21/01/2025) en vigueur, rien d’annoncé ; anglais seulement ; 5 domaines 20/20/30/15/15 % ; retenu plutôt que CBRTHD (v1.0 de 2022, sans produit Cisco) ; hôtes YARA, Volatility 3, radare2, SIFT, Apache, NGINX, OASIS et Orbital ajoutés à lib/vendors.ts ; dépôts GitHub des outils non consultables, non cités |
+| Orchestrator | A-cbrfir lancé |
+| R-cisco-17 | OK : CBRCOR v1.2 (21/01/2025) en vigueur, rien d’annoncé (une nouvelle version au premier trimestre 2027 reste possible : relire la page des feuilles de route avant publication) ; anglais seulement ; 4 domaines 20/30/30/20 %, 58 sujets, 10 sous-sujets ; aucun produit Cisco nommé ; hôtes FedRAMP, AICPA, NIST CSF, Sigma et CACAO ajoutés ; iso.org et sec.gov refusés, non contournés |
+| Orchestrator | A-cbrcor lancé |
+| A-cbrfir | OK : 5 domaines, 39 objectifs, 28 chapitres, banque 683 ; hôtes ajoutés (Hex Fiend, UPX, PowerShell Utility, EBS et VPC, journal d’activité Azure, Google Cloud Logging) |
+| R-cisco-19 | OK : 27 examens restants, aucun retrait annoncé ; ordre proposé : DCNAUTO, DCAI, SSCA, ENCC, ENNA, SDSI, DCIT, DCID, puis Wireless, Collaboration, Service Provider |
+| Orchestrator | tâches CBRFIR générées (7 C, 14 Q) ; C-cbrfir-1..7, Q-cbrfir-1a et 1b lancés, le reste en file |
+| A-cbrcor | OK : 4 domaines, 66 objectifs, 32 chapitres, banque 1 103 |
+| Orchestrator | tâches CBRCOR générées (8 C, 22 Q) ; C-cbrcor-1 lancé, le reste en file |
+| Orchestrator | PR #62 (vague 8) fusionnée le 22/12/2026, branche remise sur main ; la vague 9 est poussée à partir d’ici |
+
+## Review / FIX notes
+
+- Containment "short-term" vs "long-term": no citable page found (A-cbrfir). No question depends on it.
+- ATT&CK v20.1: technique IDs moved with the split of Defense Evasion (clearing Windows event logs is now under T1685): open the technique page before writing any ID, prefer names.
+- Volatility 3: `windows.malfind`, `ldrmodules`, `psxview`, `hollowprocesses` are now under `windows.malware.*`.
+- Polymorphic / metamorphic: ATT&CK merges the two words; a question describes the mechanism.
+- GitHub repositories of Ghidra, edb-debugger and xortool are refused by the network: not cited, not worked around.
+- CBRCOR: MTTD, MTTA, MTTC and MTTR have no single definition: the stem gives the one used. Pyramid of Pain has no accepted source page: no question depends on it. "ISO 27101" (topic 1.4) is a typo for ISO/IEC 27001: said once in the course, never tested.

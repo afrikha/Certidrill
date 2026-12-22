@@ -46,13 +46,21 @@ TOPIC_WEIGHTS = {"ccna": {
     "1.1": 0.9, "1.2": 0.8, "1.3": 1.7, "1.4": 0.6,
     "2.1": 0.6, "2.2": 1.6, "2.3": 1.0, "2.4": 0.8, "2.5": 1.5, "2.6": 0.5,
     "3.1": 1.0, "3.2": 0.7, "3.3": 1.7, "3.4": 0.9, "3.5": 0.7,
+}, "cbrfir": {
+    "1.1": 1.0, "1.2": 1.0, "1.3": 0.9, "1.4": 1.1, "1.5": 1.3, "1.6": 1.9, "1.7": 0.9,
+    "2.1": 1.0, "2.2": 1.1, "2.3": 2.2, "2.4": 1.2, "2.5": 1.1, "2.6": 1.4,
+}, "cbrcor": {
+    "1.3": 1.2, "1.4": 1.1, "1.5": 0.6, "1.6": 1.2, "1.7": 1.3, "1.9": 0.7,
+    "2.2": 0.8, "2.5": 0.8, "2.10": 1.1, "2.14": 1.8, "2.16": 0.9, "2.18": 1.2, "2.20": 1.1, "2.23": 1.4, "2.24": 1.1, "2.25": 1.2,
+    "3.1": 0.9, "3.2": 1.1, "3.3": 2.8, "3.4": 0.8, "3.6": 1.1, "3.10": 1.2,
+    "4.2": 1.2, "4.3": 1.2, "4.4": 0.8, "4.7": 0.9, "4.12": 0.8, "4.13": 0.9,
 }}
 # Share of each lettered sub-topic inside its topic, when they must not be equal (default 1.0).
 OBJECTIVE_WEIGHT = {"dcaci": {"1.6.1": 0.6, "1.6.2": 0.5, "1.6.3": 0.8, "1.6.4": 1.1, "1.6.5": 1.2, "1.6.6": 1.7, "1.6.7": 1.1}, "sncf": {"1.3.1": 0.7, "1.3.2": 1.5, "1.3.3": 0.8, "1.3.4": 0.8, "1.3.5": 1.2, "2.2.1": 1.6, "2.2.2": 0.8, "2.2.3": 0.9, "2.2.4": 0.7, "2.5.2": 1.2, "2.5.3": 0.9, "2.5.4": 1.1, "2.5.5": 0.8}}.get(cert, {})
 # Other certifications: equal weight per topic unless set here.
 TOPIC_WEIGHT = TOPIC_WEIGHTS.get(cert, {})
 # Pipeline file of each wave (default: wave 2).
-WAVE = {"encor": "cisco3", "enarsi": "cisco4", "scor": "cisco4", "sise": "cisco5", "dccor": "cisco5", "ensdwi": "cisco6", "autocor": "cisco6", "enauto": "cisco7", "dcaci": "cisco7", "sncf": "cisco8", "ensld": "cisco8"}
+WAVE = {"encor": "cisco3", "enarsi": "cisco4", "scor": "cisco4", "sise": "cisco5", "dccor": "cisco5", "ensdwi": "cisco6", "autocor": "cisco6", "enauto": "cisco7", "dcaci": "cisco7", "sncf": "cisco8", "ensld": "cisco8", "cbrcor": "cisco9", "cbrfir": "cisco9"}
 NETWORK = cert in ("ccna", "ccst-net", "encor", "enarsi", "sise", "ensdwi")
 # Data center: NX-OS (Nexus 9000) is the CLI of the exam, not IOS XE.
 NXOS = cert in ("dccor",)
@@ -62,6 +70,9 @@ ACI = cert in ("dcaci",)
 DESIGN = cert in ("ensld",)
 # Firewall: Threat Defense is configured in the Management Center GUI, its CLI only shows and troubleshoots.
 FIREWALL = cert in ("sncf",)
+# Security operations, forensics and incident response: analysis of evidence, defensive content only.
+CYBER = cert in ("cbrcor", "cbrfir")
+DEFENSIVE = "**Defensive content only** (see the profile): recognize, investigate, preserve, contain, harden, automate, report. No working malicious code or complete payload, no method to attack, evade detection or destroy evidence, no way to exploit a named vulnerability, no real sample or live malicious address; invented hosts, users and hashes, documentation address ranges, `example.com` / `.net` / `.org`."
 
 
 def questions():
@@ -150,8 +161,12 @@ if mode == "write":
             s += "\nThreat Defense is configured in the Management Center: describe the steps in prose (option names in bold; menu paths only as a help, they changed in 10.0), and use the Threat Defense CLI only for `show`, `packet-tracer`, `capture` and `system support` commands in ```` ```text ```` blocks with the device prompt; every option, action, default value, limit and command checked on the Cisco 10.x guides or the Threat Defense command reference.\n"
         elif t.startswith("C-") and DESIGN:
             s += "\nThis is a design course: for each technology say which requirement it meets, its limits, its cost and its failure modes, with a decision table and one worked example (requirements, options, choice, why the others fail). Use IOS XE extracts in ```` ```text ```` blocks only when a few lines make a design point; every command, limit, timer and default value checked on the Cisco configuration guide or design guide.\n"
+        elif t.startswith("C-") and CYBER:
+            s += "\nShow evidence as a real analyst sees it, in ```` ```text ```` blocks (log lines, events, tool output, rules, requests), only in layouts and with fields, options and event numbers seen on the tool's documentation; then say what it proves, what it does not prove and what to do next. Every step order, definition and default value checked on the standard or documentation it comes from.\n"
         elif t.startswith("C-"):
             s += "\nEvery command, option, API call and default value (IOS XE, Windows, macOS, Linux, Python, Ansible, security tools…) checked on its official documentation.\n"
+        if CYBER:
+            s += f"\n{DEFENSIVE}\n"
         s += (f"\nCurrent names and retired products: last bullet of `factory/profiles/{cert}.md`. Verify facts on {DOCS} with WebFetch (today is {TODAY}); "
               f"before writing questions, grep the stems already in `content/{cert}/questions/` and test different decisions. "
               f"Report doubts in `factory/reports/<task id>.md`. **Final answer: ONE line** (count or files, check result, main doubt).\n")
@@ -180,7 +195,7 @@ Write `content/{cert}/quizzes/{cid}.yaml`: 10 questions, ids `{short}-qz-{num}-0
 - Read first and do NOT repeat the mock-exam questions of these objectives (grep the codes in `content/{cert}/questions/`, all subfolders): a different decision, a different trap, different wording.
 - {TYPES} Positions 6–10 use at least two formats among {', '.join(formats)}.
 - Positions 1–5: difficulty 1→2, consolidation of what the chapter teaches. Positions 6–10: difficulty 3, as hard as the hardest real {title} questions (exhibits welcome), 10 = hardest.
-- Facts current on {TODAY}, verified with WebFetch on {DOCS}; references only to pages you fetched; never a retired product as the correct answer.
+- Facts current on {TODAY}, verified with WebFetch on {DOCS}; references only to pages you fetched; never a retired product as the correct answer.{chr(10) + '- ' + DEFENSIVE if CYBER else ''}
 
 Check: `npx tsx factory/check-quiz.ts {cert} {cid}` → 0 problem(s), no warning. Then reread as a candidate (increasing difficulty, giveaways, ambiguity, subnetting arithmetic) and re-run the check.
 

@@ -201,6 +201,11 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "netboxlabs.com", "docs.nautobot.com", "docs.influxdata.com", "www.openconfig.net",
       // Private connections to the cloud (ENSLD 5.5), with AWS Direct Connect and Azure ExpressRoute; Metro Ethernet services (ENSLD 3.1).
       "docs.cloud.google.com", "www.mplify.net",
+      // Digital forensics and incident response (CBRFIR): YARA, Volatility 3, radare2, SIFT, web server logs, STIX and TAXII, Orbital queries.
+      "yara.readthedocs.io", "virustotal.github.io", "volatility3.readthedocs.io", "book.rada.re", "www.sans.org", "httpd.apache.org", "nginx.org",
+      "docs.oasis-open.org", "orbital.amp.cisco.com", "hexfiend.com", "upx.github.io",
+      // Compliance standards of CBRCOR 1.4 (FedRAMP, SOC reports, NIST CSF) and detection rules (Sigma).
+      "www.fedramp.gov", "www.aicpa-cima.com", "www.nist.gov", "sigmahq.io",
     ],
     // Shared hosts are not Cisco's: only the references these exams need count as documentation here
     // (learn.microsoft.com stays Microsoft's and docs.aws.amazon.com AWS's for vendorOfUrl, which localizes them).
@@ -214,14 +219,16 @@ export const VENDORS: Record<VendorKey, Vendor> = {
         "/en-us/devops/plan/", "/en-us/dotnet/standard/events/observer-design-pattern", "/en-us/aspnet/core/mvc/overview",
         "/en-us/powershell/module/microsoft.powershell.core/", "/en-us/powershell/module/defender/", "/en-us/cpp/build/reference/gs-buffer-security-check",
         "/en-us/windows-hardware/design/device-experiences/powercfg-command-line-options", "/en-us/azure/expressroute/",
+        "/en-us/powershell/module/microsoft.powershell.diagnostics/", "/en-us/powershell/module/microsoft.powershell.utility/",
+        "/en-us/azure/azure-monitor/platform/", "/en-us/azure/azure-monitor/fundamentals/", "/en-us/azure/architecture/example-scenario/forensics/",
       ],
       "support.microsoft.com": ["/en-us/windows/", "/en-us/office/", "/en-us/topic/", "/en-us/onedrive/", "/en-us/outlook/"],
       // Apple user guides are under /guide/; Apple support articles are /en-us/<article id> (e.g. /en-us/102210).
       "support.apple.com": ["/guide/", "/en-us/"],
       "support.google.com": ["/android/", "/drive/", "/websearch/", "/googleplay/"],
       "man7.org": ["/linux/man-pages/"],
-      "docs.aws.amazon.com": ["/iam/", "/amazons3/", "/elasticloadbalancing/", "/directconnect/"],
-      "docs.cloud.google.com": ["/network-connectivity/docs/interconnect/"],
+      "docs.aws.amazon.com": ["/iam/", "/amazons3/", "/elasticloadbalancing/", "/directconnect/", "/security-ir/", "/awscloudtrail/", "/ebs/", "/vpc/"],
+      "docs.cloud.google.com": ["/network-connectivity/docs/interconnect/", "/logging/docs/"],
       "www.gnu.org": ["/software/bash/", "/software/diffutils/"],
       "github.com": ["/meraki/dashboard-api-python", "/ciscodevnet/", "/modelcontextprotocol/python-sdk", "/openconfig/public", "/openconfig/reference", "/yangmodels/yang", "/ktbyers/netmiko"],
       "ktbyers.github.io": ["/netmiko/"],
@@ -237,6 +244,15 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "duo.com": ["/docs/"],
       "kubernetes.io": ["/docs/concepts/security/", "/docs/tasks/configure-pod-container/security-context/"],
       "oasis-open.github.io": ["/cti-documentation/"],
+      "docs.oasis-open.org": ["/cti/", "/cacao/"],
+      "www.aicpa-cima.com": ["/resources/"],
+      "www.nist.gov": ["/cyberframework"],
+      "sigmahq.io": ["/docs/"],
+      "virustotal.github.io": ["/yara-x/"],
+      "www.sans.org": ["/tools/"],
+      "httpd.apache.org": ["/docs/"],
+      "nginx.org": ["/en/docs/"],
+      "orbital.amp.cisco.com": ["/help/"],
       "www.cisecurity.org": ["/benchmark/", "/cis-benchmarks"],
       "cloudsecurityalliance.org": ["/research/"],
     },
@@ -247,7 +263,7 @@ export const VENDORS: Record<VendorKey, Vendor> = {
     // Cisco publishes no partial credit.
     scoring: { multi: "all_or_nothing", dragdrop: "all_or_nothing", command: "per_check", manifest: "per_check" },
     glossary: null,
-    catalogOrder: ["ccst-it", "ccst-net", "ccst-cyber", "ccna", "ccna-auto", "ccna-cyber", "encor", "enarsi", "ensdwi", "ensld", "scor", "sise", "sncf", "dccor", "dcaci", "autocor", "enauto"],
+    catalogOrder: ["ccst-it", "ccst-net", "ccst-cyber", "ccna", "ccna-auto", "ccna-cyber", "encor", "enarsi", "ensdwi", "ensld", "scor", "sise", "sncf", "cbrcor", "cbrfir", "dccor", "dcaci", "autocor", "enauto"],
   },
 };
 
