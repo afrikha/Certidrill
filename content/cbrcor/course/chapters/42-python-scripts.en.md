@@ -14,14 +14,19 @@ The constructs that carry most exam items:
 | Construct | Meaning | Watch for |
 | --- | --- | --- |
 | `alert["host"]` | Value of a dictionary key | `KeyError` if the key is absent |
-| `alert.get("host", "unknown")` | Same, with a default value | Without a default, returns `None` |
+| `alert.get("host", "unknown")` | Same, with a default value | Without a default, returns `None`. The default doesn't replace a `null` value: `alert.get("host") or "unknown"` covers both cases |
 | `alerts[0]`, `alerts[-1]` | First and last items of a list | `IndexError` on an empty list |
 | `for a in alerts:` | One pass per item | With a dictionary, gives its **keys**; `.items()` gives key and value |
 | `continue` / `break` | Skip to the next item / leave the loop | `break` ignores all the remaining records |
-| `if x and not y:` | Both conditions must hold | `and` narrows, `or` widens |
-| `with open(p) as f:` | Closes the file at the end of the block | Mode `"w"` empties an existing file, `"a"` appends |
+| `return` | Ends the function at once | Inside a loop, the next items are never tested |
+| `if x and not y:` | Both conditions must hold | `and` narrows, `or` widens. `and` binds before `or`: add parentheses |
+| `all(checks)` | True if every item is true | Also `True` for an **empty** list |
+| `def add(x, seen=[]):` | Parameter with a default value | The same list is kept from one call to the next |
+| `with open(p) as f:` | Closes the file at the end of the block | Mode `"w"` empties an existing file, `"a"` appends. A second loop over the same `f` reads nothing: the file is already at its end |
 | `try:` / `except ValueError:` | Handles one type of error | A bare `except: pass` hides every failure |
 | `f"{ip} blocked"` | Text with the variable's value inserted | Without the `f`, prints the braces |
+| `(end - start).seconds` | Seconds of a duration, **without its days** | `total_seconds()` gives the whole duration |
+| `re.search(r"10.1.1.5", line)` | Searches a pattern in a text | A dot matches any character: write `10\.1\.1\.5` |
 
 Types cause many silent errors. The `csv` module returns every value as a **string**, with no conversion. Comparing `"85" >= 80` stops the script with a `TypeError`, but `"9" > "80"` is accepted and is **true**, because text is compared character by character. Convert with `int()` first.
 
@@ -74,7 +79,7 @@ The output:
 
 How to get there:
 
-- The regular expression captures two groups: the account name and the source. `(?:invalid user )?` is optional and not captured, so `admin` and `lchen` are both read correctly.
+- The regular expression captures two groups: the account name and the source. `(?:invalid user )?` is optional and not captured, so `admin` and `lchen` are both read correctly. A **captured** group in an optional part gives `None` when that part is absent.
 - `continue` skips the two `Accepted` lines before anything is counted.
 - A `Counter` starts every new key at 0; `most_common()` sorts by descending count.
 - `users` holds a **set** per source, so a name tried ten times counts once.
@@ -86,7 +91,7 @@ What the output proves, and what it doesn't:
 - **Does not prove**: that the attack failed. The script never looks at successes, and here the fourth line is a logon from the same address. It also has no notion of time: three failures in three seconds or in three weeks look the same.
 - **Next**: check successful logons from this source. The script should do it for us, which is a typical "modify the script" item.
 
-> **Exam trap.** "The script reports no compromise" is a wrong reading. A script answers only the question coded in it. Ask what it **ignores**: other log formats, rotated files, IPv6, successes, time.
+> **Exam trap.** "The script reports no compromise" is a wrong reading. A script answers only the question coded in it. Ask what it **ignores**: here, other log formats, rotated files, successes and time. It does read IPv6 sources, because `(\S+)` accepts any text without spaces.
 
 <!-- section: api-script-errors | objectives: 4.2.1 -->
 ## Reading API calls and their errors
@@ -111,7 +116,7 @@ Read an error message from its **last line**, then find your own file and line n
 | `TypeError: 'NoneType' object is not subscriptable` | A `.get()` or a search found nothing, and the next line used the result |
 | `JSONDecodeError: Expecting value: line 1 column 1 (char 0)` | The body is empty or isn't JSON, for example an HTML login page or a 204 response |
 | `requests.exceptions.ConnectionError` | DNS failure or refused connection: no HTTP answer at all |
-| `requests.exceptions.SSLError` | The certificate can't be verified: fix the trust, don't disable the check |
+| `requests.exceptions.SSLError` | The certificate can't be verified: fix the trust, for example `verify=` with the path of the company's CA file, don't disable the check |
 | `requests.exceptions.HTTPError: 401 ...` | `raise_for_status()` did its work: check the credential |
 
 <!-- section: small-modifications | objectives: 4.3.1 -->
@@ -128,6 +133,10 @@ Find the smallest change, in the right place. A filter goes **before** the actio
 | Remove the password from the code | `os.environ["API_TOKEN"]`, then **revoke** the exposed secret |
 | Read all the results, not only the first page | Loop until the last page (chapter on REST APIs) |
 | Survive one bad record | `try` / `except` around **that record**, log it, `continue` |
+| Make a failure visible to the scheduler | `sys.exit(1)` in the `except` block: a status other than 0 means failure |
+| Compare with a list read from a file | `strip()` and `lower()` on both sides: each line keeps its line break |
+| Keep only the last 24 hours | `datetime.now(timezone.utc)`: a time with a zone and a time without one can't be subtracted |
+| One output file per day | `open(f"blocked-{date.today()}.csv", "w")` |
 
 Apply this to the triage script. The requirement: "report any successful logon from a source that already reached the threshold". Add the pattern and a list next to the other variables, then test each line at the **start** of the loop, because the existing `continue` would skip the `Accepted` lines:
 
@@ -169,7 +178,8 @@ with open("indicators.csv", newline="") as f:
 It prints `blocked` even when the API answers 401 or 500, sends whatever the file contains, can block an internal server, never expires a block, and can hang. The modified loop, for an invented firewall API that answers 409 when the address is already listed:
 
 ```python
-NEVER_BLOCK = [ipaddress.ip_network(n) for n in ("10.0.0.0/8", "192.0.2.0/28")]
+NEVER_BLOCK = [ipaddress.ip_network(n) for n in
+               ("10.0.0.0/8", "192.0.2.0/28", "2001:db8:20::/48")]
 MIN_CONFIDENCE = 80
 
 parser = argparse.ArgumentParser()
@@ -180,13 +190,14 @@ with open("indicators.csv", newline="") as f:
     for row in csv.DictReader(f):
         try:
             address = ipaddress.ip_address(row["address"])
-        except ValueError:
-            print("invalid ", row["address"])
+            confidence = int(row["confidence"])
+        except (TypeError, ValueError):
+            print("invalid ", row)
             continue
         if any(address in net for net in NEVER_BLOCK):
             print("skipped ", address, "protected range")
             continue
-        if int(row["confidence"]) < MIN_CONFIDENCE:
+        if confidence < MIN_CONFIDENCE:
             print("skipped ", address, "low confidence")
             continue
         if not args.apply:
@@ -207,21 +218,23 @@ The first run, without `--apply`, changes nothing:
 would block 198.51.100.23
 would block 203.0.113.50
 skipped  10.20.0.10 protected range
-invalid  198.51.100.0/33
+skipped  2001:db8:20::15 protected range
+invalid  {'address': '198.51.100.0/33', 'confidence': '95'}
+invalid  {'address': '203.0.113.90', 'confidence': ''}
 skipped  192.0.2.77 low confidence
 ```
 
 | Protection | Line that provides it |
 | --- | --- |
-| Input validation | `ipaddress.ip_address()` raises `ValueError` on anything that isn't one address |
-| Allow list | `NEVER_BLOCK`: internal ranges and your own public services |
-| Quality filter | `confidence`, converted to a number |
+| Input validation | `ipaddress.ip_address()` raises `ValueError` on anything that isn't one address, and `int()` on an empty or non-numeric confidence. The row is reported and the loop goes on |
+| Allow list | `NEVER_BLOCK`: internal ranges and your own public services, in IPv4 **and** IPv6. An IPv6 address is never in an IPv4 network |
+| Quality filter | `confidence`, converted to a number, then compared with `MIN_CONFIDENCE` |
 | Dry run by default | A person must add `--apply`, after reading the list |
 | Idempotence | 409 is treated as "already done", so a second run is harmless |
 | Limited duration | `expires_in_hours`: addresses are reassigned, indicators age |
 | Honest log | `blocked` is printed only after `raise_for_status()` |
 
-Note the order: the checks cost nothing and come first, the call that changes something comes last. `raise_for_status()` stops the whole run on a 401, which is what you want: every later call would fail too.
+Note the order: the checks cost nothing and come first, the call that changes something comes last. The test of `--apply` is just before this call: placed higher, the dry run would list addresses that the real run skips. `raise_for_status()` stops the whole run on a 401, which is what you want: every later call would fail too.
 
 > **Exam trap.** `is_private` doesn't mean "one of my addresses". It is true for every range that the IANA registries list as not globally reachable, and false for your own public addresses. Protect your assets with an explicit list.
 

@@ -32,7 +32,10 @@ Headers worth knowing:
 
 | Response header | Meaning |
 | --- | --- |
-| `Content-Type` | Format of the body: parse JSON only if it says so |
+| `Content-Type` | Format of the body: parse JSON only if it says so. `application/problem+json` is an error whose `type` identifies the problem |
+| `Content-Length` | Size of the body. Fewer bytes received = incomplete response |
+| `Age`, `Cache-Control` | Seconds since a cached response was generated; what a cache may keep |
+| `ETag` | Version of the object. Send it back in `If-Match` to change only this version |
 | `Location` | URL of the created resource (201), or where to go (3xx) |
 | `Retry-After` | How long to wait: a number of **seconds**, or an HTTP **date** |
 | `WWW-Authenticate` | Authentication scheme expected, sent with a 401 |
@@ -40,9 +43,9 @@ Headers worth knowing:
 | `Link` | Often the next page of a list (`rel="next"`) |
 | `X-RateLimit-...` | Quota information; names and units depend on the vendor |
 
-In the exchange above, 201 **proves** that the API created entry 8812. It **doesn't prove** that traffic is blocked: the body says `pending_deployment`. The next step is to read `/v1/blocklist/8812` until its state changes, and to keep `X-Request-ID` for a possible support case.
+In the exchange above, 201 **proves** that the API created entry 8812. It **doesn't prove** that traffic is blocked: the body says `pending_deployment`. The next step is to read `/v1/blocklist/8812` until its state changes, and to keep `X-Request-ID` for a possible support case. Compare the fields with the request too: some APIs ignore an unknown field and apply a default value.
 
-> **Exam trap.** The code, the headers and the body can seem to disagree. A 200 whose body contains `"status": "failed"` means that the HTTP request worked and the action didn't. A 200 with `Content-Type: text/html` is probably a login page. Check the three parts, in this order.
+> **Exam trap.** The code, the headers and the body can seem to disagree. A 200 whose body contains `"status": "failed"` means that the HTTP request worked and the action didn't. A 200 with `Content-Type: text/html` is probably a login page. An HTML error can come from a proxy or gateway that answered in place of the API: the text and the `Server` header often show who answered. Check the three parts, in this order.
 
 <!-- section: response-codes | objectives: 4.7.1 -->
 ## Response codes: what they mean and who acts
@@ -53,15 +56,17 @@ In the exchange above, 201 **proves** that the API created entry 8812. It **does
 | 201 Created | A resource was created | Keep its identifier |
 | 202 Accepted | Accepted, **not finished**, might still fail | Poll the task or status URL |
 | 204 No Content | Success, no body | Don't parse JSON |
-| 301, 302, 307, 308 | Another URL | Follow `Location`; correct the configured URL |
+| 301, 302, 307, 308 | Another URL | Follow `Location`; correct the configured URL. After a 301 or 302, a client may change `POST` into `GET`; 307 and 308 forbid it |
 | 304 Not Modified | The cached copy is still good | Use the cache |
 | 400 Bad Request | Malformed request or parameter | Correct it; don't resend it as it is |
 | 401 Unauthorized | Credentials missing, invalid or expired | Get a new token, retry **once** |
 | 403 Forbidden | Understood and refused, usually insufficient rights | Change the role or scope, not the password |
 | 404 Not Found | No such resource, or the server won't say that it exists | Check the path, the version, the identifier, then the rights |
 | 405 Method Not Allowed | Resource exists, wrong method | Read `Allow` |
+| 407 Proxy Authentication Required | The **proxy** wants credentials, not the API | Send `Proxy-Authorization` |
 | 408 Request Timeout | The server didn't receive the complete request in time | Send it again |
 | 409 Conflict | Conflicts with the current state, for example already exists | Read the current state, then decide |
+| 412 Precondition Failed | The object changed since you read it (`If-Match`) | Read it again, then redo the change |
 | 413 Content Too Large | The body exceeds the server's limit | Send smaller batches |
 | 415 Unsupported Media Type | Format of the body not accepted | Correct `Content-Type` |
 | 422 Unprocessable Content | Correct syntax, unusable content | Correct the values |
@@ -71,7 +76,7 @@ In the exchange above, 201 **proves** that the API created entry 8812. It **does
 | 503 Service Unavailable | Overload or maintenance | Wait (`Retry-After` if present) |
 | 504 Gateway Timeout | A gateway received **no answer in time** | Check whether the action happened, then retry |
 
-RFC 9110 lets a server answer 404 instead of 403 to hide a resource. So a 404 on an object that a colleague can open may be a permission problem.
+A client treats a code that it doesn't know like the x00 code of its class: 471 like 400. RFC 9110 lets a server answer 404 instead of 403 to hide a resource. So a 404 on an object that a colleague can open may be a permission problem.
 
 Vendors also have their own logic. The Splunk HTTP Event Collector, which receives events for the SIEM, answers 401 with `Invalid authorization`, but **403** with `Invalid token` or `Token disabled`: here a 403 is about the token itself. The product documentation wins over the general table.
 
@@ -84,9 +89,9 @@ Vendors also have their own logic. The Splunk HTTP Event Collector, which receiv
 
 Read three limits in the API documentation before you design an integration.
 
-**Rate limits.** The server counts requests per period, per client, per token, per address or per organization. The Meraki Dashboard API, for example, allows 10 requests per second per organization, with a short burst, and 100 per second per source address. Above that, it answers 429 with `Retry-After`. RFC 6585 says that a 429 response **may** include this header, so your client needs a rule for when it is absent.
+**Rate limits.** The server counts requests per period, per client, per token, per address or per organization. The Meraki Dashboard API, for example, allows 10 requests per second per organization, with a short burst, and 100 per second per source address. Above that, it answers 429 with `Retry-After`. RFC 6585 says that a 429 response **may** include this header, so your client needs a rule for when it is absent. An API can also limit the requests that run **at the same time**, often with the same 429: read the body to know which limit you reached.
 
-**Timeouts.** A client waits for the connection, then for the answer, and gives up. Two consequences:
+**Timeouts.** A client waits for the connection, then for the answer, and gives up. The read timeout of `requests` measures the time **without data**, not the total duration: a server that sends a few bytes regularly never reaches it. Two consequences:
 
 - With no timeout, one silent server blocks the whole playbook.
 - When the client gives up on a `POST`, the server may have done the work. **Unknown** isn't **failed**.
@@ -108,7 +113,7 @@ Pagination has several forms: page number and size, offset and limit, a cursor r
 {"count": 240, "num_pages": 3, "data": [{"id": 901, "name": "Suspicious logon", "severity": "high"}]}
 ```
 
-A script that starts at page 1 loses the first 100 containers here. One that stops after page 1 loses the last 40.
+A script that starts at page 1 loses the first 100 containers here. One that stops after page 1 loses the last 40. Another loss: a script that closes alerts while it pages through the **open** ones moves the rest up, so the next offset skips some. Read all the pages first, then act.
 
 > **Exam trap.** Raising the timeout doesn't fix a 429, and slowing down doesn't fix a 413. Match the correction to the constraint: rate, time or size.
 
@@ -122,7 +127,7 @@ Two questions decide: can the same request succeed later, and is it safe to send
 | 429, 503 | Yes, after `Retry-After`, otherwise with exponential backoff |
 | 500, 502, 504, client timeout | Yes for idempotent methods; check the state first for a `POST` |
 | 401 | Once, with a new token |
-| 400, 403, 404, 405, 413, 415, 422 | No: the same request gets the same answer |
+| 400, 403, 404, 405, 407, 412, 413, 415, 422 | No: the same request gets the same answer |
 
 RFC 9110 calls a method **idempotent** when several identical requests have the same intended effect as one: `GET`, `HEAD`, `OPTIONS`, `TRACE`, `PUT` and `DELETE`. `POST` isn't, unless the API guarantees it.
 
@@ -137,7 +142,7 @@ def get_json(session, url, params=None, tries=5):
     raise RuntimeError(f"{url}: no answer after {tries} tries")
 ```
 
-The function waits as long as the server asks, otherwise 1, 2, 4, 8 then 16 seconds, and gives up after five tries. `(3.05, 30)` sets 3.05 seconds to connect and 30 seconds without data. Two limits an exam item could ask about: `int()` fails if `Retry-After` is a date, and a connection error isn't caught.
+The function waits as long as the server asks, otherwise 1, 2, 4, 8 then 16 seconds, and gives up after five tries. `(3.05, 30)` sets 3.05 seconds to connect and 30 seconds without data. Limits an exam item could ask about: `int()` fails if `Retry-After` is a date, a connection error isn't caught, and `r.json()` fails on an empty body. `raise_for_status()` raises nothing for a 2xx code, so handle a 202 separately.
 
 When many clients share a limit, add a small random delay (**jitter**), otherwise they all come back at the same second. Also set a ceiling: a containment playbook must alert a person if the block isn't confirmed after a few minutes.
 
@@ -158,7 +163,7 @@ Authorization: Bearer eyJhbGciO...
 | --- | --- | --- |
 | **Basic** (RFC 7617) | `username:password` encoded in Base64, sent with **every** request | Simple. Anyone who reads the header has the password: the first line decodes to `soc-reader:Example-Pass1` |
 | **Custom token** | A token created by the product, in the header and with the keyword that the product chose | Can be limited and revoked without changing a password. The format isn't portable |
-| **API key** | A long random string that identifies an application or an account | No login step. Often long-lived: whoever holds it can use it until it is revoked |
+| **API key** | A long random string that identifies an application or an account | No login step. Often long-lived: whoever holds it can use it until it is revoked. Creating a new key can leave the old one valid |
 | **Bearer token** (RFC 6750) | An access token obtained first, often with OAuth 2.0, then sent as `Bearer` | Short life, limited scope. Usable by anyone who holds it until it expires |
 
 Two real custom tokens: the Splunk HTTP Event Collector expects the keyword `Splunk` before its token, and Splunk SOAR its own `ph-auth-token` header. A SOAR automation token is accepted only from the address associated with it, so a token that works on one server and fails on another may be correct.
@@ -179,16 +184,17 @@ grant_type=client_credentials
 {"access_token": "eyJhbGciO...", "token_type": "bearer", "expires_in": 600, "scope": "enrich:read casebook inspect:read"}
 ```
 
-Two fields explain most later failures. `expires_in: 600` means that the token lasts 600 seconds, so a playbook that runs for 15 minutes with one token starts to receive 401. `scope` lists what the token may do, so an action outside it gives 403. With RFC 6750 bearer tokens, the `WWW-Authenticate` header says it plainly: `invalid_token` goes with 401, `insufficient_scope` with 403.
+Two fields explain most later failures. `expires_in: 600` means that the token lasts 600 seconds, so a playbook that runs for 15 minutes with one token starts to receive 401. `scope` lists what the token may do, so an action outside it gives 403. With RFC 6750 bearer tokens, the `WWW-Authenticate` header says it plainly: `invalid_token` goes with 401, `insufficient_scope` with 403. In Cisco XDR, a new token can also have fewer scopes than its client, if the user behind the client has lost rights.
 
 | Symptom | Cause | Correction |
 | --- | --- | --- |
 | 401 from the first call | Wrong header, missing keyword, wrong key | Copy the documented form exactly |
 | 401 after a constant delay | Expired token | Renew it before `expires_in` ends |
 | `GET` works, `POST` gives 403 | Read-only role or scope | Ask for the exact right, not an administrator |
+| 401 only after a redirect | The client removed `Authorization` when it followed the redirect | Call the final URL directly |
 | Works in the lab, refused in production | Source address restriction, other region or tenant | Check the allowed addresses and the base URL |
 
-Protect all of them in the same way: HTTPS with certificate validation, a secrets manager, one credential per integration, least privilege, rotation, and immediate revocation after a leak. Never put a secret in the URL: URLs end up in proxy logs, server logs and histories.
+Protect all of them in the same way: HTTPS with certificate validation, a secrets manager, one credential per integration, least privilege, rotation, and immediate revocation after a leak. If the API accepts two valid keys, a planned rotation needs no interruption: create the new key, move the clients, check that nothing uses the old one, then revoke it. Never put a secret in the URL: URLs end up in proxy logs, server logs and histories.
 
 > **Exam trap.** Base64 is an **encoding**, not encryption. Basic authentication is protected only by TLS. "The password is safe because it isn't readable in the capture" is wrong.
 

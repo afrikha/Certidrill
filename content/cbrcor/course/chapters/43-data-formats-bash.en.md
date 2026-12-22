@@ -44,7 +44,7 @@ YAML, which writes nesting with indentation and `key: value` lines, isn't in the
 
 | Format | Rules to know | Typical error |
 | --- | --- | --- |
-| JSON (RFC 8259) | Six kinds of value: object, array, string, number, `true`/`false`, `null` (lowercase). Names and strings in **double** quotes. No comment, no trailing comma. UTF-8 between systems | `{'id': 1}` or `{"id": 1,}` is refused |
+| JSON (RFC 8259) | Six kinds of value: object, array, string, number, `true`/`false`, `null` (lowercase). Names and strings in **double** quotes. No comment, no trailing comma. UTF-8 between systems. Names should be unique in an object: with a repeated name, programs behave differently | `{'id': 1}` or `{"id": 1,}` is refused |
 | CSV (RFC 4180) | Fields that contain a comma, a double quote or a line break go in double quotes; a double quote inside is **doubled**. Same number of fields on each line. Spaces belong to the field | An unquoted comma shifts every following column |
 | XML 1.0 | Exactly **one** root element, tags nested correctly and all closed, names case-sensitive, attribute values quoted, `&` and the less-than sign written `&amp;` and `&lt;` | `<Host>` closed by `</host>` |
 | HTML | Tag names not case-sensitive, some elements never closed (`br`, `img`, `meta`), some closing tags optional | An XML parser refuses a valid HTML page |
@@ -53,7 +53,7 @@ Two XML words to distinguish: a document is **well-formed** when it follows the 
 
 In JSON, `"port": 443` is a number and `"port": "443"` a string; `null`, an empty string and an absent name are three different things. A script that treats them alike reports a missing user as a user called `None`.
 
-Reading an exhibit, follow the path from the outside: in the JSON above, the host is `data["alerts"][0]["host"]`. The brackets of `alerts` announce a **list**, so you need an index or a loop.
+Reading an exhibit, follow the path from the outside: in the JSON above, the host is `data["alerts"][0]["host"]`. The brackets of `alerts` announce a **list**, so you need an index or a loop. A log export often has one JSON object **per line**: the whole file isn't one JSON document, so parse it line by line.
 
 RFC 4180 describes common practice and says that no formal specification exists. Expect semicolons as separators, a byte order mark, other line endings, or no header, and look at the first lines before you parse.
 
@@ -69,7 +69,7 @@ RFC 4180 describes common practice and says that no formal specification exists.
 | Read the export of a tool that offers only XML | XML, converted to JSON on arrival |
 | Publish a dashboard for managers | HTML |
 
-Conversion can lose information. Nested JSON doesn't fit in a flat table: a list of three tags becomes three rows, three columns or one text cell, and you must choose. CSV also loses types, so `007` may become `7` in a spreadsheet and a long identifier may be rounded.
+Conversion can lose information. Nested JSON doesn't fit in a flat table: a list of three tags becomes three rows, three columns or one text cell, and you must choose. CSV also loses types, so `007` may become `7` in a spreadsheet and a long identifier may be rounded: Excel keeps 15 significant digits.
 
 `jq` reads JSON on the command line. From a file with two alerts, keep the high ones and write CSV:
 
@@ -78,7 +78,7 @@ jq -r '.alerts[] | select(.severity == "high") | [.id, .host] | @csv' alerts.jso
 # 4411,"ws-042"
 ```
 
-Data from outside is untrusted input. An attacker who controls an XML document can try to make the parser read local files, open network connections or exhaust memory: keep the parser up to date, disable external entities, limit the size. Open a suspicious HTML attachment as **text**, not in a browser. Log fields such as a user agent or a file name are also chosen by the attacker, so escape them before showing them in an HTML dashboard.
+Data from outside is untrusted input. An attacker who controls an XML document can try to make the parser read local files, open network connections or exhaust memory: keep the parser up to date, refuse documents with a `DOCTYPE` if you can, otherwise disable external entities, and limit the size. Open a suspicious HTML attachment as **text**, not in a browser. Log fields such as a user agent or a file name are also chosen by the attacker, so escape them before showing them in an HTML dashboard. In a CSV export, a spreadsheet can run a value that starts with `=`, `+`, `-` or `@` as a formula.
 
 > **Exam tip.** "Which format is this?" is answered by the first characters. "Why does parsing fail?" is answered by the character at the reported position: a single quote, a trailing comma, an unescaped `&`, an unclosed tag.
 
@@ -90,12 +90,12 @@ Data from outside is untrusted input. An attacker who controls an XML document c
 | `pwd`, `cd /var/log`, `cd ..`, `cd -`, `cd` | Show the current directory; go to an absolute path, the parent, the previous directory, home |
 | `ls -la`, `ls -lt` | List with permissions, owner, size and date, hidden files included; newest first |
 | `mkdir -p case-1182/evidence` | Create a directory and its missing parents |
-| `cp -p proxy.log evidence/`, `cp -r dir1 dir2` | Copy and **preserve** mode, owner and timestamps; copy a directory |
-| `mv report.txt report-v2.txt` | Move or rename; replaces an existing target without asking (`-i` asks) |
+| `cp -p proxy.log evidence/`, `cp -r dir1 dir2` | Copy and **preserve** mode, owner and timestamps; copy a directory. `*` leaves out names that begin with a dot |
+| `mv report.txt report-v2.txt` | Move or rename; replaces an existing target without asking (`-i` asks). If the directory `archive` doesn't exist, `mv dns.log archive` **renames** the file |
 | `rm file`, `rm -r dir` | Delete, with no recycle bin |
-| `chmod 440 proxy.log` | Read-only for owner and group, nothing for others |
+| `chmod 440 proxy.log` | Read-only for owner and group, nothing for others. On a directory, `x` is the right to pass through it |
 | `head`, `tail -f`, `less`, `wc -l` | First lines, follow a file that grows, page, count lines |
-| `find /var/www -type f -mtime -1` | Files whose content changed in the last 24 hours |
+| `find /var/www -type f -mtime -1` | Files whose content changed in the last 24 hours; `-newermt "2026-12-14 02:00"` gives an exact start |
 | `grep -rn "203.0.113.50" .` | Search recursively, with file name and line number |
 
 `>` replaces the content of a file, `>>` appends, `|` sends the output to the next command, `2>` redirects error messages.
@@ -137,9 +137,9 @@ awk -F, 'NR > 1 { total[$2] += $4 } END { for (ip in total) print ip, total[ip] 
 # 10.20.4.17 89200
 ```
 
-Read a pipeline from left to right: skip the header, keep the second field, group equal lines, count them, sort by number. `uniq` only merges **adjacent** lines, which is why `sort` comes first. The first command counts records and the second adds bytes: many small records and one large transfer are different findings.
+Read a pipeline from left to right: skip the header, keep the second field, group equal lines, count them, sort by number. `uniq` only merges **adjacent** lines, which is why `sort` comes first. To count **different** hosts per destination, make the pairs unique with `sort -u`, then keep the destination and sort again. In `awk`, `$2` is the second field and `$NF` the last one. The first command counts records and the second adds bytes: many small records and one large transfer are different findings.
 
-Every command returns an exit status: 0 for success, anything else for failure, readable in `$?`. A pipeline returns the status of its **last** command, unless `set -o pipefail` is active. So `grep` can find nothing, or fail, while `grep ... | sort` still returns 0.
+Every command returns an exit status: 0 for success, anything else for failure, readable in `$?`. A pipeline returns the status of its **last** command, unless `set -o pipefail` is active. So `grep` can find nothing, or fail, while `grep ... | sort` still returns 0, and `set -e` doesn't see the failure. Before a script replaces a file, use `pipefail`, or test the new file: `[ -s new.txt ]` is true only if it exists and isn't empty.
 
 <!-- section: bash-environment | objectives: 4.10.1 -->
 ## Bash: environment variables
@@ -162,7 +162,7 @@ unset API                          # remove it
 | `HISTFILE` | File where the command history is saved |
 
 - Double quotes expand variables (`"$HOME"`), single quotes keep the text as it is (`'$HOME'`). Quote variables that contain paths: a space would otherwise split them.
-- A child receives a **copy**: a script can't change the environment of the shell that started it. To load variables into the current shell, use `source settings.sh`.
+- A child receives a **copy**: a script can't change the environment of the shell that started it. To load variables into the current shell, use `source settings.sh`. On Linux, `/proc/<PID>/environ` shows the environment that a process received at its start.
 - A variable set at the prompt disappears with the session. To keep it, add the `export` line to a startup file such as `~/.bashrc`.
 - An undefined variable expands to nothing. In a script, `set -u` turns that into an error, and `${CASE_DIR:?not set}` stops with your message.
 

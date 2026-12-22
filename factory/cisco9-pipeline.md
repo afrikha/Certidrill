@@ -153,6 +153,7 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 | FIX-cbrcor-course-1 | OK : chapitres 11 à 15 et 21 corrigés ; chapitre 11 raccourci (2 474 mots sans la syntaxe, 2 857 par wc -w) et ligne on_completion rectifiée ; à vérifier par une personne : franchise et plafond d’assurance (aucune source acceptée), ordre des preuves AWS tiré de l’ancien guide PDF |
 | FIX-cbrcor-course-4 | OK : chapitres 31 à 35 corrigés (pulvérisation, règle YARA et mémoire, chemins indirects) ; deux explications de questions adoucies sur la pulvérisation ; 2 258 à 2 556 mots (wc -w) |
 | FIX-cbrcor-course-6 | OK : chapitres 36 à 39 corrigés (flux de la caméra rectifié, journaux AWS, CVSS et EPSS) ; 2 377 à 2 574 mots (wc -w) ; lots 3d à 3f lus en partie, non modifiés, leur passe reste en attente du propriétaire |
+| FIX-cbrcor-course-5 | OK : chapitres 41 à 45 corrigés, scripts exécutés (plages IPv6 et confiance invalide au chapitre 42, gather_facts au chapitre 45) ; 2 276 à 2 780 mots (wc -w) |
 
 ## Review / FIX notes
 

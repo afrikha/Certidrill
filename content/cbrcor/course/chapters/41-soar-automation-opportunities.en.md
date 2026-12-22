@@ -51,15 +51,19 @@ The words change from one product to the next, but the mechanisms are the same:
 | Configured instance, with address and credentials | Asset | Target and account key |
 | Elementary operation | Action | Activity |
 | Sequence | Playbook | Workflow |
-| Reusable part | Input playbook called as a sub-playbook | Atomic action, sub-workflow |
+| Reusable part: works like a function, with inputs and outputs | Input playbook called as a sub-playbook | Atomic action, sub-workflow |
 | What starts it | Label, artifact created, container resolved | Automation rule: incident, email, webhook, schedule, approval |
-| Human decision | Prompt block, reviewer of an action, approval by the asset owner | Request Approval or Create Prompt Task activity |
+| Human decision | Prompt block, reviewer of an action, approval by the approvers assigned to the asset | Request Approval or Create Prompt Task activity |
 | Object to investigate | Container, which holds artifacts; a **case** groups containers | Incident |
 | List of tasks for people | Workbook, with phases and tasks | Playbook, with phases and tasks |
 
-Note the false friend: in Splunk SOAR, a **playbook** is the automated sequence and the **workbook** is the list of tasks. In Cisco XDR, the **playbook** is the list of tasks and the **workflow** is the automated sequence. Read what the object does, not only its name.
+Note the false friend: in Splunk SOAR, a **playbook** is the automated sequence and the **workbook** is the list of tasks. In Cisco XDR, the **playbook** is the list of tasks and the **workflow** is the automated sequence. A task can contain a workflow, but it runs only when somebody selects Execute; an automation rule starts a workflow without a click. Read what the object does, not only its name.
 
 **Triggers.** A webhook delivers the event at once, but the sender must support it and the receiving address must be protected. Polling asks the source at intervals: it is simple and works with most APIs, but adds a delay and consumes requests. A schedule is suited to regular work such as reports. A manual start keeps the analyst in control: a good first stage for a new playbook.
+
+**Order.** A sequence that calls another one waits for its end only if the call is synchronous. Several workflows attached to one Cisco XDR incident rule run in parallel: if one needs the result of another, call both in order from a single workflow. After you rename an output of a reusable part, correct every sequence that reads it.
+
+**Internal systems.** A cloud platform doesn't need access from the internet to your internal tools. A **broker** installed in your network receives the action requests, runs them and returns the results.
 
 **Safe start.** In Splunk SOAR, a playbook runs automatically only if it is **Active**. **Safe Mode** limits it to read-only actions, as each connector defines them, but it doesn't apply to the child playbooks that it calls: set it on each one.
 
@@ -85,7 +89,7 @@ Run automatically when: Artifact created                Run as: soar_phishing
 - **Second defect**: nobody answers within 15 minutes. Step 5 doesn't provide for this case. A design must have three exits: accepted, refused, and **time expired**, with an escalation.
 - **Third defect**: if the action in step 1 **fails** (service unavailable, request limit reached), there is no malicious result, so the event is closed too. A failure must not look like a negative result.
 
-> **Exam trap.** "No result" has at least three meanings: harmless, unknown and failed. A safe playbook treats them separately, and sends the last two to an analyst.
+> **Exam trap.** "No result" has at least three meanings: harmless, unknown and failed. A safe playbook treats them separately, and sends the last two to an analyst. Think also of the empty case: a message with no URL and no file has no result, because no lookup ran.
 
 <!-- section: find-opportunities | objectives: 4.5.1 -->
 ## Finding what to automate
@@ -110,6 +114,8 @@ F  Discuss the notification of a breach                 2       60      2  No   
 | D | **Orchestrate with approval** | Rare, but speed matters: prepare everything, a person confirms |
 | E | **Schedule it** | Small gain in time, but regular and without copying errors |
 | F | **Leave it to people** | Legal judgment |
+
+The hours in the inventory are a gross gain: deduct the time needed to maintain the workflow.
 
 Task D shows that time saved isn't the only criterion. The 1.5 hours don't matter; reducing containment from forty minutes to two does.
 
@@ -149,7 +155,7 @@ Confidence "false positive"    Closed automatically    Real incidents closed by 
 0.98 or more                                   430                                     0
 ```
 
-The threshold 0.80 saves the most work and loses 11 of 40 incidents: unacceptable. With 0.98, the test loses none and still removes 43 % of the work. Zero in this test doesn't mean zero in the future: have analysts review a sample of the closed alerts, and never close automatically those of critical assets.
+The threshold 0.80 saves the most work and loses 11 of 40 incidents: unacceptable. With 0.98, the test loses none and still removes 43 % of the work. Zero in this test doesn't mean zero in the future: have analysts review a sample of the closed alerts, and never close automatically those of critical assets. Apply the share of errors in the sample to all the closed alerts: 1 error in 50 reviewed means about 20 in 1,000 closed.
 
 A model ages. New applications and new attacks move it away from reality (**drift**), so measure its errors regularly and train it again. Watch the feedback loop: if the model learns from alerts that it closed itself, its errors become the truth.
 
@@ -162,9 +168,10 @@ A playbook acts faster than a person, including when it is wrong.
 
 | Risk | Guardrail |
 | --- | --- |
-| The platform holds credentials for all tools | A separate account per connector, minimum rights, secrets in a vault, access to the platform protected with MFA |
+| The platform holds credentials for all tools | A separate account per connector, minimum rights, secrets in a vault, access to the platform protected with MFA. An approval in the platform doesn't stop somebody who uses a stolen secret directly |
 | Isolation of a critical server | List of protected assets, approval |
 | A bad indicator blocks an essential service | Allow list, maximum number of actions per hour, automatic end of the block |
+| The playbook sends a message, and the automatic reply starts it again | Ignore automatic replies (`Auto-Submitted` header field) |
 | Two runs create two tickets or two blocks | Check the state before acting (idempotent action) |
 | The API limits requests or doesn't answer | Wait and retry a limited number of times, then hand over to a person |
 | The attacker sends a thousand emails to trigger the playbook | Group similar events, limit the runs |
