@@ -1,0 +1,55 @@
+id: enauto-3f-cc-iserror-missing
+objective: "3.6.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A deployment script printed "Deployment finished", but the switch was not configured. The exhibit shows the code that checks the task and the reply that it received.
+
+    Why did the script not detect the failure?
+exhibits:
+  - id: code
+    title: { en: "Script" }
+    body: |
+      ```python
+      reply = cc.get(f"/dna/intent/api/v1/tasks/{task_id}")
+      task = reply.json()["response"]
+      if task.get("isError"):
+          raise RuntimeError(task.get("failureReason"))
+      print("Deployment finished")
+      ```
+  - id: reply
+    title: { en: "Reply" }
+    body: |
+      ```json
+      {
+        "response": {
+          "id": "0199f2c4-7a10-7c3e-8d55-3b0e6a91c2f7",
+          "startTime": 1798020060112,
+          "endTime": 1798020071840,
+          "status": "FAILURE"
+        },
+        "version": "1.0"
+      }
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The reply was read too early, and `endTime` shows that the task still had work to do." } }
+    - { id: b, text: { en: "The `failureReason` field is empty, so Catalyst Center treats the failure as a warning." } }
+    - { id: c, text: { en: "This endpoint has no `isError` field. The result is in `status`, which the code never tests." } }
+    - { id: d, text: { en: "The code reads the `response` object, but the error is at the top level of the reply." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      `isError` belongs to the older endpoint, `/dna/intent/api/v1/task/{taskId}`. The newer endpoint, `/dna/intent/api/v1/tasks/{id}`, reports the result in `status`, with the values `PENDING`, `SUCCESS` and `FAILURE`. `task.get("isError")` therefore returns `None`, and the code continues as if the task had succeeded. The reason for the failure is in `/dna/intent/api/v1/tasks/{id}/detail`.
+  options:
+    a: { en: "`endTime` is the time when the task was completed, and the status is final: `FAILURE`." }
+    b: { en: "The reply has no `failureReason` field. This field is in the details of the task, and a failure is not a warning." }
+    d: { en: "The status is inside `response`, which the code reads. The top level contains only `response` and `version`." }
+references:
+  - title: "Get tasks by ID - Cisco Catalyst Center API 3.1.6 - Cisco DevNet"
+    url: https://developer.cisco.com/docs/catalyst-center/get-tasks-by-id/
+  - title: "Get task by Id - Cisco Catalyst Center API 3.1.6 - Cisco DevNet"
+    url: https://developer.cisco.com/docs/catalyst-center/get-task-by-id/

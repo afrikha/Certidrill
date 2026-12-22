@@ -1,0 +1,47 @@
+id: enauto-3f-cc-wait-function
+objective: "3.6.1"
+type: multi
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The function in the exhibit waits for the end of a Catalyst Center task. After some deployments failed, the engineer reviews it.
+
+    Which three problems does the function have? (Choose three.)
+exhibits:
+  - id: code
+    title: { en: "Function" }
+    body: |
+      ```python
+      def wait_for_task(session, base, task_id):
+          url = f"{base}/dna/intent/api/v1/tasks/{task_id}"
+          for _ in range(500):
+              reply = session.get(url, timeout=30)
+              reply.raise_for_status()
+              if reply.json()["response"]["status"] == "SUCCESS":
+                  return
+          print("end of the loop")
+      ```
+body:
+  choose: 3
+  options:
+    - { id: a, text: { en: "It reads the wrong field, because this endpoint returns `isError` instead of `status`." } }
+    - { id: b, text: { en: "It treats a failed task as a task that is still running." } }
+    - { id: c, text: { en: "It sends the requests without any pause between them." } }
+    - { id: d, text: { en: "It must read the task with POST, because the state of the task changes." } }
+    - { id: e, text: { en: "It returns normally after the last attempt, as if the task had succeeded." } }
+    - { id: f, text: { en: "It must send a new deployment request before each reading of the task." } }
+answer: { optionIds: [b, c, e] }
+explanation:
+  correct:
+    en: |
+      The function reacts only to `SUCCESS`. A task in `FAILURE` is read again until the attempts are used up. The loop has no `time.sleep()`, so it sends hundreds of requests in a short time. At the end, the function prints a line and returns, so the caller can't distinguish a timeout from a success: it should raise an exception.
+  options:
+    a: { en: "`status` is the correct field for `/tasks/{id}`. `isError` belongs to the older endpoint, `/task/{taskId}`." }
+    d: { en: "A task is read with GET. Reading it doesn't modify it." }
+    f: { en: "One deployment creates one task. The function must read this task until its end." }
+references:
+  - title: "Get tasks by ID - Cisco Catalyst Center API 3.1.6 - Cisco DevNet"
+    url: https://developer.cisco.com/docs/catalyst-center/get-tasks-by-id/
+  - title: "Get task details by ID - Cisco Catalyst Center API 3.1.6 - Cisco DevNet"
+    url: https://developer.cisco.com/docs/catalyst-center/get-task-details-by-id/

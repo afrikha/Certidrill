@@ -1,0 +1,41 @@
+id: enauto-3f-sd-stale-xsrf
+objective: "3.6.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A service keeps a session open with SD-WAN Manager and calls the `login()` method in the exhibit again when its session has expired. After the first login, everything works. After the second login, GET requests work, but every POST request is refused until the service is restarted.
+
+    What is the cause?
+exhibits:
+  - id: code
+    title: { en: "Method of the client" }
+    body: |
+      ```python
+      def login(self):
+          self.http.post(f"{self.base}/j_security_check",
+                         data=self.credentials, timeout=30)
+          if "X-XSRF-TOKEN" not in self.http.headers:
+              token = self.http.get(f"{self.base}/dataservice/client/token",
+                                    timeout=30)
+              self.http.headers["X-XSRF-TOKEN"] = token.text
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The second login creates a read-only session, because the first one is still counted." } }
+    - { id: b, text: { en: "The method keeps the XSRF token of the first session, which isn't valid in the new one." } }
+    - { id: c, text: { en: "The session cookie of the second login isn't stored, because `self.http` already has one." } }
+    - { id: d, text: { en: "The XSRF token must be requested before the login, so that the login can activate it." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      An XSRF token is valid only for the duration of its session. The condition prevents the method from requesting a new token after the second login, so the POST requests carry the new cookie with the old token. GET requests don't need the token, which explains why they work. The method must request a token after each login.
+  options:
+    a: { en: "The rights depend on the user, not on the number of logins. The GET requests also show that the new session is valid." }
+    c: { en: "A Requests session replaces the cookie with the new value. Without a valid cookie, the GET requests would also fail." }
+    d: { en: "The token is requested with the cookie of an open session, so the login comes first." }
+references:
+  - title: "Authentication - Cisco Catalyst SD-WAN Manager API, Release 26.2 - Cisco DevNet"
+    url: https://developer.cisco.com/docs/sdwan/authentication/

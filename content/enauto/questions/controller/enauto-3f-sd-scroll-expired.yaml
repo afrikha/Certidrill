@@ -1,0 +1,41 @@
+id: enauto-3f-sd-scroll-expired
+objective: "3.6.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A script reads bulk statistics from SD-WAN Manager with the loop in the exhibit. `save()` writes the records to a slow external database. The script collected all the data when a batch took 2 minutes to save. Since the batches grew, each one takes about 12 minutes to save, and the second request fails.
+
+    Which change solves the problem?
+exhibits:
+  - id: code
+    title: { en: "Script" }
+    body: |
+      ```python
+      params = {"count": 10000}
+      while True:
+          reply = manager.get(STATS_URL, params=params).json()
+          save(reply["data"])
+          if not reply["pageInfo"]["hasMoreData"]:
+              break
+          params = {"scrollId": reply["pageInfo"]["scrollId"]}
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Replace `scrollId` with `offset`, increased by `count` for each request." } }
+    - { id: b, text: { en: "Read all the batches first, then write the records to the database." } }
+    - { id: c, text: { en: "Start several requests with the same `scrollId` in parallel." } }
+    - { id: d, text: { en: "Continue the loop until `count` is 0 instead of testing `hasMoreData`." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      The scroll ID of the bulk statistics API expires after 10 minutes. The script waits for `save()` between two requests, so the ID has expired when it is used again. If the script reads all the batches without a long pause and writes them afterward, each scroll ID is used in time.
+  options:
+    a: { en: "The bulk statistics API is paged with a scroll ID. `offset` and `limit` are for the configuration data." }
+    c: { en: "Each reply gives the ID to use for the next batch, so the batches are read one after the other." }
+    d: { en: "`hasMoreData` is the documented end condition. The loop ends correctly, but the ID has expired." }
+references:
+  - title: "Bulk API - Cisco Catalyst SD-WAN Manager API, Release 26.2 - Cisco DevNet"
+    url: https://developer.cisco.com/docs/sdwan/bulk-api/
