@@ -1,0 +1,38 @@
+id: dcai-1c-gds-compatibility-mode
+objective: "1.5.6"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A training application reads its data with the cuFile API of GPUDirect Storage. The exhibit compares two mounts on the same server. They use the same network adapters, and the arrays behind them have the same performance. The application reports no error on either mount.
+
+    What is the most probable cause of the difference?
+exhibits:
+  - id: ex1
+    title: { en: "Reads into GPU memory, same job and same files" }
+    body: |
+      ```text
+      Mount     Throughput   CPU use of the server
+      ------    ----------   ---------------------
+      /mnt/a    38 GB/s      8%
+      /mnt/b    15 GB/s      57%
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Reads from `/mnt/b` travel over NVLink, which has less bandwidth than the adapters." } }
+    - { id: b, text: { en: "The file system of `/mnt/b` has no GDS support, so data passes through CPU memory." } }
+    - { id: c, text: { en: "The file system of `/mnt/b` gives file access, and GDS works only with block devices." } }
+    - { id: d, text: { en: "Reads from `/mnt/b` use GPUDirect RDMA, which copies the data in the CPU first." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      GPUDirect Storage needs a file system that supports it. When a mount doesn't, the cuFile library falls back to a compatible path that stages the data in CPU memory. The application continues without error, but with an extra copy, which costs CPU time and bandwidth.
+  options:
+    a: { en: "NVLink connects GPUs. It is not a path between a server and network storage." }
+    c: { en: "GDS works with local and distributed file systems. Both mounts give file access, and one is fast." }
+    d: { en: "GPUDirect RDMA is a direct path between a network adapter and GPU memory. It avoids the CPU copy." }
+references:
+  - title: "Overview Guide — GPUDirect Storage Overview Guide"
+    url: https://docs.nvidia.com/gpudirect-storage/overview-guide/index.html
