@@ -64,6 +64,7 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 | Q-cbrcor-1b | 50 questions, 0 problème |
 | Q-cbrcor-1c | 39 questions, 0 problème |
 | Q-cbrcor-1a | 44 questions, 0 problème |
+| FIX-cbrfir-bank-playbook | 102 questions relues, 16 modifiées (7 quasi-doublons réécrits, 6 références AWS mises à jour) ; 0 problème |
 
 ## Review / FIX notes
 
@@ -88,3 +89,4 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 - CBRFIR ch. 25: Secure Network Analytics record limits and the Secure Endpoint AND/OR filter rule could not be confirmed by Q-cbrfir-2c: confirm on a source or remove.
 - Q-cbrfir-3a: the correct answer is the longest option in 20 of 41 single questions: rebalance in the correction pass. AWS Well-Architected pages on playbooks and runbooks carry a "historical reference only" banner: cite another page (AWS Security Incident Response, NIST, CACAO) where possible, for CBRCOR 1.1 to 1.3 too.
 - `cbrfir-1a-anti-sdelete-remains`: SDelete renames a file it deletes 26 times, so the original name comes from another record (change journal, process events); the documented limit concerns names in free space. Correct the explanation (key unaffected), and ch. 13. Source: https://learn.microsoft.com/en-us/sysinternals/downloads/sdelete
+- CBRCOR course and bank: cite the current AWS pages `wellarchitected/latest/framework/sec10-bp02.html` (plans), `sec10-bp03.html` (playbooks), `ops05-bp02.html`; never the old Security Incident Response playbook pages (they redirect). `12-compliance-cyber-insurance`: SP 800-39 says that a transfer can shift responsibility or liability (wording in Q-cbrcor-1c). Ch. 11: CACAO `on_completion` is not "whatever the result" (Q-cbrcor-1a). IR 8286A (2021) is withdrawn: cite IR 8286A Rev. 1.
