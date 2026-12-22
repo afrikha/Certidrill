@@ -1,0 +1,388 @@
+chapter: 31-ikev2-tunnels-catalyst-8000v
+questions:
+  - id: encc-qz-31-01
+    objective: "3.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        R12 has a tunnel to C8K-LAB, a Catalyst 8000V in Azure. A trainee reads the output in the exhibit and worries that nothing protects the integrity of the IKE messages.
+
+        What explains the value `Hash: None`?
+    exhibits:
+      - id: ex1
+        title: { en: "R12# show crypto ikev2 sa" }
+        body: |
+          ```text
+          Tunnel-id Local                 Remote                fvrf/ivrf    Status
+          1         198.51.100.12/4500    203.0.113.112/4500    none/none    READY
+                Encr: AES-GCM, keysize: 256, PRF: SHA384, Hash: None, DH Grp:20,
+                Auth sign: PSK, Auth verify: PSK
+                Life/Active Time: 86400/1180 sec
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The peers use a pre-shared key, which replaces the hash" } }
+        - { id: b, text: { en: "The transform set provides the integrity of the IKE SA" } }
+        - { id: c, text: { en: "AES-GCM provides both encryption and integrity" } }
+        - { id: d, text: { en: "The peer refused the integrity algorithm of R12" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "AES-GCM is an authenticated encryption algorithm: it covers encryption and integrity together. For this reason, IOS XE doesn't accept an integrity algorithm in a proposal whose only encryption algorithm is AES-GCM. A PRF is still required, and the output shows SHA384 for it."
+      options:
+        a: { en: "The pre-shared key authenticates the peers during IKE_AUTH. It doesn't protect the integrity of each message." }
+        b: { en: "The transform set protects the user traffic in the IPsec SA, not the messages of the IKE SA." }
+        d: { en: "Without an agreement on the algorithms, IKE_SA_INIT fails, and the SA isn't in the READY state." }
+    references:
+      - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - Configuring Internet Key Exchange Version 2 [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-cfg-ikev2-flex.html
+      - title: "RFC 5282: Using Authenticated Encryption Algorithms with the Encrypted Payload of the Internet Key Exchange version 2 (IKEv2) Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc5282
+
+  - id: encc-qz-31-02
+    objective: "3.2.1"
+    difficulty: 1
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An engineer builds a lab tunnel between two IOS XE routers with pre-shared keys and wants to use the IKEv2 smart defaults wherever they exist.
+
+        Which two objects must the engineer still create, because the smart defaults don't include them? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The IKEv2 proposal" } }
+        - { id: b, text: { en: "The IKEv2 keyring" } }
+        - { id: c, text: { en: "The IKEv2 policy" } }
+        - { id: d, text: { en: "The IPsec transform set" } }
+        - { id: e, text: { en: "The IKEv2 profile" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: "The keyring holds the address and the key of each peer, and the profile holds the expected identity and the authentication methods. These values are specific to each tunnel, so IOS XE has no default for them. The smart defaults cover algorithms: the proposal, the policy, the transform set and the IPsec profile."
+      options:
+        a: { en: "IOS XE has a default proposal, with AES-CBC-256 and several Diffie-Hellman groups." }
+        c: { en: "IOS XE has a default policy, which uses the default proposal." }
+        d: { en: "The smart defaults include a transform set and an IPsec profile." }
+    references:
+      - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - Configuring Internet Key Exchange Version 2 [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-cfg-ikev2-flex.html
+
+  - id: encc-qz-31-03
+    objective: "3.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R5 is behind an ISP device that translates its address and removes a translation after 60 seconds without packets. R5 starts the IKEv2 tunnel to a Catalyst 8000V in Google Cloud. After quiet periods, packets from the cloud no longer reach R5 until R5 sends traffic again.
+
+        Which command in the IKEv2 profile of R5 keeps the translation active?
+    body:
+      options:
+        - { id: a, text: { en: "`lifetime 120`" } }
+        - { id: b, text: { en: "`nat keepalive 30`" } }
+        - { id: c, text: { en: "`dpd 90 5 periodic`" } }
+        - { id: d, text: { en: "`nat keepalive 90`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "NAT keepalives are small UDP packets whose only purpose is to keep the translation alive. IOS XE doesn't send them by default. The interval must be shorter than the timeout of the NAT device: 30 seconds is below 60 seconds."
+      options:
+        a: { en: "This value is the lifetime of the IKE SA. It forces frequent renewals, and 120 seconds is longer than the timeout of the NAT device." }
+        c: { en: "A periodic probe is also a packet, but one every 90 seconds comes too late: the translation is removed after 60 seconds." }
+        d: { en: "The command is the right one, but the translation is already removed after 60 seconds." }
+    references:
+      - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - Configuring Internet Key Exchange Version 2 [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-cfg-ikev2-flex.html
+      - title: "RFC 3948: UDP Encapsulation of IPsec ESP Packets"
+        url: https://www.rfc-editor.org/rfc/rfc3948
+
+  - id: encc-qz-31-04
+    objective: "3.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        On the tunnel interfaces between a site and a Catalyst 8000V in AWS, an engineer enters only `ip tcp adjust-mss 1360`. File copies over TCP, which used to freeze, now work. Cameras that send UDP datagrams in 1,480-byte IP packets to the cloud still have losses, because these packets are too large for the path once encrypted.
+
+        Why does the command not help the cameras?
+    body:
+      options:
+        - { id: a, text: { en: "It applies only to the packets that the router generates" } }
+        - { id: b, text: { en: "It applies only to packets that leave the physical interface" } }
+        - { id: c, text: { en: "It takes effect only when path MTU discovery is enabled" } }
+        - { id: d, text: { en: "It changes only an option in the SYN packets of TCP" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "`ip tcp adjust-mss` rewrites the maximum segment size option of the TCP SYN packets, so the two TCP hosts send smaller segments. UDP has no such option. For UDP, the limit comes from `ip mtu` on the tunnel interface and from the size that the application chooses."
+      options:
+        a: { en: "The command acts on the TCP sessions that cross the interface, not on those of the router alone. The file copies prove it." }
+        b: { en: "The command works on the tunnel interface, in both directions, as the file copies show." }
+        c: { en: "The command doesn't depend on path MTU discovery. It's useful precisely when ICMP messages are blocked." }
+    references:
+      - title: "Resolve IPv4 Fragmentation, MTU, MSS, and PMTUD Issues with GRE and IPsec"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/generic-routing-encapsulation-gre/25885-pmtud-ipfrag.html
+
+  - id: encc-qz-31-05
+    objective: "3.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        C8K-HUB, a Catalyst 8000V in AWS, authenticates itself with a pre-shared key. Its sites now move one by one from pre-shared keys to RSA certificates. During the migration, a single IKEv2 profile on C8K-HUB must accept both kinds of site.
+
+        How should the engineer configure authentication in this profile?
+    body:
+      options:
+        - { id: a, text: { en: "One `authentication local` command and two `authentication remote` commands" } }
+        - { id: b, text: { en: "Two `authentication local` commands and one `authentication remote` command" } }
+        - { id: c, text: { en: "Two `authentication local` commands and two `authentication remote` commands" } }
+        - { id: d, text: { en: "One `authentication remote` command, without any `authentication local` command" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "An IKEv2 profile accepts only one local method but several remote methods. The local method, `pre-share`, says how C8K-HUB proves its own identity. The two remote methods, `pre-share` and `rsa-sig`, say what it accepts from the sites."
+      options:
+        b: { en: "A second local method isn't accepted, and a single remote method covers only one kind of site." }
+        c: { en: "The two remote methods are correct, but a profile can hold only one local method." }
+        d: { en: "Authentication is configured for each direction. The profile needs a local method, and one remote method covers only one kind of site." }
+    references:
+      - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - Configuring Internet Key Exchange Version 2 [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-cfg-ikev2-flex.html
+
+  - id: encc-qz-31-06
+    objective: "3.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company rebuilds C8K-APP, its Catalyst 8000V in AWS, in another VPC. The private address of GigabitEthernet1 changes from 10.60.0.4 to 10.61.0.4, and the Elastic IP address from 203.0.113.14 to 203.0.113.140. The IOS XE configuration of the new instance is a copy of the old one, and the prefixes of the workloads don't change. The exhibit shows an extract of R14, the on-premises router.
+
+        Which two lines must change on R14? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Extract of the R14 configuration" }
+        body: |
+          ```text
+          crypto ikev2 policy POL-AWS
+           match address local 198.51.100.14
+           proposal PROP-AWS
+          crypto ikev2 keyring KR-AWS
+           peer C8K-APP
+            address 203.0.113.14
+            pre-shared-key Aws14TunnelKey
+          crypto ikev2 profile PROF-AWS
+           match identity remote fqdn c8k-app.example.com
+           identity local fqdn r14.example.com
+          interface Tunnel14
+           ip address 172.16.14.1 255.255.255.252
+           tunnel source GigabitEthernet0/0/0
+           tunnel destination 203.0.113.14
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "`match address local 198.51.100.14`" } }
+        - { id: b, text: { en: "`tunnel destination 203.0.113.14`" } }
+        - { id: c, text: { en: "`match identity remote fqdn c8k-app.example.com`" } }
+        - { id: d, text: { en: "`address 203.0.113.14`" } }
+        - { id: e, text: { en: "`ip address 172.16.14.1 255.255.255.252`" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: "R14 reaches the peer at its public address, so the tunnel destination becomes 203.0.113.140. The address in the keyring is the IKE endpoint address too: with the old value, R14 finds no key for the new address. Nothing else depends on the public address of the peer."
+      options:
+        a: { en: "This line matches the local address of R14, which doesn't change." }
+        c: { en: "The new instance has the same configuration, so it sends the same FQDN identity. This is the advantage of an FQDN over an address." }
+        e: { en: "The addresses inside the tunnel don't depend on the public addresses, and the copy keeps 172.16.14.2 at the other end." }
+    references:
+      - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - Configuring Internet Key Exchange Version 2 [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-cfg-ikev2-flex.html
+
+  - id: encc-qz-31-07
+    objective: "3.2.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        R22 has a static VTI to a Catalyst 8000V in each of two clouds. The engineer wants the largest IPv4 packets and TCP segments that need no fragmentation. The exhibit shows the path and the maximum number of bytes that IPsec adds to each packet, all headers included.
+
+        Drag the values on the left to the commands of R22 on the right. Each value can be used once or not at all.
+    exhibits:
+      - id: ex1
+        title: { en: "Tunnels of R22" }
+        body: |
+          ```text
+          Interface  Encryption                     Path MTU   Added by IPsec
+          Tunnel51   AES-CBC, SHA-256, NAT-T        1500       78
+          Tunnel52   AES-GCM, NAT-T                 1460       62
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: v1, text: { en: "1358" } }
+        - { id: v2, text: { en: "1382" } }
+        - { id: v3, text: { en: "1398" } }
+        - { id: v4, text: { en: "1420" } }
+        - { id: v5, text: { en: "1422" } }
+        - { id: v6, text: { en: "1438" } }
+      targets:
+        - { id: t1, text: { en: "`ip mtu` on Tunnel51" } }
+        - { id: t2, text: { en: "`ip tcp adjust-mss` on Tunnel51" } }
+        - { id: t3, text: { en: "`ip mtu` on Tunnel52" } }
+        - { id: t4, text: { en: "`ip tcp adjust-mss` on Tunnel52" } }
+    answer:
+      mapping: { t1: v5, t2: v2, t3: v3, t4: v1 }
+    explanation:
+      correct:
+        en: "The tunnel MTU is the path MTU minus the bytes that IPsec adds: 1500 − 78 = 1422 and 1460 − 62 = 1398. The MSS is 40 bytes smaller, for the IPv4 and TCP headers: 1382 and 1358. On the 1460-byte path, the common value of 1400 would already be too large."
+      options:
+        v4: { en: "1420 is 1460 − 40. It subtracts the IPv4 and TCP headers from the path MTU but forgets IPsec." }
+        v6: { en: "1438 is 1500 − 62. It combines the path of one tunnel with the overhead of the other." }
+    references:
+      - title: "Best practices for an AWS Site-to-Site VPN customer gateway device - AWS Site-to-Site VPN"
+        url: https://docs.aws.amazon.com/vpn/latest/s2svpn/cgw-best-practice.html
+      - title: "Resolve IPv4 Fragmentation, MTU, MSS, and PMTUD Issues with GRE and IPsec"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/generic-routing-encapsulation-gre/25885-pmtud-ipfrag.html
+
+  - id: encc-qz-31-08
+    objective: "3.2.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        An engineer completes R36 for an IKEv2 tunnel with a pre-shared key to a Catalyst 8000V. The IKEv2 proposal, the IKEv2 policy and the transform set exist. Interface Tunnel36 has its addresses and `tunnel mode ipsec ipv4`, and it is shut down. A change rule of the company says that a command may refer only to objects that already exist.
+
+        Which five actions should the engineer perform in sequence? To answer, move the appropriate actions from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: ipsec, text: { en: "Create the IPsec profile, which refers to the IKEv2 profile" } }
+        - { id: enable, text: { en: "Enable interface Tunnel36" } }
+        - { id: map, text: { en: "Apply a crypto map to the physical interface" } }
+        - { id: keyring, text: { en: "Create the keyring, with the address and the key of the peer" } }
+        - { id: isakmp, text: { en: "Create an ISAKMP policy, with pre-shared key authentication" } }
+        - { id: protect, text: { en: "Add the tunnel protection to interface Tunnel36" } }
+        - { id: ikeprof, text: { en: "Create the IKEv2 profile, which refers to the keyring" } }
+    answer:
+      sequence: [keyring, ikeprof, ipsec, protect, enable]
+    explanation:
+      correct:
+        en: "Each object refers to the previous one: the IKEv2 profile names the keyring, the IPsec profile names the IKEv2 profile, and the tunnel protection names the IPsec profile. Cisco requires the interface to be shut down before the protection is configured, so the interface is enabled last."
+      options:
+        map: { en: "A crypto map belongs to policy-based VPNs. A static VTI uses tunnel protection on the tunnel interface instead." }
+        isakmp: { en: "An ISAKMP policy belongs to IKEv1. With IKEv2, the proposal holds the algorithms and the profile holds the authentication methods." }
+    references:
+      - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - IPsec Virtual Tunnel Interfaces [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-ipsec-virt-tunnl-0.html
+      - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - Configuring Internet Key Exchange Version 2 [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-cfg-ikev2-flex.html
+
+  - id: encc-qz-31-09
+    objective: "3.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        R61 and C8K-FIN, a Catalyst 8000V in Azure, must use a different authentication method in each direction. The exhibit shows the profile of R61, which is complete. Both routers are enrolled with the same certificate authority through a trustpoint named CORP-CA in the global configuration. On C8K-FIN, the identities and the keyring are already in the IKEv2 profile.
+
+        Which commands complete the IKEv2 profile of C8K-FIN?
+    exhibits:
+      - id: ex1
+        title: { en: "IKEv2 profile of R61" }
+        body: |
+          ```text
+          crypto ikev2 profile PROF-FIN
+           match identity remote fqdn c8k-fin.example.com
+           identity local fqdn r61.example.com
+           authentication local rsa-sig
+           authentication remote pre-share
+           keyring local KR-FIN
+           pki trustpoint CORP-CA
+          ```
+    body:
+      options:
+        - id: a
+          text: { en: "`authentication local rsa-sig`, `authentication remote pre-share`, `pki trustpoint CORP-CA`" }
+        - id: b
+          text: { en: "`authentication local pre-share`, `authentication remote rsa-sig`" }
+        - id: c
+          text: { en: "`authentication local pre-share`, `authentication remote rsa-sig`, `pki trustpoint CORP-CA`" }
+        - id: d
+          text: { en: "`authentication local rsa-sig`, `authentication remote rsa-sig`, `pki trustpoint CORP-CA`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "The methods mirror each other: R61 signs with its certificate and expects a pre-shared key, so C8K-FIN proves its identity with the key and expects a signature. In IKEv2, certificate authentication also needs a trustpoint in the profile, because the router doesn't fall back to the trustpoints of the global configuration."
+      options:
+        a: { en: "This is a copy of R61. C8K-FIN would sign with a certificate although R61 expects a pre-shared key." }
+        b: { en: "The methods are correct, but the profile has no trustpoint. A trustpoint that exists only in the global configuration isn't used." }
+        d: { en: "The remote method is correct, but R61 accepts only a pre-shared key from its peer." }
+    references:
+      - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - Configuring Internet Key Exchange Version 2 [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-cfg-ikev2-flex.html
+
+  - id: encc-qz-31-10
+    objective: "3.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        R30 must have one tunnel to C8K-AWS and one to C8K-GCP. The two cloud routers were deployed from the same address plan, so their outside interfaces have the same private address. The workload prefixes are different. Neither router has an `identity local` command. IKE_SA_INIT succeeds with both peers, but R30 then selects no IKEv2 profile for either of them.
+
+        Which change lets R30 select the correct profile for each peer?
+    exhibits:
+      - id: ex1
+        title: { en: "Cloud routers" }
+        body: |
+          ```text
+          Router     GigabitEthernet1   Public address
+          C8K-AWS    10.0.0.4           203.0.113.31
+          C8K-GCP    10.0.0.4           203.0.113.32
+          ```
+      - id: ex2
+        title: { en: "Extract of the R30 configuration" }
+        body: |
+          ```text
+          crypto ikev2 profile PROF-AWS
+           match identity remote address 10.0.0.4 255.255.255.255
+           authentication remote pre-share
+           authentication local pre-share
+           keyring local KR-AWS
+          crypto ikev2 profile PROF-GCP
+           match identity remote address 10.0.0.4 255.255.255.255
+           authentication remote pre-share
+           authentication local pre-share
+           keyring local KR-GCP
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "In each profile of R30, match the public address of the cloud router as the remote identity" } }
+        - { id: b, text: { en: "Set a different FQDN identity on each cloud router, and match it in the profile of R30" } }
+        - { id: c, text: { en: "Merge the two keyrings of R30 into one that has a peer entry for each public address" } }
+        - { id: d, text: { en: "On R30, create an IKEv2 policy for each cloud router, with its own proposal and groups" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "With pre-shared keys, each cloud router sends its own interface address as its identity, and both send 10.0.0.4. This identity matches the two profiles of R30, and IOS XE selects no profile when several match. A different FQDN identity on each cloud router, matched by one profile only, removes the overlap."
+      options:
+        a: { en: "NAT changes the IP header, not the identity inside IKE_AUTH. The routers would still send 10.0.0.4, which would then match no profile." }
+        c: { en: "The keyring supplies the key. It doesn't select the profile, and both profiles would still match the same identity." }
+        d: { en: "The policy and the proposal are used in IKE_SA_INIT, which already succeeds. They play no part in the choice of the profile." }
+    references:
+      - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - Configuring Internet Key Exchange Version 2 [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-cfg-ikev2-flex.html
+      - title: "RFC 7296: Internet Key Exchange Protocol Version 2 (IKEv2)"
+        url: https://www.rfc-editor.org/rfc/rfc7296
