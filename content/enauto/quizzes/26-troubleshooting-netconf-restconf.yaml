@@ -1,0 +1,501 @@
+chapter: 26-troubleshooting-netconf-restconf
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: enauto-qz-26-01
+    objective: "2.6.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A NETCONF script fails on its first `<edit-config>`, and the exhibit shows the error that it logs.
+
+        What does this error tell the engineer?
+    exhibits:
+      - id: ex1
+        title: { en: "Error in the log of the script" }
+        body: |
+          ```text
+          <rpc-error>
+            <error-type>application</error-type>
+            <error-tag>unknown-element</error-tag>
+            <error-severity>error</error-severity>
+            <error-info>
+              <bad-element>descripton</bad-element>
+            </error-info>
+          </rpc-error>
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The router doesn't accept NETCONF connections, so the service must be enabled." } }
+        - { id: b, text: { en: "The user isn't authorized to edit the configuration, so its rights must be changed." } }
+        - { id: c, text: { en: "The connection and the login succeeded, so the content of the request must be corrected." } }
+        - { id: d, text: { en: "Another session holds a lock on the configuration, so the request must be sent later." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Only a NETCONF server that has accepted the session can return an `rpc-error`, so the service, the transport and the login work. The tag `unknown-element` says that the payload contains an element that the model doesn't define at this place, and `bad-element` names it: `descripton` is a spelling mistake for `description`.
+      options:
+        a: { en: "If the service were disabled, the TCP connection to port 830 would fail and there would be no NETCONF reply at all." }
+        b: { en: "A refused authorization gives the tag `access-denied`." }
+        d: { en: "A lock gives the tag `in-use`, or `lock-denied` as the answer to a `<lock>` request." }
+    references:
+      - title: "RFC 6241: Network Configuration Protocol (NETCONF)"
+        url: https://www.rfc-editor.org/rfc/rfc6241.html
+
+  # ------------------------------------------------------------------ 2
+  - id: enauto-qz-26-02
+    objective: "2.6.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Two applications manage `R3`, which runs Cisco IOS XE 17.18: one uses NETCONF and the other uses RESTCONF. The exhibit shows a command run on `R3`.
+
+        What do the two applications experience?
+    exhibits:
+      - id: ex1
+        title: { en: "Command on R3" }
+        body: |
+          ```text
+          R3# show platform software yang-management process
+          confd            : Running
+          nesd             : Running
+          syncfd           : Running
+          ncsshd           : Not Running
+          dmiauthd         : Running
+          vtyserverutild   : Running
+          opdatamgrd       : Running
+          nginx            : Running
+          ndbmand          : Running
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "RESTCONF requests are answered, but no NETCONF session can be opened." } }
+        - { id: b, text: { en: "NETCONF sessions can be opened, but RESTCONF requests get no answer." } }
+        - { id: c, text: { en: "Neither application gets an answer, because both depend on `ncsshd`." } }
+        - { id: d, text: { en: "Both applications can read the configuration, but neither can change it." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `ncsshd` is the NETCONF SSH daemon, so nothing serves NETCONF on this router. RESTCONF requests arrive over HTTPS through `nginx`, which runs, as do the processes that both interfaces share. This is the normal output when `restconf` is configured and `netconf-yang` is not.
+      options:
+        b: { en: "This would be the case if `nginx` were stopped and `ncsshd` were running." }
+        c: { en: "Only NETCONF depends on `ncsshd`. RESTCONF uses `nginx` and the shared processes, such as `confd` and `dmiauthd`." }
+        d: { en: "A stopped `ncsshd` prevents NETCONF sessions altogether. It doesn't make the interfaces read-only." }
+    references:
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - RESTCONF Protocol [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/restconf_protocol.html
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - NETCONF Protocol [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/netconf_protocol.html
+
+  # ------------------------------------------------------------------ 3
+  - id: enauto-qz-26-03
+    objective: "2.6.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        For a year, a NETCONF script has edited the running datastore of `R8` without problem. Since Tuesday, `R8` refuses every edit of the script, but its reads still work. The exhibit shows the only configuration change made on Tuesday. The new line must stay, because another team needs it.
+
+        How should the script be changed?
+    exhibits:
+      - id: ex1
+        title: { en: "Configuration change on R8" }
+        body: |
+          ```text
+           netconf-yang
+          +netconf-yang feature candidate-datastore
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Lock `running` before the edit, then unlock it" } }
+        - { id: b, text: { en: "Send the edit to `running`, then send a commit" } }
+        - { id: c, text: { en: "Send the edit to `startup`, then copy it to `running`" } }
+        - { id: d, text: { en: "Send the edit to `candidate`, then send a commit" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          When the candidate datastore is enabled, NETCONF sessions can no longer write to `running`, but they can still read it. Every change is made in `candidate` and becomes active with a commit, so the script needs both the new target and the commit.
+      options:
+        a: { en: "A lock gives exclusive access to a datastore. It doesn't make `running` writable again." }
+        b: { en: "The edit is still sent to `running`, so it is refused before the commit." }
+        c: { en: "With this feature, configuration changes reach `running` only through the candidate datastore." }
+    references:
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - NETCONF Protocol [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/netconf_protocol.html
+
+  # ------------------------------------------------------------------ 4
+  - id: enauto-qz-26-04
+    objective: "2.6.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        It is 14:30 and all configuration jobs fail on `R10` with the error tag `in-use`. The exhibit shows the state of the datastore. Session 42 belongs to a script whose server crashed at 08:20. Several monitoring sessions to `R10` are open and must not be interrupted.
+
+        Which command should the engineer use on `R10`?
+    exhibits:
+      - id: ex1
+        title: { en: "Datastore of R10" }
+        body: |
+          ```text
+          R10# show netconf-yang datastores
+          Datastore Name             : running
+          Globally Locked By Session : 42
+          Globally Locked Time       : 2026-12-15T08:19:47+00:00
+          ```
+    body:
+      options:
+        - { id: a, text: "`clear configuration lock`" }
+        - { id: b, text: "`clear netconf-yang session 42`" }
+        - { id: c, text: "`no netconf-yang`, then `netconf-yang`" }
+        - { id: d, text: "`request platform software yang-management nacm reset-config`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The lock belongs to a session that nobody uses anymore. `clear netconf-yang session 42` ends only this session and releases both the NETCONF lock and the configuration lock, so the jobs can write again.
+      options:
+        a: { en: "This command clears only the parser configuration lock, not the NETCONF global lock of session 42." }
+        c: { en: "Stopping the service also releases the lock, but it ends all the sessions, including those of the monitoring." }
+        d: { en: "This command restores the initial access rules (NACM). It has no relation to locks." }
+    references:
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - NETCONF Protocol [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/netconf_protocol.html
+
+  # ------------------------------------------------------------------ 5
+  - id: enauto-qz-26-05
+    objective: "2.6.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script must shut down `Loopback20` on `R6`. It sends the RESTCONF request in the exhibit with a user of privilege level 15, and `R6` refuses it with an error. With the same headers, a `GET` on the same URL works.
+
+        What should the engineer change?
+    exhibits:
+      - id: ex1
+        title: { en: "Request" }
+        body: |
+          ```text
+          PATCH /restconf/data/Cisco-IOS-XE-interfaces-oper:interfaces/interface=Loopback20
+
+          {
+            "Cisco-IOS-XE-interfaces-oper:interface": [
+              {"name": "Loopback20", "admin-status": "if-state-down"}
+            ]
+          }
+          ```
+      - id: ex2
+        title: { en: "Tree of the module (excerpt)" }
+        body: |
+          ```text
+          module: Cisco-IOS-XE-interfaces-oper
+            +--ro interfaces
+               +--ro interface* [name]
+                  +--ro name             string
+                  +--ro admin-status?    interfaces-ios-xe-oper:intf-state
+                  +--ro oper-status?     interfaces-ios-xe-oper:oper-state
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Use `PUT` instead of `PATCH`, and keep the URL and the body." } }
+        - { id: b, text: { en: "Write `oper-status` instead of `admin-status` in the same entry." } }
+        - { id: c, text: { en: "Set the leaf `enabled` of `ietf-interfaces` to `false` instead." } }
+        - { id: d, text: { en: "Add a NACM rule that permits the user to write to this module." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          All the nodes of this module are marked `ro`: they are state data, which a client can read but not write. To change the state of the interface, the script must write a configuration node (`rw`), such as `enabled` in `ietf-interfaces`. `admin-status` then shows the result.
+      options:
+        a: { en: "No method can write to a node that isn't configuration." }
+        b: { en: "`oper-status` is also marked `ro`." }
+        d: { en: "The initial rules already permit everything to privilege level 15, and no access rule makes state data writable." }
+    references:
+      - title: "RFC 8340: YANG Tree Diagrams"
+        url: https://www.rfc-editor.org/rfc/rfc8340.html
+      - title: "RFC 8343: A YANG Data Model for Interface Management"
+        url: https://www.rfc-editor.org/rfc/rfc8343.html
+
+  # ------------------------------------------------------------------ 6
+  - id: enauto-qz-26-06
+    objective: "2.6.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        The NETCONF payload of a complex QoS policy is rejected again and again, because its structure doesn't match the native model. The engineer knows the CLI commands of the policy. A lab router has the same model and release as the production routers. NETCONF is enabled on it, and the policy isn't configured.
+
+        The engineer wants to obtain the right structure from the lab router with NETCONF, and then to prove on the same router that the payload of the script creates the whole policy by itself.
+
+        Which five steps should the engineer perform, and in which order? To answer, move the appropriate steps from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: compare, text: { en: "Correct the payload of the script from the structure in the reply." } }
+        - { id: lock, text: { en: "Lock the running datastore from a NETCONF session." } }
+        - { id: sync, text: { en: "Wait for the message `%DMI-5-SYNC_COMPLETE` in the log." } }
+        - { id: test, text: { en: "Remove the policy from the lab router, then send the payload of the script." } }
+        - { id: cli, text: { en: "Configure the policy in the CLI of the lab router." } }
+        - { id: nacm, text: { en: "Reset the NACM configuration of the lab router." } }
+        - { id: read, text: { en: "Read the policy with `<get-config>` and a filter." } }
+    answer:
+      sequence: [cli, sync, read, compare, test]
+    explanation:
+      correct:
+        en: |
+          The CLI commands are known to be right, so the router itself can show how the model represents them. After a CLI change, the running configuration is first synchronized to the DMI datastore, and `SYNC_COMPLETE` marks the end. A `<get-config>` sent earlier could miss the policy. The engineer corrects the payload from this reply. The policy must be removed before the test, because a payload that omits a part of it would otherwise seem to work.
+      options:
+        lock: { en: "The NETCONF lock also locks the configuration parser, so it would block the CLI commands of the first step." }
+        nacm: { en: "The payload is rejected for its structure. Access rules are not involved." }
+    references:
+      - title: "Configure NETCONF/YANG for Cisco IOS XE 16.X Platforms - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/storage-networking/management/200933-YANG-NETCONF-Configuration-Validation.html
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - NETCONF Protocol [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/netconf_protocol.html
+
+  # ------------------------------------------------------------------ 7
+  - id: enauto-qz-26-07
+    objective: "2.6.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company moves the accounts of its routers to RADIUS. On `R7`, the script of the user `netauto` still opens its NETCONF session, but each `<get-config>` now returns the error tag `access-denied`. When an engineer logs in to the CLI of `R7` as `netauto`, the prompt is `R7>`. The RADIUS servers answer all requests, and the NACM configuration of `R7` is the initial one.
+
+        The exhibit shows the AAA configuration of `R7`. What should be done so that the script works again?
+    exhibits:
+      - id: ex1
+        title: { en: "AAA configuration of R7" }
+        body: |
+          ```text
+          username netauto privilege 15 secret 9 <removed>
+          !
+          aaa new-model
+          aaa group server radius RAD-GRP
+           server name RAD1
+           server name RAD2
+          !
+          aaa authentication login default group RAD-GRP local
+          aaa authorization exec default group RAD-GRP local
+          !
+          netconf-yang
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Make the RADIUS servers return privilege level 15 for `netauto`." } }
+        - { id: b, text: { en: "Set the RADIUS password of `netauto` as its local password on `R7`." } }
+        - { id: c, text: { en: "Configure `aaa authorization commands 15 default group RAD-GRP local`." } }
+        - { id: d, text: { en: "Configure `privilege level 15` under `line vty 0 15` on `R7`." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          With `aaa new-model`, the privilege level of a NETCONF user comes from the servers of the list `aaa authorization exec default`. RADIUS answers, so the local entry with privilege 15 isn't used. The prompt `R7>` shows that RADIUS gives no privilege level: the user has the default level 1 and belongs to the group `PRIV01`, and the initial NACM configuration denies everything to all groups except `PRIV15`. The login itself works, which is why the session opens.
+      options:
+        b: { en: "The password is already accepted, because the session opens. The local entry is only a fallback when the servers don't answer." }
+        c: { en: "IOS command authorization doesn't apply to NETCONF. The level comes from the exec authorization." }
+        d: { en: "This gives level 15 to users of the VTY lines in the CLI. The level of a NETCONF user comes from the AAA exec authorization, not from the VTY lines." }
+    references:
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - Model Based AAA [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/model-based-aaa.html
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - NETCONF Protocol [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/netconf_protocol.html
+
+  # ------------------------------------------------------------------ 8
+  - id: enauto-qz-26-08
+    objective: "2.6.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The user `report5` (privilege level 5) must read the interface configuration of `R9` with NETCONF, and nothing else. An administrator has added the rule list in the exhibit to the initial NACM configuration of `R9`. In a new session, `report5` now sends the request in the exhibit and receives an empty `<data/>` element, without any error. The same request sent by a user of privilege level 15 returns eight interfaces.
+
+        `R9` applies NACM as RFC 8341 defines it. What is needed to correct the result?
+    exhibits:
+      - id: ex1
+        title: { en: "Rule list added on R9" }
+        body: |
+          ```text
+          <rule-list>
+            <name>report</name>
+            <group>PRIV05</group>
+            <rule>
+              <name>get-config-permit</name>
+              <module-name>ietf-netconf</module-name>
+              <rpc-name>get-config</rpc-name>
+              <access-operations>exec</access-operations>
+              <action>permit</action>
+            </rule>
+          </rule-list>
+          ```
+      - id: ex2
+        title: { en: "Request of report5" }
+        body: |
+          ```text
+          <get-config>
+            <source><running/></source>
+            <filter type="subtree">
+              <interfaces xmlns="urn:ietf:params:xml:ns:yang:ietf-interfaces"/>
+            </filter>
+          </get-config>
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "A filter with the namespace of `Cisco-IOS-XE-native` in the request of `report5`" } }
+        - { id: b, text: { en: "A rule that permits `exec` on the operation `get` of `ietf-netconf` for `PRIV05`" } }
+        - { id: c, text: { en: "The value `permit` for the leaf `exec-default` in the NACM configuration of `R9`" } }
+        - { id: d, text: { en: "A rule that permits `read` on the module `ietf-interfaces` for the group `PRIV05`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          NACM checks two things: the right to run the operation, and the right to read each data node. The rule permits only the first one. For the data, `read-default` is `deny`, and nodes that a user can't read are silently left out of the reply instead of causing `access-denied`. A `read` rule on `ietf-interfaces` gives access to this data only. As for any rule change, `report5` must then open a new session.
+      options:
+        a: { en: "The filter is correct, because it returns eight interfaces to another user. The native module would be just as unreadable for `PRIV05`." }
+        b: { en: "`<get-config>` is already permitted, otherwise the reply would be `access-denied`. `<get>` would also return no data." }
+        c: { en: "This leaf concerns the execution of operations, which already works here. It would also open the other operations to every group." }
+    references:
+      - title: "RFC 8341: Network Configuration Access Control Model"
+        url: https://www.rfc-editor.org/rfc/rfc8341.html
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - Model Based AAA [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/model-based-aaa.html
+
+  # ------------------------------------------------------------------ 9
+  - id: enauto-qz-26-09
+    objective: "2.6.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Every night, a job configures `R4` with NETCONF as the user `netauto`. The candidate datastore isn't enabled. At 08:00, the logging host that the job configured is missing from `R4`. The exhibits show the log of the job and an abridged extract of the log of `R4`; both clocks are synchronized. Apart from what the logs show, nobody changed or saved the configuration.
+
+        Which three conclusions are correct? (Choose three.)
+    exhibits:
+      - id: ex1
+        title: { en: "Log of the job" }
+        body: |
+          ```text
+          02:00:05  edit-config running, NTP servers    ok
+          02:00:07  cisco-ia:save-config                ok
+          02:00:12  edit-config running, logging host   ok
+          02:14:33  edit-config running, SNMP location  rpc-error
+                    error-tag: in-use, error-app-tag: config-locked
+                    error-info: session-id 0
+          02:14:33  job stopped
+          ```
+      - id: ex2
+        title: { en: "Log of R4 (abridged extract)" }
+        body: |
+          ```text
+          02:00:05 %DMI-5-CONFIG_I: Configured from NETCONF/RESTCONF by netauto
+          02:00:12 %DMI-5-CONFIG_I: Configured from NETCONF/RESTCONF by netauto
+          02:14:30 %SYS-5-CONFIG_I: Configured from console by jdoe on vty0
+          02:14:31 %DMI-5-SYNC_START: External change to running configuration detected
+          02:14:39 %DMI-5-SYNC_COMPLETE: The running configuration has been
+                   synchronized to the DMI data store
+          05:30:02 %SYS-5-RESTART: System restarted
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "The logging host was lost at 05:30, because it was never in the startup configuration." } }
+        - { id: b, text: { en: "The logging host was lost at 02:14, because the synchronization replaced the changes of the job." } }
+        - { id: c, text: { en: "The SNMP request can be sent again without any change to its payload." } }
+        - { id: d, text: { en: "The SNMP request failed because another NETCONF session held the lock." } }
+        - { id: e, text: { en: "The change that `jdoe` made in the CLI is no longer in the configuration." } }
+        - { id: f, text: { en: "The NTP servers are no longer in the configuration." } }
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: |
+          The job saved the configuration at 02:00:07, before it configured the logging host. After the restart at 05:30, `R4` runs its startup configuration, which contains the NTP servers but neither the logging host nor the change of `jdoe`. The SNMP request arrived at 02:14:33, while `R4` was synchronizing the CLI change to the DMI datastore. `in-use` is a temporary state, not a payload error, so the same request can be sent again after `SYNC_COMPLETE`.
+      options:
+        b: { en: "The synchronization copies the running configuration to the DMI datastore, so that both agree. It doesn't remove earlier changes from the running configuration." }
+        d: { en: "The session ID 0 means that the holder isn't a NETCONF session. The log shows a synchronization after a CLI change at that moment." }
+        f: { en: "The NTP servers were configured at 02:00:05 and saved at 02:00:07, so they are still there after the restart." }
+    references:
+      - title: "Configure NETCONF/YANG for Cisco IOS XE 16.X Platforms - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/storage-networking/management/200933-YANG-NETCONF-Configuration-Validation.html
+      - title: "RFC 6241: Network Configuration Protocol (NETCONF)"
+        url: https://www.rfc-editor.org/rfc/rfc6241.html
+
+  # ------------------------------------------------------------------ 10
+  - id: enauto-qz-26-10
+    objective: "2.6.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A developer tests four independent RESTCONF requests on `R1`, and each one fails. The exhibit shows them with the status codes of the responses; the paths are relative to `/restconf/data/`. `R1` follows RFC 8040 and supports `ietf-interfaces`, `ietf-ip` and `iana-if-type`. The headers and the user are correct. `Loopback10` and `GigabitEthernet0/0/3` are configured on `R1`; `Loopback40` and `Loopback41` are not.
+
+        Each request needs a single correction to give the result that its body describes. All the other interfaces must keep their configuration.
+
+        Match each request with its correction. Each correction can be used once or not at all.
+    exhibits:
+      - id: ex1
+        title: { en: "Requests and status codes" }
+        body: |
+          ```text
+          1  PATCH ietf-interfaces:interfaces/interface=Loopback40 -> 404
+             {"ietf-interfaces:interface": [{"name": "Loopback40",
+               "type": "iana-if-type:softwareLoopback", "description": "MGMT"}]}
+
+          2  PATCH ietf-interfaces:interfaces/interface=GigabitEthernet0/0/3 -> 404
+             {"ietf-interfaces:interface": [{"name": "GigabitEthernet0/0/3",
+               "description": "WAN"}]}
+
+          3  POST ietf-interfaces:interfaces -> 400
+             {"ietf-interfaces:interfaces": {"interface": [{"name": "Loopback41",
+               "type": "iana-if-type:softwareLoopback", "enabled": true}]}}
+
+          4  PATCH ietf-interfaces:interfaces/interface=Loopback10 -> 400
+             {"ietf-interfaces:interface": [{"name": "Loopback10", "ipv4":
+               {"address": [{"ip": "10.255.0.10", "prefix-length": 32}]}}]}
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: module, text: { en: "Add a module name to a member of the body" } }
+        - { id: type, text: { en: "Add the mandatory leaf `type` to the entry" } }
+        - { id: put, text: { en: "Send the request with `PUT`" } }
+        - { id: quotes, text: { en: "Write a value of the body as a JSON string" } }
+        - { id: encode, text: { en: "Percent-encode the key in the URL" } }
+        - { id: outer, text: { en: "Remove the outer container from the body" } }
+      targets:
+        - { id: r1, text: { en: "Request 1" } }
+        - { id: r2, text: { en: "Request 2" } }
+        - { id: r3, text: { en: "Request 3" } }
+        - { id: r4, text: { en: "Request 4" } }
+    answer:
+      mapping:
+        r1: put
+        r2: encode
+        r3: outer
+        r4: module
+    explanation:
+      correct:
+        en: |
+          Request 1: `PATCH` never creates its target, and `Loopback40` doesn't exist; `PUT` on the entry creates it. Request 2: the interface exists, but each `/` in the key is read as a separator of the path; the key must be `GigabitEthernet0%2F0%2F3`. Request 3: the body of a `POST` contains the child to create, here `ietf-interfaces:interface`, not the target container again. Request 4: `ipv4` is added to the interface by the module `ietf-ip`, so its name must be `ietf-ip:ipv4`.
+      options:
+        type: { en: "Requests 1 and 3, which create an interface, already contain `type`. Requests 2 and 4 change existing interfaces, so `PATCH` can leave it out." }
+        quotes: { en: "`enabled` is a boolean and `prefix-length` a small integer: both are correctly written without quotation marks." }
+    references:
+      - title: "RFC 8040: RESTCONF Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc8040.html
+      - title: "RFC 7951: JSON Encoding of Data Modeled with YANG"
+        url: https://www.rfc-editor.org/rfc/rfc7951.html
