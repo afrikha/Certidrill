@@ -1,0 +1,43 @@
+id: dcnauto-4a-val-lost-peer-passes
+objective: "4.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    After a change, a job runs the test in the exhibit on a leaf switch. During the change, the remote VTEP 10.0.0.13 disappeared from `show nve peers`: it isn't in the table anymore. The job reports `PASSED`.
+
+    How should the engineer correct the test?
+exhibits:
+  - id: ex1
+    title: {en: "Test section"}
+    body: |
+      ```python
+      @aetest.test
+      def peers_up(self):
+          output = self.device.parse("show nve peers")
+          peers = output["nve1"]["peer_ip"]
+          for ip, peer in peers.items():
+              if peer["peer_state"] != "up":
+                  self.failed(f"{ip} is {peer['peer_state']}")
+      ```
+body:
+  options:
+    - {id: a, text: {en: "Compare `peer_state` with `Up` instead of `up`, as in the output of the switch"}}
+    - {id: b, text: {en: "Replace `self.failed` with `self.errored`, so that a lost VTEP isn't ignored"}}
+    - {id: c, text: {en: "Move the loop into the setup section, so that it runs before the VTEP is lost"}}
+    - {id: d, text: {en: "Loop over a list of expected VTEPs instead of the peers that the switch returns"}}
+answer: {optionId: d}
+explanation:
+  correct:
+    en: |
+      The loop examines only the peers that are still in the table. A peer that has disappeared is never examined, so the test passes. The expected VTEPs must come from the change request or from a source of truth, and the test must check that each one is present and up.
+  options:
+    a: {en: "The parser writes the state in lowercase. With `Up`, the test would fail for every peer that works."}
+    b: {en: "The result is never set, because the loop doesn't contain the lost VTEP. Another method isn't called either."}
+    c: {en: "The job starts after the change. The table would be the same in the setup section."}
+references:
+  - title: "Section Results — pyATS Documentation"
+    url: https://pubhub.devnetcloud.com/media/pyats/docs/aetest/results.html
+  - title: "Behavior & Flow — pyATS Documentation"
+    url: https://pubhub.devnetcloud.com/media/pyats/docs/easypy/behavior.html
