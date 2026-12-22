@@ -1,0 +1,60 @@
+id: encc-3a-gcp-config-review
+objective: "3.1.3"
+type: multi
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An engineer reviews the configuration of R90 before the first connection to a Google Cloud HA VPN tunnel. The exhibits show the Google Cloud values and the configuration of R90. The IKEv2 configuration is correct.
+
+    Which two corrections are required? (Choose two.)
+exhibits:
+  - id: gcp
+    title: { en: "Google Cloud values" }
+    body: |
+      ```text
+      Gateway interface 0     198.51.100.190
+      Cloud Router BGP        169.254.190.1/30, ASN 64690
+      Peer BGP                169.254.190.2/30, ASN 65390
+      Phase 2 encryption      AES-GCM-16-256
+      Diffie-Hellman          Group 20, both phases
+      ```
+  - id: cfg
+    title: { en: "R90 configuration" }
+    body: |
+      ```text
+      crypto ipsec profile IPSEC-R90
+       set transform-set GCM-256
+       set pfs group14
+       set ikev2-profile IKE-R90
+      !
+      interface Tunnel90
+       ip address 169.254.190.2 255.255.255.0
+       tunnel mode ipsec ipv4
+       tunnel destination 198.51.100.190
+       tunnel protection ipsec profile IPSEC-R90
+      !
+      router bgp 65390
+       neighbor 169.254.190.1 remote-as 64690
+      ```
+body:
+  choose: 2
+  options:
+    - { id: a, text: { en: "Change the local AS of R90 to 64690" } }
+    - { id: b, text: { en: "Change the mask of Tunnel90 to 255.255.255.252" } }
+    - { id: c, text: { en: "Change the neighbor address to 198.51.100.190" } }
+    - { id: d, text: { en: "Change the PFS group in the IPsec profile to group 20" } }
+    - { id: e, text: { en: "Change the tunnel mode to gre ip" } }
+answer: { optionIds: [b, d] }
+explanation:
+  correct:
+    en: "The BGP addresses of a Cloud VPN tunnel share a /30, so the mask of Tunnel90 must be 255.255.255.252 instead of a /24 mask. The tunnel is configured for group 20 in phase 2, but R90 uses group 14 for PFS. The ASNs and the addresses already agree."
+  options:
+    a: { en: "This is the ASN of the Cloud Router. HA VPN needs R90 to use the peer ASN, 65390." }
+    c: { en: "This is the outside address of the gateway. BGP runs between the link-local addresses inside the tunnel." }
+    e: { en: "Cloud VPN gateways end IPsec tunnels only. R90 correctly uses an IPsec tunnel mode." }
+references:
+  - title: "Create an HA VPN gateway to a peer VPN gateway | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/network-connectivity/docs/vpn/how-to/creating-ha-vpn
+  - title: "Supported IKE ciphers | Cloud VPN | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/network-connectivity/docs/vpn/concepts/supported-ike-ciphers

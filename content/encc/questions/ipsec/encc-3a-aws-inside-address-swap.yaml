@@ -1,0 +1,55 @@
+id: encc-3a-aws-inside-address-swap
+objective: "3.1.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    R12 terminates an AWS Site-to-Site VPN connection that uses BGP. The IKEv2 and IPsec security associations of the first tunnel are up, but the BGP session never reaches the Established state. The exhibits show the values from the AWS configuration file and the R12 configuration.
+
+    Which change on R12 brings up the BGP session?
+exhibits:
+  - id: aws
+    title: { en: "AWS values, tunnel 1" }
+    body: |
+      ```text
+      Outside address, virtual private gateway   198.51.100.93
+      Outside address, customer gateway          192.0.2.130
+      Inside address, virtual private gateway    169.254.63.17/30
+      Inside address, customer gateway           169.254.63.18/30
+      ASN, virtual private gateway               64530
+      ASN, customer gateway                      65180
+      ```
+  - id: cfg
+    title: { en: "R12 configuration" }
+    body: |
+      ```text
+      interface Tunnel5
+       ip address 169.254.63.17 255.255.255.252
+       tunnel source 192.0.2.130
+       tunnel mode ipsec ipv4
+       tunnel destination 198.51.100.93
+       tunnel protection ipsec profile AWS-IPSEC
+      !
+      router bgp 65180
+       neighbor 169.254.63.18 remote-as 64530
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Use 198.51.100.93 as the BGP neighbor instead of the inside address" } }
+    - { id: b, text: { en: "Add ebgp-multihop 2 to the neighbor and keep the two addresses" } }
+    - { id: c, text: { en: "Change the remote AS to 65180 to match the customer gateway" } }
+    - { id: d, text: { en: "Use 169.254.63.18 on Tunnel5 and 169.254.63.17 as the neighbor" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "The AWS file gives 169.254.63.17 to the virtual private gateway and 169.254.63.18 to the customer gateway. R12 uses them the other way round, so it tries to peer with its own end of the link. The inside addresses of a tunnel are not interchangeable: each end must take the one that AWS assigned to it."
+  options:
+    a: { en: "The outside address terminates IKE and IPsec. AWS runs BGP between the two inside addresses of the tunnel." }
+    b: { en: "The peers share the /30 of the tunnel, so they are directly connected. More hops do not fix an address that sits on the wrong end." }
+    c: { en: "AS 65180 is the local AS of R12. The remote AS has to stay 64530, the ASN of the AWS side." }
+references:
+  - title: "Troubleshoot AWS Site-to-Site VPN connectivity with a Cisco IOS customer gateway device - AWS Site-to-Site VPN"
+    url: https://docs.aws.amazon.com/vpn/latest/s2svpn/Cisco_Troubleshooting.html
+  - title: "Configure tunnel options for AWS Site-to-Site VPN - AWS Site-to-Site VPN"
+    url: https://docs.aws.amazon.com/vpn/latest/s2svpn/tunnel-configure.html

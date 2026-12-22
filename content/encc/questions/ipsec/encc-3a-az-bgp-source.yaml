@@ -1,0 +1,55 @@
+id: encc-3a-az-bgp-source
+objective: "3.1.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    R34 has a working tunnel and a host route to the APIPA BGP address of an Azure VPN gateway, 169.254.21.133. The BGP session does not come up. With APIPA addresses, Azure does not initiate the session, so R34 has to do it. The exhibits show the local network gateway in Azure and the configuration of R34.
+
+    What should the engineer change to bring up the session?
+exhibits:
+  - id: lng
+    title: { en: "Local network gateway" }
+    body: |
+      ```text
+      IP address            192.0.2.34
+      Address space         (empty)
+      ASN                   65134
+      BGP peer IP address   169.254.21.134
+      ```
+  - id: cfg
+    title: { en: "R34 configuration" }
+    body: |
+      ```text
+      interface Loopback34
+       ip address 169.254.21.134 255.255.255.255
+      !
+      interface Tunnel34
+       ip address 192.168.34.1 255.255.255.252
+      !
+      router bgp 65134
+       neighbor 169.254.21.133 remote-as 65515
+       neighbor 169.254.21.133 ebgp-multihop 2
+      !
+      ip route 169.254.21.133 255.255.255.255 Tunnel34
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add a static route to 169.254.21.134 through Tunnel34 on R34" } }
+    - { id: b, text: { en: "Set the BGP peer IP address to 192.0.2.34 in the local network gateway" } }
+    - { id: c, text: { en: "Add update-source Loopback34 to the neighbor on R34" } }
+    - { id: d, text: { en: "Add 169.254.21.134/32 to the address space of the local network gateway" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "Azure expects the session from the peer address in the local network gateway, 169.254.21.134. Without `update-source`, R34 opens the TCP session from the address of its outgoing interface, Tunnel34. The source address of the session must match the address that Azure has configured."
+  options:
+    a: { en: "This address is on R34 itself. R34 needs a route to the Azure address, which it already has." }
+    b: { en: "The peer address must not be the public IP address of the VPN device." }
+    d: { en: "An APIPA peer address cannot be added to the address space, and this field does not change the source of the session." }
+references:
+  - title: "Configure BGP for Azure VPN Gateway - Azure VPN Gateway | Microsoft Learn"
+    url: https://learn.microsoft.com/en-us/azure/vpn-gateway/configure-bgp
+  - title: "Configure iBGP and eBGP with or without a Loopback Address"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/13751-23.html

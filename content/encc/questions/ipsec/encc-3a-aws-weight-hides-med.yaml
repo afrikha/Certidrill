@@ -1,0 +1,44 @@
+id: encc-3a-aws-weight-hides-med
+objective: "3.1.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    R31 uses both tunnels of an AWS Site-to-Site VPN connection with BGP. During each AWS tunnel endpoint update of tunnel 1, R31 keeps sending traffic into tunnel 1 until its BGP session drops. AWS advertises a lower MED on tunnel 2 before the update. The exhibit shows the BGP configuration of R31.
+
+    What should the engineer do so that R31 follows the MED signal?
+exhibits:
+  - id: cfg
+    title: { en: "R31 configuration" }
+    body: |
+      ```text
+      router bgp 65240
+       neighbor 169.254.88.1 remote-as 64512
+       neighbor 169.254.88.1 description AWS tunnel 1
+       neighbor 169.254.88.5 remote-as 64512
+       neighbor 169.254.88.5 description AWS tunnel 2
+       !
+       address-family ipv4
+        neighbor 169.254.88.1 activate
+        neighbor 169.254.88.1 weight 300
+        neighbor 169.254.88.5 activate
+       exit-address-family
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Apply weight 300 to neighbor 169.254.88.5 and 400 to 169.254.88.1" } }
+    - { id: b, text: { en: "Set local preference 200 inbound on neighbor 169.254.88.1" } }
+    - { id: c, text: { en: "Prepend AS 65240 twice to the routes sent to neighbor 169.254.88.5" } }
+    - { id: d, text: { en: "Remove the weight from neighbor 169.254.88.1" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "During an endpoint update, AWS sets a lower outbound MED on the other tunnel so that the router moves its traffic. Weight and local preference have a higher priority than MED. They must be the same on both tunnels, so the weight on the first neighbor has to go."
+  options:
+    a: { en: "The weights would still differ, so R31 would still choose tunnel 1 before it compares the MED values." }
+    b: { en: "The weight is compared before local preference, and local preference before MED. This adds a second reason to stay on tunnel 1." }
+    c: { en: "This affects the path from AWS to R31. It does not change how R31 selects its own outbound tunnel." }
+references:
+  - title: "Routing during VPN tunnel endpoint updates - AWS Site-to-Site VPN"
+    url: https://docs.aws.amazon.com/vpn/latest/s2svpn/routing-vpn-tunnel-updates.html
