@@ -1,0 +1,42 @@
+id: ensld-1c-filter-subsidiary-as
+objective: "1.5.2"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Company AS 64500 provides Internet access to its subsidiary, AS 64510, which announces 198.51.100.0/24 to it with BGP. The providers never receive this prefix from AS 64500. The exhibit shows the outbound policy.
+
+    The prefix must reach the providers, and both filters must remain. What should be changed?
+exhibits:
+  - id: ex1
+    title: { en: "Outbound policy toward both providers" }
+    body: |
+      ```text
+      ip as-path access-list 1 permit ^$
+      ip prefix-list OWN seq 5 permit 203.0.113.0/24
+      ip prefix-list OWN seq 10 permit 198.51.100.0/24
+      !
+      route-map TO-ISP permit 10
+       match as-path 1
+       match ip address prefix-list OWN
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Remove `match as-path 1` from the route map" } }
+    - { id: b, text: { en: "Permit the AS path `^64510$` in the AS-path list" } }
+    - { id: c, text: { en: "Permit all AS paths with `.*` in the AS-path list" } }
+    - { id: d, text: { en: "Increase the local preference of the subsidiary's route" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "The route has the AS path 64510, so `^$`, which matches only an empty path, rejects it even though the prefix list permits it. An explicit entry for the subsidiary's AS allows this route and nothing else."
+  options:
+    a: { en: "The prefix would be announced, but only one of the two filters would remain." }
+    c: { en: "The AS-path filter would no longer block anything, so the protection would be lost." }
+    d: { en: "The route is already the only one for this prefix. The outbound filter would still reject it." }
+references:
+  - title: "Configure BGP with Two Different Service Providers"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/217964-configure-sample-for-bgp-with-two-differ.html
+  - title: "RFC 7454: BGP Operations and Security"
+    url: https://www.rfc-editor.org/rfc/rfc7454.html
