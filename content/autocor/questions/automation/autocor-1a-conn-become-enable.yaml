@@ -1,0 +1,46 @@
+id: autocor-1a-conn-become-enable
+objective: "1.1.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The local account `netops` lands in user EXEC mode (prompt `SW1>`) when it logs in to SW1. A playbook run with the group variables in the exhibit gathers facts successfully, then fails on its first configuration task with the message shown.
+
+    Which change lets the playbook configure SW1?
+exhibits:
+  - id: vars
+    title: { en: "group_vars/ios.yml" }
+    body: |
+      ```text
+      ansible_connection: ansible.netcommon.network_cli
+      ansible_network_os: cisco.ios.ios
+      ansible_user: netops
+      ansible_password: "{{ vault_ios_password }}"
+      ```
+  - id: err
+    title: { en: "Task error" }
+    body: |
+      ```text
+      TASK [Access VLANs] ************************************************
+      fatal: [sw1]: FAILED! => {"changed": false, "msg": "operation requires privilege escalation"}
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Change the connection to `ansible.netcommon.netconf` so that the tasks do not depend on CLI privilege levels." } }
+    - { id: b, text: { en: "Add `ansible_command_timeout: 60` so that the switch has more time to enter configuration mode." } }
+    - { id: c, text: { en: "Add `ansible_become: true`, `ansible_become_method: enable` and an `ansible_become_password` stored in Ansible Vault." } }
+    - { id: d, text: { en: "Add `ansible_become: true` and `ansible_become_method: sudo` with the enable secret as the become password." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "Configuration commands need privileged EXEC mode. The IOS platform guide supports Enable Mode through privilege escalation: `ansible_become: true` with `ansible_become_method: enable` and `ansible_become_password`, kept in Ansible Vault rather than in clear text."
+  options:
+    a: { en: "`cisco.ios` CLI and resource modules run over `network_cli`; switching to NETCONF does not make these modules work and does not fix the missing enable step." }
+    b: { en: "The task fails because the session is still at the `>` prompt, not because a command times out." }
+    d: { en: "`sudo` is the become method for Linux and Unix hosts. IOS XE uses the `enable` become method." }
+references:
+  - title: "IOS Platform Options — Ansible Community Documentation"
+    url: https://docs.ansible.com/projects/ansible/latest/network/user_guide/platform_ios.html
+  - title: "Network Debug and Troubleshooting Guide — Ansible Community Documentation"
+    url: https://docs.ansible.com/projects/ansible/latest/network/user_guide/network_debug_troubleshooting.html

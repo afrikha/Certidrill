@@ -62,6 +62,7 @@ Started 2026-12-15, after wave 5 was merged (PR #58), under the owner's standing
 | Q-autocor-3e | OK : 37 questions, 0 problème ; « show ip http server secure status » affichant le trustpoint : non confirmé, à revérifier en FIX |
 | Q-autocor-1f | OK : 55 questions, 0 problème ; sessions simultanées SD-WAN Manager 100 ou 250 selon la page, aucune réponse n'en dépend |
 | Q-autocor-1d | OK : 55 questions, 0 problème ; chapitre 14 : error-tag du 409 donné comme data-exists, RFC 8040 §4.4.1 dit resource-denied, à corriger en FIX |
+| Q-autocor-1a | OK : 56 questions, 0 problème ; chapitre 11 : delegate_to: localhost présenté comme nécessaire, alors que copy s'exécute déjà sur le nœud de contrôle avec network_cli, à corriger en FIX |
 
 ## Review / FIX notes
 - ENSDWI Umbrella vs Secure Access : les guides Catalyst SD-WAN documentent à la fois l'intégration Cisco Umbrella et l'intégration Cisco Secure Access (depuis 20.13.1 / 17.13.1a) ; R-cisco-12 confirme qu'Umbrella n'est pas renommé côté SD-WAN, alors que le profil ENCOR parle de « Secure Access DNS Defense (formerly Umbrella DNS) ». Décision orchestrateur : écrire les deux noms tels que les guides SD-WAN les emploient ; aucune réponse ne doit dépendre du choix entre ces noms.
