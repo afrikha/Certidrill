@@ -1,0 +1,476 @@
+chapter: 44-file-triage-binaries
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: cbrfir-qz-44-01
+    objective: "4.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        On a Linux analysis station, an analyst renames the working copy of a program from `tool.exe` to `tool.txt`, and does nothing else to it. The analyst then calculates the SHA-256 hash and runs the `file` command again.
+
+        What is different from the results before the change?
+    body:
+      options:
+        - { id: a, text: { en: "The hash changes, but the type reported by `file` does not" } }
+        - { id: b, text: { en: "The type reported by `file` changes, but the hash does not" } }
+        - { id: c, text: { en: "Neither the hash nor the type reported by `file` changes" } }
+        - { id: d, text: { en: "Both the hash and the type reported by `file` change" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "The name is not part of the content. The hash is calculated from the content, and `file` compares the content with known signatures, so both results stay the same. This is why an analyst identifies a file from its header and its hash, not from its extension."
+      options:
+        a: { en: "The hash changes only if at least one byte of the content changes. Renaming changes no byte of the content." }
+        b: { en: "`file` doesn't use the extension to choose the type. It still finds the header of a Windows program." }
+        d: { en: "Both results depend on the content, which is the same as before." }
+    references:
+      - title: "file(1) - Linux manual page"
+        url: https://man7.org/linux/man-pages/man1/file.1.html
+      - title: "SP 800-86, Guide to Integrating Forensic Techniques into Incident Response"
+        url: https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-86.pdf
+
+  # ------------------------------------------------------------------ 2
+  - id: cbrfir-qz-44-02
+    objective: "4.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        In a hexadecimal dump of `agent.bin`, an analyst sees the text `cmd`, stored as the bytes `63 6d 64` between two zero bytes. The command `strings agent.bin` does not list this text.
+
+        Which command lists it?
+    body:
+      options:
+        - { id: a, text: { en: "`strings -n 3 agent.bin`" } }
+        - { id: b, text: { en: "`strings -t x agent.bin`" } }
+        - { id: c, text: { en: "`strings -e l agent.bin`" } }
+        - { id: d, text: { en: "`strings -n 8 agent.bin`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "By default, `strings` prints only sequences of at least four printable characters. `cmd` has three, so the minimum must be lowered with `-n 3`. The price is a longer list with more meaningless sequences."
+      options:
+        b: { en: "`-t x` adds the offset of each string in hexadecimal. The minimum length is still four." }
+        c: { en: "`-e l` searches for 16-bit characters. In this file, the letters follow each other without zero bytes between them." }
+        d: { en: "This raises the minimum to eight characters, so even fewer strings are listed." }
+    references:
+      - title: "strings(1) - Linux manual page"
+        url: https://man7.org/linux/man-pages/man1/strings.1.html
+
+  # ------------------------------------------------------------------ 3
+  - id: cbrfir-qz-44-03
+    objective: "4.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An analyst must choose the right laboratory machine for `viewer.bin`, a file without any description. The exhibit shows three parts of the file.
+
+        What is this file?
+    exhibits:
+      - id: ex1
+        title: { en: "Three extracts of viewer.bin" }
+        body: |
+          ```text
+          $ od -A x -t x1z -N 16 viewer.bin
+          000000 4d 5a 90 00 00 00 00 00 00 00 00 00 00 00 00 00  >MZ..............<
+          $ od -A x -t x1z -j 0x30 -N 16 viewer.bin
+          000030 00 00 00 00 00 00 00 00 00 00 00 00 80 00 00 00  >................<
+          $ od -A x -t x1z -j 0x80 -N 16 viewer.bin
+          000080 50 45 00 00 4c 01 05 00 20 1f 3c 6a 00 00 00 00  >PE..L... .<j....<
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "A program for MS-DOS only, because it starts with `MZ`" } }
+        - { id: b, text: { en: "A Windows program for x86, with the machine type `0x14c`" } }
+        - { id: c, text: { en: "A Windows program for x64, with the machine type `0x8664`" } }
+        - { id: d, text: { en: "A damaged program, because `PE` is missing at the offset `0x3c`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The four bytes at the offset `0x3c` are `80 00 00 00`, which is `0x80` in little-endian order. At `0x80`, the signature `PE` and two zero bytes confirm a Windows program. The next two bytes, `4c 01`, are the machine type `0x14c`, used for x86 processors."
+      options:
+        a: { en: "`MZ` alone would only prove an MS-DOS stub. Here the stub points to a valid PE signature." }
+        c: { en: "The machine type for x64 is stored as `64 86`. The file contains `4c 01`." }
+        d: { en: "The offset `0x3c` contains the position of the signature, not the signature itself." }
+    references:
+      - title: "PE Format - Win32 apps | Microsoft Learn"
+        url: https://learn.microsoft.com/en-us/windows/win32/debug/pe-format
+      - title: "od(1) - Linux manual page"
+        url: https://man7.org/linux/man-pages/man1/od.1.html
+
+  # ------------------------------------------------------------------ 4
+  - id: cbrfir-qz-44-04
+    objective: "4.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An analyst checks a folder with the script in the exhibit. One of the files, `budget.pdf`, is a Bash script that starts with `#!/bin/bash`.
+
+        What does the script print for this file, and why?
+    exhibits:
+      - id: ex1
+        title: { en: "Main part of the script" }
+        body: |
+          ```python
+          MAGIC = {b"MZ": {"exe", "dll"},
+                   b"%PDF-": {"pdf"},
+                   b"PK\x03\x04": {"zip", "docx"}}
+
+          for path in sorted(Path(sys.argv[1]).iterdir()):
+              data = path.read_bytes()
+              known = next((exts for sig, exts in MAGIC.items()
+                            if data.startswith(sig)), None)
+              ok = known is None or path.suffix.lstrip(".").lower() in known
+              print("ok" if ok else "MISMATCH", path.name)
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "`MISMATCH`, because the content does not start with `%PDF-`" } }
+        - { id: b, text: { en: "`MISMATCH`, because `#!` is the signature of another format" } }
+        - { id: c, text: { en: "`ok`, because the extension `pdf` is in the table of formats" } }
+        - { id: d, text: { en: "`ok`, because the content matches no signature in the table" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "The script searches the table for a signature that matches the start of the content. `#!` is not in the table, so `known` is `None`, and the script prints `ok` without looking at the extension. Here, `ok` means \"no contradiction found\", not \"this is a PDF\". The files without a known signature must be checked with `file`."
+      options:
+        a: { en: "The script never checks that a file named `.pdf` starts with `%PDF-`. It starts from the content, not from the extension." }
+        b: { en: "The table contains only three signatures, and `#!` is not one of them." }
+        c: { en: "The extension is compared only if a signature was found. Here the first condition, `known is None`, is already true." }
+    references:
+      - title: "Built-in functions — Python 3.15.3 documentation"
+        url: https://docs.python.org/3/library/functions.html
+      - title: "file(1) - Linux manual page"
+        url: https://man7.org/linux/man-pages/man1/file.1.html
+
+  # ------------------------------------------------------------------ 5
+  - id: cbrfir-qz-44-05
+    objective: "4.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An employee received `order.docm` from an unknown sender and did not open it. Its hash is unknown. `file` reports `Microsoft Word 2007+`, and `strings` shows no meaningful text except the names of the members. The exhibit shows the list of these members.
+
+        What should the analyst do next?
+    exhibits:
+      - id: ex1
+        title: { en: "Members of order.docm" }
+        body: |
+          ```text
+          $ python3 -m zipfile -l order.docm
+          File Name                                Modified             Size
+          [Content_Types].xml               2026-12-21 08:14:06         1312
+          _rels/.rels                       2026-12-21 08:14:06          590
+          word/document.xml                 2026-12-21 08:14:06         4207
+          word/vbaProject.bin               2026-12-21 08:14:06        18944
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Extract the macro code from a copy and read it without starting Word" } }
+        - { id: b, text: { en: "Open a copy in Word on the employee's computer and look for a macro warning" } }
+        - { id: c, text: { en: "Close the case, because the header, the extension and the strings are normal" } }
+        - { id: d, text: { en: "Disassemble the document with `objdump -D`, because it contains a program" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "`word/vbaProject.bin` shows that the document contains macros, which `file` does not report. The members of the container are compressed, so `strings` on the whole file cannot show the commands of a macro. The analyst must extract the code and read it as text. Word is not needed, so nothing can run."
+      options:
+        b: { en: "This opens unknown content on a production computer. A warning would only confirm that macros exist, which the list already shows." }
+        c: { en: "A matching extension only means that the type is not hidden. The empty result of `strings` comes from the compression." }
+        d: { en: "The container is a ZIP archive with a VBA project, not an object file with machine code." }
+    references:
+      - title: "Command and Scripting Interpreter: Visual Basic, Sub-technique T1059.005 - Enterprise | MITRE ATT&CK®"
+        url: https://attack.mitre.org/techniques/T1059/005/
+      - title: "zipfile — Work with ZIP archives — Python 3.15.3 documentation"
+        url: https://docs.python.org/3/library/zipfile.html
+
+  # ------------------------------------------------------------------ 6
+  - id: cbrfir-qz-44-06
+    objective: "4.4.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Five unknown Windows programs wait for static analysis. The laboratory measured the values in the exhibit. The entropy is in bits per byte, and the column "Code" covers only the sections that are marked as executable.
+
+        For which two files should the analyst recommend unpacking before the code is read in a disassembler? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Triage table" }
+        body: |
+          ```text
+                       Entropy
+          File         File   Code   Imports  Remark
+          setup.exe    7.96   6.31   214      .rsrc is 96 % of the file
+          tool.exe     6.05   6.22   168      sections UPX0, UPX1, .rsrc
+          ctl.exe      5.62   6.08     2      LoadLibraryA, GetProcAddress
+          view.exe     7.41   7.93     4      sections .text, .data, .rsrc
+          sync.exe     1.01   7.91     3      zeros are 92 % of the file
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "`setup.exe`" } }
+        - { id: b, text: { en: "`tool.exe`" } }
+        - { id: c, text: { en: "`ctl.exe`" } }
+        - { id: d, text: { en: "`view.exe`" } }
+        - { id: e, text: { en: "`sync.exe`" } }
+    answer: { optionIds: [d, e] }
+    explanation:
+      correct:
+        en: "Packed code is compressed or encrypted on disk, so the sections that hold it have an entropy close to 8, and few imports remain visible. This is the case for `view.exe`, although its section names are ordinary, and for `sync.exe`, whose zeros lower the average of the whole file. A disassembler would show only the unpacking code and meaningless instructions. This says nothing yet about malicious intent."
+      options:
+        a: { en: "The high value comes from the resources, for example compressed installation files. The code has a normal entropy, and 214 imports are visible." }
+        b: { en: "A section name is only a label that anyone can write. The code is not compressed, and 168 imports are visible." }
+        c: { en: "Two imports mean that the program finds its other functions at run time. That deserves attention, but the entropy shows that the code can already be read." }
+    references:
+      - title: "Obfuscated Files or Information: Software Packing, Sub-technique T1027.002 - Enterprise | MITRE ATT&CK®"
+        url: https://attack.mitre.org/techniques/T1027/002/
+      - title: "PE Format - Win32 apps | Microsoft Learn"
+        url: https://learn.microsoft.com/en-us/windows/win32/debug/pe-format
+
+  # ------------------------------------------------------------------ 7
+  - id: cbrfir-qz-44-07
+    objective: "4.5.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A Linux program was found on a file server. A partner reports that this family stores the name of its server encoded with a XOR key of one byte, which is written in the decoding loop. The company wants to know which hosts asked for this name. The rules of the case do not allow the program to be executed. The original is preserved, and its hash is recorded. The exhibit shows the first results.
+
+        Which five steps should the analyst perform, and in which order? To answer, move the appropriate steps to the answer area and arrange them in the correct order.
+    exhibits:
+      - id: ex1
+        title: { en: "First results (extracts)" }
+        body: |
+          ```text
+          $ file syncd
+          syncd: ELF 64-bit LSB executable, x86-64, version 1 (SYSV),
+          statically linked, no section header
+          $ objdump -d syncd
+          syncd:     file format elf64-x86-64
+          $ upx -t syncd
+          testing syncd [OK]
+          ```
+    body:
+      count: 5
+      actions:
+        - { id: dns, text: { en: "Search the DNS logs for the server name" } }
+        - { id: bytes, text: { en: "Print the encoded bytes with `objdump -s`, limited by a start and a stop address" } }
+        - { id: all, text: { en: "Disassemble the original with `objdump -D`, which also reads data sections" } }
+        - { id: unpack, text: { en: "Unpack a copy with `upx -d` and record the hash of the result" } }
+        - { id: xor, text: { en: "Apply the key to the encoded bytes with a short Python script" } }
+        - { id: run, text: { en: "Start a copy in a sandbox and read the name in its DNS queries" } }
+        - { id: loop, text: { en: "Find the decoding loop with `objdump -d`, and note the key and the address of its input" } }
+    answer:
+      sequence: [unpack, loop, bytes, xor, dns]
+    explanation:
+      correct:
+        en: "The program is packed with UPX and has no section headers, so `objdump` finds no code in it. Unpacking restores the sections. The loop then gives the key and the address of the encoded bytes, and this address is needed to print them. The script turns the bytes into the server name, which is the value to search for in the DNS logs."
+      options:
+        all: { en: "`-D` also works with sections, and this file has no section headers. The result is as empty as with `-d`." }
+        run: { en: "The rules of the case do not allow the program to be executed, not even in a sandbox." }
+    references:
+      - title: "objdump(1) - Linux manual page"
+        url: https://man7.org/linux/man-pages/man1/objdump.1.html
+      - title: "UPX: the Ultimate Packer for eXecutables - Homepage"
+        url: https://upx.github.io/
+
+  # ------------------------------------------------------------------ 8
+  - id: cbrfir-qz-44-08
+    objective: "4.5.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A stripped Linux program was started in a sandbox without any argument. It printed a usage message and ended. The analyst wants a second run that reaches the network code at `1169`.
+
+        At the address `118d`, `%edi` contains the number of arguments, including the program name, and `%rsi` contains the address of the argument list, with 8 bytes for each entry. `access` returns 0 if the file exists, and `strcmp` returns 0 if the two texts are equal.
+
+        Which conditions must the second run have?
+    exhibits:
+      - id: ex1
+        title: { en: "Disassembly (extract)" }
+        body: |
+          ```text
+          118d:  cmp    $0x1,%edi
+          1190:  jle    11c9                # prints a text and ends
+          1192:  mov    %rsi,%rbp
+          119a:  lea    0xe8b(%rip),%rdi    # 202c
+          11a1:  call   1060 <access@plt>
+          11a8:  test   %eax,%eax
+          11aa:  jne    11e3                # ends the program
+          11ac:  mov    0x8(%rbp),%rdi
+          11b0:  lea    0xe89(%rip),%rsi    # 2040
+          11b7:  call   1040 <strcmp@plt>
+          11bc:  test   %eax,%eax
+          11be:  jne    11da                # ends the program
+          11c0:  call   1169                # network code
+          ```
+      - id: ex2
+        title: { en: "Section .rodata" }
+        body: |
+          ```text
+          2000 01000200 73746174 75732e65 78616d70  ....status.examp
+          2010 6c652e6e 65740075 73616765 3a207570  le.net.usage: up
+          2020 6463686b 203c6d6f 64653e00 2f766172  dchk <mode>./var
+          2030 2f746d70 2f2e7570 6463686b 2e6f6b00  /tmp/.updchk.ok.
+          2040 73796e63 00                          sync.
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The argument `sync`, and no file `/var/tmp/.updchk.ok` on the machine" } }
+        - { id: b, text: { en: "The argument `status.example.net`, and a file `/var/tmp/.updchk.ok` on the machine" } }
+        - { id: c, text: { en: "The argument `/var/tmp/.updchk.ok`, and a file `sync` in the current folder" } }
+        - { id: d, text: { en: "The argument `sync`, and a file `/var/tmp/.updchk.ok` on the machine" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "Three tests must be passed. With one argument, `%edi` is 2, so `jle` does not jump. The text at `202c` is `/var/tmp/.updchk.ok`: `access` must return 0, because `jne` ends the program for any other value, so the file must exist. Then `0x8(%rbp)`, the first argument after the program name, is compared with the text at `2040`, `sync`. If they are equal, the call to `1169` is reached."
+      options:
+        a: { en: "If the file does not exist, `access` does not return 0, and the jump at `11aa` ends the program." }
+        b: { en: "The name `status.example.net` starts at `2004`. No instruction of the extract compares it with the argument." }
+        c: { en: "This exchanges the two texts. `202c` is given to `access` as a path, and `2040` to `strcmp` for the comparison with the argument." }
+    references:
+      - title: "access(2) - Linux manual page"
+        url: https://man7.org/linux/man-pages/man2/access.2.html
+      - title: "objdump(1) - Linux manual page"
+        url: https://man7.org/linux/man-pages/man1/objdump.1.html
+
+  # ------------------------------------------------------------------ 9
+  - id: cbrfir-qz-44-09
+    objective: "4.5.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        An analyst reads four loops of a stripped x86-64 program in the default syntax of `objdump`. Before each loop, all counters and results are set to 0. In the loops B and D, `%rax` starts at the first byte of a buffer, and `%rdi` contains the address after its last byte.
+
+        Match each loop with what it does. Each description can be used once or not at all.
+    exhibits:
+      - id: ex1
+        title: { en: "Loops A and B" }
+        body: |
+          ```text
+          A   100a:  movzbl (%rsi,%rax,1),%ecx
+              100e:  mov    %cl,(%rdi,%rax,1)
+              1011:  add    $0x1,%rax
+              1015:  cmp    %rax,%rdx
+              1018:  jne    100a
+
+          B   10c6:  cmpb   $0x37,(%rax)
+              10c9:  sete   %cl
+              10cc:  movzbl %cl,%ecx
+              10cf:  add    %ecx,%edx
+              10d1:  add    $0x1,%rax
+              10d5:  cmp    %rdi,%rax
+              10d8:  jne    10c6
+          ```
+      - id: ex2
+        title: { en: "Loops C and D" }
+        body: |
+          ```text
+          C   1065:  add    $0x1,%rax
+              1069:  cmpb   $0x0,(%rdi,%rax,1)
+              106d:  jne    1065
+
+          D   109e:  movzbl (%rax),%ecx
+              10a1:  xor    %ecx,%edx
+              10a3:  add    $0x1,%rax
+              10a7:  cmp    %rdi,%rax
+              10aa:  jne    109e
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: sum, text: { en: "Calculates one check value from all bytes, without changing the buffer" } }
+        - { id: tosi, text: { en: "Copies bytes from the buffer at `%rdi` to the buffer at `%rsi`" } }
+        - { id: count, text: { en: "Counts how often one value occurs in the buffer" } }
+        - { id: dec, text: { en: "Decodes the buffer in place with a constant key of one byte" } }
+        - { id: len, text: { en: "Finds the length of a text that ends with a zero byte" } }
+        - { id: todi, text: { en: "Copies bytes from the buffer at `%rsi` to the buffer at `%rdi`" } }
+      targets:
+        - { id: t1, text: { en: "Loop A" } }
+        - { id: t2, text: { en: "Loop B" } }
+        - { id: t3, text: { en: "Loop C" } }
+        - { id: t4, text: { en: "Loop D" } }
+    answer:
+      mapping: { t1: todi, t2: count, t3: len, t4: sum }
+    explanation:
+      correct:
+        en: "`objdump` uses AT&T syntax by default: the source comes first, the destination last. Loop A reads from `%rsi` and writes to `%rdi`. Loop B compares each byte with `0x37`; `sete` gives 1 if they are equal, and this result is added to `%edx`. Loop C increases `%rax` until it finds a zero byte. Loop D combines each byte with `%edx` by XOR: the result stays in the register, and no instruction writes to the buffer."
+      options:
+        tosi: { en: "This is loop A read in Intel order, with the destination first. In AT&T syntax, `mov %cl,(%rdi,%rax,1)` writes to the buffer at `%rdi`." }
+        dec: { en: "A decoding loop would write the result back to memory. Loop B only compares with a constant, and loop D uses XOR without a constant key and without writing to memory." }
+    references:
+      - title: "objdump(1) - Linux manual page"
+        url: https://man7.org/linux/man-pages/man1/objdump.1.html
+
+  # ------------------------------------------------------------------ 10
+  - id: cbrfir-qz-44-10
+    objective: "4.5.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        During an incident, a team analyzed the Linux program `agent-a` completely, but did not execute it. A colleague then finds `agent-b` on another server. The exhibits show the analysis of `agent-a` and a comparison of the two files. No network log has been examined yet.
+
+        Which three statements belong in the report? (Choose three.)
+    exhibits:
+      - id: ex1
+        title: { en: "Analysis of agent-a" }
+        body: |
+          ```text
+          Encoded data   17 bytes at the file offset 0x2010, in .rodata
+          Decoding       loop in .text: each byte XOR 0x5a
+          Result         node1.example.net
+          Use            name passed to gethostbyname, then connect to port 8443
+          ```
+      - id: ex2
+        title: { en: "Comparison (hashes shortened)" }
+        body: |
+          ```text
+          File     Size    SHA-256 of the file  SHA-256 of .text
+          agent-a  14,320  e833939069...cb09    5d216b0dcf...a43d
+          agent-b  14,320  ae46a7e08b...7118    5d216b0dcf...a43d
+
+          All bytes that differ:
+          Offset  agent-a  agent-b
+          0x2014  6b       68
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "`agent-b` connected to its server on port 8443 before it was found." } }
+        - { id: b, text: { en: "`agent-b` is built to contact the server `node2.example.net`." } }
+        - { id: c, text: { en: "`agent-b` uses another XOR key, because its encoded data is different." } }
+        - { id: d, text: { en: "The analysis of the code of `agent-a` is also valid for `agent-b`." } }
+        - { id: e, text: { en: "`agent-b` is a damaged copy, because only one byte is different." } }
+        - { id: f, text: { en: "A search for the hash of the file `agent-a` cannot find `agent-b`." } }
+    answer: { optionIds: [b, d, f] }
+    explanation:
+      correct:
+        en: "The sections `.text` have the same hash, so the code and the key `0x5a` in it are identical. The offset `0x2014` is the fifth byte of the encoded name. In `agent-a`, `0x6b` XOR `0x5a` is `0x31`, the character `1`. In `agent-b`, `0x68` XOR `0x5a` is `0x32`, the character `2`. The hash of a whole file changes with one byte, so the team must also search for the second hash, for both server names or for a pattern in the common code."
+      options:
+        a: { en: "Static analysis shows what a program can do. Only network logs, a memory image or an execution can show that a connection took place." }
+        c: { en: "The key is in the decoding loop, and `.text` is identical in the two files. The different byte belongs to the encoded name." }
+        e: { en: "The changed byte decodes to a valid character at a meaningful place in the name. This points to another configuration, not to random damage." }
+    references:
+      - title: "Obfuscated Files or Information: Encrypted/Encoded File, Sub-technique T1027.013 - Enterprise | MITRE ATT&CK®"
+        url: https://attack.mitre.org/techniques/T1027/013/
+      - title: "objdump(1) - Linux manual page"
+        url: https://man7.org/linux/man-pages/man1/objdump.1.html
