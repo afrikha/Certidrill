@@ -70,7 +70,7 @@ The action is set per filter in the subject.
 | Option | Use | Watch for |
 | --- | --- | --- |
 | Permit | Default | – |
-| Deny | An exception inside a wider permission, such as a vzAny permit | Its priority can be left at the default level or changed |
+| Deny | An exception inside a wider permission, such as a vzAny permit | At the default level, it wins over a permit for the same pair. Highest, Medium and Lowest place it at the level of EPG-to-EPG, vzAny-to-EPG and vzAny-to-vzAny rules |
 | Directive Log | Logs the matching packets | Rate limited |
 | Directive Enable Policy Compression | Shares TCAM entries between identical rules | Permit only; per-rule statistics are lost |
 
@@ -115,7 +115,7 @@ vzAny represents all EPGs, all endpoint security groups and all external EPGs of
 The benefit is TCAM: one rule with a wildcard replaces a rule per EPG pair. Limits to know:
 
 - vzAny can **consume** an inter-VRF contract but cannot **provide** one.
-- With the scope Application Profile, the wildcard is expanded into individual rules and the TCAM saving disappears.
+- Do not combine vzAny with the scope Application Profile. A vzAny-to-EPG contract is expanded into individual rules, which cancels the TCAM saving, and a vzAny-to-vzAny contract is not implemented with this scope.
 - It includes the external EPGs of L3Outs, so an open vzAny contract also opens the VRF to the outside prefixes they classify.
 
 <!-- section: preferred-group | objectives: 1.6.6 -->
@@ -128,7 +128,7 @@ A preferred group is a set of EPGs in a VRF that communicate freely without cont
 | Member to member | No |
 | Any traffic with an excluded EPG | Yes |
 
-An external EPG that classifies `0.0.0.0/0` cannot be a member; Cisco's workaround is to classify `0.0.0.0/1` and `128.0.0.0/1`. The group is not a TCAM saving in itself: ACI programs one permit for the whole VRF, and then deny rules to and from **each excluded** EPG.
+An external EPG that classifies `0.0.0.0/0` cannot be a member; Cisco's workaround is to classify `0.0.0.0/1` and `128.0.0.0/1`. The group is not a TCAM saving in itself: ACI programs one permit for the whole VRF, and then deny rules to and from **each excluded** EPG. A vzAny-to-vzAny contract with a specific filter still wins over these denies; with the `default` filter, it comes after them.
 
 Three ways to open a VRF:
 

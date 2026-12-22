@@ -35,7 +35,7 @@ The AAEP alone puts no VLAN on a port. It only says which domains, and therefore
 
 One EPG can use several methods at the same time, for example static ports for physical servers and a VMM domain for virtual machines.
 
-Restrictions of the static leaf: all ports of the leaf become Layer 2 ports, so routed interfaces are not possible on this leaf and an L3Out there must use an SVI. A static port cannot override a static leaf binding. It is not supported on a leaf to which an APIC is connected.
+Restrictions of the static leaf: all ports of the leaf become Layer 2 ports, so do not use it on a border leaf. A static port cannot override a static leaf binding. It is not supported on a leaf to which an APIC is connected.
 
 <!-- section: static-port | objectives: 3.1.2 -->
 ## Creating a static port
@@ -164,15 +164,15 @@ To use one VLAN for two EPGs on the same leaf, set the scope to **Port Local Sco
 <!-- section: verify | objectives: 3.1.2 -->
 ## Verification and faults
 
-A correct binding shows the EPG and its bridge domain on the port:
+`show vlan encap-id 420 extended` shows whether the leaf has the VLAN and for which EPG. Filtered on the port, `show vlan extended` lists the EPG and its bridge domain:
 
 ```text
-Node-103# show vlan encap-id 420 extended
+Leaf103# show vlan extended | egrep "Encap|----|1/13"
 
  VLAN Name                             Encap            Ports
  ---- -------------------------------- ---------------- ------------------------
- 1    lc_TN:lc_APP:lc_EPG              vlan-420         Eth1/13
- 19   lc_TN:lc_BD                      vxlan-16416666   Eth1/13
+ 2    Prod:App1:EPG-Web                vlan-420         Eth1/13
+ 18   Prod:BD-Web                      vxlan-16416666   Eth1/13
 ```
 
 The first column is the internal VLAN of the leaf, not the VLAN on the wire. The wire VLAN is in the `Encap` column.
@@ -181,8 +181,8 @@ Most binding errors raise **fault F0467** on the EPG. Its description gives the 
 
 | Text in F0467 | Cause | Correction |
 | --- | --- | --- |
-| `invalid-vlan` | The EPG has no domain, or the VLAN is not in the pool of its domain | Associate the domain, or add the VLAN to the pool |
-| `invalid-path` | No domain with this VLAN is common to the EPG **and the port** | Add the domain to the AAEP, or check that the port uses the right policy group |
+| `invalid-vlan`, with or without `invalid-path` | The EPG has no domain, or the VLAN is not in the pool of its domain | Associate the domain, or add the VLAN to the pool |
+| `invalid-path` alone | No domain with this VLAN is common to the EPG **and the port** | Add the domain to the AAEP, check that the port uses the right policy group, then check the domain of the EPG |
 | `encap-already-in-use` | Another EPG uses the VLAN on this leaf | Use another VLAN, another leaf, or port local scope |
 
 Commands on the APIC:
@@ -203,4 +203,4 @@ Troubleshoot in the order of the chain: fault on the EPG, domain of the EPG, VLA
 - Bind a vPC once, to the vPC policy group path. One policy group per vPC.
 - AAEP to EPG deploys the EPG on every port of the AAEP, including future ones.
 - One VLAN maps to one EPG per leaf, unless port local scope is used with separate bridge domains, ports, domains and pools.
-- F0467: `invalid-vlan` points to the EPG domain or pool, `invalid-path` to the domain of the port, `encap-already-in-use` to another EPG.
+- F0467: `invalid-vlan` points to the EPG domain or pool, `invalid-path` alone usually to the domain of the port, `encap-already-in-use` to another EPG.

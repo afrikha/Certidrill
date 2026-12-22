@@ -26,7 +26,7 @@ The leaf gives each encapsulation VLAN its own fabric identifier, the FD VLAN VN
 <!-- section: external-design | objectives: 3.1.1 -->
 ## Connecting external switches safely
 
-A loop escapes STP when **two different VLANs of the same external network are mapped to one bridge domain**. Broadcast from VLAN 10 leaves the fabric on VLAN 20, but the BPDUs of VLAN 10 stay in VLAN 10. If SW1 and SW2 are also linked outside the fabric, the traffic can circulate.
+A loop escapes STP when **two different VLANs of the same external network are mapped to one bridge domain**. Broadcast from VLAN 10 leaves the fabric on VLAN 20, but the BPDUs of VLAN 10 stay in VLAN 10. If something outside the fabric also bridges VLAN 10 with VLAN 20, for example a cable between an access port of each VLAN, the traffic circulates and no switch sees the loop. The fabric must be the only connection between the two VLANs.
 
 | Recommendation | Reason |
 | --- | --- |
@@ -77,7 +77,7 @@ Parameters of the global policy:
 | --- | --- | --- |
 | Transmission frequency | 2 seconds (range 100 ms to 300 s) | Interval between MCP packets |
 | Loop detect multiplication factor | 3 | Number of packets received before the port is declared looped |
-| Initial delay | 180 seconds | Time after startup during which MCP takes no action, so that external STP can converge |
+| Initial delay | Check the policy | Time after startup during which MCP takes no action, so that external STP can converge. Set 0 if the external network does not run STP |
 | Loop protection action | Port Disable | Cleared: MCP only reports the loop |
 | Enable MCP PDU per VLAN | Cleared | Sends tagged MCP packets in the EPG VLANs of the port |
 
@@ -121,7 +121,7 @@ A port disabled by MCP carries no user traffic until it is enabled again:
 | EP Loop Protection | A MAC address moves too often | Port disabled, or learning disabled in the bridge domain | Disabled |
 | Rogue EP Control | An endpoint moves too often | Only this endpoint is frozen | Disabled |
 | BPDU guard | A BPDU on a host port | Port error-disabled | Disabled |
-| Storm control | Broadcast, multicast or unknown unicast above a rate | Excess traffic dropped, optional shutdown | Not configured |
+| Storm control | Broadcast, multicast or unknown unicast above a rate | Excess traffic dropped (the shutdown action is not supported since release 4.1(1)) | Not configured |
 | LLDP wiring check | A cable between two leaf ports of the fabric | Port carries no data traffic | Built in |
 
 These features are complementary. Enable MCP at least on every port that faces an external switch, within the scale limits. MCP finds the looped port, whereas endpoint controls and storm control limit the effects.

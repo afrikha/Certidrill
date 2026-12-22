@@ -166,8 +166,8 @@ Fault **F0467** on an EPG says that a port and VLAN couldn't be configured as as
 
 | Text of the fault | Meaning | Check |
 | --- | --- | --- |
-| `invalid-vlan` | The EPG has no domain, or its domain doesn't contain the VLAN | Domain on the EPG, then the blocks of the pool |
-| `invalid-path` | The EPG and the port have no domain in common | AAEP in the policy group, domain in the AAEP, selector, switch profile |
+| `invalid-vlan`, with or without `invalid-path` | The EPG has no domain, or its domain doesn't contain the VLAN | Domain on the EPG, then the blocks of the pool |
+| `invalid-path` alone | No domain with this VLAN is common to the EPG and the port | AAEP in the policy group, domain in the AAEP, selector, switch profile, then the domain on the EPG |
 | `encap-already-in-use` | Another EPG uses this VLAN on this leaf | A different VLAN, or VLAN scope **Port Local** |
 
 By default, a VLAN identifies one EPG per leaf. The Port Local scope, set in an L2 interface policy, lets a second EPG reuse the VLAN on another port, provided that it is in another bridge domain and uses another domain and another pool.
@@ -191,4 +191,4 @@ An empty answer from the second command means that the VLAN isn't deployed on th
 - vPC: explicit protection group of two leaves, no peer link, anycast TEP from the TEP pool.
 - Interface configuration (`infraPortConfig`) is the recommended method; the profiles become read-only.
 - Pod policy, pod policy group, pod profile: a policy that isn't attached does nothing. Without route reflectors, external routes stay on the border leaf.
-- F0467: `invalid-vlan`, `invalid-path` and `encap-already-in-use` point to different links of the chain.
+- F0467: read the whole text. `invalid-vlan` points to the EPG domain or its pool, `invalid-path` alone usually to the port side, `encap-already-in-use` to another EPG.

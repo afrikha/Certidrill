@@ -32,7 +32,7 @@ The orchestrator is a management tool: it is not in the data path, and neither a
 
 | Requirement | Detail |
 | --- | --- |
-| Links to the spines | Point-to-point Layer 3 **subinterfaces with VLAN 4** |
+| Links to the spines | Point-to-point Layer 3 **subinterfaces with VLAN 4**, on the spine and on the first router |
 | Routing | OSPF, or eBGP; OSPF and BGP can coexist in the domain, one protocol per link is recommended |
 | MTU | At least 50 bytes above the endpoint frames. The control plane uses 9000-byte packets by default: carry them, or reduce the control-plane MTU on each APIC |
 | Isolation | A dedicated VRF is recommended when the network is shared |
@@ -40,7 +40,7 @@ The orchestrator is a management tool: it is not in the data path, and neither a
 
 A too small MTU has a typical symptom: the BGP sessions **establish**, but endpoint updates or large data packets are lost, because the spines cannot reassemble fragmented VXLAN packets.
 
-Not every spine needs to be connected; plan at least two per site. Two sites, and only two, can also be connected with back-to-back spines, on dark fiber or an equivalent point-to-point service.
+Not every spine needs to be connected; plan at least two per site. Two sites, and only two, can also be connected with back-to-back spines, on dark fiber or an equivalent point-to-point service. When a third site joins, all spines connect to the ISN, and the dark fiber moves to the first routers of the two sites.
 
 The spines announce a small number of /32 addresses to the network:
 
@@ -105,7 +105,7 @@ Rules enforced by the orchestrator:
 
 - A template is deployed to **all** its sites together. To change one site only, use a template associated with this site only.
 - Dependencies are respected: the template with the VRF is deployed before the template with its bridge domain, and removed after it.
-- No circular dependency between templates. This is why external EPGs often have their own template.
+- No circular dependency between templates: with the VRF in template 1 and its bridge domain in template 2, template 1 cannot also contain an EPG of this bridge domain. This is why external EPGs often have their own template.
 
 Before the deployment, the **deployment plan** shows what will be created in which site. Versions of a template are kept, so you can return to an earlier one.
 
@@ -131,21 +131,21 @@ A stretched EPG needs no contract for its own endpoints: communication within an
 <!-- section: bd-scenarios | objectives: 6.2.1 -->
 ## Three ways to treat a bridge domain
 
-The behavior is chosen for each bridge domain, with two options: **L2 Stretch** and **Intersite BUM Traffic Allow**.
+The behavior is chosen for each bridge domain, with two options: **L2 Stretch** and, available only with it, **Inter-Fabric BUM Traffic Allow** (Intersite BUM Traffic Allow in older releases).
 
-| Scenario | L2 Stretch | Intersite BUM | Use |
+| Scenario | L2 Stretch | BUM between sites | Use |
 | --- | --- | --- | --- |
 | Layer 3 only | Off | Off | Different subnets in each site, routed communication |
 | Layer 2 without flooding | **On** | **Off** | The same subnet in both sites: **IP mobility**, disaster recovery, live migration, without extending the fault domain |
 | Layer 2 with flooding | **On** | **On** | Applications that need broadcast or Layer 2 multicast, such as some clusters |
 
-The second scenario is the strength of Multi-Site. The gateway exists in both sites, ARP requests are delivered in unicast to the known endpoint, and a broadcast storm remains in its site.
+The second scenario is the strength of Multi-Site. The gateway exists in both sites, ARP requests are delivered in unicast to the known endpoint, and a broadcast storm remains in its site. Do not enable ARP flooding on the APIC for such a bridge domain: the flooded requests would stay in the site, and ARP between the sites would fail.
 
-In the third, one spine per bridge domain is the designated forwarder. It sends a unicast copy of each BUM frame to the O-MTEP of every other site: this is **ingress replication**, and the reason why the ISN needs no multicast.
+In the third, one spine per bridge domain is the designated forwarder. It sends a unicast copy of each BUM frame to the O-MTEP of every other site: this is **ingress replication**, and the reason why the ISN needs no multicast. **Optimized WAN Bandwidth** gives the bridge domain a multicast group from a separate range, so that the frames of others are not replicated with it. It is off for imported bridge domains.
 
 When a subnet is stretched, both sites announce it to the WAN. Incoming traffic can arrive in the wrong site, cross the ISN and return by the other exit, which a stateful firewall refuses. The remedy is the advertisement of **host routes** by the L3Out of the site in which the endpoint is located.
 
-> **Exam tip.** Read the requirement word by word. "Keep the IP address after recovery in the other site" means L2 Stretch without BUM. "The cluster heartbeat uses broadcast" adds Intersite BUM Traffic Allow. "Routed only" means neither.
+> **Exam tip.** Read the requirement word by word. "Keep the IP address after recovery in the other site" means L2 Stretch without BUM. "The cluster heartbeat uses broadcast" adds Inter-Fabric BUM Traffic Allow. "Routed only" means neither.
 
 <!-- section: combined | objectives: 6.2.1 -->
 ## Combining and troubleshooting
@@ -157,7 +157,8 @@ A Multi-Pod fabric can be one site of a Multi-Site domain: an active/active pair
 | No BGP session between sites | Routes to the EVPN router IDs, VLAN 4 subinterfaces, OSPF or BGP with the ISN |
 | Sessions up, endpoints or large packets missing | MTU of the ISN |
 | Session up, one EPG pair does not communicate | Contract deployed from the orchestrator, shadow objects, translation entries |
-| Unicast works, broadcast does not | Intersite BUM Traffic Allow on the bridge domain |
+| Unicast works, broadcast does not | Inter-Fabric BUM Traffic Allow on the bridge domain |
+| Sites that communicate through their L3Outs lose traffic after a first contract between sites | The shadow subnet moves the traffic of the other EPGs to VXLAN, without translation entries: do not mix the two paths |
 | Template shown as out of sync | Change made directly on the APIC |
 
 On a spine, `show dcimgr repo vnid-maps` and `show dcimgr repo sclass-maps` display the translation entries for VNIDs and class IDs.
@@ -174,4 +175,4 @@ On a spine, `show dcimgr repo vnid-maps` and `show dcimgr repo sclass-maps` disp
 - L2 Stretch without BUM gives IP mobility without flooding; BUM uses ingress replication toward the O-MTEP.
 - Change the objects in the orchestrator, not on the APIC.
 
-Sources: [ACI Multi-Site Architecture White Paper](https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/application-centric-infrastructure/white-paper-c11-739609.html), [Connecting Multiple ACI Fabrics Through the Orchestration Page, Nexus Dashboard 4.3.1](https://www.cisco.com/c/en/us/td/docs/dcn/nd/4x/articles-431/connecting-multiple-aci-fabrics-orchestration.html), [ACI Multi-Pod White Paper](https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/application-centric-infrastructure/white-paper-c11-737855.html).
+Sources: [ACI Multi-Site Architecture White Paper](https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/application-centric-infrastructure/white-paper-c11-739609.html), [Connecting Multiple ACI Fabrics Through the Orchestration Page, Nexus Dashboard 4.3.1](https://www.cisco.com/c/en/us/td/docs/dcn/nd/4x/articles-431/connecting-multiple-aci-fabrics-orchestration.html), [ACI Multi-Pod White Paper](https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/application-centric-infrastructure/white-paper-c11-737855.html); [Schemas and Application Templates, Nexus Dashboard 4.3.1](https://www.cisco.com/c/en/us/td/docs/dcn/nd/4x/articles-431/schemas-and-application-templates.html).

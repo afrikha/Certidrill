@@ -59,6 +59,7 @@ Bridge domains are created under **Tenants > tenant > Networking > Bridge Domain
 | Unicast Routing | Enabled | Allows the gateway function and IP address learning |
 | Limit IP Learning to Subnet | Enabled | Learn an IP address only if it belongs to a subnet of the bridge domain |
 | Multi Destination Flooding | Flood in BD | Scope of broadcast, Layer 2 multicast and link-layer frames; alternatives are Flood in Encapsulation and Drop |
+| IGMP snooping | Enabled | Sends multicast only to ports with receivers. Without a multicast router (PIM), the segment needs a **querier**: enable it in the IGMP snooping policy and set **Querier IP** on a subnet |
 
 Three usual profiles:
 

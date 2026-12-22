@@ -76,6 +76,8 @@ One node profile with one interface profile, or one profile per leaf or per inte
 | SVI | Port, direct port channel, virtual port channel | VLAN of the Layer 3 domain pool | vPC, or the same port shared with EPG VLANs |
 | Floating SVI | No static path to the external device; anchor nodes are declared | VLAN | Virtual routers or firewalls that move between hosts |
 
+A port that EPGs already use as a trunk is a Layer 2 port. It cannot also be a routed interface or subinterface: use an SVI.
+
 > **Exam trap.** Only an SVI can use a vPC. If the external router is attached with a vPC to Leaf101 and Leaf102, the interface type is SVI, never routed interface or subinterface.
 
 **Addresses on a vPC.** The pair consumes three addresses: a primary address for side A, a primary address for side B, and a secondary address shared by both. Dynamic protocols peer with the two primary addresses, and routing peering over a vPC is supported without special design. For static routing, the external device uses the shared secondary address as its next hop, so one leaf can fail without changing the route. BGP sessions are sourced only from the primary address.
@@ -89,7 +91,7 @@ One node profile with one interface profile, or one profile per leaf or per inte
 | **Encap Scope** | Local: each L3Out has its own external bridge domain, so two L3Outs cannot use the same VLAN on the same leaf | VRF: L3Outs of the same VRF share the VLAN and SVI. The address, MTU and other SVI values must match in each L3Out |
 | **Auto State** | Disabled: the SVI stays up even when all its member ports are down | Enabled: the SVI goes down with its last member port. With a vPC, the ports must be down on both leaves |
 
-> **Exam tip.** A static route through an SVI stays in the table after the link fails, because Auto State is disabled by default. Enable Auto State, use BFD on the static route, or track the next hop with IP SLA.
+> **Exam tip.** A static route through an SVI stays in the table after the link fails, because Auto State is disabled by default. Enable Auto State, use BFD on the static route, or track the next hop with IP SLA (IP SLA for static routes is not supported in a vPC topology).
 
 <!-- section: static-routes | objectives: 3.2.1 -->
 ## Static routes
@@ -99,7 +101,7 @@ For a static-only L3Out, select no protocol and configure routes on the node: **
 - **Preference** is the administrative distance. The route has a base preference, and each next hop can have its own; a next hop left at zero uses the base preference. A higher value on the second next hop makes it a backup.
 - **No next hop** creates a route to Null0.
 - **Route Control > BFD** protects the route with BFD.
-- **IP SLA** (ICMP or TCP probes, 60 seconds by default): a next hop accepts either an **IP SLA Policy**, which probes the next hop itself, or a **Track Policy**, which follows a track list of other addresses, not both. A track policy on the route itself takes precedence and removes the whole route.
+- **IP SLA** (ICMP or TCP probes, 60 seconds by default): a next hop accepts either an **IP SLA Policy**, which probes the next hop itself, or a **Track Policy**, which follows a track list of other addresses, not both. A track policy on the route itself takes precedence and removes the whole route. ACI does not support IP SLA for static routes in a vPC topology.
 
 The static route must exist on every border leaf that should use it locally. The other leaves learn it through MP-BGP.
 
@@ -152,7 +154,7 @@ One L3Out carries one routing protocol, with a single exception: BGP and OSPF to
 
 | Setting | Default or effect |
 | --- | --- |
-| Keepalive, hold | 60 s, 180 s. The lower hold time is negotiated when the session is established |
+| Keepalive, hold | 60 s, 180 s. The lower hold time is negotiated when the session is established, so a new value applies only from the next session |
 | Administrative distance | eBGP 20, iBGP 200 |
 | Maximum prefixes | 20,000, with a warning threshold of 75 % |
 | **Local AS** | Presents another AS to the neighbor; eBGP only |
@@ -177,7 +179,7 @@ The EIGRP autonomous system number is set on the L3Out root and must match the e
 <!-- section: choose-troubleshoot | objectives: 3.2.1 -->
 ## BFD and requirement-to-setting table
 
-Cisco recommends default protocol timers with BFD rather than aggressive timers. BFD is off by default and is enabled with one check box per protocol: in the OSPF or EIGRP interface policy, in the BGP peer profile, or on the static route. It works on routed interfaces, subinterfaces and SVIs, but not on loopbacks (no multihop BFD), so a loopback BGP session cannot use it.
+Cisco recommends default protocol timers with BFD rather than aggressive timers. BFD is off by default and is enabled with one check box per protocol: in the OSPF or EIGRP interface policy, in the BGP peer profile, or on the static route. It works on routed interfaces, subinterfaces and SVIs. For BGP peers that are not directly connected, leaf switches support multihop BFD since release 5.0(1).
 
 | Requirement or symptom | Answer |
 | --- | --- |

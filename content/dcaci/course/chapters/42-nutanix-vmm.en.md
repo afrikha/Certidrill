@@ -99,11 +99,11 @@ The meaning of the immediacy values is explained in chapter 41.
 
 | IPAM field | Rule |
 | --- | --- |
-| Gateway address | Mandatory, fixed after creation |
-| DHCP Server Override | Optional, fixed after creation; without it, Nutanix takes the highest address of the subnet |
-| DHCP address pool | Can be changed later; pools are in **Policies > VMM > Address Management Policies** |
+| Gateway address | Mandatory; plan it before the association |
+| DHCP Server Override | Optional; without it, Nutanix takes the highest address of the subnet |
+| DHCP address pool | Can be changed if the addresses of the VMs stay valid; pools are in **Policies > VMM > Address Management Policies** |
 
-IPAM cannot be disabled on an existing association: delete the association and create it again. Without IPAM, the VMs need another DHCP server or static addresses. Manage IPAM either on the APIC or on Nutanix, never on both.
+IPAM cannot be disabled on an existing association: delete the association and create it again. Without IPAM, the VMs need another DHCP server or static addresses. Plan the values first: Cisco describes the gateway and the DHCP server override as fixed after creation. Manage IPAM either on the APIC or on Nutanix, never on both.
 
 **Attaching the VM.** On Prism Central, in **Compute and Storage > VMs**, update the VM, use **Attach to Subnet** with the subnet of the EPG, and select its category in the **Management** tab. Since APIC 6.2(2), the category of an EPG is `ACI-EPG`; older releases used `AppType` and `AppTier`.
 
@@ -114,7 +114,7 @@ On a VMware VDS, intra-EPG isolation relies on private VLANs. The Nutanix virtua
 
 - **Intra-EPG isolation**: **Policy > General > Intra EPG Isolation: Enforced** on the EPG. The generated policy blocks IPv4 traffic between the VMs of the EPG. IPv6 traffic stays allowed by default.
 - **uSeg EPGs and ESGs** (since APIC 6.1(4)): VMs are classified by VM tag only, that is, by a Nutanix category. MAC-based and IP-based tags are not supported. A uSeg EPG must use the same bridge domain as the application EPG.
-- **Contracts** become FNS rules based on destination ports. Only permit rules exist: no deny action and no filter on source ports. vzAny, intra-EPG contracts and policy-based redirect are not supported, and only one vNIC per VM is.
+- **Contracts** become inbound and outbound FNS rules, based on destination ports. For a contract on TCP 443, the provider accepts TCP 443 inbound from the consumer and any TCP port outbound to it, for the replies; the consumer has the mirror rules. Only permit rules exist: no deny action and no filter on source ports. vzAny, intra-EPG contracts and policy-based redirect are not supported, and only one vNIC per VM is.
 
 <!-- section: limits | objectives: 4.1.2 -->
 ## Nutanix and VMware compared
@@ -129,7 +129,9 @@ On a VMware VDS, intra-EPG isolation relies on private VLANs. The Nutanix virtua
 | Orchestration of the association from Nexus Dashboard (Multi-Site) | Supported | Not supported |
 | Isolation and microsegmentation | Private VLAN on the VDS, enforcement on the leaf | Security policies on Nutanix |
 
-| Symptom | Check |
+These checks follow from the settings above:
+
+| Symptom | Settings to check |
 | --- | --- |
 | Domain created, no inventory | Prism Central and Prism Element addresses, administrator account, cluster name equal to the Datacenter name, port 9440 |
 | EPG associated, no subnet on Prism | Subnet name longer than 55 characters, VLAN already used on the virtual switch, Read Only domain |

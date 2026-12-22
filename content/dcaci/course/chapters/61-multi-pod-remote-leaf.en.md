@@ -24,13 +24,13 @@ The **inter-pod network** (IPN) connects the spines of the pods. The APIC does *
 | Requirement | Detail |
 | --- | --- |
 | Routed links to the spines | Point-to-point Layer 3 **subinterfaces with VLAN 4** |
-| Underlay routing | OSPF, or eBGP since release 5.2(3). The IPN can use another protocol inside |
-| **PIM Bidir** | For the multicast group of each bridge domain (range 225.0.0.0/15 by default) and for 239.255.255.240/28 |
+| Underlay routing | OSPF, or eBGP since release 5.2(3). The IPN can use another protocol inside. The preferred path between two IPN routers must not cross a spine, because spines do not run PIM |
+| **PIM Bidir** | For the multicast group of each bridge domain (range 225.0.0.0/15 by default) and for 239.255.255.240/28, which carries the **ARP glean** messages of all bridge domains |
 | **DHCP relay** | Toward the APIC addresses, so that new pods can be discovered |
 | **MTU** | At least 50 bytes above the largest endpoint frame; also enough for the control plane, 9000 bytes by default (adjustable in the system settings) |
 | QoS | DSCP marking and priority for control plane and APIC traffic |
 
-**Why PIM Bidir?** Each bridge domain has a multicast group, the GIPo. Bidirectional PIM keeps one shared-tree entry per group, whatever the number of sources, and needs no state created by data traffic. A group range has one active rendezvous point at a time, so redundancy is built with a **phantom RP**: the RP address belongs to no router, and two routers advertise its subnet with different mask lengths. When the first fails, routing moves to the second.
+**Why PIM Bidir?** Each bridge domain has a multicast group, the GIPo. Bidirectional PIM keeps one shared-tree entry per group, whatever the number of sources, and needs no state created by data traffic. A group range has one active rendezvous point at a time, so redundancy is built with a **phantom RP**: the RP address belongs to no router, and two routers advertise its subnet from a loopback with different mask lengths, for example /30 and /29. The longer one wins; when its router fails, routing moves to the other. With OSPF, set these loopbacks to `ip ospf network point-to-point`, otherwise OSPF advertises only the /32 of each loopback, which does not cover the RP address.
 
 In each pod, one spine is designated for each bridge domain: it joins the group toward the IPN and forwards the broadcast, unknown unicast and multicast (BUM) frames.
 
@@ -76,9 +76,11 @@ Each pod has its **own TEP pool**, which must not overlap with the others. The s
 | External prefixes from L3Outs | MP-BGP VPNv4/VPNv6, route reflectors | MP-BGP VPNv4/VPNv6 between spines |
 | BUM | Multidestination tree of the GIPo | PIM Bidir |
 
-All pods share one BGP autonomous system. The EVPN sessions are a full mesh by default; from three pods, external route reflectors reduce their number.
+All pods share one BGP autonomous system. The EVPN sessions are a full mesh by default; from three pods, external route reflectors reduce their number. One pair of EVPN spines per pod is enough (**External Control Peering** in the node profile): the others receive the remote endpoints by COOP and still carry inter-pod traffic.
 
 Follow one endpoint. It is learned by `Leaf101` in Pod 1, reported by COOP to the spines of Pod 1, and advertised by EVPN to the spines of Pod 2. There, the COOP entry points to an **anycast proxy address of the Pod 1 spines**, not to `Leaf101`. A move between two leaves of Pod 1 therefore generates no update in Pod 2. Once the conversation is established, traffic goes **leaf to leaf** in one VXLAN tunnel, and the contract is normally enforced on the ingress leaf, as in one pod.
+
+In a **live migration** from Pod 1 to Pod 2, the new leaf reports the endpoint by COOP, EVPN informs the spines of Pod 1, and these install a **bounce entry** on the old leaf. Traffic to the old location is thus redirected through the spines, until a packet from the new location updates the other leaves.
 
 <!-- section: adding-pod | objectives: 6.1.1 -->
 ## Adding a pod and placing the APICs
@@ -101,7 +103,7 @@ A pod does not need a local controller. With two pods and three controllers, pla
 | Pod with one APIC lost | The other side keeps the majority |
 | Pod with two APICs lost | The survivor is read-only until the standby is activated |
 
-Activate the standby only when the site is really lost, not during a simple loss of the IPN.
+Activate the standby only when the site is really lost, not during a simple loss of the IPN. With five controllers, place at most **two active APICs per pod**: each shard has three replicas, and three controllers in a lost pod can hold all of them.
 
 > **Exam tip.** The loss of the APIC majority never stops traffic. It stops **changes**. Answers that talk about an outage of forwarding are wrong.
 
@@ -114,9 +116,9 @@ A regional hospital has a clinic with two racks. Spines and controllers there ma
 | --- | --- |
 | Round-trip time | Up to 300 ms |
 | Bandwidth | At least 100 Mbps in general; less is possible for designs without stretched bridge domains |
-| Links to the leaves | Layer 3 subinterfaces, VLAN 4; OSPF or BGP |
-| Tunnel endpoint routes | All **/32** addresses reachable, **without summarization** |
-| DHCP relay | Toward the APIC, on the router next to the remote leaves |
+| Links to the leaves | Layer 3 subinterfaces, VLAN 4; OSPF (not in a stub area) or BGP |
+| Tunnel endpoint routes | All **/32** addresses reachable, **without summarization**, also between two remote locations |
+| DHCP relay | Toward the APICs, on the router next to the remote leaves; toward their **routable** addresses if an external TEP pool is configured |
 | MTU | At least 50 bytes above the endpoint frames, plus the control-plane size |
 | Multicast | **Not required** |
 
@@ -132,7 +134,7 @@ Two address pools are involved:
 - Between two remote locations: **direct forwarding**, from remote leaf to remote leaf without a detour through the spines. This is the only mode in current releases.
 - BUM frames: sent in **unicast** to an anycast address of the spines, which flood them in the pod (head-end replication).
 
-A local L3Out gives the site a direct exit to the WAN or the Internet.
+A local L3Out gives the site a direct exit to the WAN or the Internet. Local endpoints prefer it, and the L3Out of the main data center can serve as a backup.
 
 <!-- section: remote-leaf-limits | objectives: 6.3.1 -->
 ## Remote Leaf: failures and limits
@@ -140,15 +142,18 @@ A local L3Out gives the site a direct exit to the WAN or the Internet.
 | Failure | Effect |
 | --- | --- |
 | One remote leaf | The vPC peer continues |
-| WAN to the main data center | Local switching and the local L3Out continue for known endpoints; new remote endpoints cannot be learned, and no configuration change arrives |
-| The pod to which the pair belongs | With **pod redundancy** in a Multi-Pod fabric, the pair moves to the spines of another pod |
+| WAN to the main data center | Local switching continues, for existing **and new** local endpoints, as does a local L3Out with an SVI over a vPC. Known endpoints of other remote pairs work until they expire; new ones cannot be learned. No configuration change arrives |
+| All uplinks of a remote vPC pair | The pair brings down the vPC links to its endpoints. **Back-to-back links** between the two switches (a vPC pair only) help when one of them loses its uplinks |
+| The pod to which the pair belongs | In a Multi-Pod fabric, the pair uses the spines of another pod. External prefixes survive only if spines in **more than one pod** are external route reflectors |
 
 What a remote leaf does **not** do:
 
 - Connect an APIC.
 - Extend Spanning Tree between the remote site and the main data center.
 - Extend an L3Out SVI between a remote leaf and a local leaf. Within the remote vPC pair, it is possible.
-- Use the L2Out: extend a VLAN with a static port binding of an EPG instead.
+- Use the L2Out: extend a VLAN with a static port binding of an EPG, or many VLANs with an 802.1Q tunnel, instead.
+- Stretch a bridge domain to **another site** of a Multi-Site domain.
+- Share a service graph: all the devices of one graph must be either in the remote location or in the main data center.
 
 > **Exam trap.** "The provider of the link does not offer multicast" eliminates Multi-Pod, not Remote Leaf and not Multi-Site. In the same way, "120 ms between the sites" eliminates Multi-Pod only.
 
@@ -177,4 +182,4 @@ Scale figures (number of pods, spines and leaves) change with each release: read
 - A minority of controllers is read-only; forwarding continues.
 - Remote Leaf: leaf pair without spine or APIC, 300 ms, no multicast, no summarization of /32 routes, own TEP pool plus an external TEP pool.
 
-Sources: [ACI Multi-Pod White Paper](https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/application-centric-infrastructure/white-paper-c11-737855.html), [ACI Remote Leaf Architecture White Paper](https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/application-centric-infrastructure/white-paper-c11-740861.html); Layer 3 Networking Configuration Guide 6.2(x): [Guidelines for setting up a Multi-Pod fabric](https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/l3-configuration/cisco-apic-layer-3-networking-configuration-guide-62x/multipod-layer3-config-62x/guidelines-for-setting-up-multipod-fabric.html), [Sample IPN configurations](https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/l3-configuration/cisco-apic-layer-3-networking-configuration-guide-62x/multipod-layer3-config-62x/sample-ipn-configurations-for-multi-pod-for-nexus-9000-series-switches.html), [Multi-Pod spines back-to-back](https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/l3-configuration/cisco-apic-layer-3-networking-configuration-guide-62x/multipod-layer3-config-62x/multi-pod-spines-back-to-back-for-layer3.html), [WAN router and remote leaf configuration guidelines](https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/l3-configuration/cisco-apic-layer-3-networking-configuration-guide-62x/remote-leaf-switches-layer3-config-62x/wan-router-and-remote-switch-configuration-guidelines.html), [Remote leaf restrictions and limitations](https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/l3-configuration/cisco-apic-layer-3-networking-configuration-guide-62x/remote-leaf-switches-layer3-config-62x/restrictions-and-limitations-remote-leaf.html).
+Sources: [ACI Multi-Pod White Paper](https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/application-centric-infrastructure/white-paper-c11-737855.html), [ACI Remote Leaf Architecture White Paper](https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/application-centric-infrastructure/white-paper-c11-740861.html); Layer 3 Networking Configuration Guide 6.2(x): [Guidelines for setting up a Multi-Pod fabric](https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/l3-configuration/cisco-apic-layer-3-networking-configuration-guide-62x/multipod-layer3-config-62x/guidelines-for-setting-up-multipod-fabric.html), [Sample IPN configurations](https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/l3-configuration/cisco-apic-layer-3-networking-configuration-guide-62x/multipod-layer3-config-62x/sample-ipn-configurations-for-multi-pod-for-nexus-9000-series-switches.html), [Multi-Pod spines back-to-back](https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/l3-configuration/cisco-apic-layer-3-networking-configuration-guide-62x/multipod-layer3-config-62x/multi-pod-spines-back-to-back-for-layer3.html), [WAN router and remote leaf configuration guidelines](https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/l3-configuration/cisco-apic-layer-3-networking-configuration-guide-62x/remote-leaf-switches-layer3-config-62x/wan-router-and-remote-switch-configuration-guidelines.html), [Remote leaf restrictions and limitations](https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/l3-configuration/cisco-apic-layer-3-networking-configuration-guide-62x/remote-leaf-switches-layer3-config-62x/restrictions-and-limitations-remote-leaf.html); [ACI Multi-Pod Configuration White Paper](https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/application-centric-infrastructure/white-paper-c11-739714.html).

@@ -119,7 +119,7 @@ If you register nothing, you see only the first leaf. That is normal, not a cabl
 | Node name | Can be changed |
 | Role | Spine, leaf, remote leaf, tier-2-leaf… |
 
-You can prepare a switch before it arrives: in Fabric Membership, use **Actions > Create Fabric Node Member** with the serial number. The node stays Undiscovered until it is cabled. The REST equivalent creates one `fabricNodeIdentP` object (POST to `/api/policymgr/mo/uni.json`):
+You can prepare a switch before it arrives: in Fabric Membership, use **Actions > Create Fabric Node Member** with the serial number. The node stays Undiscovered until it is cabled, and the APIC matches it by **serial number**: a switch with another serial number appears as a new, unregistered node with node ID 0. The REST equivalent creates one `fabricNodeIdentP` object (POST to `/api/policymgr/mo/uni.json`):
 
 ```json
 { "polUni": { "children": [

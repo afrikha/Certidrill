@@ -158,13 +158,13 @@ Faults say what is wrong now. Records say what happened. They are created once a
 | Fault record | `faultRecord` | Which states did a fault go through? One record per change |
 | Audit log | `aaaModLR` | **Who changed what, and when?** |
 | Session log | `aaaSessionLR` | Who logged in or out, and from which address? |
-| Health record | `healthRecord` | When did a score change? |
+| Health record | `healthRecord` | When did a score change? (one record per change of 5 points) |
 
 An audit log entry names the affected DN, the user, the action (creation, modification or deletion) and the changed properties. The logs are in the **System > History** tabs, and each object has its own **History** tab, limited to its subtree.
 
 The typical investigation combines them. An application stops at 14:05: the EPG shows a new fault created at 14:05, and the audit log of the tenant shows that a user removed the domain association from the EPG at 14:04. The fault gives the effect, the audit log gives the cause.
 
-Records are kept in circular logs: 100,000 entries by default, configurable from 1,000 to 500,000, after which the oldest are purged. Set the size in **System > Controllers > Retention Policies**. For a longer history, export to an external system with syslog or Call Home (chapter 52). SNMP isn't the answer here: fault objects and records aren't reported through SNMP.
+Records are kept in circular logs: 100,000 entries by default, configurable from 1,000 to 500,000, after which the oldest are purged. Set the size in **System > Controllers > Retention Policies**. For a longer history, export to an external system with syslog or Call Home (chapter 52).
 
 > **Exam tip.** "Which administrator deleted the bridge domain?" is the audit log. "Who logged in at night?" is the session log. "Did the link flap yesterday?" is the event log. A fault never contains a user name.
 

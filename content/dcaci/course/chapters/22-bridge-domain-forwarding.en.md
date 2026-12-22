@@ -26,7 +26,7 @@ Unicast routing makes the bridge domain a Layer 3 segment. Its effect depends on
 | Unicast Routing | Subnet | Gateway in the fabric | IP learning | ARP glean | Use |
 | --- | --- | --- | --- | --- | --- |
 | Enabled | Yes | Yes | Yes | Yes | Normal case: ACI is the default gateway |
-| Enabled | No | No | Yes, from ARP | No | Not recommended |
+| Enabled | No | No | Yes, from ARP, if Limit IP Learning To Subnet is cleared | No | Not recommended |
 | Disabled | Any | No, the subnet is not pushed to the leafs | No, MAC only | No | Gateway outside ACI |
 
 With routing and a subnet, each leaf that hosts the bridge domain gets the same gateway address on a **pervasive SVI** (anycast gateway). A host always finds its gateway on its own leaf, and a move to another leaf does not change it. Routing between two bridge domains of a VRF takes place on the ingress leaf when the destination is known, or through the spine proxy when it is not.
@@ -39,7 +39,7 @@ Side effects of disabling it:
 - Endpoints have a MAC only: no host tracking and no glean.
 - The learned IP addresses of the bridge domain are flushed.
 
-> **Exam trap.** IP learning depends on **unicast routing**, not on the subnet. A bridge domain without a subnet but with unicast routing enabled still learns IP addresses from ARP.
+> **Exam trap.** IP learning depends on **unicast routing**, not on the subnet. A bridge domain without a subnet but with unicast routing enabled still learns IP addresses from ARP when Limit IP Learning To Subnet is cleared.
 
 <!-- section: unknown-unicast | objectives: 2.2.2 -->
 ## Layer 2 unknown unicast
@@ -84,7 +84,7 @@ Requests for the gateway address are answered by the local leaf in both modes.
 
 The cost is ordinary ARP broadcast traffic, limited to the bridge domain.
 
-**EP Move Detection Mode (GARP based detection)** in the **L3 Configurations** tab is a different option. It makes the leaf CPU process a gratuitous ARP to detect an IP address that moves to another MAC on the **same interface**. It needs ARP flooding, is disabled by default, and brings nothing on current leafs while IP data-plane learning is enabled.
+**EP Move Detection Mode (GARP based detection)** in the **L3 Configurations** tab is a different option. It makes the leaf CPU process a gratuitous ARP to detect an IP address that moves to another MAC on the **same interface**. It needs ARP flooding, is disabled by default, and brings nothing on current leafs while IP data-plane learning is enabled. Enable it when learning is disabled **per subnet or per host**: gratuitous ARP packets no longer teach addresses in that case.
 
 > **Exam trap.** Clearing ARP Flooding has no effect when unicast routing is disabled. "ARP flooding is off, but ARP requests still reach every port" is the symptom of a Layer 2-only bridge domain.
 

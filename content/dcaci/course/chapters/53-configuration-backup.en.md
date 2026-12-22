@@ -66,7 +66,7 @@ A rollback is a **reversal of the differences** between snapshot one (earlier) a
 | Between the two snapshots, an object was… | Rollback… |
 | --- | --- |
 | Deleted | Recreates it |
-| Created | Deletes it, unless it was modified after the second snapshot |
+| Created | Deletes it, unless it **or one of its descendants** was modified after the second snapshot |
 | Modified | Restores the earlier values, unless it was modified after the second snapshot |
 
 This differs from an import with replace: the rollback touches only what changed between the two snapshots and leaves later, unrelated work alone.

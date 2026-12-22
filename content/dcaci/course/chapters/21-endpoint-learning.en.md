@@ -105,13 +105,15 @@ If the new leaf has learned only the MAC so far, the old leaf installs a bounce 
 | Setting | Where, default | Effect |
 | --- | --- | --- |
 | **Limit IP Learning To Subnet** | Bridge domain, enabled | No local learning of an IP outside the bridge domain subnets. The MAC is still learned |
-| **Enforce Subnet Check** | **System > System Settings > Fabric Wide Setting**, disabled; recommended | Fabric-wide. Local learning only if the source IP belongs to the ingress bridge domain; remote IP learning only if the IP belongs to a bridge domain subnet of the VRF. Makes the previous option unnecessary |
+| **Enforce Subnet Check** | **System > System Settings > Fabric Wide Setting**, disabled; recommended | Fabric-wide. Local learning only if the source IP belongs to the ingress bridge domain; remote IP learning only if the IP belongs to a bridge domain subnet of the VRF that is present on this leaf. Makes the previous option unnecessary |
 | **Disable Remote EP Learn** | Same page, disabled | Border leafs stop learning remote IP addresses. Historical workaround for stale entries; the current design guidance is to leave it cleared |
 | IP data-plane learning, disabled | VRF, bridge domain subnet, or host address on an EPG; learning is enabled by default | IP addresses are learned from ARP, gratuitous ARP and neighbor discovery only, not from routed packets |
 
 Limit IP Learning To Subnet does not drop the packet, and it does not prevent another leaf from learning the IP as a remote endpoint. Only Enforce Subnet Check covers both cases. Enabling Enforce Subnet Check flushes the local IP addresses outside the subnets and all remote IP addresses.
 
 Disable IP data-plane learning when the **same IP address is legitimately sent from several places**: active/active NIC teaming without a port channel (transmit load balancing), or a mainframe virtual IP address (VIPA). For a server with two active links, a vPC is the first choice: it removes the flapping without changing the learning.
+
+When the option is disabled **per subnet or per host**, the bridge domain needs L2 Unknown Unicast set to Flood and ARP Flooding enabled, or ARP between its hosts fails. A gratuitous ARP then teaches an address only if **GARP based detection** is also enabled on the bridge domain (chapter 22). The VRF option enables this detection by itself.
 
 <!-- section: move-protection | objectives: 2.1.1 -->
 ## Rogue endpoints, loop protection and dampening
@@ -124,6 +126,8 @@ Three features react to an endpoint that moves too often. They differ in the sco
 | **EP Loop Protection** | 4 moves of a MAC in 60 s | Disables **a port** (default) or learning in **the whole bridge domain** |
 | Endpoint move dampening | Move frequency 256, all endpoints of the bridge domain together (retention policy) | Stops learning in **the whole bridge domain** during the hold interval |
 
+Dampening also reacts to a mass failover. If the old path goes down, its endpoints are flushed and nothing is counted. If the old link stays up, every endpoint counts as a move: tune Move Frequency to the number of endpoints on one path, up to 1024.
+
 The first two are under **System > System Settings > Endpoint Controls** and are **disabled by default**. When Rogue EP Control is enabled, the other two no longer take effect. Rogue EP Control is usually preferred because one faulty server does not affect its neighbors. To release an endpoint before the hold time ends, fix the cause, then right-click the leaf in **Fabric > Inventory** and choose **Clear Rogue Endpoints**.
 
 <!-- section: verify | objectives: 2.1.1 -->
@@ -132,7 +136,7 @@ The first two are under **System > System Settings > Endpoint Controls** and are
 In the GUI, open the EPG, then **Operational > Client End-Points**. The learning source shows `learn` for ARP or data-plane learning, `vmm` when only the VMM domain reported the virtual machine, and `vmm, learn` for both. On a leaf:
 
 ```text
-leaf1# show endpoint ip 10.1.1.1
+Leaf101# show endpoint ip 10.1.1.1
 +-----------------------------------+---------------+-----------------+--------------+-------------+
      VLAN/                           Encap           MAC Address       MAC Info/       Interface
      Domain                          VLAN            IP Address        IP Info

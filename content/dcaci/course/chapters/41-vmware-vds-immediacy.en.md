@@ -92,7 +92,7 @@ To delete a domain, the vCenter administrator first detaches all VMs from the po
 | Static Channel - Mode ON | Route based on IP hash | Port channel or vPC, mode on |
 | LACP Active or Passive | Route based on IP hash, LACP on the uplinks | Port channel or vPC with LACP |
 
-The VDS takes the policy of the interface policy group used by the AAEP. When a blade switch or a fabric interconnect sits between the leaf and the ESXi hosts, both links need different policies. Example: LACP between the leaf and the fabric interconnects, MAC pinning on the VDS. The vSwitch policy of the VMM domain overrides the values for the VDS only.
+The VDS takes the policy of the interface policy group used by the AAEP. When a blade switch or a fabric interconnect sits between the leaf and the ESXi hosts, both links need different policies. Example: LACP between the leaf and the fabric interconnects, MAC pinning on the VDS. The vSwitch policy of the VMM domain overrides the values for the VDS only. It also avoids a surprise: a policy group that refers to the same AAEP can influence the teaming even if it is applied to no port.
 
 VDS versions from 6.6 no longer support basic LACP. Enhanced LACP is configured as a LAG policy in the vSwitch policy of the domain (**Virtual Networking > Inventory > VMM Domains > VMware >** domain **> Policy > VSwitch Policy**), then selected in the EPG association with **Enhanced Lag Policy**. A LAG has two to eight uplinks.
 
@@ -113,7 +113,7 @@ With Immediate and On Demand, the policy is removed if the leaf and the host los
 
 Which one to choose:
 
-- **Pre-provision** for management and other critical traffic that uses the VDS. If the VMkernel port of the hosts, or vCenter itself, is behind the VDS, the APIC needs vCenter to learn the adjacency, and vCenter needs the VLAN to be reachable. Only Pre-provision breaks this circle.
+- **Pre-provision** for management and other critical traffic that uses the VDS. If the VMkernel port of the hosts, or vCenter itself, is behind the VDS, the APIC needs vCenter to learn the adjacency, and vCenter needs the VLAN to be reachable. Only Pre-provision breaks this circle. To move the management adapter of a host to the VDS, add its VLAN to the pool as a static block, associate the EPG with Pre-provision and this VLAN as port encapsulation, check the VLAN on the leaf ports, then migrate the adapter.
 - **On Demand** to consume the fewest VLANs and policies: a leaf without a VM of the EPG receives nothing.
 - **Immediate** as a compromise: ready on all leaves with hosts of the VDS before the first VM.
 

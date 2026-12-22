@@ -82,12 +82,13 @@ Rules to know for Layer 3 PBR:
 - Each destination needs an **IP address**. The MAC address was mandatory before 5.2(1); since then it can be left empty and the leaf resolves it, provided that **tracking** is enabled on the destination.
 - The endpoint IP addresses must not be learned behind the service leaf. On EX/FX and later leaf switches, data-plane IP learning is disabled automatically for the PBR node's EPG when the graph is deployed.
 - The PBR node can share a bridge domain with the consumer or the provider on EX/FX and later leaf switches.
+- The fabric must be the gateway of the endpoints and of the PBR node. The node connects to leaf ports, not to FEX host interfaces, and its bridge domain is in the consumer or the provider VRF.
 - PBR applies to unicast IP traffic. Multicast and broadcast redirection is not supported. Use a filter with EtherType IP and leave **No Filter (Allow All Traffic)** unchecked, so that ARP and non-IP traffic is not matched.
 - An intra-EPG contract with a service graph cannot also serve as an inter-EPG contract: create two contracts.
 
-**One direction or both.** A firewall is stateful, so it needs a redirect policy on the consumer connector **and** on the provider connector. A load balancer receives client traffic on its virtual IP, so it needs no redirect in that direction; without source NAT it needs one on the return direction only (**unidirectional PBR**).
+**One direction or both.** A firewall is stateful, so it needs a redirect policy on the consumer connector **and** on the provider connector. A load balancer receives client traffic on its virtual IP, so it needs no redirect in that direction; without source NAT it needs one on the return direction only (**unidirectional PBR**). When a graph combines a PBR node with a load balancer that is not redirected, select **L3 Destination (VIP)** on both connectors of the load balancer in the device selection policy: traffic to its addresses is then redirected to the PBR node before it.
 
-**Several destinations.** A redirect policy can list several active nodes. The leaf hashes each flow on source IP, destination IP and protocol by default; source IP only and destination IP only are options. **Symmetric PBR** sends both directions of a flow to the same node. With *source IP only* in one direction, the other direction needs *destination IP only*, because the addresses are swapped.
+**Several destinations.** A redirect policy can list several active nodes. The leaf hashes each flow on source IP, destination IP and protocol by default; source IP only and destination IP only are options, and release 6.2(3) adds an optional 5-tuple hash. **Symmetric PBR** sends both directions of a flow to the same node. With *source IP only* in one direction, the other direction needs *destination IP only*, because the addresses are swapped.
 
 **L1/L2 PBR** redirects to a device without an IP address, such as an inline IPS. Service type is Other, the domain is physical, the design is two-arm with two dedicated service bridge domains that have unicast routing enabled and hardware proxy for unknown unicast.
 
@@ -110,7 +111,7 @@ When the availability drops below the minimum, the down action applies until the
 | **Deny** | Is dropped |
 | **Bypass** | Skips the failed function and continues to the next node of a multi-node graph (not in one-arm mode) |
 
-Use the same down action on both connectors of a node; otherwise the APIC raises a fault. **Resilient hashing** limits rehashing to the flows of the failed node, and a **backup policy** (which requires resilient hashing) supplies standby destinations.
+Without a threshold, traffic is dropped when all the tracked destinations are down. Use the same down action on both connectors of a node; otherwise the APIC raises a fault. **Resilient hashing** limits rehashing to the flows of the failed node, and a **backup policy** (which requires resilient hashing) supplies standby destinations.
 
 > **Exam trap.** The default down action is Permit: when all firewalls fail, traffic flows **uninspected**. If the requirement says that traffic must never bypass the firewall, set the down action to Deny.
 
@@ -131,7 +132,7 @@ The wizard in step 4 creates the **device selection policy** and attaches the gr
 <!-- section: verification | objectives: 4.3.1 -->
 ## Verification and troubleshooting
 
-Start with **Services > L4-L7 > Deployed Graph Instances**: a healthy instance is in the **applied** state, and its function node shows the class IDs of the connectors. No instance at all means that the contract is not provided and consumed on both sides, or that the graph is not attached to the subject. A faulty instance usually raises F1690:
+Start with **Services > L4-L7 > Deployed Graph Instances**: a healthy instance is in the **applied** state, and its function node shows the class IDs of the connectors. If no instance exists, check that the contract is provided and consumed and that the graph is attached to its subject. A faulty instance usually raises F1690:
 
 | Fault text | Look at |
 | --- | --- |

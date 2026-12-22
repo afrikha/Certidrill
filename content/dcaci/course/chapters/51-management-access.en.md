@@ -69,14 +69,15 @@ The nodes provide, the outside consumes. A standard contract does not appear in 
 
 OOB contracts have their own behaviour:
 
-- **APIC and switches differ.** The subnets of the external profile restrict access to the **APIC**. Leaves and spines accept any source (`0.0.0.0/0`) for the ports that the contract allows.
-- **Some traffic cannot be denied** by the contract: ICMP (open to all subnets by default), SSH (TCP 22), HTTP (TCP 80), HTTPS (TCP 443) and TCP 4200. Once subnets are defined in the profile, access to these TCP ports of the APIC is limited to those subnets.
+- **APIC and switches differ.** The subnets of the external profile apply to the **APIC** only. Leaves and spines accept any source (`0.0.0.0/0`).
+- **Be explicit for SSH and HTTPS.** Without an OOB contract, the APIC accepts them from any source. The ACI hardening guide says that, as soon as a contract is applied, the default ports stay open only to the APIC's own OOB subnet. List every administrator subnet in the profile, and put TCP 22 and TCP 443 in the filters.
+- **Do not use a missing filter to block a port.** Cisco lists ICMP, SSH (TCP 22), HTTP (TCP 80), HTTPS (TCP 443) and TCP 4200 as traffic that an OOB contract cannot deny.
 - **Built-in safeguard.** By default, hosts in the APIC's own OOB subnet can always reach it with ICMP, SSH, HTTP, HTTPS and TCP 4200, whatever the contract says. From 6.1(1), **Strict Security on APIC OOB Subnet** in the Management Access policy (**Fabric > Fabric Policies > Policies > Pod > Management Access**) removes this safeguard. If you lock yourself out, log in on the console and run `acidiag enableoobrecovery`.
 - **Address families are separate.** The contract applies to IPv6 only if the profile has at least one IPv6 subnet, and the same goes for IPv4.
 - **SNMP on switches** is checked first against the **Client Entries** of the SNMP policy. Without client entries, a switch accepts SNMP from any source.
 - Contract logging (permit or deny) is not supported on OOB contracts.
 
-> **Exam trap.** An administrator can open an SSH session to the leaves but not to the APIC from the same remote workstation. The OOB contract is not missing; the workstation's subnet is not listed in the external management network instance profile, which restricts the APIC only.
+> **Exam trap.** A monitoring server polls the leaves with SNMP but not the APIC, over the same OOB network. The switches do not use the subnets of the external management network instance profile; the APIC does. Check that the profile lists the server's subnet and that the contract permits UDP 161.
 
 <!-- section: inband-configuration | objectives: 5.1.1 -->
 ## Configuring in-band access
@@ -119,12 +120,12 @@ The preference is under **System > System Settings > APIC Connectivity Preferenc
 
 Typical symptom: right after in-band management is deployed, vCenter, TACACS+ or remote backup connections from the APIC fail, because the APIC now sources them from its in-band address, which the remote firewall or server does not accept. Either permit the in-band subnet on the path or set the preference to `ooband`.
 
-The preference concerns the **APIC only**. Leaves and spines use the management EPG selected in each protocol policy (NTP, syslog, SNMP). On the APIC, the connectivity preference takes precedence over that selection. For a specific destination, static routes can be added on the node management EPG (since release 5.1).
+The preference concerns the **APIC only**. Leaves and spines use the management EPG selected in each protocol policy (NTP, syslog, SNMP). On the APIC, the connectivity preference takes precedence over that selection. For a specific destination, static routes can be added on the node management EPG (since release 5.1). They win over the preference, because they are more specific than the default routes.
 
 <!-- section: verification | objectives: 5.1.1 -->
 ## Verification
 
-On the APIC, `show inband-mgmt` lists the in-band address of every node, and the default route shows which network is in use:
+On the APIC, `show inband-mgmt` lists the in-band address of every node, and the default routes show which network is in use. Here the in-band default route has metric 32, the value seen with the preference `ooband`:
 
 ```text
 APIC1# show inband-mgmt
@@ -156,10 +157,10 @@ Troubleshoot from the inside out. First the addresses and gateway, then the inte
 
 - Both networks live in tenant `mgmt`: OOB uses dedicated ports, in-band uses the `inb` VRF and bridge domain over the fabric.
 - OOB chain: node addresses, out-of-band contract, provided by the Out-of-Band EPG, consumed by the external management network instance profile with its subnets.
-- The profile subnets restrict the APIC, not the switches; ICMP, SSH, HTTP, HTTPS and TCP 4200 cannot be denied by the contract.
+- The profile subnets apply to the APIC, not to the switches. List the administrator subnets, and permit SSH and HTTPS explicitly.
 - In-band chain: access policies on the APIC ports (static VLAN pool, LLDP on), `inb` subnet, in-band EPG with VLAN and standard contract, node addresses, L3Out or external bridge domain.
 - Spine in-band addresses are loopbacks: reach them from another subnet.
 - The APIC prefers in-band for remote traffic that it starts, once in-band is configured; change it in APIC Connectivity Preferences. Replies always leave by the arrival interface.
 - `acidiag enableoobrecovery` from the console restores OOB access after a strict-security lockout.
 
-Sources: [Management Access in Cisco ACI, Basic Configuration Guide 6.2(x)](https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/basic-configuration/cisco-apic-basic-configuration-guide-62x/management-62x/management-access-in-aci.html), [ACI Design Guide](https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-application-centric-infrastructure-design-guide.html), [Configure In-Band Management in ACI](https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/221867-configure-in-band-management-in-aci.html), [Troubleshoot In-band and Out-of-band Management](https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/218028-troubleshoot-aci-management-and-core-ser.html), [Managing APIC Using the REST API](https://www.cisco.com/c/en/us/td/docs/switches/datacenter/aci/apic/sw/4-x/rest-api-config/Cisco-APIC-REST-API-Configuration-Guide-401/Cisco-APIC-REST-API-Configuration-Guide-401_chapter_01.html).
+Sources: [Management Access in Cisco ACI, Basic Configuration Guide 6.2(x)](https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/basic-configuration/cisco-apic-basic-configuration-guide-62x/management-62x/management-access-in-aci.html), [ACI Design Guide](https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-application-centric-infrastructure-design-guide.html), [Configure In-Band Management in ACI](https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/221867-configure-in-band-management-in-aci.html), [ACI Hardening](https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-aci-hardening.html), [Troubleshoot In-band and Out-of-band Management](https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/218028-troubleshoot-aci-management-and-core-ser.html), [Managing APIC Using the REST API](https://www.cisco.com/c/en/us/td/docs/switches/datacenter/aci/apic/sw/4-x/rest-api-config/Cisco-APIC-REST-API-Configuration-Guide-401/Cisco-APIC-REST-API-Configuration-Guide-401_chapter_01.html).

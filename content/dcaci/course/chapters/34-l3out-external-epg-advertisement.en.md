@@ -88,7 +88,7 @@ Conditions 1 and 2 add the prefix to an internal route map. The subnet is not ca
 
 **Host routes.** **Advertise Host Routes** on the bridge domain announces a /32 or /128 for each learned endpoint in addition to the subnet. It needs the same three conditions, and only border leaves in the same pod as the endpoint advertise it. The route is withdrawn when the endpoint ages out or moves to another pod.
 
-**Default route.** A **Default Route Leak Policy** on the L3Out advertises a default route to the external routers. **Always** sends it even if the fabric has no default route itself; this option is ignored for BGP. The criteria choose between the default route only and the default route in addition to the other prefixes.
+**Default route.** A **Default Route Leak Policy** on the L3Out advertises a default route to the external routers. **Always** sends it even if the fabric has no default route itself; this option is ignored for BGP. The criteria are **Leak Default Route Only**, which denies every other prefix of the L3Out, bridge domain subnets included, and **Leak Default Route in Addition**.
 
 **Import direction.** By default, all routes received from the external router are accepted. **Route Control Enforcement: Import** on the L3Out, with BGP or OSPF only, limits them to the prefixes marked **Import Route Control Subnet**. Export enforcement is always on.
 
