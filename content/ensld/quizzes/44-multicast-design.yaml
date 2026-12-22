@@ -1,0 +1,385 @@
+chapter: 44-multicast-design
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: ensld-qz-44-01
+    objective: "4.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Router R5 of a hospital receives a surveillance stream over the source tree, through link A. Links A and B both lead to the source and run PIM sparse mode. The team lowers the OSPF cost of link B, and the best route from R5 to the source now uses link B.
+
+        What happens to the stream?
+    body:
+      options:
+        - { id: a, text: { en: "It stays on link A, because PIM uses its own metric for each link." } }
+        - { id: b, text: { en: "It moves to link B, because the RPF check follows the unicast route." } }
+        - { id: c, text: { en: "It uses both links, because PIM shares the load between neighbors." } }
+        - { id: d, text: { en: "It returns to the shared tree, because the source tree is lost." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The RPF interface is the one that unicast routing uses to go back to the root of the tree, here the source. When the best route moves to link B, R5 sends its join over link B and accepts the stream there. A change of IGP cost therefore moves multicast as well as unicast."
+      options:
+        a: { en: "PIM sparse mode computes no path of its own. It reads the routes that the unicast protocols have installed." }
+        c: { en: "A router accepts a stream from one RPF interface only. Copies on another interface are dropped, which prevents loops." }
+        d: { en: "The source tree is rebuilt over the new path. A change of route doesn't send the router back to the RP." }
+    references:
+      - title: "IP Multicast Routing Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring Protocol Independent Multicast (PIM) [Cisco Catalyst 9300 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/ip_mcast_rtng/b_1715_ip_mcast_rtng_9300_cg/configuring_pim.html
+      - title: "RFC 7761: Protocol Independent Multicast - Sparse Mode (PIM-SM): Protocol Specification (Revised)"
+        url: https://www.rfc-editor.org/rfc/rfc7761.html
+  # ------------------------------------------------------------------ 2
+  - id: ensld-qz-44-02
+    objective: "4.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Two ministries each have a PIM sparse mode domain with its own RP. They configure an MSDP session between the two RPs.
+
+        What does each RP learn through this session?
+    body:
+      options:
+        - { id: a, text: { en: "The hosts that have joined each group in the other domain" } }
+        - { id: b, text: { en: "The unicast routes to the networks of the other domain" } }
+        - { id: c, text: { en: "The RP address that its own routers must use for each group" } }
+        - { id: d, text: { en: "The active sources of the other domain and their groups" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "MSDP sends source-active messages. Each one names a source, its group and the RP that announces it. An RP that has receivers for the group can then join the source tree in the other domain."
+      options:
+        a: { en: "MSDP announces sources, never receivers. Each RP knows only the receivers of its own domain." }
+        b: { en: "Routes come from a routing protocol or from static routes. MSDP doesn't carry them, so the design must provide them separately." }
+        c: { en: "Routers learn their RP from a static address, Auto-RP or BSR. With MSDP, each domain keeps its own RP." }
+    references:
+      - title: "IP Multicast Configuration Guide, Cisco IOS XE 17.x - Using MSDP to Interconnect Multiple PIM-SM Domains [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-multicast/b-ip-multicast/m_imc_msdp_im_pim_sim.html
+      - title: "RFC 3618: Multicast Source Discovery Protocol (MSDP)"
+        url: https://www.rfc-editor.org/rfc/rfc3618.html
+  # ------------------------------------------------------------------ 3
+  - id: ensld-qz-44-03
+    objective: "4.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A logistics company uses Auto-RP on its Cisco routers, and all interfaces run PIM sparse mode. Only the routers next to the mapping agent learn the RP. The others never receive the Auto-RP messages.
+
+        - The RP must stay dynamic on every router.
+        - An application group must never use dense mode, even when its RP is unknown.
+
+        What should the design add?
+    body:
+      options:
+        - { id: a, text: { en: "Sparse-dense mode on all the interfaces" } }
+        - { id: b, text: { en: "BSR on the mapping agent, next to Auto-RP" } }
+        - { id: c, text: { en: "The Auto-RP listener on all the routers" } }
+        - { id: d, text: { en: "MSDP from the mapping agent to the routers" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "Auto-RP sends its messages in two multicast groups, so a router would need the RP to receive the address of the RP. The listener solves this: only these two groups are flooded in dense mode over the sparse mode interfaces. All other groups stay in sparse mode."
+      options:
+        a: { en: "The Auto-RP messages would arrive, but any group without a known RP would then fall back to dense mode. The second requirement forbids it." }
+        b: { en: "Cisco doesn't support Auto-RP and BSR together in one network." }
+        d: { en: "MSDP announces active sources between RPs. It doesn't distribute the address of an RP to routers." }
+    references:
+      - title: "IP Multicast Routing Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring Protocol Independent Multicast (PIM) [Cisco Catalyst 9300 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/ip_mcast_rtng/b_1715_ip_mcast_rtng_9300_cg/configuring_pim.html
+  # ------------------------------------------------------------------ 4
+  - id: ensld-qz-44-04
+    objective: "4.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        A ferry operator has two Anycast RPs, RP1 and RP2, linked by MSDP. All routers have the shared address as static RP address. RP1 loses its power supply. The exhibit shows the timers of the network.
+
+        After how long do the routers that used RP1 have a working path to an RP again?
+    exhibits:
+      - id: ex1
+        title: { en: "Timers" }
+        body: |
+          ```text
+          Mechanism                                    Time
+          -------------------------------------------  -----
+          OSPF: failure detected, new route installed    1 s
+          MSDP: interval between two announcements      60 s
+          MSDP: hold time of the session                75 s
+          PIM: hold time of a neighbor                 105 s
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "About 1 second" } }
+        - { id: b, text: { en: "About 60 seconds" } }
+        - { id: c, text: { en: "About 75 seconds" } }
+        - { id: d, text: { en: "About 105 seconds" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "For the routers, an Anycast RP is only a unicast address that two devices announce. When OSPF removes the route through RP1, the same address leads to RP2. No election and no new mapping are needed, so the failover takes the time of IGP convergence."
+      options:
+        b: { en: "The announcements inform the RPs about active sources. They play no part in the path from a router to the shared address." }
+        c: { en: "After this time, RP2 declares the MSDP session with RP1 lost. RP2 already accepts joins and registers before that." }
+        d: { en: "This timer removes a silent PIM neighbor. The routers choose their path to the RP from the unicast route, which has changed long before." }
+    references:
+      - title: "Anycast RP - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios/solutions_docs/ip_multicast/White_papers/anycast.html
+      - title: "RFC 3446: Anycast Rendevous Point (RP) mechanism using Protocol Independent Multicast (PIM) and Multicast Source Discovery Protocol (MSDP)"
+        url: https://www.rfc-editor.org/rfc/rfc3446.html
+  # ------------------------------------------------------------------ 5
+  - id: ensld-qz-44-05
+    objective: "4.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A sports channel uses SSM. Each set-top box joins one group with one source address, and this can't be changed. Two encoders in two data centers produce the same stream. If a data center is lost, the stream must come back on the boxes by itself, as soon as unicast routing has converged.
+
+        Which design meets the requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Each encoder has its own address, and an MSDP session links the data centers." } }
+        - { id: b, text: { en: "Both encoders have the same address, and both data centers announce it." } }
+        - { id: c, text: { en: "Each encoder has its own address, and the stream uses one group per encoder." } }
+        - { id: d, text: { en: "Both data centers have an RP, and the two RPs share the same address." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "SSM has no RP that could hide a change of source, so the redundancy must come from the source address. With one address announced from two places, each last-hop router builds its tree toward the nearest encoder. After a failure, the route to the address leads to the other encoder and the tree follows, without any change on the boxes."
+      options:
+        a: { en: "SSM doesn't use MSDP. The boxes would still ask for the address of the encoder that is lost." }
+        c: { en: "This is a good design for a player that can join both channels. These boxes join one source only and would stay on the lost one." }
+        d: { en: "Anycast RP protects an RP, and SSM doesn't use any. The joins go directly to the source." }
+    references:
+      - title: "RFC 9856: Multicast Source Redundancy in EVPNs"
+        url: https://www.rfc-editor.org/rfc/rfc9856.html
+      - title: "RFC 4607: Source-Specific Multicast for IP"
+        url: https://www.rfc-editor.org/rfc/rfc4607.html
+  # ------------------------------------------------------------------ 6
+  - id: ensld-qz-44-06
+    objective: "4.4.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        An airport operator studies the effect of failures on four IPv4 multicast networks. Each failure lasts 30 minutes, and unicast routing between sources and receivers keeps working. Sources and receivers are spread over each network.
+
+        Match each failure with its effect. Each effect can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: none, text: { en: "No stream is affected, existing or new" } }
+        - { id: stop, text: { en: "Existing streams stop, and no router can join a new group" } }
+        - { id: dup, text: { en: "All receivers get each packet of the streams twice" } }
+        - { id: wait, text: { en: "Existing streams continue, but no router can join a new group" } }
+        - { id: part, text: { en: "Some receivers don't hear the sources that start during the failure" } }
+      targets:
+        - { id: t1, text: { en: "Sparse mode, one RP, infinite SPT threshold: the RP fails" } }
+        - { id: t2, text: { en: "Sparse mode, one RP outside the source trees, default SPT threshold: the RP fails" } }
+        - { id: t3, text: { en: "Sparse mode, two Anycast RPs: both work, but their MSDP session fails" } }
+        - { id: t4, text: { en: "SSM for all groups, one RP left from an earlier design: the RP fails" } }
+    answer:
+      mapping: { t1: stop, t2: wait, t3: part, t4: none }
+    explanation:
+      correct:
+        en: "With an infinite threshold, the RP stays in the data path, so its loss stops everything. With the default threshold, established streams use source trees that don't cross the RP, and only new joins need it. Without MSDP, each Anycast RP knows only the sources registered with it: a receiver that uses the other RP doesn't hear a new source. SSM joins go directly to the source, so the old RP plays no part."
+      options:
+        dup: { en: "None of these failures creates a second copy. Each router still accepts a stream from its RPF interface only." }
+    references:
+      - title: "Anycast RP - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios/solutions_docs/ip_multicast/White_papers/anycast.html
+      - title: "RFC 4607: Source-Specific Multicast for IP"
+        url: https://www.rfc-editor.org/rfc/rfc4607.html
+  # ------------------------------------------------------------------ 7
+  - id: ensld-qz-44-07
+    objective: "4.5.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A news agency gets a multicast feed from a supplier, whose network sends a group only to a router that asks for it. The agency's border router uses service reflection with the interface Vif1 to give the feed a new source and a new group. Inside, the agency runs PIM sparse mode with one RP, and its receivers have already joined the new group.
+
+        The team now activates the translation and a static membership in the supplier's group on Vif1. Which five events bring the feed to the receivers? Put them in the order in which they occur.
+    body:
+      count: 5
+      actions:
+        - { id: reg, text: { en: "The border router registers the new source with the agency's RP." } }
+        - { id: lhr, text: { en: "The last-hop routers join the supplier's group." } }
+        - { id: ext, text: { en: "The feed reaches the border router with its original addresses." } }
+        - { id: down, text: { en: "The agency's RP forwards the feed down the shared tree." } }
+        - { id: ask, text: { en: "The border router sends a join to the supplier's network." } }
+        - { id: msdp, text: { en: "The agency's RP announces its receivers to the supplier with MSDP." } }
+        - { id: rew, text: { en: "The border router replaces the source and the group of the packets." } }
+    answer:
+      sequence: [ask, ext, rew, reg, down]
+    explanation:
+      correct:
+        en: "Service reflection doesn't translate PIM or IGMP messages, so the joins of the internal receivers never reach the supplier. The static membership on Vif1 makes the border router ask for the feed itself. After the translation, the feed seems to come from a source connected to Vif1. The border router then acts as the first-hop router: it registers this source with the RP, which already has receivers on its shared tree."
+      options:
+        lhr: { en: "The last-hop routers know only the new group. The supplier's group ends at the border router." }
+        msdp: { en: "MSDP announces sources, not receivers, and this design doesn't need any session with the supplier." }
+    references:
+      - title: "IP Multicast Configuration Guide, Cisco IOS XE 17.x - Implementing Multicast Service Reflection [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-multicast/b-ip-multicast/m_imc_service_reflect-0.html
+      - title: "RFC 7761: Protocol Independent Multicast - Sparse Mode (PIM-SM): Protocol Specification (Revised)"
+        url: https://www.rfc-editor.org/rfc/rfc7761.html
+  # ------------------------------------------------------------------ 8
+  - id: ensld-qz-44-08
+    objective: "4.5.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retailer wants to receive a stream from a partner. Its architect chose MSDP between the two RPs, "because the two companies use different groups". In a test, no receiver of the retailer gets the stream. The exhibit shows the findings.
+
+        The warehouse server must keep its unicast and multicast traffic, and no existing address may change on either side. Each company can configure its own border router.
+
+        Which design delivers the stream?
+    exhibits:
+      - id: ex1
+        title: { en: "Findings in the retailer's network" }
+        body: |
+          ```text
+          MSDP session            up
+          Announced by partner    source 10.20.5.10, group 233.252.0.20
+          Retailer's groups       none in 233.252.0.0/24
+          Route to 10.20.0.0/16   toward the retailer's warehouse
+          Host 10.20.5.10         warehouse server, sends unicast and
+                                  multicast to all the stores
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The retailer imports a route to 10.20.5.10/32 toward the partner into its IGP." } }
+        - { id: b, text: { en: "The retailer adds a static multicast route to 10.20.5.10 toward the partner on all its routers." } }
+        - { id: c, text: { en: "The partner translates the stream at its border to a source address that is free in both networks." } }
+        - { id: d, text: { en: "The retailer replaces MSDP with SSM, and its receivers join the source 10.20.5.10 directly." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "The groups don't overlap, but the source addresses do. The retailer's routers join 10.20.5.10 in their own warehouse, and the partner's stream would fail the RPF check. Service reflection at the partner's border gives the stream a new source. The retailer only needs a route to this free address, and MSDP can announce it."
+      options:
+        a: { en: "The RPF check would succeed, but the /32 route would also send the unicast traffic for the warehouse server to the partner." }
+        b: { en: "Unicast would keep working, but the RPF check for the warehouse server's own streams would then point to the partner, and the stores would drop them." }
+        d: { en: "SSM removes the RP and MSDP, not the conflict. The joins for 10.20.5.10 still follow the route to the warehouse." }
+    references:
+      - title: "IP Multicast Configuration Guide, Cisco IOS XE 17.x - Implementing Multicast Service Reflection [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-multicast/b-ip-multicast/m_imc_service_reflect-0.html
+      - title: "IP Multicast Configuration Guide, Cisco IOS XE 17.x - Using MSDP to Interconnect Multiple PIM-SM Domains [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-multicast/b-ip-multicast/m_imc_msdp_im_pim_sim.html
+  # ------------------------------------------------------------------ 9
+  - id: ensld-qz-44-09
+    objective: "4.5.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    shuffle: false
+    stem:
+      en: |
+        A university has two Anycast RPs, RP1 and RP2, with an MSDP session between them. RP1 also has an MSDP session with the RP of a partner. Each side has routes to the sources and to the MSDP peer of the other side. The security team proposes the five rules of the exhibit. The design must meet these requirements:
+
+        - All campus receivers hear all campus sources in 239.0.0.0/8, whichever RP they use.
+        - The university and the partner exchange streams in 233.252.0.0/24.
+        - The partner neither learns nor receives anything in 239.0.0.0/8.
+
+        Which two rules prevent the design from meeting a requirement? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Proposed rules" }
+        body: |
+          ```text
+          1  Deny 239.0.0.0/8 in the SA filters, in and out,
+             on every MSDP session of RP1 and RP2
+          2  Limit the SA messages accepted from the partner
+             to three times the number of its known sources
+          3  Block 224.0.0.0/4 with a multicast boundary
+             on the link to the partner
+          4  Use the unique address of each RP, never the
+             shared one, for all the MSDP sessions
+          5  Announce the shared RP address inside the campus
+             only, and hide it from the partner
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Rule 1" } }
+        - { id: b, text: { en: "Rule 2" } }
+        - { id: c, text: { en: "Rule 3" } }
+        - { id: d, text: { en: "Rule 4" } }
+        - { id: e, text: { en: "Rule 5" } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: "Rule 1 also filters the session between RP1 and RP2. Each RP then ignores the 239.0.0.0/8 sources registered with the other one, and part of the campus hears nothing: this filter belongs on the partner session only. Rule 3 blocks every group on the link. The announcements for 233.252.0.0/24 still pass, because MSDP runs over unicast TCP, but the streams don't. The boundary should block 239.0.0.0/8 and permit 233.252.0.0/24."
+      options:
+        b: { en: "The limit leaves room for all the known sources. It protects the memory of RP1 against a burst of false announcements." }
+        d: { en: "This is a condition of Anycast RP. With the shared address, a session could end on the wrong RP." }
+        e: { en: "The partner's routers use their own RP. They need the sources and the MSDP peer address of the university, not its shared RP address." }
+    references:
+      - title: "Interdomain Multicast Solutions Using MSDP - Theory and Application [IP Multicast] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios/solutions_docs/ip_multicast/Phase_1/mcstmsdp/mcst_p1.html
+      - title: "RFC 3446: Anycast Rendevous Point (RP) mechanism using Protocol Independent Multicast (PIM) and Multicast Source Discovery Protocol (MSDP)"
+        url: https://www.rfc-editor.org/rfc/rfc3446.html
+  # ------------------------------------------------------------------ 10
+  - id: ensld-qz-44-10
+    objective: "4.5.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A brokerage firm plans IPv4 multicast for one metropolitan network. Its small team accepts only one multicast mode, the same for all groups. The exhibits show the services and the limits. In each service, every source sends to every group. Each last-hop router and each RP serves receivers of all three services. The network must survive the loss of either core switch, and all routers support every PIM mode.
+
+        Which design meets all the requirements?
+    exhibits:
+      - id: ex1
+        title: { en: "Services" }
+        body: |
+          ```text
+          Service  Sources                              Groups
+          -------  -----------------------------------  ------
+          Video    2 encoders, known to the players         30
+          Alarms   50 sensors, unknown to the receivers      4
+          Prices   320 stations that send and receive        8
+          ```
+      - id: ex2
+        title: { en: "Limits and measurements" }
+        body: |
+          ```text
+          Multicast entries on any router, RPs included   2,500 at most
+          One-way delay, source to receiver               30 ms at most
+          Farthest source to the core switches            12 ms
+          Core switches to the farthest receiver          14 ms
+          Total rate of all the streams                   400 Mbit/s
+          Slowest link between routers                    10 Gbit/s
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Source Specific Multicast for all the groups, with IGMPv3 on all the hosts and no RP" } }
+        - { id: b, text: { en: "PIM sparse mode with the default SPT threshold, and Anycast RPs with MSDP on the core switches" } }
+        - { id: c, text: { en: "PIM sparse mode with an infinite SPT threshold, and Anycast RPs with MSDP on the core switches" } }
+        - { id: d, text: { en: "Bidirectional PIM, with an RP address on a subnet that the two core switches share" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "One entry per source and group would make 2 x 30 + 50 x 4 + 320 x 8 = 2,820 entries, above the limit. Bidirectional PIM needs one entry per group, whatever the number of senders: 42 here. Its costs are acceptable: the detour through the core takes at most 12 + 14 = 26 ms, and 400 Mbit/s toward the RP address is little for 10-Gbit/s links. The shared subnet keeps the RP address reachable when one core switch fails."
+      options:
+        a: { en: "The alarm receivers don't know their sources, so they can't name them in a join. Each last-hop router would also hold 2,820 entries." }
+        b: { en: "Unknown sources, delay and RP failover are covered. But each last-hop router joins every source tree and exceeds 2,500 entries." }
+        c: { en: "The last-hop routers stay on the shared tree, but the RPs don't: they receive the registers and join the tree of each source. The limit also applies to them." }
+    references:
+      - title: "RFC 5015: Bidirectional Protocol Independent Multicast (BIDIR-PIM)"
+        url: https://www.rfc-editor.org/rfc/rfc5015.html
+      - title: "RFC 8815: Deprecating Any-Source Multicast (ASM) for Interdomain Multicast"
+        url: https://www.rfc-editor.org/rfc/rfc8815.html
