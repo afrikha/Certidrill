@@ -1,0 +1,49 @@
+id: autocor-4e-restconf-409-error-tag
+objective: "4.5.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A script sends the POST request in the exhibit to create `Loopback100` with a new description on R1. An AI assistant reads the response and says: "409 means another client holds a lock on the datastore. Wait one minute and send the same POST again."
+
+    What is the accurate assessment?
+exhibits:
+  - id: exchange
+    title: { en: "Request and response" }
+    body: |
+      ```text
+      POST /restconf/data/ietf-interfaces:interfaces HTTP/1.1
+      Host: 192.0.2.11
+      Content-Type: application/yang-data+json
+      Accept: application/yang-data+json
+
+      HTTP/1.1 409 Conflict
+      Content-Type: application/yang-data+json
+
+      {
+        "ietf-restconf:errors": {
+          "error": [
+            {"error-type": "protocol", "error-tag": "data-exists"}
+          ]
+        }
+      }
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The assistant is right: every 409 Conflict from a RESTCONF server indicates a datastore lock" } }
+    - { id: b, text: { en: "The assistant is wrong: 409 means the media type is not supported, so send application/json" } }
+    - { id: c, text: { en: "The assistant is wrong: the request lacks authentication, so add credentials and resend the POST" } }
+    - { id: d, text: { en: "The assistant is wrong: Loopback100 already exists, so a retried POST fails again; use PATCH on it" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      RFC 8040 maps several error tags to 409, including `lock-denied` and `data-exists`, so the status code alone does not identify the cause. The error tag in the body is `data-exists`: a POST that creates a resource fails with 409 if the resource already exists. Retrying the same POST cannot succeed; a PATCH on the existing interface merges the new description.
+  options:
+    a: { en: "lock-denied is only one of the tags mapped to 409; the body here says data-exists." }
+    b: { en: "An unsupported media type is not reported as 409, and application/yang-data+json is the RESTCONF media type." }
+    c: { en: "Missing credentials produce an authentication error, not a 409 with the data-exists tag." }
+references:
+  - title: "RFC 8040: RESTCONF Protocol"
+    url: https://www.rfc-editor.org/rfc/rfc8040.html
