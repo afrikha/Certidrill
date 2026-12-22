@@ -74,13 +74,18 @@ TOPIC_WEIGHTS = {"ccna": {
     "3.1": 0.9, "3.2": 1.0, "3.3": 0.8, "3.4": 1.0, "3.5": 0.7, "3.6": 2.8, "3.7": 4.75,
     "4.1": 1.0, "4.2": 1.3, "4.3": 1.1, "4.4": 0.9, "4.5": 1.9, "4.6": 3.8,
     "5.1": 1.1, "5.2": 1.0, "5.3": 0.9, "5.4": 1.0,
+}, "enna": {
+    "1.1": 1.2, "1.2": 1.2, "1.3": 0.9, "1.4": 0.7, "1.5": 1.1, "1.6": 0.8, "1.7": 1.1, "1.8": 1.0,
+    "2.1": 1.1, "2.2": 0.8, "2.3": 2.4, "2.4": 0.9, "2.5": 0.6, "2.6": 1.1,
+    "3.1": 1.3, "3.2": 1.5, "3.3": 0.8, "3.4": 1.3,
+    "4.1": 2.0, "4.2": 1.1, "4.3": 0.7, "4.4": 0.7, "4.5": 0.8,
 }}
 # Share of each lettered sub-topic inside its topic, when they must not be equal (default 1.0).
-OBJECTIVE_WEIGHT = {"ssca": {"1.3.2": 1.1, "1.3.3": 0.7, "1.3.4": 0.8, "1.4.1": 0.8, "1.4.2": 0.4, "1.4.3": 0.6, "2.6.1": 0.9, "3.6.1": 1.5, "3.6.2": 1.3, "3.7.1": 0.8, "3.7.2": 1.1, "3.7.3": 0.8, "3.7.4": 0.9, "3.7.5": 1.15, "4.5.1": 1.2, "4.5.2": 0.7, "4.6.1": 1.1, "4.6.2": 0.7, "4.6.3": 0.7, "4.6.4": 1.3}, "encc": {"3.1.1": 1.2, "3.1.3": 0.9, "3.1.4": 0.9, "3.3.1": 1.3, "3.3.2": 0.9, "3.3.3": 0.8, "4.1.1": 1.2, "4.1.2": 0.8, "5.1.1": 1.1, "5.1.3": 0.9, "5.3.1": 1.1, "5.3.2": 0.9}, "dcai": {"3.1.1": 1.5, "3.1.3": 1.1, "3.1.4": 0.9}, "dcaci": {"1.6.1": 0.6, "1.6.2": 0.5, "1.6.3": 0.8, "1.6.4": 1.1, "1.6.5": 1.2, "1.6.6": 1.7, "1.6.7": 1.1}, "sncf": {"1.3.1": 0.7, "1.3.2": 1.5, "1.3.3": 0.8, "1.3.4": 0.8, "1.3.5": 1.2, "2.2.1": 1.6, "2.2.2": 0.8, "2.2.3": 0.9, "2.2.4": 0.7, "2.5.2": 1.2, "2.5.3": 0.9, "2.5.4": 1.1, "2.5.5": 0.8}}.get(cert, {})
+OBJECTIVE_WEIGHT = {"enna": {"2.3.1": 1.2, "2.3.2": 0.9, "2.3.3": 0.7, "2.3.4": 1.2, "2.6.1": 0.9, "2.6.2": 1.1, "3.1.1": 1.2, "3.1.2": 0.8, "3.2.1": 1.1, "3.2.2": 1.1, "3.2.3": 0.8, "3.4.1": 0.8, "3.4.2": 0.8, "3.4.3": 1.4, "4.1.1": 1.1, "4.1.3": 0.9}, "ssca": {"1.3.2": 1.1, "1.3.3": 0.7, "1.3.4": 0.8, "1.4.1": 0.8, "1.4.2": 0.4, "1.4.3": 0.6, "2.6.1": 0.9, "3.6.1": 1.5, "3.6.2": 1.3, "3.7.1": 0.8, "3.7.2": 1.1, "3.7.3": 0.8, "3.7.4": 0.9, "3.7.5": 1.15, "4.5.1": 1.2, "4.5.2": 0.7, "4.6.1": 1.1, "4.6.2": 0.7, "4.6.3": 0.7, "4.6.4": 1.3}, "encc": {"3.1.1": 1.2, "3.1.3": 0.9, "3.1.4": 0.9, "3.3.1": 1.3, "3.3.2": 0.9, "3.3.3": 0.8, "4.1.1": 1.2, "4.1.2": 0.8, "5.1.1": 1.1, "5.1.3": 0.9, "5.3.1": 1.1, "5.3.2": 0.9}, "dcai": {"3.1.1": 1.5, "3.1.3": 1.1, "3.1.4": 0.9}, "dcaci": {"1.6.1": 0.6, "1.6.2": 0.5, "1.6.3": 0.8, "1.6.4": 1.1, "1.6.5": 1.2, "1.6.6": 1.7, "1.6.7": 1.1}, "sncf": {"1.3.1": 0.7, "1.3.2": 1.5, "1.3.3": 0.8, "1.3.4": 0.8, "1.3.5": 1.2, "2.2.1": 1.6, "2.2.2": 0.8, "2.2.3": 0.9, "2.2.4": 0.7, "2.5.2": 1.2, "2.5.3": 0.9, "2.5.4": 1.1, "2.5.5": 0.8}}.get(cert, {})
 # Other certifications: equal weight per topic unless set here.
 TOPIC_WEIGHT = TOPIC_WEIGHTS.get(cert, {})
 # Pipeline file of each wave (default: wave 2).
-WAVE = {"encor": "cisco3", "enarsi": "cisco4", "scor": "cisco4", "sise": "cisco5", "dccor": "cisco5", "ensdwi": "cisco6", "autocor": "cisco6", "enauto": "cisco7", "dcaci": "cisco7", "sncf": "cisco8", "ensld": "cisco8", "cbrcor": "cisco9", "cbrfir": "cisco9", "dcnauto": "cisco10", "dcai": "cisco10", "ssca": "cisco11", "encc": "cisco11"}
+WAVE = {"encor": "cisco3", "enarsi": "cisco4", "scor": "cisco4", "sise": "cisco5", "dccor": "cisco5", "ensdwi": "cisco6", "autocor": "cisco6", "enauto": "cisco7", "dcaci": "cisco7", "sncf": "cisco8", "ensld": "cisco8", "cbrcor": "cisco9", "cbrfir": "cisco9", "dcnauto": "cisco10", "dcai": "cisco10", "ssca": "cisco11", "encc": "cisco11", "enna": "cisco12", "sdsi": "cisco12"}
 NETWORK = cert in ("ccna", "ccst-net", "encor", "enarsi", "sise", "ensdwi", "encc")
 # Data center: NX-OS (Nexus 9000) is the CLI of the exam, not IOS XE.
 NXOS = cert in ("dccor", "dcnauto")
@@ -115,6 +120,18 @@ EXTRA = {"dcnauto": (
     "SCOR and SISE teach the basics of cloud security, SSE, Duo, certificates and posture (grep `content/{scor,sise}/`): go to the configuration of each function, and do not copy their text or their questions. "
     "Secure Access, Duo, Secure Workload, XDR and Splunk are configured in a GUI: describe the steps in prose with option names in bold, without depending on a menu path, a licence name or a product version; show settings, rules, logs and reports as small tables with documented fields only. "
     "Defensive content only: no working phishing or exploit material. If a site refuses access, don't work around it: use another accepted source and note it."
+), "enna": (
+    "Read `factory/reports/A-enna.md` first (facts checked, doubts, which chapter owns a shared subject) and the names, versions and retired items of `factory/reports/R-cisco-24.md`. "
+    "ENCOR, ENSDWI and ENAUTO teach IP SLA, NetFlow, SD-WAN monitoring and platform APIs (grep `content/{encor,ensdwi,enauto}/`): stay on network assurance, and do not copy their text or their questions. "
+    "ThousandEyes and the other platforms are configured in a GUI: describe the steps in prose with option names in bold, without depending on a menu path, a price, a licence or a unit consumption; show test results, path visualizations, waterfalls, alert rules and dashboards as small tables with documented fields only, and IOS XE commands in ```` ```text ```` blocks with the device prompt where a topic needs them. "
+    "A diagnosis must follow from the data shown: every metric that decides is in the stem or exhibit, and the figures agree with each other (loss, latency, jitter, phases of a waterfall, number of agents and rounds). "
+    "Never write that a ThousandEyes test supports digest authentication or that ThousandEyes raises an alert on syslog. If a site refuses access, don't work around it: use another accepted source and note it."
+), "sdsi": (
+    "Read `factory/reports/A-sdsi.md` first (facts checked, doubts, which chapter owns a shared subject) and the names, versions, standards and retired products of `factory/reports/R-cisco-25.md` (quotes marked [WF] or [WS]: check them on the page). "
+    "SCOR, SISE, SNCF, SSCA and CBRCOR teach how the functions work and how to configure them, ENSLD how to design a network (grep `content/{scor,sise,sncf,ssca,cbrcor,ensld}/`): stay on the choice, the change and the next step in a design, and do not copy their text or their questions. "
+    "A stem states the business and technical requirements; the right answer meets all of them, and each wrong one fails a requirement that the stem states, not a preference. Technologies first: name a Cisco product only as the means that meets a need, without a version, a licence or a price. "
+    "Compliance: which text applies to which situation, never a date, an article number or a fine. "
+    "Defensive content only: no working exploit, prompt injection or phishing material. If a site refuses access, don't work around it: use another accepted source and note it."
 )}.get(cert, "")
 
 
@@ -204,7 +221,9 @@ if mode == "write":
             s += "\nThreat Defense is configured in the Management Center: describe the steps in prose (option names in bold; menu paths only as a help, they changed in 10.0), and use the Threat Defense CLI only for `show`, `packet-tracer`, `capture` and `system support` commands in ```` ```text ```` blocks with the device prompt; every option, action, default value, limit and command checked on the Cisco 10.x guides or the Threat Defense command reference.\n"
         elif t.startswith("C-") and DESIGN:
             s += "\nThis is a design course: for each technology say which requirement it meets, its limits, its cost and its failure modes, with a decision table and one worked example (requirements, options, choice, why the others fail). Use IOS XE extracts in ```` ```text ```` blocks only when a few lines make a design point; every command, limit, timer and default value checked on the Cisco configuration guide or design guide.\n"
-        elif t.startswith("C-") and cert == "ssca":
+        elif t.startswith("C-") and cert == "sdsi":
+            s += "\nThis is a security design course: for each approach say which requirement it meets, what it doesn't protect, its limits and its failure modes, with a decision table and one worked example (requirements, options, choice, why the others fail a stated requirement). No device configuration and no command line; a short policy or pipeline extract only when it can be read without knowing a product.\n"
+        elif t.startswith("C-") and cert in ("ssca", "enna"):
             pass  # EXTRA says how to show the GUI products
         elif t.startswith("C-") and CYBER:
             s += "\nShow evidence as a real analyst sees it, in ```` ```text ```` blocks (log lines, events, tool output, rules, requests), only in layouts and with fields, options and event numbers seen on the tool's documentation; then say what it proves, what it does not prove and what to do next. Every step order, definition and default value checked on the standard or documentation it comes from.\n"
