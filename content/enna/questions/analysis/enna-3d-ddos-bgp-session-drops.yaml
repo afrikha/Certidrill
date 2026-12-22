@@ -1,0 +1,44 @@
+id: enna-3d-ddos-bgp-session-drops
+objective: "3.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A company announces its prefix to one provider over a 1 Gbps link. At 13:05, the prefix disappears from all BGP monitors. Nobody changed the configuration, and the interface stayed up. The hold time of the session is 180 seconds. The exhibit shows the events.
+
+    What is the root cause?
+exhibits:
+  - id: ex1
+    title: { en: "Events of the edge router and the BGP test" }
+    body: |
+      ```text
+      Time      Event
+      --------  ---------------------------------------------------------
+      13:02:00  Link, inbound use 100 % (usually 30 %)
+                91 % of it is UDP from source port 389, to one server
+      13:05:12  %BGP-3-NOTIFICATION: sent to neighbor 192.0.2.1 4/0
+                (hold time expired) 0 bytes
+      13:05:12  %BGP-5-ADJCHANGE: neighbor 192.0.2.1 Down
+                BGP Notification sent
+      13:06:00  BGP test: 0 % of the monitors have a route
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Another AS hijacks the prefix and removes the route" } }
+    - { id: b, text: { en: "The provider closes the session after too many routes" } }
+    - { id: c, text: { en: "The company's ROA expires, so monitors drop the route" } }
+    - { id: d, text: { en: "A flood saturates the link, so BGP keepalives are lost" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "The link reaches 100 % at 13:02 with unsolicited answers from UDP port 389. A congested link can lose routing packets: about three minutes later, the hold time of 180 seconds expires and the provider's session goes down. The lost prefix is a consequence of the flood, so the mitigation has to start with the traffic."
+  options:
+    a: { en: "A hijack adds a competing route. It doesn't expire the hold timer between the company and its provider." }
+    b: { en: "The notification says that the hold time expired. A prefix limit has its own message." }
+    c: { en: "A missing ROA changes the RPKI status. It doesn't bring down the BGP session." }
+references:
+  - title: "RFC 4732: Internet Denial-of-Service Considerations"
+    url: https://www.rfc-editor.org/rfc/rfc4732
+  - title: "BGP Monitoring | ThousandEyes Documentation"
+    url: https://docs.thousandeyes.com/product-documentation/tests/bgp-tests
