@@ -25,6 +25,7 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 | A-cbrcor | OK : 4 domaines, 66 objectifs, 32 chapitres, banque 1 103 |
 | Orchestrator | tâches CBRCOR générées (8 C, 22 Q) ; C-cbrcor-1 lancé, le reste en file |
 | Orchestrator | PR #62 (vague 8) fusionnée le 22/12/2026, branche remise sur main ; la vague 9 est poussée à partir d’ici |
+| C-cbrfir-1 | 4 chapitres, 0 problème |
 
 ## Review / FIX notes
 
