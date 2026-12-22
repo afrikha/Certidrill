@@ -39,6 +39,7 @@ Started 2026-12-15, after wave 5 was merged (PR #58), under the owner's standing
 | Q-ensdwi-2a | OK : 52 questions (brouillon), validate 0 problème ; cloud-vedge-fleet à vérifier en FIX |
 | Q-ensdwi-4b | OK : 55 questions (brouillon), validate 0 problème ; banque ENSDWI complète |
 | ENSDWI banque complète | OK : 683 questions (brouillon), content:validate 0 problème 0 avertissement, check-cert 0, simulate 10 examens sans manque (591/683 vues), minutes.py appliqué ; tâches FIX (6 banque + cours) et QZ (23) générées ; FIX-ensdwi-bank-* lancés (points à régler tirés des notes), QZ-ensdwi et FIX-ensdwi-course en file |
+| C-autocor-2 | OK : chapitres 14, 15, 16, 21 (EN), check-cert sans problème sur leur périmètre ; urllib3.readthedocs.io ajouté ; Q-autocor-1d, 1e, 1f, 2a lancés |
 
 ## Review / FIX notes
 - ENSDWI Umbrella vs Secure Access : les guides Catalyst SD-WAN documentent à la fois l'intégration Cisco Umbrella et l'intégration Cisco Secure Access (depuis 20.13.1 / 17.13.1a) ; R-cisco-12 confirme qu'Umbrella n'est pas renommé côté SD-WAN, alors que le profil ENCOR parle de « Secure Access DNS Defense (formerly Umbrella DNS) ». Décision orchestrateur : écrire les deux noms tels que les guides SD-WAN les emploient ; aucune réponse ne doit dépendre du choix entre ces noms.
@@ -62,3 +63,4 @@ Started 2026-12-15, after wave 5 was merged (PR #58), under the owner's standing
 - Q-ensdwi-3c : la référence de commandes dit les routes OSPF externes annoncées dans OMP par défaut, le guide 26.x et le Design Guide disent qu'il faut `advertise ospf external` ; les questions suivent le guide. La passe FIX vérifiera la cohérence avec le chapitre 34.
 - Q-ensdwi-2a : la question ensdwi-2a-cloud-vedge-fleet suppose que Cloud-Pro prend en charge les routeurs vEdge, ce qu'aucune page lue n'affirme explicitement ; la passe FIX la vérifie, sinon la réécrit ou la supprime.
 - Q-ensdwi-4b : entrée CLI vpn-membership introuvable dans la référence de commandes, donc aucun exhibit VPN membership.
+- C-autocor-2 : valeurs par défaut de urllib3 Retry (chapitre 16) tirées de la bibliothèque installée ; urllib3.readthedocs.io ajouté aux hôtes cisco pour que la passe FIX les confirme sur la documentation.

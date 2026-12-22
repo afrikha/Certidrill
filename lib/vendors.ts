@@ -180,7 +180,7 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       // Hardware interfaces, safety and recycling (CCST IT Support), network testing (CCST Networking).
       "www.usb.org", "www.vesa.org", "www.hdmi.org", "www.osha.gov", "www.epa.gov", "software.es.net",
       // Programming and automation (CCNA Automation).
-      "docs.python.org", "requests.readthedocs.io", "pyyaml.org", "git-scm.com", "docs.docker.com", "www.gnu.org", "www.w3.org",
+      "docs.python.org", "requests.readthedocs.io", "urllib3.readthedocs.io", "pyyaml.org", "git-scm.com", "docs.docker.com", "www.gnu.org", "www.w3.org",
       // Cisco SDK references outside developer.cisco.com, the DORA software-delivery metrics and GitLab CI/CD.
       "dnacentersdk.readthedocs.io", "ciscoisesdk.readthedocs.io", "webexpythonsdk.readthedocs.io", "ncclient.readthedocs.io", "github.com", "dora.dev", "docs.gitlab.com",
       // Security standards, frameworks and tools (CCST Cybersecurity, CCNA Cybersecurity).
