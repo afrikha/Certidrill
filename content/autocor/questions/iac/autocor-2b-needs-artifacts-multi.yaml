@@ -1,0 +1,56 @@
+id: autocor-2b-needs-artifacts-multi
+objective: "2.2.1"
+type: multi
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The `push-configs` job in the exhibit fails with `FileNotFoundError: [Errno 2] No such file or directory: 'build/R1.cfg'`. The `render` job succeeds and its log shows that `build/` was uploaded.
+
+    Which two changes would each give `push-configs` the rendered files? (Choose two.)
+exhibits:
+  - id: ci
+    title: { en: ".gitlab-ci.yml (excerpt)" }
+    body: |
+      ```text
+      stages: [build, prevalidation, deploy]
+
+      render:
+        stage: build
+        script:
+          - ansible-playbook render.yml
+        artifacts:
+          paths:
+            - build/
+
+      lint:
+        stage: prevalidation
+        script:
+          - ansible-lint site.yml
+
+      push-configs:
+        stage: deploy
+        needs: [lint]
+        script:
+          - python3 scripts/push_configs.py build/
+      ```
+body:
+  choose: 2
+  options:
+    - { id: a, text: { en: "Change the job's dependency list to `needs: [render, lint]`." } }
+    - { id: b, text: { en: "Remove the `needs` keyword from `push-configs`." } }
+    - { id: c, text: { en: "Add `dependencies: [render]` to `push-configs` and keep `needs: [lint]`." } }
+    - { id: d, text: { en: "Add a `cache` with `paths: [build/]` to `push-configs`." } }
+    - { id: e, text: { en: "Add `when: always` under the `artifacts` of `render`." } }
+answer: { optionIds: [a, b] }
+explanation:
+  correct:
+    en: |
+      A job with `needs` downloads artifacts only from the jobs it lists, so `needs: [lint]` brings nothing from `render`. Listing `render` in `needs` downloads its artifacts; removing `needs` restores the default, in which a job downloads the artifacts of all jobs in earlier stages.
+  options:
+    c: { en: "GitLab says not to combine `dependencies` and `needs` in one job; with `needs`, only the listed jobs' artifacts are downloaded." }
+    d: { en: "The files were uploaded as artifacts, not cache, and cache is not a reliable way to pass results." }
+    e: { en: "`render` succeeds, so its artifacts are already uploaded; the consuming job does not download them." }
+references:
+  - title: "CI/CD YAML syntax reference | GitLab Docs"
+    url: https://docs.gitlab.com/ci/yaml/

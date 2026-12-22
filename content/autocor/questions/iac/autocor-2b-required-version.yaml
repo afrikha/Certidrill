@@ -1,0 +1,58 @@
+id: autocor-2b-required-version
+objective: "2.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A plan job uses the configuration and job definition in the exhibit. `terraform init` exits with an error before any provider is downloaded. The configuration must stay unchanged.
+
+    Which change fixes the job?
+exhibits:
+  - id: files
+    title: { en: "versions.tf, job definition and log" }
+    body: |
+      ```text
+      terraform {
+        required_version = ">= 1.9.0"
+        required_providers {
+          iosxe = {
+            source  = "CiscoDevNet/iosxe"
+            version = "~> 1.3"
+          }
+        }
+      }
+
+      plan:
+        stage: prevalidation
+        image:
+          name: hashicorp/terraform:1.5.7
+          entrypoint: [""]
+        script:
+          - terraform version
+          - terraform init -input=false
+          - terraform plan -input=false -out=tfplan
+
+      $ terraform version
+      Terraform v1.5.7
+      on linux_amd64
+      $ terraform init -input=false
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add `-upgrade` to `terraform init`, so that Terraform downloads a compatible release." } }
+    - { id: b, text: { en: "Use an image whose Terraform CLI satisfies `required_version`, at 1.9.0 or later." } }
+    - { id: c, text: { en: "Delete `.terraform.lock.hcl`, because it still records the previous CLI version." } }
+    - { id: d, text: { en: "Remove `entrypoint` from the job, so that the image's own Terraform release is used." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      `required_version` states which Terraform CLI versions may run the configuration; when the running CLI does not satisfy it, Terraform prints an error and exits without taking any action. The image provides Terraform 1.5.7, below `>= 1.9.0`, so the fix is an image tag that satisfies the constraint.
+  options:
+    a: { en: "`-upgrade` selects newer providers; it does not change the CLI version in the image." }
+    c: { en: "The lock file records provider selections and checksums, not the CLI version." }
+    d: { en: "The empty entrypoint only lets GitLab run the script in the image; the CLI version stays 1.5.7." }
+references:
+  - title: "Terraform block reference for the Terraform configuration language | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/language/terraform

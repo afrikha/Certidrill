@@ -1,0 +1,42 @@
+id: autocor-2b-collection-missing
+objective: "2.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The `build` job of a pipeline runs `ansible-galaxy collection install -r requirements.yml -p ./collections` and passes `collections/` as an artifact to the `lint`, `dry-run` and `deploy` jobs. After a new playbook task is merged, `lint` fails as shown in the exhibit. The playbook runs on the author's laptop.
+
+    The fix must apply to every job and keep collection versions under review in the repository. What should the team do?
+exhibits:
+  - id: files
+    title: { en: "requirements.yml and lint job log" }
+    body: |
+      ```text
+      # requirements.yml
+      collections:
+        - name: ansible.netcommon
+          version: ">=8.0.0"
+
+      # lint job log
+      $ ansible-playbook site.yml -i inventory/production.yml --syntax-check
+      [ERROR]: couldn't resolve module/action 'cisco.ios.ios_vlans'. This often indicates a misspelling, missing collection, or incorrect module path.
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add `ansible-galaxy collection install cisco.ios` at the start of the `lint` job's script." } }
+    - { id: b, text: { en: "Rename the task's module to `ios_vlans`, so that ansible-core finds it without a collection." } }
+    - { id: c, text: { en: "Add `cisco.ios` with a version constraint to `requirements.yml`, and push the change." } }
+    - { id: d, text: { en: "Replace `--syntax-check` with `--check` in the `lint` job, so that modules load at run time." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      ansible-core ships only `ansible.builtin`; `cisco.ios.ios_vlans` comes from the `cisco.ios` collection, which the build never installs because `requirements.yml` does not list it. Declaring it there, with a version constraint, installs it once in `build` and passes it to every later job through the artifact.
+  options:
+    a: { en: "This fixes only `lint`, and installs an unreviewed latest version; `dry-run` and `deploy` would still fail." }
+    b: { en: "The resource module still lives in the `cisco.ios` collection; a short name does not make ansible-core ship it." }
+    d: { en: "A check-mode run also needs the module; the missing collection is the cause, not the type of check." }
+references:
+  - title: "Installing collections — Ansible Community Documentation"
+    url: https://docs.ansible.com/ansible/latest/collections_guide/collections_installing.html

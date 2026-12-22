@@ -1,0 +1,44 @@
+id: autocor-2b-manual-job-level
+objective: "2.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    In pipelines on `main`, the `verify-production` job runs right after prevalidation, before anyone has started `deploy-production`, and the pipeline ends as passed although nothing was deployed.
+
+    Which change makes post-validation wait for the deployment?
+exhibits:
+  - id: ci
+    title: { en: ".gitlab-ci.yml (excerpt)" }
+    body: |
+      ```text
+      deploy-production:
+        stage: deploy
+        script:
+          - ansible-playbook site.yml -i inventory/production.yml
+        when: manual
+
+      verify-production:
+        stage: post-validation
+        script:
+          - pyats run job tests/ospf_job.py --testbed-file testbed/production.yaml
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add `allow_failure: true` to `deploy-production`, so that later stages wait for it." } }
+    - { id: b, text: { en: "Write `when: manual` inside a `rules` entry, or add `allow_failure: false` to the deploy job." } }
+    - { id: c, text: { en: "Add `when: on_success` to `verify-production`, so that it runs only after a deployment." } }
+    - { id: d, text: { en: "Add `resource_group: production` to `deploy-production`, so that it blocks the pipeline." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      A job-level `when: manual` defaults to `allow_failure: true`: the manual job is optional, an unstarted manual job counts as successful, and later stages run at once. With `when: manual` inside `rules` (default `allow_failure: false`) or an explicit `allow_failure: false`, the job is blocking and post-validation waits until the deployment has run and succeeded.
+  options:
+    a: { en: "That is already the behaviour of a job-level manual job, and the cause of the problem." }
+    c: { en: "`on_success` is the default; the unstarted manual job already counts as successful." }
+    d: { en: "`resource_group` stops two deployments from running at the same time; it does not block later stages." }
+references:
+  - title: "CI/CD YAML syntax reference | GitLab Docs"
+    url: https://docs.gitlab.com/ci/yaml/

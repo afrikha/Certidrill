@@ -1,0 +1,41 @@
+id: autocor-2b-after-script-export
+objective: "2.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The `verify-production` job shown in the exhibit sends a chat notification after each run. The notifications always arrive with an empty run identifier, even when the pyATS job passes, while the archive directory is named correctly.
+
+    What is the cause?
+exhibits:
+  - id: ci
+    title: { en: ".gitlab-ci.yml (excerpt)" }
+    body: |
+      ```text
+      verify-production:
+        stage: post-validation
+        script:
+          - export RUN_ID="ospf-$CI_PIPELINE_ID"
+          - pyats run job tests/ospf_job.py --testbed-file testbed/production.yaml --archive-dir "archive/$RUN_ID"
+        after_script:
+          - python3 scripts/notify.py --run "$RUN_ID"
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`after_script` runs in a new shell, so a variable exported in `script` is not set there." } }
+    - { id: b, text: { en: "`after_script` runs only when `script` fails, before the variable has been exported." } }
+    - { id: c, text: { en: "`$CI_PIPELINE_ID` is not passed to jobs of the post-validation stage." } }
+    - { id: d, text: { en: "`--archive-dir` clears the job's environment before `after_script` starts." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      `after_script` runs in a separate shell from `before_script` and `script`, so aliases and variables exported in `script` are gone. The archive name is correct because it is built in the same shell as the export. Define `RUN_ID` in the job's `variables` (or recompute it in `after_script`) so that both sections see it.
+  options:
+    b: { en: "`after_script` runs after `script` whether the job succeeds or fails with a script failure." }
+    c: { en: "Predefined variables are available to every job; the archive name, built from the same variable, is correct." }
+    d: { en: "`--archive-dir` only chooses where pyATS stores the archive zip files." }
+references:
+  - title: "CI/CD YAML syntax reference | GitLab Docs"
+    url: https://docs.gitlab.com/ci/yaml/
