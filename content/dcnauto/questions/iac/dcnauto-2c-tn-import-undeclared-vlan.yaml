@@ -1,0 +1,47 @@
+id: dcnauto-2c-tn-import-undeclared-vlan
+objective: "2.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A production switch has VLAN 110 and VLAN 300. An engineer declares only VLAN 110 in `nxos_bridge_domain.leaf` and adds an `import` block for this resource. The exhibit shows the first plan.
+
+    What happens to VLAN 300 if the engineer applies this plan?
+exhibits:
+  - id: ex1
+    title: { en: "Output of terraform plan (shortened)" }
+    body: |
+      ```text
+        # nxos_bridge_domain.leaf will be updated in-place
+        # (will be imported first)
+        ~ resource "nxos_bridge_domain" "leaf" {
+            ~ bridge_domains = {
+                - "vlan-300" = {
+                    - name = "LEGACY" -> null
+                  },
+                  # (1 unchanged element hidden)
+              }
+
+      Plan: 1 to import, 0 to add, 1 to change, 0 to destroy.
+
+      Warning: Import leniency in effect
+      ```
+body:
+  options:
+    - { id: a, text: { en: "It stays on the switch, and Terraform no longer tracks it." } }
+    - { id: b, text: { en: "It is deleted from the switch, because it isn't declared." } }
+    - { id: c, text: { en: "It stays on the switch, and Terraform adds it to the `.tf` file." } }
+    - { id: d, text: { en: "It stays on the switch, and each later plan proposes its removal." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      The import reads all VLANs of the switch into the state. The entries that the configuration doesn't declare appear with `-`, but the provider only stops tracking them, and the warning explains it. In a test with a simulated switch, the next plan showed `No changes`. A later destroy of the resource depends on its `deletion_policy`.
+  options:
+    b: { en: "This is the normal effect of `-` on an entry that Terraform manages. Right after an import, the provider doesn't delete undeclared entries, as the warning says." }
+    c: { en: "An apply never edits the configuration files. The engineer must declare the VLAN to manage it." }
+    d: { en: "The entry leaves the state during this apply. The warning says that it won't appear again." }
+references:
+  - title: "terraform-provider-nxos/docs/guides/importing_resources.md at main · CiscoDevNet/terraform-provider-nxos · GitHub"
+    url: https://github.com/CiscoDevNet/terraform-provider-nxos/blob/main/docs/guides/importing_resources.md

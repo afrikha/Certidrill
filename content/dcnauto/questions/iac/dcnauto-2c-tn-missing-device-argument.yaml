@@ -1,0 +1,50 @@
+id: dcnauto-2c-tn-missing-device-argument
+objective: "2.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An engineer wants to create VLAN 110 on three switches with the configuration of the exhibit. The provider has no `url` argument. The plan shows `3 to add`, and the apply ends without an error.
+
+    Where is VLAN 110 after the apply?
+exhibits:
+  - id: ex1
+    title: { en: "Configuration (excerpt)" }
+    body: |
+      ```text
+      provider "nxos" {
+        devices = [
+          { name = "N9K-1", url = "https://192.0.2.11" },
+          { name = "N9K-2", url = "https://192.0.2.12" },
+          { name = "N9K-3", url = "https://192.0.2.13" },
+        ]
+      }
+
+      resource "nxos_bridge_domain" "leaf" {
+        for_each = toset(["N9K-1", "N9K-2", "N9K-3"])
+        bridge_domains = {
+          "vlan-110" = { name = "WEB" }
+        }
+      }
+      ```
+body:
+  options:
+    - { id: a, text: { en: "On the three switches, because `for_each` selects the device" } }
+    - { id: b, text: { en: "On no switch, because an instance without `device` is ignored" } }
+    - { id: c, text: { en: "On `N9K-3` only, because the last instance replaces the others" } }
+    - { id: d, text: { en: "On `N9K-1` only, because the three instances use the first device" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      The resource has no `device = each.key` line. If the provider has no `url`, it uses the URL of the first entry of `devices`, so the three instances write the same VLAN to `N9K-1`. The plan gives a clue: the attribute `device` is absent from the three instances.
+  options:
+    a: { en: "`for_each` only creates the instances and gives `each.key`. The instance must pass this value to the provider with `device`." }
+    b: { en: "The provider doesn't ignore the instance. Without a device name, it falls back to a default URL." }
+    c: { en: "Nothing depends on the order of the instances. The three requests have the same target, which is the first device." }
+references:
+  - title: "terraform-provider-nxos/docs/index.md at main · CiscoDevNet/terraform-provider-nxos · GitHub"
+    url: https://github.com/CiscoDevNet/terraform-provider-nxos/blob/main/docs/index.md
+  - title: "terraform-provider-nxos/docs/guides/manage_multiple_devices.md at main · CiscoDevNet/terraform-provider-nxos · GitHub"
+    url: https://github.com/CiscoDevNet/terraform-provider-nxos/blob/main/docs/guides/manage_multiple_devices.md
