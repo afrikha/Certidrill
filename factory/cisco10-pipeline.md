@@ -109,6 +109,7 @@ Set up on 2026-12-22, while the CBRCOR bank of wave 9 was being written, on the 
 | QZ-dcai-32 | 10 (dragdrop 1, multi 2, single 7), 0 problème |
 | FIX-dcnauto-bank-iac | 37 questions corrigées (dont 14 titres de références), aucune réponse changée ; relu |
 | QZ-dcai-36 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
+| QZ-dcai-37 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 
 ## Review / FIX notes
 - DCNAUTO, chapter 37 (NX-API REST): the login, the query options, the `sys/bd` payload and DELETE rest on search extracts, because developer.cisco.com answers its documentation pages with the DevNet home page. Questions of 3.6.1: only on what the NX-OS Programmability Guide 10.6(x) states (chapters NX-API CLI, NX-API REST, Developer Sandbox), or reopen the DevNet pages first. No question on the default state of NX-API, on the format of chunked output, on template annotations or with Python template code. DCNAUTO, reports C-dcnauto-*: read their "Doubts" before writing questions.
