@@ -87,6 +87,7 @@ Started 2026-12-22, while PR #60 (wave 6) was waiting for CI, on the owner's ins
 | FIX-dcaci-bank-infrastructure | OK : 10 questions corrigées, aucune erreur sur les questions ; banque DCACI entièrement relue (6 domaines) ; corrections de chapitre signalées pour FIX-dcaci-course dans le rapport |
 | QZ-dcaci-34 | 10 (dragdrop 2, multi 2, ordering 1, single 5), 0 problème |
 | QZ-dcaci-41 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
+| QZ-enauto-25 | 10 (dragdrop 2, multi 2, ordering 1, single 5), 0 problème |
 
 ## Review / FIX notes
 - DCCOR, chapitre 17 et questions liées : SCVMM et vPod présentés comme pris en charge, à vérifier (rapport A-dcaci).
