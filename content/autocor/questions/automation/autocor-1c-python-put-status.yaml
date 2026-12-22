@@ -1,0 +1,40 @@
+id: autocor-1c-python-put-status
+objective: "1.3.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The function in the exhibit is part of a script that uses a `requests.Session` with the RESTCONF headers already set. When it runs against switch SW1, it raises `RuntimeError: VLAN 30: 204`, although `show vlan brief` on SW1 shows VLAN 30 with the expected name.
+
+    What should the developer change?
+exhibits:
+  - id: code
+    title: { en: "Python function" }
+    body: |
+      ```text
+      def ensure_vlan(vlan_id: int, name: str) -> None:
+          url = f"{BASE}/Cisco-IOS-XE-native:native/vlan/Cisco-IOS-XE-vlan:vlan-list={vlan_id}"
+          body = {"Cisco-IOS-XE-vlan:vlan-list": [{"id": vlan_id, "name": name}]}
+          response = session.put(url, json=body, timeout=10)
+          if response.status_code != 200:
+              raise RuntimeError(f"VLAN {vlan_id}: {response.status_code}")
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Send the request with `session.patch()` so that the server returns 200 OK" } }
+    - { id: b, text: { en: "Call `response.raise_for_status()` before the status test" } }
+    - { id: c, text: { en: "Send the body with `data=json.dumps(body)` instead of `json=body`" } }
+    - { id: d, text: { en: "Treat both 201 and 204 as success instead of testing for 200" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      A successful PUT returns 201 Created when it creates the resource and 204 No Content when it replaces it; it does not return 200. The test should accept both codes, as in `if response.status_code not in (201, 204)`.
+  options:
+    a: { en: "PATCH does not create a missing VLAN and may also answer 204, so the test would still be wrong." }
+    b: { en: "`raise_for_status()` raises only for 4xx and 5xx codes; the 204 would still reach the faulty test." }
+    c: { en: "The encoding of the body is not the issue: the request succeeded, only the status test is wrong." }
+references:
+  - title: "RFC 8040: RESTCONF Protocol"
+    url: https://www.rfc-editor.org/rfc/rfc8040.html

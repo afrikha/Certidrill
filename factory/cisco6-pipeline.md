@@ -65,6 +65,7 @@ Started 2026-12-15, after wave 5 was merged (PR #58), under the owner's standing
 | Q-autocor-1a | OK : 56 questions, 0 problème ; chapitre 11 : delegate_to: localhost présenté comme nécessaire, alors que copy s'exécute déjà sur le nœud de contrôle avec network_cli, à corriger en FIX |
 | Q-autocor-1b | OK : 55 questions, 0 problème ; 15 exhibits sur 55, un peu sous le tiers visé |
 | Q-autocor-2c | OK : 47 questions, 0 problème ; pyats learn / pyats diff (forme du chapitre 33) au lieu de genie learn / genie diff documentés : nom à harmoniser en FIX |
+| Q-autocor-1c | OK : 55 questions, 0 problème ; chapitre 13 : même point que le 14 sur l'error-tag du 409 (data-exists / resource-denied) |
 
 ## Review / FIX notes
 - ENSDWI Umbrella vs Secure Access : les guides Catalyst SD-WAN documentent à la fois l'intégration Cisco Umbrella et l'intégration Cisco Secure Access (depuis 20.13.1 / 17.13.1a) ; R-cisco-12 confirme qu'Umbrella n'est pas renommé côté SD-WAN, alors que le profil ENCOR parle de « Secure Access DNS Defense (formerly Umbrella DNS) ». Décision orchestrateur : écrire les deux noms tels que les guides SD-WAN les emploient ; aucune réponse ne doit dépendre du choix entre ces noms.
