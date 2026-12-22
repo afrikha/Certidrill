@@ -1,0 +1,45 @@
+id: cbrfir-1c-dis-xor-loop
+objective: "1.6.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An analyst disassembles a sample with radare2 and finds that a small function is called on a block of unreadable data just before the program opens a network connection. The first argument (`rdi`) is the address of the block, and the second one (`esi`) is its length.
+
+    What does the function do?
+exhibits:
+  - id: ex1
+    title: { en: "Disassembly of the function (addresses, instructions)" }
+    body: |
+      ```text
+      0x00401106      test esi, esi
+      0x00401108      je 0x40111e
+      0x0040110a      mov rax, rdi
+      0x0040110d      mov esi, esi
+      0x0040110f      add rdi, rsi
+      0x00401112      xor byte [rax], 0x37
+      0x00401115      add rax, 1
+      0x00401119      cmp rax, rdi
+      0x0040111c      jne 0x401112
+      0x0040111e      ret
+      ```
+body:
+  options:
+    - { id: a, text: { en: "It decodes or encodes the block in place, with the one-byte XOR key 0x37" } }
+    - { id: b, text: { en: "It copies the block to a new buffer and skips every byte equal to 0x37" } }
+    - { id: c, text: { en: "It calculates a checksum of the block, starting from the value 0x37" } }
+    - { id: d, text: { en: "It fills the block with the value 0x37 to erase its previous content" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "The loop starts at `0x00401112`. It applies `xor` with `0x37` to the byte at `rax`, moves to the next byte, and repeats until the end address in `rdi`. The result is written at the same place. XOR is its own inverse, so the same function encodes and decodes. The analyst can apply the key to the block and read, for example, a server name."
+  options:
+    b: { en: "The instruction writes to the address that it reads. No second buffer and no comparison with `0x37` exist." }
+    c: { en: "A checksum collects a result in a register and returns it. Here only the memory changes." }
+    d: { en: "Filling would use a `mov`. With `xor`, the new value depends on the old one." }
+references:
+  - title: "Toolchain - The Official Radare2 Book"
+    url: https://book.rada.re/intro/overview.html
+  - title: "Obfuscated Files or Information: Encrypted/Encoded File, Sub-technique T1027.013"
+    url: https://attack.mitre.org/techniques/T1027/013/
