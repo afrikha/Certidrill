@@ -92,7 +92,7 @@ Uploaded sources have no publish switch on the source itself: pause their indica
 2. The policy has at least one access control rule that inspects traffic: an **Allow** rule, not a Trust rule. Trusted and fastpathed traffic is not inspected, so its observables are not seen.
 3. If the traffic is encrypted, associate a **decryption policy**, otherwise URLs and files inside TLS sessions are not visible.
 4. For SHA-256, attach a **file policy** with a **Malware Cloud Lookup** or **Block Malware** rule: only these actions calculate the hash. To block, it must be **Block Malware**.
-5. Logging. For addresses, URLs and domains: connection logging and Security Intelligence logging, including DNS policy logging (on by default, check that nobody turned it off). For hashes: log at end of connection with file events in the rule that uses the file policy.
+5. Logging, to get the events that match the observations. For addresses, URLs and domains: connection logging and Security Intelligence logging, including DNS policy logging (on by default, check that nobody turned it off). For hashes: log at end of connection with file events in the rule that uses the file policy.
 6. Deploy.
 
 **Time.** Observables are published to the elements through an internal feed, every 5 minutes by default, and large changes can take up to 15 minutes. "I set Block one minute ago and nothing happens" is a normal delay. Once the policies are deployed, changing sources, indicators and observables does not need another deployment.
@@ -103,7 +103,7 @@ Uploaded sources have no publish switch on the source itself: pause their indica
 | --- | --- |
 | No observation for hashes | No file policy with a malware action, or traffic not decrypted |
 | Hash with Block, incident says Monitored | The file rule is Malware Cloud Lookup, which cannot block |
-| No observation for domains | Security Intelligence logging turned off for the DNS policy |
+| No Security Intelligence event for domains | Security Intelligence logging turned off for the DNS policy |
 | One threat, several incidents | The same indicator comes from several sources: stop publishing the duplicates |
 | Nothing from one device | TID turned off in its access control policy, or changes not deployed |
 
@@ -124,7 +124,7 @@ For addresses, URLs and domains, TID works at the Security Intelligence stage, b
 | --- | --- | --- |
 | Do Not Block | Block or Monitor | Not blocked at this stage; no TID incident |
 | Block | Block | Blocked; the event shows a TID category |
-| Block | Monitor | Blocked by Security Intelligence |
+| Block | Monitor | Blocked by Security Intelligence; for an IPv4 or IPv6 address, no TID incident |
 | Monitor | Block | Blocked by TID, incident Blocked |
 | Monitor | Monitor | TID incident Monitored; the access control rules decide the traffic |
 
@@ -142,7 +142,7 @@ For files, the match with TID happens before a file is sent for dynamic analysis
 
 TID opens an incident when the **first** observable of an indicator is seen.
 
-- **Fully realized**: the pattern is complete. A simple indicator is fully realized by one observation.
+- **Fully realized**: the pattern is complete. A simple indicator is fully realized by one observation. Later observations open a new incident.
 - **Partially realized**: only some observables of a complex indicator have been seen. The observations can come from different connections at different times.
 
 **Action taken** shows **Monitored**, **Blocked** or **Partially Blocked**. Partially Blocked means that the incident contains both monitored and blocked observations, as when only one observable of a complex indicator is set to Block. The incident status (New, Open, Rejected, Closed) is set by the analyst to follow the work; it does not change what the devices do.

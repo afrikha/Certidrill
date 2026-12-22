@@ -9,7 +9,7 @@ The device and the Management Center build a management connection on TCP port *
 | --- | --- |
 | Address | At least one side must be able to reach the other by address or host name |
 | Registration key | A one-time shared secret; the same value on both sides |
-| NAT ID | A unique identifier, needed when one side does not give the other's address (NAT), or when a data interface is used for management |
+| NAT ID | An identifier, unique for each device (the registration key can be shared), needed when one side does not give the other's address (NAT), or when a data interface is used for management |
 | Access control policy | Chosen when you add the device; it receives the first deployment |
 
 On the device, the command is `configure manager add` with the Management Center address, the key and the NAT ID if there is one. When the device cannot reach the Management Center's address because of NAT, `DONTRESOLVE` replaces it and the NAT ID becomes mandatory. Then add the device in the Management Center with the same key and NAT ID.

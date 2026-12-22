@@ -30,14 +30,15 @@ What it adds compared with an on-premises manager:
 | --- | --- |
 | Several device types in one inventory | Threat Defense, ASA, on-premises Management Centers, Cisco IOS devices, Meraki MX, AWS VPC and others |
 | Shared objects | Objects can be created once and used across devices and policies |
-| Change log | Records the changes and lets you compare and export them |
+| Change log | Records the changes made in Security Cloud Control and lets you compare and export them; **changes made in the cloud-delivered Management Center are not in it** |
+| Conflict detection | Finds changes made outside Security Cloud Control, for example in the CLI of an ASA: accept them to update the copy in the cloud, or reject them |
 | No manager to operate | Cisco introduces new versions; you maintain only the devices |
 | Assistance | Cisco AI Assistant for questions about policies and troubleshooting; policy analysis and optimization |
 
 For Threat Defense, administrators work in the cloud-delivered Management Center: access control, NAT, VPN, intrusion and file policies are configured as in the on-premises product, and Packet Tracer and packet capture are available. Differences to remember:
 
 - **Events** are not stored in the manager itself. The unified events view needs a valid Security Analytics and Logging subscription; a 90-day trial starts when the service is enabled.
-- **Licenses**: the cloud-delivered manager needs none, but Security Cloud Control needs a base subscription and an entitlement for each device, and the devices keep their feature licenses. Encryption-dependent features such as remote access VPN stay disabled until the service is registered with Cisco Smart Software Manager.
+- **Licenses**: the cloud-delivered manager is included in the base subscription of Security Cloud Control, which also needs an entitlement for each device; the devices keep their feature licenses. The manager starts with a **90-day evaluation**. When it ends, deployments are blocked until the manager is registered with Cisco Smart Software Manager. Encryption-dependent features such as remote access VPN stay disabled until this registration.
 - **Device software**: version 7.1 is not supported.
 - **Connectivity**: devices must reach the cloud, which excludes isolated networks.
 
@@ -51,6 +52,13 @@ For Threat Defense, administrators work in the cloud-delivered Management Center
 Device Manager is a web interface included in the Threat Defense software. You open `https://` followed by the management address (or the inside address on most models), complete the setup wizard, and configure this device. Cisco describes it as designed for networks "that include a single device or just a few". There is no server to install.
 
 It covers the common needs: interfaces, static and dynamic routing, NAT, access control with applications and URLs, Security Intelligence, intrusion and file policies, TLS decryption, identity policies, site-to-site and remote access VPN, and an active/standby failover pair. Changes wait until you **deploy** them, as in the Management Center.
+
+Operation points that explain many symptoms:
+
+- The setup wizard creates a rule that **trusts** all traffic from the inside zone to the outside zone: change it to Allow to inspect this traffic.
+- Connection logging is **off by default**. Without it, the dashboards and the connection events stay empty.
+- In a failover pair, the configuration is synchronized, but events and dashboard data are not.
+- A backup can be restored only on the same model with the same software version and build, outside a failover pair.
 
 Its limits decide most items:
 
@@ -73,7 +81,7 @@ Its limits decide most items:
 The Management Center is a web-based, **multidevice** manager on its own appliance or virtual machine. It combines two roles: it configures the devices, and it stores and analyzes their events. It is the reference tool of this exam. What it offers beyond Device Manager:
 
 - **Shared policies**: one access control, intrusion or platform settings policy assigned to many devices, with object overrides for local values.
-- **Domains**: a multidomain deployment separates devices, configurations and events for different teams or customers. A user can have different roles in different domains.
+- **Domains**: a multidomain deployment separates devices, configurations and events for different teams or customers. A user can have different roles in different domains. Each device belongs to one **leaf domain** (a domain without subdomains), which has its own network map.
 - **Analysis**: dashboards, Context Explorer, unified events, reports, network map, correlation policies, health monitoring.
 - **All deployment types**: transparent mode, inline sets, clusters and failover pairs.
 - **Integrations**: ISE and pxGrid, Threat Intelligence Director, Secure Endpoint, remediation modules.
@@ -90,9 +98,11 @@ The cost is operation: you install, back up, upgrade and size it, and it must be
 | --- | --- | --- |
 | Device Manager to Management Center or Security Cloud Control, started in Device Manager | Interface configuration, Management interface and manager access settings | Other settings, such as the access control policy and security zones |
 | Management Center or Security Cloud Control to Device Manager | Management IP address and hostname | **The rest of the configuration**: the device returns to the default configuration |
-| On-premises to cloud-delivered Management Center, by migration | Most policies and objects | Items that the migration does not carry over: check them afterwards |
+| On-premises to cloud-delivered Management Center, by migration | Most policies and objects | Correlation, Threat Intelligence Director, ISE, users and domains, scheduled deployments, SNMP and email alerts, custom application detectors |
 
-Before leaving Device Manager, **break the failover pair** and unregister the device from Cisco Smart Software Manager; otherwise its licenses stay assigned to the old registration. Then enter the address of the new manager, a **registration key** and, when required, a **NAT ID**, and add the device in the manager with the same values.
+A migration has an evaluation period of **14 days** to commit or revert it. Without a decision, it is committed automatically and can no longer be reverted.
+
+Before leaving Device Manager, **break the failover pair** from the active unit (the standby unit loses its interface configuration) and unregister the device from Cisco Smart Software Manager; otherwise its licenses stay assigned to the old registration. Then enter the address of the new manager, a **registration key** and, when required, a **NAT ID**, and add the device in the manager with the same values. Several devices can share a registration key, but each needs its **own NAT ID**. It is required when one side has no reachable address for the other or when a data interface is used for management, and Cisco recommends it always. At least one side must have an address that the other can reach.
 
 To return to Device Manager, delete the device in its manager, then use the device CLI:
 

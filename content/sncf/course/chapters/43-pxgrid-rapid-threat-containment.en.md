@@ -32,7 +32,7 @@ Limits to remember:
 | SXP Topic | Yes | No | Not described in its guide chapter |
 | ANC remediations | Yes | **No** | Not described in its guide chapter |
 | Connection | Management Center directly to the ISE nodes | Same | Both sides connect to the Cisco cloud |
-| Requirement | pxGrid persona | ISE-PIC server | ISE 3.4 or later with the Advantage licence, dynamic attributes connector enabled in the Management Center |
+| Requirement | pxGrid persona | An ISE-PIC server already in use: not sold since November 2025, support ends in November 2027 | ISE 3.4 or later with the Advantage licence, dynamic attributes connector enabled in the Management Center |
 
 pxGrid Cloud, added to the Management Center in version 10.0, suits a Management Center that cannot reach the ISE nodes directly. The ISE deployment is registered in the Cisco cloud portal, and a one-time password, valid for 60 minutes, links the identity source to it. Dynamic attributes filters then decide which **dynamic objects** the Management Center receives for its access control rules.
 
@@ -46,14 +46,14 @@ The connection is authenticated by certificates in both directions. Three certif
 | Field | Certificate | Object type |
 | --- | --- | --- |
 | **pxGrid Server CA** | The CA that signed the certificate of the pxGrid nodes | Trusted CA |
-| **MNT Server CA** | The CA that signed the certificate of the monitoring (MnT) nodes, used for the bulk download of sessions | Trusted CA |
+| **MNT Server CA** | The CA that signed the certificate of the monitoring (MnT) nodes, used for the bulk download of the sessions that are already active | Trusted CA |
 | **pxGrid Client Certificate** | Certificate **and private key** of the Management Center; if it has extended key usage values, they must include client authentication | Internal certificate |
 
 Set-up:
 
 1. In ISE: a node with the pxGrid persona, and pxGrid clients approved automatically or by the administrator.
 2. In the Management Center: import the certificates, then create the identity source **Identity Services Engine** with the primary host and, optionally, the secondary host.
-3. Under **Subscribe To**, choose the Session Directory Topic, the SXP Topic or both. Optionally set an **ISE Network Filter** so that only some networks are reported.
+3. Under **Subscribe To**, choose the Session Directory Topic, the SXP Topic or both. Optionally set an **ISE Network Filter** so that only some networks are reported (IPv4 blocks separated by commas, no IPv6).
 4. Click **Test**, then save.
 5. For user and group rules: a **realm** for Active Directory, an **identity policy** with a passive authentication rule, and this identity policy selected in the access control policy.
 6. Write the access control rules and deploy.
@@ -69,7 +69,7 @@ Rules that use **only SGTs** need neither a realm nor an identity policy. When s
 | Connected, but user rules do not match | No realm, no identity policy, or users not from Active Directory |
 | Some sessions disappear | ISE endpoint probes report the hosts as unreachable, or the network filter excludes them |
 
-With two ISE hosts, the Management Center tries them in turn until one accepts the connection.
+With two ISE hosts, the Management Center tries them in turn until one accepts the connection. The certificates of both pxGrid nodes must be signed by the same authority, and so must those of both MnT nodes. If several Management Centers connect to ISE, each needs a **unique host name**, otherwise one connection is dropped.
 
 <!-- section: rtc-flow | objectives: 4.6.1 -->
 ## Rapid Threat Containment: from detection to quarantine
@@ -140,7 +140,7 @@ The first missing link is the cause:
 Frequent mistakes:
 
 - **The remediation succeeds but the host keeps its access.** ISE marks the session as quarantined, but only an ISE authorization rule that tests this state changes the access.
-- **The host stays blocked after cleaning.** Remove the quarantine with an unquarantine action, by clearing the ANC policy, or in ISE. A shutdown is stronger: the port is disabled for everything behind it and is not available for wireless sessions, and it must be enabled again on the switch.
+- **The host stays blocked after cleaning.** Remove the quarantine with an unquarantine action, by clearing the ANC policy, or in ISE: a quarantine has no time limit. A shutdown is stronger: the port is disabled for everything behind it and is not available for wireless sessions, and it must be enabled again on the switch.
 
 Automate containment only for reliable detections: start with an alert as response, check the false positives, then add the remediation.
 
