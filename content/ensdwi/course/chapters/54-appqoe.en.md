@@ -108,7 +108,7 @@ Packet duplication sends a **copy of each packet over another available SD-WAN t
 | Configuration (policy groups) | Application Priority & SLA policy, Advanced Layout, rule action **Loss Correction**, type **Packet Duplication** |
 | Direction | Only **from-service** traffic; not for traffic arriving from the tunnel |
 | Tunnel choice | Cannot be combined with a local or remote TLOC action in the policy; since 17.18.1a the duplicate tunnel preferably uses a **different local color** |
-| Copies | One additional tunnel by default; `packet-duplication max-preselect` (2 to 4) under `sdwan` allows more (26.1.1) |
+| Copies | One additional tunnel by default; `packet-duplication max-preselect` under `sdwan` allows 2 to 4 additional tunnels (26.1.1) |
 | Not with | AppQoE on the same connection; traffic inspected by UTD IPS |
 | Large packets | Since 17.15.1a, underlay fragmentation lets packets larger than the duplicate tunnel's PMTU be duplicated |
 

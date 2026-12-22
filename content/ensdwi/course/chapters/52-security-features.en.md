@@ -16,7 +16,7 @@ Policies are built in SD-WAN Manager (formerly vManage) and pushed to routers su
 
 IPS, URL filtering and AMP need the **security virtual image** (UTD container): it is uploaded to the SD-WAN Manager software repository, and it must be upgraded after a router software upgrade so that both versions match. The Security App Hosting profile sets the resources: the Low, Medium and High resource profiles run 1, 2 and 3 Snort instances; NAT is enabled by default for the container. ISR platforms need at least 8 GB of flash and 8 GB of DRAM for UTD.
 
-In the **unified security policy** (Release 17.6.1a, SD-WAN Manager 20.6.1), the firewall rule decides: an **Inspect** rule can carry an **advanced inspection profile** that bundles IPS, URL filtering, AMP and TLS decryption, so only the traffic that the firewall inspects is sent to UTD. A single target VPN applies the policy to traffic both to and from that VPN. Security policies are built from scenarios such as Compliance, Direct Cloud Access, Direct Internet Access and Custom.
+In the **unified security policy** (Release 17.6.1a, SD-WAN Manager 20.6.1), the firewall rule decides: an **Inspect** rule can carry an **advanced inspection profile** that bundles IPS, URL filtering, AMP and TLS decryption, so only the traffic that the firewall inspects is sent to UTD. A profile attached to a rule is preferred over the one attached at device level. The IPS, URL filtering, AMP and TLS decryption policies of a profile must be created with **Policy Mode** enabled; this is set only at creation, and older policies of these types cannot be migrated as they are. A single target VPN applies the policy to traffic both to and from that VPN. Security policies are built from scenarios such as Compliance, Direct Cloud Access, Direct Internet Access and Custom.
 
 <!-- section: enterprise-firewall | objectives: 5.2.1 -->
 ## Application-aware enterprise firewall
@@ -84,7 +84,7 @@ Signature updates are configured globally in SD-WAN Manager under **Administrati
 <!-- section: url-filtering | objectives: 5.2.3 -->
 ## URL filtering
 
-URL filtering allows or blocks web traffic by category (82 categories, up to five per URL), by **web reputation**, and by allowed and blocked lists.
+URL filtering allows or blocks web traffic by category (82 categories, up to five per URL; one blocked category is enough to block the request), by **web reputation**, and by allowed and blocked lists.
 
 Reputation scores fall into five bands of 20 points: high risk (0 to 20), suspicious (21 to 40), moderate risk (41 to 60), low risk (61 to 80) and trustworthy (81 to 100). The configured threshold blocks URLs at or below it: Moderate Risk blocks every URL with a score of 60 or less.
 
@@ -116,7 +116,7 @@ Most web traffic is encrypted, so IPS, URL filtering and AMP see little without 
 | SD-WAN Manager as CA | Its root certificate must be pushed to the client trust stores |
 | SD-WAN Manager as intermediate CA | SD-WAN Manager is subordinate to the enterprise CA |
 
-Decryption policy actions: **Decrypt**, **No Decrypt** and **Pass Through**, chosen per rule. Decrypt only the traffic that needs inspection: decryption is resource-intensive.
+Decryption policy actions: **Decrypt**, **No Decrypt** and **Pass Through**, chosen per rule. Decrypt only the traffic that needs inspection: decryption is resource-intensive. Rules based on the URL category or reputation need a **NAT DIA route**.
 
 Requirements and limits from the security guide: at least 8 GB of DRAM (16 GB on Catalyst 8200 and 8300) and 8 vCPUs; flow symmetry for branches with two routers; synchronized time (NTP) on routers, CA and clients. Only RSA cipher suites are supported; no IPv6, no session resumption, renegotiation or client certificate authentication; CRL checking is not supported (OCSP is an option) and OCSP stapling is not supported.
 
@@ -159,9 +159,9 @@ TrustSec replaces IP-based rules with **Security Group Tags** (SGT), assigned by
 | --- | --- |
 | Inline tagging (Release 17.3.1a) | The SGT travels in a Cisco Metadata (CMD) field, 8 bytes, in each packet; across the overlay it is carried in the IPsec or GRE data plane; on layer 3 WAN ports only |
 | SXP (Release 17.5.1a) | IP-to-SGT bindings exchanged with ISE (2.6 or later) or an SXP reflector, when hardware cannot tag inline |
-| OMP (Release 17.12.1a) | IP-SGT bindings carried with OMP prefixes |
+| OMP prefixes (Release 17.12.1a) | Not a propagation method: overlay prefixes are added to the forwarding table (FIB), so that IP-SGT bindings also apply to them |
 
-In the feature template or configuration group, the interface takes an SGT (2 to 65519), a **Trusted** flag (accept the SGT received from the neighbor) and **Enforcement**. The security guide shows inline tagging on a subinterface in this layout:
+In the feature template or configuration group, the interface takes an SGT (2 to 65519), a **Trusted** flag (accept the SGT received from the neighbor; when it is off, the configured SGT replaces the one received from the LAN) and **Enforcement**. The security guide shows inline tagging on a subinterface in this layout:
 
 ```text
 interface GigabitEthernet0/0/2.2
@@ -173,7 +173,7 @@ interface GigabitEthernet0/0/2.2
   policy static sgt 2 trusted
 ```
 
-`cts manual` briefly flaps the interface (configure the router before the switch), and it is not supported on port-channel subinterfaces. Static IP-to-SGT mappings (`cts role-based sgt-map vrf 1 10.2.2.2 sgt 600`) are added with a CLI add-on. `cts role-based enforcement` enables SGACLs, which are applied on **egress**. Verify with `show cts sxp connections`, `show cts role-based sgt-map`, `show cts role-based permissions` and `show cts role-based counters`.
+The `trusted` keyword is optional. With subinterfaces, TrustSec must be enabled on the physical interface and on all its subinterfaces. `cts manual` briefly flaps the interface (configure the router before the switch), and it is not supported on port-channel subinterfaces. Static IP-to-SGT mappings (`cts role-based sgt-map vrf 1 10.2.2.2 sgt 600`) are added with a CLI add-on. `cts role-based enforcement` enables SGACLs, which are applied on **egress**. Verify with `show cts sxp connections`, `show cts role-based sgt-map`, `show cts role-based permissions` and `show cts role-based counters`.
 
 > **Exam trap.** The enforcement point is the egress router, where both source SGT and destination group are known.
 
@@ -186,4 +186,4 @@ interface GigabitEthernet0/0/2.2
 - URL filtering: categories and reputation; allowed list wins; cloud lookups need NAT DIA; HTTPS block page needs TLS proxy.
 - AMP: SHA-256 file reputation, Threat Grid file analysis, retrospective alerts; needs NAT DIA.
 - TLS proxy: clients must trust its signing CA; Decrypt, No Decrypt, Pass Through; RSA only, no IPv6.
-- TrustSec: classify, propagate (inline CMD tag, SXP, OMP), enforce SGACLs on egress; `cts manual` with `policy static sgt ... trusted`.
+- TrustSec: classify, propagate (inline CMD tag, SXP), enforce SGACLs on egress; `cts manual` with `policy static sgt`, optionally `trusted`.

@@ -56,7 +56,7 @@ Limits and defaults from the NAT guide:
 <!-- section: dia-data-policy | objectives: 4.5.1 -->
 ## Selective DIA with a centralized data policy
 
-A NAT DIA route sends all matching traffic to the internet. To send only some applications locally (for example SaaS and web traffic) while keeping the rest on the overlay, use a centralized data policy with the **NAT VPN** action. In policy groups, the NAT VPN action offers DIA Pool, DIA Interface and ByPass.
+A NAT DIA route sends all matching traffic to the internet, including a private destination that has no more specific route. To send only some applications locally (for example SaaS and web traffic) while keeping the rest on the overlay, use a centralized data policy with the **NAT VPN** action. In policy groups, the NAT VPN action offers DIA Pool, DIA Interface and ByPass.
 
 The policy defined on the SD-WAN Controller follows this layout in the NAT guide:
 
@@ -90,12 +90,12 @@ data-policy MULTIPLE-NAT-DIA-TRAFFIC
 <!-- section: dia-trackers | objectives: 4.5.1 -->
 ## NAT DIA trackers
 
-Without a tracker, nothing tells the router that the internet behind the provider is unreachable while its transport interface stays up, so the NAT DIA route can remain in the service VPN and attract traffic that goes nowhere. A **NAT DIA tracker** probes an endpoint from the transport interface with IP SLA. When the probes fail or exceed the latency threshold, the router **withdraws the NAT DIA route** from the service VPN, so internet traffic follows the next route (typically the overlay default route to the data center); the route is reinstalled when the endpoint answers again.
+Without a tracker, nothing tells the router that the internet behind the provider is unreachable while its transport interface stays up, so the NAT DIA route can remain in the service VPN and attract traffic that goes nowhere. A **NAT DIA tracker** probes an endpoint with IP SLA; the source of the probes is the IP address of the transport interface to which the tracker is applied. When the probes fail or exceed the latency threshold, the router **withdraws the NAT DIA route** from the service VPN, so internet traffic follows the next route (typically the overlay default route to the data center); the route is reinstalled when the endpoint answers again.
 
 | Parameter | Default | Range or values |
 | --- | --- | --- |
 | Tracker type | HTTP (endpoint IP, DNS name or API URL) | `interface` (HTTP), ICMP with `interface-icmp` (Release 17.13.1a) |
-| Interval | 60 seconds | 20 to 600 seconds |
+| Interval | 60 seconds (HTTP); an ICMP tracker probes every 2 seconds | 20 to 600 seconds (HTTP) |
 | Multiplier | 3 | 1 to 10 |
 | Threshold | 300 ms | 100 to 1000 ms |
 | Tracker group | Boolean `or` | `or` or `and`; exactly two trackers per group (Release 17.7.1a) |
@@ -179,6 +179,6 @@ Features that **require a NAT DIA route** on the router:
 - SD-WAN Manager adds the NAT DIA route only if NAT is enabled on a WAN interface.
 - NAT methods: interface overload (default), DIA pool, loopback; several methods with `match-interface` from 17.14.1a. About 55,000 TCP plus 55,000 UDP translations per address.
 - Data policy default action is drop; flow stickiness is on by default; `nat fallback` gives DIA traffic a routing alternative; `redirect-dns umbrella` works only for DIA.
-- NAT DIA trackers (HTTP or ICMP) withdraw the NAT route when the endpoint fails; defaults interval 60 s, multiplier 3, threshold 300 ms; groups of two trackers with `or` (default) or `and`.
+- NAT DIA trackers (HTTP or ICMP) withdraw the NAT route when the endpoint fails; HTTP defaults: interval 60 s, multiplier 3, threshold 300 ms; groups of two trackers with `or` (default) or `and`.
 - A hub can advertise its NAT route through OMP (`advertise network 0.0.0.0/0 interface`) for regional DIA.
 - URL filtering, AMP and Umbrella DNS security on the router depend on a NAT DIA route.

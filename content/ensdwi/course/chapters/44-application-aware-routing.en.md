@@ -20,7 +20,7 @@ An AAR policy is a **centralized data policy**: it is configured on the SD-WAN C
 - AAR chooses among the data plane tunnels available toward the destination. A device supports up to **eight TLOCs**.
 - Activating the policy in SD-WAN Manager sends it to all connected SD-WAN Controllers, which push it to the routers.
 
-When a flow matches both an AAR policy and a centralized data policy, the data policy `local-tloc` action wins: the AAR `preferred-color` and `backup-sla-preferred-color` are ignored, while the AAR SLA class and its `strict` setting are kept. Since Release 17.6.1a, if both policies name preferred colors, the colors present in both that meet the SLA are used; if none meets the SLA, the data policy takes precedence.
+When a flow matches both an AAR policy and a centralized data policy, the data policy `local-tloc` action wins: the AAR `preferred-color` and `backup-sla-preferred-color` are ignored, while the AAR SLA class and its `strict` setting are kept. If the data policy lists several local colors, the router chooses one that meets the SLA; if none does, it shares the traffic across the listed colors (ECMP). Since Release 17.6.1a, if both policies name preferred colors, the colors present in both that meet the SLA are used; if none meets the SLA, the data policy takes precedence.
 
 > **Exam trap.** "Unmatched traffic is dropped" is true for a centralized data policy, not for AAR. A missing AAR sequence only means the traffic is routed without SLA protection.
 
@@ -73,7 +73,7 @@ An SLA class sets the maximum acceptable values for a tunnel. A tunnel meets the
 | Loss | Percentage |
 | Latency | Milliseconds, 1 to 1000 |
 | Jitter | Milliseconds, 1 to 1000 |
-| App probe class | Optional: the forwarding class and per-color DSCP used for the probes, up to 6 app probe classes |
+| App probe class | Optional: the forwarding class and per-color DSCP used for the probes, up to 6 app probe classes. Default probes are marked DSCP 48 and can cross another provider queue than the application; probes with the application's DSCP measure the right one |
 | Fallback best tunnel | Optional (Release 17.5.1a): criteria (loss, latency, jitter or a combination) and variance used to pick the best tunnel when none meets the SLA |
 
 Predefined SLA classes in the policy group workflow (Release 17.15.1a):
@@ -201,7 +201,7 @@ Predictive Path Recommendations (PPR), powered by ThousandEyes WAN Insights, is 
 | How it is applied | As TLOC (color) preferences in the AAR policy, pushed to the SD-WAN Controller |
 | Closed loop | WAN Insight policy automation (SD-WAN Manager 20.12.1, Release 17.12.1a): open the notification, select the sites, **Apply** |
 
-PPR changes the preferred path inside the AAR policy; the SLA check still runs on the routers. PPR is not supported for Cloud OnRamp for SaaS traffic.
+PPR changes the preferred path inside the AAR policy; the SLA check still runs on the routers. SD-WAN Manager can apply a recommendation only if an AAR policy already exists for its application list. PPR is not supported for Cloud OnRamp for SaaS traffic.
 
 <!-- section: key-points -->
 ## Key points

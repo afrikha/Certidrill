@@ -60,7 +60,7 @@ From SD-WAN Manager 20.13.1 and Release 17.13.1a, a **service chain** sends traf
 
 | Element | Detail |
 | --- | --- |
-| Chains per device | Up to 16 (SC1 to SC16) |
+| Number of chains | Up to 16 in a Catalyst SD-WAN network (SC1 to SC16) |
 | Services per chain | Up to 4 service types; all services of a chain in the same VPN |
 | Service types | firewall, intrusion-detection, intrusion-detection-prevention, netsvc1 to netsvc10 |
 | Service redundancy | Active and backup interfaces per service (HA pairs, up to 8), load-balanced across up to four active and backup pairs |
@@ -104,7 +104,7 @@ In SD-WAN Manager the policy is built under **Configuration > Security > Add Sec
 Rules that combine DNS security with policies:
 
 - In a data policy, a `redirect-dns umbrella` sequence must come **before** the sequence that sends the traffic to NAT DIA.
-- `redirect-dns umbrella` works only for DIA; it is not used with SIG or SSE tunnels.
+- `redirect-dns umbrella` works only for DIA; it is not used with SIG or SSE tunnels. (`redirect-dns` with an IP address can be combined with the SSE action from Release 17.15.5.)
 - Release 26.1.1 adds DNS security with Cisco Secure Access, with a fallback: if the NAT DIA route is unavailable, DNS follows service VPN routing.
 
 > **Exam trap.** DNS security protects only what is resolved through the router. A client configured with a public DNS server that the router does not intercept, or an application that connects to an IP address, is not filtered.
@@ -121,9 +121,9 @@ A **SIG** moves full security inspection (firewall, proxy, URL filtering, malwar
 
 Automatic tunnels need API credentials for the provider (for Umbrella: organization ID, registration key, secret), a DNS server reachable through VRF 65528 and `ip domain lookup`. They are built from the first transport interface with NAT enabled.
 
-**High availability.** Up to four active tunnels to the primary data center and up to four backup tunnels to the secondary one. Several active tunnels and no backups give active-active; one backup per active tunnel gives active-backup. Traffic is shared equally (ECMP) or by weight (1 to 255; 10 and 20 give a 10:20 ratio). Source-only load sharing (Release 17.8.1a) keeps all flows of one source on one tunnel.
+**High availability.** Up to four active tunnels to the primary data center and up to four backup tunnels to the secondary one. Several active tunnels and no backups give active-active; one backup per active tunnel gives active-backup. Traffic is shared equally (ECMP) or by weight (1 to 255; 10 and 20 give a 10:20 ratio). Source-only load sharing (Release 17.8.1a) keeps all flows of one source on one tunnel; if a tunnel fails, sources are mapped again to the remaining tunnels.
 
-**Layer 7 health check.** SD-WAN Manager creates a tracker in VPN 65530 for automatic tunnels; manual tunnels need a custom tracker (Release 17.8.1a). The tracker sends HTTP probes (for Umbrella `http://service.sig.umbrella.com`) and compares the round-trip time with the SLA; from Release 17.14.1a jitter and loss also count. A failed tunnel is marked down and the service VPN routes that point to it become **standby**, while IKE stays up. A down tracker shows a last RTT of 4294967295 ms, meaning unreachable.
+**Layer 7 health check.** SD-WAN Manager creates a tracker in VPN 65530 for automatic tunnels; manual tunnels need a custom tracker (Release 17.8.1a). The tracker sends HTTP probes (for Umbrella `http://service.sig.umbrella.com`) and compares the latency with the SLA (from Release 17.6.1a, only the HTTP transaction time counts, not TCP or DNS); from Release 17.14.1a jitter and loss also count. A failed tunnel is marked down and the service VPN routes that point to it become **standby**, while IKE stays up. A down tracker shows a last RTT of 4294967295 ms, meaning unreachable.
 
 **Redirecting traffic.** Either a service route in the service VPN or a data policy:
 
@@ -159,7 +159,7 @@ Provider-specific views: `show sdwan secure-internet-gateway umbrella tunnels` a
 - Service routes are advertised to the SD-WAN Controllers in OMP and are not propagated to edges; service IDs FW 1, IDS 2, IDP 3, netsvc1 to 4 are 4 to 7.
 - `service firewall vrf 10` plus `ipv4 address` on the hub; tracking on by default. A control policy with `set service FW vpn 10` applied `out` rewrites TLOC and label.
 - Control policy steers by destination; data policy steers by source, port, DSCP or application.
-- Service chains (20.13.1, 17.13.1a): up to 16 chains, 4 service types per chain, one VPN; fallback (default) routes around a failed chain, restrict drops; `restrict` is ignored with an egress ACL.
+- Service chains (20.13.1, 17.13.1a): up to 16 chains in the network, 4 service types per chain, one VPN; fallback (default) routes around a failed chain, restrict drops; `restrict` is ignored with an egress ACL.
 - DNS security: the router forwards DNS with EDNS to the cloud resolvers, bypasses local domains, uses DNSCrypt by default, needs NAT DIA; it does not see traffic to raw IP addresses.
 - `redirect-dns umbrella` only with DIA, before the NAT sequence.
 - SIG: automatic tunnels to Umbrella, Zscaler or Secure Access, manual tunnels to others; up to 4 active plus 4 backup tunnels, ECMP or weights.

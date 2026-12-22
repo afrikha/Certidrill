@@ -9,7 +9,7 @@ Data policies act on packets, not on routes. A centralized data policy is writte
 | How it reaches the router | Pushed by the Controller in OMP updates, read-only | Part of the router's own configuration |
 | Scope | VPN lists at the sites of a site list | One interface, inbound or outbound |
 | Applied with | `apply-policy site-list ... data-policy NAME` and a direction: `from-service`, `from-tunnel` or `all` | `access-list NAME in` or `out` under the interface |
-| Typical jobs | Traffic engineering (local TLOC, remote TLOC, next hop), service chaining, direct internet access with NAT, SIG redirection, DNS redirection, loss correction | Filtering, QoS classification, policing, mirroring at the interface |
+| Typical jobs | Traffic engineering (local TLOC, remote TLOC, next hop), service chaining, direct internet access with NAT, SIG redirection, DNS redirection, loss correction | Filtering, QoS classification, policing and DSCP marking at the interface |
 | Default action | Drop | Drop |
 
 Two other centralized policies are pushed the same way: application-aware routing (chapter 44) and cflowd. Centralized control policy, by contrast, never leaves the Controller (chapter 41).
@@ -75,7 +75,7 @@ Direction is seen from the router:
 | --- | --- |
 | `from-service` | Packets received on the service side (LAN) before they enter the overlay or the transport |
 | `from-tunnel` | Packets received from the overlay tunnels; it also applies to return traffic of direct internet access |
-| `all` (the default when no direction is given) | Both |
+| `all` | Both `from-service` and `from-tunnel` traffic |
 
 Rules for application:
 
@@ -113,7 +113,7 @@ Every sequence first chooses `accept` or `drop`. `count` (a named counter) and `
 | Action | What it does |
 | --- | --- |
 | `set local-tloc` (color, optional encapsulation, optional `restrict`) or `set local-tloc-list` | Sends traffic out of a local transport of that color. If that TLOC is unavailable, an alternate TLOC is used, unless `restrict` is set, in which case the traffic is dropped. Encapsulation defaults to IPsec |
-| `set tloc` or `set tloc-list` | Sends traffic to a specific remote TLOC; with a list, the TLOC with the highest preference is used |
+| `set tloc` or `set tloc-list` | Sends traffic to a specific remote TLOC; with a list, the preferences rank the TLOCs and equal preferences share traffic by ECMP (chapter 41) |
 | `set next-hop` | Forwards to a next-hop address (IPv4 only with `from-service`); "Use Default Route when Next Hop is not available" adds a fallback |
 | `set vpn` | Places the packet in another VPN (service VPN 1 to 65525, except 512) |
 | `set service` (FW, IDS, IDP, netsvc1 to netsvc4) | Service chaining: sends traffic to a service at a TLOC or TLOC list before the destination |
@@ -144,15 +144,15 @@ Edge1(config-policer-limit-guest)# commit
 | --- | --- |
 | `rate` | Maximum rate in bits per second |
 | `burst` | Burst size in bytes, 15000 to 10000000 |
-| `exceed drop` | Excess packets are dropped (the default) |
+| `exceed drop` | Excess packets are dropped |
 | `exceed remark` | Excess packets are kept but their PLP is set to high, so they can be matched later with `plp high` |
 
-On the Controller, a policer is configured the same way under `policy policer` and referenced by name in the action of a centralized data policy.
+The `rate`, `burst` and `exceed` values are all required: if one is missing, the commit is aborted. On the Controller, a policer is configured the same way under `policy policer` and referenced by name in the action of a centralized data policy.
 
 <!-- section: localized-acl | objectives: 4.2.1 -->
 ## Localized data policy: access lists on interfaces
 
-A localized data policy is an SD-WAN access list (`policy access-list NAME`) with the same sequence logic: match, then `accept` or `drop`, plus `count`, `log`, `class` (QoS), `policer`, `mirror` or `set dscp`, then a default action that is drop unless you change it. IPv4 access lists can be applied to any interface in any VPN; IPv6 access lists apply only to tunnel interfaces in VPN 0. Mirroring copies matching unicast traffic to a remote destination defined with `policy mirror`.
+A localized data policy is an SD-WAN access list (`policy access-list NAME`) with the same sequence logic: match, then `accept` or `drop`, plus `count`, `log`, `class` (QoS), `policer` or `set dscp`, then a default action that is drop unless you change it. IPv4 access lists can be applied to any interface in any VPN; IPv6 access lists apply only to tunnel interfaces in VPN 0. Older material also lists a `mirror` action, which copies matching traffic to a destination defined with `policy mirror`; the command reference records this option as obsolete and removed in Release 26.2.1, although some 26.x guide pages still describe it.
 
 On an IOS XE Catalyst SD-WAN router, the list is applied under the `sdwan interface` hierarchy, in configuration-transaction mode:
 
@@ -197,6 +197,6 @@ For the example above, `show sdwan policy from-vsmart` on a branch router must l
 - One data policy per direction per site; `all` cannot be combined with another direction.
 - Generic matches also catch routing protocol packets; non-initial fragments ignore port matches; `app-list` and `dns-app-list` are exclusive in a sequence.
 - Steering actions: local TLOC (with `restrict` to drop instead of falling back), remote TLOC or TLOC list, next hop, VPN, service; internet actions: `nat use-vpn 0`, `redirect-dns`, `sig`.
-- Policers: rate in bps, burst 15000 to 10000000 bytes, exceed drop (default) or remark (PLP high).
+- Policers: rate in bps, burst 15000 to 10000000 bytes, exceed drop or remark (PLP high); all three are required.
 - Implicit ACLs on tunnel interfaces allow DHCP, DNS and ICMP by default; an explicit sequence overrides them, an explicit default action does not.
 - Verify with `show sdwan policy from-vsmart`, `data-policy-filter`, the `access-list-*` commands and `service-path`.

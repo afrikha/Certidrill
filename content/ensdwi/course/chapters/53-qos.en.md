@@ -124,7 +124,7 @@ Rate, burst and exceed are all mandatory: the commit is aborted if one is missin
 
 Since IOS XE Catalyst SD-WAN Release 17.15.1a, the policer computes a burst from a **250 ms burst tolerance** and keeps the higher of that value and the configured burst: for a 100 Mbps CIR the computed burst is 3,125,000 bytes, so a configured 15,000 bytes is raised automatically.
 
-> **Exam trap.** `exceed remark` does not rewrite a DSCP by itself. It marks the excess as high PLP; a **rewrite rule** with a `high` entry for that class then decides which DSCP the excess carries on egress.
+> **Exam trap.** `exceed remark` does not rewrite a DSCP by itself. It marks the excess as high PLP; a **rewrite rule** with a `high` entry for that class then decides which DSCP the excess carries on egress. This follows the command reference; the 26.x QoS guide lists PLP among the unsupported options on IOS XE, so test it before you rely on it.
 
 <!-- section: marking | objectives: 5.4.5 -->
 ## Marking: rewrite rules and DSCP actions
@@ -162,6 +162,7 @@ Per-tunnel QoS applies a QoS policy **per tunnel (per spoke session)** in the eg
 | How the hub learns the spoke's size | Each spoke advertises its **downstream bandwidth** per TLOC route through **OMP** |
 | Hub behaviour | Builds a shaper and queues per session automatically; the bandwidth remaining ratio of each session is computed from the remote downstream bandwidth |
 | Underlay and TLOC extension traffic | Share the policy through the reserved class name **`SDWAN_underlay`** in the middle level of a 3-level hierarchy |
+| Per-VPN QoS | Cannot be configured together with per-tunnel QoS |
 | Sessions | `platform qos sdwan max-session`, 100 to 10,000 sessions since 17.13.1a |
 
 Template workflow: QoS map in a localized policy; Cisco VPN Interface Ethernet template with Shaping Rate and QoS Map; in its **Tunnel** section, Per-tunnel QoS On, then **Per-tunnel QoS Aggregator** On for the hub (Off, the default, means spoke; the hub's Tunnel Bandwidth Percent defaults to 50). A spoke also needs **Bandwidth Downstream** in Basic Configuration.
@@ -198,11 +199,11 @@ On internet and LTE transports the available bandwidth changes over time, and a 
 
 | Observation | Shaper |
 | --- | --- |
-| No drops on the WAN or in the shaper | Unchanged (traffic is low) |
+| No drops on the WAN or in the shaper | Unchanged while traffic is low; adapts **up** in advance when overlay traffic uses more than 90 % of the shaper |
 | Drops in the WAN | Adapts **down** |
 | Drops in the shaper, none in the WAN | Adapts **up** (bandwidth is available but unused) |
 
-Thresholds: WAN loss 0.2 % (customizable), spoke overlay traffic 40 % of the total (customizable), local loss 0.1 % (fixed). The downstream value is what the hub's per-tunnel shaper toward that spoke follows.
+Thresholds: WAN loss 0.2 % (customizable), spoke overlay traffic 40 % of the total (customizable), local loss 0.1 % (fixed). The downstream value is what the hub's per-tunnel shaper toward that spoke follows. `show platform software sdwan qos adapt history GigabitEthernet0/0/4` lists each period with its losses, the direction (UP or DOWN) and the new shaper rate.
 
 ```text
 Edge1# show platform software sdwan qos adapt stats

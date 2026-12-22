@@ -33,7 +33,7 @@ With configuration groups, AAA for devices is a **AAA feature in the System prof
 | Part | Key fields and defaults |
 | --- | --- |
 | Local users | Lowercase name, password (default admin password is **admin**, change it), privilege **1** (user EXEC, read-only) or **15** (privileged EXEC, full access), optional SSH public key |
-| RADIUS servers | Address, key, auth port **1812**, accounting port **1813**, retransmit default 3 |
+| RADIUS servers | Address, key, auth port **1812**, accounting port **1813**, timeout, retransmit count |
 | TACACS+ servers | Address, key, port **49** |
 | Server group order | The authentication order, choosing among local, RADIUS and TACACS+ groups |
 | Authorization and accounting | Accounting of commands, EXEC sessions, network and system events |
@@ -68,7 +68,7 @@ In SD-WAN Manager, users receive privileges only through **roles** (user groups)
 | network_operations | All non-security operations; security policies view only |
 | security_operations | All security operations (for example TLS/SSL proxy, IPS signature updates); non-security policies view only |
 
-Device-level privileges fall into five **tasks**: Interface, Policy, Routing, Security and System. With **RBAC by scope**, a **global admin** (netadmin in the global scope, like the default admin) manages everything; **regional admins** are limited to their scope and can create the **scope admin**, **scope operator** and **scope basic** groups. A new custom role is created with Add Role, choosing Deny, Read or Write per feature.
+Device-level privileges fall into five **tasks**: Interface, Policy, Routing, Security and System. With **RBAC by scope**, a **global admin** (netadmin in the global scope, like the default admin) manages everything; **regional admins** are limited to their scope and can create the **scope admin**, **scope operator** and **scope basic** groups. A new custom role is created with Add Role, choosing Deny, Read or Write per feature. From SD-WAN Manager 20.13.1, a user can have only one role and one scope.
 
 <!-- section: monitoring | objectives: 6.1.1, 6.2.1 -->
 ## Monitoring: dashboard, events, alarms and audit log
@@ -83,7 +83,7 @@ When something of interest happens, a device reports an **event** three ways: a 
 | Events | Monitor > Logs > Events | Every event from devices, heatmap and table |
 | Audit Log | Monitor > Logs > Audit Log | Who changed what, with a Config Diff for templates; enhanced logging of unauthorized login activity |
 
-Alarm notifications are configured with **email** (Administration > Settings, Email Settings with SMTP server) or **webhooks** (Webex, Slack, or custom webhooks over VPN 512). On the device, alarms are visible since 20.12.1:
+Alarm notifications are configured with **email** (Administration > Settings, Email Settings with SMTP server) or **webhooks** (Webex or Slack from 20.15.1; a custom channel from 20.16.1, with VPN 0 or VPN 512 as source VPN). On the device, alarms are visible from IOS XE Catalyst SD-WAN Release 17.12.x:
 
 ```text
 Edge1# show sdwan alarms detail
@@ -110,7 +110,8 @@ alarms 2023-06-01:00:38:47.730907
 
 | Category | Reports |
 | --- | --- |
-| Network | Executive Summary, Link Availability, Site Availability, Link Utilization, Link SLA |
+| Network | Executive Summary, Link Availability, Site Availability, Link Utilization, Link Performance (named Link SLA before 26.2.1), Link SLA Change (26.2.1) |
+| Devices | CPU, Memory, Energy (26.1.x), Upgrade Pre-check (26.2.1) |
 | Applications | Application Usage, All Applications (converged dashboard only) |
 | Security | IPS Event Collection, Firewall Enforcement, Malware File Collection, Internet Browsing |
 
@@ -129,10 +130,10 @@ From **Monitor > Devices > device > Troubleshooting**:
 | Ping, Traceroute | Reachability and path from the device, in a chosen VPN and source interface (ping count 1 to 30, default 5) |
 | Speed Test | iperf3 site-to-site or to an internet iperf3 server; runs through the **control plane**, so results depend on CPU and punt/inject |
 | Packet Capture | Captures on an interface (not loopback), bidirectional since 20.7.1, downloaded for offline analysis |
-| Simulate Flows | Shows the path and next hop a flow would take after policies |
+| Simulate Flows | Shows the next hop that a packet with the headers you enter would take, or all possible paths |
 | Tunnel Troubleshooting | Guided workflow for BFD sessions that are down, per local and remote circuit (20.18.1) |
 
-Under **Tools**: **On Demand Troubleshooting** collects detailed flow statistics for a device only when requested (an entry is removed 3 hours after creation by default); **Network Wide Path Insight** traces flows across the overlay; **Operational Commands** generates **admin-tech** files for Manager nodes or devices, which can be uploaded to a TAC case. On the device:
+Under **Tools**: **On Demand Troubleshooting** collects detailed flow statistics for a device only when requested. An entry names the device, the data type (SAIE for applications, or ConnectionEvents) and a backfill period (last 1 hour, last 3 hours or a custom range in the past). Once its status is COMPLETED, read the details in Monitor > Devices; by default it is removed 3 hours after creation. **Network Wide Path Insight** traces flows across the overlay; **Operational Commands** generates **admin-tech** files for Manager nodes or devices, which can be uploaded to a TAC case. On the device:
 
 ```text
 Edge1# request platform software sdwan admin-tech
@@ -141,7 +142,7 @@ Created admin-tech file '/home/vmanage-admin/cEdge-20201115-110540-admin-tech.ta
 IOS filename::  'bootflash:vmanage-admin/cEdge-20201115-110540-admin-tech.tar.gz'
 ```
 
-Options `exclude-certs`, `exclude-cores`, `exclude-logs`, `exclude-tech` and `timeout` (default 30 minutes) shape the file; only one admin-tech can run at a time on a device. For the overlay itself, start with `show sdwan control connections`, `show sdwan bfd sessions` and `show sdwan omp routes`.
+Options `exclude-cores`, `exclude-logs`, `exclude-tech` and, from Release 17.15.1a, `exclude-certs` and `timeout` (default 30 minutes) shape the file; only one admin-tech can run at a time on a device. For the overlay itself, start with `show sdwan control connections`, `show sdwan bfd sessions` and `show sdwan omp routes`.
 
 > **Exam tip.** Match the symptom to the tool: no control connections, Device Bringup; "which path would this flow take", Simulate Flows; "what is on the wire", Packet Capture; "TAC needs logs", admin-tech.
 

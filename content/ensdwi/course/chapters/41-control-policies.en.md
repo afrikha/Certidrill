@@ -33,7 +33,7 @@ Every centralized policy has three parts, in this order:
 | Policy definition | `policy control-policy NAME` | Numbered `sequence` entries, each with `match route` or `match tloc` and an `action`, plus `default-action` |
 | Application | `apply-policy site-list NAME control-policy POLICY (in or out)` | Binds the policy to the sites in a site list, in one direction |
 
-A site list can use ranges (`site-id 100-199`). A TLOC list entry names the system IP, color and encapsulation, with an optional preference: `tloc 192.0.2.1 color mpls encap ipsec preference 400`. When a TLOC list is used in an action and several of its TLOCs are available, the one with the highest preference is used; equal preferences share traffic by ECMP.
+A site list can use ranges (`site-id 100-199`). A TLOC list entry names the system IP, color and encapsulation, with an optional preference: `tloc 192.0.2.1 color mpls encap ipsec preference 400`. When a TLOC list is used in an action and several of its TLOCs are available, the preferences rank them, and TLOCs with equal preferences share traffic by ECMP. The 26.x Policies guide says that the highest preference is used, but the command reference says the lowest for `set tloc-list` in a data policy: check the result with `show sdwan omp routes`.
 
 In SD-WAN Manager, the classic wizard is under Configuration > Policies > Centralized Policy > Add Policy: Create Groups of Interest (the lists), then Configure Topology and VPN Membership. There, Hub-and-Spoke and Mesh are templates that generate control policies; **Custom Control (Route & TLOC)** lets you write your own sequences, choosing the sequence type Route or TLOC. Then you apply the policy to site lists with a direction and **activate** it, which pushes it to all reachable Controllers. With policy groups, the same work is done on the Topology page (Configuration > Topology, type Custom).
 
@@ -137,7 +137,7 @@ The same policy therefore has different effects depending on direction. Rejectin
 Application rules:
 
 - Per site list, one control policy per direction: one `in` and one `out`. Control policy is unidirectional; for both directions, write two policies.
-- For the same policy type, site IDs must not overlap across the site lists you apply. Applying two control policies to site lists 1-100 and 70-130 makes the commit fail on the Controller. A site list can still carry a control policy and a data policy at the same time.
+- For the same policy type, site IDs must not overlap across the site lists you apply. Applying two control policies to site lists 1-100 and 70-130 must be avoided: Cisco's guide calls the resulting behavior unpredictable. A site list can still carry a control policy and a data policy at the same time.
 - Activation sends the policy to all reachable Controllers; SD-WAN Manager shows the progress of the push.
 
 > **Exam trap.** VPN membership policy has no direction: it is always applied outbound. Control policy always needs `in` or `out` in `apply-policy`.
@@ -189,7 +189,7 @@ policy
 !
 ```
 
-It is applied with `apply-policy`, `site-list spokes`, `control-policy spoke-via-hub out`. The hubs receive every TLOC and route because the policy is not applied to them. The hub with the higher TLOC preference (10.255.0.1) is used; the other takes over if it disappears. The topology options that generate this kind of policy for you are covered in chapter 43.
+It is applied with `apply-policy`, `site-list spokes`, `control-policy spoke-via-hub out`. The hubs receive every TLOC and route because the policy is not applied to them. The preferences in the list rank the two hubs; if the preferred one disappears, the other takes over. The topology options that generate this kind of policy for you are covered in chapter 43.
 
 Verify on a spoke:
 

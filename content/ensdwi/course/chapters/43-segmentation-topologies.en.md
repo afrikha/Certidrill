@@ -62,7 +62,7 @@ Edge1# show ip vrf brief
 <!-- section: vpn-membership | objectives: 4.3.1 -->
 ## VPN membership policy
 
-A VPN membership policy decides which VPNs each site may participate in. It runs on the Controllers, which simply never send a device the routes of a VPN it is not allowed to receive. It is always applied outbound, without a direction keyword. Cisco's command reference shows this form:
+A VPN membership policy decides which VPNs each site may participate in. It runs on the Controllers, which simply never send a device the routes of a VPN it is not allowed to receive. A site to which no membership policy is applied receives the routes of all its VPNs. It is always applied outbound, without a direction keyword. Cisco's command reference shows this form:
 
 ```text
 policy
@@ -105,7 +105,7 @@ Segments are isolated by design. When several VPNs need a shared service (DNS, a
 | `export-to` in a centralized control policy | On the Controller | Copies matching routes into other VPNs (an extranet) |
 | `set vpn` in a centralized data policy | Pushed to routers | Places matching packets in another VPN |
 
-On the router, leaked routes must also be redistributed to reach routing neighbors. Cisco's example replicates connected routes from the global VRF into VRF 103 and back:
+On the router, leaked routes must also be redistributed to reach routing neighbors: for example, `redistribute vrf 50 static route-map NAME` under `router ospf 20 vrf 20` advertises in VRF 20 the static routes replicated from VRF 50. Cisco's example replicates connected routes from the global VRF into VRF 103 and back:
 
 ```text
 vrf definition 103
@@ -118,7 +118,7 @@ global-address-family ipv4
   exit-address-family
 ```
 
-Restrictions of router route leaking that questions use: OMP routes do not participate (to avoid overlay loops); IPv6 is not supported; each service VRF can leak at most 1000 routes; EIGRP runs only in service VRFs; service-side NAT is not supported with leaking between the global and service VRFs; and the `all` keyword should not be used under `global-address-family ipv4`, specify a protocol such as `connected` instead. In Cisco's list of restrictions for this feature, route leaking using centralized policy, and across devices or sites using export policies, is not supported.
+Restrictions of router route leaking that questions use: OMP routes do not participate, and OMP does not advertise the leaked routes of a service VPN into the overlay (to avoid loops), so other sites do not learn them; IPv6 is not supported; each service VRF can leak at most 1000 routes; EIGRP runs only in service VRFs; service-side NAT is not supported with leaking between the global and service VRFs; and the `all` keyword should not be used under `global-address-family ipv4`, specify a protocol such as `connected` instead. In Cisco's list of restrictions for this feature, route leaking using centralized policy, and across devices or sites using export policies, is not supported.
 
 <!-- section: topology-options | objectives: 4.3.2 -->
 ## Topologies: full mesh by default, and how to change it
@@ -171,7 +171,7 @@ In SD-WAN Manager, the same settings are the Topology field (Hub and Spoke) of t
 The result applies to **all VRFs**:
 
 - Controllers filter what they advertise. Hubs receive all TLOCs and routes. Spokes receive only the hubs' TLOCs and routes, so there are no BFD sessions between spokes.
-- The hub re-originates the spokes' routes, and all spoke-to-spoke traffic flows through it.
+- The hub re-originates the spokes' routes, and all spoke-to-spoke traffic flows through it. It must therefore have every VRF that the spokes exchange.
 - Sites that are not spokes are still advertised to the spokes, which build BFD sessions to them; the design is then not a true hub-and-spoke.
 
 Restrictions: a transport gateway used as a hub must not have the site type spoke; on-demand tunnels are not supported in this topology; and there is no automatic migration from a hub-and-spoke built with control policy.
