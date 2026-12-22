@@ -44,6 +44,7 @@ Started 2026-12-22, while PR #60 (wave 6) was waiting for CI, on the owner's ins
 | Q-enauto-1b | OK : 40 questions (brouillon), validate 0 problème ; domaine 1 complet (68 questions) ; options de pyang et json2xml vérifiées en exécutant pyang 2.7.1 |
 | Q-enauto-2c | OK : 48 questions (brouillon), validate 0 problème ; question iPXE hors du chapitre 25, à couvrir en FIX |
 | Q-enauto-3c | OK : 34 questions (brouillon), validate 0 problème ; comportement de l'éditeur de modèles lu dans le guide 3.1.x, non testé |
+| C-enauto-5 | OK : chapitres 41 à 44 (EN), check-cert 0 problème ; JSON de télémétrie RESTCONF du chapitre 44 corrigé à partir d'exemples Cisco mal formés, aucune question sur le corps exact |
 
 ## Review / FIX notes
 - DCCOR, chapitre 17 et questions liées : SCVMM et vPod présentés comme pris en charge, à vérifier (rapport A-dcaci).
