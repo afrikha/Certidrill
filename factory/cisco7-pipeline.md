@@ -31,6 +31,7 @@ Started 2026-12-22, while PR #60 (wave 6) was waiting for CI, on the owner's ins
 | C-dcaci-6 | OK : chapitres 54, 55, 61, 62 (EN) ; cours DCACI complet, check-cert 0 problème (35/35 objectifs) |
 | Q-dcaci-3a | OK : 35 questions (brouillon), validate 0 problème ; chapitre 31 : arrêt du port par storm control non pris en charge depuis 4.1(1), à corriger en FIX |
 | Q-dcaci-2b | OK : 44 questions (brouillon), validate 0 problème ; ARP flooding avec L2 Unknown Unicast en Flood : sources en désaccord, aucune réponse n'en dépend |
+| Q-dcaci-4a | OK : 46 questions (brouillon), validate 0 problème ; quelques symptômes déduits de règles documentées, à relire en FIX |
 
 ## Review / FIX notes
 - DCCOR, chapitre 17 et questions liées : SCVMM et vPod présentés comme pris en charge, à vérifier (rapport A-dcaci).
