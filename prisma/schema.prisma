@@ -161,15 +161,35 @@ enum ExamDateSource {
 // ---------------------------------------------------------------- users & auth
 
 model User {
-  id            String    @id @default(cuid())
-  email         String    @unique
-  emailVerified DateTime?
-  name          String?
-  image         String?
-  passwordHash  String?
-  locale        String    @default("en")
-  role          Role      @default(user)
-  createdAt     DateTime  @default(now())
+  id                    String         @id @default(cuid())
+  email                 String         @unique
+  emailVerified         DateTime?
+  name                  String?
+  image                 String?
+  passwordHash          String?
+  locale                String         @default("en")
+  role                  Role           @default(user)
+  createdAt             DateTime       @default(now())
+  /// Advice and offers e-mails (lib/conversion, soft opt-in, decision of 2026-12-18):
+  /// when the notice was shown at sign-up, in which language and its text, as shown.
+  /// Without it (accounts made before, or by an administrator) none is sent, until
+  /// the box of the account page is ticked (then the notice is that box).
+  offersNoticeAt        DateTime?
+  offersNoticeLocale    String?
+  offersNoticeText      String?
+  /// The objection to those e-mails, and where it was made: signup, email or account.
+  offersOptOutAt        DateTime?
+  offersOptOutVia       String?
+  /// The consent to the offers e-mails R1 to R4 (decision of 2026-12-18, option B): when, the
+  /// box as shown, and where it was given (signup or account). An objection stops them all.
+  offersConsentAt       DateTime?
+  offersConsentText     String?
+  offersConsentVia      String?
+  // Expression index "user_mailbox_key" (variants of an address, lib/security/email-identity.ts)
+  // is created in SQL — see the migration 20261218400000_user_mailbox_key.
+  /// The certification the account was made for (sign-up from its page), for the first of those e-mails.
+  targetCertificationId String?
+  targetCertification   Certification? @relation(fields: [targetCertificationId], references: [id], onDelete: SetNull)
 
   accounts       Account[]
   sessions       Session[]
@@ -264,6 +284,8 @@ model Certification {
   courseModules  CourseModule[]
   courseChapters CourseChapter[]
   examDates      ExamDate[]
+  discoveryExam  DiscoveryExam?
+  targetOf       User[]
 
   @@map("certification")
 }
@@ -288,9 +310,10 @@ model Blueprint {
   current         Boolean  @default(false)
   createdAt       DateTime @default(now())
 
-  certification Certification @relation(fields: [certificationId], references: [id], onDelete: Cascade)
-  domains       Domain[]
-  attempts      Attempt[]
+  certification  Certification   @relation(fields: [certificationId], references: [id], onDelete: Cascade)
+  domains        Domain[]
+  attempts       Attempt[]
+  discoveryExams DiscoveryExam[]
 
   @@unique([certificationId, version])
   @@map("blueprint")
@@ -890,7 +913,8 @@ model EmailOutbox {
   quoteRequestId String?
   /// The exam date of a preparation e-mail (exam_prep_1, _2, _3) or of the e-mail after the exam (exam_followup).
   examDateId     String?
-  /// purchase, pass_reminder, pass_expired, signup_notice, billing_notice, quote_notice, quote_ack, exam_prep_1, exam_prep_2, exam_prep_3, exam_followup
+  /// purchase, pass_reminder, pass_expired, signup_notice, billing_notice, quote_notice, quote_ack, exam_prep_1, exam_prep_2, exam_prep_3, exam_followup,
+  /// exam_nb_1, exam_nb_2, and the advice and offers e-mails conv_r0 to conv_r4, conv_winback (lib/conversion)
   kind           String
   payload        Json
   /// Same key, same e-mail: enqueuing it again does nothing.
@@ -992,6 +1016,36 @@ model BusinessGrant {
 }
 
 /// Switches and settings changed without deployment (offer.*.enabled, signup.open).
+/// The discovery exam of a certification (lib/exam/discovery.ts): the exam
+/// every free user is given, so that a new account meets the same questions
+/// and not a new draw. Given as is while its questions stay in the bank and
+/// the blueprint is the same; otherwise drawn again keeping as many of its
+/// questions as possible.
+model DiscoveryExam {
+  certificationId String        @id
+  blueprintId     String
+  /// The sections as the assembler gave them (AssembledSection[]).
+  sections        Json
+  targetTotal     Int
+  shortfall       Int
+  updatedAt       DateTime      @updatedAt
+  certification   Certification @relation(fields: [certificationId], references: [id], onDelete: Cascade)
+  blueprint       Blueprint     @relation(fields: [blueprintId], references: [id], onDelete: Cascade)
+
+  @@map("discovery_exam")
+}
+
+/// Clicks on the links of the advice and offers e-mails (lib/conversion), counted by
+/// e-mail and day: a total, never who clicked.
+model EmailClickCount {
+  kind   String
+  day    DateTime @db.Date
+  clicks Int      @default(0)
+
+  @@id([kind, day])
+  @@map("email_click_count")
+}
+
 model AppSetting {
   key       String   @id
   value     Json
@@ -1046,14 +1100,22 @@ model LoginEvent {
 /// nobody can create an account on an address they do not control. Removed
 /// once used, or after it expires.
 model SignupRequest {
-  id           String   @id @default(cuid())
-  email        String
-  passwordHash String
-  locale       String
+  id                String   @id @default(cuid())
+  email             String
+  passwordHash      String
+  locale            String
   /// SHA-256 of the token sent by e-mail; the clear value is never stored.
-  tokenHash    String   @unique
-  expiresAt    DateTime
-  createdAt    DateTime @default(now())
+  tokenHash         String   @unique
+  expiresAt         DateTime
+  createdAt         DateTime @default(now())
+  /// The box "I do not want these e-mails" of the advice and offers notice, and the notice as shown.
+  offersOptOut      Boolean  @default(false)
+  offersNoticeText  String?
+  /// The box "I want the advice and offers" (unticked by default), and its text as shown.
+  offersConsent     Boolean  @default(false)
+  offersConsentText String?
+  /// The certification of the page the sign-up came from (its code, checked when the account is made).
+  certificationCode String?
 
   @@index([email])
   @@index([expiresAt])

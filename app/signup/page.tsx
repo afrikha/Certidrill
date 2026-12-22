@@ -16,9 +16,11 @@ export const metadata: Metadata = { title: "Sign up", ...NO_INDEX };
 export const dynamic = "force-dynamic";
 
 /** Public sign-up, open while the switch signup.open is on (Administration → Billing). */
-export default async function SignupPage({ searchParams }: Readonly<{ searchParams: Promise<{ verify?: string | string[] }> }>) {
+export default async function SignupPage({ searchParams }: Readonly<{ searchParams: Promise<{ verify?: string | string[]; certification?: string | string[] }> }>) {
   if ((await auth())?.user) redirect("/dashboard");
-  const { verify } = await searchParams;
+  const { verify, certification: code } = await searchParams;
+  // From a certification's page: the first advice e-mail is about it (lib/conversion).
+  const certification = typeof code === "string" ? await prisma.certification.findFirst({ where: { code: code.toLowerCase(), active: true }, select: { code: true } }) : null;
   const [{ signupOpen }, locale, t, tp] = await Promise.all([readSwitches(prisma), getLocale(), getTranslations("signup"), getTranslations("privacy")]);
 
   return (
@@ -30,7 +32,7 @@ export default async function SignupPage({ searchParams }: Readonly<{ searchPara
         {(verify === "expired" || verify === "invalid") && <Alert tone="error" className="mb-6" data-testid="verify-error">{t(`verify_${verify}`)}</Alert>}
         {signupOpen ? (
           <Card>
-            <SignupForm locale={locale} hours={EMAIL_VERIFY_HOURS} minLength={MIN_PASSWORD_LENGTH} />
+            <SignupForm locale={locale} hours={EMAIL_VERIFY_HOURS} minLength={MIN_PASSWORD_LENGTH} certification={certification?.code} />
             <p className="mt-4 text-xs text-muted-foreground" data-testid="signup-privacy">
               {tp("signupNotice")} <Link href="/privacy" className="text-primary underline">{tp("link").toLowerCase()}</Link>.
             </p>

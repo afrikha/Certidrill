@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { Icon } from "@/components/icon";
 import { ADMIN_SECTIONS, type AdminSection } from "./admin-nav";
 import { upcomingCount } from "@/lib/exam-dates/admin";
+import { CONVERSION_KINDS } from "@/lib/conversion";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,7 @@ export default async function AdminHomePage() {
   const t = await getTranslations("admin");
   const now = new Date();
   const weekAgo = new Date(now.getTime() - 7 * DAY_MS);
-  const [certifications, active, published, review, reports, chapters, chaptersPublished, posts, postsPublished, users, newUsers, logins, rights, outcomes, newQuotes, organizations, examDates] = await Promise.all([
+  const [certifications, active, published, review, reports, chapters, chaptersPublished, posts, postsPublished, users, newUsers, logins, rights, outcomes, newQuotes, organizations, examDates, conversionSent] = await Promise.all([
     prisma.certification.count(),
     prisma.certification.count({ where: { active: true } }),
     prisma.question.count({ where: { status: "published" } }),
@@ -34,6 +35,7 @@ export default async function AdminHomePage() {
     prisma.quoteRequest.count({ where: { status: "new" } }),
     prisma.organization.count(),
     upcomingCount(prisma, now),
+    prisma.emailOutbox.count({ where: { kind: { in: [...CONVERSION_KINDS] }, status: "sent", sentAt: { gte: weekAgo } } }),
   ]);
   // Each card's figures, by name.
   const stats: Record<AdminSection, Record<string, string>> = {
@@ -48,6 +50,7 @@ export default async function AdminHomePage() {
     quotes: { quotes: t("stat_quotes", { n: newQuotes }) },
     business: { organizations: t("stat_organizations", { n: organizations }) },
     "exam-dates": { upcoming: t("stat_examDates", { n: examDates }) },
+    conversion: { sent: t("stat_conversion", { n: conversionSent }) },
   };
 
   // What needs the administrator: questions to review, open reports, new quote requests.

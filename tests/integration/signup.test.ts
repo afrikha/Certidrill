@@ -17,6 +17,7 @@ import * as passwords from "@/lib/auth/password";
 import { verifyPassword } from "@/lib/auth/password";
 import { createRateLimiter } from "@/lib/security/rate-limit";
 import { createUser } from "@/lib/users";
+import { hasVariantAccount, MAILBOX_KEY_SQL, mailboxKey } from "@/lib/security/email-identity";
 import { AccessError } from "@/lib/access";
 import { createAttempt, startAttempt } from "@/lib/exam/session";
 import { SWITCHES } from "@/lib/settings";
@@ -100,6 +101,63 @@ describe("sign-up", () => {
     expect(await db.signupRequest.count({ where: { email: "known@example.com" } })).toBe(0);
   });
 
+  it("refuses a disposable address, subdomains included, without sending anything", async () => {
+    expect(await signup("someone@mailinator.com")).toBe("disposable");
+    expect(await signup("someone@team.mailinator.com")).toBe("disposable");
+    expect(mailer.verification).not.toHaveBeenCalled();
+    expect(mailer.exists).not.toHaveBeenCalled();
+    expect(await db.signupRequest.count({ where: { email: { contains: "mailinator" } } })).toBe(0);
+  });
+
+  it("treats a variant of an address with an account as that address: a notice, in the form's language, and no link", async () => {
+    await createUser(db, { email: "jean.dupont@gmail.com", locale: "en" });
+    await createUser(db, { email: "alice@outlook.com", locale: "en" });
+    for (const variant of ["jeandupont@gmail.com", "Jean.Dupont+quiz@googlemail.com", "alice+second@outlook.com"]) {
+      expect(await signup(variant)).toBe("sent");
+      expect(mailer.exists).toHaveBeenLastCalledWith({ to: variant.toLowerCase(), url: `${BASE}/login`, locale: "fr", variant: true });
+    }
+    expect(mailer.verification).not.toHaveBeenCalled();
+    // Dots count outside Gmail, another name or domain is another mailbox, and "+" is only a sub-address at the
+    // services that have them: on a company's domain, "bob+rh" and "bob" may be two people.
+    await createUser(db, { email: "bob@example.org", locale: "en" });
+    for (const other of ["a.lice@outlook.com", "jean.dupont@yahoo.fr", "jean.dupont2@gmail.com", "bob+rh@example.org"]) expect(await signup(other)).toBe("sent");
+    expect(mailer.verification).toHaveBeenCalledTimes(4);
+  });
+
+  it("finds variants in SQL as mailboxKey() does", async () => {
+    const emails = ["z.e.d+a@gmail.com", "zed@googlemail.com", "zed+x+y@hotmail.fr", "zed@hotmail.fr", "z.ed@hotmail.fr", "+zed@hotmail.fr", "zoe@hotmail.fr", "zed+x@example.com", "zed@example.com"];
+    for (const email of emails) await createUser(db, { email });
+    for (const email of emails) {
+      const key = mailboxKey(email);
+      const twins = emails.filter((e) => e !== email && key !== null && mailboxKey(e) === key);
+      expect(await hasVariantAccount(db, email), email).toBe(twins.length > 0);
+    }
+    // The pairs the test is about: Gmail dots and domains, sub-addresses; dots elsewhere, "+zed" and other domains stay apart.
+    expect(await hasVariantAccount(db, "zed@gmail.com")).toBe(true);
+    expect(await hasVariantAccount(db, "zed@hotmail.fr")).toBe(true);
+    expect(await hasVariantAccount(db, "z.ed@hotmail.fr")).toBe(false);
+    expect(await hasVariantAccount(db, "+zed@hotmail.fr")).toBe(false);
+    expect(await hasVariantAccount(db, "zed@example.com")).toBe(false);
+    // The query uses the expression index (same expression as the migration's).
+    const plan = await db.$transaction(async (tx) => {
+      await tx.$executeRawUnsafe("SET LOCAL enable_seqscan = off");
+      return tx.$queryRawUnsafe<{ "QUERY PLAN": string }[]>(`EXPLAIN SELECT 1 FROM "user" WHERE "email" <> 'zed@gmail.com' AND ${MAILBOX_KEY_SQL} = 'zed@gmail.com' LIMIT 1`);
+    });
+    expect(plan.map((r) => r["QUERY PLAN"]).join("\n")).toContain("user_mailbox_key");
+  });
+
+  it("is limited per IP over a day too", async () => {
+    const daily = createRateLimiter({ limit: 2, windowMs: 86_400_000 });
+    const run = (email: string, ip = "6.6.6.6") => signUp(db, limiter(), { email, password: PASSWORD, locale: "en" }, { ip, daily, mailer: mailer as unknown as Mailer, base: BASE, now: T0 });
+    // A refused try (temporary address) does not use the daily limit up.
+    expect(await run("day0@mailinator.com")).toBe("disposable");
+    expect(await run("day1@example.com")).toBe("sent");
+    expect(await run("day2@example.com")).toBe("sent");
+    expect(await run("day3@example.com")).toBe("rate_limited");
+    // Without a known IP, no shared daily bucket for every visitor.
+    for (const n of [4, 5, 6]) expect(await run(`day${n}@example.com`, "unknown")).toBe("sent");
+  });
+
   it("is rate limited per IP and per address", async () => {
     const tight = createRateLimiter({ limit: 2, windowMs: 60_000 });
     const run = (email: string, ip: string) => signUp(db, tight, { email, password: PASSWORD, locale: "en" }, { ip, mailer: mailer as unknown as Mailer, base: BASE, now: T0 });
@@ -140,6 +198,31 @@ describe("following the link", () => {
     expect(await confirm(token, "alice's own password")).toEqual({ status: "invalid" });
     expect(await peekSignup(db, token)).toEqual({ status: "invalid" });
     expect(await db.signupRequest.count({ where: { email: "alice@example.com" } })).toBe(0);
+  });
+
+  it("keeps the notice of the advice and offers e-mails, the consent and the objection boxes, and the certification of the sign-up page", async () => {
+    const signupWith = (email: string, extra: Record<string, unknown>) =>
+      signUp(db, limiter(), { email, password: PASSWORD, locale: "fr", offersNoticeText: "la mention ☐ la case", ...extra }, { ip: "1.1.1.1", mailer: mailer as unknown as Mailer, base: BASE, now: T0 });
+    await signupWith("offers-in@example.com", { certification: "az-104", offersConsent: true, offersConsentText: "☐ l'accord" });
+    // Both boxes ticked: the objection wins.
+    await signupWith("offers-out@example.com", { offersOptOut: true, offersConsent: true, offersConsentText: "☐ l'accord", certification: "nope" });
+    await signupWith("offers-bad@example.com", { certification: "../../etc" });
+    expect(await confirm(tokenOf(0))).toMatchObject({ status: "verified" });
+    expect(await confirm(tokenOf(1))).toMatchObject({ status: "verified" });
+    expect(await confirm(tokenOf(2))).toMatchObject({ status: "verified" });
+    const { id: az104 } = await db.certification.findUniqueOrThrow({ where: { code: "az-104" } });
+    const select = {
+      offersNoticeAt: true, offersNoticeLocale: true, offersNoticeText: true, offersOptOutAt: true, offersOptOutVia: true,
+      offersConsentAt: true, offersConsentText: true, offersConsentVia: true, targetCertificationId: true,
+    } as const;
+    expect(await db.user.findUniqueOrThrow({ where: { email: "offers-in@example.com" }, select })).toEqual({
+      offersNoticeAt: hours(1), offersNoticeLocale: "fr", offersNoticeText: "la mention ☐ la case", offersOptOutAt: null, offersOptOutVia: null,
+      offersConsentAt: hours(1), offersConsentText: "☐ l'accord", offersConsentVia: "signup", targetCertificationId: az104,
+    });
+    // The box ticked: the objection from the start, and no consent; an unknown certification is no target.
+    expect(await db.user.findUniqueOrThrow({ where: { email: "offers-out@example.com" }, select })).toMatchObject({ offersNoticeAt: hours(1), offersOptOutAt: hours(1), offersOptOutVia: "signup", offersConsentAt: null, targetCertificationId: null });
+    // Neither box: the notice, no consent (R0 and the winback e-mail only).
+    expect(await db.user.findUniqueOrThrow({ where: { email: "offers-bad@example.com" }, select })).toMatchObject({ offersNoticeAt: hours(1), offersOptOutAt: null, offersConsentAt: null, targetCertificationId: null });
   });
 
   it("tells the owner (ADMIN_NOTIFY_EMAIL) of each new account, in the owner's language, and nothing without the setting", async () => {
@@ -238,6 +321,24 @@ describe("following the link", () => {
     expect(await confirm(tokenOf())).toEqual({ status: "exists", email: "meanwhile@example.com" });
     // The failed creation is rolled back with the deletion of the request: the link still answers.
     expect(await peekSignup(db, tokenOf(), hours(1))).toEqual({ status: "valid", email: "meanwhile@example.com" });
+  });
+
+  it("says the account exists when a variant of the address got one meanwhile, and keeps the link", async () => {
+    await signup("paul@outlook.com");
+    await signup("paul+exam@outlook.com");
+    expect(await confirm(tokenOf(0))).toEqual({ status: "verified", email: "paul@outlook.com" });
+    expect(await confirm(tokenOf(1))).toEqual({ status: "exists", email: "paul+exam@outlook.com" });
+    expect(await db.user.count({ where: { email: { startsWith: "paul" } } })).toBe(1);
+    expect(await peekSignup(db, tokenOf(1), hours(1))).toEqual({ status: "valid", email: "paul+exam@outlook.com" });
+  });
+
+  it("two variants confirmed at the same moment give one account", async () => {
+    for (const email of ["rita@icloud.com", "rita+a@icloud.com", "r.i.t.a@gmail.com", "rita+b@googlemail.com"]) await signup(email);
+    const results = await Promise.all([0, 1, 2, 3].map((n) => confirm(tokenOf(n))));
+    expect(results.filter((r) => r.status === "verified")).toHaveLength(2);
+    expect(results.filter((r) => r.status === "exists")).toHaveLength(2);
+    expect(await db.user.count({ where: { email: { startsWith: "rita" }, AND: { email: { endsWith: "@icloud.com" } } } })).toBe(1);
+    expect(await db.user.count({ where: { email: { in: ["r.i.t.a@gmail.com", "rita+b@googlemail.com"] } } })).toBe(1);
   });
 
   it("hashes the password whether or not the address has an account, so the response time does not tell", async () => {

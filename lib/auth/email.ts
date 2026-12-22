@@ -317,14 +317,16 @@ export function verificationMessage({ url, locale }: { url: string; locale: stri
  * that already has an account: the sign-up page answers the same either way,
  * so it does not reveal which addresses are registered.
  */
-export function accountExistsMessage({ url, locale }: { url: string; locale: string }): EmailMessage {
+export function accountExistsMessage({ url, locale, variant = false }: { url: string; locale: string; variant?: boolean }): EmailMessage {
   const t = translator(locale);
+  // variant: the address is a variant ("+…", dots at Gmail) of the one of the account (lib/security/email-identity.ts).
+  const intro = t(variant ? "existsVariantIntro" : "existsIntro");
   return render({
     locale,
     subject: t("existsSubject"),
-    preheader: t("existsIntro"),
+    preheader: intro,
     heading: t("existsSubject"),
-    intro: t("existsIntro"),
+    intro,
     button: { label: t("existsButton"), url },
     notes: [t("existsIgnore")],
     fallback: t("fallback"),
@@ -360,8 +362,8 @@ export function sendVerificationEmail({ to, url, locale = defaultLocale }: { to:
   return send({ to, message: verificationMessage({ url, locale }), link: url, kind: "e-mail verification link" });
 }
 
-export function sendAccountExistsEmail({ to, url, locale = defaultLocale }: { to: string; url: string; locale?: string }): Promise<void> {
-  return send({ to, message: accountExistsMessage({ url, locale }), link: url, kind: "account exists notice" });
+export function sendAccountExistsEmail({ to, url, locale = defaultLocale, variant }: { to: string; url: string; locale?: string; variant?: boolean }): Promise<void> {
+  return send({ to, message: accountExistsMessage({ url, locale, variant }), link: url, kind: "account exists notice" });
 }
 
 function transportFor(server: string) {
