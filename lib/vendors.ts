@@ -205,7 +205,7 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "yara.readthedocs.io", "virustotal.github.io", "volatility3.readthedocs.io", "book.rada.re", "www.sans.org", "httpd.apache.org", "nginx.org",
       "docs.oasis-open.org", "orbital.amp.cisco.com", "hexfiend.com", "upx.github.io",
       // Compliance standards of CBRCOR 1.4 (FedRAMP, SOC reports, NIST CSF) and detection rules (Sigma).
-      "www.fedramp.gov", "www.aicpa-cima.com", "www.nist.gov", "sigmahq.io", "www.ftc.gov",
+      "www.fedramp.gov", "www.aicpa-cima.com", "www.nist.gov", "sigmahq.io", "www.ftc.gov", "listings.pcisecuritystandards.org",
     ],
     // Shared hosts are not Cisco's: only the references these exams need count as documentation here
     // (learn.microsoft.com stays Microsoft's and docs.aws.amazon.com AWS's for vendorOfUrl, which localizes them).
@@ -219,7 +219,8 @@ export const VENDORS: Record<VendorKey, Vendor> = {
         "/en-us/devops/plan/", "/en-us/dotnet/standard/events/observer-design-pattern", "/en-us/aspnet/core/mvc/overview",
         "/en-us/powershell/module/microsoft.powershell.core/", "/en-us/powershell/module/defender/", "/en-us/cpp/build/reference/gs-buffer-security-check",
         "/en-us/windows-hardware/design/device-experiences/powercfg-command-line-options", "/en-us/azure/expressroute/",
-        "/en-us/powershell/module/microsoft.powershell.diagnostics/", "/en-us/powershell/module/microsoft.powershell.utility/",
+        "/en-us/powershell/module/microsoft.powershell.diagnostics/", "/en-us/powershell/module/microsoft.powershell.utility/", "/en-us/powershell/module/microsoft.powershell.management/",
+        "/en-us/powershell/module/psreadline/", "/en-us/windows-server/security/", "/en-us/windows-server/storage/",
         "/en-us/azure/azure-monitor/platform/", "/en-us/azure/azure-monitor/fundamentals/", "/en-us/compliance/", "/en-us/azure/architecture/example-scenario/forensics/",
       ],
       "support.microsoft.com": ["/en-us/windows/", "/en-us/office/", "/en-us/topic/", "/en-us/onedrive/", "/en-us/outlook/"],
