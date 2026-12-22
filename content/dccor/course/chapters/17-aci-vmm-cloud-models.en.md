@@ -16,12 +16,14 @@ A **VMM domain** (object vmmDomP) is the access-policy domain for virtual worklo
 
 Rules to remember:
 
-- One VMM domain contains controllers of **a single vendor** only: several vCenters, but never vCenter and SCVMM together.
+- One VMM domain contains controllers of **a single vendor** only: several vCenters, but never a vCenter and a Nutanix Prism Central together. A Nutanix AHV domain is limited further, to one Prism Central and one Prism Element (one cluster): more clusters need more VMM domains.
 - A VMM domain uses **one dynamic VLAN pool**; the APIC picks a VLAN per EPG. Since APIC 6.0(4) a VMware VDS domain may use a static pool instead; other VMM types may not.
 - Live migration (vMotion) works **within** a VMM domain, not across VMM domains.
 - An EPG can be associated with several domains (VMM and physical) and may get a different encapsulation in each.
 
-Supported VMMs in the APIC 6.2 virtualization guide include VMware VDS, Microsoft SCVMM, Red Hat Virtualization, OpenStack, Kubernetes, OpenShift, Cloud Foundry, Cisco UCSM and Cisco ACI vPod.
+With APIC 6.2, the release notes list two hypervisor platforms for VMM integration: **VMware VDS** and **Nutanix AHV** (since APIC 6.0(3)). Kubernetes, OpenShift and OpenStack integrate through separate Cisco ACI plug-ins; check the versions in the Cisco ACI Virtualization Compatibility Matrix.
+
+Older material, and parts of the 6.2 virtualization guide itself, still describe integrations that have ended: Microsoft SCVMM and Red Hat Virtualization (from 6.1(2)), and Cisco ACI Virtual Edge and Virtual Pod (from 6.0(1)). Two others are deprecated: Cloud Foundry (since 6.1(2)) and VMware NSX-T (since 6.2(1)). Do not plan a new design on any of them.
 
 <!-- section: vmware-vds-mapping | objectives: 1.4.3 -->
 ## How ACI objects appear in vCenter
