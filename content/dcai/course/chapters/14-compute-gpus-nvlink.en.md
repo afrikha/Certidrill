@@ -40,7 +40,7 @@ NVIDIA reference architectures describe a server by four numbers: **CPUs – GPU
 | Cisco UCS C845A M8 (4RU) | 2-8-5-200, MGX | 2 to 8 PCIe GPUs in even numbers, up to four 400 Gbps backend adapters, so two GPUs share one |
 | Cisco UCS X-Series with X580p PCIe Node | PCIe GPUs in a modular chassis | Up to 4 GPUs per node, reached from the compute node through the X9516 X-Fabric modules |
 
-In a C845A, GPUs of different models cannot be mixed. In the 2-8-5-200 design, 8 GPUs share 4 × 400 = 1,600 Gbps, which gives the 200 Gbps per GPU of the name. An HGX server at 400 Gbps per GPU has 3,200 Gbps for the backend.
+In 2-8-9-400, the nine adapters are eight for the backend, one per GPU, and one DPU for the frontend. In a C845A, GPUs of different models cannot be mixed. In the 2-8-5-200 design, 8 GPUs share 4 × 400 = 1,600 Gbps, which gives the 200 Gbps per GPU of the name. An HGX server at 400 Gbps per GPU has 3,200 Gbps for the backend.
 
 > **Exam tip.** "One large training job that uses all eight GPUs together" points to an HGX server. "Several inference services, start with two GPUs and grow" points to a PCIe GPU server.
 
@@ -67,7 +67,17 @@ These figures are **bidirectional**: 900 GB/s means 450 GB/s sent and 450 GB/s r
 
 An H100 or H200 GPU therefore sends about 9 times faster to a neighbor in the same server (450 GB/s) than to a GPU in another server through its 400G adapter (50 GB/s). This is why software keeps the most intensive exchanges inside the server.
 
-On HGX systems, a service named **Fabric Manager** configures the NVSwitch chips into one memory fabric, monitors the NVLinks and coordinates with the GPU driver. Stopping it loses the fabric state, and the GPUs must be reset to recover. If one GPU loses an NVLink to an NVSwitch on a bare-metal HGX server, Fabric Manager takes that GPU out of the NVLink routing by default: the GPU still computes, but it no longer exchanges data with the others over NVLink.
+On HGX systems, a service named **Fabric Manager** configures the NVSwitch chips into one memory fabric, monitors the NVLinks and coordinates with the GPU driver. Stopping it loses the fabric state, and the GPUs must be reset to recover. On HGX H100 and later systems, the [Fabric Manager guide](https://docs.nvidia.com/datacenter/tesla/fabric-manager-user-guide/index.html) gives this restart order:
+
+1. Stop the CUDA applications and the services that use the GPUs, such as DCGM.
+2. Stop Fabric Manager.
+3. Reset the GPUs (`nvidia-smi -r`).
+4. Start Fabric Manager.
+5. Start the stopped services, then launch the CUDA applications.
+
+While Fabric Manager is stopped, running CUDA jobs continue, but new ones fail to launch unless persistence mode is enabled. After a GPU reset, they fail even with persistence mode.
+
+On the same systems, each GPU must **register** with the NVLink fabric before CUDA initialization starts. A GPU that fails to register loses NVLink peer-to-peer traffic and remains available for other work. If a link between a GPU and an NVSwitch fails, `nvidia-smi` shows an inactive NVLink. The setting `ACCESS_LINK_FAILURE_MODE`, which can remove such a GPU from NVLink peer-to-peer traffic, belongs to A100 systems: H100 systems ignore it.
 
 > **Exam trap.** 900 GB/s and 400 Gbps are not in the same unit. 400 Gbps is 50 GB/s. An option that says "400G Ethernet is about half as fast as NVLink" confuses bits and bytes.
 
@@ -121,11 +131,13 @@ Without help, data leaving a GPU is copied to system memory, then read by the ne
 
 In both cases the data skips the bounce buffer in system memory, while the CPU still sets up the transfer. GPUDirect RDMA has a topology condition: the GPU and the adapter must share the same upstream **PCIe root complex**. NVIDIA ranks the paths:
 
-| Path between the GPU and the adapter | Result |
-| --- | --- |
-| Only PCIe switches | Best performance |
-| Through one CPU | Works, slower |
-| Through the link between two CPUs | Severely limited, or not reliable |
+| Path between the GPU and the adapter | Code in `nvidia-smi topo -m` | Result |
+| --- | --- | --- |
+| Only PCIe switches | `PIX` (one switch), `PXB` (several) | Best performance |
+| Through one CPU | `PHB` (PCIe host bridge), `NODE` (between host bridges of one NUMA node) | Works, slower |
+| Through the link between two CPUs | `SYS` | Severely limited, or not reliable |
+
+The [same matrix](https://docs.nvidia.com/deploy/nvidia-smi/) shows `NV` and a number between two GPUs joined by that many NVLinks.
 
 A server with one backend adapter per GPU is designed to keep each pair close. An adapter in the wrong slot can therefore slow down a cluster whose network is healthy. A PCIe link that negotiated fewer lanes or an older generation has the same effect, and Intersight reports both values for each GPU (chapter 15).
 
@@ -146,6 +158,6 @@ Collective libraries use this topology. The **NVIDIA Collective Communications L
 - HGX: 8 SXM GPUs, all-to-all NVLink through NVSwitch, one backend adapter per GPU. PCIe servers: 2 to 8 cards, PCIe between them, optional 2-way or 4-way NVLink bridges on some models.
 - A design such as 2-8-9-400 reads CPUs, GPUs, adapters, Gbps of backend bandwidth per GPU.
 - NVLink: 900 GB/s per GPU on H100 and H200, 1,800 GB/s on B200 and B300, bidirectional and in bytes. A 400G port is 50 GB/s per direction.
-- Fabric Manager runs the NVSwitch fabric of an HGX system. Stopping it loses the fabric state.
+- Fabric Manager runs the NVSwitch fabric of an HGX system. Stopping it loses the fabric state: reset the GPUs before you start it again (HGX H100 and later).
 - Scale-up is NVLink inside a domain (8 GPUs in HGX, 72 in an NVL72 rack). Scale-out is the backend fabric between servers.
 - GPUDirect RDMA links the adapter and GPU memory directly. It is best when only PCIe switches separate them, and worst across two CPUs.

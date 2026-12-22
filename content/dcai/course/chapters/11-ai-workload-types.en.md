@@ -27,7 +27,9 @@ Three properties explain nearly every design rule:
 
 - **It is synchronous.** Each step ends with an exchange that every GPU waits for. Cisco puts it this way: ["If even one slow path exists in the network, all of the GPUs will stall"](https://www.cisco.com/c/en/us/solutions/collateral/silicon-one/evolve-ai-ml-network-silicon-one.html). The metric is **job completion time**, and it follows the slowest path, not the average one.
 - **Its traffic is east-west, in few and large flows.** GPU servers talk to one another in synchronized bursts at line rate.
-- **It is long.** A job that runs for days saves its state periodically in a **checkpoint**, so that a failure costs only the work done since the last one. Checkpoints are large writes; loading data is mostly reads.
+- **It is long.** A job that runs for days saves its state periodically in a **checkpoint**, so that a failure costs only the work done since the last one. Checkpoints are large writes; loading data is mostly reads. With [asynchronous saving](https://docs.nvidia.com/nemo-framework/user-guide/latest/nemotoolkit/checkpoints/dist_ckpt.html), the state is copied to host memory first and written to storage in the background, which shortens the interruption.
+
+To compare delays, bring them to one step. A checkpoint that stops the job for 60 s every 1,000 steps costs 0.06 s per step, while a wait for training data counts in full at every step.
 
 Training also needs more GPU memory than inference with the same model, because the GPUs hold gradients and optimizer state as well as the weights.
 
@@ -38,6 +40,8 @@ Few enterprises train a large model from scratch. They adapt one:
 | Pretraining from scratch | All weights, from random values | Very large corpus, largest cluster, longest job |
 | Full fine-tuning (SFT) | [All parameters](https://docs.nvidia.com/nemo-framework/user-guide/25.07/sft_peft/peft_nemo2.html) of an existing model | Labeled examples of the task; memory needs close to those of training |
 | Parameter-efficient fine-tuning (PEFT), for example LoRA | Small added adapters, often less than 1 % of the parameters. The base weights stay frozen | Same kind of examples, far less compute and storage |
+
+LoRA is the first choice in most cases. [Full fine-tuning](https://docs.nvidia.com/nemo-helix/documentation/customizer-reference/tutorials/sft-customization-job) suits small models (1 to 8 billion parameters) and a fundamental change of behavior. In both cases, compare two curves: if the training loss falls while the validation loss stays flat or rises, the model is **overfitting**. Reduce the number of epochs or add data.
 
 > **Exam tip.** Training and fine-tuning are usually offline jobs. An interruption is expensive but no customer sees it, and the last checkpoint limits the loss. Inference is production traffic: an interruption is an outage.
 
@@ -51,7 +55,7 @@ Inference sends an input through a model whose weights are fixed. For a small vi
 | Prefill | Processes the whole prompt and fills the KV cache | Compute | **Time to first token (TTFT)** |
 | Decode | Produces the output one token at a time | Memory bandwidth | **Inter-token latency (ITL)**, also called time per output token (TPOT) |
 
-The [NVIDIA metric definitions](https://docs.nvidia.com/nim/benchmarking/llm/latest/metrics.html) are worth knowing exactly. TTFT runs from the submission of the query to the first token received, so it includes queuing time, prefill time and network latency. End-to-end latency is TTFT plus generation time. For a TTFT of 0.5 s, an ITL of 25 ms and 400 output tokens:
+The [NVIDIA metric definitions](https://docs.nvidia.com/nim/benchmarking/llm/metrics) are worth knowing exactly. TTFT runs from the submission of the query to the first token received, so it includes queuing time, prefill time and network latency. End-to-end latency is TTFT plus generation time. For a TTFT of 0.5 s, an ITL of 25 ms and 400 output tokens:
 
 ```text
 Generation time    = (400 - 1) x 0.025 s = 9.975 s
@@ -70,11 +74,11 @@ Two rules follow. A longer prompt raises TTFT. A longer answer raises end-to-end
 | FP8 or INT8 | 1 | 70 GB |
 | FP4 | 0.5 | 35 GB |
 
-Add the **KV cache**, which grows with context length and with the number of concurrent requests, and some overhead (NVIDIA's [Dynamo guide](https://docs.nvidia.com/dynamo/cli/model-deployment/introduction) recommends 10 to 15 %). In FP16, this model doesn't fit in one 96 GB GPU. There are two ways out: split one copy of the model over several GPUs, which is best done inside an NVLink domain, or use a lower precision (**quantization**) and check that accuracy stays acceptable.
+Add the **KV cache**, which grows with context length (input and output tokens) and with the number of concurrent requests, and some overhead (NVIDIA's [Dynamo guide](https://docs.nvidia.com/dynamo/cli/model-deployment) recommends 10 to 15 %). In FP16, this model doesn't fit in one 96 GB GPU. There are two ways out: split one copy of the model over several GPUs, which is best done inside an NVLink domain, or use a lower precision (**quantization**) and check that accuracy stays acceptable.
 
 > **Exam trap.** Adding replicas of a model raises the number of requests served. It never helps a model that doesn't fit: every replica needs room for all the weights.
 
-Inference replicas are independent of one another, so an orchestrator can add or remove them as demand changes. Most of the traffic is north-south, on the frontend network. The exception is a model split across several servers, or a service that places prefill and decode on different servers. Then inference also needs a fast network between GPUs.
+Inference replicas are independent of one another, so an orchestrator can add or remove them as demand changes. Most of the traffic is north-south, on the frontend network. The exception is a model split across several servers, or a service that places prefill and decode on different servers. [Separate prefill and decode workers](https://docs.nvidia.com/dynamo/knowledge-base/concepts/system-architecture/disaggregated-serving) keep long prompts from blocking the generation of the other answers, and the KV cache then travels from the GPU memory of one worker to that of the other. In these cases, inference also needs a fast network between GPUs.
 
 <!-- section: generative-ai | objectives: 1.1.4 -->
 ## Generative AI
@@ -90,6 +94,8 @@ NIST's [Generative AI Profile](https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-
 | Typical failure | Wrong prediction, measured against known answers | **Hallucination**: confident but false content. NIST calls it confabulation |
 
 For infrastructure, the main change is variability. One user sends a ten-word question and the next one a whole contract, so capacity is planned in tokens per second and concurrent requests, not only in requests per second.
+
+The same NIST profile describes **model collapse**: when training relies too much on synthetic data, data points disappear from what the new model produces, and its outputs become uniform. The training set needs original data.
 
 > **Exam trap.** "Uses a GPU" doesn't mean "generative". Defect detection on a production line, demand forecasting and recommendations are predictive workloads.
 
@@ -108,8 +114,8 @@ An LLM knows what was in its training data, up to a cutoff date, and nothing abo
 **Retrieval and generation** (online, for every question):
 
 1. Embed the question with the same embedding model.
-2. Search the vector database for the most similar chunks.
-3. Optionally **rerank** them and keep the best ones.
+2. Search the vector database for the most similar chunks. [Hybrid search](https://docs.nvidia.com/rag/2.4.0/hybrid_search.html) adds a keyword search, which finds exact terms such as a part number.
+3. Optionally **rerank** this pool of candidates and keep the best ones. Only the chunks that are kept lengthen the prompt.
 4. Add those chunks to the prompt. This is the augmentation.
 5. The LLM generates the answer, which can cite its sources.
 
@@ -118,7 +124,7 @@ Consequences for the infrastructure:
 - Several models run side by side: embedding, reranking, LLM. In NVIDIA's [enterprise RAG architecture](https://docs.nvidia.com/reference-architectures/enterprise-rag-deployment-guide/enterprise-rag-on-enterprise-ra), the embedding service uses half a GPU, the reranker and the LLM one GPU each. That makes RAG a good candidate for GPU sharing (chapter 24).
 - The search happens before the LLM starts, so retrieval time adds to the time to first token. The added chunks also lengthen the prompt, which lengthens prefill.
 - The vector database needs low-latency storage and enough memory. The source documents need capacity.
-- The documents are the sensitive part. Access rights must apply at retrieval, or the assistant will quote a file that the user may not open.
+- The documents are the sensitive part. Access rights must apply at retrieval, or the assistant will quote a file that the user may not open. OWASP recommends [permission-aware vector stores](https://genai.owasp.org/llmrisk/llm082025-vector-and-embedding-weaknesses/).
 
 > **Exam trap.** RAG reduces hallucinations but doesn't remove them. If retrieval returns the wrong chunk, the model answers confidently from the wrong source. Changing the embedding model also means embedding all documents again, because vectors from two models can't be compared.
 

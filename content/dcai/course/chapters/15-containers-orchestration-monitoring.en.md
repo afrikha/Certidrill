@@ -14,6 +14,8 @@ A hypervisor can present a physical GPU to virtual machines (VMs) in three ways:
 | Live migration of the VM | Not supported for the GPU device | Supported on compatible hypervisors and vGPU types | Supported on compatible hypervisors and vGPU types |
 | Best for | One VM that needs full GPU performance | Many light or irregular users, GPUs without MIG | Several tenants with guaranteed performance |
 
+A time-sliced vGPU shares only the compute engines. Its memory stays [isolated from the other VMs](https://docs.nvidia.com/ai-enterprise/release-8/latest/infra-software/vgpu/reference/index.html) by the IOMMU, unlike time-slicing between containers, described below.
+
 **Multi-Instance GPU (MIG)** is a hardware feature, available from the NVIDIA Ampere generation on supported models. It splits a GPU into up to **seven** instances. Each has its own path through the memory system (cache, memory controllers, DRAM), so a busy instance does not slow down its neighbor. MIG does not need a hypervisor: containers on a bare-metal server can use MIG instances too.
 
 > **Exam trap.** MIG and vGPU are not synonyms. MIG partitions the GPU hardware. vGPU is software that shares a GPU between VMs, with or without MIG underneath. "Bare-metal containers with hardware isolation" is MIG, not vGPU.
@@ -107,6 +109,8 @@ With MIG, the name of the resource depends on the strategy:
 | `single` | All GPUs of the node use the same MIG profile | `nvidia.com/gpu` |
 | `mixed` | Several profiles, or some GPUs without MIG | One name per profile, such as `nvidia.com/mig-1g.10gb` |
 
+With `single`, a pod that requests one `nvidia.com/gpu` therefore receives [one MIG instance](https://docs.nvidia.com/datacenter/cloud-native/kubernetes/latest/index.html), not a whole GPU.
+
 The MIG Manager applies the profile named in the node label `nvidia.com/mig.config`. It first stops the GPU pods it manages on the node, and the node may have to be cordoned, so plan the change.
 
 > **Exam trap.** "Two teams must not affect each other on the same GPU" excludes time-slicing. "The GPU does not support MIG" excludes MIG and leaves time-slicing, vGPU in VMs, or whole GPUs.
@@ -127,6 +131,14 @@ Two scheduling notions separate AI from ordinary applications.
 
 **Quotas and preemption.** Run:ai gives each project a guaranteed quota per node pool. A project can use idle GPUs over its quota, and the scheduler takes them back when their owner needs them. This keeps utilization high, on condition that preemptible training jobs save checkpoints. By default, the scheduler uses **bin-packing**: it fills nodes before opening empty ones, which keeps whole servers free for large jobs.
 
+If a workload is entitled to resources but doesn't fit, the scheduler tries [three actions in this order](https://docs.nvidia.com/run-ai/self-hosted/documentation/platform-management/runai-scheduler/scheduling/how-the-scheduler-works):
+
+1. **Consolidation**: move preemptible workloads to other nodes to make room, only if all of them can be placed again immediately.
+2. **Reclaim**: take back resources from projects that are over their quota or fair share.
+3. **Preemption**: stop preemptible workloads of lower priority in the same project.
+
+Workload priority counts only inside a project. Between projects, quota and fairness decide.
+
 In Slurm, a controller (`slurmctld`) manages the queue and a daemon (`slurmd`) runs on each compute node. Nodes are grouped in **partitions**, which act as job queues. A batch script states the resources, and `srun` starts the tasks:
 
 ```bash
@@ -138,7 +150,15 @@ In Slurm, a controller (`slurmctld`) manages the queue and a daemon (`slurmd`) r
 srun python train.py
 ```
 
-This job receives 4 × 8 = 32 GPUs and runs one task per GPU.
+This job receives 4 × 8 = 32 GPUs and runs one task per GPU. Its [life](https://slurm.schedmd.com/sbatch.html) has five moments:
+
+1. `sbatch` transfers the script to the controller, returns a job ID and exits at once.
+2. The job waits in the queue of its partition until all its resources are available.
+3. The controller allocates the four nodes.
+4. Slurm runs a single copy of the script, on one of the allocated nodes.
+5. `srun` starts the tasks on all the nodes.
+
+Apart from the script, Slurm doesn't move user files: the dataset must be on shared storage, or the script must copy it.
 
 > **Exam tip.** "Queue, partition, batch job" is Slurm. "Replica, rolling update, service" is Kubernetes. "Department quota, idle GPUs borrowed, fractions of a GPU" is Run:ai.
 
@@ -157,6 +177,8 @@ A slow job can come from the GPU, the server, the network, the storage or the jo
 
 **DCGM Exporter** converts DCGM data to the Prometheus format. One instance runs on each GPU node, as a DaemonSet in Kubernetes, and Prometheus collects the metrics over HTTP (port 9400 and path `/metrics` in NVIDIA's examples). With its Kubernetes option, it adds the pod, namespace and container to each metric, so that you see **which workload** uses a GPU. DCGM also runs health checks: background checks do not disturb jobs, while active diagnostics need exclusive access to the GPUs.
 
+An **XID error** is a message of the NVIDIA driver in the kernel log. Its cause can be the [hardware, NVIDIA software or the application](https://docs.nvidia.com/deploy/xid-errors/latest/introduction.html), so look up the number before you replace a GPU.
+
 **Intersight** reports GPU utilization, memory utilization, power and received and transmitted bytes. It also reports the PCIe link generation and width **in use** next to the **maximum** of the GPU: a GPU that can use 16 lanes but runs on 8 is a hardware fault that a utilization graph does not explain. Certain GPU metrics exist only when the GPU driver is installed on the host.
 
 **Nexus Dashboard** 4.3.1 links the job to the network. It integrates with Slurm to learn the jobs, reads GPU data from the DCGM Exporter on the servers, and shows them with switch interface data and adapter metrics such as CRC errors, discards and CNPs. The Slurm integration must exist before job details appear.
@@ -165,7 +187,7 @@ A slow job can come from the GPU, the server, the network, the storage or the jo
 | --- | --- |
 | GPU utilization low on all GPUs, CPU high | Data preparation is too slow |
 | GPU utilization drops at regular intervals, storage traffic peaks | Checkpoints |
-| One GPU slower and hotter than the others | Cooling or hardware on this server; all the others wait for it |
+| One GPU slower and hotter than the others | Cooling or hardware on this server; all the others wait for it. `nvidia-smi` confirms it with *HW Thermal Slowdown* or *SW Thermal Slowdown*: the clocks are reduced because of heat |
 | GPU memory nearly full, utilization low | The model is loaded but few requests arrive: normal for a quiet inference service |
 | PFC pauses and ECN marks increase on some uplinks | Congestion or uneven load distribution |
 

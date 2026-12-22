@@ -80,6 +80,8 @@ In an AI environment, each has its place:
 
 This matches Cisco's training design: a high-performance file system, typically NFS over RDMA, as primary storage for training data and checkpoints, and object storage for the long-term retention of raw datasets, models and artifacts.
 
+Kubernetes expresses the same difference with the [access modes](https://kubernetes.io/docs/concepts/storage/persistent-volumes/) of a volume: `ReadWriteOnce` (read and write from one node), `ReadOnlyMany` (read from many nodes) and `ReadWriteMany` (read and write from many nodes). Pods on several nodes that write to one volume need the last one, and the volume plugin or driver must support it.
+
 > **Exam trap.** Presenting the same LUN to 16 training nodes doesn't create a shared dataset. Without a cluster file system, each node believes that it owns the disk, and they corrupt it. "All nodes read the same files" points to file storage.
 
 <!-- section: san-fibre-channel | objectives: 1.5.6 -->
@@ -116,7 +118,7 @@ Each CPU core can have its own queue, so cores don't wait for one another. NVMe 
 | NVMe over RDMA | RoCE, InfiniBand or iWARP | RDMA NICs; with RoCEv2, a lossless class end to end |
 | NVMe over TCP | Any IP network | No special network or adapter: no RDMA NIC, no lossless class |
 
-The vocabulary changes slightly from SCSI. The host sees **namespaces** instead of LUNs, and hosts and subsystems are identified by an **NVMe Qualified Name (NQN)**, as an iSCSI node is by its IQN.
+The vocabulary changes slightly from SCSI. The host sees **namespaces** instead of LUNs, and hosts and subsystems are identified by an [**NVMe Qualified Name (NQN)**](https://nvmexpress.org/wp-content/uploads/NVMe-over-Fabrics-1.1a-2021.07.12-Ratified.pdf), as an iSCSI node is by its IQN.
 
 > **Exam trap.** NVMe is not a fourth category next to block, file and object. It is a **block** protocol. An NFS server full of NVMe drives still provides file storage: the drive inside the array doesn't decide the access method.
 
@@ -141,7 +143,7 @@ One figure from the design guide links both halves of this chapter. The NVIDIA r
 Same checkpoint at 400 Gb/s: 40 s
 ```
 
-These times assume the full line rate and an array that can absorb it. The slowest of the three elements, server NIC, network or array, sets the result.
+These times assume the full line rate and an array that can absorb it. The slowest of the three elements, server NIC, network or array, sets the result. An array has two limits of its own: its controllers, usually given in GB/s, and its network ports, in Gb/s. A copy to local NVMe also depends on the write rate of the local drives.
 
 > **Exam tip.** Watch the units: network figures are in bits, storage figures in bytes. A 100 Gb/s link moves at most 12.5 GB/s.
 

@@ -14,7 +14,7 @@ Vendors draw the lifecycle with different names and numbers of stages. The [NIST
 | 5. Deploy and use | Pilot, integrate, check compliance, serve users | Low latency, redundancy, frontend network, security |
 | 6. Operate and monitor | Assess outputs and impacts continuously | Telemetry, logs, alerts, a path back to training |
 
-NIST adds two ideas that answer many questions. Testing, evaluation, verification and validation (**TEVV**) isn't a single step: it takes place throughout the lifecycle. And the people who verify a model should ideally not be the ones who built it.
+NIST adds two ideas that answer many questions. Testing, evaluation, verification and validation (**TEVV**) isn't a single step: it takes place throughout the lifecycle. Assumptions about design and data are tested first, then the model, then its integration in production, and monitoring continues after that. Accuracy is measured on test sets that represent the expected use, and results may be split by data segment, because a good average can hide a weak segment. And the people who verify a model should ideally not be the ones who built it.
 
 The deliverable changes along the way: raw data, then a prepared dataset, then model weights, then a running service. Teams keep versions of all of them, because a model can be explained or rebuilt only if its dataset and settings are known.
 
@@ -23,7 +23,7 @@ The deliverable changes along the way: raw data, then a prepared dataset, then m
 <!-- section: drift-and-mlops | objectives: 1.2.1 -->
 ## Why the lifecycle loops: drift and MLOps
 
-A deployed model doesn't change, but the world does. Prices rise, customers behave differently, a camera is replaced. When live data moves away from the training data, quality falls although no server, link or GPU reports a fault. This is **drift**. Cisco's page on [AI workloads](https://www.cisco.com/site/us/en/learn/topics/artificial-intelligence/ai-workloads.html) gives it as the reason for monitoring models after release.
+A deployed model doesn't change, but the world does. Prices rise, customers behave differently, a camera is replaced. When live data moves away from the training data, quality falls although no server, link or GPU reports a fault. This is **drift**. The [NIST framework](https://nvlpubs.nist.gov/nistpubs/ai/nist.ai.100-1.pdf) (Appendix B) names data, model and concept drift as a cause of more frequent corrective maintenance. Cisco's page on [AI workloads](https://www.cisco.com/site/us/en/learn/topics/artificial-intelligence/ai-workloads.html) describes the same phenomenon and asks for monitoring after release.
 
 Learn to separate the two families of symptoms:
 
@@ -34,7 +34,9 @@ Learn to separate the two families of symptoms:
 | Wrong answers about a policy published yesterday (RAG assistant) | Stale index | Run ingestion again; no training needed |
 | Accuracy drops on the day of a new release | Regression | Roll back to the previous model version |
 
-**MLOps** applies DevOps practice to this loop. Cisco's paper on [securing AI/ML Ops](https://sec.cloudapps.cisco.com/security/center/resources/SecuringAIMLOps) describes it as a mix of machine learning, DevOps and data engineering. In practice: versioned data, code and models; automated pipelines that train, test and deploy; a registry of approved models; monitoring that can trigger retraining.
+**MLOps** applies DevOps practice to this loop. Cisco's paper on [securing AI/ML Ops](https://sec.cloudapps.cisco.com/security/center/resources/SecuringAIMLOps) describes it as a mix of machine learning, DevOps and data engineering. In practice: versioned data, code and models; automated pipelines that train, test and deploy; a registry of approved models; monitoring that can trigger retraining. The same paper describes an **AI bill of materials (AI BOM)**: it documents the model, its architecture, its use and its training data, whereas a software bill of materials (SBOM) lists the components of an application.
+
+Two safeguards belong to the release. A [canary release](https://kubernetes.io/docs/concepts/workloads/management/) runs the new version beside the stable one and sends it a small part of the traffic, while a rolling update replaces all the replicas. And NIST asks for a mechanism, with assigned responsibilities, to disengage or deactivate a system whose results no longer match its intended use.
 
 For the infrastructure team, two consequences matter. Training capacity is needed again after the first release, so it isn't a one-time purchase. And the training environment and the production environment have to exchange models and data for years, wherever each one is located.
 
@@ -69,7 +71,7 @@ A use case can also combine placements. A manufacturer may train a defect model 
 
 In the cloud, the provider owns and operates the GPUs, and you consume them on demand. [NIST SP 800-145](https://csrc.nist.gov/pubs/sp/800/145/final) defines the traits that matter here: on-demand self-service, rapid elasticity and measured service.
 
-You can buy at two levels. **GPU instances** give you servers, and you install and run the software. **Managed AI services** give you an API or a training platform, and the provider runs everything underneath. The second is the quickest way to a pilot, with the least control over the model and over where data is processed.
+You can buy at two levels. **GPU instances** give you servers, and you install and run the software. This is infrastructure as a service (IaaS): the operating system and its updates remain your task. **Managed AI services** give you an API or a training platform, and the provider runs everything underneath. The second is the quickest way to a pilot, with the least control over the model and over where data is processed.
 
 | Cloud fits when | Cloud fits poorly when |
 | --- | --- |
@@ -90,9 +92,9 @@ Real transfers are slower, because of protocol overhead and shared links.
 <!-- section: on-premises | objectives: 1.4.3 -->
 ## On-premises AI infrastructure
 
-On-premises means that the infrastructure runs in your facilities, and that you control hardware, data, placement and access. Cisco AI PODs (chapter 16) are designed for this model, for training, fine-tuning and inference.
+On-premises means that the infrastructure runs in your facilities, and that you control hardware, data, placement and access. [Cisco](https://www.cisco.com/site/us/en/learn/topics/artificial-intelligence/what-is-ai-infrastructure.html) describes it as the model for cases where data residency, security controls or predictable performance are not negotiable. Cisco AI PODs (chapter 16) are designed for this model, for training, fine-tuning and inference.
 
-It fits **steady, high utilization**, **sensitive or regulated data**, datasets that are already on site, and applications that need predictable performance. The price is an initial investment, a delivery time, and responsibility for everything: power, cooling, spare parts, upgrades, and staff who understand lossless networks and GPU servers.
+It fits **steady, high utilization**, **sensitive or regulated data**, datasets that are already on site, and applications that need predictable performance. The price is an initial investment, a delivery time, and responsibility for everything: power, cooling, spare parts, upgrades, and staff who understand lossless networks and GPU servers. For a workload that comes back from the cloud, Cisco's [design guide](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/cisco_ai_pod_for_training_design.html) takes the historical consumption as the starting point for sizing: what was used, not what was rented.
 
 The first obstacle is often the room and not the budget. GPU servers draw far more power per rack than general servers, so an existing data center may lack the electrical feeds or the cooling (chapter 26).
 
@@ -110,7 +112,7 @@ NIST defines a hybrid cloud as two or more distinct infrastructures that remain 
 | Train on site, serve in the cloud | Training on private data | Inference close to customers in many regions |
 | Split by sensitivity | Regulated data | Public data, experiments |
 
-A hybrid design adds its own conditions: encrypted and sufficiently fast connections, one source of truth for datasets and model versions, portable packaging (containers) and consistent identity and policy on both sides.
+A hybrid design adds its own conditions: encrypted and sufficiently fast connections, one source of truth for datasets and model versions, portable packaging (containers) and consistent identity and policy on both sides. For a burst, the dataset must already be in the cloud when the peak begins, because its transfer can take longer than the peak allows.
 
 > **Exam tip.** "Steady base load plus rare peaks" is the signature of hybrid. "Regulated data plus occasional need for many GPUs" is hybrid too, provided that the data sent to the cloud is allowed to leave.
 
@@ -124,7 +126,7 @@ Edge AI runs inference where the data is produced: a store, a plant, a hospital,
 - **Autonomy**: the site keeps working when the WAN is down.
 - **Privacy**: images or patient data don't leave the site.
 
-The constraints are the opposite of those of a training cluster: little space, limited power and cooling, no IT staff on site, and hundreds of locations to manage. The Cisco example shows the scale. The UCS XE9305 chassis is 3 RU high with five slots, and the GPU slot of an XE130c M8 node accepts cards of up to 75 W. Cisco Intersight manages the sites centrally, with zero-touch provisioning.
+The constraints are the opposite of those of a training cluster: little space, limited power and cooling, no IT staff on site, and hundreds of locations to manage. The Cisco example shows the scale. The UCS XE9305 chassis is 3 RU high with five slots, and the GPU slot of an XE130c M8 node accepts cards of up to 75 W. Cisco Intersight manages the sites centrally, with zero-touch provisioning. For OpenShift, the guide recommends a single-node cluster where occasional downtime is acceptable, and a compact three-node cluster where downtime must be minimal and local data must persist.
 
 Models are therefore adapted: smaller, or quantized so that they fit in the memory of a small GPU. Training generally stays in the data center or the cloud. The central site sends new model versions to the edge, and the edge sends back selected data for the next training cycle.
 

@@ -11,7 +11,7 @@ A **Cisco AI POD** is a modular, pre-validated combination of compute, network, 
 | Network | Cisco Nexus 9000 (N9000) switches at 400G and 800G, lossless with RoCEv2 |
 | Storage | Validated partners: NetApp, Everpure (formerly Pure Storage), VAST Data, Hitachi Vantara, Nutanix |
 | Platform software | Red Hat OpenShift, Nutanix Kubernetes Platform or upstream Kubernetes; NVIDIA AI Enterprise |
-| Management | Cisco Intersight for servers, Cisco Nexus Dashboard for the fabric |
+| Management | Cisco Intersight for servers, Cisco Nexus Dashboard for the fabric; Cisco Cloud Control for unified management |
 | Security and observability | Cisco AI Defense, Isovalent, Cisco firewalls; Splunk |
 
 Cisco distinguishes two types:
@@ -21,7 +21,7 @@ Cisco distinguishes two types:
 | **Workload PODs** | Run the AI work: training, optimization such as fine-tuning, inference |
 | **Services PODs** | Provide shared capabilities: security, observability, data services |
 
-What the customer gains is less design risk: sizes, cabling, software versions and settings were tested together, and the published design and deployment guides (Cisco Validated Designs) can be followed. What the customer keeps is the operation. The infrastructure is on premises, and the customer's team runs it with Intersight and Nexus Dashboard.
+What the customer gains is less design risk: sizes, cabling, software versions and settings were tested together, and the published design and deployment guides (Cisco Validated Designs) can be followed. What the customer keeps is the operation. The infrastructure is on premises, and the customer's team runs it with Intersight and Nexus Dashboard. What Intersight can do depends on the server: the [training design guide](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/cisco_ai_pod_for_training_design.html) limits it to functions such as inventory on the C885A M8, and announces firmware management of the C885A M8 and C845A M8 for a later release.
 
 > **Exam trap.** An AI POD is not a cloud service, and it is not limited to training. A single small configuration for inference is an AI POD too.
 
@@ -55,7 +55,9 @@ Characteristics that questions can use:
 | Option | Contents | For whom |
 | --- | --- | --- |
 | Cloud-managed networking | Hyperfabric network only, for any AI servers and storage | Customers who already have or choose their own servers |
-| Full-stack infrastructure | Hyperfabric network, UCS servers with NVIDIA GPUs, partner storage such as VAST Data, NVIDIA AI Enterprise as an option | Customers who want one integrated solution, compliant with an NVIDIA enterprise reference architecture |
+| Full-stack infrastructure | Hyperfabric network, Cisco UCS or Supermicro servers with NVIDIA GPUs, partner storage such as VAST Data, NVIDIA AI Enterprise as an option | Customers who want one integrated solution, compliant with an NVIDIA enterprise reference architecture |
+
+The [FAQ](https://www.cisco.com/c/en/us/products/collateral/data-center-networking/nexus-hyperfabric/nexus-hyperfabric-ai-faq.html) states that Supermicro support starts with the NVIDIA GB300 NVL72 rack-scale system.
 
 The life cycle is the main argument for the product:
 
@@ -68,10 +70,10 @@ The fabric uses VXLAN with BGP EVPN, provisioned automatically. It can be a sing
 
 | Topic | Fact |
 | --- | --- |
-| Loss of the cloud connection | The switches keep all the protocols locally: the fabric **continues to forward traffic**. Configuration changes and telemetry wait until the connection returns |
+| Loss of the cloud connection | The switches keep all the protocols locally: the fabric **continues to forward traffic**. Configuration changes wait until the connection returns. The switches buffer telemetry and send it afterward |
 | Who runs the controller | Cisco only. It is not offered as software to install on site |
-| Licenses | A subscription per switch. Essentials is for general fabrics, **Premier** for the full-stack AI option; all switches of a fabric use the same tier |
-| Servers | The controller gives a high-level view of servers and storage; Intersight, optional, manages them in detail |
+| Licenses | A subscription per switch. Essentials is for general fabrics, **Premier** for the full-stack AI option; all switches of a fabric use the same tier. Server management has a single tier, Essentials |
+| Servers | The controller also covers servers and storage, for example with telemetry. For detailed management of GPU and storage servers, Cisco names Intersight, an option bought separately |
 | Rack scale | The data sheet includes the NVIDIA GB300 NVL72, managed as one object |
 
 > **Exam trap.** Hyperfabric is not a public cloud for AI. The GPUs, the switches and the data stay on the customer's site; only the management plane is in the cloud. For the same reason, an isolated site with no Internet access cannot be managed by it.
@@ -91,9 +93,9 @@ The fabric uses VXLAN with BGP EVPN, provisioned automatically. It can be a sing
 How an investigation works:
 
 - You start from an empty canvas, or from an open action in Cloud Control with **Collaborate in Canvas**, which keeps its context.
-- **Agents** bring the knowledge of a product, for example Nexus or Meraki. You choose them, or let the assistant choose.
+- **Agents** bring the knowledge of a product, for example Nexus or Meraki. You select up to three, or let the assistant choose.
 - **Default** mode answers focused questions. **Reasoning** mode is for deeper analysis: it proposes a **plan** of the products, entities and time range to examine, and the operator reviews and approves it before it runs.
-- **Workflows** (beta) can be run from the canvas. A workflow can change the environment, so the operator checks the targets and inputs before starting it.
+- **Workflows** (beta, Default mode only) can be run from the canvas. A workflow can change the environment, so the operator checks the targets and inputs before starting it.
 - The creator is the **owner** and controls the settings and access. People who join by the link are **editors**.
 
 An operator sees only the products and data that their own Cloud Control account may see. Data arrives from the connected products: a Nexus Dashboard instance is connected through Intersight, and the administrator of a Hyperfabric organization enables data sharing.
@@ -115,7 +117,7 @@ Human judgment remains necessary. A recommendation from an agent rests on the da
 | One turnkey solution with servers, storage and network under a cloud controller | Nexus Hyperfabric, full-stack option |
 | Management must stay on site, with no dependency on the cloud | Nexus Dashboard for the fabric, for example in an AI POD |
 | Network, server and application teams must investigate one incident together | AI Canvas |
-| Detailed server policies, firmware and inventory | Intersight |
+| Detailed server policies, firmware and inventory | Intersight, within the functions it supports on the server model |
 
 AI PODs and Hyperfabric are two ways to **build** infrastructure, and the difference is the operating model:
 
@@ -137,7 +139,7 @@ AI Canvas is not a third way to build. It is used **with** either of them.
 - AI PODs: validated, modular UCS, Nexus, partner storage and software. Foundation of the Cisco Secure AI Factory with NVIDIA. Workload PODs run AI; Services PODs provide shared functions.
 - AI PODs grow by scale units: a pair of leaves and their servers, from 32 to 128 GPUs per unit with the C885A M8.
 - Hyperfabric: switches on site, controller in Cisco's cloud. Two options: networking only or full stack. The full-stack option uses the Premier tier.
-- If the cloud connection is lost, a Hyperfabric fabric keeps forwarding; only changes and telemetry wait.
+- If the cloud connection is lost, a Hyperfabric fabric keeps forwarding; changes wait and telemetry is buffered.
 - AI Canvas: collaborative workspace of Cisco Cloud Control for people and AI agents. Reasoning mode needs the operator to approve its plan.
 - AI Assistant answers a question; AI Canvas carries an investigation.
 - Nexus Dashboard is the on-premises operating model, Hyperfabric the cloud-managed one.
