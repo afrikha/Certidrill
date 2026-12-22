@@ -128,6 +128,7 @@ Started 2026-12-22, while PR #60 (wave 6) was waiting for CI, on the owner's ins
 | QZ-enauto-43 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | FIX-enauto-course-1 | OK : chapitres 11, 12 et 21 à 27 corrigés, une explication de question corrigée, réponses inchangées, validate, check-cert et check-quiz 0 problème |
 | FIX-enauto-course-2 | OK : 14 chapitres (31 à 53) corrigés, 6 questions de banque modifiées (5 références, 1 énoncé), réponses inchangées, validate, check-cert et check-quiz 0 problème ; cours ENAUTO entièrement corrigé |
+| Orchestrator, contrôles finaux | OK : content:validate, check-cert et check-quiz 0 problème (ENAUTO, DCACI, DCCOR, AUTOCOR) ; content:check 0 erreur ; 561 tests réussis, 52 ignorés ; seed deux fois, second passage sans changement ; SPECS-CISCO-7 écrit |
 
 ## Review / FIX notes
 - DCCOR, chapitre 17 et questions liées : SCVMM et vPod présentés comme pris en charge, à vérifier (rapport A-dcaci).
@@ -141,3 +142,4 @@ Started 2026-12-22, while PR #60 (wave 6) was waiting for CI, on the owner's ins
 - `cisco.dnac` et `dnacentersdk` dans AUTOCOR, CCNA Automation et ENCOR : occurrences relues le 22/12/2026, aucune réponse fausse (les paquets existent toujours et l'ancien nom est signalé) ; ajout facultatif de la dépréciation dans AUTOCOR, à décider par le propriétaire (SPECS-CISCO-7, section 4).
 - FIX-enauto-course découpé en deux parties parallèles (chapitres 00 à 27, puis 31 à 53), comme à la vague 6.
 - CCNA, chapitre 52 : la ligne « gather_facts: false » dit que la collecte générique vise les serveurs ; Ansible lance en fait ios_facts sur IOS XE (rapport FIX-enauto-course-1). Précision facultative, à reprendre à part.
+- Vague terminée le 22/12/2026 : ENAUTO et DCACI complets en brouillon, contrôles finaux et double chargement de test réussis (docs/SPECS-CISCO-7.md). Pas de PR sans demande du propriétaire ; la PR devra citer les deux remarques reportées de la PR #60 comme traitées.
