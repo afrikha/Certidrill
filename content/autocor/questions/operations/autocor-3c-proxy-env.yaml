@@ -1,0 +1,37 @@
+id: autocor-3c-proxy-env
+objective: "3.3.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A RESTCONF script works from the engineer's laptop but fails on the new CI runner for every switch, with the error in the exhibit. The runner's environment, set by the platform team so that jobs can download packages, is also shown. The switches are in the `mgmt.example.com` domain and are reachable directly from the runner.
+
+    What should the engineer change?
+exhibits:
+  - id: env
+    title: { en: "Runner environment and job output" }
+    body: |
+      ```text
+      HTTPS_PROXY=http://proxy.example.com:3128
+
+      requests.exceptions.ProxyError: HTTPSConnectionPool(host='sw1.mgmt.example.com', port=443): Max retries exceeded with url: /restconf/data/ietf-interfaces:interfaces (Caused by ProxyError('Unable to connect to proxy', OSError('Tunnel connection failed: 502 Bad Gateway')))
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Pass the switches' CA bundle to `verify`, because the proxy presents its own certificate to the script" } }
+    - { id: b, text: { en: "Raise the connect timeout of the calls, because the proxy needs more time to open the tunnel to the switches" } }
+    - { id: c, text: { en: "Enable `restconf` on the switches, because the 502 status comes from their RESTCONF servers" } }
+    - { id: d, text: { en: "Add `.mgmt.example.com` to `NO_PROXY`, so that Requests connects to the switches directly" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      Unless a request overrides it, Requests uses the proxy settings of the standard environment variables, so every RESTCONF call went to `proxy.example.com`, which could not open a tunnel to the management network (502 from the proxy). The switches are directly reachable, so excluding their domain with `NO_PROXY` makes Requests connect to them without the proxy while package downloads keep using it.
+  options:
+    a: { en: "The failure happened while the proxy was opening the tunnel, before any TLS handshake with a switch or any certificate check." }
+    b: { en: "The proxy answered quickly with 502 Bad Gateway; the tunnel failed, it did not time out." }
+    c: { en: "The 502 is the proxy's answer to the CONNECT request; the switches never received the RESTCONF request, and the laptop run shows RESTCONF works." }
+references:
+  - title: "Advanced Usage — Requests 2.34.2 documentation"
+    url: https://requests.readthedocs.io/en/latest/user/advanced/

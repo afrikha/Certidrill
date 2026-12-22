@@ -1,0 +1,37 @@
+id: autocor-3c-connect-timeout-meaning
+objective: "3.3.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An interface inventory job runs from a new automation server in a different data center. Every call to R3 now ends with the exception in the exhibit; from the old server, the same script still works against R3.
+
+    What does this exception tell the engineer?
+exhibits:
+  - id: err
+    title: { en: "Job output for R3" }
+    body: |
+      ```text
+      requests.exceptions.ConnectTimeout: HTTPSConnectionPool(host='198.51.100.31', port=443): Max retries exceeded with url: /restconf/data/ietf-interfaces:interfaces (Caused by ConnectTimeoutError(<HTTPSConnection(host='198.51.100.31', port=443) at 0x7f0e93733620>, 'Connection to 198.51.100.31 timed out. (connect timeout=5)'))
+      ```
+body:
+  options:
+    - { id: a, text: { en: "R3 received the GET request but needed more than 5 seconds to build the reply, so the read timeout should be raised" } }
+    - { id: b, text: { en: "R3 refused the connection because RESTCONF is not enabled on it, so `restconf` must be configured on R3 first" } }
+    - { id: c, text: { en: "The TLS handshake completed but R3's certificate is not trusted by the new server, so its CA bundle is missing" } }
+    - { id: d, text: { en: "No TCP connection to R3 was made within 5 seconds, so routing or filtering on the new path should be checked" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      `ConnectTimeout` means the client could not establish the TCP connection within the connect timeout (5 seconds here), so the request never reached R3's RESTCONF server. Because the script works from the old server, the likely causes are on the new path: a missing route, or an ACL or firewall that drops packets from the new server's address. Requests documents this error as safe to retry, but a retry will not succeed until the path is fixed.
+  options:
+    a: { en: "A slow reply after the request was sent raises `ReadTimeout`, with `read timeout=` in the message, not a connect timeout." }
+    b: { en: "A device with nothing listening on the port answers at once with a refusal (`[Errno 111] Connection refused`); here the connection attempt got no answer at all." }
+    c: { en: "A certificate problem raises `SSLError` with `CERTIFICATE_VERIFY_FAILED`, which requires an established TCP connection first." }
+references:
+  - title: "Developer Interface — Requests 2.34.2 documentation"
+    url: https://requests.readthedocs.io/en/latest/api/
+  - title: "Advanced Usage — Requests 2.34.2 documentation"
+    url: https://requests.readthedocs.io/en/latest/user/advanced/

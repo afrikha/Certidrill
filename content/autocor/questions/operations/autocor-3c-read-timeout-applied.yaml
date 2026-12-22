@@ -1,0 +1,39 @@
+id: autocor-3c-read-timeout-applied
+objective: "3.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A script replaces a 400-entry ACL on R4 with one RESTCONF `PUT` of the ACL list entry, sent with `timeout=(5, 10)`. The call raised the exception in the exhibit, and the engineer ran a check a minute later. Smaller changes to R4 with the same script complete in about 2 seconds.
+
+    What should the engineer conclude and do?
+exhibits:
+  - id: log
+    title: { en: "Script log and follow-up check" }
+    body: |
+      ```text
+      22:41:03 PUT /restconf/data/Cisco-IOS-XE-native:native/ip/access-list/Cisco-IOS-XE-acl:extended=EDGE-IN
+      22:41:13 ERROR requests.exceptions.ReadTimeout: HTTPSConnectionPool(host='198.51.100.44', port=443): Read timed out. (read timeout=10)
+      22:42:20 GET  same URI -> 200 OK, 400 entries, identical to the intended ACL
+      ```
+body:
+  options:
+    - { id: a, text: { en: "R4 rejected the body and rolled the change back; validate the payload against the YANG model and send the PUT again" } }
+    - { id: b, text: { en: "The request never reached R4; check the routes and ACLs between the automation server and R4 before retrying" } }
+    - { id: c, text: { en: "R4 applied the change but answered after the read timeout; raise the read timeout of this call and check state before retrying" } }
+    - { id: d, text: { en: "The TLS session expired during the upload; disable certificate verification for large requests so the session is not renegotiated" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      A `ReadTimeout` means the connection was made and the request sent, but no bytes came back within 10 seconds. The later GET shows the ACL exactly as intended, so R4 processed the large `PUT` and only the client gave up waiting. Here the target is slow but healthy, which is the one case where a longer read timeout is the right fix; before resending anything after a timeout, the script should read the current state, as the engineer did.
+  options:
+    a: { en: "A rejected body produces an error status (400 with an `ietf-restconf:errors` body); the GET shows the intended ACL in place, so nothing was rolled back." }
+    b: { en: "If the request never reached R4, the error would be a connection failure or `ConnectTimeout`; a read timeout happens after the request was sent." }
+    d: { en: "Certificate verification is unrelated to how long the device takes to answer, and disabling it removes server authentication without changing the timing." }
+references:
+  - title: "Advanced Usage — Requests 2.34.2 documentation"
+    url: https://requests.readthedocs.io/en/latest/user/advanced/
+  - title: "RFC 8040: RESTCONF Protocol"
+    url: https://www.rfc-editor.org/rfc/rfc8040.html

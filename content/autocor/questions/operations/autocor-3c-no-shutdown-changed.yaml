@@ -1,0 +1,43 @@
+id: autocor-3c-no-shutdown-changed
+objective: "3.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A team checks that its playbooks converge by running them twice. The task in the exhibit reports `changed` for SW2 on every run, although GigabitEthernet1/0/10 is already up and nothing else changes on the switch.
+
+    What is the cause, and how should the engineer fix it?
+exhibits:
+  - id: task
+    title: { en: "Task and output of the second run" }
+    body: |
+      ```text
+      - name: Enable uplink
+        cisco.ios.ios_config:
+          parents: interface GigabitEthernet1/0/10
+          lines:
+            - no shutdown
+
+      changed: [sw2] => {"updates": ["interface GigabitEthernet1/0/10", "no shutdown"]}
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`ios_config` does not compare lines with the device by default; set `match: line` so that the task becomes idempotent" } }
+    - { id: b, text: { en: "The change is never saved; add `save_when: modified` so that the line is present at the next comparison" } }
+    - { id: c, text: { en: "The running configuration never shows `no shutdown`, so the line is always sent; use `ios_interfaces` with `enabled: true`" } }
+    - { id: d, text: { en: "The parent must be written in the abbreviated form that the device stores, `int Gi1/0/10`, so that the section is found" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      `ios_config` compares the given lines with the running configuration, and its documentation says the lines must be exactly as they appear there to be idempotent. An enabled IOS XE interface shows no `shutdown` line and no `no shutdown` line, so `no shutdown` is always missing from the comparison and is pushed again on every run. The resource module `ios_interfaces` models the state as `enabled: true` and compares it with the parsed configuration, so it reports no change once the port is up.
+  options:
+    a: { en: "`match` already defaults to `line`; the line is compared, and it never matches because the device does not display it." }
+    b: { en: "The running configuration is what the module compares, and saving to startup does not make `no shutdown` appear in it." }
+    d: { en: "The device stores the full form `interface GigabitEthernet1/0/10`, as the parent is written; abbreviated commands are the ones that break idempotency." }
+references:
+  - title: "cisco.ios.ios_config module – Module to manage configuration sections. — Ansible Community Documentation"
+    url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/ios/ios_config_module.html
+  - title: "cisco.ios.ios_interfaces module – Resource module to configure interfaces. — Ansible Community Documentation"
+    url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/ios/ios_interfaces_module.html

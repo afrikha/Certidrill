@@ -1,0 +1,38 @@
+id: autocor-3c-trap-level-alert
+objective: "3.3.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A syslog collector at 10.10.0.50 triggers a webhook to the automation platform for every `%LINEPROTO-5-UPDOWN` message, so that a remediation job can run. The job never starts for SW5, although `show logging` on SW5 lists several such messages today. The exhibit shows SW5's logging configuration; the collector receives other messages from SW5.
+
+    Why does the job not start?
+exhibits:
+  - id: cfg
+    title: { en: "SW5# show running-config | include logging" }
+    body: |
+      ```text
+      logging host 10.10.0.50
+      logging trap warnings
+      ```
+body:
+  options:
+    - { id: a, text: { en: "SW5 sends the collector only messages of severity 0 to 4, and `%LINEPROTO-5-UPDOWN` has severity 5 (notifications)" } }
+    - { id: b, text: { en: "SW5 sends no timestamps, and the collector drops messages without one; `service timestamps log datetime msec` is required" } }
+    - { id: c, text: { en: "SW5 keeps interface messages in its local buffer only; `logging buffered` must be removed so they are forwarded" } }
+    - { id: d, text: { en: "SW5 sends `%LINEPROTO` messages only to SNMP managers; `snmp-server enable traps syslog` is required for syslog" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      Severities run from 0 (emergencies) to 7 (debugging), and the number in `%LINEPROTO-5-UPDOWN` is the severity: 5, notifications. `logging trap warnings` limits what SW5 sends to the syslog host to level 4 and lower, so the message is logged locally but never reaches the collector. Setting the trap level to `notifications` (or `informational`, the default) lets it through.
+  options:
+    b: { en: "Timestamps help correlation, but a missing timestamp does not stop the device from sending a message, and the collector already receives other messages from SW5." }
+    c: { en: "The local buffer and the syslog host are separate destinations, each with its own severity filter; buffering does not stop forwarding." }
+    d: { en: "Syslog forwarding to a host does not depend on SNMP traps; the trap level of the syslog host is the filter that applies here." }
+references:
+  - title: "System Management Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring System Message Logs [Cisco Catalyst 9300 Series Switches]"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sys_mgmt/b_1715_sys_mgmt_9300_cg/configuring_system_message_logs.html
+  - title: "RFC 5424: The Syslog Protocol"
+    url: https://www.rfc-editor.org/rfc/rfc5424.html

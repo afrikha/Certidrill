@@ -1,0 +1,38 @@
+id: autocor-3c-log-grep-pid
+objective: "3.3.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A playbook runs against 40 switches at once, and the shared `ansible.log` interleaves the entries of all the connections. Only sw2 fails. The engineer needs every entry of sw2's connection, including the lines that do not contain the host name.
+
+    Which approach should the engineer use?
+exhibits:
+  - id: log
+    title: { en: "ansible.log (excerpt)" }
+    body: |
+      ```text
+      2026-12-21 09:30:01,114 p=5101 u=netops |  creating new control socket for host sw1:22 as user automation
+      2026-12-21 09:30:01,120 p=5102 u=netops |  creating new control socket for host sw2:22 as user automation
+      2026-12-21 09:30:04,871 p=5101 u=netops |  connection established to sw1 in 0:00:03.757102
+      2026-12-21 09:30:05,002 p=5102 u=netops |  No authentication methods available
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Search the log for `u=netops`, the account that sw2's connection uses" } }
+    - { id: b, text: { en: "Search the log for `sw2`, because every entry of a connection includes its host name" } }
+    - { id: c, text: { en: "Take the PID from sw2's `creating new control socket` line and search the log for `p=5102`" } }
+    - { id: d, text: { en: "Rerun the playbook with `-vvvv`, which writes each host's entries to a separate log file" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      In the network log, `p=` is the PID of the `ansible-connection` process that serves one host, and `u=` is the local user running Ansible. The guide recommends finding the PID on the `creating new control socket for host` line and searching for it, which returns all the entries of that connection, including lines such as `No authentication methods available` that do not name the host.
+  options:
+    a: { en: "`u=` is the local user running Ansible, the same for every connection of the run, and not the remote account used on the switch." }
+    b: { en: "Many entries, such as `No authentication methods available`, do not contain the host name, so a search on `sw2` misses them." }
+    d: { en: "`-vvvv` raises the verbosity of the output; it does not split the log by host." }
+references:
+  - title: "Network Debug and Troubleshooting Guide — Ansible Community Documentation"
+    url: https://docs.ansible.com/projects/ansible/latest/network/user_guide/network_debug_troubleshooting.html

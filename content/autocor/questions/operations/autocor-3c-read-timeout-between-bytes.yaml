@@ -1,0 +1,30 @@
+id: autocor-3c-read-timeout-between-bytes
+objective: "3.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A nightly job pulls a large operational data set from Catalyst Center with `requests` and `timeout=(5, 60)`. The job is expected to give up after about one minute when the server is in trouble. During an incident, one call kept receiving data in small, slow bursts and ran for 25 minutes without raising any exception, delaying the whole job.
+
+    Why did the call not time out, and what should the engineer do?
+body:
+  options:
+    - { id: a, text: { en: "The tuple is read as (read, connect), so the 5-second value applied to reading; swap the two values" } }
+    - { id: b, text: { en: "The read timeout limits the wait between bytes, not the whole download; enforce a total deadline in the job" } }
+    - { id: c, text: { en: "Timeouts apply only when `stream=True` is set; add it to the call so that the 60-second limit is enforced" } }
+    - { id: d, text: { en: "A Session ignores per-call timeouts; set `session.timeout = 60` so that every call is limited to one minute" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      In Requests, the read timeout is the number of seconds the client waits between bytes from the server, and neither timeout is a wall-clock limit on the whole response. A server that keeps sending a few bytes before each 60-second gap never triggers it. A job that needs an overall limit must measure the elapsed time itself (for example while reading a streamed response) and stop when its own deadline passes.
+  options:
+    a: { en: "The tuple is (connect timeout, read timeout); the 60-second value was applied to reading, and it was never exceeded between two bursts." }
+    c: { en: "Timeouts apply with or without streaming; `stream=True` only defers downloading the body." }
+    d: { en: "Per-call `timeout` arguments work with a Session; Requests documents no session-level timeout attribute that would add a total limit." }
+references:
+  - title: "Advanced Usage — Requests 2.34.2 documentation"
+    url: https://requests.readthedocs.io/en/latest/user/advanced/
+  - title: "Quickstart — Requests 2.34.2 documentation"
+    url: https://requests.readthedocs.io/en/latest/user/quickstart/

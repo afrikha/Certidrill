@@ -1,0 +1,37 @@
+id: autocor-3c-max-retries-refused
+objective: "3.3.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A new Catalyst 9300 switch, SW7, was added to the RESTCONF inventory. Every run fails for SW7 with the error in the exhibit, while the other switches work. The script uses a plain `requests.Session()` without a custom adapter. A colleague says: "Requests already retried several times. Mount an `HTTPAdapter(max_retries=5)` with backoff so that SW7 gets more attempts."
+
+    Which assessment is correct?
+exhibits:
+  - id: err
+    title: { en: "Script output for SW7" }
+    body: |
+      ```text
+      requests.exceptions.ConnectionError: HTTPSConnectionPool(host='198.51.100.23', port=443): Max retries exceeded with url: /restconf/data/ietf-interfaces:interfaces (Caused by NewConnectionError("HTTPSConnection(host='198.51.100.23', port=443): Failed to establish a new connection: [Errno 111] Connection refused"))
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The proposal does not fix it: Requests made one attempt and SW7 refused the connection; check that HTTPS and RESTCONF are enabled on SW7" } }
+    - { id: b, text: { en: "The proposal fixes it: SW7 is rate-limiting the script, and spacing the attempts with backoff keeps the request rate under its limit" } }
+    - { id: c, text: { en: "The proposal does not fix it: SW7 presents a certificate the script does not trust, so the script needs the CA bundle that signed it" } }
+    - { id: d, text: { en: "The proposal fixes it: a refused connection means SW7 is busy, and more attempts with backoff give the RESTCONF server time to accept the connection" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      By default Requests does not retry failed connections; "Max retries exceeded" is part of the wording of every connection-level failure, not evidence of several attempts. `[Errno 111] Connection refused` means the host answered but nothing listens on port 443, which on a new IOS XE switch usually means `ip http secure-server` or `restconf` is missing (or the port is wrong). Retries only repeat the same refusal until the service is enabled.
+  options:
+    b: { en: "A rate limit is an HTTP answer (429 Too Many Requests, possibly with `Retry-After`); a refused TCP connection never reaches the HTTP layer." }
+    c: { en: "An untrusted certificate raises `SSLError` with `CERTIFICATE_VERIFY_FAILED`, after the TCP connection succeeded; here the connection itself was refused." }
+    d: { en: "A busy but listening server accepts the TCP connection and answers slowly or with 503; a refusal shows that no service listens on that port." }
+references:
+  - title: "Developer Interface — Requests 2.34.2 documentation"
+    url: https://requests.readthedocs.io/en/latest/api/
+  - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - RESTCONF Protocol"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/restconf_protocol.html

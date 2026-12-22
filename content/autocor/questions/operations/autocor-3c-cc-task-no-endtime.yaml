@@ -1,0 +1,39 @@
+id: autocor-3c-cc-task-no-endtime
+objective: "3.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    After starting a long Catalyst Center operation, a script waits two seconds, queries the task once with the code in the exhibit, and logs the result. The run log says "SUCCESS", but the operation's task history later shows it failed.
+
+    What is the defect?
+exhibits:
+  - id: code
+    title: { en: "Script extract and task response at the time of the check" }
+    body: |
+      ```text
+      task = api_get(f"/dna/intent/api/v1/task/{task_id}")["response"]
+      log.info("SUCCESS" if not task["isError"] else f"FAILED: {task['failureReason']}")
+
+      {"response": {"isError": false, "progress": "...", "startTime": 1766352001520},
+       "version": "1.0"}
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The script must read `progress` instead of `isError`, because `isError` is set only for authentication failures" } }
+    - { id: b, text: { en: "The script must send the task query with POST, because a GET on the task URL returns a cached copy of the task" } }
+    - { id: c, text: { en: "The task had no `endTime` yet, so it was still running; poll until `endTime` is present, then read `isError`" } }
+    - { id: d, text: { en: "The script must check the HTTP status of the task query instead, because a failed operation returns 500 on the task URL" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      A task response without `endTime` describes an operation that has not finished, and `isError: false` only means no error has happened so far. The script read the task once, two seconds after starting a long operation, and turned "not failed yet" into "succeeded". It must poll, with an interval and an overall deadline, until `endTime` appears, and only then judge `isError` and `failureReason`.
+  options:
+    a: { en: "`isError` is the field that reports the outcome of the operation; the problem is reading it before the task ended." }
+    b: { en: "The task is retrieved with GET on `/dna/intent/api/v1/task/{taskId}`; there is no POST variant for reading a task." }
+    d: { en: "The task query succeeds (200) whatever the outcome of the operation; the failure is reported inside the task body." }
+references:
+  - title: "Get task by Id - Cisco Catalyst Center API 3.1.6 - Cisco DevNet"
+    url: https://developer.cisco.com/docs/catalyst-center/get-task-by-id/

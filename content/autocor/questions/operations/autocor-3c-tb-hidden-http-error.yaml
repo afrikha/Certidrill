@@ -1,0 +1,64 @@
+id: autocor-3c-tb-hidden-http-error
+objective: "3.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A configuration backup script fails for one router, 198.51.100.40, and prints the traceback in the exhibit. The other routers are backed up correctly. The script's function is shown with its line numbers.
+
+    What does the evidence show?
+exhibits:
+  - id: code
+    title: { en: "backup_cfg.py (lines 6-14)" }
+    body: |
+      ```text
+       6  def get_config(host):
+       7      url = f"https://{host}/restconf/data/Cisco-IOS-XE-native:native"
+       8      resp = session.get(url, timeout=(5, 30))
+       9      try:
+      10          resp.raise_for_status()
+      11      except requests.HTTPError:
+      12          log.error("RESTCONF error: %s", resp.json())
+      13          raise
+      14      return resp.json()
+      ```
+  - id: tb
+    title: { en: "Traceback (library frames shortened)" }
+    body: |
+      ```text
+      Traceback (most recent call last):
+        File ".../site-packages/requests/models.py", line 1116, in json
+        File "/usr/local/lib/python3.13/json/decoder.py", line 363, in raw_decode
+          raise JSONDecodeError("Expecting value", s, err.value) from None
+      json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+
+      During handling of the above exception, another exception occurred:
+
+      Traceback (most recent call last):
+        File "/opt/netauto/backup_cfg.py", line 15, in <module>
+          get_config("198.51.100.40")
+        File "/opt/netauto/backup_cfg.py", line 12, in get_config
+          log.error("RESTCONF error: %s", resp.json())
+      requests.exceptions.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The router returned its configuration, but line 14 could not decode it because the JSON was truncated by the read timeout" } }
+    - { id: b, text: { en: "Line 10 raised an HTTP error; the handler then failed at line 12 because the error body is empty or not JSON, which hides the status code" } }
+    - { id: c, text: { en: "The TLS handshake failed before any response, and Requests reports certificate errors on `raise_for_status()` as `JSONDecodeError`" } }
+    - { id: d, text: { en: "The router's RESTCONF server returned XML instead of JSON, so the request needs `Accept: application/yang-data+json` at line 8" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      The failing frame of the script is line 12, which runs only inside `except requests.HTTPError`, so line 10 found a 4xx or 5xx status. Decoding that error response failed because its body is empty or not JSON, and the decoder raises its own exception `from None`, which suppresses the context, so the original `HTTPError` and its status are not printed. The handler should log `resp.status_code` and `resp.text` instead of calling `resp.json()`, and the engineer then fixes the cause that the status reveals.
+  options:
+    a: { en: "Line 14 never ran: the traceback ends in line 12, inside the error handler. A read timeout raises `ReadTimeout` from the call at line 8, not a decoding error." }
+    c: { en: "A TLS failure raises `SSLError` from the `session.get()` call at line 8, before any response exists; there would be nothing to decode." }
+    d: { en: "The decode error happens in the error path, after `raise_for_status()` has rejected the response; a media type problem would also show up first as an error status, not as a successful reply." }
+references:
+  - title: "8. Errors and Exceptions — Python 3.15.3 documentation"
+    url: https://docs.python.org/3/tutorial/errors.html
+  - title: "Quickstart — Requests 2.34.2 documentation"
+    url: https://requests.readthedocs.io/en/latest/user/quickstart/
