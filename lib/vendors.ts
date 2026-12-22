@@ -209,7 +209,7 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       // gRPC and protocol buffers (DCNAUTO 1.4, 1.5), GitOps principles (2.1) and Linux bonding (4.7).
       "grpc.io", "protobuf.dev", "opengitops.dev", "docs.kernel.org",
       // AI infrastructure (DCAI): GPU software and collective tests, MLPerf, fio, Slurm, OpenShift, DCB and NVMe standards, data center energy.
-      "docs.nvidia.com", "mlcommons.org", "fio.readthedocs.io", "slurm.schedmd.com", "docs.redhat.com", "1.ieee802.org", "nvmexpress.org", "www.energystar.gov",
+      "docs.nvidia.com", "networking-docs.nvidia.com", "mlcommons.org", "fio.readthedocs.io", "slurm.schedmd.com", "docs.redhat.com", "1.ieee802.org", "nvmexpress.org", "www.energystar.gov",
     ],
     // Shared hosts are not Cisco's: only the references these exams need count as documentation here
     // (learn.microsoft.com stays Microsoft's and docs.aws.amazon.com AWS's for vendorOfUrl, which localizes them).
