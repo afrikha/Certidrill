@@ -1,0 +1,371 @@
+chapter: 39-apic-ai-fabrics
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcai-qz-39-01
+    objective: "3.3.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        New GPU servers send traffic into an ACI fabric. No contract, EPG or Custom QoS policy gives this traffic a QoS class.
+
+        Which QoS level does the fabric use for this traffic?
+    body:
+      options:
+        - { id: a, text: { en: "Level 1" } }
+        - { id: b, text: { en: "Level 2" } }
+        - { id: c, text: { en: "Level 3" } }
+        - { id: d, text: { en: "Level 6" } }
+    shuffle: false
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          ACI puts traffic without a specified QoS class in Level 3. RoCEv2 is supported only in Level 1 or 2 inside the fabric, so RDMA traffic needs an explicit classification.
+      options:
+        a: { en: "Level 1 can carry RoCEv2, but only if a policy sends the traffic there." }
+        b: { en: "Level 2 is also accepted for RoCEv2, but nothing reaches it without a classification." }
+        d: { en: "Level 6 is a configurable level like the others. It is not the default class." }
+    references:
+      - title: "Cisco APIC and QoS - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/datacenter/aci/apic/sw/kb/Cisco-APIC-and-QoS.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dcai-qz-39-02
+    objective: "3.3.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An administrator installs an ACI fabric for GPU servers and keeps the default load balancing between the leaves and the spines.
+
+        How does a leaf choose the uplink for a RoCEv2 flow?
+    body:
+      options:
+        - { id: a, text: { en: "By a hash of the 5-tuple, so the flow stays on one uplink" } }
+        - { id: b, text: { en: "By the measured congestion, for each burst of the flow" } }
+        - { id: c, text: { en: "By a rotation over all the uplinks, for each packet" } }
+        - { id: d, text: { en: "By the QoS level, with one uplink reserved for each level" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The default is a static hash: each flow gets an uplink from a hash of its 5-tuple. This works well with many small flows. A few large RDMA flows can share one uplink while another one stays almost idle.
+      options:
+        b: { en: "This describes dynamic load balancing with flowlets, which must be configured." }
+        c: { en: "Per-packet balancing is an option added in release 6.2(1), not the default." }
+        d: { en: "A QoS level decides the queue on a port. It does not choose the uplink." }
+    references:
+      - title: "Cisco Application Centric Infrastructure Fundamentals, Release 6.2(x) - Forwarding Within the ACI Fabric [Cisco Application Policy Infrastructure Controller (APIC)] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/aci-fundamentals/cisco-aci-fundamentals-62x/fundamentals-62x.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dcai-qz-39-03
+    objective: "3.3.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Storage hosts send tagged RoCEv2 frames with CoS 4 into an ACI fabric. A Custom QoS policy that maps CoS 4 to Level 2 is selected in their EPG, but the rule has no effect. The global QoS settings have never been changed.
+
+        What must the administrator enable first?
+    body:
+      options:
+        - { id: a, text: { en: "The No-Drop DSCP Match Policy on the host ports" } }
+        - { id: b, text: { en: "Dot1p Preserve on the global QoS Class page" } }
+        - { id: c, text: { en: "Forward Non-ECN Traffic in the settings of Level 2" } }
+        - { id: d, text: { en: "Strict priority scheduling in the settings of Level 2" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A Custom QoS policy based on CoS needs the global CoS preservation setting, **Preserve COS: Dot1p Preserve**. A policy based on DSCP does not have this condition.
+      options:
+        a: { en: "This interface policy serves PFC based on DSCP. The hosts of this fabric are classified by CoS." }
+        c: { en: "This option protects packets without ECN support from drops under congestion. It does not classify traffic." }
+        d: { en: "Scheduling decides when a queue is served. The packets must first reach the right queue." }
+    references:
+      - title: "Cisco APIC and QoS - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/datacenter/aci/apic/sw/kb/Cisco-APIC-and-QoS.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dcai-qz-39-04
+    objective: "3.3.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A QoS level of an ACI fabric uses WRED with congestion notification. Most hosts support ECN, but a few older hosts in the same level do not, and their packets are dropped when the queue is congested. All the hosts must stay in this level.
+
+        Which setting of the level prevents these drops?
+    body:
+      options:
+        - { id: a, text: { en: "A WRED weight of 7" } }
+        - { id: b, text: { en: "Tail drop as the algorithm" } }
+        - { id: c, text: { en: "The IntraTor PFC scope" } }
+        - { id: d, text: { en: "Forward Non-ECN Traffic" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          With congestion notification, packets that support ECN are marked, and the other packets can be dropped. **Forward Non-ECN Traffic** keeps this other traffic from being dropped, even when the queue is congested. The option is available only when congestion notification is enabled.
+      options:
+        a: { en: "A high weight gives more importance to older queue lengths. WRED still drops packets that it can't mark." }
+        b: { en: "Tail drop replaces WRED, so the hosts that support ECN would lose their early signal." }
+        c: { en: "The scope says where PFC applies. IntraTor limits it to one leaf switch." }
+    references:
+      - title: "Cisco APIC and QoS - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/datacenter/aci/apic/sw/kb/Cisco-APIC-and-QoS.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dcai-qz-39-05
+    objective: "3.3.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An ACI fabric runs APIC release 6.2(2). All its leaves are GX2 models. An administrator prepares an ECN Buffer Tuning policy for them and finds that one of the planned settings is not available on this platform.
+
+        Which setting is it?
+    body:
+      options:
+        - { id: a, text: { en: "No-Drop PG Buffer Threshold" } }
+        - { id: b, text: { en: "WRED Queue Base Multiplier" } }
+        - { id: c, text: { en: "Port Pause Threshold Multiplier" } }
+        - { id: d, text: { en: "WRED Queue Threshold Multiplier" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The Port Pause Threshold Multiplier is not available on GX2 and H1 switches. On these leaves, the administrator can still move the ECN marking point and the buffer of the no-drop classes, but not the pause threshold.
+      options:
+        a: { en: "This setting gives buffer to the no-drop classes, and GX2 switches support it." }
+        b: { en: "This setting moves the ECN marking point of all the classes, and GX2 switches support it." }
+        d: { en: "This setting belongs to a QoS level and acts on that class only. GX2 switches support it." }
+    references:
+      - title: "Cisco APIC and QoS - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/datacenter/aci/apic/sw/kb/Cisco-APIC-and-QoS.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dcai-qz-39-06
+    objective: "3.3.2"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        An administrator connects an all-flash array to two leaves of an ACI fabric. Each link of the array is an individual connection. The array and the GPU nodes are in the same EPG. The QoS levels and the PFC, No-Drop DSCP Match and LLDP interface policies exist already. The administrator creates each object only after the objects that it refers to.
+
+        Which five actions prepare the ports, and in which order? To answer, move five actions to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: group, text: { en: "Create the leaf access port policy group with the PFC and No-Drop DSCP Match policies" } }
+        - { id: contract, text: { en: "Create a contract that permits RDMA between the array and the GPU nodes" } }
+        - { id: pool, text: { en: "Create the VLAN pool for the storage VLAN" } }
+        - { id: ports, text: { en: "Associate the leaf ports with their policy group" } }
+        - { id: aaep, text: { en: "Create the AAEP for the domain of the array" } }
+        - { id: vpc, text: { en: "Create a vPC policy group for each pair of links" } }
+        - { id: domain, text: { en: "Create the physical domain for the storage VLAN" } }
+    answer:
+      sequence: [ pool, domain, aaep, group, ports ]
+    explanation:
+      correct:
+        en: |
+          The physical domain refers to the VLAN pool, and the AAEP refers to the domain. The policy group refers to the AAEP and to the interface policies, among them PFC and No-Drop DSCP Match. The last step associates the leaf ports with the group, which gives every port the same lossless settings.
+      options:
+        contract: { en: "Endpoints of the same EPG communicate without a contract." }
+        vpc: { en: "The links are individual connections, so the ports use an access port policy group." }
+    references:
+      - title: "VAST Data Storage Connectivity to Cisco Nexus 9000 Series Switches in Cisco® Application Centric Infrastructure (Cisco ACI™) Mode - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-aci-vast-data.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dcai-qz-39-07
+    objective: "3.3.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        GPU nodes write checkpoints to an array and read datasets from it over RoCEv2, through an ACI fabric. All packets in both directions carry DSCP 26. Under load, the checkpoint data arrives without loss, but packets of the dataset traffic from the array are dropped. The exhibit shows the configuration.
+
+        What is the cause?
+    exhibits:
+      - id: e1
+        title: { en: "QoS configuration" }
+        body:
+          en: |
+            ```text
+            Object                   Setting
+            ----------------------   --------------------------------
+            QoS Level 2              WRED, ECN, no-drop DSCP 26,
+                                     scope Fabric-wide PFC
+            All host ports           PFC On, No-Drop DSCP Match On
+            Contract gpu-to-array    QoS class: Unspecified
+            EPG gpu-nodes            Custom QoS: DSCP 26 -> Level 2
+                                     QoS class: Unspecified
+            EPG array                Custom QoS: not selected
+                                     QoS class: Unspecified
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "The class of the contract is unspecified, which cancels the Custom QoS policy." } }
+        - { id: b, text: { en: "The scope of Level 2 protects only the traffic that enters from the GPU nodes." } }
+        - { id: c, text: { en: "The source EPG of the dataset traffic has no Custom QoS policy, so Level 3 is used." } }
+        - { id: d, text: { en: "The No-Drop DSCP Match Policy conflicts with PFC On on the ports of the array." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          When the contract gives no class, ACI uses the Custom QoS policy of the **source** EPG. The checkpoint data comes from `gpu-nodes`, which maps DSCP 26 to Level 2. The dataset traffic comes from `array`, which has no policy and no class, so it goes to the default Level 3, where nothing is lossless.
+      options:
+        a: { en: "An unspecified class leaves the decision to the Custom QoS policy. The checkpoint data proves that the policy works." }
+        b: { en: "Fabric-wide PFC covers the whole fabric. It does not depend on the direction of the traffic." }
+        d: { en: "The two policies are used together: PFC on the port, and a no-drop class that is recognized by its DSCP." }
+    references:
+      - title: "Cisco APIC and QoS - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/datacenter/aci/apic/sw/kb/Cisco-APIC-and-QoS.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dcai-qz-39-08
+    objective: "3.3.2"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        An ACI fabric with FX3 leaves runs APIC release 6.2(2). An administrator tunes the buffers for RoCEv2.
+
+        Match each goal with the setting to increase. Each setting can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: base, text: { en: "WRED Queue Base Multiplier" } }
+        - { id: weight, text: { en: "WRED Weight" } }
+        - { id: pg, text: { en: "No-Drop PG Buffer Threshold" } }
+        - { id: cls, text: { en: "WRED Queue Threshold Multiplier" } }
+        - { id: pause, text: { en: "Port Pause Threshold Multiplier" } }
+      targets:
+        - { id: t1, text: { en: "ECN marks later in Level 1 only; the other levels keep their marking point" } }
+        - { id: t2, text: { en: "ECN marks later in all the levels, with one value in the switch policy" } }
+        - { id: t3, text: { en: "The no-drop classes get more headroom to absorb bursts" } }
+        - { id: t4, text: { en: "PFC stops the sender later, when the buffer is fuller" } }
+    answer:
+      mapping: { t1: cls, t2: base, t3: pg, t4: pause }
+    explanation:
+      correct:
+        en: |
+          The WRED Queue Threshold Multiplier is a field of each QoS level, so it changes one class. The WRED Queue Base Multiplier belongs to the ECN Buffer Tuning policy and moves the baseline of the WRED thresholds. The No-Drop PG Buffer Threshold controls the buffer of the no-drop priority group, and the Port Pause Threshold Multiplier delays the PFC pause.
+      options:
+        weight: { en: "The weight is used to calculate the average queue length. A higher value gives more importance to older queue lengths." }
+    references:
+      - title: "Cisco APIC and QoS - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/datacenter/aci/apic/sw/kb/Cisco-APIC-and-QoS.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dcai-qz-39-09
+    objective: "3.3.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A colleague asks you to review a change plan for RoCEv2 in an ACI fabric with two pods. The exhibit shows the plan. The same leaf ports carry all the no-drop classes.
+
+        Which three lines of the plan must be corrected? (Choose three.)
+    exhibits:
+      - id: e1
+        title: { en: "Change plan, APIC release 6.2(2)" }
+        body:
+          en: |
+            ```text
+            Line   Subject               Planned setting
+            ----   -------------------   ------------------------------------
+            1      RoCEv2 class          Level 1, WRED, ECN, no-drop DSCP 26
+            2      No-drop classes       Levels 1, 2 and 4, with DSCP 26, 34
+                                         and 40
+            3      PFC on host ports     On, through one policy group
+            4      Fabric uplinks        Dynamic load balancing together with
+                                         Dynamic Packet Prioritization
+            5      PFC scope             Fabric-wide PFC
+            6      New GPU nodes, pod 2  RoCEv2 on remote leaf switches
+            ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Line 1" } }
+        - { id: b, text: { en: "Line 2" } }
+        - { id: c, text: { en: "Line 3" } }
+        - { id: d, text: { en: "Line 4" } }
+        - { id: e, text: { en: "Line 5" } }
+        - { id: f, text: { en: "Line 6" } }
+    shuffle: false
+    answer: { optionIds: [ b, d, f ] }
+    explanation:
+      correct:
+        en: |
+          An interface accepts at most two no-drop classes, and line 2 plans three. Dynamic Packet Prioritization and dynamic load balancing exclude each other, so line 4 can't be applied. Remote leaf switches do not support RoCEv2 with Multi-Pod, so the GPU nodes of line 6 need normal leaves of the pod.
+      options:
+        a: { en: "RoCEv2 is supported in Level 1 or 2, with WRED, ECN and PFC. This line is correct." }
+        c: { en: "PFC must run on the ports connected to RoCE devices, and a policy group gives all of them the same setting." }
+        e: { en: "The traffic crosses the spines, so the fabric-wide scope is the right one." }
+    references:
+      - title: "Cisco APIC and QoS - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/datacenter/aci/apic/sw/kb/Cisco-APIC-and-QoS.html
+      - title: "Cisco Application Centric Infrastructure Fundamentals, Release 6.2(x) - Forwarding Within the ACI Fabric [Cisco Application Policy Infrastructure Controller (APIC)] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/aci-fundamentals/cisco-aci-fundamentals-62x/fundamentals-62x.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dcai-qz-39-10
+    objective: "3.3.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An ACI fabric with FX3 leaves runs APIC release 6.2(2). RoCEv2 uses Level 2 on all leaves, and the load is similar everywhere. The exhibit shows the ECN Buffer Tuning policies and the counters of Level 2. On leaves 103 and 104, ECN must react before PFC again. The behavior of leaves 101 and 102 must not change.
+
+        Which action meets the requirements?
+    exhibits:
+      - id: e1
+        title: { en: "Policies and counters" }
+        body:
+          en: |
+            ```text
+            ECN Buffer Tuning (enabled)    WRED queue base   Port pause
+            policy        applied to       multiplier        multiplier
+            -----------   --------------   ---------------   ----------
+            Global        all leaves       50                50
+            Node policy   leaves 103-104   95                15
+
+            QoS Level 2: WRED queue threshold multiplier 50
+
+            Leaf   ECN-marked packets   PFC pause frames sent
+            ----   ------------------   ---------------------
+            101    48210                12
+            103    7                    63944
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "In the global policy, decrease the WRED queue base and increase the port pause multiplier" } }
+        - { id: b, text: { en: "In the node policy, decrease the WRED queue base and increase the port pause multiplier" } }
+        - { id: c, text: { en: "In the node policy, increase the WRED queue base and decrease the port pause multiplier" } }
+        - { id: d, text: { en: "In QoS Level 2, decrease the WRED queue threshold multiplier of the lossless class" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          On leaves 103 and 104, the node policy overrides the global one. Its high WRED base makes ECN mark late, and its low pause multiplier makes PFC pause early, so PFC reacts first. A lower base and a higher pause multiplier in this policy restore the order, and the other leaves keep the global values.
+      options:
+        a: { en: "Leaves 103 and 104 do not use the global policy, because the node policy overrides it. The change would affect only leaves 101 and 102." }
+        c: { en: "This goes further in the wrong direction: ECN would mark even later, and PFC would pause even earlier." }
+        d: { en: "The QoS levels are global to the fabric, so leaves 101 and 102 would change too. PFC would also still pause early on leaf 103." }
+    references:
+      - title: "Cisco APIC and QoS - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/datacenter/aci/apic/sw/kb/Cisco-APIC-and-QoS.html
