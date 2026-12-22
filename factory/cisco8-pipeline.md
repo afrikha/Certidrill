@@ -67,6 +67,7 @@ Started 2026-12-22, while PR #61 (wave 7) was waiting for CI, on the owner's ins
 | QZ-sncf-12 | 10 (dragdrop 1, multi 3, ordering 1, single 5), 0 problème |
 | QZ-sncf-11 | 10 (dragdrop 1, multi 2, single 7), 0 problème |
 | QZ-ensld-12 | 10 (dragdrop 1, multi 1, ordering 1, single 7), 0 problème |
+| FIX-ensld-bank-campus | OK : 171 questions relues, 11 corrigées sur le fond ou les sources (une était fausse : GLBP), 57 titres de références complétés, aucune lettre de réponse changée ; content:validate 0 |
 
 ## Review / FIX notes
 - ENSLD, à éviter dans les questions (sources en désaccord, anciennes ou déduites) : valeur par défaut d'auto-summary EIGRP ; préférence ULA ou IPv4 (RFC 10076) ; nombre de VRF en VRF-lite et de routeurs par VLAN WAN ; fenêtre anti-rejeu maximale et délai OMP ; multipath-relax sur IOS XE ; ICMP avec NAT64 à états ; NSR OSPF sur StackWise Virtual ; nombre maximal d'instances MST ; délai Fast PoE ; puissance UPOE à l'équipement.
