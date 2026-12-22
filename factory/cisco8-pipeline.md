@@ -42,6 +42,7 @@ Started 2026-12-22, while PR #61 (wave 7) was waiting for CI, on the owner's ins
 | Q-sncf-1c | OK : 54 questions (brouillon), validate 0 problème ; deux extraits de show failover assemblés, à comparer en FIX ; chapitre 14 à compléter (5 faits) |
 | Q-sncf-1b | OK : 53 questions (brouillon), validate 0 problème ; raisons de « Would have dropped » tirées du guide 7.6 ; chapitres 12 et 13 à compléter |
 | Q-ensld-1d | OK : 44 questions (brouillon), validate 0 problème ; identifiants de cluster différents : déduit de la RFC 4456 |
+| Q-ensld-2a | OK : 60 questions (brouillon), validate 0 problème ; priorité BGP graceful restart / NSR du chapitre 21 à vérifier en FIX |
 
 ## Review / FIX notes
 - ENSLD, à éviter dans les questions (sources en désaccord, anciennes ou déduites) : valeur par défaut d'auto-summary EIGRP ; préférence ULA ou IPv4 (RFC 10076) ; nombre de VRF en VRF-lite et de routeurs par VLAN WAN ; fenêtre anti-rejeu maximale et délai OMP ; multipath-relax sur IOS XE ; ICMP avec NAT64 à états ; NSR OSPF sur StackWise Virtual ; nombre maximal d'instances MST ; délai Fast PoE ; puissance UPOE à l'équipement.
@@ -55,3 +56,4 @@ Started 2026-12-22, while PR #61 (wave 7) was waiting for CI, on the owner's ins
 - SNCF, FIX de la banque : états PRIMARY et SECONDARY des sorties de cluster (note technique 216745, version 9.12) à comparer aux états affichés par la version 10.x ; chapitres 15 et 16 à compléter avec les faits listés dans Q-sncf-1d.
 - SNCF, FIX : sncf-1a-rt-etherchannel-member suit la restriction explicite du guide (EtherChannel refusé dans un bridge group en mode routé) alors que la page des interfaces ne précise pas le mode : à confirmer ou à remplacer.
 - SNCF, FIX de la banque : les raisons de « Would have dropped » (série 1b) viennent du guide 7.6, aucune page 10.x trouvée ; la note technique 221692 documente ECMP avec suivi de route (peut lever la restriction).
+- ENSLD, chapitre 21 à vérifier en FIX : priorité entre BGP graceful restart et NSR (la page IOS XE suggère l'inverse du cours) ; aucune question n'en dépend. Chapitre 17 : FTP avec NAT64 à état, la page Cisco se contredit.
