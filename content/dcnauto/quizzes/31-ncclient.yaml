@@ -1,0 +1,406 @@
+chapter: 31-ncclient
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcnauto-qz-31-01
+    objective: "3.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer has opened an ncclient session `m` with N9K-1. Before the first change, the script must check whether the switch offers a candidate datastore.
+
+        Which expression gives this information?
+    body:
+      options:
+        - { id: a, text: "`\":candidate\" in m.client_capabilities`" }
+        - { id: b, text: "`\":candidate\" in m.server_capabilities`" }
+        - { id: c, text: "`hasattr(m, \"commit\") and hasattr(m, \"lock\")`" }
+        - { id: d, text: "`m.connected and m.session_id is not None`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The switch lists its capabilities in the `hello` message that it sends when the session opens. ncclient keeps this list in `m.server_capabilities`, so the script can test it without sending any operation.
+      options:
+        a: { en: "`client_capabilities` holds what ncclient announces to the switch. It says nothing about what the switch offers." }
+        c: { en: "The manager object has these methods for every device, whatever the device supports. The result is always true." }
+        d: { en: "This only shows that the session is open and that the switch gave it an ID. It says nothing about the datastores." }
+    references:
+      - title: "manager – High-level API"
+        url: https://ncclient.readthedocs.io/en/latest/manager.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dcnauto-qz-31-02
+    objective: "3.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script reserves VLAN 300 for a new tenant on a Nexus switch. If VLAN 300 is already configured, the switch must refuse the edit and return an error, so that the VLAN of another tenant is never modified.
+
+        Which `operation` value should the VLAN entry carry in the `edit-config` payload?
+    body:
+      options:
+        - { id: a, text: "`merge`" }
+        - { id: b, text: "`replace`" }
+        - { id: c, text: "`remove`" }
+        - { id: d, text: "`create`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `create` adds the entry only if it does not exist yet. When VLAN 300 is already there, the switch answers with the error tag `data-exists` and the existing VLAN keeps its settings.
+      options:
+        a: { en: "`merge` returns no error when the entry exists. It would modify the VLAN of the other tenant." }
+        b: { en: "`replace` accepts an existing entry and overwrites its content, which is exactly what must not happen." }
+        c: { en: "`remove` deletes the entry when it exists. It never creates a VLAN." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - NETCONF Agent"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/m-netconf-agent.html
+      - title: "RFC 6241: Network Configuration Protocol (NETCONF)"
+        url: https://www.rfc-editor.org/rfc/rfc6241
+
+  # ------------------------------------------------------------------ 3
+  - id: dcnauto-qz-31-03
+    objective: "3.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        VLAN 20 is named `APP` in the running and startup configurations of N9K-2. The payload `RENAME` is correct and gives VLAN 20 the name `PROD`. A script sends the calls of the exhibit without any error, and no other session changes the switch.
+
+        What is the name of VLAN 20 after the last call?
+    exhibits:
+      - id: ex1
+        title: { en: "Calls sent by the script" }
+        body: |
+          ```text
+          m.edit_config(target="running", config=RENAME)
+          # the user answers "no" to "Keep this change?"
+          m.discard_changes()
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "`PROD` in running, `APP` in startup" } }
+        - { id: b, text: { en: "`APP` in running, `APP` in startup" } }
+        - { id: c, text: { en: "`PROD` in running, `PROD` in startup" } }
+        - { id: d, text: { en: "`APP` in running, `PROD` in startup" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          An edit of the running datastore takes effect at once. `discard_changes()` only resets the candidate datastore to the content of running, so it cannot undo this edit. Startup does not change either, because nothing copied running to it.
+      options:
+        b: { en: "This would be the result if the edit had been sent to the candidate, which `discard_changes()` empties." }
+        c: { en: "Running does hold the new name, but startup changes only with an explicit copy such as `copy_config`." }
+        d: { en: "No call in the exhibit writes to startup, and `discard_changes()` does not restore running." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - NETCONF Agent"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/m-netconf-agent.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dcnauto-qz-31-04
+    objective: "3.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A source of truth describes VLAN 30 completely. After an `edit_config()` call with native XML, the VLAN 30 entry of the target datastore must contain exactly the values of the payload: a value that was set by hand and is missing from the payload must disappear. The other VLANs of the switch are not in the payload and must stay as they are.
+
+        Where should the script ask for a replacement?
+    body:
+      options:
+        - { id: a, text: { en: "In the call, with the argument `default_operation=\"replace\"`" } }
+        - { id: b, text: { en: "On the outer `bd-items` element, with `nc:operation=\"replace\"`" } }
+        - { id: c, text: { en: "On the `BD-list` entry of VLAN 30, with `nc:operation=\"replace\"`" } }
+        - { id: d, text: { en: "On the `System` element, with `nc:operation=\"replace\"`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The `operation` attribute applies to the element that carries it. On the `BD-list` entry whose key is `vlan-30`, `replace` substitutes this entry alone, and everything around it is merged, so the other VLANs are not touched.
+      options:
+        a: { en: "With `replace` as the default operation, the payload replaces the configuration of the whole target datastore, not one VLAN." }
+        b: { en: "The outer `bd-items` container holds all the VLANs. Replacing it with a payload that contains only VLAN 30 removes the others." }
+        d: { en: "`System` is the root of the native model. Replacing it would remove far more than the hand-made value of VLAN 30." }
+    references:
+      - title: "RFC 6241: Network Configuration Protocol (NETCONF)"
+        url: https://www.rfc-editor.org/rfc/rfc6241
+      - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - NETCONF Agent"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/m-netconf-agent.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dcnauto-qz-31-05
+    objective: "3.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        N9K-1 has only VLAN 10 and VLAN 20, in every datastore. Two teams run their own scripts at the same time, over two NETCONF sessions, `m1` and `m2`. Neither script uses a lock. The exhibit shows the calls in the order in which the switch executes them, all without error. Each payload creates one VLAN.
+
+        Which VLANs does the running configuration contain at the end?
+    exhibits:
+      - id: ex1
+        title: { en: "Calls executed by N9K-1" }
+        body: |
+          ```text
+          m1.edit_config(target="candidate", config=VLAN30)
+          m2.edit_config(target="candidate", config=VLAN40)
+          m1.commit()
+          m2.discard_changes()
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "VLANs 10 and 20" } }
+        - { id: b, text: { en: "VLANs 10, 20 and 30" } }
+        - { id: c, text: { en: "VLANs 10, 20 and 40" } }
+        - { id: d, text: { en: "VLANs 10, 20, 30 and 40" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The sessions share one candidate datastore. The commit of `m1` therefore applies the whole candidate, including the VLAN 40 that `m2` had only prepared. When `m2` discards its changes, the candidate is reset to running, which already contains both VLANs. A lock on the candidate prevents this mix.
+      options:
+        a: { en: "`discard_changes()` acts on the candidate only. It does not undo a commit that has already updated running." }
+        b: { en: "This assumes one private candidate per session. The candidate is shared, so the commit also carries the edit of `m2`." }
+        c: { en: "The commit applies everything that the candidate contains, starting with the VLAN 30 of the session that sent it." }
+    references:
+      - title: "RFC 6241: Network Configuration Protocol (NETCONF)"
+        url: https://www.rfc-editor.org/rfc/rfc6241
+      - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - NETCONF Agent"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/m-netconf-agent.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dcnauto-qz-31-06
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A nightly job runs the same ncclient script against 80 Nexus switches and records every exception. An engineer reads the report in the morning and decides what to do for each case.
+
+        Match each recorded exception with the correct reaction. Each reaction can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: rem, text: { en: "Send `remove` instead of `delete` for this entry." } }
+        - { id: mrg, text: { en: "Send `merge` instead of `create` for this entry." } }
+        - { id: key, text: { en: "Record the public key of the switch on the automation server." } }
+        - { id: feat, text: { en: "Enable `feature netconf` on the switch." } }
+        - { id: read, text: { en: "Read the configuration back before the change is sent again." } }
+        - { id: cap, text: { en: "Rewrite the call with an operation that the switch announces." } }
+      targets:
+        - { id: t1, text: "`TimeoutExpiredError`" }
+        - { id: t2, text: { en: "`RPCError` with the tag `data-exists`" } }
+        - { id: t3, text: "`MissingCapabilityError`" }
+        - { id: t4, text: "`SSHUnknownHostError`" }
+        - { id: t5, text: { en: "`RPCError` with the tag `data-missing`" } }
+    answer:
+      mapping: { t1: read, t2: mrg, t3: cap, t4: key, t5: rem }
+    explanation:
+      correct:
+        en: |
+          A timeout leaves the result unknown: the switch may have applied the change, so the script reads it back first. `data-exists` comes from `create` on an entry that is present, and `data-missing` from `delete` on an entry that is absent; `merge` and `remove` accept these cases. `MissingCapabilityError` is raised by ncclient itself, because the `hello` of the switch lacks the capability. `SSHUnknownHostError` means that the host key was verified and is not known yet.
+      options:
+        feat: { en: "Without `feature netconf`, nothing listens on port 830: the script would record an `SSHError` about a socket that it could not open, which is not in this list." }
+    references:
+      - title: "manager – High-level API"
+        url: https://ncclient.readthedocs.io/en/latest/manager.html
+      - title: "RFC 6241: Network Configuration Protocol (NETCONF)"
+        url: https://www.rfc-editor.org/rfc/rfc6241
+
+  # ------------------------------------------------------------------ 7
+  - id: dcnauto-qz-31-07
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A script changes N9K-3 through the candidate datastore, in one ncclient session. No other session may interfere, the content must be checked by the switch before it is applied, and the switch must be able to go back by itself if the script crashes. After the change is applied, the script finds that a server VLAN no longer works. It must restore running at once and leave nothing of the change in the candidate.
+
+        Which six calls does the script send in this case? To answer, move the appropriate calls from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 6
+      actions:
+        - { id: disc, text: "`m.discard_changes()`" }
+        - { id: conf, text: "`m.commit(confirmed=True, timeout=\"180\")`" }
+        - { id: copy, text: "`m.copy_config(source=\"startup\", target=\"candidate\")`" }
+        - { id: lock, text: { en: "`m.lock(\"running\")`, then `m.lock(\"candidate\")`" } }
+        - { id: canc, text: "`m.cancel_commit()`" }
+        - { id: plain, text: "`m.commit()`" }
+        - { id: val, text: "`m.validate(source=\"candidate\")`" }
+        - { id: edit, text: "`m.edit_config(target=\"candidate\", config=CHANGE)`" }
+    answer:
+      sequence: [lock, edit, val, conf, canc, disc]
+    explanation:
+      correct:
+        en: |
+          The locks come first, so that no other session writes to either datastore. The edit fills the candidate, `validate` checks it, and the confirmed commit applies it with a timer as a safety net. When the test fails, `cancel_commit()` restores running at once. Only then does `discard_changes()` bring the candidate back to a good state, because it copies the current content of running.
+      options:
+        plain: { en: "A commit without parameters confirms the change and makes it final. The script must do the opposite here." }
+        copy: { en: "The startup configuration may differ from running. `discard_changes()` is the operation that aligns the candidate with running." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - NETCONF Agent"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/m-netconf-agent.html
+      - title: "RFC 6241: Network Configuration Protocol (NETCONF)"
+        url: https://www.rfc-editor.org/rfc/rfc6241
+
+  # ------------------------------------------------------------------ 8
+  - id: dcnauto-qz-31-08
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script moves the management address of N9K-4 to another subnet. The payload `NEW_MGMT` contains a wrong prefix length. As soon as the switch executes the first call of the exhibit, it can no longer be reached: the session is lost, and the script stops on that line with an exception.
+
+        In which state is the management interface of N9K-4 fifteen minutes later, if nobody touches the switch?
+    exhibits:
+      - id: ex1
+        title: { en: "Extract of the script" }
+        body: |
+          ```text
+          m.edit_config(target="running", config=NEW_MGMT)
+          m.commit(confirmed=True, timeout="300")
+          if not reachable("192.0.2.14"):
+              m.cancel_commit()
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Old address: the switch reverted the edit when the session ended." } }
+        - { id: b, text: { en: "New, wrong address: no confirmed commit covers this edit." } }
+        - { id: c, text: { en: "Old address: the switch reverted the edit after 300 seconds." } }
+        - { id: d, text: { en: "Old address: the edit was still waiting for the commit." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          An edit of running is effective at once and has no timer. The automatic rollback belongs to a confirmed commit, which applies the candidate, and the script never reached that line. Sent to the candidate and applied with `commit(confirmed=True)`, the same payload would have been reverted when the session ended.
+      options:
+        a: { en: "The end of a session reverts a pending confirmed commit. Here none was pending, and a direct edit of running stays." }
+        c: { en: "The 300-second timer starts with the confirmed commit, and the script stopped before it sent that call." }
+        d: { en: "Only an edit of the candidate waits for a commit. This one targets running, and it did cut the connection." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - NETCONF Agent"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/m-netconf-agent.html
+      - title: "RFC 6241: Network Configuration Protocol (NETCONF)"
+        url: https://www.rfc-editor.org/rfc/rfc6241
+
+  # ------------------------------------------------------------------ 9
+  - id: dcnauto-qz-31-09
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The script in the exhibit must give VLAN 30 of N9K-1 the name `DB`. The name must stay in place after the script ends and after a reload of the switch. `connect()` opens an ncclient session, `vlan_names()` returns the VLAN names of the running datastore as a dictionary whose keys are the native keys, and `DEV` holds the namespace of the native model. No other session changes the switch.
+
+        Which three corrections does the script need? (Choose three.)
+    exhibits:
+      - id: ex1
+        title: { en: "rename.py" }
+        body: |
+          ```text
+          def rename(m, vlan, name):
+              cfg = f"""<config xmlns="urn:ietf:params:xml:ns:netconf:base:1.0">
+                <System xmlns="{DEV}"><bd-items><bd-items><BD-list>
+                  <fabEncap>{vlan}</fabEncap><name>{name}</name>
+                </BD-list></bd-items></bd-items></System></config>"""
+              m.edit_config(config=cfg)
+              m.commit(confirmed=True)
+              return vlan_names(m).get(vlan) == name
+
+          with connect("192.0.2.11") as m:
+              if not rename(m, "30", "DB"):
+                  m.cancel_commit()
+                  m.discard_changes()
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Add `target=\"candidate\"` to the `edit_config()` call." } }
+        - { id: b, text: { en: "Pass `\"vlan-30\"` instead of `\"30\"` to the function." } }
+        - { id: c, text: { en: "Send `m.commit()` when `rename()` returns `True`." } }
+        - { id: d, text: { en: "Add `default_operation=\"merge\"` to the `edit_config()` call." } }
+        - { id: e, text: { en: "Add `persist=\"DB\"` to the confirmed commit." } }
+        - { id: f, text: { en: "Copy running to startup at the end of a successful run." } }
+    answer: { optionIds: [b, c, f] }
+    explanation:
+      correct:
+        en: |
+          The native key of a VLAN is `fabEncap`, written `vlan-30`. The commit is a confirmed one that the script never confirms, so the switch reverts it when the session ends: a second `commit()` makes it final. A commit never saves the configuration, so `copy_config(source="running", target="startup")` is needed for the reload.
+      options:
+        a: { en: "`candidate` is already the default target of `edit_config()` in ncclient. The argument would change nothing." }
+        d: { en: "`merge` is already the default operation. It creates the name or updates it, as the script needs." }
+        e: { en: "A token lets the commit survive the end of the session, but the timer still reverts it after 600 seconds without a confirmation." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - NETCONF Agent"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/m-netconf-agent.html
+      - title: "manager – High-level API"
+        url: https://ncclient.readthedocs.io/en/latest/manager.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dcnauto-qz-31-10
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Four engineers each wrote a script that creates VLAN 30, and each script ran once on its own switch. Before the run, VLAN 30 was in no datastore. The exhibit shows the calls, all accepted by the switches; the payload `V30` is correct, and nobody else changed the switches.
+
+        Match each switch with the place where VLAN 30 is one hour after its first call. Each place can be used once, several times or not at all.
+    exhibits:
+      - id: ex1
+        title: { en: "Calls sent to each switch" }
+        body: |
+          ```text
+          N9K-1  m.edit_config(target="candidate", config=V30)
+                 m.commit(confirmed=True, timeout="300")
+                 m.commit()                           # 10 seconds later
+          N9K-2  m.edit_config(target="candidate", config=V30)
+                 m.commit(confirmed=True, persist="C7")
+                 m.close_session()
+          N9K-3  m.edit_config(config=V30)
+                 m.copy_config(source="running", target="startup")
+          N9K-4  m.edit_config(target="candidate", config=V30)
+                 m.commit(confirmed=True, timeout="1800", persist="C9")
+                 m.close_session()
+                 # 12 minutes later, from a new session
+                 m2.commit(persist_id="C9")
+                 m2.copy_config(source="running", target="startup")
+          ```
+    body:
+      reuse: true
+      items:
+        - { id: none, text: { en: "Neither in running nor in startup" } }
+        - { id: run, text: { en: "In running only" } }
+        - { id: start, text: { en: "In startup only" } }
+        - { id: both, text: { en: "In running and in startup" } }
+      targets:
+        - { id: t1, text: "N9K-1" }
+        - { id: t2, text: "N9K-2" }
+        - { id: t3, text: "N9K-3" }
+        - { id: t4, text: "N9K-4" }
+    answer:
+      mapping: { t1: run, t2: none, t3: none, t4: both }
+    explanation:
+      correct:
+        en: |
+          N9K-1: the second commit confirms the first one within 300 seconds, but nothing saves running. N9K-2: `persist` protects the commit from the end of the session, not from the timer. Without a `timeout`, the switch reverts it after 600 seconds. N9K-3: without a target, `edit_config()` writes to the candidate; no commit follows, so the copy saves a running configuration without VLAN 30. N9K-4: the confirmation arrives after 720 seconds, before the end of the 1800 seconds, and the copy then saves the change.
+      options:
+        start: { en: "No script writes to startup directly. Startup receives VLAN 30 only as a copy of running, so running contains it too." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - NETCONF Agent"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/m-netconf-agent.html
+      - title: "RFC 6241: Network Configuration Protocol (NETCONF)"
+        url: https://www.rfc-editor.org/rfc/rfc6241
