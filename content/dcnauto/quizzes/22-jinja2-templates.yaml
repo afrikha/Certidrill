@@ -1,0 +1,471 @@
+chapter: 22-jinja2-templates
+questions:
+  - id: dcnauto-qz-22-01
+    objective: "2.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The data file of a leaf switch contains the dictionary in the exhibit. A template must print the name of the neighbor that is connected to Ethernet1/49.
+
+        Which expression should the template use?
+    exhibits:
+      - id: data
+        title: { en: "Data file" }
+        body:
+          en: |
+            ```yaml
+            uplinks:
+              Ethernet1/49: {ip: 10.254.1.1/31, peer: Spine201}
+              Ethernet1/50: {ip: 10.254.1.3/31, peer: Spine202}
+            ```
+    body:
+      options:
+        - { id: a, text: "`{{ uplinks.Ethernet1/49.peer }}`" }
+        - { id: b, text: "`{{ uplinks[\"Ethernet1/49\"].peer }}`" }
+        - { id: c, text: "`{{ uplinks[Ethernet1/49].peer }}`" }
+        - { id: d, text: "`{{ uplinks[\"Ethernet1\"][\"49\"].peer }}`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The key contains a slash, so it must be written as a string between brackets. The dot can then read `peer`, which is a simple name."
+      options:
+        a: { en: "After a dot, Jinja reads a simple name only. The slash is then the division operator, so Jinja looks for a key `Ethernet1`, which doesn't exist." }
+        c: { en: "Without quotation marks, `Ethernet1/49` is a calculation: the variable `Ethernet1` divided by 49. This variable doesn't exist." }
+        d: { en: "This expression needs a dictionary `Ethernet1` that contains a key `49`. In the data, `Ethernet1/49` is one key." }
+    references:
+      - title: "Template Designer Documentation"
+        url: https://jinja.palletsprojects.com/en/stable/templates/
+  - id: dcnauto-qz-22-02
+    objective: "2.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Python script creates its Jinja environment without the `undefined` argument. The template prints `ip address {{ v.gateway }}` under the interface of each VLAN. VLAN 200 has no `gateway` key in the data.
+
+        What does the script do for VLAN 200?
+    body:
+      options:
+        - { id: a, text: { en: "It stops with an `UndefinedError` message." } }
+        - { id: b, text: { en: "It prints the command `ip address None`." } }
+        - { id: c, text: { en: "It leaves out the whole `ip address` line." } }
+        - { id: d, text: { en: "It prints `ip address` without any value." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "With the default class, an undefined value is printed as an empty string. The rendering succeeds and the incomplete command is noticed only when the switch rejects it. `StrictUndefined` finds the problem earlier."
+      options:
+        a: { en: "This is the behavior with `undefined=StrictUndefined`, which this script doesn't use." }
+        b: { en: "`None` is printed for a key that exists with a null value. Here, the key doesn't exist." }
+        c: { en: "Jinja doesn't know that the text is a command. Only a condition such as `{% if v.gateway is defined %}` can leave out the line." }
+    references:
+      - title: "Template Designer Documentation"
+        url: https://jinja.palletsprojects.com/en/stable/templates/
+  - id: dcnauto-qz-22-03
+    objective: "2.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer tests a VLAN template with a short Python script that calls `Environment()` without arguments. An empty line appears before each `vlan` command. The `ansible.builtin.template` module renders the same template with the same data, and its result has no empty lines. The task sets only `src` and `dest`.
+
+        What explains the difference?
+    body:
+      options:
+        - { id: a, text: { en: "The module turns `trim_blocks` on by default." } }
+        - { id: b, text: { en: "The module turns `lstrip_blocks` on by default." } }
+        - { id: c, text: { en: "The module deletes the empty lines after the rendering." } }
+        - { id: d, text: { en: "The script needs `StrictUndefined` to remove empty values." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "`trim_blocks` removes the newline that follows a `{% %}` tag. It is off in a Python environment and on in the Ansible module. The script needs `trim_blocks=True` to give the same text."
+      options:
+        b: { en: "`lstrip_blocks` is off by default in both. It removes the spaces before a tag, not the newline after it." }
+        c: { en: "The module doesn't clean the result. An empty line written in the template stays in the file." }
+        d: { en: "`StrictUndefined` raises an error for a missing variable. It has no effect on newlines." }
+    references:
+      - title: "ansible.builtin.template module – Template a file out to a target host"
+        url: https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/template_module.html
+  - id: dcnauto-qz-22-04
+    objective: "2.2.1"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A script renders `leaf.j2` with the variables `mtu`, which is `9216`, and `uplinks`, which is a list of interface names. It uses `trim_blocks=True` and the default undefined class. Under each interface, the result contains the command `mtu` without a value.
+
+        Which two changes, each one on its own, print `mtu 9216`? (Choose two.)
+    exhibits:
+      - id: macros
+        title: { en: "macros.j2" }
+        body:
+          en: |
+            ```text
+            {% macro uplink(name) %}
+            interface {{ name }}
+              no switchport
+              mtu {{ mtu }}
+            {% endmacro %}
+            ```
+      - id: leaf
+        title: { en: "leaf.j2" }
+        body:
+          en: |
+            ```text
+            {% import "macros.j2" as m %}
+            {% for name in uplinks %}
+            {{ m.uplink(name) }}
+            {%- endfor %}
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Add `{% set mtu = mtu %}` before the `import` tag of `leaf.j2`." } }
+        - { id: b, text: { en: "Write `{% import \"macros.j2\" as m with context %}` in `leaf.j2`." } }
+        - { id: c, text: { en: "Import the macro with `{% from \"macros.j2\" import uplink %}` and call `uplink(name)`." } }
+        - { id: d, text: { en: "Define the macro as `uplink(name, mtu)` and call `m.uplink(name, mtu)`." } }
+        - { id: e, text: { en: "Create the environment with `undefined=StrictUndefined`." } }
+      choose: 2
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: "An imported template doesn't receive the variables of the template that imports it, so `mtu` is undefined in the macro. `with context` gives it these variables. An argument also works, because `leaf.j2` knows `mtu` and passes its value in the call."
+      options:
+        a: { en: "The variable already exists in `leaf.j2`. A second assignment there doesn't make it visible in the imported file." }
+        c: { en: "`from ... import` is another way to import, with the same rule: no context by default." }
+        e: { en: "The rendering would stop with an error instead of printing an incomplete command. The macro would still not see `mtu`." }
+    references:
+      - title: "Template Designer Documentation"
+        url: https://jinja.palletsprojects.com/en/stable/templates/
+  - id: dcnauto-qz-22-05
+    objective: "2.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        To avoid long commands, a template cuts the VLAN list of a trunk into groups of two. The script uses `trim_blocks=True`, and the variable `allowed` is `[10, 20, 30, 40, 50]`. The rendered commands are sent to a Nexus 9000 switch, which accepts all of them.
+
+        Which VLANs does the trunk allow after the change?
+    exhibits:
+      - id: template
+        title: { en: "Template" }
+        body:
+          en: |
+            ```text
+            interface Ethernet1/10
+              switchport
+              switchport mode trunk
+            {% for chunk in allowed | batch(2) %}
+              switchport trunk allowed vlan {{ chunk | join(",") }}
+            {% endfor %}
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "VLANs 10, 20, 30, 40 and 50" } }
+        - { id: b, text: { en: "VLANs 10 and 20 only" } }
+        - { id: c, text: { en: "VLAN 50 only" } }
+        - { id: d, text: { en: "All the VLANs of the switch" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "The loop prints three commands, with `10,20`, then `30,40`, then `50`. On NX-OS, a list without a keyword replaces the current list, so only the last command remains. The template must print `add` in every command after the first, for example with `{{ \"add \" if not loop.first }}`."
+      options:
+        a: { en: "This is the intended result, but it needs the keyword `add` in the second and third commands." }
+        b: { en: "The first list is valid for a moment only. The next command replaces it." }
+        d: { en: "All VLANs are allowed by default, but the first command already limits the trunk to a list." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Interfaces Configuration Guide, Release 10.6(x) - Configuring Layer 2 Interfaces"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/interfaces/cisco-nexus-9000-series-nx-os-interfaces-configuration-guide-release-106x/m_configuring_layer_2_interfaces_9x.html
+      - title: "Template Designer Documentation"
+        url: https://jinja.palletsprojects.com/en/stable/templates/
+  - id: dcnauto-qz-22-06
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A script renders the template in the exhibit with `trim_blocks=True`. The list `vlans` contains VLAN 100, named `web`, and VLAN 200, named `backup`. The result is correct: four commands on four lines. An engineer then tries four changes, one at a time, always from the original version.
+
+        Match each change with its effect on the result. Each effect can be used once or not at all.
+    exhibits:
+      - id: template
+        title: { en: "Original template" }
+        body:
+          en: |
+            ```text
+            {% for v in vlans %}
+            vlan {{ v.id }}
+              name {{ v.name }}
+            {% endfor %}
+            ```
+    body:
+      items:
+        - { id: i1, text: { en: "`name web` and `vlan 200` are on the same line." } }
+        - { id: i2, text: { en: "`vlan 100` and `name web` are on the same line." } }
+        - { id: i3, text: { en: "The result doesn't change." } }
+        - { id: i4, text: { en: "An empty line precedes each `vlan` command." } }
+        - { id: i5, text: { en: "The `name` commands lose their indentation, but stay on their own lines." } }
+      targets:
+        - { id: t1, text: { en: "`{% for v in vlans -%}` replaces `{% for v in vlans %}`" } }
+        - { id: t2, text: { en: "`vlan {{ v.id -}}` replaces `vlan {{ v.id }}`" } }
+        - { id: t3, text: { en: "`{%- endfor %}` replaces `{% endfor %}`" } }
+        - { id: t4, text: { en: "`trim_blocks=False` replaces `trim_blocks=True`" } }
+      reuse: false
+    answer: { mapping: { t1: i3, t2: i2, t3: i1, t4: i4 } }
+    explanation:
+      correct:
+        en: |
+          A minus sign removes all the whitespace on its side, newlines included.
+
+          - After the `for` tag, there is only a newline, which `trim_blocks` already removes: nothing changes.
+          - After `{{ v.id }}`, the newline and the two spaces before `name` disappear: `vlan 100name web`.
+          - Before `endfor`, the newline that ends the `name` command disappears: `name webvlan 200`.
+          - Without `trim_blocks`, the newline after the `for` tag is printed at each iteration, before `vlan`.
+      options:
+        i5: { en: "No change here gives this result. A minus sign that removes the two spaces before `name` also removes the newline before them." }
+    references:
+      - title: "Template Designer Documentation"
+        url: https://jinja.palletsprojects.com/en/stable/templates/
+  - id: dcnauto-qz-22-07
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        An export tool writes the VLAN numbers of the exhibit as text. A template must print the numbers of the VLANs that have a gateway, from the smallest to the largest, as one value for `switchport trunk allowed vlan`: `90,310,1000`. The expression starts with `{{ vlans |` and is followed by five filters. In this expression, `map("int")` applies the filter `int` to each item of a list.
+
+        Which five filters should follow, from left to right? Select the appropriate filters and arrange them in the correct order.
+    exhibits:
+      - id: data
+        title: { en: "Data file" }
+        body:
+          en: |
+            ```yaml
+            vlans:
+              - {id: "1000", name: web, gateway: 10.1.0.1/24}
+              - {id: "200", name: backup}
+              - {id: "90", name: dev, gateway: 10.0.90.1/24}
+              - {id: "310", name: app, gateway: 10.3.10.1/24}
+            ```
+    body:
+      actions:
+        - { id: s1, text: "`sort`" }
+        - { id: s2, text: "`map(attribute=\"id\")`" }
+        - { id: s3, text: "`rejectattr(\"gateway\", \"defined\")`" }
+        - { id: s4, text: "`join(\",\")`" }
+        - { id: s5, text: "`selectattr(\"gateway\", \"defined\")`" }
+        - { id: s6, text: "`first`" }
+        - { id: s7, text: "`map(\"int\")`" }
+      count: 5
+    answer: { sequence: [s5, s2, s7, s1, s4] }
+    explanation:
+      correct:
+        en: |
+          - `selectattr` needs the complete VLANs, so it comes before the attribute `id` is extracted.
+          - `map(attribute="id")` gives `"1000"`, `"90"` and `"310"`, still as text.
+          - `map("int")` must come before `sort`. Text is sorted character by character, which would give `1000,310,90`.
+          - `join` comes last, because its result is one text that can't be sorted as numbers.
+      options:
+        s3: { en: "`rejectattr` with this test keeps the VLANs without a gateway, here VLAN 200." }
+        s6: { en: "`first` returns one item, but the command needs the three VLANs." }
+    references:
+      - title: "Template Designer Documentation"
+        url: https://jinja.palletsprojects.com/en/stable/templates/
+  - id: dcnauto-qz-22-08
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A playbook renders `server.j2` and sends the file to a Nexus 9000 switch. The configuration of the switch is correct after the first run, as the exhibit shows. However, the `nxos_config` task reports `changed` at every run, although neither the data nor the switch changes.
+
+        Which two changes are needed together, so that the task reports `ok` from the second run? (Choose two.)
+    exhibits:
+      - id: template
+        title: { en: "server.j2" }
+        body:
+          en: |
+            ```text
+            {% for s in servers %}
+            interface Ethernet1/{{ s.port }}
+              desc {{ s.name }}
+              switchport mode trunk
+              switchport trunk allowed vlan {{ s.vlans | join(",") }}
+              {% if s.vpc is defined %}
+              channel-group {{ s.vpc }} mode active
+              {% endif %}
+            {% endfor %}
+            ```
+      - id: tasks
+        title: { en: "Tasks" }
+        body:
+          en: |
+            ```yaml
+            - name: Render the servers
+              ansible.builtin.template:
+                src: server.j2
+                dest: "{{ playbook_dir }}/out.cfg"
+              delegate_to: localhost
+            - name: Send the file
+              cisco.nxos.nxos_config:
+                src: "{{ playbook_dir }}/out.cfg"
+            ```
+      - id: running
+        title: { en: "Running configuration after the first run (extract)" }
+        body:
+          en: |
+            ```text
+            interface Ethernet1/10
+              description web-01
+              switchport mode trunk
+              switchport trunk allowed vlan 100,110
+              channel-group 10 mode active
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Add `lstrip_blocks: true` to the first task." } }
+        - { id: b, text: { en: "Write `{%- endif %}` instead of `{% endif %}`." } }
+        - { id: c, text: { en: "Add `save_when: modified` to the second task." } }
+        - { id: d, text: { en: "Write `s.vlans | sort | join(\",\")` for the VLAN list." } }
+        - { id: e, text: { en: "Write `description` instead of `desc`." } }
+      choose: 2
+    answer: { optionIds: [a, e] }
+    explanation:
+      correct:
+        en: "`nxos_config` compares the lines of the file with the running configuration. The switch shows `description`, so the abbreviation `desc` never matches. The template module leaves `lstrip_blocks` off, so the two spaces before the `if` tag are printed in front of `channel-group`. The line then has four spaces, which isn't the indentation of the running configuration."
+      options:
+        b: { en: "This minus sign removes the newline after `channel-group ... mode active`, so the next `interface` command would be glued to it. The spaces before the `if` tag stay." }
+        c: { en: "`save_when` decides when the running configuration is copied to the startup configuration. The lines are compared in the same way." }
+        d: { en: "The rendered list `100,110` is already equal to the running configuration. This line isn't the cause." }
+    references:
+      - title: "cisco.nxos.nxos_config module – Manage Cisco NXOS configuration sections"
+        url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/nxos/nxos_config_module.html
+      - title: "ansible.builtin.template module – Template a file out to a target host"
+        url: https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/template_module.html
+  - id: dcnauto-qz-22-09
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer wants an SVI without a `vrf` key to belong to the VRF `default`, and writes the template in the exhibit. A script renders it with `trim_blocks=True`.
+
+        Which VRF does the result contain for interface Vlan110, and which one in the last line?
+    exhibits:
+      - id: data
+        title: { en: "Data file" }
+        body:
+          en: |
+            ```yaml
+            vlans:
+              - {id: 100, vrf: TENANT-A, gateway: 10.1.100.1/24}
+              - {id: 110, gateway: 10.1.110.1/24}
+              - {id: 120, vrf: TENANT-B, gateway: 10.1.120.1/24}
+              - {id: 200, vrf: TENANT-C}
+            ```
+      - id: template
+        title: { en: "Template" }
+        body:
+          en: |
+            ```text
+            {% set vrf = "default" %}
+            {% for v in vlans if v.gateway is defined %}
+            {% if v.vrf is defined %}
+            {% set vrf = v.vrf %}
+            {% endif %}
+            interface Vlan{{ v.id }}
+              vrf member {{ vrf }}
+              ip address {{ v.gateway }}
+            {% endfor %}
+            ! last VRF: {{ vrf }}
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "`TENANT-A` for Vlan110, `TENANT-B` in the last line" } }
+        - { id: b, text: { en: "`TENANT-A` for Vlan110, `default` in the last line" } }
+        - { id: c, text: { en: "`default` for Vlan110, `TENANT-B` in the last line" } }
+        - { id: d, text: { en: "`default` for Vlan110, `default` in the last line" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "An `if` block has no scope of its own, so `set` in it changes `vrf` for the rest of the iteration: Vlan100 receives `TENANT-A`. The value is lost when the iteration ends. Vlan110 therefore starts again with `default`, and the line after the loop also prints `default`. Only a `namespace` object would keep the last value."
+      options:
+        a: { en: "This would be the result if `set` changed the outer variable for good, as in a Python loop. A Jinja loop has its own scope." }
+        b: { en: "The value `TENANT-A` doesn't pass from one iteration to the next. Each iteration starts again from the value set before the loop." }
+        c: { en: "The value of the last iteration doesn't leave the loop. `ns.vrf` in a `namespace` object would be necessary to print `TENANT-B`." }
+    references:
+      - title: "Template Designer Documentation"
+        url: https://jinja.palletsprojects.com/en/stable/templates/
+  - id: dcnauto-qz-22-10
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Two teams maintain the data file in the exhibit by hand. A script renders the template with `trim_blocks=True` and `StrictUndefined`, and the rendering ends without an error.
+
+        Which three commands does the result contain, leading spaces aside? (Choose three.)
+    exhibits:
+      - id: data
+        title: { en: "Data file" }
+        body:
+          en: |
+            ```yaml
+            servers:
+              - {port: 10, vlans: [120, 110], vpc: 10}
+              - {port: 11, vlans: "110"}
+              - {port: 12, vlans: [200], vpc: null}
+            ```
+      - id: template
+        title: { en: "Template" }
+        body:
+          en: |
+            ```text
+            {% for s in servers %}
+            interface Ethernet1/{{ s.port }}
+            {% if s.vlans | length > 1 %}
+              switchport mode trunk
+              switchport trunk allowed vlan {{ s.vlans | sort | join(",") }}
+            {% else %}
+              switchport access vlan {{ s.vlans | first }}
+            {% endif %}
+            {% if s.vpc is defined %}
+              channel-group {{ s.vpc }} mode active
+            {% endif %}
+            {% endfor %}
+            ```
+    body:
+      options:
+        - { id: a, text: "`switchport trunk allowed vlan 120,110`" }
+        - { id: b, text: "`switchport trunk allowed vlan 0,1,1`" }
+        - { id: c, text: "`switchport access vlan 110`" }
+        - { id: d, text: "`channel-group None mode active`" }
+        - { id: e, text: "`switchport access vlan 1`" }
+        - { id: f, text: "`switchport access vlan 200`" }
+      choose: 3
+    answer: { optionIds: [b, d, f] }
+    explanation:
+      correct:
+        en: |
+          - Port 11: `"110"` is a text of three characters, so its length is 3 and the port becomes a trunk. `sort` and `join` then work on the characters: `0,1,1`.
+          - Port 12: the list has one item, so the port is an access port in VLAN 200. The key `vpc` exists with a null value, so `is defined` is true and `None` is printed.
+
+          The data should contain `vlans: [110]` and no `vpc` key without a value. `StrictUndefined` finds missing keys, not wrong values.
+      options:
+        a: { en: "The two VLANs of port 10 are sorted before `join`, so the command contains `110,120`." }
+        c: { en: "This is what the author of port 11 expected. It needs a list with one item, `[110]`, not a text." }
+        e: { en: "`first` would return the character `1` of `\"110\"`, but the `else` branch isn't used for port 11, because the length is 3." }
+    references:
+      - title: "Template Designer Documentation"
+        url: https://jinja.palletsprojects.com/en/stable/templates/
