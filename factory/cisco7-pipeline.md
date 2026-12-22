@@ -53,8 +53,10 @@ Started 2026-12-22, while PR #60 (wave 6) was waiting for CI, on the owner's ins
 | C-enauto-6 | OK : chapitres 45, 51, 52, 53 (EN) ; cours ENAUTO complet, check-cert 0 problème (28/28 objectifs) |
 | Q-enauto-3d | OK : 34 questions (brouillon), validate 0 problème ; chapitre 34 trop large sur le mode check (les modules _info le prennent en charge), à corriger en FIX |
 | Q-dcaci-1c | OK : 43 questions (brouillon), validate 0 problème ; recoupement avec dcaci-1b à vérifier |
+| Q-enauto-3e | OK : 34 questions (brouillon), validate 0 problème ; chapitre 35 à corriger en FIX : OpenAPI d'ISE activée par défaut depuis 3.4 |
 
 ## Review / FIX notes
 - DCCOR, chapitre 17 et questions liées : SCVMM et vPod présentés comme pris en charge, à vérifier (rapport A-dcaci).
 - `cisco.dnac` et `dnacentersdk` cités par des cours et des questions déjà publiés en brouillon : à revoir à part (rapport R-cisco-13).
 - AUTOCOR, chapitre 14 : le gestionnaire iosxe de ncclient accepte une clé d'hôte inconnue (vérifié dans le code du paquet) ; ligne du tableau corrigée, questions relues sans changement.
+- ISE : OpenAPI activée par défaut depuis la version 3.4 (guide 3.5) ; le chapitre 35 d'ENAUTO dit que les deux services sont désactivés. À corriger en FIX, et à vérifier dans les autres cours Cisco qui citent l'API d'ISE.
