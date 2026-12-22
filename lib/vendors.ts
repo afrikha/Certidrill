@@ -197,6 +197,8 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "genai.owasp.org", "www.cisecurity.org", "ebpf.io", "kubernetes.io", "oasis-open.github.io", "cloudsecurityalliance.org",
       // Model Context Protocol and Python FastMCP (AUTOCOR 4.3); the Cisco providers on the Terraform Registry (AUTOCOR 1.2).
       "modelcontextprotocol.io", "gofastmcp.com", "registry.terraform.io",
+      // Sources of truth (AUTOCOR 2.6: NetBox, Nautobot), telemetry collectors and gNMI (AUTOCOR 3.1: Telegraf, OpenConfig).
+      "netboxlabs.com", "docs.nautobot.com", "docs.influxdata.com", "www.openconfig.net",
     ],
     // Shared hosts are not Cisco's: only the references these exams need count as documentation here
     // (learn.microsoft.com stays Microsoft's and docs.aws.amazon.com AWS's for vendorOfUrl, which localizes them).
@@ -218,8 +220,10 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "man7.org": ["/linux/man-pages/"],
       "docs.aws.amazon.com": ["/iam/", "/amazons3/", "/elasticloadbalancing/"],
       "www.gnu.org": ["/software/bash/", "/software/diffutils/"],
-      "github.com": ["/meraki/dashboard-api-python", "/ciscodevnet/", "/modelcontextprotocol/python-sdk"],
+      "github.com": ["/meraki/dashboard-api-python", "/ciscodevnet/", "/modelcontextprotocol/python-sdk", "/openconfig/"],
       "registry.terraform.io": ["/providers/ciscodevnet/"],
+      "netboxlabs.com": ["/docs/"],
+      "docs.influxdata.com": ["/telegraf/"],
       "www.w3.org": ["/tr/"],
       "www.lockheedmartin.com": ["/en-us/capabilities/cyber/cyber-kill-chain.html"],
       "www.hhs.gov": ["/hipaa/"],

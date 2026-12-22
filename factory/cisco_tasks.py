@@ -66,13 +66,21 @@ def questions():
         # integer counts summing to dq (largest remainders)
         base = [[c, int(x)] for c, x in counts]; rest = dq - sum(x for _, x in base)
         for i in sorted(range(len(counts)), key=lambda i: counts[i][1] - int(counts[i][1]), reverse=True)[:rest]: base[i][1] += 1
-        ntasks = max(1, math.ceil(dq / 62)); target = dq / ntasks
-        chunks, cur, acc = [], [], 0
-        for o, c in base:
-            if cur and acc + c / 2 > target and len(chunks) < ntasks - 1:
-                chunks.append(cur); cur, acc = [], 0
-            cur.append((o, c)); acc += c
-        chunks.append(cur)
+        # Cut where the running total crosses each multiple of the target, so that large objectives
+        # do not all fall into the last batch; add batches until none exceeds 62 questions.
+        def split(ntasks):
+            target = dq / ntasks
+            chunks, cur, run = [], [], 0
+            for o, c in base:
+                if cur and run + c / 2 > target * (len(chunks) + 1) and len(chunks) < ntasks - 1:
+                    chunks.append(cur); cur = []
+                cur.append((o, c)); run += c
+            chunks.append(cur)
+            return chunks
+        ntasks = max(1, math.ceil(dq / 62))
+        chunks = split(ntasks)
+        while max(sum(c for _, c in ch) for ch in chunks) > 62 and ntasks < len(base):
+            ntasks += 1; chunks = split(ntasks)
         for j, ch in enumerate(chunks, 1):
             n = sum(c for _, c in ch); tid = f"Q-{cert}-{d['order']}{chr(96 + j)}"; prefix = f"{short}-{d['order']}{chr(96 + j)}-"
             tm = ", ".join(f"{t} {round(n * v / ms)}" for t, v in mix.items() if round(n * v / ms) > 0)
