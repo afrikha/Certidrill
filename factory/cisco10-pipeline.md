@@ -18,5 +18,7 @@ Set up on 2026-12-22, while the CBRCOR bank of wave 9 was being written, on the 
 | Orchestrator | tâche A-dcai écrite, en file |
 | A-dcnauto | OK : 5 domaines, 29 objectifs, 28 chapitres ; 2.3 et 2.4 coupés en équipements / contrôleurs ; poids par sujet et consignes propres dans cisco_tasks.py ; 7 tâches de cours et 15 lots de questions écrits (683 questions) |
 | A-dcai | OK : 4 domaines, 48 objectifs, 29 chapitres ; 2.1, 2.2 et 2.3 coupés en deux ; page Energy Star acceptée pour le PUE ; deux pages Cisco se contredisent sur l’émetteur du CNP (enseigner : le destinataire) ; poids et consignes propres dans cisco_tasks.py ; tâches de cours et lots de questions écrits (683 questions) |
+| C-dcnauto-5 | OK : chapitres 34 à 37 (1 873 à 2 053 mots), 0 problème ; NX-API REST en partie appuyé sur des extraits de recherche (pages DevNet inaccessibles), à rouvrir avant d’écrire des questions dessus |
 
 ## Review / FIX notes
+- DCNAUTO, chapter 37 (NX-API REST): the login, the query options, the `sys/bd` payload and DELETE rest on search extracts, because developer.cisco.com answers its documentation pages with the DevNet home page. Questions of 3.6.1: only on what the NX-OS Programmability Guide 10.6(x) states (chapters NX-API CLI, NX-API REST, Developer Sandbox), or reopen the DevNet pages first. No question on the default state of NX-API, on the format of chunked output, on template annotations or with Python template code. DCNAUTO, reports C-dcnauto-*: read their "Doubts" before writing questions.
