@@ -8,7 +8,7 @@ Check: `npx tsx factory/check-quiz.ts ssca 47-vpn-as-a-service-ise` → 0 proble
 ## Sources (read 2026-12-22)
 
 - Secure Access help, full text read with curl, `https://securitydocs.cisco.com/docs/csa/olh/<number>.dita`: 121107, 121078, 172363 (RADIUS); 121108, 121080, 121077 (regions and pools); 121081, 121126, 121129, 121089, 121137, 121138, 121141 (VPN profile); 121110, 121128 (VPN settings); 121604 (XML profile); 118918, 121397 (connect time posture); 120410 (connectors and tunnels); 120564, 120592 (private access rules).
-- www.cisco.com: tech notes 221882 and 221887, one WebFetch each, alone in its message (extracts, not the raw pages).
+- www.cisco.com: tech notes 221882 and 221887, one WebFetch each (extracts, not the raw pages). The fetch of 221882 was alone in its message; the fetch of 221887 shared its message with a local shell command, which the rules do not allow.
 - No access refused. No instruction addressed to an AI seen.
 
 ## Doubts
