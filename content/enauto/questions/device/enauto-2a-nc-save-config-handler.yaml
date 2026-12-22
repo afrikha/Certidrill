@@ -5,34 +5,32 @@ difficulty: 2
 status: draft
 stem:
   en: |
-    The last line of the script in the exhibit must copy the running configuration of an IOS XE router to its startup configuration. The commit succeeds, but the router answers the last call with an `RPCError`.
+    After a commit, a script must copy the running configuration of an IOS XE router to its startup configuration. The ncclient session `m` uses the default device handler. The exhibit shows the RPC that the Cisco guide gives for this task, stored in the variable `SAVE`.
 
-    What should the engineer change?
+    Which call should the script use?
 exhibits:
   - id: code
     title: { en: "Code" }
     body: |
       ```python
-      with manager.connect(host="192.0.2.12", port=830,
-                           username=USER, password=PASSWORD) as m:
-          m.edit_config(target="candidate", config=CONFIG)
-          m.commit()
-          m.save_config()
+      from ncclient.xml_ import to_ele
+
+      SAVE = '<save-config xmlns="http://cisco.com/yang/cisco-ia"/>'
       ```
 body:
   options:
-    - { id: a, text: { en: "Call `m.save_config()` inside the lock of the running datastore" } }
-    - { id: b, text: { en: "Add `device_params={\"name\": \"iosxe\"}` to `manager.connect()`" } }
-    - { id: c, text: { en: "Add `hostkey_verify=True` to `manager.connect()`" } }
-    - { id: d, text: { en: "Call `m.commit()` a second time before `m.save_config()`" } }
+    - { id: a, text: { en: "`m.edit_config(target=\"candidate\", config=SAVE)`" } }
+    - { id: b, text: { en: "`m.dispatch(to_ele(SAVE))`" } }
+    - { id: c, text: { en: "`m.get(filter=(\"subtree\", SAVE))`" } }
+    - { id: d, text: { en: "`m.commit(confirmed=True, persist=SAVE)`" } }
 answer: { optionId: b }
 explanation:
   correct:
-    en: "Saving isn't a standard NETCONF operation. On IOS XE it is an RPC of the `cisco-ia` module, and the `iosxe` device handler of ncclient provides `save_config()` to send it. With the default handler, ncclient sends a generic request that the router doesn't know."
+    en: "Saving isn't a standard NETCONF operation. On IOS XE, it is an RPC of the `cisco-ia` module. `dispatch()` sends any RPC that is given as an XML element, and the namespace tells the router which module defines it. With `device_params={\"name\": \"iosxe\"}`, ncclient also offers `m.save_config()`, which sends the same RPC."
   options:
-    a: { en: "A lock doesn't change the request that ncclient sends, which is the cause of the error." }
-    c: { en: "This concerns the identity of the router during the SSH connection, which succeeded." }
-    d: { en: "The commit already succeeded, and it wasn't a confirmed commit, so it needs no confirmation." }
+    a: { en: "`edit_config()` changes the data of a datastore. `save-config` is an operation, not a configuration node." }
+    c: { en: "A filter selects data to read. It doesn't start an operation." }
+    d: { en: "`persist` is a token that identifies a confirmed commit. A commit changes the running configuration, not the startup configuration." }
 references:
   - title: "manager – High-level API — ncclient 0.7.1.dev3+gc024b8a4f documentation"
     url: https://ncclient.readthedocs.io/en/latest/manager.html

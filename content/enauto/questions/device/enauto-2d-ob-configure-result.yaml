@@ -5,35 +5,34 @@ difficulty: 3
 status: draft
 stem:
   en: |
-    A script uses `cli.configure()` from the Python API of Guest Shell to apply 20 lines. The last run printed "Done", but one line is not in the running configuration. The output of a test in the interactive prompt is in the exhibit.
+    A script in Guest Shell applies the 20 configuration lines of the Python list `LINES` with the module `cli`. For the change record, it must write the number, the command and the status of each line to the open file `log`. The exhibit shows a test of the module in the interactive prompt.
 
-    Which change lets the script detect this case?
+    Which code meets the requirement?
 exhibits:
   - id: ex1
     title: { en: "Test in the interactive prompt" }
     body: |
       ```text
-      >>> results = cli.configure(["interface GigabitEthernet1/0/7", "ip address 192.0.2.1 255.255.255.0"])
-      >>> for r in results:
-      ...     print(r.success, r.command)
-      ...
-      True interface GigabitEthernet1/0/7
-      False ip address 192.0.2.1 255.255.255.0
+      >>> cli.configure(["interface GigabitEthernet1/0/7", "no shutdown", "end"])
+      [ConfigResult(success=True, command='interface GigabitEthernet1/0/7',
+      line=1, output='', notes=None), ConfigResult(success=True, command='no shutdown',
+      line=2, output='', notes=None), ConfigResult(success=True, command='end',
+      line=3, output='', notes=None)]
       ```
 body:
   options:
-    - { id: a, text: { en: "Test that the list that `configure()` returns is not empty." } }
-    - { id: b, text: { en: "Test the attribute `success` of each element that `configure()` returns." } }
-    - { id: c, text: { en: "Call `configurep()` and test the value that it returns." } }
-    - { id: d, text: { en: "Put the call in `try` and catch only `CLISyntaxError`." } }
+    - { id: a, text: { en: "`for r in cli.configurep(LINES): log.write(f\"{r.line} {r.command} {r.success}\\n\")`" } }
+    - { id: b, text: { en: "`for r in cli.configure(LINES): log.write(f\"{r.line} {r.command} {r.success}\\n\")`" } }
+    - { id: c, text: { en: "`for r in cli.configure(LINES): log.write(f\"{r['line']} {r['command']} {r['success']}\\n\")`" } }
+    - { id: d, text: { en: "`log.write(cli.cli(\"configure terminal ; \" + \" ; \".join(LINES)))`" } }
 answer: { optionId: b }
 explanation:
   correct:
-    en: "`configure()` returns a list with one `ConfigResult` for each line. Each result has the fields `success`, `command`, `line`, `output` and `notes`. In the exhibit, the call itself ends normally, but the second line has `success=False`. The script must read each result, for example with `failed = [r for r in results if not r.success]`."
+    en: "`configure()` returns a list of named tuples, one `ConfigResult` for each configuration line. The fields `success`, `command`, `line`, `output` and `notes` are read as attributes, so the loop can write one record for each line."
   options:
-    a: { en: "The list has one element for each line, whether the line succeeded or not." }
-    c: { en: "`configurep()` prints the results and does not return them, so there is nothing to test." }
-    d: { en: "The call in the exhibit returned normally. This failure was reported in the result, not by a syntax exception." }
+    a: { en: "`configurep()` prints the results and does not return them, so the loop has nothing to read." }
+    c: { en: "A `ConfigResult` is a named tuple, not a dictionary. An index in the form of a string raises `TypeError`." }
+    d: { en: "`cli()` returns the output of `show` commands. For configuration commands it returns an empty string, so nothing is recorded." }
 references:
   - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - Python API [Cisco IOS XE 17] - Cisco"
     url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/python_api.html
