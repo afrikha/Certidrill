@@ -93,6 +93,7 @@ Started 2026-12-22, while PR #60 (wave 6) was waiting for CI, on the owner's ins
 | FIX-enauto-bank-operations | OK : 12 questions corrigées, aucune erreur sur les questions ; mdt-receivers tranché (obsolète, désactivé par défaut à partir de 17.18.1) ; corrections de chapitre signalées pour FIX-enauto-course dans le rapport |
 | FIX-enauto-bank-ai | OK : 22 questions modifiées (7 sur le fond ou les sources, 15 titres de référence), aucune erreur sur les questions ; corrections de chapitre signalées pour FIX-enauto-course dans le rapport |
 | QZ-dcaci-53 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
+| QZ-dcaci-52 | 10 (dragdrop 1, multi 3, ordering 1, single 5), 0 problème |
 
 ## Review / FIX notes
 - DCCOR, chapitre 17 et questions liées : SCVMM et vPod présentés comme pris en charge, à vérifier (rapport A-dcaci).
