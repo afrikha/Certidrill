@@ -1,0 +1,46 @@
+id: dcnauto-4b-sot-lookup-value
+objective: "4.5.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A playbook reads VLANs from NetBox and builds the data for `nxos_vlans`. The task fails with the message in the exhibit, although the lookup finds the three VLANs.
+
+    Which change corrects the playbook?
+exhibits:
+  - id: ex1
+    title: { en: "Playbook (extract) and error" }
+    body: |
+      ```text
+      vars:
+        sot_vlans: "{{ query('netbox.netbox.nb_lookup', 'vlans',
+                       api_filter='group=dc1-fabric status=active') }}"
+      tasks:
+        - name: Build the VLAN list
+          ansible.builtin.set_fact:
+            intended: "{{ intended | default([]) +
+                          [{'vlan_id': item.vid, 'name': item.name}] }}"
+          loop: "{{ sot_vlans }}"
+
+      Error while resolving value for 'intended':
+      object of type 'dict' has no attribute 'vid'
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Replace `item.vid` with `item.key.vid`, and `item.name` with `item.key.name`" } }
+    - { id: b, text: { en: "Replace `query` with `lookup`, so that each item is a complete VLAN" } }
+    - { id: c, text: { en: "Add `| map(attribute='value')` after the call of `query`" } }
+    - { id: d, text: { en: "Add `| dict2items` after the call of `query`" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      By default, `nb_lookup` returns a list of pairs: `key` is the ID of the object in NetBox, and `value` contains its fields. `map(attribute='value')` keeps the fields only, so `item.vid` and `item.name` exist in the loop.
+  options:
+    a: { en: "`key` contains the numeric ID of the object in NetBox. It has no attributes." }
+    b: { en: "The two functions call the same plugin. The difference is in the form of the list, not in the content of its items." }
+    d: { en: "This filter transforms one dictionary into a list. The result of the lookup is already a list of pairs." }
+references:
+  - title: "netbox.netbox.nb_lookup lookup – Queries and returns elements from NetBox — Ansible Community Documentation"
+    url: https://docs.ansible.com/projects/ansible/latest/collections/netbox/netbox/nb_lookup_lookup.html

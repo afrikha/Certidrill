@@ -1,0 +1,46 @@
+id: dcnauto-4b-sot-webhook-one-vlan
+objective: "4.5.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A NetBox webhook starts the playbook in the exhibit when somebody creates or changes a VLAN. After the creation of VLAN 130, the leaf switches have VLAN 130, but they have lost their other VLANs. VLANs that aren't in NetBox must still be removed by this playbook.
+
+    What should the team change?
+exhibits:
+  - id: ex1
+    title: { en: "Playbook tasks (extract)" }
+    body: |
+      ```yaml
+      - name: VLAN of the webhook
+        ansible.builtin.set_fact:
+          intended:
+            - vlan_id: "{{ payload.data.vid }}"
+              name: "{{ payload.data.name }}"
+
+      - name: Apply
+        cisco.nxos.nxos_vlans:
+          config: "{{ intended }}"
+          state: overridden
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Build the list with all the active VLANs, read from the NetBox API" } }
+    - { id: b, text: { en: "Set `state: merged`, so that the VLAN of the payload is only added" } }
+    - { id: c, text: { en: "Build the list with `snapshots.prechange` instead of `data`" } }
+    - { id: d, text: { en: "Set `serial: 1`, so that two webhooks can't run at the same time" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      The payload of the webhook describes only the object that changed. `overridden` treats the data as the complete list, so all the other VLANs are removed. The webhook should only start the run, and the playbook should read the complete intent through the API.
+  options:
+    b: { en: "The other VLANs would stay, but the playbook would no longer remove a VLAN that isn't in NetBox." }
+    c: { en: "This part of the payload describes the same VLAN before the change. It doesn't contain the other VLANs." }
+    d: { en: "The problem appears with a single webhook. The list has one entry, and it is applied as the complete list." }
+references:
+  - title: "Webhooks | NetBox Labs Docs"
+    url: https://netboxlabs.com/docs/netbox/integrations/webhooks/
+  - title: "cisco.nxos.nxos_vlans module – VLANs resource module — Ansible Community Documentation"
+    url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/nxos/nxos_vlans_module.html
