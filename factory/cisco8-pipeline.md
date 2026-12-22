@@ -35,6 +35,7 @@ Started 2026-12-22, while PR #61 (wave 7) was waiting for CI, on the owner's ins
 | C-sncf-6 | OK : chapitres 32 à 35 (EN), check-cert 0 problème ; sorties CLI assemblées à partir d'extraits, à comparer aux originaux en FIX |
 | Q-ensld-1a | OK : 49 questions (brouillon), validate 0 problème ; deux scénarios IS-IS déduits des règles, à relire en FIX |
 | Q-ensld-1b | OK : 23 questions (brouillon), validate 0 problème ; retrait d'une route par défaut filtrée quand le hub perd le cœur : déduit, 2 questions à confirmer en FIX |
+| Q-sncf-1d | OK : 52 questions (brouillon), validate 0 problème ; 15 tableaux ou sorties déplacés de l'énoncé vers une annexe par l'orchestrateur ; sorties de cluster d'une version ancienne à relire en FIX |
 
 ## Review / FIX notes
 - ENSLD, à éviter dans les questions (sources en désaccord, anciennes ou déduites) : valeur par défaut d'auto-summary EIGRP ; préférence ULA ou IPv4 (RFC 10076) ; nombre de VRF en VRF-lite et de routeurs par VLAN WAN ; fenêtre anti-rejeu maximale et délai OMP ; multipath-relax sur IOS XE ; ICMP avec NAT64 à états ; NSR OSPF sur StackWise Virtual ; nombre maximal d'instances MST ; délai Fast PoE ; puissance UPOE à l'équipement.
@@ -45,3 +46,4 @@ Started 2026-12-22, while PR #61 (wave 7) was waiting for CI, on the owner's ins
 - ENSLD, QoS : signalisation d'appel et vidéo diffusée ont des marquages inversés entre la RFC 4594 (CS5, CS3) et Cisco (CS3, CS5) ; une question doit nommer sa source ou éviter ces deux classes. La limite LLQ de 33 % est une recommandation ; l'Anycast RP avec MSDP ne vaut que pour IPv4.
 - SNCF, FIX du cours : comparer les sorties CLI des chapitres 32 et 33 (packet-tracer, capture, firewall-engine-debug, system support trace) avec le texte complet des notes techniques Cisco 212321 et 214577, car elles ont été assemblées à partir d'extraits.
 - ENSLD, chapitre 12 à compléter en FIX : une route redescendue (leaked) est moins préférée que les routes de niveaux 1 et 2 (RFC 5302, 3.2) ; chapitre 11 : la RFC 3531 recommande les bits de gauche pour la partie gauche seulement.
+- SNCF, FIX de la banque : états PRIMARY et SECONDARY des sorties de cluster (note technique 216745, version 9.12) à comparer aux états affichés par la version 10.x ; chapitres 15 et 16 à compléter avec les faits listés dans Q-sncf-1d.
