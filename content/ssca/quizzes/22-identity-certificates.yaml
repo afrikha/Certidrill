@@ -1,0 +1,399 @@
+chapter: 22-identity-certificates
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: ssca-qz-22-01
+    objective: "2.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company's own certificate authority (CA) has issued an identity certificate to each of its 600 employees. The certificates will authenticate the employees to Cisco Secure Access.
+
+        What must the administrator upload to Secure Access?
+    body:
+      options:
+        - { id: a, text: { en: "The identity certificate of each employee" } }
+        - { id: b, text: { en: "The private key of each identity certificate" } }
+        - { id: c, text: { en: "The certificate of the CA that signed them" } }
+        - { id: d, text: { en: "The private key that the CA uses to sign" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Secure Access must hold the CA certificate, with the intermediate certificates that complete the chain of trust. It uses them to verify the signature on the identity certificate that each device presents.
+      options:
+        a: { en: "The device presents its own certificate when it connects or enrolls. One CA certificate is enough to verify all of them." }
+        b: { en: "A private key stays on the device of its owner. The verifier never needs it." }
+        d: { en: "The signing key must never leave the CA. Whoever holds it can issue certificates." }
+    references:
+      - title: "Step 1 - Upload or choose a CA certificate"
+        url: https://securitydocs.cisco.com/docs/csa/olh/121629.dita
+
+  # ------------------------------------------------------------------ 2
+  - id: ssca-qz-22-02
+    objective: "2.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A VPN service accepts a laptop after it verifies the device certificate and the signature made with the matching private key.
+
+        What does this successful verification prove?
+    body:
+      options:
+        - { id: a, text: { en: "The laptop has an encrypted disk and an active firewall." } }
+        - { id: b, text: { en: "The laptop holds the key of a certificate issued by a trusted CA." } }
+        - { id: c, text: { en: "The laptop is being used by the employee to whom it was assigned." } }
+        - { id: d, text: { en: "The laptop runs an operating system that has the latest updates." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The chain shows that a trusted CA issued the certificate, and the signature, carried by the CertificateVerify message in TLS 1.3, shows that the client holds the private key. The certificate identifies the computer. It doesn't assess it.
+      options:
+        a: { en: "The disk and the firewall belong to the endpoint posture, which a posture profile evaluates." }
+        c: { en: "A device certificate names a computer. Checking the person requires a user certificate or a login." }
+        d: { en: "The version of the operating system is a posture attribute as well." }
+    references:
+      - title: "RFC 8446: The Transport Layer Security (TLS) Protocol Version 1.3"
+        url: https://www.rfc-editor.org/rfc/rfc8446.txt
+
+  # ------------------------------------------------------------------ 3
+  - id: ssca-qz-22-03
+    objective: "2.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A VPN profile in Cisco Secure Access requires a SAML login and a client certificate. To prepare the laptops, a technician installed on each of them the Secure Access root certificate that is used for web decryption. The SAML login succeeds, but no laptop passes the certificate step.
+
+        What is missing?
+    body:
+      options:
+        - { id: a, text: { en: "An identity certificate on each laptop, from a CA uploaded for VPN authentication" } }
+        - { id: b, text: { en: "The private key of the Secure Access root certificate, on each of the laptops" } }
+        - { id: c, text: { en: "The service provider certificate of the SAML configuration, in the machine store" } }
+        - { id: d, text: { en: "The same root certificate, uploaded with the purpose of Zero Trust Access enrollment" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          For client authentication, each endpoint needs its own identity certificate and private key, and Secure Access needs the CA certificate that validates it, with the purpose VPN Authentication. The decryption root certificate works in the other direction: it lets the laptop trust the certificates that Secure Access presents during web inspection.
+      options:
+        b: { en: "The key of the decryption root stays in Secure Access. A laptop that held it could imitate any website." }
+        c: { en: "This certificate protects the messages between Secure Access and the identity provider. It doesn't identify a laptop." }
+        d: { en: "The profile is for VPN, and the root used for decryption didn't sign any identity certificate for the laptops." }
+    references:
+      - title: "Add VPN Profiles Step 2 - Certificates"
+        url: https://securitydocs.cisco.com/docs/csa/olh/121089.dita
+      - title: "Manage CA Certificates for VPN Connections and Zero Trust Access Enrollment"
+        url: https://www.cisco.com/c/en/us/td/docs/security/secure-access/secure-access-help/CiscoSecureAccessHelp/certificates-intro/manage_ca_certificates_for_vpn_connections_and_zero_trust_access_enrollment.html
+
+  # ------------------------------------------------------------------ 4
+  - id: ssca-qz-22-04
+    objective: "2.2.1"
+    difficulty: 2
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A gateway performs several checks on the certificate of each client. Four clients are refused.
+
+        Match the check that fails to each client. Each check is used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: revoc, text: { en: "Revocation" } }
+        - { id: valid, text: { en: "Validity period" } }
+        - { id: poss, text: { en: "Possession of the private key" } }
+        - { id: chain, text: { en: "Chain of trust" } }
+        - { id: usage, text: { en: "Extended key usage" } }
+      targets:
+        - { id: t1, text: { en: "The certificate was signed by a partner's CA that the gateway doesn't know." } }
+        - { id: t2, text: { en: "The certificate was withdrawn by its CA, eight months before its end date." } }
+        - { id: t3, text: { en: "The certificate was issued for server authentication only." } }
+        - { id: t4, text: { en: "The certificate was imported from a file without the key." } }
+    answer:
+      mapping:
+        t1: chain
+        t2: revoc
+        t3: usage
+        t4: poss
+    explanation:
+      correct:
+        en: |
+          An unknown issuer breaks the chain of trust. A certificate withdrawn before its end date is still inside its validity period, so only a revocation check, by CRL or OCSP, finds it. A certificate limited to server authentication can't be used by a client. Without the private key, the client can't sign the handshake. No client here has an expired certificate.
+    references:
+      - title: "RFC 5280: Internet X.509 Public Key Infrastructure Certificate and Certificate Revocation List (CRL) Profile"
+        url: https://www.rfc-editor.org/rfc/rfc5280.txt
+      - title: "RFC 8446: The Transport Layer Security (TLS) Protocol Version 1.3"
+        url: https://www.rfc-editor.org/rfc/rfc8446.txt
+
+  # ------------------------------------------------------------------ 5
+  - id: ssca-qz-22-05
+    objective: "2.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        One of 900 laptops has been stolen. All the laptops connect to the Cisco Secure Access VPN with certificates from the same CA. The check for revocation is enabled on the CA certificate, and the CA publishes each revocation at once. The other laptops must continue to work without any change.
+
+        What should the administrator do?
+    body:
+      options:
+        - { id: a, text: { en: "Delete the CA certificate from Secure Access." } }
+        - { id: b, text: { en: "Clear the VPN purpose of the CA certificate." } }
+        - { id: c, text: { en: "Upload the certificate of a new CA for VPN." } }
+        - { id: d, text: { en: "Revoke the laptop's certificate at the CA." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Revocation acts on one certificate. Because the CA publishes it and Secure Access checks it, the stolen laptop is refused while the other 899 certificates remain valid.
+      options:
+        a: { en: "Deleting a CA certificate used for VPN authentication immediately prevents access for all the laptops of this CA." }
+        b: { en: "Clearing a purpose is equivalent to deleting the certificate for that purpose, so all the laptops lose the VPN." }
+        c: { en: "Adding a CA doesn't withdraw the trust in the current one. The stolen laptop would still connect." }
+    references:
+      - title: "Delete a Client Authentication CA Certificate"
+        url: https://securitydocs.cisco.com/docs/csa/olh/119819.dita
+      - title: "Manage Certificate Revocation Settings"
+        url: https://securitydocs.cisco.com/docs/csa/olh/119846.dita
+
+  # ------------------------------------------------------------------ 6
+  - id: ssca-qz-22-06
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A law firm configures the VPN profile in the exhibit in Cisco Secure Access. The profile requires all the elements that it lists, and Example Issuing CA is the only CA uploaded. Five employees try to connect today, 10 March. All their certificates allow client authentication, and none is revoked.
+
+        Which two employees connect? (Choose two.)
+    exhibits:
+      - id: exhibit
+        title: { en: "VPN profile and connection attempts" }
+        body: |
+          ```text
+          Protocol: SAML       Certificates: multiple (machine and user)
+          CA: Example Issuing CA (VPN Authentication)      Posture profile: none
+
+          Employee  SAML login     Machine certificate       User certificate
+          Akemi     MFA approved   Example Issuing CA        Expired on 9 March
+          Boris     MFA approved   Example Issuing CA        Expires on 12 March
+          Carla     MFA approved   Example Lab CA            Valid until June
+          Deniz     MFA denied     Example Issuing CA        Valid until June
+          Elin      MFA approved   Example Issuing CA        Valid until June
+                    (the laptop of Elin has no disk encryption)
+          User certificates: all issued by Example Issuing CA
+          Machine certificates: all valid until June
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Akemi" } }
+        - { id: b, text: { en: "Boris" } }
+        - { id: c, text: { en: "Carla" } }
+        - { id: d, text: { en: "Deniz" } }
+        - { id: e, text: { en: "Elin" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          The profile asks for a successful SAML login, a machine certificate and a user certificate. Boris meets all three, because a certificate stays valid until its end date. Elin does too: a certificate says nothing about disk encryption, and no posture profile is attached to check it.
+      options:
+        a: { en: "The user certificate of Akemi expired the day before, so one of the required elements is missing." }
+        c: { en: "The machine certificate of Carla comes from a CA that isn't uploaded, so the chain can't be validated." }
+        d: { en: "Two valid certificates don't replace the login. Deniz failed the MFA at the identity provider." }
+    references:
+      - title: "Add VPN Profiles Step 2 - SAML"
+        url: https://securitydocs.cisco.com/docs/csa/olh/121129.dita
+      - title: "Add VPN Profiles Step 2 - Certificates"
+        url: https://securitydocs.cisco.com/docs/csa/olh/121089.dita
+
+  # ------------------------------------------------------------------ 7
+  - id: ssca-qz-22-07
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A machine tunnel must connect Windows laptops to Cisco Secure Access before the user logs in. Example Issuing CA is uploaded for VPN authentication, the primary field is CN, and Secure Access knows the laptops by their host names. The tunnel of the laptop in the exhibit never comes up.
+
+        What should the administrator do?
+    exhibits:
+      - id: exhibit
+        title: { en: "Certificates on LT-07 (issuer: Example Issuing CA)" }
+        body: |
+          ```text
+          Store     Subject                  Extended key usage       Private key
+          Machine   CN=lt-07.example.com     Server Authentication    Yes
+          User      CN=lt-07.example.com     Client Authentication    Yes
+          User      CN=Ana Ruiz              Client Authentication    Yes
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Set the primary field to the one that contains the user's email address." } }
+        - { id: b, text: { en: "Upload the certificate of the laptop to Secure Access for VPN authentication." } }
+        - { id: c, text: { en: "Add a client authentication certificate for the laptop to the machine store." } }
+        - { id: d, text: { en: "Export the certificate of Ana Ruiz to the machine store without its private key." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          On Windows, a machine tunnel reads its certificate from the machine store only, because nobody is logged in yet. The certificate found there is limited to server authentication, and the one with the right usage is in the user store. The laptop needs a certificate with its host name, client authentication and its private key in the machine store.
+      options:
+        a: { en: "Secure Access knows the laptops by host name, and CN contains it. The field is already right." }
+        b: { en: "Secure Access holds CA certificates to validate the clients. The CA of this laptop is already uploaded." }
+        d: { en: "This certificate names a person, while the laptops are known by host name. Without the private key, it can't authenticate anything." }
+    references:
+      - title: "Manage Machine Tunnels"
+        url: https://securitydocs.cisco.com/docs/csa/olh/121106.dita
+      - title: "Configure Authentication for Machine Certificate"
+        url: https://securitydocs.cisco.com/docs/csa/olh/121136.dita
+
+  # ------------------------------------------------------------------ 8
+  - id: ssca-qz-22-08
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A company already uses its CA certificate in Cisco Secure Access for VPN authentication. It now wants the same laptops to enroll in Zero Trust Access without any action by the users. Each laptop has Cisco Secure Client and, in the store of its user, an identity certificate that contains the user's email address.
+
+        Put the five events of this deployment in order. Two events in the list don't take place.
+    body:
+      count: 5
+      actions:
+        - { id: file, text: { en: "Secure Access generates a configuration file that lists the CA certificates for enrollment." } }
+        - { id: login, text: { en: "The user signs in to the identity provider from the enrollment page of the client." } }
+        - { id: match, text: { en: "The client selects a certificate whose issuer matches a CA in the file." } }
+        - { id: purpose, text: { en: "The administrator adds the purpose ZTA enrollment to the CA certificate." } }
+        - { id: accept, text: { en: "Secure Access validates the certificate and enrolls the device for this user." } }
+        - { id: copy, text: { en: "The deployment tool copies the file to a protected directory on the laptops." } }
+        - { id: key, text: { en: "The administrator uploads the identity certificates of the users with their keys." } }
+    answer:
+      sequence: [purpose, file, copy, match, accept]
+    explanation:
+      correct:
+        en: |
+          The same CA certificate can serve VPN and enrollment, but the purpose must be added first. Saving it generates the signed configuration file, which is downloaded and installed in a directory that requires administrator access. The client then uses the file to choose a certificate from a matching issuer, and Secure Access validates it and finds the user.
+      options:
+        login: { en: "The configuration file disables SSO enrollment on the laptop, and enrollment by certificate is silent." }
+        key: { en: "Secure Access validates the certificates with the CA certificate. The private keys stay on the laptops." }
+    references:
+      - title: "Change the Purpose of an Uploaded CA Certificate"
+        url: https://securitydocs.cisco.com/docs/csa/olh/119818.dita
+      - title: "Enroll Devices in Zero Trust Access Using Certificates"
+        url: https://securitydocs.cisco.com/docs/csa/olh/121612.dita
+
+  # ------------------------------------------------------------------ 9
+  - id: ssca-qz-22-09
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        SSO authentication and certificates are both configured for Zero Trust Access enrollment in Cisco Secure Access. The enrollment configuration file lists only Example CA 1. The five laptops in the exhibit meet the hardware and software requirements, and all the users are known in Secure Access.
+
+        Match the enrollment result to each laptop. Each result can be used once, more than once or not at all.
+    exhibits:
+      - id: exhibit
+        title: { en: "Laptops before enrollment" }
+        body: |
+          ```text
+          Laptop  Enrollment file  Certificate in the user store
+          L1      Installed        Example CA 1, SAN email ana@example.com
+          L2      Not installed    None
+          L3      Installed        Example CA 1, SAN DNS l3.example.com only
+          L4      Installed        Example CA 2, SAN email dov@example.com
+          L5      Not installed    Example CA 1, SAN email eva@example.com
+          ```
+    body:
+      reuse: true
+      items:
+        - { id: silent, text: { en: "Enrolls without user action" } }
+        - { id: sso, text: { en: "Enrolls after an SSO login by the user" } }
+        - { id: none, text: { en: "Can't enroll in its current state" } }
+      targets:
+        - { id: l1, text: "L1" }
+        - { id: l2, text: "L2" }
+        - { id: l3, text: "L3" }
+        - { id: l4, text: "L4" }
+        - { id: l5, text: "L5" }
+    answer:
+      mapping:
+        l1: silent
+        l2: sso
+        l3: none
+        l4: none
+        l5: sso
+    explanation:
+      correct:
+        en: |
+          The configuration file decides the method: once installed, it disables SSO enrollment on the laptop. L1 has the file and a user certificate from a listed CA, so it enrolls silently. L3 has the file but a certificate that names only a device, and the certificate of L4 comes from a CA that isn't in the file. Neither can fall back to SSO. L2 and L5 have no file and use SSO, the default method, even though L5 has a suitable certificate.
+    references:
+      - title: "Enroll Devices in Zero Trust Access Using Certificates"
+        url: https://securitydocs.cisco.com/docs/csa/olh/121612.dita
+      - title: "Step 3 - Install the enrollment configuration file on user devices"
+        url: https://securitydocs.cisco.com/docs/csa/olh/121631.dita
+
+  # ------------------------------------------------------------------ 10
+  - id: ssca-qz-22-10
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company replaces passwords with user certificates for the Cisco Secure Access VPN. All the users are imported with their user principal name (UPN), and access rules refer to them. The laptop of Ana Ruiz enrolled in Zero Trust Access with the certificate in the exhibit, but the VPN connection with the same certificate is refused.
+
+        Which two changes are required for the VPN to work and to recognize the user? (Choose two.)
+    exhibits:
+      - id: exhibit
+        title: { en: "Configuration and certificate" }
+        body: |
+          ```text
+          CA certificates in Secure Access       Purposes
+          Example Root CA                        VPN Authentication
+          Example Users CA                       ZTA enrollment
+
+          VPN profile    Protocol: Certificate   Multiple certificates: No
+                         CA: Example Root CA only
+                         Primary field: CN       Secondary field: OU
+
+          Certificate    Issuer: Example Users CA (a separate root)
+          (user store)   Subject: CN=Ana Ruiz, OU=Legal
+                         UPN: aruiz@example.com
+                         Usage: Client Authentication   Valid: yes
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Install the certificate of Ana Ruiz in the machine store as well." } }
+        - { id: b, text: { en: "Select the UPN as the primary field to authenticate." } }
+        - { id: c, text: { en: "Distribute the ZTA enrollment configuration file to the laptop again." } }
+        - { id: d, text: { en: "Enable multiple certificates and take the user name from First Cert." } }
+        - { id: e, text: { en: "Add VPN Authentication to Example Users CA and select this CA in the profile." } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          The certificate was signed by Example Users CA, which is trusted for enrollment only. This CA needs the purpose VPN Authentication and must be selected in the profile. Secure Access would then read the user name from CN and OU, the defaults, and find "Ana Ruiz" and "Legal", which match no imported user. The primary field must be the one that holds the UPN.
+      options:
+        a: { en: "The machine store serves a machine tunnel, before the login. A user VPN uses the certificate of the user." }
+        c: { en: "This file concerns Zero Trust Access enrollment, which already works on the laptop." }
+        d: { en: "First Cert is the machine certificate. The name would then be the one of the laptop, and the company wants to recognize the user." }
+    references:
+      - title: "Add VPN Profiles Step 2 - Certificates"
+        url: https://securitydocs.cisco.com/docs/csa/olh/121089.dita
+      - title: "Change the Purpose of an Uploaded CA Certificate"
+        url: https://securitydocs.cisco.com/docs/csa/olh/119818.dita
