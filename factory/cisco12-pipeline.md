@@ -40,6 +40,7 @@ Set up on 2026-12-22, during the correction passes of wave 11, on the owner's in
 | Q-enna-1a | 41 questions (30 single, 7 multi, 3 dragdrop, 1 ordering), 0 problème |
 | Q-enna-2b | 42 questions (31 single, 7 multi, 3 dragdrop, 1 ordering), 0 problème |
 | Q-enna-1b | 46 questions (33 single, 8 multi, 3 dragdrop, 2 ordering), 0 problème |
+| Q-enna-2d | 42 questions (31 single, 7 multi, 3 dragdrop, 1 ordering), 0 problème |
 
 ## Review / FIX notes
 - A-sdsi, for the writers: no question on the difference between incident handling and incident response tools, on whether FedRAMP or CMMC is a regulatory or an industry document, or on signatures that could wait (NIST IR 8547 calls their migration urgent too: the stem gives the deciding fact). HIPAA, CMMC, ISO/IEC 27001 and the GDPR text have no page that can be read from here: scope only, given in the stem, or a distractor. A stem on Duo Push says which push (standard, or with proximity verification).
