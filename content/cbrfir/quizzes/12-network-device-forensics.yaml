@@ -1,0 +1,391 @@
+chapter: 12-network-device-forensics
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: cbrfir-qz-12-01
+    objective: "1.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        After an unexplained change on an IOS XE router, an examiner looks for the configuration commands typed last week, but `show archive log config all` lists no entry. The running configuration and all archived copies contain no `archive` command.
+
+        Why is the log empty?
+    body:
+      options:
+        - { id: a, text: { en: "The logger deletes its entries at the end of each user session." } }
+        - { id: b, text: { en: "The logger only keeps the commands that the parser rejected." } }
+        - { id: c, text: { en: "The logger is disabled by default, and nobody enabled it." } }
+        - { id: d, text: { en: "The logger sends its entries to syslog and keeps no local copy." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "Logging of configuration changes is disabled by default on IOS XE. It must be enabled in the archive section of the configuration before the incident. Here the examiner must turn to other records, such as TACACS+ accounting or a comparison of archived configurations."
+      options:
+        a: { en: "The log is kept across sessions: each entry shows the session number, the user and the line." }
+        b: { en: "The logger does the opposite: it records complete commands and ignores those with a syntax error." }
+        d: { en: "Sending the entries to syslog is an option (`notify syslog`). The router keeps its own queue, 100 entries by default." }
+    references:
+      - title: "System Management Configuration Guide, Cisco IOS XE 17.x - Configuration Change Notification and Logging"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/syst-mgmt/b-system-management/m_cm-config-logger-0.html
+
+  # ------------------------------------------------------------------ 2
+  - id: cbrfir-qz-12-02
+    objective: "1.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The evidence collected from a compromised Cisco switch suggests that the intruder used a flaw that no Cisco advisory describes. The intrusion itself is over.
+
+        According to Cisco's escalation guidance, who should be contacted about this suspected new vulnerability?
+    body:
+      options:
+        - { id: a, text: { en: "Cisco Talos Incident Response" } }
+        - { id: b, text: { en: "Cisco PSIRT" } }
+        - { id: c, text: { en: "Cisco Software Checker" } }
+        - { id: d, text: { en: "Cisco Smart Licensing support" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The Product Security Incident Response Team (PSIRT) is the contact when a compromise seems related to a published Cisco advisory, or when a new vulnerability in a Cisco product is suspected. TAC receives the service request and the collected outputs when nobody knows whether a vulnerability is involved."
+      options:
+        a: { en: "Cisco suggests Talos Incident Response when a cyber incident is active. Here the intrusion is over and the question is about a product flaw." }
+        c: { en: "The Software Checker is a tool that lists the published advisories for a release. It cannot receive a report about an unknown flaw." }
+        d: { en: "Licensing support deals with entitlements, not with product vulnerabilities." }
+    references:
+      - title: "Incident Response Escalation Guidance"
+        url: https://sec.cloudapps.cisco.com/security/center/resources/ir_escalation_guidance
+
+  # ------------------------------------------------------------------ 3
+  - id: cbrfir-qz-12-03
+    objective: "1.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An examiner must check the integrity of the software files that router R6 booted from. The exhibit shows what R6 returns.
+
+        Which files should the examiner check with the `verify` command?
+    exhibits:
+      - id: boot
+        title: { en: "Boot information of R6 (extracts)" }
+        body: |
+          ```text
+          R6# show version | include image file
+          System image file is "bootflash:packages.conf"
+
+          R6# more bootflash:packages.conf | include .SPA.pkg
+          boot  rp 0 0   rp_boot   isr4300-rpboot.17.09.05a.SPA.pkg
+          iso   rp 0 0   rp_base   isr4300-mono-universalk9.17.09.05a.SPA.pkg
+          iso   rp 0 0   rp_iosd   isr4300-mono-universalk9.17.09.05a.SPA.pkg
+          iso   rp 1 0   rp_iosd   isr4300-mono-universalk9.17.09.05a.SPA.pkg
+
+          R6# dir bootflash: | include .bin
+          14  -rw-  705126400  Mar 3 2026 09:12:40 +00:00  isr4300-universalk9.17.06.03.SPA.bin
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Only packages.conf, because its hash also covers the packages that it lists" } }
+        - { id: b, text: { en: "Only the .bin file, because the packages were extracted from it at startup" } }
+        - { id: c, text: { en: "Only the rpboot package, because it checks the other package when R6 starts" } }
+        - { id: d, text: { en: "The packages.conf file and each of the two package files that it lists" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "R6 booted from packages.conf, a text file that names the packages to load. The IOS XE procedure then replaces the check of a single .bin file by a check of packages.conf and of each unique package it names. The four entries point to only two different files, so two package checks are enough."
+      options:
+        a: { en: "A valid packages.conf proves nothing about the contents of the packages: a modified package keeps its name in the list." }
+        b: { en: "R6 did not boot from the .bin file, which belongs to release 17.06.03, while the packages are release 17.09.05a." }
+        c: { en: "The mono package contains the IOS process (rp_iosd). Leaving it out would skip the main code of the router." }
+    references:
+      - title: "Cisco IOS XE Software Forensic Data Collection Procedures"
+        url: https://sec.cloudapps.cisco.com/security/center/resources/forensic_guides/iosxe_forensic_guide.html
+
+  # ------------------------------------------------------------------ 4
+  - id: cbrfir-qz-12-04
+    objective: "1.2.1"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        During the examination of an IOS XE switch, the examiner enters `service internal` at 09:14 because several collection commands need it. The switch must stay powered on, and another analyst will later compare its running configuration with the archived copies.
+
+        Which two actions handle this change correctly? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Save the running configuration so that it equals the startup configuration." } }
+        - { id: b, text: { en: "Record the command, its time and its reason in the case notes." } }
+        - { id: c, text: { en: "Reload the switch after the collection to discard the unsaved command." } }
+        - { id: d, text: { en: "Enter `no service internal` when the collection steps are finished." } }
+        - { id: e, text: { en: "Add the command to the archived copies so that no difference appears." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: "The command is a configuration change made by the examiner. If the notes don't mention it, the comparison may attribute it to the intruder. The Cisco procedure enables it for the commands that need it and removes it at the end of the collection."
+      options:
+        a: { en: "Saving overwrites the startup configuration, which is evidence: a difference between startup and running shows changes that were never saved." }
+        c: { en: "A reload destroys the volatile evidence, and the stem says that the switch must stay powered on." }
+        e: { en: "The archived copies are evidence and must stay as they were. The difference must be explained, not hidden." }
+    references:
+      - title: "Cisco IOS XE Software Forensic Data Collection Procedures"
+        url: https://sec.cloudapps.cisco.com/security/center/resources/forensic_guides/iosxe_forensic_guide.html
+      - title: "RFC 3227: Guidelines for Evidence Collection and Archiving"
+        url: https://www.rfc-editor.org/rfc/rfc3227
+
+  # ------------------------------------------------------------------ 5
+  - id: cbrfir-qz-12-05
+    objective: "1.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A service provider's ASA firewall runs in multiple context mode with the contexts `admin`, `cust-a` and `cust-b`. Unexplained connections were seen only in `cust-b`. An examiner is about to start the Cisco ASA forensic data collection procedure.
+
+        From where should the commands of the procedure be run?
+    body:
+      options:
+        - { id: a, text: { en: "The system context" } }
+        - { id: b, text: { en: "The admin context" } }
+        - { id: c, text: { en: "The cust-b context only" } }
+        - { id: d, text: { en: "Each context in turn, starting with cust-b" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "In multiple context mode, the Cisco procedure requires its commands to be executed from the system context. The image, the memory and the crash files belong to the whole firewall, not to one customer's context."
+      options:
+        b: { en: "The admin context is a separate context used for management access. It isn't the system context that the procedure requires." }
+        c: { en: "The symptom appears in cust-b, but the contexts share one software image and one memory, which are what the procedure examines." }
+        d: { en: "Repeating the procedure in each context doesn't replace the system context, which none of these three contexts is." }
+    references:
+      - title: "Cisco ASA Forensic Data Collection Procedures"
+        url: https://sec.cloudapps.cisco.com/security/center/resources/forensic_guides/asa_forensic_investigation.html
+
+  # ------------------------------------------------------------------ 6
+  - id: cbrfir-qz-12-06
+    objective: "1.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Router R14 has run without a reload for 290 days. Its configuration logger has been enabled since the last reload, with a size of 1,000 entries. An examiner compares the running configuration with the last archived copy, then reads the whole configuration log. The log holds 37 entries, which match the approved change tickets of the 290 days.
+
+        Which explanation fits all these facts?
+    exhibits:
+      - id: diff
+        title: { en: "Lines of the running configuration that are absent from the archived copy" }
+        body: |
+          ```text
+          username svc-mon privilege 15 secret 9 <removed>
+          interface Tunnel12
+           ip unnumbered Loopback0
+           tunnel source Loopback0
+           tunnel destination 203.0.113.80
+          ```
+      - id: log
+        title: { en: "show archive log config all (last entries)" }
+        body: |
+          ```text
+           idx   sess   user@line        Logged command
+            35     21   jdiaz@vty0       interface GigabitEthernet0/0/2
+            36     21   jdiaz@vty0       description Uplink to SW4
+            37     22   mkhan@console    ntp server 10.8.0.5
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The lines were typed on the console, which the logger doesn't cover." } }
+        - { id: b, text: { en: "The lines were applied from a file by means of a copy command." } }
+        - { id: c, text: { en: "The lines were typed, then pushed out of the log by newer entries." } }
+        - { id: d, text: { en: "The lines were typed by an account that has no TACACS+ profile." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The configuration logger records complete commands typed in configuration mode. Commands that belong to a file applied with `copy` are not logged, so a tunnel and a privileged user can appear without any entry. The next step is to look for the `copy` command and the session in the command accounting records, and for the file itself."
+      options:
+        a: { en: "Entry 37 was typed on the console, so the logger does cover that line." }
+        c: { en: "The oldest entries are dropped only when the log is full. It holds 37 entries out of 1,000." }
+        d: { en: "The logger records the commands of every user in configuration mode. It doesn't depend on an AAA profile." }
+    references:
+      - title: "System Management Configuration Guide, Cisco IOS XE 17.x - Configuration Change Notification and Logging"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/syst-mgmt/b-system-management/m_cm-config-logger-0.html
+
+  # ------------------------------------------------------------------ 7
+  - id: cbrfir-qz-12-07
+    objective: "1.2.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        An incident response team examined four IOS XE routers of a logistics company. None of them has been reloaded since the alerts. Unless a finding says otherwise, hashes, signatures and memory maps are normal.
+
+        Match each set of findings with the conclusion that it supports best. Each conclusion can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: cred, text: { en: "Misuse of valid credentials" } }
+        - { id: mem, text: { en: "Code modified in memory only" } }
+        - { id: file, text: { en: "Stored image modified or corrupt" } }
+        - { id: staged, text: { en: "New image stored, not yet booted" } }
+        - { id: app, text: { en: "Compromise limited to a hosted application" } }
+      targets:
+        - id: t1
+          text: { en: "The computed hash of the image differs from the embedded one, on the router and on an offline copy whose transfer was checked." }
+        - id: t2
+          text: { en: "The image hash equals the value published by Cisco. In the IOS process map, an rwxp segment has 96 kB of Private_Dirty." }
+        - id: t3
+          text: { en: "An unknown user was added from an administrator's account, in a session opened from an address that this administrator never uses." }
+        - id: t4
+          text: { en: "The image hash equals the value published by Cisco, but its certificate serial number differs from that of the running software. A ticket plans an upgrade tonight." }
+    answer:
+      mapping: { t1: file, t2: mem, t3: cred, t4: staged }
+    explanation:
+      correct:
+        en: "A hash mismatch confirmed on another system points to the stored file, by tampering or corruption. A genuine file combined with an executable, writable and modified segment points to a change made in memory. When the software checks are normal and an existing account made the change from an unusual address, stolen or misused credentials are the likely explanation. A genuine file signed with another certificate than the running code, with an upgrade planned, is a new image waiting for the reload."
+      options:
+        app: { en: "No finding mentions a container, a guest shell or another hosted application, and each set has a more direct explanation." }
+    references:
+      - title: "Cisco IOS XE Software Forensic Data Collection Procedures"
+        url: https://sec.cloudapps.cisco.com/security/center/resources/forensic_guides/iosxe_forensic_guide.html
+      - title: "Modify System Image, Technique T1601 - Enterprise | MITRE ATT&CK®"
+        url: https://attack.mitre.org/techniques/T1601/
+
+  # ------------------------------------------------------------------ 8
+  - id: cbrfir-qz-12-08
+    objective: "1.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A Nexus switch in a data center opens connections to an unknown external address. It has been placed behind a filter that blocks these connections, but it still carries production traffic, which must not be disturbed before the maintenance window at 23:00. `show tech-support details` has been collected and shows nothing abnormal, and the signature data of the running image and of its file agree. The Bash shell feature is already enabled, the guest shell is activated, and the Docker service is running. Nobody on the network team uses either of them.
+
+        Which two actions should the examiner take now, at 14:00? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "List the packages and the package history of the guest shell." } }
+        - { id: b, text: { en: "Generate a core file of the netstack process and copy it off the switch." } }
+        - { id: c, text: { en: "Destroy the guest shell and stop Docker, then watch the connections." } }
+        - { id: d, text: { en: "Clear the switch, because the signature also covers what NX-OS hosts." } }
+        - { id: e, text: { en: "List the Docker images, containers and networks from the Bash shell." } }
+    answer: { optionIds: [a, e] }
+    explanation:
+      correct:
+        en: "The guest shell and Docker are separate Linux environments where software can be installed without touching NX-OS, so a normal image and a normal support file say nothing about them. Cisco's NX-OS procedure examines both. These are listing commands, on features that are already active, so they fit the constraint on production traffic."
+      options:
+        b: { en: "The core file is useful evidence, but dumping processes such as netstack may temporarily affect traffic. It must wait for the window." }
+        c: { en: "This would destroy the environments that probably hold the evidence. The filter already blocks the connections." }
+        d: { en: "The signature authenticates the system image. Packages added to the guest shell and containers are outside its scope." }
+    references:
+      - title: "Cisco NX-OS Software Forensic Data Collection Procedures"
+        url: https://sec.cloudapps.cisco.com/security/center/resources/forensic_guides/nx-os_forensic_investigation.html
+
+  # ------------------------------------------------------------------ 9
+  - id: cbrfir-qz-12-09
+    objective: "1.2.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        An examiner rebuilds an intrusion on router R1 from four sources, described in the exhibits. The offset of R1's clock did not change during the night.
+
+        Which five events took place between 02:00 and 02:15 UTC, and in which order? Select five of the six events and arrange them from the earliest to the latest.
+    exhibits:
+      - id: clocks
+        title: { en: "Clock notes of the examiner" }
+        body: |
+          ```text
+          R1               not synchronized; showed 08:47:30 UTC when the
+                           reference clock showed 09:00:00 UTC
+          TACACS+ server   synchronized with NTP; log written in UTC+02:00
+          Syslog server    synchronized with NTP; log written in UTC
+          Switch SW-UP     synchronized with NTP; flow start times in UTC
+          ```
+      - id: records
+        title: { en: "Records, with the time written by each source" }
+        body: |
+          ```text
+          Source           Time       Record
+          R1 local buffer  01:51:50   Tunnel77 changed state to up
+          R1 local buffer  02:06:40   Tunnel77 changed state to down
+          Syslog server    02:02:40   last message received from R1
+          SW-UP flow       02:05:30   R1 loopback to 203.0.113.50, TCP 443
+          TACACS+ server   04:01:15   login to R1, account netadmin
+          TACACS+ server   04:03:30   login to R1, account support
+          ```
+    body:
+      count: 5
+      actions:
+        - { id: down, text: { en: "Tunnel77 goes down." } }
+        - { id: flow, text: { en: "R1 opens a TCP connection to 203.0.113.50." } }
+        - { id: login2, text: { en: "The account support logs in to R1." } }
+        - { id: up, text: { en: "Tunnel77 comes up." } }
+        - { id: login1, text: { en: "The account netadmin logs in to R1." } }
+        - { id: silence, text: { en: "The syslog server receives its last message from R1." } }
+    answer:
+      sequence: [login1, silence, login2, up, flow]
+    explanation:
+      correct:
+        en: "R1's clock is 12 minutes 30 seconds slow, so this offset is added to its records, and two hours are subtracted from the TACACS+ times. In UTC: netadmin logs in at 02:01:15, the last syslog message arrives at 02:02:40, support logs in at 02:03:30, Tunnel77 comes up at 02:04:20 (01:51:50 + 12:30) and the flow starts at 02:05:30. Read without correction, the tunnel would seem to come up before anybody logged in."
+      options:
+        down: { en: "The buffer says 02:06:40, which seems to be inside the interval. Corrected by 12 minutes 30 seconds, the event took place at 02:19:10 UTC, after 02:15." }
+    references:
+      - title: "RFC 3227: Guidelines for Evidence Collection and Archiving"
+        url: https://www.rfc-editor.org/rfc/rfc3227
+      - title: "Cisco IOS XE Software Hardening Guide"
+        url: https://sec.cloudapps.cisco.com/security/center/resources/IOS_XE_hardening
+
+  # ------------------------------------------------------------------ 10
+  - id: cbrfir-qz-12-10
+    objective: "1.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        IOS XE router R8 has only two active links, one to switch SW-IN (inside) and one to switch SW-OUT (outside). It is configured for neither NAT nor tunnels, and the workstation 10.30.4.25 can reach the internet only through SW-IN and R8. Both switches are trusted and export unsampled flow records of the traffic received on every port. The hash of R8's image file equals the value published by Cisco, and R8 has not been reloaded for a year.
+
+        Which conclusion and next step do the records support best?
+    exhibits:
+      - id: flows
+        title: { en: "Collector: all records of external traffic, 03:00 to 04:00 UTC" }
+        body: |
+          ```text
+          SW-IN, received from the inside network
+          Source        Destination      Proto  DstPort   Pkts     Bytes
+          10.30.4.25    198.51.100.20    TCP    443       1200    180000
+          10.30.4.31    198.51.100.44    TCP    443        860    129000
+
+          SW-OUT, received from R8
+          Source        Destination      Proto  DstPort   Pkts     Bytes
+          10.30.4.25    198.51.100.20    TCP    443       1200    180000
+          10.30.4.31    198.51.100.44    TCP    443        860    129000
+          10.30.4.25    203.0.113.77     UDP    53        3940   5200800
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The workstation sends the UDP flow. Isolate it, acquire its memory, and treat R8 as a simple transit device." } }
+        - { id: b, text: { en: "R8 rewrites the source address of another inside host. Read its translation table to identify this host." } }
+        - { id: c, text: { en: "R8 generates the UDP flow itself. Keep it running, isolate it and export the text section of its memory." } }
+        - { id: d, text: { en: "SW-OUT reports a false flow, since the image of R8 is genuine. Correct its export and close the case on R8." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "The UDP flow leaves R8 but never entered it, although the only path from the workstation crosses SW-IN, which records everything. The packets are therefore created on R8, with the address of an inside host as their source. The correct hash clears the file, not the code that has been running for a year, so the volatile evidence must be preserved and the memory examined. Cisco advises investigating flows that are only seen leaving an infrastructure device, and collecting on both sides of it."
+      options:
+        a: { en: "The source address suggests the workstation, but its traffic would appear in the records of SW-IN, as its HTTPS connection does." }
+        b: { en: "A translated flow would still have entered R8 from the inside. SW-IN shows no other flow with a comparable volume, and NAT is not configured." }
+        d: { en: "A genuine image file says nothing about the code in memory. The two other flows agree on both switches, so nothing suggests a faulty export." }
+    references:
+      - title: "Telemetry-Based Infrastructure Device Integrity Monitoring"
+        url: https://sec.cloudapps.cisco.com/security/center/resources/network_integrity_monitoring.html
+      - title: "Cisco IOS XE Software Forensic Data Collection Procedures"
+        url: https://sec.cloudapps.cisco.com/security/center/resources/forensic_guides/iosxe_forensic_guide.html
