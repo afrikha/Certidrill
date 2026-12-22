@@ -1,0 +1,437 @@
+chapter: 36-troubleshooting-rest-apis
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: enauto-qz-36-01
+    objective: "3.6.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script reads the inventory of Catalyst Center without problems, but its request to deploy a template returns 403. With a new token, the result is the same.
+
+        What must be corrected?
+    body:
+      options:
+        - { id: a, text: { en: "The name of the header that carries the token" } }
+        - { id: b, text: { en: "The `Content-Type` header of the request" } }
+        - { id: c, text: { en: "The role of the account that the script uses" } }
+        - { id: d, text: { en: "The delay between the token request and the next call" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          403 means that Catalyst Center recognizes the credentials, but that the account isn't authorized to perform this operation. A new token carries the same rights, so it changes nothing. An administrator must give the account a role that permits the deployment.
+      options:
+        a: { en: "With a wrong header name, the token isn't read and all requests return 401, including the inventory." }
+        b: { en: "An unsupported body format is refused with 415, not 403." }
+        d: { en: "A token can be used as soon as it is returned. An unusable token gives 401." }
+    references:
+      - title: "Deploy Template V2 - Cisco Catalyst Center API 3.1.6 - Cisco DevNet"
+        url: https://developer.cisco.com/docs/catalyst-center/deploy-template-v2/
+
+  # ------------------------------------------------------------------ 2
+  - id: enauto-qz-36-02
+    objective: "3.6.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A new script logs in to SD-WAN Manager with `POST /j_security_check` and keeps the `JSESSIONID` cookie. All its GET requests work, but SD-WAN Manager refuses its first POST request. The user can make the same change in the GUI.
+
+        What is missing from the POST request?
+    body:
+      options:
+        - { id: a, text: { en: "The cookie value in an `Authorization: Bearer` header" } }
+        - { id: b, text: { en: "The token of the session in an `X-XSRF-TOKEN` header" } }
+        - { id: c, text: { en: "The token of the session in an `X-Auth-Token` header" } }
+        - { id: d, text: { en: "The user name and password in an `Authorization: Basic` header" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          With session-based authentication, the cookie is enough for most GET requests, but most POST requests also need a token against cross-site request forgery. The script obtains it with `GET /dataservice/client/token` after the login and sends it in `X-XSRF-TOKEN`.
+      options:
+        a: { en: "A bearer token belongs to the JWT login. The session cookie isn't a JWT, and it is already sent as a cookie." }
+        c: { en: "`X-Auth-Token` is the header of Catalyst Center." }
+        d: { en: "The user is already authenticated, because the GET requests work with the cookie." }
+    references:
+      - title: "Authentication - Cisco Catalyst SD-WAN Manager API, Release 26.2 - Cisco DevNet"
+        url: https://developer.cisco.com/docs/sdwan/authentication/
+
+  # ------------------------------------------------------------------ 3
+  - id: enauto-qz-36-03
+    objective: "3.6.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The request in the exhibit should return a Catalyst Center token, but the reply is 401. The same user name and password open the GUI, and the two variables contain the right values.
+
+        Which change corrects the request?
+    exhibits:
+      - id: ex1
+        title: { en: "Token request" }
+        body: |
+          ```python
+          reply = requests.post(
+              f"{BASE}/dna/system/api/v1/auth/token",
+              json={"username": user, "password": password},
+              verify=CA_BUNDLE,
+              timeout=30,
+          )
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Replace the `json=` argument with `data={\"username\": user, \"password\": password}`." } }
+        - { id: b, text: { en: "Replace the `json=` argument with `headers={\"X-Auth-Token\": password}`." } }
+        - { id: c, text: { en: "Replace the `json=` argument with `params={\"username\": user, \"password\": password}`." } }
+        - { id: d, text: { en: "Replace the `json=` argument with `auth=(user, password)`." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Catalyst Center reads the credentials of the token request in a Basic `Authorization` header. It doesn't look for them in the body, so this request counts as not authenticated. In Requests, `auth=(user, password)` builds the Basic header.
+      options:
+        a: { en: "This sends the credentials as a form, which is still the body of the request. SD-WAN Manager expects a form for its session login, with other field names." }
+        b: { en: "`X-Auth-Token` carries the token in the calls that follow. It never contains the password." }
+        c: { en: "The credentials would appear in the URL, where Catalyst Center doesn't read them and where logs can record them." }
+    references:
+      - title: "Authentication - Cisco Catalyst Center API 3.1.6 - Cisco DevNet"
+        url: https://developer.cisco.com/docs/catalyst-center/authentication/
+
+  # ------------------------------------------------------------------ 4
+  - id: enauto-qz-36-04
+    objective: "3.6.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script written with `requests` sends `GET /organizations/{organizationId}/devices` to the Meraki dashboard, without any query parameter. The organization has 2,300 devices. The status is 200, and the reply contains exactly 1,000 devices.
+
+        How should the script obtain the other devices?
+    body:
+      options:
+        - { id: a, text: { en: "Request the address marked `next` in the `Link` header, until there is none." } }
+        - { id: b, text: { en: "Repeat the request with `page=2`, then `page=3`, until a page is empty." } }
+        - { id: c, text: { en: "Repeat the request with `offset=1001`, then `offset=2001`." } }
+        - { id: d, text: { en: "Send the `scrollId` of the reply in the next request, until there is none." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A round number of results with the status 200 shows a paged reply. This operation returns 1,000 devices per page by default. Meraki puts the addresses of the other pages in the `Link` header of the response, and `next` gives the following page. The Meraki Python library follows them with `total_pages="all"`.
+      options:
+        b: { en: "Page numbers are the method of the ERS API of Cisco ISE." }
+        c: { en: "A position that starts at 1 is the method of the Catalyst Center inventory." }
+        d: { en: "SD-WAN Manager uses a scroll ID for its statistics." }
+    references:
+      - title: "Pagination - Meraki Dashboard API v1 - Cisco Meraki Developer Hub"
+        url: https://developer.cisco.com/meraki/api-v1/pagination/
+      - title: "Get Organization Devices - Meraki Dashboard API v1 - Cisco Meraki Developer Hub"
+        url: https://developer.cisco.com/meraki/api-v1/get-organization-devices/
+
+  # ------------------------------------------------------------------ 5
+  - id: enauto-qz-36-05
+    objective: "3.6.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script gets a token from Catalyst Center, stores it in the headers of the session `cc`, starts a long operation, then runs the loop in the exhibit. In the GUI, the task ended with success after 85 minutes. Three hours after the start, the script is still running and has printed nothing. The network and the controller had no interruption.
+
+        Why does the loop not end?
+    exhibits:
+      - id: ex1
+        title: { en: "Loop" }
+        body: |
+          ```python
+          url = f"{BASE}/dna/intent/api/v1/tasks/{task_id}"
+          while True:
+              try:
+                  reply = cc.get(url, timeout=30)
+                  reply.raise_for_status()
+                  if reply.json()["response"]["status"] != "PENDING":
+                      break
+              except Exception:
+                  pass
+              time.sleep(10)
+          print("task finished")
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The condition is wrong: `SUCCESS` and `FAILURE` are never compared, so they don't end the loop." } }
+        - { id: b, text: { en: "The token expired before the end of the task, and the loop hides the 401 replies." } }
+        - { id: c, text: { en: "The requests are too frequent, and the loop hides the 429 replies." } }
+        - { id: d, text: { en: "The task can't be read after its end, and the loop hides the 404 replies." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A Catalyst Center token is valid for 60 minutes, and the task lasted 85. From the end of the first hour, each request returns 401, `raise_for_status()` raises an exception, and `except Exception: pass` hides it. The loop should request a new token once after a 401, repeat the call, and stop with an error if it fails again. It also needs a deadline.
+      options:
+        a: { en: "`!= \"PENDING\"` is true for `SUCCESS` and for `FAILURE`, so both would end the loop." }
+        c: { en: "One request every 10 seconds is only 6 per minute, far below the limits of Catalyst Center." }
+        d: { en: "The task remains readable: its final state is precisely what the script must read." }
+    references:
+      - title: "Authentication - Cisco Catalyst Center API 3.1.6 - Cisco DevNet"
+        url: https://developer.cisco.com/docs/catalyst-center/authentication/
+      - title: "Get tasks by ID - Cisco Catalyst Center API 3.1.6 - Cisco DevNet"
+        url: https://developer.cisco.com/docs/catalyst-center/get-tasks-by-id/
+
+  # ------------------------------------------------------------------ 6
+  - id: enauto-qz-36-06
+    objective: "3.6.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A script logs in to SD-WAN Manager with `POST /jwt/login` and the default duration, then attaches a feature template to 60 routers. It reads the state of the operation every 20 seconds. After 30 minutes, while some routers are still waiting, this read returns 401.
+
+        The script still has the process ID and the content of the login reply, but no longer has the password. It must report the final result, and no router may be configured twice.
+
+        Which four steps should the script perform, in order? To answer, move the appropriate steps from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 4
+      actions:
+        - { id: rep, text: { en: "Report the result of each router when the process has ended." } }
+        - { id: xsrf, text: { en: "Send `GET /dataservice/client/token`." } }
+        - { id: get, text: { en: "Send `GET /dataservice/device/action/status/{id}` with the ID that the script already has." } }
+        - { id: out, text: { en: "Send `POST /logout`." } }
+        - { id: ref, text: { en: "Send `POST /jwt/refresh` with the refresh token in the body." } }
+        - { id: att, text: { en: "Send `POST /dataservice/template/device/config/attachfeature` with the routers that were waiting." } }
+        - { id: hdr, text: { en: "Put the new access token in the `Authorization` header." } }
+    answer:
+      sequence: [ref, hdr, get, rep]
+    explanation:
+      correct:
+        en: |
+          By default, the access token of the JWT login is valid for 1,800 seconds. Only the token expired: the process continues in SD-WAN Manager under the same ID. The refresh token gives a new access token without the password. The script puts it in the `Authorization` header, reads the same process until its end, then reports the result.
+      options:
+        xsrf: { en: "This request returns the XSRF token of an open session. It doesn't renew a JWT, and the remaining calls to `/dataservice` are GET requests." }
+        out: { en: "This call closes a session opened with `/j_security_check`. The JWT login has no logout operation." }
+        att: { en: "The first process still handles these routers. A second attachment could configure them twice." }
+    references:
+      - title: "Authentication - Cisco Catalyst SD-WAN Manager API, Release 26.2 - Cisco DevNet"
+        url: https://developer.cisco.com/docs/sdwan/authentication/
+      - title: "Device Template - Cisco Catalyst SD-WAN Manager API, Release 26.2 - Cisco DevNet"
+        url: https://developer.cisco.com/docs/sdwan/device-template/
+
+  # ------------------------------------------------------------------ 7
+  - id: enauto-qz-36-07
+    objective: "3.6.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer runs the script in the exhibit against the Meraki dashboard and receives 401. From the same computer, `curl --location-trusted` with the same key and the same URL returns the devices. The variable `key` contains the complete key.
+
+        Which change corrects the script?
+    exhibits:
+      - id: ex1
+        title: { en: "Script" }
+        body: |
+          ```python
+          reply = requests.get(
+              "https://api.meraki.com/api/v1/organizations/549236/devices",
+              headers={"Authorization": f"Bearer {key}"},
+              timeout=30,
+          )
+          print([r.status_code for r in reply.history])
+          print(reply.request.url, reply.status_code)
+          print(sorted(reply.request.headers))
+          ```
+      - id: ex2
+        title: { en: "Output" }
+        body: |
+          ```text
+          [302]
+          https://n392.meraki.com/api/v1/organizations/549236/devices 401
+          ['Accept', 'Accept-Encoding', 'Connection', 'User-Agent']
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Add `allow_redirects=False` to the call, so that `api.meraki.com` answers the request itself." } }
+        - { id: b, text: { en: "Generate the key again from an administrator account that has access to organization 549236." } }
+        - { id: c, text: { en: "Send the request with a session class that keeps `Authorization` when Meraki redirects it." } }
+        - { id: d, text: { en: "Send the key with `auth=(\"Bearer\", key)`, so that Requests adds the header after the redirect." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The output describes the last request sent: it went to another host after a 302, without the `Authorization` header. Requests removes this header when a redirect leads to another host, to protect the credentials. Meraki proposes a `requests.Session` subclass that doesn't rebuild the authentication during a redirect, or its Python library. The class must keep the header for Meraki hosts only. `curl --location-trusted` also keeps the header, which explains why it works.
+      options:
+        a: { en: "The script would then stop at the 302 reply, which doesn't contain the devices." }
+        b: { en: "The key is valid and has access: `curl` obtains the devices with it." }
+        d: { en: "This argument builds a Basic header, not a bearer token. Requests also removes it when the host changes." }
+    references:
+      - title: "Authentication - Meraki Dashboard API v1 - Cisco Meraki Developer Hub"
+        url: https://developer.cisco.com/meraki/api-v1/authorization/
+      - title: "Quickstart — Requests 2.34.2 documentation"
+        url: https://requests.readthedocs.io/en/latest/user/quickstart/
+
+  # ------------------------------------------------------------------ 8
+  - id: enauto-qz-36-08
+    objective: "3.6.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Three applications use the Dashboard API for the same Meraki organization. Every day between 09:00 and 09:10, `vlan-change` receives 429 for some of its PUT requests. It abandons each refused request and continues with the next port, so some ports keep their old VLAN. The exhibit summarizes `GET /organizations/{organizationId}/apiRequests` for these ten minutes.
+
+        `vlan-change` must run at this time, and all three applications must complete their work. Which two changes should be made? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Requests received between 09:00 and 09:10" }
+        body: |
+          ```text
+          userAgent       adminId  sourceIp        average rate
+          inventory-sync  1017     203.0.113.20     1 per second
+          nms-poller      1017     203.0.113.20    14 per second
+          vlan-change     1042     198.51.100.7     2 per second
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Spread the requests of `nms-poller` over a longer period." } }
+        - { id: b, text: { en: "Give `vlan-change` a new API key from a third administrator." } }
+        - { id: c, text: { en: "Reduce the rate of `vlan-change` to one request per second." } }
+        - { id: d, text: { en: "Make `vlan-change` repeat a refused request after the time in `Retry-After`." } }
+        - { id: e, text: { en: "Run `nms-poller` from a public address that no other application uses." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          Meraki accepts 10 requests per second for each organization, and all its API applications share this limit. `nms-poller` exceeds it alone, so its rate must fall until the total is below 10. `vlan-change` has its own fault: it treats a 429 as a final refusal. The request wasn't applied, and the reply gives the time to wait before sending it again.
+      options:
+        b: { en: "`vlan-change` already has another administrator than the other two, and it is still refused. The limit isn't counted for each key." }
+        c: { en: "The total would only fall from 17 to 16 requests per second, still above 10." }
+        e: { en: "The limit for each source address is 100 requests per second. It isn't reached, and the limit of the organization would still apply." }
+    references:
+      - title: "Rate Limit - Meraki Dashboard API v1 - Cisco Meraki Developer Hub"
+        url: https://developer.cisco.com/meraki/api-v1/rate-limit/
+      - title: "Get Organization Api Requests - Meraki Dashboard API v1 - Cisco Meraki Developer Hub"
+        url: https://developer.cisco.com/meraki/api-v1/get-organization-api-requests/
+
+  # ------------------------------------------------------------------ 9
+  - id: enauto-qz-36-09
+    objective: "3.6.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Every night, a script checks that the ThousandEyes test `web-portal` exists in the account group 2071 (`Branches`), and creates it if it is missing. The script uses an API key that can access several account groups. No error is reported, but the organization consumes more units each day, and the users of `Branches` never see the test. The exhibit shows the log of the last three nights.
+
+        The lists that the script reads are complete, and nobody deletes tests. What should be done?
+    exhibits:
+      - id: ex1
+        title: { en: "Log of the script" }
+        body: |
+          ```text
+          20 Dec 02:00:01 GET  /v7/tests?aid=2071    -> 200  web-portal: not found
+          20 Dec 02:00:02 POST /v7/tests/http-server -> 201
+          21 Dec 02:00:01 GET  /v7/tests?aid=2071    -> 200  web-portal: not found
+          21 Dec 02:00:02 POST /v7/tests/http-server -> 201
+          22 Dec 02:00:01 GET  /v7/tests?aid=2071    -> 200  web-portal: not found
+          22 Dec 02:00:02 POST /v7/tests/http-server -> 201
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Remove `aid=2071` from the GET, and delete the extra copies in the account group 2071." } }
+        - { id: b, text: { en: "Give the owner of the key a role that can create tests in the account group 2071." } }
+        - { id: c, text: { en: "Wait after the POST and read the list again, because a new test appears in it later." } }
+        - { id: d, text: { en: "Add `aid=2071` to the POST, and delete the copies in the default account group of the key." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Without `aid`, a request made with an API key applies to the default account group chosen when the key was created. The script therefore checks one group and creates the test in another one. The check never finds it, so each night adds a copy that runs and consumes units. Both requests must name the same group, and the existing copies must be removed.
+      options:
+        a: { en: "The check would then find the test in the default group and stop the copies, but the test would still be missing from `Branches`. The group 2071 contains no copy." }
+        b: { en: "A missing right gives an error, not 201. With another role, the POST would still apply to the default group." }
+        c: { en: "The test created on 20 December is still not found on 22 December, so the delay isn't the cause." }
+    references:
+      - title: "Getting Started with the ThousandEyes API"
+        url: https://docs.thousandeyes.com/product-documentation/getting-started/getting-started-with-the-thousandeyes-api
+      - title: "Account Group Context - ThousandEyes API v7 - Cisco DevNet"
+        url: https://developer.cisco.com/docs/thousandeyes/account-group-context/
+
+  # ------------------------------------------------------------------ 10
+  - id: enauto-qz-36-10
+    objective: "3.6.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        After a maintenance window, an engineer must decide which changes to repeat. Five scripts each requested one change and stopped just after the last line shown in the exhibits. Every HTTP status is in the 200 range.
+
+        What do the extracts prove about each change? Match each extract with the correct conclusion. Each conclusion can be used once, more than once, or not at all.
+    exhibits:
+      - id: ex1
+        title: { en: "Extracts 1 to 3" }
+        body: |
+          ```text
+          1  SD-WAN Manager: attach a feature template to 12 routers
+             POST /dataservice/template/device/config/attachfeature -> 200
+             {"id": "push_feature_template_configuration-5d1c..."}
+
+          2  Catalyst Center: deploy a template for switches to router R7
+             POST /dna/intent/api/v2/template-programmer/template/deploy -> 202
+             GET  /dna/intent/api/v1/tasks/0199f2c4-... -> 200
+             {"response": {"status": "SUCCESS", ...}, "version": "1.0"}
+
+          3  Cisco ISE: create one security group with ERS
+             POST /ers/config/sgt -> 201, Location: .../ers/config/sgt/9a3b...
+             requests.exceptions.JSONDecodeError: Expecting value
+          ```
+      - id: ex2
+        title: { en: "Extracts 4 and 5" }
+        body: |
+          ```text
+          4  Meraki: action batch that updates 40 switch ports
+             GET /organizations/549236/actionBatches/6434... -> 200
+             {"confirmed": true, "status": {"completed": false, "failed": true,
+              "errors": ["(port 17) 'vlan' must be an integer"]}}
+
+          5  Cisco ISE: bulk creation of 500 endpoints with ERS
+             GET /ers/config/endpoint/bulk/1766... -> 200
+             (summary of the final report) SUCCESS: 497, FAIL: 3
+          ```
+    body:
+      reuse: true
+      items:
+        - { id: part, text: { en: "A part of the change was made." } }
+        - { id: unk, text: { en: "The result isn't known yet." } }
+        - { id: none, text: { en: "Nothing was changed." } }
+        - { id: full, text: { en: "The whole change was made." } }
+      targets:
+        - { id: e1, text: { en: "Extract 1" } }
+        - { id: e2, text: { en: "Extract 2" } }
+        - { id: e3, text: { en: "Extract 3" } }
+        - { id: e4, text: { en: "Extract 4" } }
+        - { id: e5, text: { en: "Extract 5" } }
+    answer:
+      mapping:
+        e1: unk
+        e2: none
+        e3: full
+        e4: none
+        e5: part
+    explanation:
+      correct:
+        en: |
+          Extract 1: the reply only gives the ID of a process, whose state must be read with `GET /dataservice/device/action/status/{id}`. Extract 2: when the target isn't applicable for the template, Catalyst Center provisions nothing and the task is still successful. Extract 3: 201 means that the group was created; a creation has no body, so only the decoding failed. Extract 4: an action batch is applied completely or not at all, so one invalid action cancels the 39 others. Extract 5: each resource of an ISE bulk has its own transaction, so 497 endpoints exist and only 3 must be corrected and sent again.
+    references:
+      - title: "Deploy Template V2 - Cisco Catalyst Center API 3.1.6 - Cisco DevNet"
+        url: https://developer.cisco.com/docs/catalyst-center/deploy-template-v2/
+      - title: "Bulk Requests - Cisco Identity Services Engine API v1 - Cisco DevNet"
+        url: https://developer.cisco.com/docs/identity-services-engine/latest/bulk-requests/
