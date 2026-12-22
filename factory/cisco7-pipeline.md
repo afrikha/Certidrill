@@ -1,0 +1,16 @@
+# Cisco wave 7 — CCNP Automation concentration (300-435 ENAUTO) and CCNP Data Center concentration (300-620 DCACI)
+
+Started 2026-12-22, while PR #60 (wave 6) was waiting for CI, on the owner's instruction "En attendant continue les autres certifications" (delegated choice as before: "Agis en autonomie et prends les décisions qui te semblent pertinentes"). Choice: the two exams that complete a professional certification whose core exam is already in the catalogue: ENAUTO with AUTOCOR (CCNP Automation; it also counts for CCNP Enterprise) and DCACI with DCCOR (CCNP Data Center). Both run in parallel.
+
+## Decisions
+- Same choices as the previous waves (owner, 2026-12-07): realistic mock exams (bank ≈ questionCount max × 10 × 1.05), pass threshold 80 % (Cisco publishes pass/fail only), all or nothing, types single/multi/dragdrop/ordering.
+- Version: the newest version announced by Cisco, once R-cisco-13 (ENAUTO) and R-cisco-14 (DCACI) have confirmed it.
+- Queue `factory/cisco7queue.txt`; same task generator (`factory/cisco_tasks.py`, `WAVE` maps both codes to this file).
+- Points carried over from the review of PR #60: rename the AUTOCOR question ids that no longer describe their content; narrow `/openconfig/` in `lib/vendors.ts` to the two repositories cited (`public`, `reference`).
+- Nothing of this wave is pushed before PR #60 is merged (same working branch).
+
+## Runs
+| Run | Result |
+|---|---|
+| Orchestrator | wave 7 set up (ENAUTO + DCACI). R-cisco-13 and R-cisco-14 launched |
+| Carried over from PR #60 | OK : 33 identifiants AUTOCOR trompeurs renommés (tableau dans `factory/reports/RENAME-autocor-ids.md`), validate 0 problème ; `/openconfig/` resserré à `public` et `reference` dans lib/vendors.ts |
