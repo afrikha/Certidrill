@@ -1,0 +1,396 @@
+chapter: 45-troubleshooting
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcai-qz-45-01
+    objective: "4.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Cisco Nexus Dashboard 4.3.1 manages an AI fabric and is integrated with Slurm. A user reports that job 7741 is slow. The engineer wants to see the anomalies of the switches, server NICs and GPUs that this job uses, without those of the other jobs.
+
+        Where should the engineer start?
+    body:
+      options:
+        - { id: a, text: { en: "In the list of the fabrics, with the software version of each switch" } }
+        - { id: b, text: { en: "In the AI jobs tab of the fabric, with the details of this job" } }
+        - { id: c, text: { en: "In the audit log, with the changes made by the administrators" } }
+        - { id: d, text: { en: "In the global alert thresholds, with the values for the GPUs" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The AI jobs tab of the fabric lists the jobs received from Slurm. A job opens with its own tabs, such as Anomalies, GPUs, Topology, Interface analytics and Optics. They show only the switches, servers and GPUs of this job, which defines the scope of the search.
+      options:
+        a: { en: "The versions of the switches say nothing about the components that this job uses." }
+        c: { en: "The audit log helps to find a recent change, after the scope is known. It does not list anomalies by job." }
+        d: { en: "This page sets the values that raise anomalies. It does not show the anomalies of a job." }
+    references:
+      - title: "Cisco Nexus Dashboard - Editing AI Data Center VXLAN Fabric Settings, Release 4.3.1 - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nd/4x/articles-431/editing-fabric-settings-ai_ml-data-center-vxlan.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dcai-qz-45-02
+    objective: "4.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        During a training job, a Nexus 9000 leaf switch writes this message:
+
+        `%TAHUSD-SLOT1-4-BUFFER_THRESHOLD_EXCEEDED: Module 1 Instance 0 Pool-group buffer 90 percent threshold is exceeded!`
+
+        What does this message prove?
+    body:
+      options:
+        - { id: a, text: { en: "The ASIC of module 1 has a hardware fault and must be replaced" } }
+        - { id: b, text: { en: "The PFC watchdog has shut a no-drop queue on module 1" } }
+        - { id: c, text: { en: "Packets of the RoCEv2 class have been dropped on module 1" } }
+        - { id: d, text: { en: "The buffer of an ASIC slice is at 90% or more of its size" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The switch writes this message when the buffer of an ASIC slice reaches 90% utilization, the default threshold. It is a symptom of an oversubscribed output port. Packets are dropped only when the buffer is completely full, and the output discards counter then increases.
+      options:
+        a: { en: "The message reports the use of the buffer, which depends on the traffic. It does not report a defect." }
+        b: { en: "The watchdog acts on a queue that stays paused. This message does not come from it and names no queue." }
+        c: { en: "The threshold is below the full buffer, so nothing is necessarily lost. The message names neither a class nor a port." }
+    references:
+      - title: "Understand Nexus 9000 TAHUSD Buffer Syslog and Congestion - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/switches/nexus-9000-series-switches/217340-understand-the-tahusd-buffer-threshold-e.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dcai-qz-45-03
+    objective: "4.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Two bare-metal GPU servers were restarted last night. Since then, NCCL jobs on these two servers are slow. The test `ib_write_bw` between them reaches the line rate with buffers in host memory, but not with buffers in GPU memory. On both servers, the command `lsmod | grep nvidia_peermem` returns nothing. Their Linux kernel has no DMA-BUF support.
+
+        What should the administrator do?
+    body:
+      options:
+        - { id: a, text: { en: "Load the `nvidia-peermem` module now and at every start" } }
+        - { id: b, text: { en: "Replace the cables between the two servers and the leaf switch" } }
+        - { id: c, text: { en: "Enable the no-drop class for RoCEv2 on the two leaf ports" } }
+        - { id: d, text: { en: "Reset the GPUs of both servers with `nvidia-smi --gpu-reset`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          GPUDirect RDMA lets the adapter read and write GPU memory directly. Without DMA-BUF, it needs the `nvidia-peermem` module, which must be loaded on each start of the node. The test with host memory exonerates the adapters, the cables and the switch.
+      options:
+        b: { en: "The test with host memory uses the same cables and reaches the line rate." }
+        c: { en: "Both tests use the same leaf ports and the same class. Only the memory at the ends of the path is different." }
+        d: { en: "No GPU error is reported, and a reset does not load the missing module." }
+    references:
+      - title: "GPU troubleshooting — NCCL 2.32.3 documentation"
+        url: https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting/gpu_troubleshooting.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dcai-qz-45-04
+    objective: "4.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An AI cluster has eight identical servers, G1 to G8. Several users report slow training since this morning. All the jobs run the same program and read the same shared storage. The exhibit compares the time of one training step with the usual value.
+
+        Where should the engineer look first?
+    exhibits:
+      - id: jobs
+        title: { en: "Jobs of this morning" }
+        body: |
+          ```text
+          Job   Servers          Usual step   Step today
+          ---   --------------   ----------   ----------
+          A     G1               310 ms       311 ms
+          B     G6               310 ms       309 ms
+          C     G1, G2, G3, G4   350 ms       702 ms
+          D     G5, G6, G7, G8   350 ms       688 ms
+          E     G3               310 ms       312 ms
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The shared storage, because it serves all the jobs" } }
+        - { id: b, text: { en: "The backend fabric and its QoS configuration" } }
+        - { id: c, text: { en: "The GPUs of the servers G1 to G4 and their cooling" } }
+        - { id: d, text: { en: "The training program, because all the jobs use it" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Only the jobs that use several servers are slow. The same servers, the same program and the same storage give normal results when a job stays inside one server. What the slow jobs add is the exchange between servers, so the backend fabric and its QoS come first: PFC, ECN, drops and errors.
+      options:
+        a: { en: "Jobs A, B and E read the same storage and are not slower than usual." }
+        c: { en: "G1 and G3 are normal in the jobs A and E, and job D is slow on other servers." }
+        d: { en: "The jobs that run on a single server use the same program at the usual speed." }
+    references:
+      - title: "Initial Incident Report — NVIDIA GPU Debug Guidelines"
+        url: https://docs.nvidia.com/deploy/gpu-debug-guidelines/initial-incident-report.html
+      - title: "Networking Troubleshooting — NCCL 2.32.3 documentation"
+        url: https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting/networking_troubleshooting.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dcai-qz-45-05
+    objective: "4.4.1"
+    difficulty: 2
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        An operations team investigates four problems in an AI cluster with HGX servers and Nexus 9000 Cloud Scale switches.
+
+        Match each observation with the element to examine first. Each element can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: fm, text: { en: "The Fabric Manager service of the server" } }
+        - { id: mem, text: { en: "The locked memory limit of the user" } }
+        - { id: next, text: { en: "The links of the neighbor switch" } }
+        - { id: dscp, text: { en: "The marking of the packets by the servers" } }
+        - { id: sfp, text: { en: "The transceiver of this uplink" } }
+      targets:
+        - { id: t1, text: { en: "All the new CRC errors on a leaf uplink are stomped CRC errors" } }
+        - { id: t2, text: { en: "`nvidia-smi` lists all the GPUs, but new CUDA programs fail with `cudaErrorSystemNotReady`" } }
+        - { id: t3, text: { en: "The RoCEv2 queue of a leaf port stays empty, and the default queue drops packets" } }
+        - { id: t4, text: { en: "NCCL stops with the warning `Call to ibv_create_qp failed`" } }
+    answer:
+      mapping: { t1: next, t2: fm, t3: dscp, t4: mem }
+    explanation:
+      correct:
+        en: |
+          A stomped CRC shows that the neighbor received the frame already damaged, so the search continues there. On a server with NVSwitch, new CUDA programs fail with this error when Fabric Manager is not running. An empty RoCEv2 queue means that the packets are not classified, usually because of their DSCP. NCCL registers memory that cannot be swapped, and a low limit makes this call fail.
+      options:
+        sfp: { en: "The transceiver of the uplink would be the first suspect for CRC errors that are not stomped." }
+    references:
+      - title: "Identify and Trace Nexus 9000 Cloud Scale ASIC CRC - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/switches/nexus-9000-series-switches/216239-nexus-9000-cloud-scale-asic-crc-identifi.html
+      - title: "NVIDIA Fabric Manager"
+        url: https://docs.nvidia.com/datacenter/tesla/fabric-manager-user-guide/index.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dcai-qz-45-06
+    objective: "4.4.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A link between two Nexus 9000 Cloud Scale switches with NX-OS 10.6(x) goes down and comes up several times per day. It belongs to an LACP port channel. The engineer follows Cisco's method to find the cause and to be certain of the faulty component.
+
+        Which five actions are needed, and in which order? To answer, move the appropriate actions from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: pie, text: { en: "Read the root cause that `show pie interface` gives with `link-flap-rca`." } }
+        - { id: all, text: { en: "Replace the cable and both transceivers together." } }
+        - { id: log, text: { en: "Find the port and the time of the flaps in the system messages." } }
+        - { id: swap, text: { en: "If the flaps continue, swap one more component at a time." } }
+        - { id: event, text: { en: "Check in the event history that the link itself fails first, not LACP." } }
+        - { id: repl, text: { en: "Replace the component that the root cause names, and monitor the link." } }
+    answer: { sequence: [log, event, pie, repl, swap] }
+    explanation:
+      correct:
+        en: |
+          The messages give the port and the time. The event history of the interface then separates a physical flap, which starts with a link failure, from a port that LACP initializes again. For a physical flap, the `show pie` command gives the probable cause, which leads to a first replacement. If the problem continues, a swap test changes one component at a time and keeps all the others.
+      options:
+        all: { en: "If several components change together, the flaps may stop, but nobody knows which component was faulty." }
+    references:
+      - title: "Troubleshoot Link Flap Issue on Nexus 9000 - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/switches/nexus-9000-series-switches/221572-troubleshoot-link-flap-issue-on-nexus-90.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dcai-qz-45-07
+    objective: "4.4.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Server G22 sends RoCEv2 traffic to a server on LEAF1, through LEAF3 and SPINE1. The three switches are Nexus 9000 Cloud Scale switches with NX-OS 10.6(x), and they use cut-through switching. The counters were cleared at the same time before a test. The exhibit shows the receiving ports on the path after the test. The CRC counter includes the stomped CRC errors.
+
+        Which two links have a physical fault? (Choose two.)
+    exhibits:
+      - id: crc
+        title: { en: "Errors on the receiving ports" }
+        body: |
+          ```text
+          Switch   Port            Neighbor   CRC     Stomped CRC
+          ------   -------------   --------   -----   -----------
+          LEAF3    Ethernet1/20    G22        600     0
+          SPINE1   Ethernet1/3     LEAF3      1,500   600
+          LEAF1    Ethernet1/49    SPINE1     1,500   1,500
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The link between G22 and LEAF3" } }
+        - { id: b, text: { en: "The link between LEAF3 and SPINE1" } }
+        - { id: c, text: { en: "The link between SPINE1 and LEAF1" } }
+        - { id: d, text: { en: "The link between LEAF1 and the receiving server" } }
+        - { id: e, text: { en: "The link between SPINE1 and LEAF3 in the opposite direction only" } }
+    answer: { optionIds: [a, b] }
+    explanation:
+      correct:
+        en: |
+          The errors that are not stomped appear on the faulty link. LEAF3 receives 600 frames that were damaged between G22 and LEAF3. It forwards them with a stomped CRC, and SPINE1 counts them as stomped. SPINE1 also receives 1,500 - 600 = 900 other damaged frames, so the link between LEAF3 and SPINE1 has its own fault. LEAF1 receives all 1,500 frames already stomped.
+      options:
+        c: { en: "All the CRC errors on LEAF1 are stomped. This link carries the frames that were damaged before and adds no error." }
+        d: { en: "No counter in the exhibit shows a new error on this link. LEAF1 only forwards frames that arrive damaged." }
+        e: { en: "SPINE1 counts the frames that it receives from LEAF3, the direction of this traffic. Nothing is known about the other direction." }
+    references:
+      - title: "Identify and Trace Nexus 9000 Cloud Scale ASIC CRC - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/switches/nexus-9000-series-switches/216239-nexus-9000-cloud-scale-asic-crc-identifi.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dcai-qz-45-08
+    objective: "4.4.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A training job on four GPUs of a server fails. The exhibit shows all the Xid messages of this server. Another job on the other four GPUs continues without errors and ends in one hour. The cluster uses Slurm.
+
+        Which two actions should the administrator take? (Choose two.)
+    exhibits:
+      - id: xid
+        title: { en: "Kernel log of the server, end of the first two lines removed" }
+        body: |
+          ```text
+          [90122.310] NVRM: Xid (PCI:0000:5a:00): 48, ...
+          [90122.518] NVRM: Xid (PCI:0000:5a:00): 45, ...
+          [90122.702] NVRM: Xid (PCI:0000:5a:00): 154, GPU recovery action
+                      changed from 0x0 (none) to 0x2 (node Reboot Required)
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Reset the GPU at `5a:00` and start the failed job again on it" } }
+        - { id: b, text: { en: "Examine the code of the failed job with a memory checker" } }
+        - { id: c, text: { en: "Drain the server in Slurm, so that no new job starts on it" } }
+        - { id: d, text: { en: "Ask for a replacement of the GPU at `5a:00` before any other step" } }
+        - { id: e, text: { en: "Restart the server when the job that still runs has ended" } }
+    answer: { optionIds: [c, e] }
+    explanation:
+      correct:
+        en: |
+          Xid 48 is an uncorrectable memory error, and the usual reaction is a reset of the GPU. Here, the driver also writes Xid 154, which summarizes the recovery action for the whole group of messages and takes precedence: the node must be restarted. The drain keeps new jobs away while the healthy job ends.
+      options:
+        a: { en: "A reset is the reaction to Xid 48 when no Xid 154 is present. This Xid 154 asks for a restart of the node." }
+        b: { en: "This is the reaction to an Xid 13 or 31. An uncorrectable memory error does not come from the program, and Xid 45 only reports the cleanup of the stopped job." }
+        d: { en: "Support is needed if the error persists or comes back after the recovery, or if the repair of the memory fails." }
+    references:
+      - title: "Analyzing Xid Errors with the Xid Catalog — XID Errors"
+        url: https://docs.nvidia.com/deploy/xid-errors/analyzing-xid-catalog.html
+      - title: "Slurm Workload Manager - scontrol"
+        url: https://slurm.schedmd.com/scontrol.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dcai-qz-45-09
+    objective: "4.4.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Four identical servers, S1 to S4, read training data too slowly. An engineer tests GPU 0 of each server with `gdsio`, one server at a time, on the same file system. The value `allow_compat_mode` is true: if GPUDirect Storage can't be used, the reads into a GPU pass through CPU memory without an error. The exhibit shows the results.
+
+        Match each server with the most probable location of its problem. Each location can be used once or not at all.
+    exhibits:
+      - id: res
+        title: { en: "Read throughput in GB/s" }
+        body: |
+          ```text
+          Option   Path                            Acceptance   S1   S2   S3   S4
+          ------   -----------------------------   ----------   --   --   --   --
+          -x 0     Storage -> GPU memory           46           30   12    8    9
+          -x 1     Storage -> CPU memory           46           46   12   46   46
+          -x 2     Storage -> CPU -> GPU memory    30           30   12    8   30
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: sto, text: { en: "The path between the storage and this server" } }
+        - { id: gds, text: { en: "The driver or the settings of GPUDirect Storage" } }
+        - { id: pcie, text: { en: "The PCIe connection of GPU 0" } }
+        - { id: p2p, text: { en: "The direct transfers between the adapter and GPU 0" } }
+        - { id: nvl, text: { en: "The NVLink connections between the GPUs" } }
+      targets:
+        - { id: t1, text: { en: "S1" } }
+        - { id: t2, text: { en: "S2" } }
+        - { id: t3, text: { en: "S3" } }
+        - { id: t4, text: { en: "S4" } }
+    answer:
+      mapping: { t1: gds, t2: sto, t3: pcie, t4: p2p }
+    explanation:
+      correct:
+        en: |
+          On S1, the direct test gives exactly the value of the path through the CPU, and the two other paths are normal: GPUDirect Storage is not used. On S2, even the reads into CPU memory are slow, so the problem comes before the GPU. On S3, both paths that end in GPU 0 are slow, and the reads into CPU memory are normal: their common part is the connection of this GPU. On S4, only the direct path is slow, and it is slower than the path through the CPU, so the data does not simply take the other path.
+      options:
+        nvl: { en: "Each test reads into a single GPU. None of the three paths in the exhibit uses NVLink." }
+    references:
+      - title: "5. Troubleshooting Performance — GPUDirect Storage Installation and Troubleshooting Guide"
+        url: https://docs.nvidia.com/gpudirect-storage/troubleshooting-guide/troubleshooting-performance.html
+      - title: "4. Advanced Troubleshooting — GPUDirect Storage Installation and Troubleshooting Guide"
+        url: https://docs.nvidia.com/gpudirect-storage/troubleshooting-guide/advanced-troubleshooting.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dcai-qz-45-10
+    objective: "4.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A synchronous job with 32 ranks is slow on four servers with eight GPUs each. Ranks 0 to 7 run on server 1, ranks 8 to 15 on server 2, and so on, in the order of the GPUs 0 to 7. GPU n of each server uses adapter n, which is connected to leaf switch LEAFn. No GPU reports an error, and no switch drops packets. Rank 0 reports a timeout. The exhibits show the late ranks and the only leaf switch whose PFC counters increase.
+
+        Which element should be examined first?
+    exhibits:
+      - id: ras
+        title: { en: "Collective operations, several queries of the NCCL RAS subsystem" }
+        body: |
+          ```text
+          Query    28 ranks                    Ranks 5, 13, 21 and 29
+          ------   -------------------------   -------------------------
+          10:01    launched up to 6650         launched up to 6649
+          10:02    launched up to 7012         launched up to 7011
+          ```
+      - id: pfc
+        title: { en: "LEAF5, increase of the PFC counters in 60 seconds" }
+        body: |
+          ```text
+          Port          Connected to   RxPPP     TxPPP
+          -----------   ------------   -------   ------
+          Ethernet1/1   Server 1       0         40211
+          Ethernet1/2   Server 2       0         39874
+          Ethernet1/3   Server 3       912440    0
+          Ethernet1/4   Server 4       0         40102
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Server 1, where rank 0 runs" } }
+        - { id: b, text: { en: "The buffers and the queues of the switch LEAF5" } }
+        - { id: c, text: { en: "Adapter 5 of server 3, used by rank 21" } }
+        - { id: d, text: { en: "GPU 5 in each of the four servers" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Ranks 5, 13, 21 and 29 are the GPUs 5 of the four servers, so all the late ranks use LEAF5. On this switch, only server 3 sends pauses (RxPPP), which means that its adapter cannot absorb the traffic. LEAF5 then has to pause the three other servers (TxPPP). Adapter 5 of server 3, its PCIe link and its driver are the source, and rank 21 is the rank that uses it: 2 × 8 + 5.
+      options:
+        a: { en: "The rank that reports a timeout often waits for another one. Rank 0 is not among the late ranks, and server 1 sends no pause." }
+        b: { en: "LEAF5 is common to the late ranks, but it pauses the servers 1, 2 and 4 only because server 3 pauses it. It is not the origin." }
+        d: { en: "Four GPUs without errors do not fail together. The ranks 5, 13 and 29 are victims of the pauses on their common switch." }
+    references:
+      - title: "RAS — NCCL 2.32.3 documentation"
+        url: https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting/ras.html
+      - title: "Cisco Nexus 9000 Series NX-OS Quality of Service Configuration Guide, Release 10.6(x) - Configuring Priority Flow Control [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/m-configuring-priority-flow-control.html
