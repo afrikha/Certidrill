@@ -38,6 +38,7 @@ Started 2026-12-15, after wave 5 was merged (PR #58), under the owner's standing
 | Q-ensdwi-3c | OK : 54 questions (brouillon), validate 0 problème ; OSPF externe dans OMP : questions alignées sur le guide 26.x |
 | Q-ensdwi-2a | OK : 52 questions (brouillon), validate 0 problème ; cloud-vedge-fleet à vérifier en FIX |
 | Q-ensdwi-4b | OK : 55 questions (brouillon), validate 0 problème ; banque ENSDWI complète |
+| ENSDWI banque complète | OK : 683 questions (brouillon), content:validate 0 problème 0 avertissement, check-cert 0, simulate 10 examens sans manque (591/683 vues), minutes.py appliqué ; tâches FIX (6 banque + cours) et QZ (23) générées ; FIX-ensdwi-bank-* lancés (points à régler tirés des notes), QZ-ensdwi et FIX-ensdwi-course en file |
 
 ## Review / FIX notes
 - ENSDWI Umbrella vs Secure Access : les guides Catalyst SD-WAN documentent à la fois l'intégration Cisco Umbrella et l'intégration Cisco Secure Access (depuis 20.13.1 / 17.13.1a) ; R-cisco-12 confirme qu'Umbrella n'est pas renommé côté SD-WAN, alors que le profil ENCOR parle de « Secure Access DNS Defense (formerly Umbrella DNS) ». Décision orchestrateur : écrire les deux noms tels que les guides SD-WAN les emploient ; aucune réponse ne doit dépendre du choix entre ces noms.
