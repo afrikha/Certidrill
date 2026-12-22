@@ -216,6 +216,9 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "docs.cilium.io", "tetragon.io", "techdocs.broadcom.com", "docs.oort.io", "fidoalliance.org",
       // Network assurance (ENNA): OpenTelemetry (1.7), voice quality in ITU-T recommendations (2.3), browser waterfalls and recorder (2.5, 3.3).
       "opentelemetry.io", "www.itu.int", "developer.chrome.com",
+      // Security design (SDSI): CAPEC (3.4), CWE and ATLAS, API security, supply chain (SLSA, SBOM formats, Trivy), IEC 62443, NIS2 and DORA (3.5).
+      "capec.mitre.org", "cwe.mitre.org", "atlas.mitre.org", "api-security.owasp.org", "slsa.dev", "spdx.dev", "cyclonedx.org", "trivy.dev",
+      "www.isa.org", "digital-strategy.ec.europa.eu", "www.eiopa.europa.eu",
     ],
     // Shared hosts are not Cisco's: only the references these exams need count as documentation here
     // (learn.microsoft.com stays Microsoft's and docs.aws.amazon.com AWS's for vendorOfUrl, which localizes them).
@@ -235,23 +238,30 @@ export const VENDORS: Record<VendorKey, Vendor> = {
         "/en-us/azure/security/fundamentals/", "/en-us/azure/app-service/", "/en-us/purview/", "/en-us/sharepoint/",
         "/en-us/azure/vpn-gateway/", "/en-us/azure/virtual-wan/", "/en-us/azure/firewall/", "/en-us/azure/firewall-manager/", "/en-us/azure/virtual-network/", "/en-us/azure/route-server/",
         "/en-us/azure/architecture/reference-architectures/hybrid-networking/", "/en-us/azure/networking/", "/en-us/azure/compliance/", "/en-us/microsoft-365/networking/",
-        "/en-us/azure/web-application-firewall/", "/en-us/azure/ddos-protection/", "/en-us/azure/key-vault/", "/en-us/azure/defender-for-cloud/", "/en-us/azure/role-based-access-control/",
+        "/en-us/azure/web-application-firewall/", "/en-us/azure/ddos-protection/", "/en-us/azure/key-vault/", "/en-us/azure/defender-for-cloud/", "/en-us/azure/role-based-access-control/", "/en-us/azure/azure-functions/",
       ],
       "support.microsoft.com": ["/en-us/windows/", "/en-us/office/", "/en-us/topic/", "/en-us/onedrive/", "/en-us/outlook/"],
       // Apple user guides are under /guide/; Apple support articles are /en-us/<article id> (e.g. /en-us/102210).
       "support.apple.com": ["/guide/", "/en-us/"],
       "support.google.com": ["/android/", "/drive/", "/websearch/", "/googleplay/"],
       "man7.org": ["/linux/man-pages/"],
-      "docs.aws.amazon.com": ["/iam/", "/amazons3/", "/elasticloadbalancing/", "/directconnect/", "/security-ir/", "/awscloudtrail/", "/ebs/", "/vpc/", "/AWSEC2/", "/wellarchitected/", "/autoscaling/", "/vpn/", "/network-manager/", "/network-firewall/", "/whitepapers/latest/aws-vpc-connectivity-options/", "/interconnect/", "/waf/", "/kms/", "/securityhub/", "/config/", "/guardduty/", "/AmazonCloudWatch/"],
+      "docs.aws.amazon.com": ["/iam/", "/amazons3/", "/elasticloadbalancing/", "/directconnect/", "/security-ir/", "/awscloudtrail/", "/ebs/", "/vpc/", "/AWSEC2/", "/wellarchitected/", "/autoscaling/", "/vpn/", "/network-manager/", "/network-firewall/", "/whitepapers/latest/aws-vpc-connectivity-options/", "/interconnect/", "/waf/", "/kms/", "/securityhub/", "/config/", "/guardduty/", "/AmazonCloudWatch/", "/lambda/"],
       "aws.amazon.com": ["/compliance/", "/directconnect/sla/", "/vpn/site-to-site-vpn-sla/"],
       "cloud.google.com": ["/security/compliance/"],
-      "docs.cloud.google.com": ["/network-connectivity/docs/", "/logging/docs/", "/vpc/docs/", "/firewall/docs/", "/nat/docs/", "/architecture/", "/armor/docs/", "/kms/docs/", "/docs/security/", "/security-command-center/docs/", "/iam/docs/", "/monitoring/docs/", "/vpc-service-controls/docs/"],
+      "docs.cloud.google.com": ["/network-connectivity/docs/", "/logging/docs/", "/vpc/docs/", "/firewall/docs/", "/nat/docs/", "/architecture/", "/armor/docs/", "/kms/docs/", "/docs/security/", "/security-command-center/docs/", "/iam/docs/", "/monitoring/docs/", "/vpc-service-controls/docs/", "/run/docs/"],
       "tetragon.io": ["/docs/"],
       "techdocs.broadcom.com": ["/us/en/vmware-cis/"],
       "fidoalliance.org": ["/specifications/"],
       "opentelemetry.io": ["/docs/"],
       "www.itu.int": ["/rec/"],
       "developer.chrome.com": ["/docs/devtools/"],
+      "slsa.dev": ["/spec/"],
+      "spdx.dev": ["/use/specifications/"],
+      "cyclonedx.org": ["/specification/"],
+      "trivy.dev": ["/docs/"],
+      "www.isa.org": ["/standards/"],
+      "digital-strategy.ec.europa.eu": ["/en/policies/"],
+      "www.eiopa.europa.eu": ["/digital-operational-resilience-act-dora_en"],
       "www.gnu.org": ["/software/bash/", "/software/diffutils/"],
       "github.com": ["/meraki/dashboard-api-python", "/ciscodevnet/", "/modelcontextprotocol/python-sdk", "/openconfig/public", "/openconfig/reference", "/openconfig/gnmi", "/openconfig/gnoi", "/mbj4668/pyang", "/yangmodels/yang", "/ktbyers/netmiko", "/open-gitops/documents"],
       "ktbyers.github.io": ["/netmiko/"],
@@ -274,7 +284,7 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "oasis-open.github.io": ["/cti-documentation/"],
       "docs.oasis-open.org": ["/cti/", "/cacao/", "/security/saml/"],
       "www.aicpa-cima.com": ["/resources/"],
-      "www.nist.gov": ["/cyberframework"],
+      "www.nist.gov": ["/cyberframework", "/itl/ai-risk-management-framework"],
       "sigmahq.io": ["/docs/"],
       "www.ftc.gov": ["/business-guidance/"],
       "virustotal.github.io": ["/yara-x/"],
@@ -292,7 +302,7 @@ export const VENDORS: Record<VendorKey, Vendor> = {
     // Cisco publishes no partial credit.
     scoring: { multi: "all_or_nothing", dragdrop: "all_or_nothing", command: "per_check", manifest: "per_check" },
     glossary: null,
-    catalogOrder: ["ccst-it", "ccst-net", "ccst-cyber", "ccna", "ccna-auto", "ccna-cyber", "encor", "enarsi", "ensdwi", "ensld", "encc", "enna", "scor", "sise", "sncf", "ssca", "cbrcor", "cbrfir", "dccor", "dcaci", "dcai", "autocor", "enauto", "dcnauto"],
+    catalogOrder: ["ccst-it", "ccst-net", "ccst-cyber", "ccna", "ccna-auto", "ccna-cyber", "encor", "enarsi", "ensdwi", "ensld", "encc", "enna", "scor", "sise", "sncf", "ssca", "sdsi", "cbrcor", "cbrfir", "dccor", "dcaci", "dcai", "autocor", "enauto", "dcnauto"],
   },
 };
 
