@@ -1,0 +1,58 @@
+id: autocor-2e-depends-restart
+objective: "2.5.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An automation API keeps database connections open and must reconnect when the database is restarted. The engineer writes the dependency shown in the exhibit.
+
+    Which statement describes the effect of `restart: true`?
+exhibits:
+  - id: compose
+    title: { en: "compose.yaml" }
+    body: |
+      ```text
+      services:
+        api:
+          image: registry.example.com/netops/api:1.4.0
+          depends_on:
+            db:
+              condition: service_healthy
+              restart: true
+        db:
+          image: postgres:18
+          restart: on-failure
+          environment:
+            POSTGRES_USER: netops
+            POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+          secrets:
+            - db_password
+          healthcheck:
+            test: ["CMD-SHELL", "pg_isready -U netops"]
+            interval: 10s
+            retries: 5
+      secrets:
+        db_password:
+          file: ./db_password.txt
+      ```
+body:
+  options:
+    - { id: a, text: { en: "When an operator runs `docker compose restart db`, Compose also restarts `api`." } }
+    - { id: b, text: { en: "When `db` crashes and Docker restarts it under its `on-failure` policy, Compose also restarts `api`." } }
+    - { id: c, text: { en: "When `api` exits with an error, Compose restarts it repeatedly until `db` reports healthy again." } }
+    - { id: d, text: { en: "When `db` becomes unhealthy, Compose stops `api` until `db` passes its healthcheck again." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      In the long `depends_on` syntax, `restart: true` makes Compose restart the dependent service after it updates or restarts the dependency through an explicit Compose operation, such as `docker compose restart db`. Restarts performed automatically by the container runtime, such as a restart policy after a crash, are excluded.
+  options:
+    b: { en: "Automatic restarts by the container runtime do not trigger the dependent restart; only Compose operations do." }
+    c: { en: "`restart: true` concerns the dependency being restarted, not the dependent's own exit; that would be a restart policy on `api`." }
+    d: { en: "Compose checks `service_healthy` when it starts `api`; it does not stop `api` later when `db` turns unhealthy." }
+references:
+  - title: "Control startup and shutdown order in Compose"
+    url: https://docs.docker.com/compose/how-tos/startup-order/
+  - title: "Workload specification"
+    url: https://docs.docker.com/reference/compose-file/workload-spec/

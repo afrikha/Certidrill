@@ -1,0 +1,41 @@
+id: autocor-2e-anonymous-volume
+objective: "2.5.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A telemetry collector buffers data in `/var/lib/collector`. After `docker compose down` and `docker compose up -d`, the buffer is empty, although `docker volume ls` still lists the volume that the old container used, under a random name.
+
+    What explains the result, and what should the engineer change?
+exhibits:
+  - id: compose
+    title: { en: "compose.yaml" }
+    body: |
+      ```text
+      services:
+        collector:
+          image: registry.example.com/netops/collector:2.3.0
+          volumes:
+            - /var/lib/collector
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`down` empties anonymous volumes before it removes the containers; run `docker compose stop` instead of `down`." } }
+    - { id: b, text: { en: "`down` keeps anonymous volumes, but the next `up` does not reattach them; mount a named volume declared at top level." } }
+    - { id: c, text: { en: "A single path creates a tmpfs mount that lives in memory; add `:rw` to the entry to turn it into a volume." } }
+    - { id: d, text: { en: "Compose reattaches anonymous volumes only with `docker compose up -V`; add that option to every deployment." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      An entry with only a container path creates an anonymous volume. `docker compose down` does not remove anonymous volumes by default, but because they have no stable name, a later `up` does not mount them automatically. Data that must persist belongs in a named volume (`collector-data:/var/lib/collector` plus a top-level `volumes` entry) or a bind mount.
+  options:
+    a: { en: "The old volume still exists with its data; it is simply not mounted by the new container." }
+    c: { en: "tmpfs mounts are declared with `tmpfs` or `type: tmpfs`; a single path in `volumes` is an anonymous volume." }
+    d: { en: "`-V` (`--renew-anon-volumes`) does the opposite: it recreates anonymous volumes instead of reusing data from previous containers." }
+references:
+  - title: "docker compose down"
+    url: https://docs.docker.com/reference/cli/docker/compose/down/
+  - title: "docker compose up"
+    url: https://docs.docker.com/reference/cli/docker/compose/up/

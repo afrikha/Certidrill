@@ -1,0 +1,51 @@
+id: autocor-2e-ports-reach
+objective: "2.5.1"
+type: multi
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A telemetry stack runs on a Docker host with address 198.51.100.10. The dashboards listen on TCP 3000, the time-series database on TCP 8086 and the collector on TCP 57500, each inside its own container. All services are on the project's default network, and no firewall filters traffic.
+
+    Which two connections succeed? Choose two.
+exhibits:
+  - id: compose
+    title: { en: "compose.yaml" }
+    body: |
+      ```text
+      services:
+        dashboards:
+          image: registry.example.com/netops/dashboards:11.2.0
+          ports:
+            - "3000:3000"
+        tsdb:
+          image: registry.example.com/netops/tsdb:2.7.1
+          ports:
+            - "127.0.0.1:8086:8086"
+        collector:
+          image: registry.example.com/netops/collector:2.3.0
+          expose:
+            - "57500"
+      ```
+body:
+  choose: 2
+  options:
+    - { id: a, text: { en: "From workstation 192.0.2.20 to 198.51.100.10:8086" } }
+    - { id: b, text: { en: "From workstation 192.0.2.20 to 198.51.100.10:3000" } }
+    - { id: c, text: { en: "From workstation 192.0.2.20 to 198.51.100.10:57500" } }
+    - { id: d, text: { en: "From the `collector` container to `localhost:3000`" } }
+    - { id: e, text: { en: "From the `collector` container to `tsdb:8086`" } }
+answer: { optionIds: [b, e] }
+explanation:
+  correct:
+    en: |
+      `"3000:3000"` publishes the dashboards on all host interfaces, so remote clients reach 198.51.100.10:3000. Inside the default network, `collector` resolves `tsdb` by service name and uses the container port 8086, whatever the `ports` entry says.
+  options:
+    a: { en: "Port 8086 is published on the host's loopback only, so it cannot be reached through 198.51.100.10." }
+    c: { en: "`expose` does not publish the port on the host." }
+    d: { en: "Inside the `collector` container, `localhost` is `collector` itself, where nothing listens on 3000; use `dashboards:3000`." }
+references:
+  - title: "Workload specification"
+    url: https://docs.docker.com/reference/compose-file/workload-spec/
+  - title: "Networking in Compose"
+    url: https://docs.docker.com/compose/how-tos/networking/
