@@ -49,6 +49,7 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 | Q-cbrfir-2c | 43 questions, 0 problème |
 | Q-cbrfir-4a | 42 questions, 0 problème |
 | Q-cbrfir-3a | 57 questions, 0 problème |
+| Q-cbrfir-5a | 42 questions, 0 problème |
 
 ## Review / FIX notes
 
@@ -71,3 +72,4 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 - Umbrella DNS log, column order (ch. 37): C-cbrfir-6 gives it, C-cbrfir-4 and -5 could not read the page: the course correction pass confirms it on a source or removes the order. PowerShell, Sysinternals and Plaso commands of ch. 25 and 26 were not run: check them on the documentation.
 - IOC / IOA: only one Cisco page separates them (NIST says "indicator"): test clear cases only (trace left by a compromise against behavior in progress).
 - CBRFIR ch. 25: Secure Network Analytics record limits and the Secure Endpoint AND/OR filter rule could not be confirmed by Q-cbrfir-2c: confirm on a source or remove.
+- Q-cbrfir-3a: the correct answer is the longest option in 20 of 41 single questions: rebalance in the correction pass. AWS Well-Architected pages on playbooks and runbooks carry a "historical reference only" banner: cite another page (AWS Security Incident Response, NIST, CACAO) where possible, for CBRCOR 1.1 to 1.3 too.
