@@ -1,0 +1,49 @@
+id: ensdwi-4b-leak-omp-routes
+objective: "4.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    On Edge1, 10.10.10.97/32 is a static route in VRF 1, and 10.20.0.0/16 is a data center prefix that Edge1 learns in VPN 1 from the SD-WAN Controllers. Both must become reachable from VRF 2 on Edge1. After the configuration in the exhibit, VRF 2 contains 10.10.10.97/32. The engineer then changes the route-replicate line to name omp instead of static, and VRF 2 still has no route to 10.20.0.0/16.
+
+    Why is 10.20.0.0/16 never leaked into VRF 2?
+exhibits:
+  - id: cfg
+    title: { en: "Inter-service VRF route leaking on Edge1" }
+    body: |
+      ```text
+      vrf definition 2
+       rd 1:2
+       !
+       address-family ipv4
+        route-replicate from vrf 1 unicast static route-map VRF1_TO_VRF2
+       exit-address-family
+       !
+      !
+      ip prefix-list VRF1_TO_VRF2 seq 5 permit 10.10.10.97/32
+      ip prefix-list VRF1_TO_VRF2 seq 10 permit 10.20.0.0/16
+      !
+      route-map VRF1_TO_VRF2 permit 1
+       match ip address prefix-list VRF1_TO_VRF2
+      !
+      ```
+body:
+  options:
+    - { id: a, text: { en: "OMP routes do not take part in VRF route leaking, which prevents loops in the overlay" } }
+    - { id: b, text: { en: "Route maps that filter leaked routes can match only on tags, so the prefix list is ignored" } }
+    - { id: c, text: { en: "VRF 2 has reached the limit of leaked routes allowed for a service VRF" } }
+    - { id: d, text: { en: "Inter-service VRF leaking requires the source VRF to be leaked into the global VRF first" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "Cisco's restrictions state that OMP routes do not participate in VRF route leaking, to avoid overlay loops. 10.20.0.0/16 is an OMP route in VRF 1, so no route-replicate statement can copy it; only local routes such as the static 10.10.10.97/32 are leaked. Reaching the data center from VRF 2 needs another design, for example advertising the data center prefix in VPN 2 from the data center site."
+  options:
+    b: { en: "Leak filters can match on prefix lists, tags and metrics; the prefix list works, as the leaked 10.10.10.97/32 shows." }
+    c: { en: "A service VRF can leak up to 1000 routes in total; two prefixes are far from that limit." }
+    d: { en: "Leaking between service VRFs is configured directly with route-replicate from vrf in the destination VRF; it does not go through the global VRF." }
+references:
+  - title: "Restrictions for route leaking and redistribution | Route Leaking between VPNs | Cisco Catalyst SD-WAN Routing Configuration Guide, Release 26.x and Later - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/routing/routing-configuration-guide/route-leaking-between-vpns-ref/restrictions-for-route-leaking-and-redistribution.html
+  - title: "Configure route leaking | Route Leaking between VPNs | Cisco Catalyst SD-WAN Routing Configuration Guide, Release 26.x and Later - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/routing/routing-configuration-guide/route-leaking-between-vpns-ref/configure-route-leaking.html

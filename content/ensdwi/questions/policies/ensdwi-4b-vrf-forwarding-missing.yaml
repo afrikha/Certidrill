@@ -1,0 +1,56 @@
+id: ensdwi-4b-vrf-forwarding-missing
+objective: "4.3.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An engineer adds service VPN 10 on Edge1 (site 100) for a new LAN, 10.10.1.0/24, on GigabitEthernet3. The exhibit shows the commands that were committed and the VRF table of Edge1 afterwards. Routers at other sites do not learn 10.10.1.0/24 in VPN 10.
+
+    Which change fixes the problem?
+exhibits:
+  - id: cfg
+    title: { en: "Commands committed on Edge1" }
+    body: |
+      ```text
+      config-transaction
+       vrf definition 10
+        rd 1:10
+        address-family ipv4
+         exit-address-family
+        exit
+       interface GigabitEthernet3
+        no shutdown
+        ip address 10.10.1.1 255.255.255.0
+        exit
+       sdwan
+        omp
+         address-family ipv4 vrf 10
+          advertise connected
+      ```
+  - id: out
+    title: { en: "VRF table of Edge1" }
+    body: |
+      ```text
+      Edge1# show ip vrf brief
+        Name                             Default RD            Interfaces
+        10                               1:10
+        65528                            <not set>             Lo65528
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add advertise static under address-family ipv4 vrf 10 in the sdwan omp section" } }
+    - { id: b, text: { en: "Add vrf forwarding 10 under the tunnel interface of the transport, so that VPN 10 can use the tunnel" } }
+    - { id: c, text: { en: "Add advertise connected under the global address-family ipv4 in the sdwan omp section" } }
+    - { id: d, text: { en: "Add vrf forwarding 10 under GigabitEthernet3, then configure its IP address again" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "The VRF table shows VRF 10 with no interface, so GigabitEthernet3 and its connected subnet are still in the global VRF and OMP has nothing to advertise for VPN 10. The LAN interface must be placed in the VRF with vrf forwarding 10; Cisco's procedure configures vrf forwarding before the IP address, because enabling a VRF on an interface removes its existing address."
+  options:
+    a: { en: "The subnet is a connected route, not a static one, and it is not in VRF 10 yet; adding static routes to the advertisement changes nothing." }
+    b: { en: "Tunnel interfaces stay in the transport VPN (global VRF); service VPN traffic is carried over them with a per-VRF label, not by putting the tunnel in a service VRF." }
+    c: { en: "Advertising connected routes of the global VRF would concern the transport side; the requirement is to advertise the LAN in VPN 10." }
+references:
+  - title: "Segmentation [Cisco SD-WAN] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/configuration/segmentation/ios-xe-17/segmentation-book-xe/segmentation.html

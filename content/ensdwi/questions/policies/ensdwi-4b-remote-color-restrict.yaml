@@ -1,0 +1,50 @@
+id: ensdwi-4b-remote-color-restrict
+objective: "4.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The exhibit shows an application-aware routing policy applied to Edge1. Toward the site that hosts 10.1.1.0/24, Edge1 has tunnels to the remote mpls, lte and biz-internet TLOCs. At the moment, the only tunnel with latency under 100 ms is the one that ends on the remote biz-internet TLOC; the tunnels that end on the remote mpls and lte TLOCs average 140 ms.
+
+    What happens to traffic from Edge1 to 10.1.1.0/24?
+exhibits:
+  - id: cfg
+    title: { en: "Application-aware routing policy" }
+    body: |
+      ```text
+      policy
+       sla-class SLA1
+        latency 100
+       !
+      app-route-policy AAR1
+        vpn-list vpn1
+         sequence 1
+          match
+           destination-ip 10.1.1.0/24
+          !
+          action
+           sla-class SLA1 preferred-color mpls lte
+           sla-class remote-preference
+            remote-color mpls lte
+            remote-color-restrict
+      ```
+body:
+  options:
+    - { id: a, text: { en: "It is sent over the tunnel to the remote biz-internet TLOC, because that is the only tunnel that meets SLA1" } }
+    - { id: b, text: { en: "It is dropped, because the SLA is not met through the preferred remote colors and the remote color is restricted" } }
+    - { id: c, text: { en: "It is shared across the tunnels to the remote mpls and lte TLOCs, because they are the preferred colors" } }
+    - { id: d, text: { en: "It is sent over any available tunnel, because no strict keyword is configured" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "remote-color mpls lte prefers tunnels that end on those remote colors, and remote-color-restrict limits the traffic to them. Restrict to remote color drops the traffic when the SLA is not met with the preferred remote colors, so the compliant tunnel to the remote biz-internet TLOC cannot be used."
+  options:
+    a: { en: "Without remote-color-restrict, the compliant biz-internet tunnel could be used; the restrict keyword excludes it." }
+    c: { en: "Those tunnels exceed the 100 ms latency of SLA1, and the restricted remote color behavior drops the traffic instead of using non-compliant tunnels." }
+    d: { en: "strict is not the only setting that drops traffic: restricting to the remote color also drops it when the SLA is not met." }
+references:
+  - title: "SLA | Application-Aware Routing | Cisco Catalyst SD-WAN Policies Configuration Guide, Release 26.x and Later - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/policies/policies-configuration-guide/AAR/sla-aar.html
+  - title: "Configure application-aware routing policies | Application-Aware Routing | Cisco Catalyst SD-WAN Policies Configuration Guide, Release 26.x and Later - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/policies/policies-configuration-guide/AAR/configure-application-aware-routing-policies-using-cisco-sd-wan-manager.html
