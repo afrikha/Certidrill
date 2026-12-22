@@ -1,0 +1,41 @@
+id: enauto-5b-fm-blocking-async-tool
+objective: "5.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Ten AI agents share a FastMCP server that uses HTTP. When a router answers slowly to the tool in the exhibit, all the other tools stop answering too, also those that don't use the network.
+
+    Which change corrects the problem?
+exhibits:
+  - id: ex1
+    title: { en: "Tool" }
+    body: |
+      ```python
+      @mcp.tool
+      async def router_version(device: str) -> str:
+          """Return the IOS XE version of a router."""
+          reply = requests.get(url_of(device), auth=AUTH, verify=CA,
+                               headers=HEADERS, timeout=(5, 30))
+          reply.raise_for_status()
+          return reply.json()["Cisco-IOS-XE-native:version"]
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Write `await requests.get(...)` in the function." } }
+    - { id: b, text: { en: "Declare the tool with `def` instead of `async def`." } }
+    - { id: c, text: { en: "Add `timeout=60.0` to the decorator `@mcp.tool`." } }
+    - { id: d, text: { en: "Create the server with `mask_error_details=False`." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      An `async def` tool runs in the event loop of the server. `requests.get()` is synchronous, so it blocks this loop and every other request waits. FastMCP runs a `def` tool in a thread, and the loop stays free. Another solution is to keep `async def` with an asynchronous HTTP client.
+  options:
+    a: { en: "`requests.get()` isn't a coroutine. It blocks first, and then `await` raises a `TypeError`." }
+    c: { en: "The blocked event loop can't manage the timeout before the request ends, and the other tools would still wait." }
+    d: { en: "The option concerns the error messages. No error occurs here." }
+references:
+  - title: "Tools - FastMCP"
+    url: https://gofastmcp.com/docs/servers/tools
