@@ -13,7 +13,7 @@ The usual exchange starts at the application (**SP-initiated**):
 
 1. The user opens the application, which has no session for this browser.
 2. The SP redirects the browser to the IdP with an **AuthnRequest**. It keeps the requested page in **RelayState** or in its own state.
-3. The IdP authenticates the user, or uses the session that already exists. Multifactor authentication and device checks happen **here**.
+3. The IdP authenticates the user, or uses the session that already exists. Multifactor authentication and device checks happen **here**. If the request contains `ForceAuthn` set to true, the IdP must authenticate the user again instead of using its session.
 4. The IdP returns an HTML form that the browser posts to the SP's **assertion consumer service (ACS) URL**. The form contains the SAML response with the signed assertion.
 5. The SP validates the assertion, creates its own session and shows the requested page.
 
@@ -80,7 +80,9 @@ In Duo Single Sign-On, a generic SAML application adds these settings for the re
 | **Assertion encryption** | Encrypt the assertion, if the SP supports it |
 | **Map attributes**, **Role attributes** | The names under which the SP receives user attributes, roles or groups |
 
-The **NameID** is the most common cause of "the login works at the IdP, but the application says unknown user". Its value must be the identifier that the application stores. Secure Access, for example, expects the user principal name in the NameID, and that user must already exist in Secure Access.
+The **NameID** is the most common cause of "the login works at the IdP, but the application says unknown user". Its value must be the identifier that the application stores. Secure Access, for example, expects the user principal name in the NameID, and that user must already exist in Secure Access. When the directory stores another form of the name, **attribute transformations** change the value before it is sent; the rules run from top to bottom.
+
+Two more settings of a Duo application explain many first-day failures. **User access**: no active user can log in to a new application until you grant access to all users or to selected groups. **Service Provider Login URL**: the address opened when the user starts from the portal, for an application that does not accept IdP-initiated logins.
 
 A **persistent** identifier is the same at each login without revealing the user's name; a **transient** one gives the user a form of anonymity at the SP.
 
@@ -100,7 +102,7 @@ Plan the **renewal** of both. If the IdP starts signing with a new key and the S
 
 Cisco Secure Access shows the usual options. Its service provider certificate is renewed every year:
 
-- An IdP that reads the **metadata URL** imports the new certificate by itself. This is the preferred method.
+- An IdP that reads the **metadata URL** imports the new certificate by itself. This is the preferred method, with one exception: when several Secure Access organizations use the same IdP with **organization-specific entity IDs** (chapter 26), the URL must not be used. Add the certificate by hand to each configuration of the IdP.
 - Without automatic import, an administrator adds the new certificate to the IdP. This matters only if the IdP validates the signature of the requests, which many do not. An IdP that validates and still has the old certificate can refuse the logins.
 - When the certificate of the *IdP* changes, upload the new IdP metadata to Secure Access, then run a login test.
 
@@ -115,9 +117,13 @@ With Duo SSO as the IdP, the Duo policy of the SAML application decides on the d
 | **Allow all endpoints** | Default: records the trust status, blocks nobody |
 | **Block endpoints that are not trusted** | Refuses unmanaged devices |
 | **Allow endpoints from these IP addresses** | Exempts some addresses from the check |
-| Cisco Secure Endpoint integration | Also blocks a managed computer that Secure Endpoint reports as compromised |
+| Cisco Secure Endpoint integration | Also blocks a managed computer that Secure Endpoint reports as compromised. It doesn't check that the connector is installed or running: that is the security agent health check (chapter 24) |
 
-The identifiers are values that Duo Desktop reports. **Device registration** binds them to the hardware: **Require devices to be registered using Duo Desktop** uses signatures from a hardware chip (TPM 2.0 on Windows and Linux, Secure Enclave on macOS). **Block devices presenting already registered device identifiers** then refuses another machine that claims the same identity. A computer without this hardware cannot register, and is blocked. Without a management tool, **Desktop Registration as Trust** treats registration itself as the proof of trust.
+The identifiers are values that Duo Desktop reports. **Device registration** binds them to the hardware: **Require devices to be registered using Duo Desktop** uses signatures from a hardware chip (TPM 2.0 on Windows and Linux, Secure Enclave on macOS). **Block devices presenting already registered device identifiers** then refuses another machine that claims the same identity. A computer without this hardware cannot register, and is blocked. Without a management tool, **Desktop Registration as Trust** treats registration itself as the proof of trust; it needs Duo Desktop required and both registration options selected, and it can't be enforced during the enrollment of a new user.
+
+The registration happens during a login with two-factor authentication in the Universal Prompt. A login that skips it (authorized network, remembered device, Bypass status) does not register the computer.
+
+The number of integrations depends on the tool: one for each Active Directory domain, child domains included; with the generic integration, which receives a list of device identifiers, one for each operating system.
 
 Deploy in this order:
 
@@ -126,7 +132,7 @@ Deploy in this order:
 3. Keep **Allow all endpoints** and read the reports: which managed devices are reported as not trusted?
 4. Correct them, activate the integration for all users, then select **Block endpoints that are not trusted** in the policy of the application.
 
-> **Exam trap.** The block option before the deployment of Duo Desktop locks out your own managed computers: Duo has no proof that they are managed.
+> **Exam trap.** The block option before the deployment of Duo Desktop locks out your own managed computers: Duo has no proof that they are managed. Deleting an integration while the policy still blocks has the same effect.
 
 <!-- section: mobile | objectives: 2.5.1 -->
 ## Mobile devices and mobile applications

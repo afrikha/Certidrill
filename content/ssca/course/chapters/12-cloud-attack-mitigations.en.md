@@ -39,7 +39,7 @@ The identity provider (IdP) signs users in to every connected application, so on
 | What the attacker does | Technique | Mitigations to select |
 | --- | --- | --- |
 | Tries a few common passwords on many accounts | Password Spraying | MFA; account use policies (lockout, conditional access by location or device); password policy |
-| Sends push requests until the user accepts | MFA Request Generation | Stronger MFA than one-tap push, such as entering the code shown on the login screen; policies that refuse unusual locations; user training |
+| Sends push requests until the user accepts | MFA Request Generation | Stronger MFA than one-tap push, such as entering the code shown on the login screen; a limit on the number of requests in a period; policies that refuse unusual locations; user training |
 | Relays a login page and keeps the session cookie | Steal Web Session Cookie | MFA bound to the login domain (FIDO key); access only from trusted devices; shorter cookie life; audit of impossible travel |
 | Enrolls their own phone for MFA | Device Registration | MFA to register a device; no enrollment for inactive accounts; first enrollment only from trusted locations or devices |
 | Disables or weakens MFA for some accounts | Modify Authentication Process: MFA | Audit that every account has MFA; MFA that fails closed; controlled enrollment and deactivation |

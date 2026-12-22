@@ -34,9 +34,9 @@ The requirement is set per operating system. The health checks:
 | **Firewall enabled** | Windows, macOS, Linux |
 | **BitLocker** | Windows |
 | **FileVault** | macOS |
-| **Disk encryption** | Linux |
+| **Disk encryption** | Linux: LUKS only, with all of `/` and all of `/home` encrypted |
 | **System password set** | Windows, macOS, Linux |
-| **Security agent installed and running** | Windows, macOS, Linux; you choose the accepted agents |
+| **Security agent installed and running** | Windows, macOS, Linux; you choose the accepted agents, and **any one** of them is enough |
 
 The three encryption checks can exclude virtual machines.
 
@@ -65,7 +65,8 @@ Other settings of the same Duo policy need no agent on the computer:
 Two details matter in questions:
 
 - **Operating Systems** covers both the *access device* (the one that opens the application) and the phone that approves the push. Blocking a mobile system therefore also stops Duo Mobile authentication from it, unless you select **Only check access device operating systems**.
-- **Warn** and **block** have separate schedules: warn immediately and block after 30 days, for example, to give users time to update.
+- **Warn** and **block** have separate schedules: warn immediately and block after 30 days, for example, to give users time to update. The days count from the date when the **version of the user became outdated**, not from the day you save the policy: a version outdated for 90 days is blocked at the next login.
+- Browsers can hide the real version of the system. To tell Windows 11 from Windows 10 reliably, Duo needs Duo Desktop.
 
 **Scope.** Duo applies the settings by precedence: application group policy, application policy, user group policy, then the global policy. A higher policy wins only for the settings that it configures. To protect one sensitive application, give it a custom policy with only the stricter device settings; the global policy supplies the rest.
 
@@ -96,18 +97,20 @@ Secure Access groups requirements in an **endpoint posture profile**. Zero trust
 | System password | Yes | No |
 | Windows domain joined | Yes: Active Directory or Microsoft Entra domain | No |
 | Device management (MDM) | Yes: Intune (Windows, macOS, with optional compliance state) or Jamf (macOS) | No |
-| Browser and browser version | No | Yes |
+| Browser and browser version | No | Yes; with the "latest" choice, an older browser is refused, after the update period you allow |
 
 To build a profile:
 
 - Every requirement is **optional**, but an endpoint must meet **all** the conditions of the requirements that you configure.
 - The **grace period** says how long an outdated operating system version is still accepted.
-- To use Intune or Jamf, configure the integration first.
+- To use Intune or Jamf, configure the integration first, in Security Cloud Control.
 - The domain check asks for the domain SID (Active Directory) or the tenant ID (Entra ID).
 
 **Timers.** Client-based posture is refreshed every **5 minutes**, and a status that is **15 minutes** old or more is considered stale and rejected. These timers do not apply to zero trust access from mobile devices.
 
-**Before the user logs in.** When a Windows device uses zero trust access before user login, posture is limited to the operating system version.
+**Internet traffic.** Client-based profiles can also apply to internet access through zero trust access, but only as a **global** setting, not in a rule.
+
+**Before the user logs in.** When a Windows device uses zero trust access before user login, posture is limited to the operating system version, and the option **Profile runs pre-login** must be enabled in the profile.
 
 > **Exam trap.** "Contractors without any client must have an approved endpoint security agent." A browser-based profile cannot check it. Either install Secure Client and use a client-based profile, or keep browser-based access and require only what the browser can report.
 
@@ -137,7 +140,8 @@ Limits of posture in rules:
 
 - It applies only when the source is a **user** or a **user group**.
 - It is **not evaluated for branch connections**, whose traffic comes through a network tunnel.
-- It does not apply to destinations typed directly into the rule: define a **private resource**.
+- It does not apply to destinations typed directly into the rule: define a **private resource**. In a rule with both kinds, posture covers only the configured resources.
+- A rule that applies to **iOS** devices must not use the **User Authentication Interval** (periodic reauthentication), which iOS does not support.
 
 > **Exam trap.** A failed posture check is not a Block action. If the stem asks why a noncompliant device still has access, look for a lower rule that allows the same user and resource without the posture profile.
 

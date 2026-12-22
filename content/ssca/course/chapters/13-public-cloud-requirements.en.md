@@ -59,9 +59,10 @@ The requirements are the same everywhere: people sign in through a central ident
 
 Behavior worth knowing:
 
-- **AWS.** Inside one account, permissions from identity-based and resource-based policies add up. A **permissions boundary** or a **service control policy** (SCP) works the other way: only what both allow remains. An SCP never grants anything, and it doesn't affect the organization's management account.
-- **Azure RBAC** is additive. A user with Contributor on the subscription and Reader on a resource group remains Contributor everywhere.
-- **Google Cloud.** A role granted on a folder applies to everything below. Basic roles are very broad and shouldn't be used in production; choose predefined or custom roles.
+- **AWS.** Inside one account, permissions from identity-based and resource-based policies add up. Across accounts, both sides must allow the request: the policy of the identity in its account and the policy of the resource in the other. A **permissions boundary** or a **service control policy** (SCP) works as a limit on identity-based policies: only what both allow remains. An SCP never grants anything, and it doesn't affect the organization's management account.
+- **AWS roles for third parties.** When a supplier assumes a role in your account, the trust policy can require an **external ID**, so that another customer of the supplier can't have your role used on its behalf.
+- **Azure RBAC** is additive. A user with Contributor on the subscription and Reader on a resource group remains Contributor everywhere. Deny assignments are created and managed by Azure: you can't create your own directly.
+- **Google Cloud.** A role granted on a folder applies to everything below. Basic roles are very broad and shouldn't be used in production; choose predefined or custom roles. **Workload Identity Federation** lets workloads that run elsewhere, on premises or in another cloud, get access without a service account key.
 
 > **Exam trap.** A guardrail is not a grant. If an SCP allows storage access and no IAM policy does, the user has no access. And a narrower role given lower in the Azure or Google Cloud hierarchy doesn't remove what was inherited from above.
 
@@ -80,7 +81,8 @@ Consequences for scenarios:
 - To **block** one address on AWS, use a network ACL: a security group can't deny.
 - Every AWS subnet has exactly one network ACL; an instance can have several security groups. A rule can name another security group as its source, which avoids listing addresses.
 - By default, an Azure NSG allows traffic inside the virtual network and outbound to the internet, and denies other inbound traffic, except from the Azure load balancer. With an NSG on the subnet **and** on the interface, both must allow the traffic.
-- Without a matching rule, Google Cloud firewalls normally deny inbound and allow outbound traffic. The ready-made **default** network, however, comes with rules that accept SSH and RDP from anywhere.
+- Without a matching rule, Google Cloud firewalls normally deny inbound and allow outbound traffic. The ready-made **default** network, however, comes with rules that accept SSH and RDP from anywhere. Their priority is 65534, so a deny rule with any lower number wins.
+- A Google Cloud **network tag** is a simple attribute: whoever can edit the instance can change its tags, and so the rules that apply. For strict control, target rules by **service account**.
 
 The effect of a stateless control is easy to see in AWS flow logs. A client reaches a web server; the security group allows port 443 inbound, and the network ACL allows it inbound but not the replies:
 
@@ -90,7 +92,7 @@ srcaddr        dstaddr        srcport  dstport  protocol  action
 10.0.1.10      198.51.100.25  443      50112    6         REJECT
 ```
 
-The cause is the network ACL: a security group would have let the reply out. The fix is an outbound rule for the client port range.
+The cause is the network ACL: a security group would have let the reply out. The fix is an outbound rule for the client (ephemeral) port range, for example 1024-65535.
 
 > **Exam trap.** These controls filter on addresses, ports and groups. They don't read a URL, find an exploit or scan a file. That takes inspection: a web application firewall, or a gateway such as those in the next section.
 
@@ -110,7 +112,7 @@ Native controls stop at the border of each provider, with a different syntax on 
 | Egress | Traffic that leaves the cloud network | Decryption, intrusion prevention, antimalware, DLP, URL and FQDN filtering |
 | East-west | Traffic between subnets, VPCs or VNets | Layer 4 segmentation in forwarding mode |
 
-Reading encrypted content requires **proxy mode**, which decrypts; **forwarding mode** decides from addresses, ports, tags and names. Gateways are **centralized** in a shared security VPC or VNet, or **distributed** in each network.
+Reading encrypted content requires **proxy mode**, which decrypts; **forwarding mode** neither proxies nor decrypts, and decides from addresses, ports, tags and names. An egress gateway in forwarding mode can still block malicious addresses and filter on FQDNs. Gateways are **centralized** in a shared security VPC or VNet, or **distributed** in each network.
 
 Rules can use **tags** instead of addresses: when a new server appears with the tag, the policy covers it without an edit.
 
@@ -151,11 +153,11 @@ What is recorded **by default**:
 | --- | --- | --- |
 | AWS | Management events, visible for 90 days in the event history | A trail for longer storage; **data events**, such as reads of S3 objects |
 | Azure | Activity log, kept 90 days | Resource logs (operations inside a resource); a diagnostic setting for longer retention |
-| Google Cloud | Admin Activity audit logs, which can't be disabled | Data Access audit logs, except for BigQuery |
+| Google Cloud | Admin Activity and System Event audit logs, which can't be disabled; Policy Denied audit logs | Data Access audit logs, except for BigQuery |
 
 In all three, changes to resources are recorded, reads of the **data** usually aren't until you ask.
 
-Flow logs contain metadata (addresses, ports, protocol, volume), never the content of the packets. At Google Cloud, they are also **sampled**, and inbound packets denied by a firewall rule don't appear in them: use firewall rules logging for those.
+Flow logs contain metadata (addresses, ports, protocol, volume), never the content of the packets. On AWS, a record with the status NODATA means that there was no traffic in the interval; SKIPDATA means that some records are missing. At Google Cloud, packets are **sampled**, so a short flow can be missed, and inbound packets denied by a firewall rule are not part of the sampling: use firewall rules logging to see which rule acted. Separate records describe dropped traffic.
 
 > **Exam tip.** "Who deleted the virtual machine?" is an audit log. "Did the server contact this address?" is a flow log. "Why is it slow since noon?" is metrics. Chapter 51 adds the Cisco tools.
 

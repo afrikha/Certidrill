@@ -65,15 +65,15 @@ A **check** is a rule that evaluates the identities. Those that match are **fail
 | Application Login Bypasses SSO | Posture | Login to the application with a local user name and password |
 | MFA Flood | Threat | Many failed authentications in a short time: 5 in 2 minutes by default |
 | Impossible Travel | Threat | Two logins from places too far apart for the time between them |
-| Access From Dormant Account | Threat | An account not used for a long time logs in again |
+| Access From Dormant Account | Threat | A **priority account** logs in after a long time (30 days by default) without a successful login in any connected source |
 | Admin Role Assigned to User | Threat | New privilege to verify |
 
 A check supports only certain providers: MFA Flood, for example, reads Duo, Microsoft Entra ID and Okta.
 
 **Tuning.** Checks have default values that you can edit, such as the inactivity time, and lists of exceptions. On a failing user, you can:
 
-- **Mark as normal** one event that proves legitimate: only this occurrence is closed;
-- **Exclude from check** a user for a set period, such as a documented exception;
+- **Mark as normal** behavior, or as suspicious, in the checks based on **events**: for the next 30 days, an observation with the same context raises no failure, but a different context (a new address, for example) still does;
+- **Exclude from check** a user, for a period of up to 180 days or without limit, such as a documented exception. In the checks based on a **state**, such as a missing factor, this is the only choice: there is no event to mark;
 - send a notification to an administrator and, for some checks, to the user or the manager.
 
 Disabling a check is a poor way to reduce noise: a disabled check no longer contributes to the trust level, and it lowers the posture score.
@@ -100,24 +100,24 @@ Points that decide questions:
 - For a period, the **worst event** decides, not the average: ten normal logins do not hide one malicious login.
 - The check **User Trust Level Alert** reports the riskiest users. By default, it leaves out users at the Questionable level.
 
-The **identity posture score** answers another question: not "is this user risky?" but "how healthy is our identity configuration?". It goes from 0 to 100 (higher is better) and combines three scores: users, MFA and non-human identities.
+The **identity posture score** answers another question: not "is this user risky?" but "how healthy is our identity configuration?". It goes from 0 to 100 (higher is better) and combines three scores: users (40 %), MFA (50 %) and non-human identities (10 %).
 
 > **Exam trap.** **Unknown** and **Neutral** are not the same. Neutral is a result: the user was evaluated. Unknown means that there is nothing to evaluate yet.
 
 <!-- section: response | objectives: 2.1.1 -->
 ## From detection to response
 
-**Remediation actions** start from the profile of the user. They depend on the source and on its write permissions:
+**Remediation actions** start from the profile of the user. They depend on the source and on its write permissions, and none works with every source:
 
-| Action | Use |
-| --- | --- |
-| **Send Push Notification** | Ask the user, on an enrolled device, to confirm that they are the person on the phone with the help desk |
-| **Log Out User** | End the active sessions |
-| **Reset MFA** | Remove factors that an attacker may have enrolled |
-| **Quarantine User** | Move the user to a restricted group of the IdP; the group and its policies must exist first |
-| **Delete Guest User** | Remove an unused guest account |
+| Action | Use | Sources (December 2026) |
+| --- | --- | --- |
+| **Send Push Notification** | Ask the user, on an enrolled device, to confirm that they are the person on the phone with the help desk | Duo, Okta |
+| **Log Out User** | End the active sessions | Okta, Entra ID, Google |
+| **Reset MFA** | Remove factors that an attacker may have enrolled, in all the connected IdPs of the user | Okta, Entra ID, Duo, Google |
+| **Quarantine User** | Move the user to a restricted group of the IdP. The group, and policies that take precedence over the others, must exist first; the user is released in Okta, not in CII | **Okta only** |
+| **Delete Guest User** | Remove an unused guest account | Entra ID |
 
-For a compromised account, a password change alone is not enough: end the sessions, reset the password **and** the factors, then move the user to a quarantine group if there is still a doubt.
+For a compromised account, a password change alone is not enough: end the sessions, reset the password **and** the factors, then, if there is still a doubt, restrict the user: quarantine in Okta, or a disabled account elsewhere.
 
 **In Duo**, the trust level appears as a column of the user list, which can be filtered, and an **Identity Insights** tab gives a summary. **In Secure Access**, it appears in the list and in the details of the users, with an explanation. The same IdPs must be connected to CII and to Secure Access, and the first update can take up to 24 hours.
 

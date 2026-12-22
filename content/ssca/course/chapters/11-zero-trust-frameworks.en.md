@@ -54,7 +54,7 @@ The **trust algorithm** combines the access request, the subject database, the a
 
 | Axis | Option A | Option B |
 | --- | --- | --- |
-| How factors are evaluated | **Criteria-based**: every required attribute must be met | **Score-based**: weighted values give a confidence level, compared with the threshold of the resource |
+| How factors are evaluated | **Criteria-based**: every required attribute must be met | **Score-based**: weighted values give a confidence level, compared with the threshold of the resource; below it, the request is denied or the privileges are reduced (read without write, for example) |
 | How requests relate to each other | **Singular**: each request alone; faster, but blind to an attack that stays within the user's role | **Contextual**: takes recent history into account; needs state, detects unusual behavior |
 
 NIST prefers contextual algorithms where the infrastructure allows them. Example: a human resources employee normally opens 20 to 30 records a day. More than 100 in one day may trigger an alert with a contextual algorithm; a singular one sees only valid requests.
@@ -75,7 +75,7 @@ It also describes four **deployment models**, by where the PEP sits:
 | Model | PEP | Strength | Limit |
 | --- | --- | --- | --- |
 | Device agent/gateway | Split: an agent on the device, a gateway directly in front of the resource | Strong device information; suits a robust device management program | Access only from devices with the agent |
-| Enclave | Agent on the device, gateway at the edge of a group of resources | Protects legacy applications that can't have their own gateway | Resources behind the gateway aren't protected one by one |
+| Enclave | Agent on the device, gateway at the edge of a group of resources | Protects legacy applications that can't have their own gateway | Resources behind the gateway may not be protected one by one; users may see some that they have no right to open |
 | Resource portal | One portal in front of the resources | No software on the client: flexible for BYOD and partners | Little information about the device, only while it is connected; the portal can be discovered and attacked |
 | Application sandboxing | Vetted applications run in isolation on the device | Protects the application from a compromised host | Every sandboxed application must be maintained |
 
@@ -128,7 +128,7 @@ Example: a company requires passkeys for every sign-in, but never evaluates the 
 
 Use NIST SP 800-207 to design the access path and choose where to enforce (PE, PA, PEP, trust algorithm). Use the CISA model to assess the current state and plan the next step (pillar, stage, cross-cutting capability).
 
-**Migration.** NIST calls the move a journey, done one business process at a time; zero trust and perimeter-based workflows coexist, possibly for an indefinite period. The steps are: identify the actors, identify the assets, identify key processes and their risks, formulate the policies, choose candidate solutions, deploy and monitor, then expand. A new workflow can first run in **reporting-only** mode: most requests are granted and logged, then the logs are compared with the intended policy.
+**Migration.** NIST calls the move a journey, done one business process at a time; zero trust and perimeter-based workflows coexist, possibly for an indefinite period. The steps are: identify the actors, identify the assets, identify key processes and their risks, formulate the policies, choose candidate solutions, deploy and monitor, then expand. A good first candidate is a low-risk process, used by an identified subset of users rather than by everyone (a purchasing system rather than email), or one that relies on cloud resources or remote workers. A new workflow can first run in **reporting-only** mode: most requests are granted and logged, then the logs are compared with the intended policy. Basic rules, such as refusing a failed MFA, stay enforced.
 
 **Remaining risks.** NIST also lists threats that a zero trust architecture doesn't remove:
 

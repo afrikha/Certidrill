@@ -14,7 +14,7 @@ A phishing proxy also defeats a code that the user types: the user believes in t
 | Method | Push fatigue | Phishing proxy |
 | --- | --- | --- |
 | **Platform authenticator** (passkey: Windows Hello, Touch ID) | Resists | **Resists** |
-| **Roaming authenticator** (FIDO2 security key, passkey on a phone) | Resists | **Resists** |
+| **Roaming authenticator** (FIDO2 security key, passkey on a phone), with PIN or biometrics required | Resists | **Resists** |
 | **Duo Mobile Push with Bluetooth proximity verification** | Resists | **Resists** |
 | Duo Desktop authentication (approval on the same computer) | Resists | Origin check, but not in Duo's list of phishing-resistant methods |
 | **Verified Duo Push** (typed code) | Resists | Does not resist |
@@ -30,7 +30,7 @@ A phishing proxy also defeats a code that the user types: the user believes in t
 **Passkeys (WebAuthn, FIDO2).** The private key stays in the authenticator, and Duo keeps the public key.
 
 - A **platform authenticator** is built into the device. It is convenient for a user with one computer. Linux has none that Duo supports.
-- A **roaming authenticator** is a security key, or a passkey on a phone. It works on several computers and suits shared workstations and administrators. The option **Require user verification with a PIN or biometric** makes a stolen key useless alone; it is off by default, and older keys without FIDO2 user verification are then blocked.
+- A **roaming authenticator** is a security key, or a passkey on a phone. It works on several computers and suits shared workstations and administrators. The option **Require user verification with a PIN or biometric** makes a stolen key useless alone, and Duo asks for it to count the method as phishing-resistant; it is off by default, and older keys without FIDO2 user verification are then blocked.
 
 **Proximity verification.** The user approves a Duo Push, and Bluetooth confirms that the enrolled phone is near the computer. **Duo Desktop** on the computer checks that the request comes from the real Duo prompt, which adds the origin binding. The two devices do not need to be paired.
 
@@ -80,7 +80,7 @@ Where phishing-resistant methods are not possible yet, use **Verified Duo Push**
 <!-- section: access-policies | objectives: 2.3.1 -->
 ## Who must authenticate, and when
 
-Policies apply at four levels, and the most specific wins **setting by setting**: application and group, application, user group, global. The settings that decide whether MFA is asked:
+Policies apply at four levels, and the most specific wins **setting by setting**: application and group, application, user group, global. A user group policy therefore ranks **below** the policy of the application. The settings that decide whether MFA is asked:
 
 | Setting | Options | Use |
 | --- | --- | --- |
@@ -96,16 +96,16 @@ Policies apply at four levels, and the most specific wins **setting by setting**
 | Status | Effect |
 | --- | --- |
 | **Active** | MFA required (default) |
-| **Bypass** | No MFA, and policy restrictions do not apply to this user |
+| **Bypass** | No Duo MFA, and policy restrictions do not apply to this user. Duo Passwordless is **not** skipped |
 | **Disabled** | Login refused |
 | **Locked Out** | Login refused after failed attempts, for example |
 
-> **Exam trap.** A user in **Bypass** status passes even where the policy requires a security key. If one user connects without a second factor and everybody else is prompted, check the status before the policies. A **bypass code** is different: it replaces the second factor, by default for one use or 60 minutes.
+> **Exam trap.** A user in **Bypass** status passes even where the policy requires a security key. If one user connects without a second factor and everybody else is prompted, check the status before the policies. A **bypass code** is different: it replaces the second factor, by default for one use or 60 minutes. The log then gives the reason `bypass_user`, although the status of the user is Active.
 
 <!-- section: risk-based | objectives: 2.3.1 -->
 ## Risk-based factor selection
 
-With **Risk-Based Factor Selection**, a user keeps the usual methods as long as nothing is suspicious. When Duo detects a risk signal, only the strongest methods remain (**step-up**), such as passkeys, security keys or Verified Duo Push with a code. The signals include:
+With **Risk-Based Factor Selection**, a user keeps the usual methods as long as nothing is suspicious. When Duo detects a risk signal, only the strongest methods remain (**step-up**): passkeys, security keys, Verified Duo Push with a code, Duo Desktop authentication, and also bypass codes and YubiKey passcodes. The signals include:
 
 - a push that the user reported as fraud, push harassment of one user, push spray over many users;
 - unrealistic travel, a country mismatch, a network provider never seen before, a large distance between the phone and the computer.
@@ -113,6 +113,8 @@ With **Risk-Based Factor Selection**, a user keeps the usual methods as long as 
 The restriction ends after one secure authentication, or when an administrator clears it. The authentication log has a **Risk-Based Policy Assessment** column, and a preview shows which logins would have been stepped up.
 
 It covers browser applications and those that use the Duo Auth API, not Windows Logon or Duo Unix.
+
+**Risk-Based Device Registration** is another function: it judges the **registration of a new device** in the self-service portal, not the login. In its default **preview** mode, it only reports the suspicious registrations. With automatic enforcement, for the groups you select, the device is **quarantined** until an administrator restores it.
 
 > **Exam trap.** Risk-based selection is a complement, not a guarantee of phishing resistance: the step-up accepts Verified Duo Push, and nothing changes when no signal is detected. For a permanent requirement, use the authentication methods policy.
 
@@ -142,12 +144,12 @@ Each entry gives the user, application, access device, authenticator used, resul
 user    application  factor                                       result   reason
 amara   Finance ERP  Verified Duo Push (Proximity Verification)   success  user_approved
 bruno   Finance ERP  sms_passcode                                 denied   factor_restricted
-chen    VPN          -                                            success  bypass_user
+chen    VPN          bypass_code                                  success  bypass_user
 dana    Mail         duo_push                                     fraud    user_marked_fraud
 ```
 
 - **bruno** used a method that the policy does not allow. The answer is to enroll an allowed method, not to loosen the policy.
-- **chen** is in Bypass status: remove it when the reason has gone.
+- **chen** logged in with a **bypass code**: that is what `bypass_user` means. Check who issued the code and why; a remembered session can outlast it. It doesn't say that the user is in Bypass status.
 - **dana** reported a push request as fraud. The attacker probably has the password: change it, end the sessions, and move the application to Verified Duo Push or better.
 
 | Symptom | Likely cause |

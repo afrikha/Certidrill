@@ -47,7 +47,7 @@ Before any use, two things must exist: identity certificates signed by the CA of
 | **ZTA enrollment** | Identity certificates presented when a device enrolls in, or renews, Zero Trust Access |
 | **Endpoint DLP enrollment** | Enrollment for endpoint data loss prevention |
 
-The same CA certificate can serve several purposes, or each purpose can have its own. If intermediate CAs sign the certificates, upload what completes the chain of trust. A CA certificate **provided by Cisco** for VPN cannot be used for ZTA enrollment.
+The same CA certificate can serve several purposes, or each purpose can have its own. If intermediate CAs sign the certificates, the upload must include them, to complete the chain of trust. A CA certificate **provided by Cisco** for VPN cannot be used for ZTA enrollment.
 
 This page is different from two others with similar names:
 
@@ -62,7 +62,7 @@ This page is different from two others with similar names:
 <!-- section: zta-enrollment | objectives: 2.2.1 -->
 ## Enrolling devices in Zero Trust Access with a certificate
 
-A device must enroll before the Zero Trust Access module of Cisco Secure Client can use it. There are two methods:
+A device must enroll before the Zero Trust Access module of Cisco Secure Client can use it. SSO is the default method; the certificate method replaces it on the devices that receive the configuration file:
 
 | | SAML (single sign-on) | Certificate |
 | --- | --- | --- |
@@ -73,7 +73,7 @@ A device must enroll before the Zero Trust Access module of Cisco Secure Client 
 
 The steps for certificates:
 
-1. **Issue an identity certificate to each user of each device.** It must be tied to a **user, not to the device**. The subject alternative name (SAN) contains the email address of the user, or the UPN contains the user name. This user must be known in Secure Access.
+1. **Issue an identity certificate to each user of each device.** It must be tied to a **user, not to the device**. The subject alternative name (SAN) contains the email address of the user, or the UPN contains the user name; if both are present, the UPN is used. This user must be known in Secure Access.
 2. **Install it in the store of the user**: Windows user store, macOS Keychain, or the directory `~/.cisco/certificates/client/` on Linux.
 3. **Upload the CA certificate** with the purpose **ZTA enrollment**.
 4. **Download the enrollment configuration file.** It lists all the CA certificates designated for ZTA enrollment and is signed against tampering.
@@ -87,7 +87,9 @@ File           <orgID>_ZTA_Enroll_Cert.json
 
 The client selects a certificate whose issuer matches one of the CAs in the file, and enrolls. Keep **one** enrollment file on the device; its name may change.
 
-The device also needs hardware protection for its keys: **TPM 2.0** on Windows, **Secure Enclave** on macOS.
+The device also needs hardware protection for its keys, whatever the method: **TPM 2.0** on Windows and Linux, **Secure Enclave** on macOS.
+
+**Zero trust access before login.** An option keeps private resources reachable before the user logs in to Windows and after they log out. It is for **Windows** computers used by **one person**, who must have logged in and enrolled once. It needs an enrollment configuration file, for SSO or for certificates. No one can answer a prompt then: posture is limited to the operating system version, and step-up authentication is not possible.
 
 > **Exam trap.** As soon as the certificate file is on a device, **SAML enrollment is disabled** on it. A device with the file but without a valid user certificate cannot fall back to the login page.
 
@@ -129,7 +131,7 @@ Result              correct SAML login, no certificate from this CA  -> refused
 | The computer | The field with the device name | Endpoint devices: **Hostname** |
 | A user | The field with the email address or UPN | Users: **Email** |
 
-These identities come from Active Directory through the connector. When the user starts their own VPN, the machine tunnel disconnects.
+These identities come from Active Directory through the connector. When the user starts their own VPN, the machine tunnel disconnects; it comes back when that VPN ends. It is for computers away from the office network, and it does not support a proxy.
 
 > **Exam trap.** A certificate in the **user** store is not available to a machine tunnel. Install the certificate in the machine store.
 
@@ -150,11 +152,19 @@ What happens when you act on the **CA certificate** depends on the purpose:
 | Action | VPN Authentication | ZTA enrollment |
 | --- | --- | --- |
 | Delete the CA certificate, or clear the purpose | Access is prevented **immediately** | New enrollments and renewals fail; devices already enrolled **keep their access** for now |
-| Replace a CA certificate that expires | Upload the new one | Upload the new one **and distribute a new configuration file** |
+| Replace a CA certificate (expired, deleted or revoked) | Upload the new one | Upload the new one **and distribute a new configuration file** |
 
 Secure Access shows a banner for the certificates that have expired or expire within 90 days.
 
-**To remove one device or user from ZTA for good**, do all of the following: remove the enrollment configuration file from the device, remove the identity certificate from the user store, and revoke the certificate on the CA. If a step is missing, the device may enroll again.
+**To remove one device or user from ZTA for good**, follow this order:
+
+1. Remove the user from the **identity provider** (up to 30 minutes to take effect).
+2. **Unenroll** the device in Secure Access.
+3. With certificates, also remove the identity certificate from the user store. The VPN may use the same certificate.
+4. Revoke the certificate on the CA.
+5. Remove the enrollment configuration file from the device.
+
+If a step is missing, the user may enroll again, with SSO.
 
 > **Exam trap.** Deleting the CA certificate to stop **one** stolen laptop cuts every VPN user of that CA, and does not cut the ZTA devices already enrolled. Revoke the certificate of the laptop instead.
 
