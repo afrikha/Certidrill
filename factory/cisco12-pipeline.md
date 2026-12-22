@@ -24,6 +24,7 @@ Set up on 2026-12-22, during the correction passes of wave 11, on the owner's in
 | C-enna-8 | chapitres 45 à 47 (au plus 2 158 mots) ; les pages ThousandEyes divergent sur la fin d'une alerte à plusieurs agents |
 | C-enna-3 | chapitres 22 à 25 (au plus 2 179 mots) ; deux définitions de Response Time chez ThousandEyes, le cours prend le premier octet |
 | C-sdsi-1 | chapitres 00, 11, 12, 13 (au plus 2 174 mots) ; une lecture de www.cisco.com faite à côté de commandes locales |
+| C-enna-7 | chapitres 41 à 44 (au plus 2 175 mots) ; aucune métrique d'alerte documentée pour le type de connexion ni le VPN |
 
 ## Review / FIX notes
 - A-sdsi, for the writers: no question on the difference between incident handling and incident response tools, on whether FedRAMP or CMMC is a regulatory or an industry document, or on signatures that could wait (NIST IR 8547 calls their migration urgent too: the stem gives the deciding fact). HIPAA, CMMC, ISO/IEC 27001 and the GDPR text have no page that can be read from here: scope only, given in the stem, or a distractor. A stem on Duo Push says which push (standard, or with proximity verification).
