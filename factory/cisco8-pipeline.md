@@ -1,0 +1,24 @@
+# Cisco wave 8 — CCNP Security concentration (300-710 SNCF) and CCNP Enterprise concentration (300-420 ENSLD)
+
+Started 2026-12-22, while PR #61 (wave 7) was waiting for CI, on the owner's instruction "Puis lance la vague suivante" (delegated choice as before: "Agis en autonomie et prends les décisions qui te semblent pertinentes"). Choice: two concentration exams whose core exam is already in the catalogue: SNCF with SCOR (CCNP Security) and ENSLD with ENCOR (CCNP Enterprise). Both run in parallel.
+
+## Decisions
+- Same choices as the previous waves (owner, 2026-12-07): realistic mock exams (bank ≈ questionCount max × 10 × 1.05), pass threshold 80 % (Cisco publishes pass/fail only), all or nothing, types single/multi/dragdrop/ordering.
+- Version: the newest version announced by Cisco, once R-cisco-15 (SNCF) and R-cisco-16 (ENSLD) have confirmed it. If one of the two exams is being retired, replace it before the architect step.
+- Queue `factory/cisco8queue.txt`; same task generator (`factory/cisco_tasks.py`, `WAVE` maps both codes to this file).
+- Nothing of this wave was committed or pushed before PR #61 was merged (same working branch).
+- At most 10 agents at once; weekly credit limit of 50 % set by the owner: launch nothing more when they say it is near.
+
+## Runs
+| Run | Result |
+|---|---|
+| Orchestrator | wave 8 set up (SNCF + ENSLD). R-cisco-15 and R-cisco-16 launched |
+| R-cisco-16 | OK : ENSLD v1.1 (texte révisé en 2025) seule version, anglais et japonais ; 5 domaines 25/25/20/20/10 %, 27 sujets, 49 sous-sujets ; coquille de lettres en 5.3 ; hôtes Direct Connect, ExpressRoute, Cloud Interconnect et Mplify ajoutés à lib/vendors.ts ; catalogOrder : ensld après ensdwi, sncf après sise (test mis à jour) ; cisco_tasks.py : règle « conception » pour ENSLD |
+| R-cisco-15 | OK : SNCF v1.2 (27/08/2026) en vigueur, v1.1 retirée ; anglais (japonais selon deux pages) ; 4 domaines 30/30/25/15 %, 23 sujets, 25 sous-sujets ; écrire pour la version 10.x sans dépendre des menus ; hôte docs.snort.org ajouté ; cisco_tasks.py : règle « pare-feu » pour SNCF |
+| A-ensld | OK : 5 domaines, 65 objectifs, 27 chapitres, banque 683, referential OK ; 3.1 regroupé avec 3.2.b et 3.2.c, 4.4 avec 4.5 ; les pièges du profil viennent du cadrage : chaque rédacteur les vérifie sur les sources |
+| Orchestrator | tâches ENSLD générées (7 C, 15 Q) ; C-ensld-1..5 lancés, le reste en file |
+| A-sncf | OK : 4 domaines, 45 objectifs (2.2, 2.5.b et 2.5.c découpés), 28 chapitres, banque 683, referential OK ; www.cisco.com a refusé une rafale de 32 requêtes (403), l'accès est normal à l'unité : les rédacteurs espacent leurs lectures et vérifient les pièges du profil |
+| Orchestrator | tâches SNCF générées (7 C, 13 Q) ; C-sncf-1..5 lancés, le reste en file |
+| PR #61 | fusionnée le 2026-12-22 (CI verte, SonarCloud « Passed », revue traitée) ; branche remise sur main |
+
+## Review / FIX notes
