@@ -30,6 +30,7 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 | C-cbrfir-2 | 4 chapitres, 0 problème ; règle YARA, XOR et Base64 vérifiés par exécution |
 | C-cbrfir-7 | 4 chapitres, 0 problème ; aucun seuil publié pour le score de Secure Malware Analytics |
 | C-cbrfir-6 | 4 chapitres, 0 problème |
+| C-cbrfir-5 | 4 chapitres, 0 problème |
 
 ## Review / FIX notes
 
