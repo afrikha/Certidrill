@@ -26,9 +26,9 @@ TLS works between two applications. It gives confidentiality, integrity and auth
 | The server is always authenticated, the client only **optionally** | For service-to-service traffic where both sides must prove their identity, require **mutual TLS** |
 | The network is not modified | Works over the internet, for any user, without a tunnel |
 | Protects one connection | Each application must use it; other traffic from the same host stays as it is |
-| Ends at the device that terminates it | A load balancer or a proxy that terminates TLS sees clear content; the next section needs its own TLS connection |
+| Ends at the device that terminates it | A load balancer or a proxy that terminates TLS sees clear content; the next section needs its own TLS connection. With a TCP listener, a load balancer passes the encrypted traffic through without decrypting it |
 
-**Versions.** SSL 3.0, TLS 1.0 and TLS 1.1 must not be used. TLS 1.2 is the minimum. TLS 1.3 is preferred: its public-key exchanges all provide forward secrecy, and the handshake is encrypted after the `ServerHello`. Its early data (**0-RTT**) is the exception: it has no forward secrecy guarantee and can be replayed.
+**Versions.** SSL 3.0, TLS 1.0 and TLS 1.1 must not be used. TLS 1.2 is the minimum. TLS 1.3 is preferred: its public-key exchanges all provide forward secrecy, and the handshake is encrypted after the `ServerHello`, so a passive sensor no longer sees the certificate of the server, only the server name sent by the client. Its early data (**0-RTT**) is the exception: it has no forward secrecy guarantee and can be replayed. In TLS 1.2, avoid the `TLS_RSA_WITH_*` suites: without forward secrecy, whoever obtains the private key of the server can decrypt recorded sessions.
 
 **Enforcement.** A service that *accepts* TLS may still accept HTTP. Amazon S3 supports both, so a policy must refuse the unprotected requests:
 
@@ -94,7 +94,7 @@ For a dedicated connection, two protections can be combined:
 | | MACsec | IPsec over the connection |
 | --- | --- | --- |
 | Section protected | The link between your equipment and the provider's equipment | Between your gateway and the gateway of your virtual network |
-| Availability | Depends on the connection: ExpressRoute Direct, or Direct Connect connections that support it | A VPN gateway on each side, reached through the private connection |
+| Availability | ExpressRoute Direct only, not a circuit provisioned by a provider; Direct Connect dedicated connections, their link aggregation groups and partner interconnects, not hosted connections | A VPN gateway on each side, reached through the private connection |
 
 **Inside the provider's network**, the providers add their own protection. Azure uses MACsec for traffic between its datacenters, and Google Cloud encrypts traffic between virtual machines that use internal addresses. This does not cover traffic that leaves for the internet: Google states that the encryption of connections to external IP addresses is the customer's responsibility.
 
@@ -115,6 +115,8 @@ Client-side encryption is the answer when the provider must not be able to read 
 
 **Changing the setting is not retroactive.** When you change the default encryption of an S3 bucket to a KMS key, existing objects keep their previous encryption until they are copied again.
 
+**Disks.** The encryption of an Amazon EBS volume covers the data in the volume, the data moving between the volume and the instance, the snapshots, and the volumes created from them.
+
 <!-- section: keys | objectives: 3.1.1 -->
 ## Keys: envelope encryption, ownership and rotation
 
@@ -124,7 +126,7 @@ Services use **envelope encryption**, with two levels of keys:
 2. A **key encryption key (KEK)** encrypts (*wraps*) the DEKs. It stays in the key management service, often in a hardware security module.
 3. The wrapped DEK is stored **beside** the data. To read, the service asks the key management service to unwrap the DEK.
 
-The KEK gives central control of a large volume of data: remove access to the KEK, and no DEK can be unwrapped. Disabling it makes the data unreadable, although not always at once, because services may keep DEKs in a cache; destroying it makes the loss permanent. This is a way to erase data, and a way to lose production.
+The KEK gives central control of a large volume of data: remove access to the KEK, and no DEK can be unwrapped. Disabling it makes the data unreadable, although not always at once, because services may keep DEKs in a cache: an EBS volume continues to work while it stays attached, then its next attachment fails. A disabled key can be enabled again; destroying it makes the loss permanent. If you are not sure that a key is unused, disable it first and delete it later.
 
 | | Provider-owned key | Customer-managed key |
 | --- | --- | --- |
@@ -140,7 +142,7 @@ An **AWS managed key** lies between the two: you can see it and audit its use, b
 
 > **Exam trap.** "A data key has leaked, so rotate the KMS key" does not solve the problem: the leaked key still opens the data that it encrypted. That data must be encrypted again with a new data key.
 
-**Separation of duties.** The policy of a customer-managed key is separate from the permissions on the storage, so different teams can hold them.
+**Separation of duties.** The policy of a customer-managed key is separate from the permissions on the storage, so different teams can hold them. To download an S3 object encrypted with a KMS key, a user needs access to the object **and** `kms:Decrypt` on the key.
 
 | Requirement | Answer |
 | --- | --- |
@@ -159,5 +161,5 @@ An **AWS managed key** lies between the two: you can see it and audit its use, b
 - IPsec protects all IP traffic between two gateways, without changing the applications; tunnel mode for gateways.
 - GRE and dedicated connections do not encrypt. MACsec protects one link, IPsec goes up to the virtual network's gateway.
 - Server-side encryption is the default; the choice is who controls the key. Client-side encryption hides the data from the provider.
-- Envelope encryption: DEKs encrypt data, the KEK wraps DEKs. Disabling the KEK blocks access to the data.
+- Envelope encryption: DEKs encrypt data, the KEK wraps DEKs. Disabling the KEK blocks access to the data, sometimes with a delay, and can be undone; deletion cannot.
 - Rotating the KEK does not encrypt the data again, and does not repair a leaked data key.

@@ -8,7 +8,7 @@ Organizations meet artificial intelligence twice: their employees **use** genera
 | Whose application? | A third party's generative AI application or model repository | An application, model or agent the organization develops or runs |
 | Who is protected? | Employees and the data they send | The application, its model, its users and its data |
 | Where is it enforced? | On the user's internet traffic, in Secure Access | In front of the application's model connections, or called by the application itself |
-| Example | Staff paste source code into a public chatbot | The assistant on the company's website reveals orders |
+| Example | Staff send customer data to a public chatbot | The assistant on the company's website reveals orders |
 
 Both use the same three families of guardrails: **security**, **privacy** and **safety**. The family named in a stem therefore does not choose the product; the application does.
 
@@ -26,7 +26,7 @@ Cisco describes AI Defense as a purpose-built AI security solution to manage the
 | **AI Inventory** | What AI do we run? | Discovers models, agents and Model Context Protocol (MCP) servers in the organization's cloud environments |
 | **AI Supply Chain Risk Management** | Can we trust what we import? | Scans model files, repositories and MCP servers for hidden risks before they reach development or production, and gives a risk score |
 | **AI Red Teaming** | How can this application be abused? | Runs automated adversarial tests against a model or application and reports its safety and security weaknesses |
-| **AI Runtime Protection** | Is this prompt or answer acceptable now? | Applies security, privacy and safety guardrails to prompts, responses, agent tool calls and MCP traffic in production |
+| **AI Runtime Protection** | Is this prompt or answer acceptable now? | Applies security, privacy and safety guardrails to prompts, responses, agent tool calls and MCP traffic in production; can also enforce lists of allowed and blocked tools |
 
 The four are complementary:
 
@@ -49,7 +49,14 @@ In AI Defense, each protected chat application is declared as an **application**
 | Position | Proxy between the application and its users or model | Called by the application's own code |
 | Traffic seen | Every prompt and response that crosses the gateway | Only what the application submits |
 | Decision | Policy rules can **block** the prompt or the response | A result is returned; the **application** decides what to do |
-| Change needed | Send the traffic through the gateway | Call the API and act on the answer |
+| Change needed | In the configuration of the application, replace the URL of the model with the URL of the gateway | Call the API and act on the answer |
+
+With the **Inspection API**:
+
+- Each connection has its own API key, and the policy is found from this key. Regenerating the key deactivates the previous one immediately: its use returns `401 Unauthorized`.
+- The application must submit every turn that it wants inspected, the answers of the model included. AI Defense does not retrieve the history of a conversation.
+- Violations of the **policy** appear as events and in the API response. If the request itself names the rules to check, violations are in the response only, and no event is generated.
+- To inspect the result of an MCP tool call, send it with the `method` and `params` of the call. MCP notifications are not inspected.
 
 A policy selects guardrails, a direction (prompt, response or both) and whether to block. A violation raises an alert in the event log; if blocking is configured, the content does not reach the user or the model.
 
@@ -61,7 +68,7 @@ Privacy             Card or health data of another customer           Prompt, Re
 Safety              Toxic or harmful content                          Prompt, Response    Block
 ```
 
-**Data location.** The control plane is a service in Cisco's cloud. The data plane, where validation and runtime processing take place, can be used as SaaS or deployed in the customer's private cloud or on the customer's own AI infrastructure. In the customer-hosted deployments, application, model and agent data stay in the customer's environment and only management metadata goes to Cisco. It answers "prompts must not leave the company".
+**Data location.** The control plane is a service in Cisco's cloud. The data plane, where validation and runtime processing take place, can be used as SaaS or deployed in the customer's private cloud or on the customer's own AI infrastructure. In the customer-hosted deployments, application, model and agent data stay in the customer's environment and only management metadata goes to Cisco, over a connection that is opened from the data plane only. It answers "prompts must not leave the company".
 
 > **Exam trap.** "Violations appear in the results, but harmful answers still reach users" describes the API model used without an action in the code, or a guardrail that only alerts. Act on the result, use the gateway, or enable blocking.
 
@@ -72,11 +79,11 @@ Safety              Toxic or harmful content                          Prompt, Re
 
 | Requirement | Function in Secure Access |
 | --- | --- |
-| Know which AI applications employees use | Application discovery |
+| Know which AI applications employees use | **App Discovery**: it needs logging in the rules, and its labels do not block anything (chapter 44) |
 | Allow the approved application, block the others | Internet access rules with those applications as destinations (chapter 34) |
 | Keep users in the company's tenant of an approved application | Tenant controls (chapter 44) |
 | Stop personal data or prompt injection | AI Guardrails rule |
-| Control source code sent to an AI application | Real-time DLP rule (chapter 43) |
+| Control source code files sent to an AI application | Real-time DLP rule with the built-in Source Code identifier; it relies on machine learning and does not work on form data (chapter 43) |
 | Stop the download of a risky model file | **AI supply chain blocking** in the security profile |
 | Inspect what an AI agent exchanges with an MCP server | **AI semantic inspection** in the security profile |
 
@@ -103,10 +110,10 @@ AI Guardrails are configured as a rule type of the **Data Loss Prevention policy
 | Setting | Choice | Point to remember |
 | --- | --- | --- |
 | **Severity** | Level chosen from the risk of the rule | It is not the action |
-| **AI guardrails data classifications** | Built-in or custom classifications | Custom **classifications** are possible, custom **identifiers** are not |
-| **Files control** | File labels, size, type | A rule needs at least one criterion among classifications and file criteria |
+| **AI guardrails data classifications** | Built-in or custom classifications | Custom **classifications** are possible, custom **identifiers** are not: for the company's own terms, add a Real Time DLP rule |
+| **Files control** | File labels, size, type | Files without a label can be included; a rule needs at least one criterion among classifications and file criteria |
 | **Identities** | Users, groups and others, with exclusions | An exclusion always overrides an inclusion |
-| **Destinations** | AI applications, each with **Prompt**, **Response** or **Prompt & Response** | Microsoft Copilot supports Prompt only |
+| **Destinations** | AI applications, each with **Prompt**, **Response** or **Prompt & Response** | Microsoft Copilot supports Prompt only (December 2026) |
 | **Action** | **Monitor** or **Block** | Start with Monitor to measure false positives |
 | **Notifications** | Pop-up and email | Email needs users authenticated through Active Directory, with an email address in the UPN field; none for network or tunnel identities |
 
@@ -154,7 +161,7 @@ Result for an AI research team member: not inspected by this rule, the exclusion
 - Employees **use** third-party AI: AI Access and AI Guardrails in Secure Access. Developers **build** AI: Cisco AI Defense.
 - Security, privacy and safety guardrails exist in both; the application decides, not the family.
 - AI Defense: AI Inventory, AI Supply Chain Risk Management, AI Red Teaming (before), AI Runtime Protection (live).
-- Runtime: a policy is attached to each connection of an application. The gateway can block; the inspection API returns a result and the application acts.
+- Runtime: a policy is attached to each connection of an application. The gateway can block; the inspection API returns a result for what the application submits, and the application acts.
 - An AI Guardrails rule belongs to the DLP policy: classifications, identities, destinations with a direction, Monitor or Block; HTTPS inspection for the same identities.
 - No custom identifiers for AI guardrails; exclusions win; the rule covers only the applications it names.
 - AI semantic inspection: public MCP servers, traffic from VPN, SD-WAN or IPsec, decryption and an Allow rule.

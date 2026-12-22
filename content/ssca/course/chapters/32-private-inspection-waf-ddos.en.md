@@ -21,7 +21,7 @@ An **Allow** action is not the end of the evaluation. When a private access rule
 | Control | Where it is configured | What it stops | Actions |
 | --- | --- | --- | --- |
 | **Intrusion Prevention (IPS)** | IPS profile, selected in the private access rule | Exploits, botnet and command-and-control traffic that match a signature | Block, Log Only or Ignore, per signature |
-| **Security profile for private access** | Security profile, selected in the private access rule | Malicious files (**File Inspection**) and unwanted file types (**File Type Controls**), in uploads and downloads | Block |
+| **Security profile for private access** | Security profile, selected in the private access rule | Malicious files (**File Inspection**) and unwanted file types (**File Type Controls**: the extension and the real type are checked, so a renamed executable is found), in uploads and downloads | Block |
 | **Real-time DLP rule** | Data Loss Prevention policy, separate from the access rules | Sensitive content in files moving to or from the resource | Monitor or Block |
 
 A new private access rule starts with the profiles of the **rule defaults**. A rule left on the default keeps following it: if somebody disables IPS in the rule defaults, every rule that uses the default loses IPS. Cisco recommends not disabling IPS profiles.
@@ -56,7 +56,7 @@ Private resource      Decryption enabled, certificate present
 | Step | How it decides | Limit to remember |
 | --- | --- | --- |
 | Cisco AMP | Reputation of the file's hash | Does not run the file; hashes an archive, not the files inside |
-| Antivirus scanner | Several engines on the content | Scans the first 50 MB; password-protected archives cannot be scanned |
+| Antivirus scanner | Several engines on the content | Scans the first 50 MB; password-protected archives cannot be scanned; archives nested deeper than 16 levels, corrupt files and files with a scanning error are blocked |
 | File analysis with **Cisco Secure Malware Analytics** (optional) | Runs unknown files in a sandbox | Files over 50 MB are not accepted; the first download is not stopped |
 
 A file goes to the sandbox only if AMP does not know it and the antivirus scanner did not block it. The verdict then feeds AMP, so that **later** attempts are blocked. The sandbox region is chosen the first time the feature is enabled in any security profile, and cannot be changed afterwards.
@@ -68,24 +68,26 @@ A file goes to the sandbox only if AMP does not know it and the antivirus scanne
 
 IPS, file inspection, file type blocking and DLP need clear text. For private access, decryption depends on the **resource**, not on a web decryption list:
 
-1. Decryption is enabled for the private resource when it is configured.
-2. The certificate that the resource needs is present in Secure Access.
+1. Decryption is enabled for the private resource when it is configured, with a protocol choice that includes TCP and not UDP.
+2. The certificate of the resource is present in Secure Access with its private key, in PEM format, and with the intermediate certificates that complete the chain.
 3. Decryption is not disabled in the global settings of the access policy.
 
 DLP also needs HTTPS inspection on the default access policy, or on an access rule for the same identities as the DLP rule.
 
-Two consequences decide many questions. **Do Not Decrypt lists** apply to destinations of internet access rules: to exempt a private application, leave decryption off in the private resource. And private destinations typed **directly** in a private access rule, instead of selected as private resources, are not decrypted.
+Two consequences decide many questions. **Do Not Decrypt lists** apply to destinations of internet access rules: to exempt a private application, leave decryption off in the private resource. And private destinations typed **directly** in a private access rule, instead of selected as private resources, are not decrypted. In the same way, traffic allowed by a rule with the **Any** private destination is not evaluated by the DLP policy: select the resources.
 
-Real-time DLP rules can name private resources and resource groups, with the direction **Upload**, **Download** or both. They scan files over HTTP and HTTPS, and over other protocols such as SMB and FTP. They do not scan form data, nor CSV and TXT files, for private resources. Files encrypted with rights management or Microsoft sensitivity labels cannot be opened, so they pass unless another criterion, such as the label, catches them.
+Real-time DLP rules can name private resources and resource groups, with the direction **Upload**, **Download** or both. They scan files over HTTP and HTTPS, and over other protocols such as SMB and FTP. They do not scan form data, nor CSV and TXT files, for private resources. Files encrypted with rights management or Microsoft sensitivity labels cannot be opened, so they pass unless another criterion, such as the file label, catches them. This criterion is case-sensitive and takes the **name** of the sensitivity label, not its display name.
 
 | Symptom | First check |
 | --- | --- |
-| Exploit traffic to a private application is not blocked | IPS disabled in the rule or in the rule defaults; decryption off for the resource or globally |
+| Exploit traffic to a private application is not blocked | IPS disabled in the rule or in the rule defaults; for encrypted traffic, decryption off for the resource or globally |
+| Nobody knows whether the sessions are decrypted | **Decryption logging** in the global settings, then the decryption events in Activity Search |
 | Activity Search shows **Allowed (Would Block)** | The IPS profile is in Detection mode |
 | Malware is stopped on internet downloads, not from a private application | The private access rule has no security profile with File Inspection, or the resource is not decrypted |
 | A CSV export from a private application is not blocked by DLP | DLP does not scan CSV files for private resources |
+| Too many log entries for ordinary connections | **Log Only Security Events** in the rule |
 
-> **Exam trap.** Turning decryption off globally to repair one application also ends intrusion prevention, file inspection and file type blocking everywhere. Turn it off for the one private resource instead.
+> **Exam trap.** Turning decryption off globally to repair one application does not disable intrusion prevention, file inspection or file type blocking, but they lose their effect on the **encrypted** traffic of every private resource. Unencrypted traffic is not affected. Turn decryption off for the one private resource instead.
 
 <!-- section: ddos-classes | objectives: 3.5.1 -->
 ## DDoS attack classes and the control for each
@@ -98,7 +100,7 @@ A distributed denial of service (DDoS) attack uses many compromised systems to e
 | Protocol | 4 | TCP SYN flood | Connection state of servers, load balancers, firewalls | Network DDoS service |
 | Application layer | 7 | HTTP flood, cache-busting | CPU, database and sessions of the application | **WAF** |
 
-Each request of an **HTTP flood** looks valid. Only the rate, the distribution and the mix of clients reveal the attack, and the traffic volume can stay low. A **cache-busting** attack varies the query string so that every request misses the cache and reaches the origin server.
+Each request of an **HTTP flood** looks valid. Only the rate, the distribution and the mix of clients reveal the attack: organic growth keeps the usual mix of countries, clients and pages. The traffic volume can stay low. A **cache-busting** attack varies the query string so that every request misses the cache and reaches the origin server.
 
 A WAF works on HTTP and HTTPS requests; it does not add network capacity. Microsoft states that a perfectly tuned WAF can still be bypassed by a volumetric attack on its public IP address. The two services are therefore combined: AWS Shield with AWS WAF, Azure DDoS Protection with Azure Web Application Firewall. Cisco's cloud WAF service also has both: network DDoS protection, and application-layer **Web DDoS Protection** as an option.
 
@@ -113,13 +115,15 @@ A WAF works on HTTP and HTTPS requests; it does not add network capacity. Micros
 | Challenge or CAPTCHA | Asks the browser to prove that it is one; people pass | Botnets mixed with real users |
 | Bot rules | Recognize known bad bots | Automated clients with a known reputation |
 | Learned baseline (anti-DDoS rule set) | Compares traffic with its usual level and penalizes the clients behind a surge | Distributed floods that fixed limits miss |
-| Match rules on IP, country, header, URI or client fingerprint | Block an identified signature | An attack already analyzed |
+| Match rules on IP, country, header, URI or client fingerprint | Block an identified signature | An attack already analyzed; the fingerprint stays the same when the tool changes its addresses |
 | Managed rules (SQL injection, cross-site scripting) | Block exploits | Application attacks: keep them enabled, but they do not target floods |
 
 Details that change an answer:
 
-- **Counting key.** If the WAF sits behind a proxy or a content delivery network, the source address is the proxy's: count on the forwarded client address (for example the `X-Forwarded-For` header), otherwise all clients share one counter.
-- **Scope.** A rate rule can target one expensive path, such as sign-in, with a lower limit.
+- **Counting key.** If the WAF sits behind a proxy or a content delivery network, the source address is the proxy's: count on the forwarded client address (for example the `X-Forwarded-For` header), otherwise all clients share one counter. A count per country has the same effect: over the limit, the whole country is blocked.
+- **Scope.** With a scope-down statement, a rate rule counts and limits only one path, such as sign-in, with a lower limit. Without it, a client over the limit is blocked everywhere, sign-in included.
+- **Two levels.** AWS recommends a second rate rule after the blocking one, with a lower limit and a CAPTCHA or Challenge action.
+- **Learning.** A learned baseline needs time and traffic: on Azure Application Gateway, at least 24 hours without detection. Assign the rule set before an attack.
 - **Precision.** Rate limits are approximate. AWS WAF, for example, looks back over a window of 1 to 10 minutes (5 by default) and does not guarantee an exact limit.
 - **API routes.** Challenges are designed for HTML pages. Azure WAF, for example, does not support them on API calls: use rate limits there.
 - **Test, then enforce.** Start with an action that only counts or logs, tune the limit on normal traffic, then block. A WAF policy left in detection mode stops nothing.
@@ -135,7 +139,7 @@ Details that change an answer:
 - Allow does not skip inspection: traffic that fails the security controls of the rule is blocked. Posture is a matching criterion, not a security control.
 - IPS Detection mode reports **Allowed (Would Block)**; Prevention mode enforces.
 - AMP judges the hash, the antivirus scanner the content, Secure Malware Analytics the behavior of unknown files, for later downloads only.
-- Decryption for private access is set on the private resource, with its certificate. Do Not Decrypt lists are for internet rules; destinations typed directly in the rule are not decrypted.
+- Decryption for private access is set on the private resource, with its certificate. Do Not Decrypt lists are for internet rules; destinations typed directly in the rule are not decrypted. Without decryption, IPS and file controls act only on unencrypted traffic.
 - DLP for private resources: files, in both directions, over HTTP, HTTPS, SMB or FTP; no form data, no CSV or TXT.
 - Volumetric and protocol attacks go to the network DDoS service; HTTP floods and cache-busting go to the WAF.
 - Close direct access to the origin server.

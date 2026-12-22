@@ -15,7 +15,7 @@ A rule only sees the traffic that crosses its enforcement point. Follow the path
 | VLAN to VLAN inside a branch | Branch device | Local traffic |
 | Server to server in the same subnet | None of them: Secure Workload (chapter 35) | No firewall is on the path |
 
-Meraki documents the point for its Secure Access integration. In an organization with only hubs, hub-to-hub traffic stays on AutoVPN and **does not route through Secure Access**: MX firewall rules must secure it. With spokes connected to the cloud, spoke-to-spoke traffic takes the cloud path and is inspected there.
+Meraki documents the point for its Secure Access integration. In an organization with only hubs, hub-to-hub traffic stays on AutoVPN and **does not route through Secure Access**: MX firewall rules must secure it. With spokes connected to the cloud, spoke-to-spoke traffic takes the cloud path and is inspected there. A **hybrid** spoke, which uses both fabrics, reaches an MX hub of its hub list directly: this traffic bypasses the cloud firewall.
 
 If several points are possible, choose the SSE for identity, posture, DLP and one policy that follows the user; choose the branch device for local traffic and network context (VLAN, zone, WAN link).
 
@@ -39,7 +39,11 @@ Secure Access has **one** access policy, with two types of rule in the same list
 2. Put specific rules above general ones: the exception above the rule it corrects.
 3. The rest goes to the default rule.
 
+The action of a saved rule cannot be changed: create another rule. A rule that contains an **empty** private resource group is dropped entirely.
+
 **Match, then control.** A rule matches on its source, its destination and, for private access, its posture profile. A device that fails posture does not match, and evaluation continues with the next rule. Security controls (IPS profile, security profile, tenant controls) come after the match: an **Allow** rule still blocks traffic that fails them, and the next rule is **not** tried.
+
+**Limits by type of source.** Posture is not evaluated for branch connections. A private rule that names users or groups needs SAML authentication for access from a branch. The IPS and security profiles of a private rule are not compatible with ZTA-enrolled devices as its source. For internet access, posture profiles are applied globally, not per rule.
 
 ```text
 Access policy (first match)
@@ -72,6 +76,9 @@ Swapping rules 2 and 3 blocks Marketing too.
 - **Rule defaults and global settings.** New rules start with the IPS profile, security profile and tenant controls of the **rule defaults**, which can be changed in each rule. **Global settings** apply to every rule and cannot be changed per rule.
 - **Decryption and order.** Some conditions are visible only after decryption. Put the rule that depends on them on top, and a broader rule with decryption enabled below it: the broader rule causes decryption, then the traffic is evaluated again from the top (chapter 42).
 - **Names.** Destination lists that contain domain names work only if DNS lookups go through Secure Access.
+- **Geolocation.** Only in internet **Block** rules without any other destination, at the top of the list, with the exceptions above. The public IP address gives the country: a domain with addresses in several countries may still be reached.
+- **Encrypted files** are blocked by default in downloads, because they cannot be inspected. Allow them in a specific rule for a trusted destination.
+- **Schedule.** A rule can be limited to a period.
 
 **Zero trust access** adds a step before the rules. In the default enforcement mode, **Most Specific Match**, Secure Access first selects the single most specific private resource for the request; only rules with this resource can match.
 
@@ -102,9 +109,11 @@ On Threat Defense, the **access control policy** decides, with rules read top-do
 | Allow it and look for exploits and malware | Allow rule with an **intrusion policy** and a **file policy**, plus a decryption policy for TLS traffic |
 | Send SaaS directly to the internet and the rest to Secure Access | **Policy-based routing** with application criteria, plus an IPsec tunnel |
 
-Threat Defense differs from Secure Access in two ways: the default action is yours to choose, and **Monitor** rules log without ending the evaluation. An application is recognized after a few packets, so an application rule lets the start of the session through.
+Threat Defense differs from Secure Access in two ways: the default action is yours to choose, and **Monitor** rules force the logging of a connection without ending the evaluation: the next matching rule decides, or the default action if none matches. An application is recognized after a few packets, so an application rule lets the start of the session through.
 
-**Routing is not permission.** Policy-based routing selects the exit interface: rules are read top-down, the first match wins, and normal routing is the fallback. The access control policy must still allow the connection.
+**Routing is not permission.** Policy-based routing selects the exit interface: rules are read top-down, the first match wins, and normal routing is the fallback. The access control policy must still allow the connection. The criteria can include applications and user groups. To recognize an application, the device reads the answers of its **trusted DNS servers**: clients that use another resolver do not match.
+
+**Conditions of one rule are combined with AND.** A rule with a URL category and an application matches only traffic that meets both: write separate rules.
 
 > **Exam trap.** An Allow rule without an intrusion policy and a file policy lets exploits and malware pass.
 
@@ -126,7 +135,15 @@ The order on an MX:
 
 Three consequences: an allow-list needs a final Layer 3 deny rule, since the default allows; a Layer 3 allow is not an exception to a Layer 7 deny on an MX (on MR access points, a custom Layer 3 allow bypasses Layer 7); and VPN traffic ignores the outbound Layer 3 rules, while Layer 7 rules still apply to it.
 
-> **Exam trap.** A Layer 3 deny rule from the branch VLAN to the data center subnet has no effect on AutoVPN traffic. Use a **site-to-site outbound firewall** rule. It applies to every MX network in the VPN, so restrict its source, and it filters outbound traffic only.
+| Case | Behavior |
+| --- | --- |
+| Spoke that uses a hub as its default route | Its traffic is evaluated against the outbound Layer 3 rules of the **hub**; content filtering and IPS blocking must run on the spoke, because the exit hub does not apply them |
+| Exception for one VLAN | A **group policy** on the VLAN, with its own rules; it becomes the default for the other policies of these clients |
+| Rule with an FQDN | The MX learns the address from DNS answers that cross it; it cannot read encrypted DNS |
+| Cellular failover rules | Evaluated separately, after the Layer 3 rules have allowed the traffic |
+| Content filtering and QUIC | QUIC cannot be inspected: deny UDP 80 and 443 to force TCP |
+
+> **Exam trap.** A Layer 3 deny rule from the branch VLAN to the data center subnet has no effect on AutoVPN traffic. Use a **site-to-site outbound firewall** rule. It applies to every MX network in the VPN, so restrict its source, and it filters outbound traffic only: the MX cannot block sessions that an IPsec VPN peer starts.
 
 <!-- section: catalyst-sdwan | objectives: 3.6.2 -->
 ## Catalyst SD-WAN
@@ -139,7 +156,7 @@ The enterprise firewall of IOS XE Catalyst SD-WAN devices is **zone-based**. A *
 | **Pass** | Forwards without a session | Needs its own policy in the other direction |
 | **Drop** | Blocks, can log | - |
 
-A **unified security policy** combines the firewall with IPS, URL filtering, Advanced Malware Protection and TLS decryption in an **advanced inspection profile**. It is attached to a rule or to the device; the rule's profile is preferred, and only rules with the **Inspect** action use one. The **self zone** is the device itself: a Drop between the self zone and VPN 0 can cut its control connections.
+A **unified security policy** combines the firewall with IPS, URL filtering, Advanced Malware Protection and TLS decryption in an **advanced inspection profile**. It is attached to a rule or to the device; the rule's profile is preferred, and only rules with the **Inspect** action use one. The **self zone** is the device itself: a Drop between the self zone and VPN 0, the default action included, can cut its control connections, BFD and the IPsec tunnels of the overlay. Allow this traffic explicitly. Rules for **IPv6** have no geolocation, FQDN or identity condition: use prefixes.
 
 **With Secure Access.** The devices build tunnels automatically and send internet traffic with an SSE default route, or selected applications with a data policy. With context sharing, Secure Access receives the **service VPN ID**, usable as a source in internet access rules. Branches that share the same VPN ID get the same policy: the VPN ID cannot tell them apart.
 

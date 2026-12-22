@@ -41,7 +41,7 @@ Consumers and providers are named by groups of workloads:
 | **Inventory filter** | The group crosses scopes (every Windows server, every host with a given CVE); discovery never changes it |
 | **Cluster** | Similar workloads of **one** scope, usually created by discovery; it can change at the next discovery unless it is approved |
 
-Membership is dynamic. A new server with the label `tier=web` enters the groups that select this label, and receives their policies.
+Membership is dynamic. A new server with the label `tier=web` enters the groups that select this label, and receives their policies. The effective query of a scope is its own query **and** those of all its parents. A changed scope query stays in the **draft** state: members, workspaces and clusters change only when the changes are **committed**. **Review query change impact** compares the old and the new query first.
 
 ```text
 Application: Orders     Workspace scope: Corp:Prod:Orders     Catch-all: DENY
@@ -63,7 +63,7 @@ A workload can receive policies from its own scope and from every scope above it
 
 1. **Absolute** policies, from the highest scope to the lowest.
 2. **Default** policies, in the reverse direction: from the lowest scope to the highest.
-3. The **catch-all** of the workspace: of the workload's most specific scope that has policies.
+3. The **catch-all** of the lowest-priority enforced workspace to which the workload belongs, normally that of its most specific scope. A workspace with neither Absolute nor Default policies is ignored, catch-all included.
 
 ```text
 Scopes: Corp > Corp:Prod > Corp:Prod:Orders      Workload: a member of Orders
@@ -93,7 +93,7 @@ The agent receives the policies over a secured channel and translates them into 
 
 | System | Mechanism | Point to remember |
 | --- | --- | --- |
-| Linux | `iptables` and `ip6tables` with `ipset`, or `nftables` on recent systems | Dedicated chains; existing rules can be kept with **Preserve Rules** |
+| Linux | `iptables` and `ip6tables` with `ipset`, or `nftables` on recent systems | Dedicated chains; existing rules can be kept with **Preserve Rules**, and are cleared when it is disabled, the default |
 | Windows, **WAF** mode | Windows Firewall with Advanced Security | If an allow and a deny overlap, **deny wins** whatever the order; Group Policy can conflict |
 | Windows, **WFP** mode | Windows Filtering Platform filters | Follows policy order, first match; overrides Windows Firewall rules; **Preserve Rules** has no effect |
 | Kubernetes pods on Windows nodes | Rules on the virtual switch | Needs WFP mode, with **Preserve Rules** off |
@@ -103,20 +103,23 @@ Common behavior:
 - **Golden rules** are added automatically so that the agent keeps its connection to Secure Workload, even with a Deny catch-all.
 - The agent watches the local firewall. If somebody changes a rule by hand, it restores the policy.
 - Disabling enforcement removes the rules of Secure Workload from the host.
+- Broadcast, multicast and link-local traffic have their own options in the agent profile, enabled by default. If you disable one, a Deny catch-all drops this traffic.
+- In an Istio service mesh, the policies must also allow the ports of the sidecar proxies, with the values that the mesh really uses (15006 is the default inbound port).
 - On Windows, a policy can also select the application path, the service or the user of the process: the same port can be allowed for one program only.
 
-**Without an agent**, Secure Workload can enforce through other points: cloud-native controls (AWS security groups, Azure network security groups, Google Cloud firewall), Secure Firewall Threat Defense devices through the Management Center, or F5 and Citrix load balancers. Agents remain more precise: they also report processes, packages and vulnerabilities.
+**Without an agent**, Secure Workload can enforce through other points: cloud-native controls (AWS security groups, Azure network security groups, Google Cloud firewall), Secure Firewall Threat Defense devices through the Management Center, or F5 and Citrix load balancers. An AWS security group holds allow rules only, so everything else depends on a Deny catch-all. In the Management Center, **Merge** adds the rules of Secure Workload to the existing ones and **Override** replaces them; the catch-all is sent only with **Use Secure Workload Catch All**; manual changes to these rules are overwritten at the next update. Agents remain more precise: they also report processes, packages and vulnerabilities.
 
 > **Exam trap.** An "ALLOW jump servers, then DENY any" pair on the same port works as written in WFP mode. In WAF mode, the overlapping Deny takes precedence and administrators lose access.
 
 <!-- section: vulnerability-assessment | objectives: 3.7.3 -->
 ## Finding vulnerable workloads
 
-The agent reports the installed packages (RPM and dpkg on Linux, the registry on Windows). Secure Workload matches them with known vulnerabilities (CVEs) and shows the result in the workload profile: the vulnerable packages, the processes concerned, and for each CVE its scores and the number of known exploits. Container images can be scanned too, once pod vulnerability scanning is enabled: it is off by default.
+The agent reports the installed packages (RPM and dpkg on Linux, the registry on Windows). Secure Workload matches them with known vulnerabilities (CVEs) and shows the result in the workload profile: the vulnerable packages, the processes concerned, and for each CVE its scores, its **Exploit Count** (the number of times that the CVE was seen exploited during the previous year) and **Last Exploited**. The agent profile must have **Package Visibility** enabled, otherwise no CVE is shown. The CVE data is updated every 24 hours; for an air-gapped cluster, an administrator uploads the data packs. Container images can be scanned too, once pod vulnerability scanning is enabled: it is off by default, does not support Windows images, and needs credentials for a private registry.
 
 | Score or attribute | What it tells | Use |
 | --- | --- | --- |
 | **CVSS** v2 or v3 | Technical severity, 0 to 10 | Baseline; a high score does not mean that attackers use it |
+| Exploit Count, Last Exploited | How often and how recently attackers used the CVE | Of two equal severities, treat the more exploited first |
 | CVSS attributes (attack vector, privileges required) | How the vulnerability is reached | `NETWORK` with no privilege is the case segmentation reduces most |
 | **Cisco Security Risk Score** | Real risk, 0 to 100: Low up to 33, Medium 34 to 66, High from 67 | Prioritization |
 | Risk attributes (**Active Internet Breach**, **Easily Exploitable**, **Fix Available**...) | Exploitation and existence of a fix | Choose between patching and containment |
@@ -153,7 +156,7 @@ Absolute  10        DENY    Corp           Critical-CVE   Any
 
 The ALLOW line keeps a path for repair; on Windows it needs WFP mode, because deny wins in WAF mode. A policy added by hand for an immediate threat is removed after remediation, and the workspace is enforced again.
 
-**Virtual patching** needs the agent on the workload, a CVE data pack on the cluster, and a workload that uses the Threat Defense device as its gateway. A rule selects hosts and CVEs; Secure Workload publishes them to the Management Center, which takes them into account for intrusion policies. The workload itself remains vulnerable, and traffic inside its subnet does not cross the firewall.
+**Virtual patching** needs the agent on the workload, a CVE data pack on the cluster, a workload that uses the Threat Defense device as its gateway, and a network discovery policy in the Management Center that discovers the hosts. A rule selects hosts and CVEs; Secure Workload publishes them to the Management Center, which takes them into account for intrusion policies. The workload itself remains vulnerable, and traffic inside its subnet does not cross the firewall.
 
 > **Exam tip.** Read the constraint. "Cannot be patched for two weeks, must stay online" is a virtual patch or a restricted port; "must be isolated automatically as soon as it is detected" is an Absolute Deny on a CVE filter, prepared in advance.
 
@@ -167,5 +170,5 @@ The ALLOW line keeps a path for repair; on Windows it needs WFP mode, because de
 - Inventory filters cross scopes and are never changed by discovery; clusters stay in one scope.
 - The agent programs the host firewall; enforcement is off by default. On Windows, WAF mode gives priority to deny, WFP mode follows the order.
 - Without an agent: cloud security groups, Threat Defense devices or load balancers.
-- CVSS gives severity, the Cisco Security Risk Score gives real risk.
+- CVSS gives severity, the Cisco Security Risk Score gives real risk, the exploit count tells how often the CVE was seen exploited in the last year.
 - Quarantine: CVE inventory filter, two Absolute Deny policies, alert. Virtual patch: CVEs published to Secure Firewall, for traffic that crosses it.
