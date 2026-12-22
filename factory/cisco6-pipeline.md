@@ -68,6 +68,7 @@ Started 2026-12-15, after wave 5 was merged (PR #58), under the owner's standing
 | Q-autocor-1c | OK : 55 questions, 0 problème ; chapitre 13 : même point que le 14 sur l'error-tag du 409 (data-exists / resource-denied) |
 | Q-autocor-3a | OK : 37 questions, 0 problème ; chapitre 31 à compléter : IOS XE n'accepte que les abonnements gNMI STREAM ; un exhibit suit la note technique 217427 (show telemetry internal connection) |
 | Q-autocor-2e | OK : 47 questions, 0 problème ; links vers un service d'un autre réseau : comportement du moteur Docker non testé, réponse fondée sur la spec Compose |
+| Q-autocor-2d | OK : 47 questions, 0 problème ; doc virl2_client publiée limitée à 2.10 : run_cli_command et cml up --provision vérifiés dans le code du paquet |
 
 ## Review / FIX notes
 - ENSDWI Umbrella vs Secure Access : les guides Catalyst SD-WAN documentent à la fois l'intégration Cisco Umbrella et l'intégration Cisco Secure Access (depuis 20.13.1 / 17.13.1a) ; R-cisco-12 confirme qu'Umbrella n'est pas renommé côté SD-WAN, alors que le profil ENCOR parle de « Secure Access DNS Defense (formerly Umbrella DNS) ». Décision orchestrateur : écrire les deux noms tels que les guides SD-WAN les emploient ; aucune réponse ne doit dépendre du choix entre ces noms.

@@ -1,0 +1,38 @@
+id: autocor-2d-tf-lifecycle-wait
+objective: "2.4.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A pipeline job builds its test lab with the Terraform configuration in the exhibit (provider `CiscoDevNet/cml2`). `terraform apply` completes in under a minute, and the next job, which runs pyATS against the lab, fails to connect to the routers. When the pyATS job is retried ten minutes later, it passes.
+
+    Which argument should the engineer add to the `cml2_lifecycle` resource?
+exhibits:
+  - id: tf
+    title: { en: "lab.tf" }
+    body: |
+      ```text
+      resource "cml2_lifecycle" "lab" {
+        topology = file("${path.module}/topology.yaml")
+        state    = "STARTED"
+      }
+      ```
+body:
+  options:
+    - { id: a, text: "timeouts = { create = \"60m\", update = \"60m\" }" }
+    - { id: b, text: "state = \"BOOTED\"" }
+    - { id: c, text: "staging = { stages = [\"core\"] }" }
+    - { id: d, text: "wait = true" }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      With `wait = true`, `cml2_lifecycle` waits until the lab has completely booted before the apply finishes, so the next job finds routers that answer. Without it, the resource returns once the nodes are started, while virtual IOS XE nodes are still booting.
+  options:
+    a: { en: "Timeouts bound how long create and update operations may take; they do not make the resource wait for the nodes to boot." }
+    b: { en: "The lab `state` accepts `DEFINED_ON_CORE`, `STARTED` or `STOPPED`; `BOOTED` is a node state reported by CML, not a lab state to request." }
+    c: { en: "Staging controls the order in which tagged nodes are launched; it does not wait for them to finish booting." }
+references:
+  - title: "terraform-provider-cml2/docs/resources/lifecycle.md at main · CiscoDevNet/terraform-provider-cml2 · GitHub"
+    url: https://github.com/CiscoDevNet/terraform-provider-cml2/blob/main/docs/resources/lifecycle.md

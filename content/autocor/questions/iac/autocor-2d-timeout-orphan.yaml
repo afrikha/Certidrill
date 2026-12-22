@@ -1,0 +1,42 @@
+id: autocor-2d-timeout-orphan
+objective: "2.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The job in the exhibit failed when it reached its timeout while `lab_up.py` was still waiting for the lab nodes to boot. The next morning, the lab is still running on the CML controller. On other days, when a pyATS test fails, the lab is removed correctly.
+
+    Why was the lab not removed?
+exhibits:
+  - id: job
+    title: { en: ".gitlab-ci.yml (excerpt)" }
+    body: |
+      ```text
+      lab-test:
+        stage: prevalidation
+        timeout: 20 minutes
+        script:
+          - python3 ci/lab_up.py
+          - pyats run job tests/ospf_job.py --testbed-file testbed/lab.yaml
+        after_script:
+          - python3 ci/lab_down.py
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`after_script` runs only when every command in `script` succeeds" } }
+    - { id: b, text: { en: "`after_script` runs only in jobs that also set `when: always`" } }
+    - { id: c, text: { en: "`after_script` is skipped when `script` fails on its first command" } }
+    - { id: d, text: { en: "`after_script` does not run by default when a job times out" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      GitLab runs `after_script` when `script` fails with a script failure or when the job is canceled, which is why failed tests still trigger the teardown. For jobs that time out, `after_script` commands do not execute by default. The job timeout must leave room for the boot time, and a cleanup routine should catch orphaned labs.
+  options:
+    a: { en: "`after_script` also runs after a script failure; the stem shows the lab removed on days when a test fails." }
+    b: { en: "`when` decides whether a job runs at all according to earlier stages; it does not control `after_script`." }
+    c: { en: "A failure in any `script` command, the first included, is a script failure, after which `after_script` runs." }
+references:
+  - title: "CI/CD YAML syntax reference | GitLab Docs"
+    url: https://docs.gitlab.com/ci/yaml/

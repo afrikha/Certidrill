@@ -1,0 +1,41 @@
+id: autocor-2d-concurrent-labs
+objective: "2.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The lab setup script imports the topology with `title="ci-ospf"`, and the teardown script in the exhibit runs in `after_script`. When two merge request pipelines run at the same time, one of them often fails in the middle of its pyATS tests because its lab routers disappear.
+
+    Which change prevents the failures?
+exhibits:
+  - id: code
+    title: { en: "ci/lab_down.py (excerpt)" }
+    body: |
+      ```text
+      client = ClientLibrary(ssl_verify=os.environ["CA_BUNDLE"])
+      for lab in client.find_labs_by_title("ci-ospf"):
+          lab.stop()
+          lab.wipe()
+          lab.remove()
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Call `lab.wait_until_lab_converged()` before `lab.stop()` in the teardown loop" } }
+    - { id: b, text: { en: "Include `CI_PIPELINE_ID` in the lab title and remove only the lab with that title" } }
+    - { id: c, text: { en: "Move the teardown script from `after_script` to `before_script`" } }
+    - { id: d, text: { en: "Pass `show_all=True` when the setup script looks for existing labs" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      Lab titles are not unique, so `find_labs_by_title("ci-ospf")` returns the labs of every running pipeline, and the first pipeline to finish deletes the other's lab. A title built from the predefined `CI_PIPELINE_ID` variable gives each pipeline its own lab, and the teardown then removes only that one.
+  options:
+    a: { en: "Waiting for convergence does not change which labs the loop selects; it would still delete the other pipeline's lab." }
+    c: { en: "`before_script` runs before the tests, so the lab would be deleted before it is used, and a failed test would no longer trigger the teardown." }
+    d: { en: "`show_all` widens a lab listing to other users' labs; it does not separate the two pipelines' labs." }
+references:
+  - title: "Examples — virl2_client  documentation"
+    url: https://pubhub.devnetcloud.com/media/virl2-client/docs/latest/examples.html
+  - title: "virl2_client.models package — virl2_client  documentation"
+    url: https://pubhub.devnetcloud.com/media/virl2-client/docs/latest/api/virl2_client.models.html

@@ -1,0 +1,42 @@
+id: autocor-2d-tf-start-remaining
+objective: "2.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    In the topology file, the external connector and the unmanaged switch are tagged `infra`, R1 and R2 are tagged `core`, and R3 and R4 are tagged `edge`. After `terraform apply` with the configuration in the exhibit, R1 and R2 are booted, but R3 and R4 are still in the `DEFINED_ON_CORE` state.
+
+    Why were R3 and R4 not started?
+exhibits:
+  - id: tf
+    title: { en: "lab.tf" }
+    body: |
+      ```text
+      resource "cml2_lifecycle" "lab" {
+        topology = file("${path.module}/topology.yaml")
+        staging = {
+          stages          = ["infra", "core"]
+          start_remaining = false
+        }
+        wait = true
+      }
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`wait = true` ends the apply as soon as the last listed stage has booted" } }
+    - { id: b, text: { en: "Nodes whose tags are not in `stages` stay unstarted when `start_remaining` is `false`" } }
+    - { id: c, text: { en: "The `stages` list accepts at most two tags, so the `edge` stage was dropped" } }
+    - { id: d, text: { en: "Staging only applies when the lab is created with `cml2_node` resources instead of `topology`" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      `staging.stages` is an ordered list of node tags that controls the launch order. `start_remaining` (default `true`) starts, after the last stage, every node that matched no stage; set to `false`, it leaves those nodes unstarted. Adding `"edge"` to `stages` or removing `start_remaining = false` starts R3 and R4.
+  options:
+    a: { en: "`wait = true` waits until the started nodes have booted; it does not decide which nodes are started." }
+    c: { en: "The provider documents `stages` as an ordered list of tags, with no limit of two." }
+    d: { en: "Staging works on the nodes of the lab whatever way the lab was defined; here R1 and R2 were started in their stage." }
+references:
+  - title: "terraform-provider-cml2/docs/resources/lifecycle.md at main · CiscoDevNet/terraform-provider-cml2 · GitHub"
+    url: https://github.com/CiscoDevNet/terraform-provider-cml2/blob/main/docs/resources/lifecycle.md
