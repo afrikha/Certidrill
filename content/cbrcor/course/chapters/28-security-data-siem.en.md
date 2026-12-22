@@ -20,10 +20,10 @@ NIST SP 800-92 defines functions that exam answers like to exchange:
 | Filtering | Entries unlikely to be of interest are kept out of analysis or long-term storage | Health checks of a load balancer are dropped |
 | Aggregation | Similar entries become one entry with a count | 1,000 denied connections become one line, count 1,000 |
 | Correlation | Relationships are found between two or more entries | Failed logons, then a success, then a new service on the same host |
-| Reduction | Unneeded entries are removed to create a smaller log | Only authentication events go to the archive |
+| Reduction | Unneeded entries (log reduction) or unneeded fields (event reduction) are removed to create a smaller log | Only authentication events go to the archive |
 | Normalization | Each field is converted to one representation and category | Every time becomes UTC |
 
-> **Exam trap.** Aggregation **counts** similar events; correlation **links** different ones. "One alert in place of 1,000 identical ones" is aggregation. "VPN logon plus badge entry in another city" is correlation.
+> **Exam trap.** Aggregation **counts** similar events; correlation **links** different ones. "One alert in place of 1,000 identical ones" is aggregation. "VPN logon plus badge entry in another city" is correlation. Aggregation also loses every field that the summary doesn't keep, such as the port or the exact time: check what the rules need before you discard the originals.
 
 <!-- section: collection-choices | objectives: 2.16.1 -->
 ## What to collect, and how reliably
@@ -40,7 +40,7 @@ Start from the use case: which attack must be seen, which event shows it, which 
 
 Three design points decide many questions:
 
-- **Transport.** Traditional syslog over UDP gives no assurance that messages arrive, or arrive in order, and no encryption. TCP improves delivery; TLS protects the content on the way.
+- **Transport.** Traditional syslog over UDP gives no assurance that messages arrive, or arrive in order, and no encryption. TCP improves delivery; TLS protects the content on the way. Syslog over TLS (RFC 5425) runs over TCP but has no acknowledgment at the application level: if the connection breaks, messages can be lost and the sender can't always know which ones.
 - **Filtering point.** Dropping events at the collector saves license and storage, but they are lost for investigations. When unsure, send them to cheap storage in place of deleting them.
 - **Silence.** A source that stops sending looks like a quiet day. Alert when an expected source has been silent for longer than its normal interval: an attacker or an administrator may have stopped the agent.
 
@@ -71,7 +71,7 @@ Time deserves its own controls:
 
 - Synchronize every source with **NTP**. NIST gives the example of a wrong clock that puts event A before event B when the reverse is true.
 - Send timestamps with a time zone, preferably UTC. When an event has none, the platform must guess. Splunk uses, in order: the zone in the event, the configured zone for that host or source, the zone given by the forwarder, then the zone of the indexing host.
-- Keep both the time of the event and the time of reception. A growing difference reveals a delay or a wrong clock.
+- Keep both the time of the event and the time of reception. A growing difference reveals a delay or a wrong clock. In RFC 5424 messages, `isSynced="0"` says that the clock of the source isn't synchronized: the collector can then use its own time for correlation.
 
 Normalization happens when data is written or when it is searched. The CIM is applied **at search time**: raw events are not modified, which preserves the original as evidence, and a wrong mapping can be corrected for old data too.
 
@@ -100,7 +100,7 @@ NIST separates **retention**, the regular archiving of logs, from **preservation
 | Logs altered or erased | Separate system, write-once storage, separate administrators |
 | Undetected modification | Message digest of each archived file, stored elsewhere |
 | Excessive reading | Role-based access; log the access to the logs |
-| Personal data or secrets in events | Mask or drop the field at collection, limit retention |
+| Personal data or secrets in events | Mask or drop the field at collection, limit retention. Replace a session identifier with its hash if its events must still be linked |
 
 > **Exam trap.** A digest **detects** a modification; it doesn't prevent it, and it doesn't hide the content. Write-once storage prevents, encryption hides.
 
@@ -139,7 +139,7 @@ _time                  src              failures   successes   users
 
 The search groups authentication events by 10-minute period and source, counts failures, successes and distinct accounts, and keeps the sources with both.
 
-- **First row.** 147 attempts on 73 accounts is about two per account: the shape of **password spraying**, not of brute force on one account. Each account stays below a lockout limit, which is why counting by source finds it and counting by user does not.
+- **First row.** 147 attempts on 73 accounts is about two per account: this is consistent with **password spraying**, not with many passwords tried on one account. The search doesn't show the passwords. Each account stays below a lockout limit, which is why counting by source finds it and counting by user does not.
 - **Second row.** Nearly as many successes as failures, 187 users, an internal address: probably a shared system such as a proxy or a VPN gateway. This is a hypothesis to check in the asset inventory, then a candidate for a narrow exception.
 - **What it does not prove.** That the success came **after** the failures: `stats` counts, it does not keep the order. Nor that the account is compromised: one of the 73 could be a real user at that address.
 - **Next.** List the events of 198.51.100.44 in order, identify the account that succeeded, and look at what this session did.
@@ -171,7 +171,7 @@ The fixed periods are also a limit. An attack from 08:05 to 08:15 is cut in two 
 
 - Life cycle: generate, collect, parse, normalize, enrich, store, dispose. A gap at the start can't be repaired later.
 - Filtering removes, aggregation counts, correlation links, normalization makes fields comparable.
-- UDP syslog can lose messages without a warning; monitor silent sources; send logs off the host at once.
+- UDP syslog can lose messages without a warning, and syslog over TLS has no application-level acknowledgment; monitor silent sources; send logs off the host at once.
 - Use NTP and UTC, keep event time and reception time. Common field names do not unify user names: that is the work of an identity table.
 - Retention follows requirements; age and size limits both delete data. Preserve relevant logs as soon as an investigation opens.
 - A digest detects changes, write-once storage prevents them, encryption hides the content.

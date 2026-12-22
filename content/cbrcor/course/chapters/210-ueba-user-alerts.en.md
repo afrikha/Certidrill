@@ -16,7 +16,7 @@ UEBA collects data from several sources (authentication, endpoints, network, clo
 Three comparisons are possible, and good analytics combine them:
 
 - **With its own past**: this user never logged on at 3 a.m.
-- **With a peer group**: nobody else in accounting opens the source code repository.
+- **With a peer group**: nobody else in accounting opens the source code repository. The group must come from current HR or directory data: a wrong group creates false alerts and also hides real ones.
 - **With the whole organization**: no account has ever used this country.
 
 The detection list of Splunk Enterprise Security shows the idea. The same analytic, "Rare Successful VPN Login Location", exists by user, by device, by business unit and by company.
@@ -35,7 +35,7 @@ The detection list of Splunk Enterprise Security shows the idea. The same analyt
 | One person, several names | Behavior split between accounts | Resolve identities before analysis |
 | Attacker present during learning | Malicious activity becomes "normal" | Confirm with rules and hunting; rebuild the baseline after an incident |
 | Slow increase of volume | The baseline follows | Add an absolute limit |
-| Lost log source | False "drop in activity", gaps | Monitor data quality first |
+| Lost log source | False "drop in activity", gaps | Monitor data quality first: compare the number of events of each source with its usual number |
 
 Learning takes time. Splunk states that its UEBA detections can take up to **30 days** to produce anomalies. In Microsoft Entra ID, a new user is in a learning mode of at least **five days** for the unfamiliar sign-in detection, and can return to it after long inactivity.
 
@@ -65,7 +65,7 @@ Read the parts, not only the total. A score of 80 made of one noisy detection re
 <!-- section: impossible-travel | objectives: 2.20.1, 2.21.1 -->
 ## Impossible travel and its innocent explanations
 
-An impossible travel alert compares two activities of one user from distant places, closer in time than the journey allows. It may mean that a second person uses the same credentials.
+An impossible travel alert compares two activities of one user from distant places, closer in time than the journey allows. Convert the times to UTC before you compute the speed. The alert may mean that a second person uses the same credentials.
 
 ```text
 _time (UTC)           user      app      action    src             Country       device
@@ -86,7 +86,7 @@ The SIEM added the country from the source address and the device from the inven
 
 Location comes from the **source address**, not from the person. VPNs, cloud proxies, mobile operators and wrong geolocation data all move an address. The lasting repair for the first case is to declare the company's VPN ranges as known locations, not to switch off the detection.
 
-> **Exam trap.** "The user has a VPN" does not close the case. Confirm that the address belongs to a **sanctioned** VPN. An unknown commercial or anonymous VPN is a sign of risk, because attackers use them to choose their apparent country.
+> **Exam trap.** "The user has a VPN" does not close the case. Confirm that the address belongs to a **sanctioned** VPN. An unknown commercial or anonymous VPN is a sign of risk, because attackers use them to choose their apparent country. A **non-interactive** sign-in with unfamiliar properties also deserves more attention: it can be the replay of a stolen token.
 
 <!-- section: next-action | objectives: 2.21.1 -->
 ## Choosing the next action
@@ -100,8 +100,11 @@ Ask three questions in this order: **is the activity explained**, **is access st
 | Impossible travel, unknown device, successful logon | Contain the account, then investigate |
 | User refuses an MFA request they did not start | Treat the password as known to an attacker: reset it, review the sign-ins |
 | Password spray, all attempts failed | Block or limit the source, check for any success; no mass reset |
+| Password spray, one sign-in interrupted at the MFA step | The password was correct: reset **that** password first, even if no sign-in succeeded |
 | Password spray with one success | Contain **that** account first, then look for similar sign-ins on others |
 | Service account logs on interactively to a workstation | High priority: find the source host, call the owner before disabling it, because services may stop |
+| Any use of an emergency administrator account | High priority: call its holders now |
+| Account created, used and deleted within hours | Contain the account that created it, review its actions |
 | New mailbox rule sends all mail to an external address | Contain the account, record and remove the rule, review what was sent |
 | Mass download by a person who has resigned | Preserve evidence, involve HR and legal, restrict access as they agree |
 | Host entity with a sudden peak of outgoing traffic | Investigate the host, not only the user; isolate it if exfiltration is probable |
@@ -113,7 +116,7 @@ Ask three questions in this order: **is the activity explained**, **is access st
 <!-- section: contain-account | objectives: 2.21.1 -->
 ## Containing a compromised account
 
-Changing the password alone leaves the attacker connected if a session already exists. A complete containment covers each way back:
+Changing the password alone generally leaves the attacker connected if a session already exists. Some products also end the sessions, as the "Reset password" action of Microsoft Entra ID Protection does: check the product, then the log. A complete containment covers each way back:
 
 1. **Block new sign-ins**: disable the account.
 2. **Revoke sessions and refresh tokens.**
@@ -121,6 +124,8 @@ Changing the password alone leaves the attacker connected if a session already e
 4. **Remove what the attacker added**: MFA methods, application consents, mailbox rules, registered devices.
 5. **Look for spread**: other accounts from the same address, access to sensitive systems, new accounts.
 6. **Restore access** after verifying the person's identity, then monitor closely.
+
+If the attacker added an application, disable it in the directory rather than delete it, so that a new consent can't bring it back. A **delegated** permission gives an application the reach of its user. An **application** permission covers all the data of the permission, for example every mailbox, and doesn't depend on the user's password or sessions.
 
 In a hybrid environment, start with the on-premises directory that feeds the cloud, so that synchronization does not undo the change.
 
@@ -146,7 +151,7 @@ Close every alert with a disposition, because the model and the rules learn from
 | Benign positive | Approved penetration test | Dismiss, but keep the detection: similar activity must be evaluated again |
 | False positive | VPN exit read as travel | Confirm as safe; correct the known locations |
 
-For recurring, justified noise, exclude findings for **one detection and one entity or list**, with an end date. In Splunk, excluded findings also leave the risk score, so an exclusion that is too broad makes a user invisible.
+For recurring, justified noise, exclude findings for **one detection and one known cause**, such as an address or an entity, with an end date. In Splunk, excluded findings also leave the risk score, so an exclusion that is too broad makes a user invisible.
 
 > **Exam trap.** Excluding executives because "they travel all the time" removes the detection from the accounts that attackers want most. Tune their known locations and require stronger authentication in place of an exclusion.
 

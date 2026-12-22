@@ -24,7 +24,7 @@ To recommend a workflow, read the issue for five facts: the **trigger**, the **c
 
 SP 800-61 Rev. 3 supports both sides. It suggests letting technologies perform some containment automatically, such as quarantining malware or moving an endpoint to a remediation network, and it notes that leadership may hold the decision on high-impact actions, such as shutting down a critical service.
 
-> **Exam trap.** Automating a bad procedure makes it fail faster. If analysts decide differently on the same alert, the first step is to **document and agree on the procedure**, then automate it.
+> **Exam trap.** Automating a bad procedure makes it fail faster. If analysts decide differently on the same alert, the first step is to **document and agree on the procedure**, then automate it. Keep the written steps and practice them: they are needed on the day when the platform is unavailable.
 
 <!-- section: building-blocks | objectives: 2.18.1 -->
 ## The building blocks of a SOAR workflow
@@ -88,9 +88,9 @@ NIST distinguishes two movements. **Escalation** generally means more resources 
 
 Write escalation criteria that can be measured: "a server with customer data is affected" works at 3 a.m., "if serious" doesn't.
 
-Approvals need a time limit and a defined result when it passes. Splunk SOAR is a clear example. By default, an approval has 60 minutes for high severity, 720 for medium and 1,440 for low. If the primary approvers don't answer, the request goes to the secondary approvers with a new period, then to the executive approvers. If nobody answers, the action **expires and does not run**; one refusal by a primary approver stops it at once.
+Approvals need a time limit and a defined result when it passes. Splunk SOAR is a clear example. Each approval has a time limit. If the primary approvers don't answer, the request goes to the secondary approvers with a new period, then to the executive approvers. If nobody answers, the action **expires and does not run**; one refusal by a primary approver stops it at once.
 
-Apply this to ransomware spreading on workstations: with the defaults, a high-severity request could wait up to three hours, then do nothing. Two better designs: approve the isolation of **workstations** in advance and keep the approval for servers, or shorten the limit and name a deputy.
+Apply this to ransomware spreading on workstations: with a limit of 60 minutes per level, a request could wait three hours, then do nothing. Always add up the limits of all the steps to get the worst case, and run independent lookups in parallel. Two better designs: approve the isolation of **workstations** in advance and keep the approval for servers, or shorten the limit and name a deputy.
 
 > **Exam trap.** A timeout must never mean "approved", and it must not end the workflow in silence. The right design sends it to the next person and shows that the containment has **not** been done.
 
@@ -101,7 +101,7 @@ Apply this to ransomware spreading on workstations: with the defaults, a high-se
 | --- | --- |
 | A spoofed or wrong source leads to blocking a partner or your own DNS server | List of protected assets and addresses that automation can't touch |
 | One bad rule isolates 400 computers | Maximum number of actions per hour, then stop and ask |
-| A step runs twice after a retry | Check the state first: already isolated means nothing to do |
+| A step runs twice after a retry | Check the state first: already isolated means nothing to do. A lost answer doesn't mean that the action failed |
 | The workflow fails in the middle | Record each step, continue on the failure path, alert a person |
 | The SOAR account is stolen | Least privilege, a separate account per integration, protected secrets |
 | A block stays for ever | Expiry date and a documented way to undo it |
@@ -158,7 +158,7 @@ The facts are the same and none is hidden: the executives know that the check is
 ## Communicating with figures
 
 - **Give context**: a target, the previous period, the risk indicated and the action expected. NIST warns that a measure without context can lead to unintended consequences or indecision.
-- **Check what the figure excludes.** In Splunk, suppressed findings are left out of these metrics by default: a new suppression rule "improves" the numbers.
+- **Check what the figure excludes.** In Splunk Enterprise Security 8.8, including suppressed findings in the SOC operations dashboard is an option: without them, a new suppression rule "improves" the numbers. A mean time to resolution often counts only findings that reached a final status: old open cases are not in it.
 - **Beware of targets.** If analysts are judged on closing time alone, cases are closed too early. Pair speed with quality, such as the share of reopened cases.
 - **Separate facts, assumptions and unknowns** during an incident, and give the time of the next update. SP 800-61 Rev. 3 recommends regular updates to senior leadership on major incidents.
 - **Protect the content.** A dashboard with unpatched hosts or names of suspected users needs restricted access.

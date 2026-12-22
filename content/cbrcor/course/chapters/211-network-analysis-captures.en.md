@@ -6,10 +6,12 @@ Network evidence comes in three depths: logs say that a device noticed something
 | Family | Examples | Best for | Main limitations |
 | --- | --- | --- | --- |
 | Packet capture and protocol analysis | tcpdump, Wireshark, TShark, sensors with a packet buffer | Content of an exchange, commands, transferred files, proof that a request succeeded | Volume and storage, short retention, encrypted payload, one observation point, privacy |
-| Traffic analysis (flow records) | NetFlow or IPFIX collectors, Cisco Secure Network Analytics | Who, when, how much, for weeks and across the network: scans, beacons, unusual uploads, scope | No payload, sampling, long sessions cut into several records, no user or process name in the basic record |
+| Traffic analysis (flow records) | NetFlow or IPFIX collectors, Cisco Secure Network Analytics | Who, when, how much, for weeks and across the network: scans, beacons, unusual uploads, scope | No payload, no user or process name in the basic record. Sampling: with 1 packet in 1,000, a short session usually leaves no record. Long sessions are cut into several records |
 | Network log analysis | Firewall, proxy, DNS, VPN, DHCP and IDS logs, usually in a SIEM | Decisions (allowed, blocked), names, users, correlation, long history | Only what the device was configured to log, formats differ, normalization can lose or distort fields |
 
 NIST SP 800-86 gives the working order. An IDS or a SIEM is normally the starting point. Firewall and router logs have little value alone and are used to correlate. Packet sniffers collect the most information, but give no indication of which packets are malicious, so they are best used to add detail to events that another source has already identified.
+
+The active timeout of the exporter cuts the long sessions. With 1,800 seconds, the default of Cisco Flexible NetFlow, one long connection gives a new record every 30 minutes. Join the records that have the same addresses and ports, add their volumes, and don't take this rhythm for a beacon.
 
 > **Exam tip.** Read the verb of the requirement. "Which hosts **contacted** this address last month?" is a flow or DNS log question. "What was **sent** in the session?" needs packets. "Was the connection **allowed**, and for which user?" is a firewall, proxy or VPN log question.
 
@@ -20,9 +22,10 @@ NIST SP 800-86 gives the working order. An IDS or a SIEM is normally the startin
 | --- | --- | --- |
 | Encryption (TLS, SSH, IPsec) | Only addresses, ports, sizes, timing and some handshake fields remain. Inside a tunnel, even the addresses are those of the tunnel | Observe where the traffic is decrypted (behind the VPN gateway, on the proxy, on the endpoint) |
 | Observation point | Traffic between two hosts of the same segment never crosses the perimeter sensor | Capture closer to the host, export flows from the access layer |
-| Address translation and proxies | One address may stand for hundreds of hosts | Join with NAT, proxy and DHCP logs for that exact time |
+| Address translation and proxies | One address may stand for hundreds of hosts | Join with NAT, proxy and DHCP logs for that exact time and source port |
 | Asymmetric routing | The sensor sees one direction only, and may raise wrong alerts | Monitor both paths |
-| Overload | A sensor, a SPAN destination port or a capture host drops packets | Check the drop counters, filter, use a tap or faster storage |
+| Overload | A sensor, an oversubscribed SPAN destination port or a capture host drops packets. With SPAN, only the copy is lost: users notice nothing | Check the drop counters, filter, use a tap or faster storage |
+| Receive SPAN | The packet is copied even if an input ACL then drops it | Don't conclude that a captured packet was forwarded |
 | Unexpected ports | Tools that identify a service by its port misread it | Decode as another protocol, alert on protocol and port mismatches |
 | Clocks | Events from two sources appear in the wrong order | Synchronize with NTP, compare in UTC |
 | Privacy and law | A capture may hold passwords or message contents | Obtain approval, restrict the filter, limit access to the file |
@@ -48,7 +51,7 @@ tcpdump: listening on eth1, link-type EN10MB (Ethernet), snapshot length 96 byte
 - **Does not prove**: packet loss on the network. Do not calculate an exact loss rate from the second line either: its meaning depends on the operating system.
 - **Next**: capture again with a narrower filter, a larger buffer (`-B`) and the default snapshot length (262,144 bytes) if you need the content.
 
-On a file you receive, `capinfos` answers the same questions:
+On a file you receive, `capinfos` (here version 4.2.2) answers the same questions:
 
 ```text
 $ capinfos ws0423.pcap
@@ -68,7 +71,8 @@ Inside the capture, Wireshark flags TCP anomalies. Combine them to separate a ne
 | Observation | Usual reading |
 | --- | --- |
 | `[TCP Previous segment not captured]`, then `[TCP Retransmission]` or `[TCP Out-Of-Order]` with the missing data | The network lost or reordered a segment, and the data arrived later |
-| `[TCP Previous segment not captured]` with `[TCP ACKed unseen segment]` | The receiver acknowledged data that is absent from the file: the **capture** missed it |
+| `[TCP Previous segment not captured]` with `[TCP ACKed unseen segment]` | The receiver acknowledged data that is absent from the file: the **capture** missed it. The second flag isn't always shown: compare the Ack value with the missing range |
+| Bad checksums, only in packets sent by the capture host | Normal: the network card computes the checksum after the capture point |
 | `[TCP ZeroWindow]` | The receiver is full: usually a performance problem on that host |
 | Repeated SYN with no answer | Filtered or unreachable |
 | `tcp.completeness == 7` | SYN, SYN-ACK and ACK only: a connection was opened, but no data was seen |
@@ -82,10 +86,12 @@ An artifact is worth as much as the party that wrote it. Rank your evidence acco
 
 | Artifact | What it gives | Caution |
 | --- | --- | --- |
-| Source address of a completed TCP session that exchanged data | A host that really received the replies | May be a proxy, NAT or relay. In UDP and ICMP, the source is easy to spoof |
+| Source address of a completed TCP session that exchanged data | A host that really received the replies | May be a proxy, NAT or relay. In UDP and ICMP, the source is easy to spoof. A DNS server that accepts recursive queries from any address can be used as a reflector: the source of the repeated queries is the victim. Large answers that nobody requested come from such reflectors, not from the attacker's host |
 | MAC address | The neighbor on the local link | After a router, it is the router's address, not the remote host's |
+| ARP replies | Which MAC address claims an IP address | One MAC address that claims the gateway's address and a host's address, without any request: ARP cache poisoning |
 | DNS query and answer | The name requested, and its address at that moment | The answer may change within hours; a cached name gives no query |
 | HTTP `Host`, `User-Agent`, `Content-Type` | Destination name, declared client, declared type | Written by the client or the server: can be false |
+| Forwarded address (`Forwarded` field, RFC 7239) | The host that connected to a proxy | Trust only the entry added by your own proxy; the sender can invent those before it |
 | First bytes of a body | The real file type (`MZ`, `PK`, `%PDF`) | Prevails over the declared type and the extension |
 | TLS server name | The destination requested by the client | Declared by the client; may be missing or hidden |
 | HTTP status code and size of the response | Whether the request seems to have worked | Some applications return 200 with an error page: read the body |
@@ -154,6 +160,8 @@ TShark indents the data of Node 1. Read it line by line:
 
 **It proves** that commands were executed on WS-0423 as `example\p.tran`, and that the results left the network. **It does not prove** which process did it, that the user took part, or that the file downloaded 21 seconds earlier is the cause: succession in time is a hypothesis. **Next**: isolate the workstation without switching it off, collect its memory, find in the EDR the process that owned local port 50212, and search flow records and firewall logs for every host that contacted 198.51.100.44 or 203.0.113.80.
 
+One activity can use several streams. FTP, for example, has one connection for the commands and another for the data: the file is not in the stream that shows `STOR`.
+
 Typical streams and their evaluation:
 
 | Stream | Evaluation |
@@ -164,7 +172,7 @@ Typical streams and their evaluation:
 | Long DNS names, never repeated, under one domain | Possible tunnel or data transfer in DNS |
 | Large outgoing stream to a storage service after hours | Possible exfiltration or a planned backup; ask the owner of the data |
 
-> **Exam trap.** An attack in a request is only an attempt. The answer that says "the server is compromised" needs a response, a new outgoing connection or endpoint evidence. If the capture holds one direction only, the correct conclusion is "undetermined".
+> **Exam trap.** An attack in a request is only an attempt. The answer that says "the server is compromised" needs a response, a new outgoing connection or endpoint evidence. If the capture holds one direction only, the correct conclusion is "undetermined"; the acknowledgment numbers of the visible side still give the volume that it received.
 
 <!-- section: key-points -->
 ## Key points

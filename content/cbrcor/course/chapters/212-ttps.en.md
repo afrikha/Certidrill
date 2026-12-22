@@ -27,7 +27,7 @@ An **indicator of compromise** is not a TTP: a hash, a domain or an address desc
 | Execution | Run malicious code | Office process that starts a script interpreter |
 | Persistence | Keep the access | New service, Run key, web shell, scheduled task |
 | Privilege Escalation | Get higher permissions | Exploited flaw, account added to a group |
-| Stealth | Hide, look normal | Encoded commands, system file name in the wrong folder |
+| Stealth | Hide, look normal | Encoded commands, system file name in the wrong folder (Masquerading) |
 | Defense Impairment | Break security tools and logging | EDR service stopped, event log cleared |
 | Credential Access | Steal names and passwords | Read access to LSASS memory, password spraying |
 | Discovery | Understand the environment | Series of account, host and share listings |
@@ -56,7 +56,7 @@ ATT&CK's own training gives five steps, for a written report as for raw data:
 
 Two rules keep the result honest:
 
-- **Do not be more precise than the evidence.** If you know that passwords failed in series, but not how they were chosen, map Brute Force, not Password Spraying. If you know only the goal, stop at the tactic.
+- **Do not be more precise than the evidence.** Many accounts with one or two attempts each are **consistent with password spraying**: write it this way when you know only the pattern. If the log shows neither the accounts nor the number of attempts, stay at Brute Force. Name Credential Stuffing only if the pairs come from another breach. If you know only the goal, stop at the tactic and write that the technique is undetermined: a tactic alone isn't enough to write a detection.
 - **Expect concurrent techniques.** One event often shows *what* happens and *how*: a spearphishing attachment (Initial Access) opened by the user (User Execution), or an account listing (Discovery) run in PowerShell (Execution).
 
 > **Exam tip.** Ordering items use these five steps. The usual error is to choose the technique before the tactic. Experienced analysts do take that shortcut, but the training warns that it increases bias.
@@ -114,7 +114,7 @@ An analyst has assembled this timeline from the mail gateway, Windows Security e
 | Exfiltration Over C2 Channel or to Cloud Storage | The same channel as the commands; a separate storage service |
 | Command Obfuscation or Disable or Modify Tools | Hiding the content (Stealth); stopping or changing the control (Defense Impairment) |
 
-Some techniques have several tactics. **Scheduled Task** belongs to Execution, Persistence and Privilege Escalation. **Valid Accounts** belongs to Initial Access, Persistence, Privilege Escalation and Stealth. The context decides: a stolen VPN account used from the internet is Initial Access; the same account used three weeks later to return is Persistence.
+Some techniques have several tactics. **Scheduled Task** belongs to Execution (a script run once), Persistence (a program started again at each logon) and Privilege Escalation (a standard user's program run as SYSTEM). A task with a copied system name is also Masquerade Task or Service (Stealth). **Valid Accounts** belongs to Initial Access, Persistence, Privilege Escalation and Stealth. The context decides: a stolen VPN account used from the internet is Initial Access; the same account used three weeks later to return is Persistence.
 
 > **Exam tip.** When the options contain two true techniques, choose the one that the exhibit **shows**. If the log shows failed logons on 300 accounts with one attempt each, "Valid Accounts" is only true after a success.
 
@@ -124,7 +124,7 @@ Some techniques have several tactics. **Scheduled Task** belongs to Execution, P
 | Use | How |
 | --- | --- |
 | Hunt and scope | Search for the behavior on all hosts, not only for the hash or the address |
-| Detect | The technique page links to a detection strategy with analytics and log sources. For PowerShell: process creation (Sysmon event 1) and PowerShell events 4103 and 4104 |
+| Detect | The technique page links to a detection strategy with analytics and log sources. For PowerShell: process creation (Sysmon event 1) and PowerShell events 4103 and 4104. Security event 4688 has no command line by default: turn on this setting first |
 | Find gaps | Compare the techniques of the incident with the rules and logs you have. A technique with no log source comes before a missing rule |
 | Mitigate | The page lists mitigations: for LSASS Memory, protection of the LSASS process and strict use of administrator accounts |
 | Predict | From the observed step, prepare the likely next ones: after credential theft, watch remote logons |
