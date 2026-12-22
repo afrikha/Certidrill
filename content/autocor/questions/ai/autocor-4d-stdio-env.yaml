@@ -1,0 +1,42 @@
+id: autocor-4d-stdio-env
+objective: "4.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The `network-info` FastMCP server reads `os.environ["RESTCONF_USER"]` and `os.environ["RESTCONF_PASSWORD"]` inside its `get_interfaces` tool and is created with `mask_error_details=True`. An engineer exports both variables in a Linux shell and runs the code in the exhibit from that shell, which prints the output shown. In the same shell, a test that connects to the server object in memory with `Client(mcp)` gets the interface list of R1.
+
+    What is the cause of the failure?
+exhibits:
+  - id: code
+    title: { en: "Agent code and output" }
+    body: |
+      ```text
+      async def check() -> None:
+          transport = StdioTransport(command="python", args=["network_info.py"])
+          async with Client(transport) as client:
+              result = await client.call_tool("get_interfaces", {"device": "R1"}, raise_on_error=False)
+              print(result.is_error, result.content[0].text)
+
+      # Output:
+      # True Error calling tool 'get_interfaces'
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`mask_error_details=True` blocks every tool that reads environment variables" } }
+    - { id: b, text: { en: "The stdio subprocess inherits only an allowlist of variables, so the credentials must be passed with `env`" } }
+    - { id: c, text: { en: "`StdioTransport` needs `keep_alive=False` before a tool can read environment variables" } }
+    - { id: d, text: { en: "The in-memory test skips RESTCONF authentication, so R1 rejects the exported credentials" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      FastMCP starts a stdio server with only a small allowlist of environment variables (on POSIX: `HOME`, `LOGNAME`, `PATH`, `SHELL`, `TERM`, `USER`). The RESTCONF variables do not reach the subprocess, the tool fails, and `mask_error_details=True` hides the cause behind a generic message. An in-memory server shares the client's environment, which is why the test works. Passing `env={...}` with only the needed variables fixes it.
+  options:
+    a: { en: "Masking replaces the details of unexpected exceptions with a generic message; it does not stop a tool from reading its environment. It only hides the real error here." }
+    c: { en: "`keep_alive` decides whether the subprocess is reused across client sessions; it has no effect on which variables the subprocess receives." }
+    d: { en: "The in-memory test runs the same tool code, which sends the same RESTCONF request with the credentials it reads; it succeeds because those variables are present in its process." }
+references:
+  - title: Client Transports
+    url: https://gofastmcp.com/docs/clients/transports

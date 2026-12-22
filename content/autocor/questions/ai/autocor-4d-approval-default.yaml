@@ -1,0 +1,42 @@
+id: autocor-4d-approval-default
+objective: "4.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The change policy of a network team says that a write tool call runs only after the operator explicitly answers yes. The agent calls the function in the exhibit before every call to `set_description` and executes the call only if the function returns `True`.
+
+    Which statement about the function is correct?
+exhibits:
+  - id: code
+    title: { en: "Approval function" }
+    body: |
+      ```text
+      async def approved(call: dict) -> bool:
+          """Show the exact call to the operator and wait for an answer."""
+          answer = await asyncio.to_thread(
+              input, f"Run {call['name']} with {call['arguments']}? [y/N] "
+          )
+          return answer.strip().lower() != "n"
+      ```
+body:
+  options:
+    - { id: a, text: { en: "It meets the policy: it shows the exact tool name and arguments, and `N` is the default" } }
+    - { id: b, text: { en: "It fails because `input()` cannot run in a worker thread started by `asyncio.to_thread`" } }
+    - { id: c, text: { en: "It fails because an empty answer or any answer other than `n` approves the call" } }
+    - { id: d, text: { en: "It fails because the model must validate the arguments before they are shown to the operator" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      The function returns `True` for everything except `n`: pressing Enter gives an empty string, which is approved, despite the `[y/N]` prompt. The policy needs the opposite test, `answer.strip().lower() == "y"`, so that only an explicit yes runs the call and "no" is the default.
+  options:
+    a: { en: "The prompt text shows `N` as the default, but the code does the opposite: an empty answer is not `n`, so it returns `True`." }
+    b: { en: "Running the blocking `input()` in a worker thread with `asyncio.to_thread` is the recommended way to keep the event loop free." }
+    d: { en: "Arguments come from the model and are untrusted; they are validated by the tool's schema and checked by the operator, not by the model." }
+references:
+  - title: Coroutines and Tasks
+    url: https://docs.python.org/3/library/asyncio-task.html
+  - title: Tools
+    url: https://modelcontextprotocol.io/specification/2025-11-25/server/tools

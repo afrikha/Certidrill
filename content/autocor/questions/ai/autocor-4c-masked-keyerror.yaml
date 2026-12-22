@@ -1,0 +1,50 @@
+id: autocor-4c-masked-keyerror
+objective: "4.3.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An engineer tests the FastMCP server in the exhibit in memory and calls the tool with a device name that is not in `DEVICES`.
+
+    What does the `print()` call show?
+exhibits:
+  - id: code
+    title: { en: "test_server.py (extract)" }
+    body: |
+      ```text
+      mcp = FastMCP("network-info", mask_error_details=True)
+      DEVICES = {"R1": "192.0.2.11", "SW1": "192.0.2.21"}
+
+
+      @mcp.tool
+      def get_address(device: str) -> str:
+          """Return the management address of a device."""
+          return DEVICES[device]
+
+
+      async def main() -> None:
+          async with Client(mcp) as client:
+              result = await client.call_tool("get_address", {"device": "R9"}, raise_on_error=False)
+              print(result.is_error, result.content[0].text)
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`False`, followed by the text of the `KeyError`" } }
+    - { id: b, text: { en: "`True`, followed by the `KeyError` message and its traceback" } }
+    - { id: c, text: { en: "Nothing: `call_tool()` raises a JSON-RPC protocol error before `print()` runs" } }
+    - { id: d, text: { en: "`True`, followed by a generic error message without the exception details" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      The `KeyError` makes the tool fail, so the client receives a tool execution error (`is_error` is `True`). Because the server uses `mask_error_details=True` and the exception is not a `ToolError`, FastMCP replaces its details with a generic message, so internal data never reaches the model. `raise_on_error=False` makes `call_tool()` return the result instead of raising.
+  options:
+    a: { en: "A failed tool is reported with `isError: true`, so `is_error` is `True`." }
+    b: { en: "Masking hides the exception details from the client; the traceback stays in the server's log." }
+    c: { en: "A failure inside the tool is a tool execution error carried in the result, and `raise_on_error=False` prevents the client from raising." }
+references:
+  - title: "Tools - FastMCP"
+    url: https://gofastmcp.com/docs/servers/tools
+  - title: "Calling Tools - FastMCP"
+    url: https://gofastmcp.com/docs/clients/tools

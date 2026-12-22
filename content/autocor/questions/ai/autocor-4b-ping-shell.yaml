@@ -1,0 +1,42 @@
+id: autocor-4b-ping-shell
+objective: "4.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An MCP server on the automation host exposes the tool in the exhibit. The agent calls it with targets that it extracts from tickets and from the user's questions.
+
+    Which change correctly addresses the risk in this tool?
+exhibits:
+  - id: code
+    title: { en: "Tool definition" }
+    body: |
+      ```text
+      @mcp.tool
+      def ping(target: str) -> str:
+          """Ping a host from the automation server."""
+          out = subprocess.run(f"ping -c 3 {target}", shell=True,
+                               capture_output=True, text=True)
+          return out.stdout
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add the readOnlyHint annotation so that clients know the tool changes nothing" } }
+    - { id: b, text: { en: "Wrap the target in single quotes inside the f-string before it reaches the shell" } }
+    - { id: c, text: { en: "Parse the target with ipaddress.ip_address() and run ping with an argument list, without shell=True" } }
+    - { id: d, text: { en: "Raise the number of echo requests and return stderr together with stdout" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      Text that the model controls, possibly coming from a ticket an outsider wrote, is interpolated into a shell command: OWASP classifies passing LLM output to a shell as improper output handling, which can lead to remote code execution. Validating the input as an IP address and calling `subprocess.run()` with a list of arguments and no shell removes the injection path.
+  options:
+    a: { en: "An annotation describes the tool to clients; it does not stop shell metacharacters in the target." }
+    b: { en: "Hand-made quoting is fragile: a value that contains a quote character closes it, so the shell can still interpret the rest." }
+    d: { en: "Changing what ping does or returns leaves the shell injection path in place." }
+references:
+  - title: "OWASP LLM05: 2025 Improper Output Handling"
+    url: https://genai.owasp.org/llmrisk/llm052025-improper-output-handling/
+  - title: "subprocess — Subprocess management — Python 3.15.3 documentation"
+    url: https://docs.python.org/3/library/subprocess.html

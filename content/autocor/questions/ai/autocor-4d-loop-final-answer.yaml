@@ -1,0 +1,44 @@
+id: autocor-4d-loop-final-answer
+objective: "4.4.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An engineer completes the agent loop in the exhibit. `chat_completion` is the adapter to the LLM SDK; it returns a dictionary with `content` (text, possibly empty) and `tool_calls` (a list, possibly empty). A reply can contain explanatory text together with tool calls.
+
+    Which statement must replace the comment so that the loop returns the model's final answer at the right time?
+exhibits:
+  - id: code
+    title: { en: "Agent loop" }
+    body: |
+      ```text
+      async def ask(client: Client, history: list[dict], tools: list[dict]) -> str:
+          for _ in range(MAX_TOOL_TURNS):
+              reply = await chat_completion([{"role": "system", "content": SYSTEM}, *history], tools)
+              history.append({"role": "assistant", **reply})
+              # end the loop when the model has answered
+              for call in reply["tool_calls"]:
+                  result = await client.call_tool(call["name"], call["arguments"], raise_on_error=False)
+                  output = result.content[0].text if result.content else ""
+                  history.append({"role": "tool", "tool_call_id": call["id"], "content": output})
+          return "Stopped: tool-call limit reached."
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`if reply[\"content\"]: return reply[\"content\"]`" } }
+    - { id: b, text: { en: "`if not reply[\"tool_calls\"]: return reply[\"content\"]`" } }
+    - { id: c, text: { en: "`if len(history) > MAX_TOOL_TURNS: return reply[\"content\"]`" } }
+    - { id: d, text: { en: "`if reply[\"tool_calls\"]: return reply[\"content\"]`" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      A reply without tool calls is the model's final answer, so the loop returns its text. As long as the model requests tools, the loop executes them, appends the results and calls the model again, until the answer or the turn limit.
+  options:
+    a: { en: "A reply can carry text and tool calls at the same time. Returning on any text would skip the calls the model requested and answer without their results." }
+    c: { en: "The history length counts messages, not tool turns, and has nothing to do with whether the model has answered; the `for` loop already enforces the turn limit." }
+    d: { en: "This inverts the test: it returns as soon as the model asks for a tool, before any tool runs, and keeps looping on final answers." }
+references:
+  - title: Build an MCP client
+    url: https://modelcontextprotocol.io/docs/develop/build-client

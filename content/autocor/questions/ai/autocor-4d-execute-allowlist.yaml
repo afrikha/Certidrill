@@ -1,0 +1,49 @@
+id: autocor-4d-execute-allowlist
+objective: "4.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The MCP server used by a read-only troubleshooting agent exposes `get_interfaces` and an enabled `set_description` tool. The agent offers the model only the tools in `ALLOWED_TOOLS`, as the exhibit shows. A security review requires that the agent never executes a tool outside `ALLOWED_TOOLS`, even if a reply from the model names another tool, for example after the model was steered by text in a tool result.
+
+    Which change meets the requirement?
+exhibits:
+  - id: code
+    title: { en: "Extract of the agent" }
+    body: |
+      ```text
+      ALLOWED_TOOLS = {"get_interfaces"}
+
+
+      async def run_calls(client: Client, history: list[dict], reply: dict) -> None:
+          for call in reply["tool_calls"]:
+              result = await client.call_tool(call["name"], call["arguments"], raise_on_error=False)
+              output = result.content[0].text if result.content else ""
+              history.append({"role": "tool", "tool_call_id": call["id"], "content": output})
+
+
+      async def tool_definitions(client: Client) -> list[dict]:
+          return [{"name": t.name, "description": t.description, "parameters": t.input_schema}
+                  for t in await client.list_tools() if t.name in ALLOWED_TOOLS]
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Check `call[\"name\"] in ALLOWED_TOOLS` before `call_tool()`, and otherwise send a refusal as the tool result" } }
+    - { id: b, text: { en: "Nothing more: offering only the allowlisted definitions guarantees that no other tool is executed" } }
+    - { id: c, text: { en: "Remove `raise_on_error=False` so that a call to a tool outside the allowlist raises `ToolError`" } }
+    - { id: d, text: { en: "Add \"Only call get_interfaces\" to the system prompt that is sent with every request" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      Model output is untrusted input. Filtering the definitions makes a call to another tool unlikely, but `run_calls` executes whatever name the reply contains, and the server would run `set_description`. Checking the name against the allowlist at execution time, and returning "Tool ... is not allowed." as the result, enforces the rule in code. Disabling the write tool on the server is a useful second layer.
+  options:
+    b: { en: "The model returns text that the application parses; nothing stops a reply from naming a tool it was not offered. Only the code that executes calls can guarantee the rule." }
+    c: { en: "`set_description` exists and is enabled, so the call succeeds and nothing is raised. `raise_on_error` only changes how failed calls are reported." }
+    d: { en: "A system prompt is not a security control: the requirement covers exactly the case where the model does not follow its instructions." }
+references:
+  - title: The FastMCP Client
+    url: https://gofastmcp.com/docs/clients/client
+  - title: LLM06:2025 Excessive Agency - OWASP Gen AI Security Project
+    url: https://genai.owasp.org/llmrisk/llm062025-excessive-agency/

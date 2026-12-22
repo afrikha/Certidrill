@@ -1,0 +1,40 @@
+id: autocor-4b-ssrf-fetch-tool
+objective: "4.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An MCP server runs on a cloud virtual machine that also has a route to the management network of the data center. It exposes the tool in the exhibit so that an agent can read runbooks published on the company wiki.
+
+    Which risk is most specific to the way this tool is built, and which control reduces it?
+exhibits:
+  - id: code
+    title: { en: "Tool definition" }
+    body: |
+      ```text
+      @mcp.tool
+      def fetch_runbook(url: str) -> str:
+          """Download a runbook page so the assistant can read it."""
+          resp = requests.get(url, timeout=10)
+          resp.raise_for_status()
+          return resp.text
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Token passthrough; validate that every incoming token was issued for this server" } }
+    - { id: b, text: { en: "Server-side request forgery; allow only the wiki host and block private and link-local addresses" } }
+    - { id: c, text: { en: "Unbounded consumption; add a timeout to the request so that slow pages cannot block the tool" } }
+    - { id: d, text: { en: "Improper output handling; HTML-encode the page before the tool returns it to the model" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      The URL comes from the model, which can be manipulated, so the tool can be made to request internal addresses, management interfaces or the cloud metadata endpoint from inside the network: server-side request forgery. The mitigations are an allowlist of destinations, blocking private, loopback and link-local ranges, validating redirects, and an egress proxy.
+  options:
+    a: { en: "The tool sends no client token anywhere; the risk lies in the destination it accepts." }
+    c: { en: "The request already has a 10-second timeout; slowness is not the specific weakness of this design." }
+    d: { en: "Encoding addresses content rendered in a browser; it does not stop requests to internal destinations." }
+references:
+  - title: "Security Best Practices - Model Context Protocol"
+    url: https://modelcontextprotocol.io/docs/tutorials/security/security_best_practices

@@ -1,0 +1,53 @@
+id: autocor-4b-token-passthrough
+objective: "4.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The exhibit shows an MCP server that gives agents an inventory of the devices managed by Cisco Catalyst Center. It runs on the Streamable HTTP transport without an auth provider. Clients send a Catalyst Center token as their bearer token.
+
+    Which risk does this design show, and what is the correct fix?
+exhibits:
+  - id: code
+    title: { en: "cc_inventory.py (extract)" }
+    body: |
+      ```text
+      import requests
+      from fastmcp import FastMCP
+      from fastmcp.server.dependencies import get_http_request
+
+      mcp = FastMCP("cc-inventory")
+      CC = "https://catc.example.com"
+
+
+      @mcp.tool
+      def list_devices() -> list[dict]:
+          """List the devices managed by Catalyst Center."""
+          token = get_http_request().headers.get("authorization", "")
+          resp = requests.get(f"{CC}/dna/intent/api/v1/network-device",
+                              headers={"X-Auth-Token": token.removeprefix("Bearer ")},
+                              timeout=10)
+          resp.raise_for_status()
+          return resp.json()["response"]
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Server-side request forgery; let the model choose among an allowlist of Catalyst Center URLs" } }
+    - { id: b, text: { en: "Excessive autonomy; require an operator to approve every call to list_devices" } }
+    - { id: c, text: { en: "Token passthrough; accept only tokens issued for this server and call Catalyst Center with its own credentials" } }
+    - { id: d, text: { en: "Sensitive information disclosure; remove serial numbers from the device list before returning it" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      The server forwards whatever token the client sends, unchecked, to the downstream API: this is token passthrough, which the MCP authorization specification forbids. It breaks audience validation, hides the real caller from audit and lets anyone holding a stolen token use the server as a proxy. The server must accept only tokens issued for itself (an auth provider with an audience check) and use its own credentials toward Catalyst Center.
+  options:
+    a: { en: "The URL is fixed in code; the model does not choose a destination, so this is not the SSRF pattern." }
+    b: { en: "Listing devices is a read operation; approval would not fix the unvalidated, forwarded token." }
+    d: { en: "Minimizing returned fields is good practice, but the flaw shown is how the server handles tokens." }
+references:
+  - title: "Security Best Practices - Model Context Protocol"
+    url: https://modelcontextprotocol.io/docs/tutorials/security/security_best_practices
+  - title: "MCP Context - FastMCP"
+    url: https://gofastmcp.com/docs/servers/context
