@@ -1,0 +1,389 @@
+chapter: 35-security-automation
+questions:
+  - id: enauto-qz-35-01
+    objective: "3.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Badge readers authenticate to the network with ISE. A script must make ISE assign the existing security group `Badge_Readers` to them each time they connect.
+
+        Which ISE resource should the script use?
+    body:
+      options:
+        - { id: a, text: "`/ers/config/sgt`" }
+        - { id: b, text: "`/ers/config/egressmatrixcell`" }
+        - { id: c, text: "`/ers/config/ancpolicy`" }
+        - { id: d, text: "`/api/v1/policy/network-access/policy-set/{policyId}/authorization`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "The group is a result of the authorization policy. An authorization rule of the policy set matches the badge readers and returns the group in its field `securityGroup`. ISE exposes these rules through its OpenAPI service, not through ERS."
+      options:
+        a: { en: "This resource creates and changes the groups themselves. `Badge_Readers` already exists, and creating a group doesn't assign it to anything." }
+        b: { en: "A matrix cell filters the traffic between two groups. It doesn't decide which group an endpoint receives." }
+        c: { en: "This resource defines the actions of Adaptive Network Control, such as quarantine. It is made for containment, not for the normal classification of endpoints." }
+    references:
+      - title: "cisco.ise.network_access_authorization_rules module – Resource module for Network Access Authorization Rules — Ansible Community Documentation"
+        url: https://docs.ansible.com/ansible/11/collections/cisco/ise/network_access_authorization_rules_module.html
+  - id: enauto-qz-35-02
+    objective: "3.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script creates security groups with `POST /ers/config/sgt`. The company has no numbering plan, so ISE must choose the tag of each new group.
+
+        Which value should the script send in the field `value`?
+    body:
+      options:
+        - { id: a, text: "`0`" }
+        - { id: b, text: "`-1`" }
+        - { id: c, text: "`\"auto\"`" }
+        - { id: d, text: "`65535`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The field `value` accepts a tag from 2 to 65519, or `-1` to let ISE generate it. The script can then read the group to learn the tag that ISE chose."
+      options:
+        a: { en: "The value 0 is outside the accepted range. TrustSec uses the tag 0 for traffic whose group is unknown." }
+        c: { en: "The field is an integer. ISE has no keyword for this purpose, only the special value `-1`." }
+        d: { en: "The highest tag that the field accepts is 65519. This value is out of range and doesn't mean \"automatic\"." }
+    references:
+      - title: "cisco.ise.sgt module – Resource module for SGt — Ansible Community Documentation"
+        url: https://docs.ansible.com/ansible/11/collections/cisco/ise/sgt_module.html
+  - id: enauto-qz-35-03
+    objective: "3.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        In an SD-Access fabric, cameras are connected to edge ports that don't authenticate them. A script assigns these ports with the Catalyst Center API and the body in the exhibit. The cameras receive an address, but their traffic doesn't belong to the security group `Cameras`, which already exists.
+
+        What should be added to the body?
+    exhibits:
+      - id: ex1
+        title: { en: "POST /dna/intent/api/v1/sda/portAssignments" }
+        body: |
+          ```json
+          [
+            {
+              "fabricId": "<fabric site ID>",
+              "networkDeviceId": "<edge switch ID>",
+              "interfaceName": "GigabitEthernet1/0/14",
+              "connectedDeviceType": "USER_DEVICE",
+              "dataVlanName": "IOT_POOL",
+              "authenticateTemplateName": "No Authentication"
+            }
+          ]
+          ```
+    body:
+      options:
+        - { id: a, text: "`\"securityGroupName\": \"Cameras\"`" }
+        - { id: b, text: "`\"voiceVlanName\": \"Cameras\"`" }
+        - { id: c, text: "`\"interfaceDescription\": \"Cameras\"`" }
+        - { id: d, text: "`\"allowedVlanRanges\": \"Cameras\"`" }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "Without authentication, ISE has no session in which it could return a group. The port assignment then gives the classification: `securityGroupName` associates the port with an existing security group, and the policies of `Cameras` apply to the traffic of the camera."
+      options:
+        b: { en: "This field names the voice VLAN of the port. A VLAN isn't a security group, and no IP phone is connected." }
+        c: { en: "This field is only a description of the interface. No policy reads it." }
+        d: { en: "This field applies to the type `TRUNKING_DEVICE` and takes VLAN numbers. A camera is a user device on an access port." }
+    references:
+      - title: "Add port assignments - Cisco Catalyst Center API 3.1.6 - Cisco DevNet"
+        url: https://developer.cisco.com/docs/catalyst-center/add-port-assignments/
+  - id: enauto-qz-35-04
+    objective: "3.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Two switches of a Meraki network, `SW-A` and `SW-B`, support adaptive policy and are connected by a trunk. The feature is enabled for the network, and a policy denies all traffic from `Kiosks` to `Payroll`. Each kiosk port and each payroll server port has its static group. A kiosk on `SW-A` can't reach a server on `SW-A`, but it can reach a server on `SW-B`.
+
+        Which API change corrects this?
+    body:
+      options:
+        - { id: a, text: { en: "Set `adaptivePolicyGroupId` to the group `Kiosks` on the two trunk ports" } }
+        - { id: b, text: { en: "Create a second policy, with `Payroll` as source and `Kiosks` as destination" } }
+        - { id: c, text: { en: "Set `peerSgtCapable` to `true` on the two trunk ports between the switches" } }
+        - { id: d, text: { en: "Set `peerSgtCapable` to `true` on the port of each kiosk and each server" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "The policy works inside `SW-A`, so the groups and the rule are right. The policy is applied near the destination, here by `SW-B`, which must learn the source group from the frames. Without `peerSgtCapable` on the link, the tag isn't carried to the next switch, and `SW-B` can't apply the rule for `Kiosks`."
+      options:
+        a: { en: "All the traffic that arrives through the trunk would be classified as `Kiosks`, including the traffic of authorized users. They would lose access to the servers." }
+        b: { en: "This policy would concern the traffic that starts from the servers. The connections of the kiosks go in the other direction." }
+        d: { en: "The setting applies to trunk ports only, toward a device that supports inline tags. Kiosks and servers don't send tags." }
+    references:
+      - title: "Update Device Switch Port - Meraki Dashboard API v1 - Cisco Meraki Developer Hub"
+        url: https://developer.cisco.com/meraki/api-v1/update-device-switch-port/
+      - title: "Adaptive Policy MS Configuration Guide - Cisco Meraki Documentation"
+        url: https://documentation.meraki.com/Platform_Management/Dashboard_Administration/Design_and_Configure/Configuration_Guides/Adaptive_Policy/Adaptive_Policy_MS_Configuration_Guide
+  - id: enauto-qz-35-05
+    objective: "3.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        `SW1` is a Catalyst 9300. A camera (SGT 120) and a video server (SGT 130) are connected to it, both in VLAN 30. The SGACL `RTSP_Only` permits TCP port 554 and denies the rest, and its cell is enabled in ISE. The camera can still open an SSH connection to the server. A script collected the output in the exhibit.
+
+        Which command must the script add to the configuration of `SW1`?
+    exhibits:
+      - id: ex1
+        title: { en: "Output collected on SW1" }
+        body: |
+          ```text
+          SW1# show running-config | include role-based
+          cts role-based enforcement
+
+          SW1# show cts role-based permissions from 120 to 130 ipv4
+          IPv4 Role-based permissions from group 120:Cameras to group 130:Video_Servers:
+                  RTSP_Only-03
+          ```
+    body:
+      options:
+        - { id: a, text: "`cts role-based monitor all`" }
+        - { id: b, text: "`cts role-based enforcement vlan-list 30`" }
+        - { id: c, text: "`cts role-based permissions from 120 to 130 ipv4 RTSP_Only`" }
+        - { id: d, text: "`cts role-based permissions default ipv4 RTSP_Only`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The two endpoints are in the same VLAN, so `SW1` switches their traffic without routing it. The global command covers routed traffic. For traffic switched within a VLAN, enforcement must be enabled for this VLAN with the `vlan-list` form."
+      options:
+        a: { en: "This command enables monitor mode for all the policies. The switch would count the traffic that a policy denies, and still let it pass." }
+        c: { en: "The switch already has this policy for the two groups, as the second command shows. A local copy doesn't make the switch apply it in VLAN 30." }
+        d: { en: "The default policy applies to pairs of groups without a policy of their own. This pair has one, and enforcement would still be missing in the VLAN." }
+    references:
+      - title: "Cisco TrustSec Configuration Guide, Cisco IOS XE 17.18.x (Catalyst 9300 Switches) - Configuring Security Group ACL Policies [Cisco Catalyst 9300 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-18/configuration_guide/cts/b_1718_cts_9300_cg/configuring_security_group_acl_policies.html
+  - id: enauto-qz-35-06
+    objective: "3.5.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A logistics company runs a compliance check in Catalyst Center each night, then a runbook handles each finding. The runbook must restore the approved state, must never make an unapproved change permanent, and must not hide a finding. The golden images are approved, and a change window is open. All the switches are reachable and support every type of check.
+
+        Match each action with the finding that requires it. Each action can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: scan, text: { en: "Run a security advisory scan, then repeat the check" } }
+        - { id: undo, text: { en: "Remove the command from the running configuration, then repeat the check" } }
+        - { id: tag, text: { en: "Tag the running image as the golden image, then repeat the check" } }
+        - { id: save, text: { en: "Call `POST /dna/intent/api/v1/network-device-config/write-memory`" } }
+        - { id: swim, text: { en: "Distribute and activate the golden image" } }
+        - { id: ack, text: { en: "Acknowledge the violation" } }
+        - { id: fix, text: { en: "Call the compliance remediation API for the device" } }
+      targets:
+        - { id: t1, text: { en: "`SW1`, `RUNNING_CONFIG`, `NON_COMPLIANT`: an approved ACL entry is only in the running configuration" } }
+        - { id: t2, text: { en: "`SW2`, `RUNNING_CONFIG`, `NON_COMPLIANT`: an unapproved SNMP community is only in the running configuration" } }
+        - { id: t3, text: { en: "`SW3`, `NETWORK_SETTINGS`, `NON_COMPLIANT`: the approved NTP server of the site is missing on the switch" } }
+        - { id: t4, text: { en: "`SW4`, `IMAGE`, `NON_COMPLIANT`: the switch runs an older release" } }
+        - { id: t5, text: { en: "`SW5`, `PSIRT`, `NOT_APPLICABLE`" } }
+    answer:
+      mapping: { t1: save, t2: undo, t3: fix, t4: swim, t5: scan }
+    explanation:
+      correct:
+        en: "The first two findings have the same type and status, but opposite corrections. Saving keeps the approved entry of `SW1`, and would make the unapproved community of `SW2` permanent. The remediation API restores the configuration intent, such as the NTP server of the site, but not the software image. For a supported device, `NOT_APPLICABLE` for `PSIRT` means that no advisory scan was done, so nothing is known about its vulnerabilities."
+      options:
+        tag: { en: "`SW4` would become compliant without any change. The reference would follow the device, instead of the opposite." }
+        ack: { en: "An acknowledged violation no longer counts in the status, but the difference stays on the device. The finding would be hidden." }
+    references:
+      - title: "Cisco Catalyst Center User Guide, Release 3.3.x - Compliance Audit for Network Devices [Cisco Catalyst Center] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/cloud-systems-management/network-automation-and-management/catalyst-center/3-3-x/user-guide/cisco-catalyst-center-user-guide-3-3-x/m-compliance-audit-for-network-devices.html
+      - title: "cisco.dnac.network_device_config_write_memory module – Resource module for Network Device Config Write Memory — Ansible Community Documentation"
+        url: https://docs.ansible.com/ansible/11/collections/cisco/dnac/network_device_config_write_memory_module.html
+  - id: enauto-qz-35-07
+    objective: "3.5.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A hospital wants its monitoring system to isolate infected medical devices through ISE Adaptive Network Control (ANC). The security group `Quarantine` and its matrix cells are already enforced. The standard authorization rules give the group `Medical` to these devices, and no ANC policy exists.
+
+        Before the monitoring system is connected, the team tests the whole cycle on a lab device that is connected and has the group `Medical`. At the end, the device must have its normal access. A new object may refer only to objects that already exist.
+
+        Which six actions should the team perform, in order? Select the six actions and arrange them from the first to the last.
+    body:
+      count: 6
+      actions:
+        - { id: back, text: { en: "Check that the session of the lab device has the group `Medical` again." } }
+        - { id: std, text: { en: "Add a rule that matches the ANC policy `Contain`, below the standard rules." } }
+        - { id: apply, text: { en: "Send `PUT /ers/config/ancendpoint/apply` with the MAC address and `Contain`." } }
+        - { id: pol, text: { en: "Create the ANC policy `Contain` with the action `QUARANTINE`." } }
+        - { id: clear, text: { en: "Send `PUT /ers/config/ancendpoint/clear` with the MAC address." } }
+        - { id: check, text: { en: "Check that the session of the lab device has the group `Quarantine`." } }
+        - { id: noshut, text: { en: "Enter `no shutdown` on the switch port of the lab device." } }
+        - { id: exc, text: { en: "Add an exception rule that matches `Contain` and returns `Quarantine`." } }
+    answer: { sequence: [pol, exc, apply, check, clear, back] }
+    explanation:
+      correct:
+        en: "The exception rule refers to the ANC policy, so the policy comes first. The rule must exist before the assignment: without it, the device would authenticate again and keep the group `Medical`. ISE sends a Change of Authorization when a policy with `QUARANTINE` is assigned and also when it is removed, so the session shows each result. The release is part of the test, because a containment without a way back is an outage."
+      options:
+        std: { en: "The rules are evaluated in order. The device would match its standard rule first, and never reach this one. Exception rules are evaluated before the standard rules." }
+        noshut: { en: "This step is necessary after the action `SHUTDOWN`, because ISE doesn't enable the port again. `QUARANTINE` doesn't close the port." }
+    references:
+      - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Maintain and Monitor [Cisco Identity Services Engine] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_maintain_monitor.html
+      - title: "cisco.ise.anc_policy module – Resource module for ANC Policy — Ansible Community Documentation"
+        url: https://docs.ansible.com/ansible/11/collections/cisco/ise/anc_policy_module.html
+  - id: enauto-qz-35-08
+    objective: "3.5.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        All the cameras (SGT 120) are connected to `SW1`. The video servers (SGT 130) are connected to `SW2`, except a spare server on `SW1`. Tags are carried between the two switches, and both enforce SGACLs. A firewall blocks the CoA messages of ISE, so a pipeline refreshes the policy over SSH.
+
+        Version 3 of the SGACL `Camera_Flows` removes the permit for HTTP. After the update in ISE, the pipeline runs the code in the exhibit and reports a success. HTTP from the cameras is now blocked to the spare server, but not to the servers on `SW2`.
+
+        Which change corrects the pipeline?
+    exhibits:
+      - id: ex1
+        title: { en: "Code and output" }
+        body: |
+          ```python
+          # Names of the switches that connect members of a group
+          targets = switches_with_members("Cameras")
+
+          for name in targets:
+              with ConnectHandler(**inventory[name]) as conn:
+                  conn.send_command("cts refresh policy")
+                  print(name, conn.send_command(
+                      "show cts role-based permissions from 120 to 130 ipv4"))
+          ```
+          ```text
+          SW1 IPv4 Role-based permissions from group 120:Cameras to group 130:Video_Servers:
+                  Camera_Flows-03
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Wait after `cts refresh policy`, so that `SW1` has the time to download version 3" } }
+        - { id: b, text: { en: "Replace `Cameras` with `Video_Servers` in the call of `switches_with_members`" } }
+        - { id: c, text: { en: "Add a cell from group 130 to group 120 in ISE, with the SGACL `Camera_Flows`" } }
+        - { id: d, text: { en: "Read `show cts role-based counters` on `SW1`, instead of the permissions" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "SGACLs are enforced on egress, by the switch that connects the destination. For these servers, that is `SW2`, which was never refreshed and still applies the previous version. The switches to refresh and to check are those of the destination group, here `SW1` and `SW2`."
+      options:
+        a: { en: "The output shows version 3 on `SW1`, and the spare server is protected. The download on `SW1` has already ended." }
+        c: { en: "The blocked traffic goes from the cameras to the servers. A cell in the other direction doesn't change the policy that `SW2` applies to it." }
+        d: { en: "Counters are a better proof than the permissions, but `SW1` only counts what it enforces. `SW2` would still have the previous version." }
+    references:
+      - title: "Cisco TrustSec Configuration Guide, Cisco IOS XE 17.18.x (Catalyst 9300 Switches) - Cisco TrustSec Overview [Cisco Catalyst 9300 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-18/configuration_guide/cts/b_1718_cts_9300_cg/cisco_trustsec_overview.html
+      - title: "Cisco TrustSec Configuration Guide, Cisco IOS XE 17.18.x (Catalyst 9300 Switches) - Configuring Security Group ACL Policies [Cisco Catalyst 9300 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-18/configuration_guide/cts/b_1718_cts_9300_cg/configuring_security_group_acl_policies.html
+  - id: enauto-qz-35-09
+    objective: "3.5.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company describes its TrustSec groups and matrix cells in Git. Before each deployment to ISE, the pipeline runs the function in the exhibit and stops if the list that it returns isn't empty. Two rules are mandatory: each group has its own tag, and no cell toward a sensitive group may permit all IP traffic.
+
+        An engineer opens six merge requests, each with one mistake. Which three mistakes does the function fail to detect? (Choose three.)
+    exhibits:
+      - id: ex1
+        title: { en: "Validation function" }
+        body: |
+          ```python
+          SENSITIVE = {"Payroll", "Video"}
+          def validate(groups, cells):   # groups: {name: tag}, cells: list of dicts
+              errors = []
+              for name, tag in groups.items():
+                  if not 2 <= tag <= 65519:
+                      errors.append(f"tag out of range: {name}")
+              if len(groups) != len(set(groups)):
+                  errors.append("tag used twice")
+              for c in cells:
+                  if c["src"] not in groups or c["dst"] not in groups:
+                      errors.append("unknown group")
+                  if c["dst"] in SENSITIVE and c["acl"] == ["permit ip"]:
+                      errors.append("permit ip to a sensitive group")
+              return errors
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "A new group `Badges` has the tag 120, which `Cameras` already uses" } }
+        - { id: b, text: { en: "A new group `Printers` has the tag 65530" } }
+        - { id: c, text: { en: "A cell to `Payroll` has an `acl` with the entries `permit tcp dst eq 443` and `permit ip`" } }
+        - { id: d, text: { en: "A cell has the destination `Vidoe`, a name that isn't in the list of groups" } }
+        - { id: e, text: { en: "A cell to `Video` has an `acl` with the single entry `permit ip`" } }
+        - { id: f, text: { en: "A cell to `Video` has the `acl` entry `permit tcp dst eq 554` and `defaultRule` set to `PERMIT_IP`" } }
+    answer: { optionIds: [a, c, f] }
+    explanation:
+      correct:
+        en: "`set(groups)` contains the names of the groups, which are always unique in a dictionary, so this test can never fail. It must use `set(groups.values())`. The comparison with `[\"permit ip\"]` is true only when the list has this single entry, so a `permit ip` after another entry passes. The function also ignores `defaultRule`: the final rule `PERMIT_IP` permits everything that the entries don't match."
+      options:
+        b: { en: "The tag 65530 is higher than 65519, so the first loop adds an error for `Printers`." }
+        d: { en: "`Vidoe` isn't a key of `groups`, so the function adds the error `unknown group`." }
+        e: { en: "`Video` is in `SENSITIVE`, and the list is equal to `[\"permit ip\"]`. This is the only case that the last test detects." }
+    references:
+      - title: "cisco.ise.egress_matrix_cell module – Resource module for Egress Matrix Cell — Ansible Community Documentation"
+        url: https://docs.ansible.com/ansible/11/collections/cisco/ise/egress_matrix_cell_module.html
+      - title: "cisco.ise.sgt module – Resource module for SGt — Ansible Community Documentation"
+        url: https://docs.ansible.com/ansible/11/collections/cisco/ise/sgt_module.html
+  - id: enauto-qz-35-10
+    objective: "3.5.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A script isolates the camera `C1` with an ISE ANC policy. The exception rule matches: after the CoA, `C1` keeps its address, and its session has the group `Quarantine` instead of `Cameras`. `C2` and `C3` are still in `Cameras`, and `V1` is in `Video_Servers`. Every switch knows the group of each endpoint, has the complete matrix in the exhibit and enforces it for routed and switched traffic. No other device filters the traffic.
+
+        Which three packets are delivered? (Choose three.)
+    exhibits:
+      - id: ex1
+        title: { en: "TrustSec matrix: all the cells, and the default policy" }
+        body: |
+          ```text
+          Source      Destination    Status   SGACL entries           Final rule
+          ----------  -------------  -------  ----------------------  ----------
+          Cameras     Cameras        ENABLED  deny ip                 NONE
+          Cameras     Video_Servers  ENABLED  permit tcp dst eq 554   NONE
+                                              deny ip
+          Quarantine  Video_Servers  ENABLED  deny ip                 NONE
+          Quarantine  Cameras        MONITOR  deny ip                 NONE
+
+          Default policy (any source, any destination): Permit IP
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "From `C1` to `V1`, TCP destination port 554" } }
+        - { id: b, text: { en: "From `C1` to `C2`, TCP destination port 80" } }
+        - { id: c, text: { en: "From `C2` to `C3`, TCP destination port 80" } }
+        - { id: d, text: { en: "From `C2` to `C1`, TCP destination port 80" } }
+        - { id: e, text: { en: "From `C2` to `V1`, TCP destination port 22" } }
+        - { id: f, text: { en: "From `V1` to `C1`, TCP destination port 80" } }
+    answer: { optionIds: [b, d, f] }
+    explanation:
+      correct:
+        en: "`C1` changed its group, so the cells of `Cameras` no longer apply to it. From `C1` to `C2`, the cell is in monitor mode: the denied packets are counted, but they pass. From `C2` to `C1` and from `V1` to `C1`, no cell has `Quarantine` as its destination, so the default policy decides, and it permits. Before the isolation, the cell `Cameras` to `Cameras` blocked the traffic between `C1` and `C2`: the containment opened a path. The solution must include enabled cells from and to `Quarantine`."
+      options:
+        a: { en: "The permit for port 554 belongs to the source group `Cameras`. `C1` is now in `Quarantine`, whose cell toward `Video_Servers` denies everything." }
+        c: { en: "The two cameras are still in `Cameras`, and the first cell denies all the traffic inside this group." }
+        e: { en: "The cell permits port 554 only. Port 22 matches the entry `deny ip`, before the default policy." }
+    references:
+      - title: "Cisco TrustSec Configuration Guide - Security Group ACL [Cisco C9350 Series Smart Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/c9000/sec-crypto/cts/cisco-trustsec-configuration-guide/security-group-acls.html
+      - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Maintain and Monitor [Cisco Identity Services Engine] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_maintain_monitor.html
