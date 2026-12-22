@@ -103,6 +103,7 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 | FIX-cbrfir-course-4 | chapitres 41 à 53 corrigés et complétés (règles STIX AND/WITHIN, isolement et Orbital) ; 0 problème |
 | Q-cbrcor-2b | 51 questions, 0 problème |
 | Q-cbrcor-2c | 56 questions, 0 problème |
+| Q-cbrcor-3a | 56 questions, 0 problème |
 
 ## Review / FIX notes
 
