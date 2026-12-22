@@ -125,6 +125,7 @@ Started 2026-12-22, while PR #60 (wave 6) was waiting for CI, on the owner's ins
 | QZ-enauto-53 | 10 (dragdrop 1, multi 3, ordering 1, single 5), 0 problème |
 | QZ-enauto-42 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | FIX-dcaci-course | OK : 21 chapitres, 1 question de quiz et 4 questions de banque corrigés, réponses inchangées ; accès hors bande à l'APIC : plus rien ne dépend du point contradictoire ; validate, check-cert et check-quiz 0 problème |
+| QZ-enauto-43 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 
 ## Review / FIX notes
 - DCCOR, chapitre 17 et questions liées : SCVMM et vPod présentés comme pris en charge, à vérifier (rapport A-dcaci).
@@ -135,3 +136,4 @@ Started 2026-12-22, while PR #60 (wave 6) was waiting for CI, on the owner's ins
 - CML 2.11 propose des images d'AP et de client sans fil (rapport Q-enauto-4a) : corriger le chapitre 41 d'ENAUTO et toute phrase contraire dans les autres cours.
 - ENAUTO, enauto-2c-ans-backup-missing : l'explication de l'option d dit que la collecte de facts standard n'est pas adaptée à IOS XE ; à corriger avec le chapitre 24 dans FIX-enauto-course (rapport QZ-enauto-24).
 - CCNA Automation, ccnaauto-3b-ise-ers-enable : l'option a et l'explication disent que les services d'API d'ISE sont désactivés par défaut ; depuis ISE 3.4, seul ERS l'est (OpenAPI est activée). Réponse inchangée, texte à préciser à part.
+- `cisco.dnac` et `dnacentersdk` dans AUTOCOR, CCNA Automation et ENCOR : occurrences relues le 22/12/2026, aucune réponse fausse (les paquets existent toujours et l'ancien nom est signalé) ; ajout facultatif de la dépréciation dans AUTOCOR, à décider par le propriétaire (SPECS-CISCO-7, section 4).

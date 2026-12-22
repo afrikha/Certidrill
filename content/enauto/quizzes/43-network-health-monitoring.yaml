@@ -1,0 +1,414 @@
+chapter: 43-network-health-monitoring
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: enauto-qz-43-01
+    objective: "4.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A wall display in an operations center shows three numbers for a Catalyst SD-WAN overlay: the devices in good, fair and poor health. The display needs no other data.
+
+        Which SD-WAN Manager request returns these three numbers directly?
+    body:
+      options:
+        - { id: a, text: { en: "`GET /dataservice/device`" } }
+        - { id: b, text: { en: "`GET /dataservice/statistics/approute`" } }
+        - { id: c, text: { en: "`GET /dataservice/health/devices/overview`" } }
+        - { id: d, text: { en: "`GET /dataservice/alarms`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The overview request returns a small object with three counters: `good`, `fair` and `poor`. The script has nothing to calculate. When the display must also show which device is in poor health and why, the script reads `/dataservice/health/devices`.
+      options:
+        a: { en: "This request returns the inventory, with one record per device. It doesn't return the three counters." }
+        b: { en: "This request returns loss, latency and jitter measurements of the tunnels, not the health of the devices." }
+        d: { en: "This request returns alarms. The number of alarms isn't the number of devices in each state." }
+    references:
+      - title: "Get Devices Health Overview - Cisco Catalyst SD-WAN Manager API, Release 26.2 - Cisco DevNet"
+        url: https://developer.cisco.com/docs/sdwan/get-devices-health-overview/
+
+  # ------------------------------------------------------------------ 2
+  - id: enauto-qz-43-02
+    objective: "4.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A ThousandEyes test runs every five minutes. Once per hour, a script sends `GET /v7/test-results/{testId}/network` without any query parameter, and stores the results.
+
+        Which results does each reply contain?
+    body:
+      options:
+        - { id: a, text: { en: "The results of the last 24 hours" } }
+        - { id: b, text: { en: "The results of the most recent round only" } }
+        - { id: c, text: { en: "The results of all the rounds since the previous request" } }
+        - { id: d, text: { en: "The results of the 12 rounds of the last hour" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          When a request has no `window`, `startDate` or `endDate`, the API returns the data of the most recent round. The script therefore stores one round out of twelve. With `window=1h`, each reply covers the last hour.
+      options:
+        a: { en: "A period of 24 hours is the default of the Catalyst Center request `/assuranceIssues`, not of this one." }
+        c: { en: "The API doesn't remember what a client has already read. The client gives the period." }
+        d: { en: "The API doesn't know how often the script runs. The script must ask for this period with `window=1h`." }
+    references:
+      - title: "Get network test results - ThousandEyes API v7 - Cisco DevNet"
+        url: https://developer.cisco.com/docs/thousandeyes/get-network-test-results/
+
+  # ------------------------------------------------------------------ 3
+  - id: enauto-qz-43-03
+    objective: "4.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script reads the health of a campus network from Catalyst Center and prints one line for each device category. It stops with the error in the exhibit.
+
+        What should be corrected?
+    exhibits:
+      - id: code
+        title: { en: "Script and output" }
+        body:
+          en: |
+            ```text
+            url = f"{BASE}/dna/intent/api/v1/network-health"
+            reply = session.get(url, timeout=30).json()
+
+            print("Network:", reply["latestHealthScore"])
+            for item in reply["healthDistribution"]:
+                print(item["category"], item["healthScore"])
+
+            --- output ---
+            Network: 91
+            KeyError: 'healthDistribution'
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Send the request to `/dna/intent/api/v1/site-health`, which contains the key `healthDistribution`." } }
+        - { id: b, text: { en: "Add a `timestamp` in milliseconds, because the categories are only returned for a given time." } }
+        - { id: c, text: { en: "Read the key in `reply[\"response\"][0]`, because the reply is a list of measurements." } }
+        - { id: d, text: { en: "Read the key `healthDistirubution`, because the API spells it this way." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The reply of `/network-health` contains a list for the categories Access, Distribution, Core, Router and Wireless, but its name is misspelled in the API: `healthDistirubution`. A script must copy the name as it is. The output shows that the request itself works, since the network score was read.
+      options:
+        a: { en: "`/site-health` returns one record per area or building. It has no such key, and it isn't organized by category for the whole network." }
+        b: { en: "`timestamp` is optional. Without it, the reply contains the latest data, categories included." }
+        c: { en: "The list of categories is at the first level of the reply, next to `latestHealthScore`. The records in `response` don't contain it." }
+    references:
+      - title: "Get Overall Network Health - Cisco Catalyst Center API 3.1.6 - Cisco DevNet"
+        url: https://developer.cisco.com/docs/catalyst-center/get-overall-network-health/
+
+  # ------------------------------------------------------------------ 4
+  - id: enauto-qz-43-04
+    objective: "4.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A monitoring page shows, for each of 300 WAN Edge routers, the total number of BFD sessions and the number of sessions that are up. Every minute, its script sends `GET /dataservice/device/bfd/sessions?deviceId=...` once per router. Since the page went into service, the CPU load has increased.
+
+        Which change keeps the same information on the page and removes the cause of the load?
+    body:
+      options:
+        - { id: a, text: { en: "Read `bfd_sessions` and `bfd_sessions_up` for all the routers in `GET /dataservice/health/devices`." } }
+        - { id: b, text: { en: "Send `GET /dataservice/device/bfd/summary?deviceId=...` for each router, because its reply is shorter." } }
+        - { id: c, text: { en: "Send the same 300 requests in parallel, so that they end in the first seconds of each minute." } }
+        - { id: d, text: { en: "Read `good`, `fair` and `poor` for the whole overlay in `GET /dataservice/health/devices/overview`." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Requests with a `deviceId` under `/dataservice/device/` are real-time: SD-WAN Manager queries the router for each of them. Cisco describes them as very CPU intensive and reserves them for troubleshooting. `/health/devices` returns the two counters for many routers in one reply, with paging if necessary.
+      options:
+        b: { en: "This request is also a real-time request. SD-WAN Manager still queries each router every minute." }
+        c: { en: "The number of real-time requests doesn't change. The load is only concentrated on a shorter time." }
+        d: { en: "The overview avoids the load, but it only counts the devices in each state. The page would lose the BFD sessions of each router." }
+    references:
+      - title: "Browsing Returned Results, Sorting Results, Filtering Results, and Rate Limits - Cisco Catalyst SD-WAN Manager API, Release 26.2 - Cisco DevNet"
+        url: https://developer.cisco.com/docs/sdwan/browsing-returned-results-sorting-results-filtering-results-and-rate-limits/
+      - title: "Get Devices Health - Cisco Catalyst SD-WAN Manager API, Release 26.2 - Cisco DevNet"
+        url: https://developer.cisco.com/docs/sdwan/get-devices-health/
+
+  # ------------------------------------------------------------------ 5
+  - id: enauto-qz-43-05
+    objective: "4.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script builds a loss report from a ThousandEyes test that runs on 60 agents. It sends one request with `window=24h` and reads the list `results`. The report contains only a part of the rounds. The exhibit shows the structure of the reply.
+
+        How should the script get the other rounds?
+    exhibits:
+      - id: reply
+        title: { en: "Reply (shortened)" }
+        body:
+          en: |
+            ```json
+            {
+              "results": [
+                {"agent": {"agentName": "Oslo"}, "loss": 0.0, "avgLatency": 21.0}
+              ],
+              "_links": {
+                "next": {"href": "https://api.thousandeyes.com/v7/..."},
+                "self": {"href": "https://api.thousandeyes.com/v7/..."}
+              }
+            }
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Send the request again with `offset` equal to the number of records received plus one." } }
+        - { id: b, text: { en: "Request the address in `_links.next.href`, and repeat until a reply has no `next` link." } }
+        - { id: c, text: { en: "Send the request again with `startingAfter` equal to the name of the last agent received." } }
+        - { id: d, text: { en: "Replace `window=24h` with `window=86400s`, so that the API returns all the rounds in one reply." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The reply is one page of the result. ThousandEyes gives the address of the following page in `_links.next.href`, and Cisco recommends using this link rather than building the cursor. The last page has no `next` link, so the loop ends there.
+      options:
+        a: { en: "`offset` with `limit` is the paging method of Catalyst Center. This ThousandEyes request has no such parameter." }
+        c: { en: "`startingAfter` is a paging parameter of the Meraki API, and its value normally comes from the `Link` header." }
+        d: { en: "Both values describe the same period of 24 hours. The unit doesn't change the size of a page." }
+    references:
+      - title: "Get network test results - ThousandEyes API v7 - Cisco DevNet"
+        url: https://developer.cisco.com/docs/thousandeyes/get-network-test-results/
+
+  # ------------------------------------------------------------------ 6
+  - id: enauto-qz-43-06
+    objective: "4.4.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Every morning at 08:00, a script answers five questions about the branches of a retail company, which uses Meraki devices only. All the devices are connected to the dashboard at 08:00.
+
+        Match each question with the request that answers it. Each request can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: ava, text: { en: "`GET /organizations/{organizationId}/devices/availabilities`" } }
+        - { id: his, text: { en: "`GET /organizations/{organizationId}/devices/availabilities/changeHistory`" } }
+        - { id: ale, text: { en: "`GET /organizations/{organizationId}/assurance/alerts`" } }
+        - { id: upl, text: { en: "`GET /organizations/{organizationId}/uplinks/statuses`" } }
+        - { id: los, text: { en: "`GET /organizations/{organizationId}/devices/uplinksLossAndLatency`" } }
+        - { id: con, text: { en: "`GET /networks/{networkId}/wireless/connectionStats`" } }
+        - { id: cfg, text: { en: "`GET /organizations/{organizationId}/configurationChanges`" } }
+      targets:
+        - { id: t1, text: { en: "Which switches were disconnected between 02:00 and 04:00?" } }
+        - { id: t2, text: { en: "Which MX appliances have `wan1` active and `wan2` failed at 08:00?" } }
+        - { id: t3, text: { en: "Did more Wi-Fi connections fail at the DHCP step or at the authentication step since yesterday?" } }
+        - { id: t4, text: { en: "Which health problems are active, and what are their category and severity?" } }
+        - { id: t5, text: { en: "Which MX uplinks are active but lost more than 2% of the packets in the last measurements?" } }
+    answer:
+      mapping: { t1: his, t2: upl, t3: con, t4: ale, t5: los }
+    explanation:
+      correct:
+        en: |
+          The change history keeps each status change of a device with its time, so it shows an outage that has ended. The uplink statuses give one state per WAN interface. The connection statistics count the successful connections and the failures at each step (association, authentication, DHCP, DNS). The assurance alerts contain the severity and the category of each problem. Only the loss and latency request measures the quality of an uplink that is active.
+      options:
+        ava: { en: "This request gives the status of each device at the time of the request. At 08:00, it no longer shows the outage of the night, and it has no state per uplink." }
+        cfg: { en: "This request lists modifications of the configuration, with the administrator. It contains no health data." }
+    references:
+      - title: "Get Organization Devices Availabilities Change History - Meraki Dashboard API v1 - Cisco Meraki Developer Hub"
+        url: https://developer.cisco.com/meraki/api-v1/get-organization-devices-availabilities-change-history/
+      - title: "Get Organization Uplinks Statuses - Meraki Dashboard API v1 - Cisco Meraki Developer Hub"
+        url: https://developer.cisco.com/meraki/api-v1/get-organization-uplinks-statuses/
+
+  # ------------------------------------------------------------------ 7
+  - id: enauto-qz-43-07
+    objective: "4.4.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A script must send one message to the campus team. The message names the building that has the lowest percentage of healthy network devices, the devices in poor health in this building, and the actions that Catalyst Center suggests for each of these devices. The script starts without a token and without any site or device identifier. Each reply fits in one page.
+
+        Which four requests should the script send, and in which order? Move four requests to the answer area and arrange them in the correct order.
+    body:
+      count: 4
+      actions:
+        - { id: iss, text: { en: "`GET /dna/data/api/v1/assuranceIssues`, filtered by `networkDeviceId` and `status=active`" } }
+        - { id: net, text: { en: "`GET /dna/intent/api/v1/network-health`, without a filter" } }
+        - { id: dev, text: { en: "`GET /dna/intent/api/v1/device-health`, filtered by `siteId` and `health=POOR`" } }
+        - { id: tok, text: { en: "`POST /dna/system/api/v1/auth/token`, with basic authentication" } }
+        - { id: cli, text: { en: "`GET /dna/intent/api/v1/client-health`, without a filter" } }
+        - { id: sit, text: { en: "`GET /dna/intent/api/v1/site-health`, filtered by `siteType=BUILDING`" } }
+    answer:
+      sequence: [tok, sit, dev, iss]
+    explanation:
+      correct:
+        en: |
+          All the other requests need the token. `/site-health` gives the percentage of healthy devices of each building and its `siteId`. With this identifier, `/device-health` returns the devices in poor health and the `uuid` of each one. This `uuid` is the value of `networkDeviceId` in the request for the issues, which contain `suggestedActions`.
+      options:
+        net: { en: "This request gives the score of the whole network and of each device category. It names no building, so it doesn't help to choose one." }
+        cli: { en: "This request gives the percentage of healthy clients. The message is about network devices." }
+    references:
+      - title: "Get Site Health - Cisco Catalyst Center API 3.1.6 - Cisco DevNet"
+        url: https://developer.cisco.com/docs/catalyst-center/get-site-health/
+      - title: "Get the details of issues for given set of filters - Cisco Catalyst Center API 3.1.6 - Cisco DevNet"
+        url: https://developer.cisco.com/docs/catalyst-center/issues-get-the-details-of-issues-for-given-set-of-filters/
+
+  # ------------------------------------------------------------------ 8
+  - id: enauto-qz-43-08
+    objective: "4.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A university wants one score for four buildings. The score must have the same meaning as the network health score of Catalyst Center, and an alert must be sent when it is below 75. The script reads the data in the exhibit and calculates the average of the last column. It gets 67.5 and sends an alert. No device is in maintenance mode.
+
+        Which calculation should the script use, and what is its result?
+    exhibits:
+      - id: data
+        title: { en: "GET /dna/data/api/v1/siteHealthSummaries?siteType=building (selected fields)" }
+        body:
+          en: |
+            ```text
+            A = networkDeviceCount
+            B = networkDeviceGoodHealthCount
+            C = networkDeviceGoodHealthPercentage
+
+            siteHierarchy               A     B     C
+            Global/North/Library      120   114    95
+            Global/North/Labs          40    22    55
+            Global/South/Sports        20     9    45
+            Global/South/Residence     20    15    75
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "The lowest value of column C: the score is 45, and the alert is sent." } }
+        - { id: b, text: { en: "The share of the buildings with 75 or more in column C: the score is 50, and the alert is sent." } }
+        - { id: c, text: { en: "The average of column C for the buildings with more than 20 devices: the score is 75, and no alert is sent." } }
+        - { id: d, text: { en: "The sum of column B divided by the sum of column A: the score is 80, and no alert is sent." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The network health score is the percentage of healthy devices among all the devices that aren't in maintenance mode. Here, 114 + 22 + 9 + 15 = 160 devices are healthy, out of 120 + 40 + 20 + 20 = 200, so the score is 80. The average of the four percentages gives a building of 20 devices the same weight as a building of 120 devices.
+      options:
+        a: { en: "The lowest value is the rule for the score of one device, which is the minimum of its sub-scores. It isn't the rule for a group of devices." }
+        b: { en: "This calculation counts healthy buildings. The network health score counts healthy devices." }
+        c: { en: "This calculation ignores 40 devices, and it still gives two buildings of different sizes the same weight." }
+    references:
+      - title: "Read list of site health summaries - Cisco Catalyst Center API 3.1.6 - Cisco DevNet"
+        url: https://developer.cisco.com/docs/catalyst-center/read-list-of-site-health-summaries/
+      - title: "Understand network health score and KPI metrics"
+        url: https://www.cisco.com/c/en/us/td/docs/cloud-systems-management/network-automation-and-management/catalyst-center-assurance/3-3-x/cisco-catalyst-assurance-user-guide-3-3-x/b_cisco_catalyst_assurance_3_2_x_ug_chapter_0110/c_understand_network_health_score_and_kpi_metrics.html
+
+  # ------------------------------------------------------------------ 9
+  - id: enauto-qz-43-09
+    objective: "4.4.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The script in the exhibit must report the MX uplinks with an average loss above 2%. The API refuses its request. In an earlier test with another period, the script stopped with a `TypeError`, because `lossPercent` was `null` for some points. A point without a measurement must not change the average, and each uplink has at least one measured point.
+
+        Which three changes are necessary? (Choose three.)
+    exhibits:
+      - id: code
+        title: { en: "Script (imports, client and org_id not shown)" }
+        body:
+          en: |
+            ```python
+            end = datetime.now(timezone.utc)
+            start = end - timedelta(minutes=10)
+
+            uplinks = dashboard.organizations.getOrganizationDevicesUplinksLossAndLatency(
+                org_id, t0=start.isoformat(), t1=end.isoformat())
+
+            for u in uplinks:
+                points = [p["lossPercent"] for p in u["timeSeries"]]
+                if mean(points) > 2:
+                    print(u["serial"], u["uplink"], mean(points))
+            ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Calculate `end` as the current time minus two minutes." } }
+        - { id: b, text: { en: "Add `timespan=300` to the call, next to `t0` and `t1`." } }
+        - { id: c, text: { en: "Calculate `start` as `end` minus five minutes." } }
+        - { id: d, text: { en: "Convert `t0` and `t1` to epoch milliseconds." } }
+        - { id: e, text: { en: "Keep only the points whose `lossPercent` is not `None`." } }
+        - { id: f, text: { en: "Replace `p[\"lossPercent\"]` with `p[\"lossPercent\"] or 0`." } }
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: |
+          This request accepts a period of five minutes at most, and its end must be at least two minutes in the past. The script breaks both rules: its period lasts ten minutes and ends now. Python reads `null` as `None`, which `mean` can't use, so the script must remove these points before it calculates the average.
+      options:
+        b: { en: "`timespan` can't be used with `t0` and `t1`. Used alone, it would be a correct way to replace them." }
+        d: { en: "Epoch milliseconds are the format of Catalyst Center. Meraki accepts timestamps such as those of `isoformat()`." }
+        f: { en: "The error disappears, but a point without a measurement then counts as 0% of loss and lowers the average." }
+    references:
+      - title: "Get Organization Devices Uplinks Loss And Latency - Meraki Dashboard API v1 - Cisco Meraki Developer Hub"
+        url: https://developer.cisco.com/meraki/api-v1/get-organization-devices-uplinks-loss-and-latency/
+
+  # ------------------------------------------------------------------ 10
+  - id: enauto-qz-43-10
+    objective: "4.4.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        At 08:00, a script queries four platforms and writes a report of six sentences for the operations manager. All the requests succeed, and the script reads all the pages. The exhibit shows the requests and what the script received. The switch `SW7` has been in maintenance mode since 22:00.
+
+        Which three sentences of the report are not supported by the data? (Choose three.)
+    exhibits:
+      - id: data
+        title: { en: "Data received at 08:00" }
+        body:
+          en: |
+            ```text
+            Catalyst Center (paths after /dna/intent/api/v1)
+              /network-health                               latestHealthScore: 92
+              /client-health                                WIRELESS scoreValue: 97
+              /issues?deviceId={SW7}&issueStatus=ACTIVE     empty list
+            SD-WAN Manager (path after /dataservice)
+              /health/devices?personality=vedge             48 records, and in each one
+                                                            bfd_sessions_up = bfd_sessions
+            Meraki (path after /organizations/{organizationId})
+              /devices/availabilities, statuses "offline"   empty list
+            ThousandEyes (path after /v7)
+              /alerts                                       empty list
+            ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "\"97% of the wireless clients of the campus are in good health.\"" } }
+        - { id: b, text: { en: "\"No ThousandEyes alert was triggered during the night.\"" } }
+        - { id: c, text: { en: "\"SD-WAN Manager shows no WAN Edge router with a BFD session down.\"" } }
+        - { id: d, text: { en: "\"Assurance has checked SW7 and found no problem on it.\"" } }
+        - { id: e, text: { en: "\"No Meraki device has the status offline.\"" } }
+        - { id: f, text: { en: "\"The campus devices have an average health score of 9.2 out of 10.\"" } }
+    answer: { optionIds: [b, d, f] }
+    explanation:
+      correct:
+        en: |
+          Without parameters, `/alerts` returns only the alerts that are active now: an alert that started at 01:00 and cleared at 03:00 isn't in the list. Assurance has no health data and raises no issue for a device in maintenance mode, so the empty list for `SW7` proves nothing. A network score of 92 means that 92% of the devices are healthy, with a score from 8 to 10. It isn't an average of the scores of the devices.
+      options:
+        a: { en: "The sentence is supported: the score of a client category is the percentage of its clients that are in good health." }
+        c: { en: "The sentence is supported: the number of sessions that are up is equal to the total for each router." }
+        e: { en: "The sentence is supported: the request filters on this status, the script reads all the pages, and the list is empty." }
+    references:
+      - title: "List alerts - ThousandEyes API v7 - Cisco DevNet"
+        url: https://developer.cisco.com/docs/thousandeyes/list-alerts/
+      - title: "Understand network health score and KPI metrics"
+        url: https://www.cisco.com/c/en/us/td/docs/cloud-systems-management/network-automation-and-management/catalyst-center-assurance/3-3-x/cisco-catalyst-assurance-user-guide-3-3-x/b_cisco_catalyst_assurance_3_2_x_ug_chapter_0110/c_understand_network_health_score_and_kpi_metrics.html
