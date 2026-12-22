@@ -1,0 +1,470 @@
+chapter: 32-diagnosing-automation
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: autocor-qz-32-01
+    objective: "3.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An ncclient script connects to R1 and sends an `edit-config`. It ends with an `RPCError` exception.
+
+        What does this exception already tell the engineer?
+    body:
+      options:
+        - { id: a, text: { en: "R1 refused the TCP connection on port 830, so no session was opened" } }
+        - { id: b, text: { en: "The NETCONF session works, and R1 answered the request with an error" } }
+        - { id: c, text: { en: "R1 rejected the user name or the password during the SSH login" } }
+        - { id: d, text: { en: "R1 received the request but did not answer before the timeout" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `RPCError` represents an `rpc-error` element that the device sent in its reply. Reachability, SSH login and session setup have therefore succeeded. The engineer reads the `tag`, `path` and `message` of the error and looks at the content of the request.
+      options:
+        a: { en: "Without a session, no RPC is sent. A refused connection is reported as a transport error such as `SSHError`." }
+        c: { en: "Rejected credentials raise `AuthenticationError`, before any RPC is sent." }
+        d: { en: "A synchronous request without a reply in time raises `TimeoutExpiredError`. `RPCError` needs a reply." }
+    references:
+      - title: "operations – Everything RPC — ncclient 0.7.1.dev3+gc024b8a4f documentation"
+        url: https://ncclient.readthedocs.io/en/latest/operations.html
+      - title: "transport – Transport / Session layer — ncclient 0.7.1.dev3+gc024b8a4f documentation"
+        url: https://ncclient.readthedocs.io/en/latest/transport.html
+
+  # ------------------------------------------------------------------ 2
+  - id: autocor-qz-32-02
+    objective: "3.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A read-only audit script uses an account with full access to all routers. The exhibit shows its log for R2.
+
+        What is the most likely cause of the second result?
+    exhibits:
+      - id: log
+        title: { en: "audit.log (extract)" }
+        body: |
+          ```text
+          R2 GET /restconf/data/ietf-interfaces:interfaces/interface=Loopback10  200
+          R2 GET /restconf/data/ietf-interfaces:interfaces/interface=Loopback20  404
+          R2 GET /restconf/data/ietf-interfaces:interfaces/interface=Loopback30  200
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "RESTCONF is not enabled on R2" } }
+        - { id: b, text: { en: "The token or the password of the account has expired" } }
+        - { id: c, text: { en: "R2 does not support the `ietf-interfaces` module" } }
+        - { id: d, text: { en: "Loopback20 does not exist on R2" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          RFC 8040 requires 404 Not Found when a GET targets an instance that does not exist. The requests before and after it use the same module, the same list and the same account, and they succeed. Only the key value differs, so the missing object is the interface itself.
+      options:
+        a: { en: "Without RESTCONF, the two other requests could not return 200." }
+        b: { en: "Invalid credentials give 401 Unauthorized, and the third request, sent later, would fail as well." }
+        c: { en: "The two other requests read the same module successfully." }
+    references:
+      - title: "RFC 8040: RESTCONF Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc8040.html
+
+  # ------------------------------------------------------------------ 3
+  - id: autocor-qz-32-03
+    objective: "3.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A nightly RESTCONF job reads 300 switches at five sites, one after the other. The first 120 switches answer normally. From 02:14:07 until the end of the run, every switch fails in the same way, as shown in the exhibit.
+
+        What should the engineer examine first?
+    exhibits:
+      - id: log
+        title: { en: "Job log (error texts shortened)" }
+        body: |
+          ```text
+          02:14:06 INFO  sw120.example.com 200
+          02:14:07 ERROR sw121.example.com ConnectionError: Max retries exceeded ... Failed to resolve
+                         'sw121.example.com' ([Errno -3] Temporary failure in name resolution)
+          02:14:08 ERROR sw122.example.com ConnectionError: Max retries exceeded ... Failed to resolve
+                         'sw122.example.com' ([Errno -3] Temporary failure in name resolution)
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The DNS service that the automation server uses, around 02:14" } }
+        - { id: b, text: { en: "The `restconf` and `ip http secure-server` commands on sw121 and the later switches" } }
+        - { id: c, text: { en: "The `max_retries` value of the HTTP adapter in the script" } }
+        - { id: d, text: { en: "The system messages of sw121 and the later switches, around 02:14" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The last part of the message names the layer: the server could not translate the names into addresses, so no packet was sent to these switches. The scope confirms it. Devices at different sites that fail from the same second share a cause on the automation side, which is the name resolution.
+      options:
+        b: { en: "A switch without this service refuses or rejects a connection. Here no connection was attempted, because the address was unknown." }
+        c: { en: "\"Max retries exceeded\" is part of the text of every connection failure in Requests. It does not show that the number of retries is the problem." }
+        d: { en: "The job never contacted these switches, so their logs contain no trace of it." }
+    references:
+      - title: "Quickstart — Requests 2.34.2 documentation"
+        url: https://requests.readthedocs.io/en/latest/user/quickstart/
+
+  # ------------------------------------------------------------------ 4
+  - id: autocor-qz-32-04
+    objective: "3.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script reads the interfaces of R3 and must print the name of each one. The request returns 200 OK, and then the script stops. The exhibit shows the body and the end of the output.
+
+        Which change corrects the script?
+    exhibits:
+      - id: body
+        title: { en: "Response body (shortened)" }
+        body: |
+          ```json
+          {
+            "ietf-interfaces:interfaces": {
+              "interface": [
+                { "name": "GigabitEthernet1", "enabled": true },
+                { "name": "Loopback0", "enabled": true }
+              ]
+            }
+          }
+          ```
+      - id: tb
+        title: { en: "End of the output (error markers omitted)" }
+        body: |
+          ```text
+            File "/opt/netauto/list_intf.py", line 12, in <module>
+              print(data["ietf-interfaces:interfaces"]["interface"]["name"])
+          TypeError: list indices must be integers or slices, not str
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Send `Accept: application/yang-data+json` with the request" } }
+        - { id: b, text: { en: "Call `resp.raise_for_status()` before `resp.json()`" } }
+        - { id: c, text: { en: "Loop over `[\"interface\"]` and read `[\"name\"]` in each element" } }
+        - { id: d, text: { en: "Replace the key `[\"interface\"]` with `[\"ietf-interfaces:interface\"]`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The exception comes from the script's own line, after a successful request, so the network layers are not involved. RFC 7951 encodes a YANG list as a JSON array, which Python decodes to a `list`. A list has no `"name"` key: the script must go through its elements, and each element is a dictionary that has one.
+      options:
+        a: { en: "The router already returned JSON, and the script decoded it. The error is in the way the data is read." }
+        b: { en: "This check is good practice, but the status is 200, so it would raise nothing and line 12 would still fail." }
+        d: { en: "The body has no such key, so the script would stop with a `KeyError`. In RFC 7951, a child node in the same module as its parent has no module prefix." }
+    references:
+      - title: "RFC 7951: JSON Encoding of Data Modeled with YANG"
+        url: https://www.rfc-editor.org/rfc/rfc7951.html
+      - title: "Built-in Exceptions — Python 3.15.3 documentation"
+        url: https://docs.python.org/3/library/exceptions.html
+
+  # ------------------------------------------------------------------ 5
+  - id: autocor-qz-32-05
+    objective: "3.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Every night at 02:00, the automation server 10.10.0.5 runs a playbook that sets the SNMP location on 80 switches. One task reports `changed` for SW6 every night and `ok` for all the other switches. When the engineer starts the playbook again at 02:05, the task reports `ok` for SW6 too. All clocks are synchronized.
+
+        What is the most likely cause?
+    exhibits:
+      - id: log
+        title: { en: "SW6 log, configuration messages of the last two days" }
+        body: |
+          ```text
+          Dec 20 02:00:11.204 UTC: %SYS-5-CONFIG_I: Configured from console by vty0 (10.10.0.5)
+          Dec 20 06:30:02.871 UTC: %SYS-5-CONFIG_I: Configured from console by vty0 (10.10.0.9)
+          Dec 21 02:00:10.958 UTC: %SYS-5-CONFIG_I: Configured from console by vty0 (10.10.0.5)
+          Dec 21 06:30:03.115 UTC: %SYS-5-CONFIG_I: Configured from console by vty0 (10.10.0.9)
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The task is not idempotent, because its text differs from the form that the switch stores" } }
+        - { id: b, text: { en: "Another system, at 10.10.0.9, changes the same setting on SW6 every morning" } }
+        - { id: c, text: { en: "The playbook does not save the configuration, so SW6 loses the change" } }
+        - { id: d, text: { en: "The inventory gives SW6 the address of another switch" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The immediate second run reports `ok`, so the task converges and the change is present at 02:05. Something removes it before the next night. The only other configuration messages on SW6 come from 10.10.0.9, at 06:30 every day. The engineer must find the owner of this system and keep a single source for the setting.
+      options:
+        a: { en: "Such a task would report `changed` on every run, including the one at 02:05, and on the other switches as well." }
+        c: { en: "An unsaved change is lost only when the switch reloads. Nothing shows a daily reload, and the 06:30 messages show a configuration change." }
+        d: { en: "SW6's own log shows the changes made from 10.10.0.5 at the time of each run, so the playbook reaches the right switch." }
+    references:
+      - title: "System Management Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring System Message Logs [Cisco Catalyst 9300 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sys_mgmt/b_1715_sys_mgmt_9300_cg/configuring_system_message_logs.html
+
+  # ------------------------------------------------------------------ 6
+  - id: autocor-qz-32-06
+    objective: "3.3.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        The code in the exhibit gives each switch a label for the operations dashboard. The team suspects that some labels hide the real cause. `session` verifies server certificates and has no proxy.
+
+        Match each situation with the label that the code gives to the switch. Each label can be used once, more than once, or not at all.
+    exhibits:
+      - id: code
+        title: { en: "probe.py (extract)" }
+        body: |
+          ```python
+          try:
+              resp = session.get(url, timeout=(3, 20))
+              resp.raise_for_status()
+              data = resp.json()
+          except requests.ConnectionError:
+              label = "UNREACHABLE"
+          except requests.Timeout:
+              label = "SLOW"
+          except requests.HTTPError:
+              label = "REJECTED"
+          except requests.RequestException:
+              label = "OTHER"
+          else:
+              label = "OK"
+          ```
+    body:
+      reuse: true
+      items:
+        - { id: unr, text: { en: "UNREACHABLE" } }
+        - { id: slow, text: { en: "SLOW" } }
+        - { id: rej, text: { en: "REJECTED" } }
+        - { id: oth, text: { en: "OTHER" } }
+        - { id: ok, text: { en: "OK" } }
+      targets:
+        - { id: t1, text: { en: "The switch presents a self-signed certificate that the server does not trust" } }
+        - { id: t2, text: { en: "A firewall silently drops the packets sent to the switch, and the connect timeout expires" } }
+        - { id: t3, text: { en: "The switch accepts the connection and the request but sends no byte for 60 seconds" } }
+        - { id: t4, text: { en: "The switch answers 200 OK with an HTML page" } }
+    answer:
+      mapping: { t1: unr, t2: unr, t3: slow, t4: oth }
+    explanation:
+      correct:
+        en: |
+          Python runs the first `except` clause that matches the exception or one of its parent classes. `SSLError` is a subclass of `ConnectionError`, so a certificate problem is shown as UNREACHABLE. `ConnectTimeout` is a subclass of both `ConnectionError` and `Timeout`, and the `ConnectionError` clause comes first. `ReadTimeout` is only a `Timeout`, which gives SLOW. With a 200 status, `raise_for_status()` raises nothing, but `resp.json()` cannot decode HTML: its `JSONDecodeError` matches only `RequestException`.
+      options:
+        rej: { en: "`HTTPError` is raised by `raise_for_status()` for a 4xx or 5xx status. No situation includes such a status." }
+        ok: { en: "The `else` clause runs only when no exception is raised. The HTML page has a good status but makes `resp.json()` fail." }
+    references:
+      - title: "requests.exceptions — Requests 2.34.2 documentation"
+        url: https://requests.readthedocs.io/en/latest/_modules/requests/exceptions/
+      - title: "8. Errors and Exceptions — Python 3.15.3 documentation"
+        url: https://docs.python.org/3/tutorial/errors.html
+
+  # ------------------------------------------------------------------ 7
+  - id: autocor-qz-32-07
+    objective: "3.3.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A new script sends one RESTCONF PATCH to `https://r1.example.com` with Requests, basic authentication and `timeout=(5, 30)`, then calls `raise_for_status()`. It stops at the first exception. Five faults are present at the same time:
+
+        - The JSON body contains a leaf that is not in the YANG module.
+        - A firewall silently drops TCP port 443 between the server and R1.
+        - The password of the account has expired.
+        - The name `r1.example.com` is missing from the DNS zone.
+        - R1's certificate was issued by a private CA that the script does not trust.
+
+        After each run, the engineer corrects only the cause of the reported error and runs the script again. R1 authenticates each request before it examines the body, and it answers within one second.
+
+        In which order do the five errors appear? To answer, move the appropriate errors from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: e400, text: { en: "`HTTPError: 400 Client Error`" } }
+        - { id: ssl, text: { en: "`SSLError`: `CERTIFICATE_VERIFY_FAILED`" } }
+        - { id: rtmo, text: { en: "`ReadTimeout`: `Read timed out. (read timeout=30)`" } }
+        - { id: dns, text: { en: "`ConnectionError`: `Failed to resolve 'r1.example.com'`" } }
+        - { id: e401, text: { en: "`HTTPError: 401 Client Error`" } }
+        - { id: refused, text: { en: "`ConnectionError`: `[Errno 111] Connection refused`" } }
+        - { id: ctmo, text: { en: "`ConnectTimeout`: `Connection to r1.example.com timed out. (connect timeout=5)`" } }
+    answer:
+      sequence: [dns, ctmo, ssl, e401, e400]
+    explanation:
+      correct:
+        en: |
+          Each layer hides the faults of the next ones. The client first needs an address, then a TCP connection, then a TLS session with a trusted certificate. Only then does it send the HTTP request, with the credentials and the body. The stem says that R1 checks the credentials first, so 401 appears before the 400 that RFC 8040 maps to `unknown-element`. A new error after a fix is therefore often progress to the next layer, not a sign that the fix was wrong.
+      options:
+        refused: { en: "A refused connection needs an answer from the target or from a device in the path. The firewall drops the packets silently, so the client waits until the connect timeout." }
+        rtmo: { en: "A read timeout happens after the connection is open, when no data arrives. R1 answers within one second." }
+    references:
+      - title: "Advanced Usage — Requests 2.34.2 documentation"
+        url: https://requests.readthedocs.io/en/latest/user/advanced/
+      - title: "RFC 8040: RESTCONF Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc8040.html
+
+  # ------------------------------------------------------------------ 8
+  - id: autocor-qz-32-08
+    objective: "3.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A pipeline job runs the play in the exhibit on four switches. The job is green, and the change is reported as deployed everywhere. Users behind two switches still have problems. `site` is `hq` for sw1, sw2 and sw3, and `branch` for sw4.
+
+        Which two statements about this run are correct? Choose two.
+    exhibits:
+      - id: play
+        title: { en: "Tasks of the play (gather_facts: false, module arguments omitted)" }
+        body: |
+          ```yaml
+          - name: ACL with fallback
+            block:
+              - name: Push ACL
+                cisco.ios.ios_config:
+            rescue:
+              - name: Record ACL failure
+                ansible.builtin.debug:
+          - name: Push NTP servers
+            cisco.ios.ios_config:
+            ignore_errors: true
+          - name: Push banner
+            cisco.ios.ios_config:
+            when: site == 'hq'
+          ```
+      - id: recap
+        title: { en: "End of the job log" }
+        body: |
+          ```text
+          PLAY RECAP *********************************************************************
+          sw1                        : ok=3    changed=3    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+          sw2                        : ok=3    changed=2    unreachable=0    failed=0    skipped=0    rescued=1    ignored=0
+          sw3                        : ok=3    changed=2    unreachable=0    failed=0    skipped=0    rescued=0    ignored=1
+          sw4                        : ok=2    changed=0    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The ACL task failed on sw2, although the recap shows `failed=0`" } }
+        - { id: b, text: { en: "The NTP and banner tasks did not run on sw2 after its error" } }
+        - { id: c, text: { en: "The ACL and NTP tasks failed on sw4, which is why it shows `changed=0`" } }
+        - { id: d, text: { en: "The NTP task failed on sw3, and the banner task ran after it" } }
+        - { id: e, text: { en: "The banner task failed on sw4, and Ansible counted it as skipped" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          A failure that is handled does not count in `failed`, so the run ends without an error and the job is green. `rescued=1` on sw2 can only come from the block, so the ACL was not applied. Its three `ok` results are the rescue task, NTP and the banner. `ignored=1` on sw3 can only come from the NTP task, the only one with `ignore_errors`, and the play continued with the banner. To make the job fail, the rescue section can end with a failing task, and `ignore_errors` can be removed.
+      options:
+        b: { en: "After a successful rescue, the play continues on the host. sw2 has `ok=3` and `changed=2`: the rescue task, then the two pushes." }
+        c: { en: "Both tasks returned `ok` without a change: sw4 already had this configuration. A failure would appear in `rescued` for the ACL and in `ignored` for NTP." }
+        e: { en: "The condition `site == 'hq'` is false for sw4, so the task was not run. `skipped` never counts a failure." }
+    references:
+      - title: "Blocks — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_blocks.html
+      - title: "Error handling in playbooks — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_error_handling.html
+
+  # ------------------------------------------------------------------ 9
+  - id: autocor-qz-32-09
+    objective: "3.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script counts the VLANs of four switches. Each switch has a different number of VLANs, and sw3 has 65. The exhibit shows the loop and the output of the last run. A switch that cannot be read must not appear in the report.
+
+        Which change makes the report correct whenever a request fails?
+    exhibits:
+      - id: code
+        title: { en: "count_vlans.py (extract)" }
+        body: |
+          ```python
+          report = {}
+          for sw in ["sw1", "sw2", "sw3", "sw4"]:
+              try:
+                  resp = session.get(f"https://{sw}{PATH}", timeout=(3, 10))
+                  resp.raise_for_status()
+              except requests.RequestException as err:
+                  log.error("%s: %s", sw, err)
+              report[sw] = len(resp.json()[KEY]["vlan-list"])
+          print(report)
+          ```
+      - id: out
+        title: { en: "Output" }
+        body: |
+          ```text
+          ERROR sw3: HTTPSConnectionPool(host='sw3', port=443): Read timed out. (read timeout=10)
+          {'sw1': 42, 'sw2': 17, 'sw3': 17, 'sw4': 28}
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Raise the read timeout from 10 to 60 seconds" } }
+        - { id: b, text: { en: "Create a new `requests.Session()` for each switch, so that no response is reused" } }
+        - { id: c, text: { en: "Add `continue` after the `log.error()` call in the `except` clause" } }
+        - { id: d, text: { en: "Move `resp.raise_for_status()` out of the `try` block, just before the `report[sw]` line" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          On sw3, `session.get()` raised the exception before it returned, so `resp` was not assigned and still held the response of sw2. The handler only writes a log line, and the loop goes on to the last line, which counts the VLANs of sw2 again. `continue` starts the next iteration, so a switch that failed is never added to the report. Putting the `report[sw]` line in an `else` clause has the same effect.
+      options:
+        a: { en: "sw3 may answer in time in the next run, but the defect remains: any other failure still copies the result of the previous switch." }
+        b: { en: "The session does not return an old response. The variable `resp` keeps its value from the previous iteration, with any session." }
+        d: { en: "After the timeout, `resp` is still the 200 response of sw2, so the check passes and the wrong value is stored. A 4xx or 5xx response would also stop the whole loop." }
+    references:
+      - title: "8. Errors and Exceptions — Python 3.15.3 documentation"
+        url: https://docs.python.org/3/tutorial/errors.html
+      - title: "Quickstart — Requests 2.34.2 documentation"
+        url: https://requests.readthedocs.io/en/latest/user/quickstart/
+
+  # ------------------------------------------------------------------ 10
+  - id: autocor-qz-32-10
+    objective: "3.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Two independent jobs on the same automation server each add one entry to the ACL EDGE-IN of R1 through RESTCONF. Each job reads the ACL, adds its entry to the copy, and sends the complete ACL back. No other system changes the ACL. In the exhibit, `<acl>` is the URI of the EDGE-IN list entry, and the last column shows the sequence numbers in the body that was received or sent. After the run, entry 30 is missing, but no job reported an error.
+
+        Which two changes, each applied alone to both jobs, prevent this loss? Choose two.
+    exhibits:
+      - id: log
+        title: { en: "Merged log of the two jobs and of an audit" }
+        body: |
+          ```text
+          02:00:01.120  job-A  GET <acl>  200  10,20
+          02:00:01.480  job-B  GET <acl>  200  10,20
+          02:00:02.310  job-A  PUT <acl>  204  10,20,30
+          02:00:02.905  job-B  PUT <acl>  204  10,20,40
+          02:00:05.000  audit  GET <acl>  200  10,20,40
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Take a lock for R1 on the server just before the PUT, and release it after the response" } }
+        - { id: b, text: { en: "Read the ACL right after the PUT, and log an error if the job's own entry is missing" } }
+        - { id: c, text: { en: "Send a PATCH to `<acl>` whose body contains only the ACL name and the new entry" } }
+        - { id: d, text: { en: "Repeat the PUT with a delay when the response is a 409 or when the request times out" } }
+        - { id: e, text: { en: "Take a lock for R1 on the server before the GET, and release it after the PUT response" } }
+    answer: { optionIds: [c, e] }
+    explanation:
+      correct:
+        en: |
+          Both PUT requests are valid, so R1 returns 204 twice. The defect is that job B replaces the ACL with a copy that it read before job A's change. A plain PATCH merges its body with the target, so each job adds its entry and leaves the others in place. A lock held from the GET to the end of the PUT also works: the second job then starts by reading an ACL that already contains the first job's entry.
+      options:
+        a: { en: "The PUT requests already ran one after the other. Job B's copy was out of date before its PUT, and this lock does not cover the GET." }
+        b: { en: "This check detects a problem at best. Here job A could read entry 30 successfully before 02:00:02.905 and still lose it afterward." }
+        d: { en: "Neither request failed: the log shows two 204 responses, so this code would never run." }
+    references:
+      - title: "RFC 8040: RESTCONF Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc8040.html
