@@ -1,0 +1,379 @@
+chapter: 12-is-is-design
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: ensld-qz-12-01
+    objective: "1.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 is in area 49.0001 and R2 is in area 49.0002. They share one link, and both keep the default IS-IS router level and circuit type.
+
+        Which adjacency do they form?
+    body:
+      options:
+        - { id: a, text: { en: "Level 1 only" } }
+        - { id: b, text: { en: "Level 1 and Level 2" } }
+        - { id: c, text: { en: "Level 2 only" } }
+        - { id: d, text: { en: "No adjacency" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "By default, both routers are Level 1-2 and try both levels on the link. A Level 1 adjacency needs a common area address, which they don't have. A Level 2 adjacency forms whatever the areas are, so only that one comes up."
+      options:
+        a: { en: "Level 1 is the level that requires the same area, so it is the one that fails here." }
+        b: { en: "Two Level 1-2 routers form both adjacencies only when they are in the same area." }
+        d: { en: "Different areas prevent Level 1 only; Level 2 is exactly what connects areas." }
+    references:
+      - title: "Configure IS-IS Adjacency and Area Types - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/integrated-intermediate-system-to-intermediate-system-is-is/200293-IS-IS-Adjacency-and-Area-Types.html
+
+  # ------------------------------------------------------------------ 2
+  - id: ensld-qz-12-02
+    objective: "1.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        No route is leaked into a Level 1 area. What tells its Level 1 routers which routers they can use to reach the other areas?
+    body:
+      options:
+        - { id: a, text: { en: "The attached bit in the LSPs of Level 1-2 routers" } }
+        - { id: b, text: { en: "The overload bit in the LSPs of Level 1-2 routers" } }
+        - { id: c, text: { en: "The up/down bit on the prefixes of the other areas" } }
+        - { id: d, text: { en: "The pseudonode LSP of the link to the backbone" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "A Level 1-2 router that sees other areas sets the attached bit in its Level 1 LSP. Level 1 routers install a default route toward the closest router that sets this bit."
+      options:
+        b: { en: "The overload bit asks the other routers not to use a router for transit, which is the opposite purpose." }
+        c: { en: "The up/down bit marks prefixes leaked from Level 2 into Level 1, and nothing is leaked here." }
+        d: { en: "A pseudonode represents a broadcast link in the database; it doesn't indicate an exit from the area." }
+    references:
+      - title: "Configure Attach Bit Set - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/ip-routing/200472-Configure-the-Attach-bit-set.html
+      - title: "RFC 1195: Use of OSI IS-IS for Routing in TCP/IP and Dual Environments"
+        url: https://www.rfc-editor.org/rfc/rfc1195.html
+
+  # ------------------------------------------------------------------ 3
+  - id: ensld-qz-12-03
+    objective: "1.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Two Level 1-2 routers of the same area leak the same data center prefix from Level 2 into Level 1. A reviewer fears that one of them will learn the leaked route in Level 1 and advertise it back into Level 2, and asks for route tags with filters on both routers.
+
+        What should the designer answer?
+    body:
+      options:
+        - { id: a, text: { en: "The tags are needed, because leaking behaves like mutual redistribution between two protocols" } }
+        - { id: b, text: { en: "The tags are not needed, because a leaked route always has a metric higher than the original" } }
+        - { id: c, text: { en: "The tags are needed, unless only one of the two routers leaks the data center prefix" } }
+        - { id: d, text: { en: "The tags are not needed, because the up/down bit stops leaked routes from returning to Level 2" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "A prefix advertised from Level 2 down into Level 1 carries the up/down bit. RFC 5302 forbids a Level 1-2 router to advertise a prefix with this bit back into Level 2, so the protection is built in and needs no tag or filter."
+      options:
+        a: { en: "Mutual redistribution between two protocols loses the origin of a route; here, the up/down bit keeps it." }
+        b: { en: "The metric isn't the protection: the up/down bit is, whatever the metric." }
+        c: { en: "Two routers can leak the same prefix safely, and both should do so for redundancy." }
+    references:
+      - title: "RFC 5302: Domain-Wide Prefix Distribution with Two-Level IS-IS"
+        url: https://www.rfc-editor.org/rfc/rfc5302.html
+      - title: "IS-IS Route Leaking Overview - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/integrated-intermediate-system-to-intermediate-system-is-is/13796-route-leak.html
+
+  # ------------------------------------------------------------------ 4
+  - id: ensld-qz-12-04
+    objective: "1.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        All the routers of a bank authenticate IS-IS with HMAC-MD5 and a key chain that contains one key. The security policy now requires a new key every year. The routers are reconfigured over one week, no adjacency may be lost, and every router must continue to check the packets that it receives.
+
+        Which key change procedure should the design specify?
+    body:
+      options:
+        - { id: a, text: { en: "Replace the string of the current key on each router in turn during the week" } }
+        - { id: b, text: { en: "Add the new key to the key chain, and accept both keys during an overlap" } }
+        - { id: c, text: { en: "Set all routers to send-only, replace the key, and then remove send-only" } }
+        - { id: d, text: { en: "Create a key chain with the new key, and apply it to each router in turn" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "While the acceptance periods of the two keys overlap, a router accepts packets signed with either one. The routers can therefore be changed in any order, and the old key is removed when all of them send the new one. Received packets are checked throughout."
+      options:
+        a: { en: "A router that has the new string and a neighbor that still has the old one reject each other's packets." }
+        c: { en: "The adjacencies survive, but routers in send-only mode don't check what they receive, which the requirement excludes." }
+        d: { en: "The new chain doesn't contain the old key, so each changed router loses the neighbors that aren't changed yet." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE Cupertino 17.9.x (Catalyst 9300 Switches) - Configuring IS-IS Routing [Cisco Catalyst 9300 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/rtng/b_179_rtng_9300_cg/configuring_is_is_routing.html
+      - title: "RFC 5304: IS-IS Cryptographic Authentication"
+        url: https://www.rfc-editor.org/rfc/rfc5304.html
+
+  # ------------------------------------------------------------------ 5
+  - id: ensld-qz-12-05
+    objective: "1.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        P4 is a Level 2 core router that doesn't run BGP. It must be reloaded for a software upgrade. Every path through P4 has an alternate path. Traffic must leave P4 before the reload starts, and engineers must still reach the loopback of P4 to prepare the upgrade.
+
+        Which procedure meets these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Configure the overload bit on startup, and then reload P4" } }
+        - { id: b, text: { en: "Shut down the core links of P4, wait, and then reload P4" } }
+        - { id: c, text: { en: "Clear the attached bit of P4, wait, and then reload P4" } }
+        - { id: d, text: { en: "Set the overload bit manually, wait, and then reload P4" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "Set manually, the overload bit takes effect immediately: the other routers compute paths that avoid P4 while P4 still forwards what arrives. Prefixes connected to P4, such as its loopback, stay reachable. The reload starts once the traffic has moved."
+      options:
+        a: { en: "This setting acts only after a restart, so P4 is still in the transit path when the reload starts." }
+        b: { en: "The links go down while they carry traffic, and the loopback of P4 is no longer reachable." }
+        c: { en: "The attached bit attracts the default traffic of Level 1 routers; it doesn't control transit through a Level 2 router." }
+    references:
+      - title: "Uses of the Overload Bit with IS-IS - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/integrated-intermediate-system-to-intermediate-system-is-is/24509-set-overload-bit.html
+      - title: "Cisco IOS IP Routing: ISIS Command Reference - Integrated IS-IS Commands: L through V [Support] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_isis/command/irs-cr-book/irs-l1.html
+
+  # ------------------------------------------------------------------ 6
+  - id: ensld-qz-12-06
+    objective: "1.2.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A logistics company runs IS-IS for IPv4 and IPv6 in single topology, with narrow metrics, on 70 routers that all support multitopology. It wants to add links that carry IPv4 only. The routers will be prepared one by one over six weeks, and IPv6 must keep working during these weeks. One short maintenance window is available for a final cutover.
+
+        Which four steps should the plan contain, and in which order?
+    body:
+      count: 4
+      actions:
+        - { id: links, text: { en: "Put the links that carry IPv4 only into service" } }
+        - { id: direct, text: { en: "Enable multitopology without transition mode on each router in turn" } }
+        - { id: trans, text: { en: "Enable multitopology in transition mode on each router in turn" } }
+        - { id: check, text: { en: "Disable the IS-IS adjacency check on the routers that will get the new links" } }
+        - { id: final, text: { en: "Remove transition mode from all the routers in the maintenance window" } }
+        - { id: wide, text: { en: "Move all the routers to wide metrics" } }
+    answer:
+      sequence: [wide, trans, final, links]
+    explanation:
+      correct:
+        en: "Multitopology information uses only the wide metric format, so wide metrics come first. In transition mode, a router advertises both kinds of IPv6 information but still computes a single topology, so prepared and unprepared routers understand each other. When all routers are ready, transition mode is removed. The single-topology restrictions disappear only when all of them run multitopology: IPv6 paths then avoid the IPv4-only links."
+      options:
+        direct: { en: "For weeks, routers in multitopology mode and routers in single-topology mode would not have IPv6 connectivity with each other." }
+        check: { en: "The adjacencies would form in spite of the mismatch, but the single SPF could still send IPv6 traffic over IPv4-only links." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - IPv6 Routing: IS-IS Multitopology Support for IPv6 [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_ip6-route-mult-isis-xe.html
+      - title: "RFC 5120: M-ISIS: Multi Topology (MT) Routing in Intermediate System to Intermediate Systems (IS-ISs)"
+        url: https://www.rfc-editor.org/rfc/rfc5120.html
+
+  # ------------------------------------------------------------------ 7
+  - id: ensld-qz-12-07
+    objective: "1.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        In a Level 1 area, every station router has a direct link to both Level 1-2 border routers, BR1 and BR2. Both set the attached bit. To have only one policy to maintain, the team proposes to leak the data center prefix 10.200.0.0/16 into Level 1 on BR1 only. The exhibit shows the costs.
+
+        What will happen to the data center traffic of the South stations?
+    exhibits:
+      - id: ex1
+        title: { en: "IS-IS costs (wide metrics)" }
+        body: |
+          ```text
+          From             To BR1   To BR2
+          North stations   10       40
+          South stations   40       10
+
+          From             To 10.200.0.0/16 (Level 2)
+          BR1              60
+          BR2              20
+
+          BR1 and BR2 have no direct link
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "It will leave through BR2, and will use BR1 only if BR2 fails" } }
+        - { id: b, text: { en: "It will leave through BR1, and will use BR2 only if BR1 fails" } }
+        - { id: c, text: { en: "It will leave through BR1, and will be dropped if BR1 fails" } }
+        - { id: d, text: { en: "It will leave through BR2, and will be dropped if BR2 fails" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The leaked 10.200.0.0/16 from BR1 is more specific than the default route toward BR2, and the longest match wins before any cost is compared. The stations use a path of 40 + 60 = 100 although the path through BR2 costs 10 + 20 = 30. If BR1 fails, the leaked route disappears and the default route toward BR2 takes over. The same policy on both border routers avoids the detour."
+      options:
+        a: { en: "BR2 is the closest exit and has the lowest total cost, but it offers only a default route, which loses to the more specific prefix." }
+        c: { en: "The first part is right, but BR2 still sets the attached bit, so a default route remains after a failure of BR1." }
+        d: { en: "The default route toward BR2 isn't used while a more specific route exists, and BR1 remains an exit if BR2 fails." }
+    references:
+      - title: "IS-IS Route Leaking Overview - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/integrated-intermediate-system-to-intermediate-system-is-is/13796-route-leak.html
+      - title: "Configure Attach Bit Set - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/ip-routing/200472-Configure-the-Attach-bit-set.html
+
+  # ------------------------------------------------------------------ 8
+  - id: ensld-qz-12-08
+    objective: "1.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Every Level 1 router of area 49.0070 has a direct link to both border routers in the exhibit. When link BR1-C1 fails, the Level 1 routers that are closer to BR1 permanently lose access to the subnets of the core, although BR2 still works. No route is leaked into the area.
+
+        Which two changes, each one on its own, would let these routers reach the core during this failure? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Border of area 49.0070" }
+        body: |
+          ```text
+          Router   Area      Level   Links
+          C1, C2   49.0001   2       Core, connected to each other
+          D7       49.0077   2       Depot, connected to BR1 only
+          BR1      49.0070   1-2     C1 (Level 2), D7 (Level 2),
+                                     BR2 (circuit type level-1)
+          BR2      49.0070   1-2     C2 (Level 2),
+                                     BR1 (circuit type level-1)
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Run BFD on link BR1-C1 so that BR1 detects the failure sooner" } }
+        - { id: b, text: { en: "Make link BR1-BR2 carry Level 2 as well as Level 1" } }
+        - { id: c, text: { en: "Enable partition avoidance on BR1 for area 49.0070" } }
+        - { id: d, text: { en: "Set the overload bit of BR1 on startup, for 600 seconds" } }
+        - { id: e, text: { en: "Make BR1 set the attached bit only if it has a route to 49.0001" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: "After the failure, BR1 still sees area 49.0077 through D7, so it keeps the attached bit and attracts default traffic that it can't deliver to the core. With Level 2 on link BR1-BR2, BR1 reaches the core through BR2. With an attached bit conditioned on a route to the core area, BR1 stops setting the bit, and the Level 1 routers move their default route to BR2."
+      options:
+        a: { en: "The loss is permanent, not a matter of detection time: BR1 stays attached because of D7." }
+        c: { en: "Partition avoidance withdraws the area prefix from Level 2 when a border router has no Level 1 adjacency left. Here, the Level 1 side is intact." }
+        d: { en: "The bit would be set only after a restart of BR1, and a link failure doesn't restart it." }
+    references:
+      - title: "Cisco IOS IP Routing: ISIS Command Reference - Integrated IS-IS Commands: L through V [Support] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_isis/command/irs-cr-book/irs-l1.html
+      - title: "Configure IS-IS Adjacency and Area Types - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/integrated-intermediate-system-to-intermediate-system-is-is/200293-IS-IS-Adjacency-and-Area-Types.html
+
+  # ------------------------------------------------------------------ 9
+  - id: ensld-qz-12-09
+    objective: "1.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        BR1 and BR2 are the Level 1-2 border routers of an area. Both advertise the summary 10.50.0.0/16 into Level 2, with the metric that IS-IS derives from the component routes. The core is at the same cost, 20, from BR1 and from BR2, and it sends all the traffic for the area to BR1.
+
+        Traffic for each subnet must enter through the border router that is closer to it. The core may hold at most two prefixes for the area, and either border router must be able to receive all the traffic if the other one fails. Link metrics must not change.
+
+        Which summarization design meets these requirements?
+    exhibits:
+      - id: ex1
+        title: { en: "Level 1 cost of the component routes (wide metrics)" }
+        body: |
+          ```text
+          Prefix           From BR1   From BR2
+          10.50.0.0/18     10         60
+          10.50.64.0/18    15         70
+          10.50.128.0/18   80         30
+          10.50.192.0/18   90         20
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Advertise 10.50.0.0/17 and 10.50.128.0/17 on both BR1 and BR2" } }
+        - { id: b, text: { en: "Advertise 10.50.0.0/17 on BR1 only and 10.50.128.0/17 on BR2 only" } }
+        - { id: c, text: { en: "Advertise both /17 summaries on BR1 and keep 10.50.0.0/16 on BR2" } }
+        - { id: d, text: { en: "Advertise the four /18 component routes on both BR1 and BR2" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "A summary takes the smallest metric of its components: 10 on BR1 and 20 on BR2 for the /16, so BR1 attracts everything. With two /17 summaries, the lower half costs 10 through BR1 and 60 through BR2, and the upper half costs 80 through BR1 and 20 through BR2. Each half enters on its closer side, the core holds two prefixes, and each border router still advertises both halves as a backup."
+      options:
+        b: { en: "Traffic enters on the right side, but if one border router fails, nobody advertises its half any more." }
+        c: { en: "The /17 routes of BR1 are more specific than the /16 of BR2, so all the traffic still enters through BR1." }
+        d: { en: "The core would choose the closer border router for each subnet, but it would hold four prefixes instead of two." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE Cupertino 17.9.x (Catalyst 9300 Switches) - Configuring IS-IS Routing [Cisco Catalyst 9300 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/rtng/b_179_rtng_9300_cg/configuring_is_is_routing.html
+
+  # ------------------------------------------------------------------ 10
+  - id: ensld-qz-12-10
+    objective: "1.2.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        S1 is a Level 1 router. BR1 and BR2 are the Level 1-2 border routers of its area, and both set the attached bit. Both leak only 10.200.0.0/16 into Level 1, with its real cost. The exhibits show the links of the area and the Level 2 costs.
+
+        Match each flow from S1 with the path that it follows. Each path can be used once, more than once or not at all.
+    exhibits:
+      - id: ex1
+        title: { en: "Links of the area (wide metrics)" }
+        body: |
+          ```text
+          Link       Level     Metric
+          S1-BR1     1         10
+          S1-BR2     1         30
+          BR1-BR2    1 and 2   40
+          ```
+      - id: ex2
+        title: { en: "Level 2 cost through the border router's own core uplink" }
+        body: |
+          ```text
+          Prefix          Through BR1 uplink   Through BR2 uplink
+          10.200.0.0/16   100                  20
+          10.100.0.0/16   90                   20
+          10.110.0.0/16   30                   80
+          ```
+    body:
+      reuse: true
+      items:
+        - { id: p1, text: { en: "S1 - BR1 - core" } }
+        - { id: p2, text: { en: "S1 - BR1 - BR2 - core" } }
+        - { id: p3, text: { en: "S1 - BR2 - core" } }
+        - { id: p4, text: { en: "S1 - BR2 - BR1 - core" } }
+      targets:
+        - { id: t1, text: { en: "To 10.100.0.0/16, all links up" } }
+        - { id: t2, text: { en: "To 10.200.0.0/16, all links up" } }
+        - { id: t3, text: { en: "To 10.110.0.0/16, link S1-BR1 down" } }
+        - { id: t4, text: { en: "To 10.200.0.0/16, core uplink of BR2 down" } }
+    answer:
+      mapping: { t1: p2, t2: p3, t3: p4, t4: p1 }
+    explanation:
+      correct:
+        en: |
+          For a prefix that isn't leaked, S1 only follows the default route to its closest attached border router, which then uses its own best Level 2 path. For the leaked prefix, S1 compares total costs.
+
+          - 10.100.0.0/16: S1 goes to BR1 (10 against 30). BR1 prefers 40 + 20 = 60 through BR2 to 90 through its uplink.
+          - 10.200.0.0/16: BR2 costs 30 + 20 = 50. BR1 costs 10 + 60 = 70, because its best path also crosses BR2.
+          - 10.110.0.0/16 without link S1-BR1: BR2 is now the closest (30 against 70). BR2 prefers 40 + 30 = 70 through BR1 to 80 through its uplink.
+          - 10.200.0.0/16 without the uplink of BR2: BR1 costs 10 + 100 = 110. BR2 costs 30 + 40 + 100 = 170.
+    references:
+      - title: "IS-IS Route Leaking Overview - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/integrated-intermediate-system-to-intermediate-system-is-is/13796-route-leak.html
+      - title: "RFC 5302: Domain-Wide Prefix Distribution with Two-Level IS-IS"
+        url: https://www.rfc-editor.org/rfc/rfc5302.html
