@@ -220,7 +220,7 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "man7.org": ["/linux/man-pages/"],
       "docs.aws.amazon.com": ["/iam/", "/amazons3/", "/elasticloadbalancing/"],
       "www.gnu.org": ["/software/bash/", "/software/diffutils/"],
-      "github.com": ["/meraki/dashboard-api-python", "/ciscodevnet/", "/modelcontextprotocol/python-sdk", "/openconfig/"],
+      "github.com": ["/meraki/dashboard-api-python", "/ciscodevnet/", "/modelcontextprotocol/python-sdk", "/openconfig/", "/yangmodels/yang"],
       "registry.terraform.io": ["/providers/ciscodevnet/"],
       "netboxlabs.com": ["/docs/"],
       "docs.influxdata.com": ["/telegraf/"],
