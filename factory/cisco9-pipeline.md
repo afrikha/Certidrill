@@ -43,6 +43,7 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 | Q-cbrfir-1c | 47 questions, 0 problème |
 | Q-cbrfir-2a | 49 questions, 0 problème |
 | C-cbrfir-4 | 4 chapitres, 0 problème ; les 28 chapitres de CBRFIR sont écrits |
+| C-cbrcor-6 | 4 chapitres, 0 problème ; les 32 chapitres de CBRCOR sont écrits |
 
 ## Review / FIX notes
 
@@ -63,3 +64,4 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 - "Complex indicator" (CBRCOR 3.7) has no Cisco definition: the stem describes the indicator, it does not ask for the word. HTTP: Splunk HEC answers 403 for an invalid token, so 401 / 403 questions stay on the RFC meaning. HTTP retry habits (jitter, idempotency keys): the behavior is in the stem.
 - Q-cbrfir-1c: the correct answer is the longest option in 17 of 34 single questions (random would be about 9): rebalance lengths in the correction pass.
 - Umbrella DNS log, column order (ch. 37): C-cbrfir-6 gives it, C-cbrfir-4 and -5 could not read the page: the course correction pass confirms it on a source or removes the order. PowerShell, Sysinternals and Plaso commands of ch. 25 and 26 were not run: check them on the documentation.
+- IOC / IOA: only one Cisco page separates them (NIST says "indicator"): test clear cases only (trace left by a compromise against behavior in progress).
