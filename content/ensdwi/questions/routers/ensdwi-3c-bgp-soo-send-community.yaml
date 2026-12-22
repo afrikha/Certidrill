@@ -1,0 +1,47 @@
+id: ensdwi-3c-bgp-soo-send-community
+objective: "3.5.3"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Site 100 has two IOS XE Catalyst SD-WAN routers, Edge1 and Edge2, configured with the same site ID. In VRF 1, each router peers with the site core over eBGP and with the other router over iBGP, and both redistribute between BGP and OMP. The design relies on the Site of Origin (SoO) extended community to stop a router from re-advertising into OMP a route that came from its own site. During a test, a remote prefix is withdrawn and Edge2 advertises it back into OMP from the copy it learned from Edge1 over iBGP. The exhibit shows the BGP configuration of Edge1; Edge2 mirrors it.
+
+    Which change makes the SoO mechanism work?
+exhibits:
+  - id: cfg
+    title: { en: "BGP configuration of Edge1" }
+    body: |
+      ```text
+      router bgp 65401
+       bgp log-neighbor-changes
+       !
+       address-family ipv4 vrf 1
+        redistribute omp
+        propagate-aspath
+        neighbor 10.10.1.1 remote-as 65300
+        neighbor 10.10.1.1 activate
+        neighbor 10.10.1.1 send-community both
+        neighbor 10.10.0.2 remote-as 65401
+        neighbor 10.10.0.2 activate
+       exit-address-family
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Configure a different site ID on Edge2 so that each router has its own site ID" } }
+    - { id: b, text: { en: "Add `neighbor 10.10.0.2 send-community both` on Edge1, and the matching command on Edge2" } }
+    - { id: c, text: { en: "Remove `propagate-aspath` from both routers" } }
+    - { id: d, text: { en: "Add `advertise bgp` under `address-family ipv4 vrf 1` in the OMP configuration of Edge2" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "The SoO extended community carries the site of origin, and a router compares it with its own site ID to avoid re-advertising into OMP a BGP route that originated in its own site. An extended community survives only if it is sent to the neighbor, so the iBGP session between the two routers of the site needs `send-community` (both). Without it, Edge2 receives the route from Edge1 with no SoO and treats it as an ordinary BGP route."
+  options:
+    a: { en: "The mechanism depends on both routers having the same site ID; different site IDs would make the routers treat each other's routes as coming from another site." }
+    c: { en: "`propagate-aspath` adds AS path information for loop prevention; removing it weakens loop prevention and does not deliver the SoO community." }
+    d: { en: "Both routers already redistribute BGP into OMP; the problem is that the route reaches Edge2 without its SoO community, not that BGP routes are missing from OMP." }
+references:
+  - title: "Resolve BGP-OMP Routing Loop when BGP Routing and SoO Are Used - Cisco"
+    url: https://www.cisco.com/c/en/us/support/docs/routers/sd-wan/215992-how-to-avoid-bgp-omp-routing-loop-in-sd.html
+  - title: "Design Zone for Branch/WAN - Cisco Catalyst SD-WAN Design Guide - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/solutions/CVD/SDWAN/cisco-sdwan-design-guide.html
