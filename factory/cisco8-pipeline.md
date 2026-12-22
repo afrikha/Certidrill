@@ -39,6 +39,7 @@ Started 2026-12-22, while PR #61 (wave 7) was waiting for CI, on the owner's ins
 | C-sncf-7 | OK : chapitres 41 à 44 (EN) ; cours SNCF complet, check-cert 0 problème (45/45 objectifs) ; procédure ISE documentée pour l'ancien module EPS seulement |
 | Q-sncf-1a | OK : 46 questions (brouillon), validate 0 problème ; EtherChannel dans un bridge group en mode routé : pages Cisco en désaccord, à confirmer en FIX |
 | Q-ensld-1c | OK : 55 questions (brouillon), validate 0 problème ; trou noir et lien direct entre ABR déduits de la RFC 2328 |
+| Q-sncf-1c | OK : 54 questions (brouillon), validate 0 problème ; deux extraits de show failover assemblés, à comparer en FIX ; chapitre 14 à compléter (5 faits) |
 
 ## Review / FIX notes
 - ENSLD, à éviter dans les questions (sources en désaccord, anciennes ou déduites) : valeur par défaut d'auto-summary EIGRP ; préférence ULA ou IPv4 (RFC 10076) ; nombre de VRF en VRF-lite et de routeurs par VLAN WAN ; fenêtre anti-rejeu maximale et délai OMP ; multipath-relax sur IOS XE ; ICMP avec NAT64 à états ; NSR OSPF sur StackWise Virtual ; nombre maximal d'instances MST ; délai Fast PoE ; puissance UPOE à l'équipement.
