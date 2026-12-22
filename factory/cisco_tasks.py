@@ -34,7 +34,12 @@ TOPIC_WEIGHTS = {"ccna": {
     "3.1": 1.0, "3.2": 1.0, "3.3": 1.4, "3.4": 0.6,
     "4.1": 1.0, "4.2": 0.6, "4.3": 1.2, "4.4": 0.8, "4.5": 0.8, "4.6": 1.4, "4.7": 1.2,
     "5.1": 1.0, "5.2": 1.0, "5.3": 1.0, "5.4": 0.9, "5.5": 1.1, "5.6": 1.0,
+}, "dcaci": {
+    "1.1": 1.1, "1.2": 0.8, "1.3": 1.0, "1.4": 0.9, "1.5": 1.7, "1.6": 4.2,
+    "2.1": 1.0, "2.2": 1.9, "4.1": 1.7, "5.2": 1.4,
 }}
+# Share of each lettered sub-topic inside its topic, when they must not be equal (default 1.0).
+OBJECTIVE_WEIGHT = {"dcaci": {"1.6.1": 0.6, "1.6.2": 0.5, "1.6.3": 0.8, "1.6.4": 1.1, "1.6.5": 1.2, "1.6.6": 1.7, "1.6.7": 1.1}}.get(cert, {})
 # Other certifications: equal weight per topic unless set here.
 TOPIC_WEIGHT = TOPIC_WEIGHTS.get(cert, {})
 # Pipeline file of each wave (default: wave 2).
@@ -63,8 +68,9 @@ def questions():
         tw = {topic(g): TOPIC_WEIGHT.get(topic(g), 1.0) for g in groups}; tws = sum(tw.values())
         counts = []
         for g in groups:
-            n = dq * tw[topic(g)] / tws; k = len(g["objectives"])
-            counts += [[o["code"], n / k] for o in g["objectives"]]
+            n = dq * tw[topic(g)] / tws
+            ow = [OBJECTIVE_WEIGHT.get(o["code"], 1.0) for o in g["objectives"]]
+            counts += [[o["code"], n * w / sum(ow)] for o, w in zip(g["objectives"], ow)]
         # integer counts summing to dq (largest remainders)
         base = [[c, int(x)] for c, x in counts]; rest = dq - sum(x for _, x in base)
         for i in sorted(range(len(counts)), key=lambda i: counts[i][1] - int(counts[i][1]), reverse=True)[:rest]: base[i][1] += 1
