@@ -29,6 +29,7 @@ Set up on 2026-12-22, during the correction passes of wave 11, on the owner's in
 | C-sdsi-2 | chapitres 14 à 17 (au plus 2 148 mots) ; un git status en lecture seule fait par l'agent avant d'avoir lu la règle |
 | C-sdsi-8 | chapitres 43 et 44 (au plus 2 154 mots) ; la séparation entre supervision, télémétrie et alerte est notre lecture |
 | C-sdsi-3 | chapitres 18, 19, 110, 111 (au plus 2 158 mots) ; TACACS+ : le cours suit la RFC 8907 (obfuscation) ; une lecture de www.cisco.com faite à côté d'une commande locale |
+| C-sdsi-4 | chapitres 21 à 24 (au plus 2 141 mots) ; une lecture de www.cisco.com faite à côté de commandes locales |
 
 ## Review / FIX notes
 - A-sdsi, for the writers: no question on the difference between incident handling and incident response tools, on whether FedRAMP or CMMC is a regulatory or an industry document, or on signatures that could wait (NIST IR 8547 calls their migration urgent too: the stem gives the deciding fact). HIPAA, CMMC, ISO/IEC 27001 and the GDPR text have no page that can be read from here: scope only, given in the stem, or a distractor. A stem on Duo Push says which push (standard, or with proximity verification).
