@@ -1,0 +1,391 @@
+chapter: 34-load-distribution
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcai-qz-34-01
+    objective: "3.1.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A leaf switch has eight equal uplinks and uses regular ECMP with the five-tuple. All packets of one RoCEv2 flow leave through the same uplink, even when this uplink is full.
+
+        Why does the switch not move the flow?
+    body:
+      options:
+        - { id: a, text: { en: "Each packet of the flow gives the same hash result." } }
+        - { id: b, text: { en: "PFC reserves one uplink for each no-drop class." } }
+        - { id: c, text: { en: "The routing protocol installs only one next hop for UDP." } }
+        - { id: d, text: { en: "The switch waits for a pause longer than the aging time." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          ECMP calculates a hash of the addresses, the protocol and the ports. These values are the same in all packets of a flow, so the result is always the same uplink. This keeps the packets in order, but the hash does not know the load of the link.
+      options:
+        b: { en: "PFC pauses a traffic class on a link. It does not choose or reserve a path." }
+        c: { en: "ECMP installs several equal next hops for a route. The transport protocol does not change the routing table." }
+        d: { en: "The aging time belongs to dynamic load balancing in flowlet mode. Regular ECMP does not measure pauses." }
+    references:
+      - title: "Cisco Data Center Networking Solutions: Addressing the Challenges of AI/ML Infrastructure - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-addressing-ai-ml-network-challenges.html
+      - title: "Cisco Nexus 9000 Series Switches for AI Clusters White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/products/collateral/switches/nexus-9000-series-switches/nexus-9000-series-switches-ai-clusters-wp.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dcai-qz-34-02
+    objective: "3.1.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer replaces regular ECMP with dynamic load balancing (DLB) in its default mode on a CloudScale leaf switch. The routes and the uplinks stay the same.
+
+        Which new information does the switch use to choose an uplink?
+    body:
+      options:
+        - { id: a, text: { en: "The number of hops behind each uplink" } }
+        - { id: b, text: { en: "The queue depth of the receiving GPU node" } }
+        - { id: c, text: { en: "The measured utilization of each uplink" } }
+        - { id: d, text: { en: "The DSCP value of the arriving packet" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          DLB still uses the equal-cost next hops of the routing table. The difference is the choice between them: a rate estimator in the hardware gives each link a level from 1 to 7, and a new flowlet goes to a link with the lowest level.
+      options:
+        a: { en: "All uplinks of an ECMP group have the same cost, so they are equal for the routing protocol." }
+        b: { en: "The switch measures its own links. It has no view of the queues of a remote node." }
+        d: { en: "The DSCP selects a QoS class. It matters only in policy-driven DLB, which is not the default mode." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Unicast Routing Configuration Guide, Release 10.6(x) - Configure Dynamic Load Balancing [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/unicast-routing-configuration/cisco-nexus-9000-series-nx-os-unicast-routing-configuration-guide/m-configure-dynamic-load-balancing.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dcai-qz-34-03
+    objective: "3.1.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        GPU node A sends several RoCEv2 flows to GPU node B. One NIC address is used on each side. The leaf switch uses ECMP with the five-tuple.
+
+        Which field can send these flows over different uplinks?
+    body:
+      options:
+        - { id: a, text: { en: "The IP protocol number" } }
+        - { id: b, text: { en: "The UDP source port" } }
+        - { id: c, text: { en: "The UDP destination port" } }
+        - { id: d, text: { en: "The destination IP address" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The two addresses are the same for all flows, the protocol is always UDP, and the destination port of RoCEv2 is always 4791. Only the UDP source port may change, and this depends on the NIC. This small variation is called low entropy, and it makes collisions frequent.
+      options:
+        a: { en: "RoCEv2 always runs over UDP, so this number is the same in every packet." }
+        c: { en: "The destination port is fixed at 4791 for all RoCEv2 traffic." }
+        d: { en: "Node B has one NIC address here, so the destination does not change." }
+    references:
+      - title: "Cisco Data Center Networking Solutions: Addressing the Challenges of AI/ML Infrastructure - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-addressing-ai-ml-network-challenges.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dcai-qz-34-04
+    objective: "3.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        Four GPU nodes behind one leaf switch each send 500 GB (4,000 Gb) at the start of a synchronized step. Each node can send at 400 Gbps, and the four uplinks run at 400 Gbps. The exhibit shows the result of the ECMP hash. Flows on the same uplink share it equally, and headers are ignored.
+
+        The next step starts when the last transfer is complete. How long do the transfers take?
+    exhibits:
+      - id: ex1
+        title: { en: "Placement of the flows" }
+        body: |
+          ```text
+          Uplink         Flows
+          Ethernet1/49   node 1, node 3
+          Ethernet1/50   node 2
+          Ethernet1/51   none
+          Ethernet1/52   node 4
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "10 seconds" } }
+        - { id: b, text: { en: "13 seconds" } }
+        - { id: c, text: { en: "20 seconds" } }
+        - { id: d, text: { en: "40 seconds" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Nodes 2 and 4 have an uplink each and finish in 4,000 / 400 = 10 seconds. Nodes 1 and 3 share one uplink and get 200 Gbps each, so they need 20 seconds. The step waits for the slowest flow. One collision doubles the time, although one uplink is idle.
+      options:
+        a: { en: "This is the time with one flow on each uplink. The hash did not give this result." }
+        b: { en: "This spreads the 16,000 Gb evenly over the three used uplinks. ECMP does not move a flow to balance the load." }
+        d: { en: "This is the time if all four flows shared one uplink." }
+    references:
+      - title: "Cisco Data Center Networking Solutions: Addressing the Challenges of AI/ML Infrastructure - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-addressing-ai-ml-network-challenges.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dcai-qz-34-05
+    objective: "3.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        After good results in the GPU backend, a manager asks for the same per-packet load balancing in the frontend fabric. The exhibit describes this fabric during the busiest hour. No application team reports a problem.
+
+        What should the network engineer recommend?
+    exhibits:
+      - id: ex1
+        title: { en: "Frontend fabric, busiest hour" }
+        body: |
+          ```text
+          Traffic          about 40,000 small TCP flows
+          Server NICs      standard, no support for reordered packets
+          Method           ECMP, addresses and ports in the hash
+          Uplink load      44 %, 46 %, 45 %, 45 %
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Use per-packet mode, because TCP needs no order in the network." } }
+        - { id: b, text: { en: "Use static pinning, because the flows are too small to be hashed." } }
+        - { id: c, text: { en: "Use only the addresses in the hash, to keep each server on one uplink." } }
+        - { id: d, text: { en: "Keep ECMP, because many small flows already spread evenly." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          ECMP fails when a few large flows have almost the same header values. Here, thousands of small flows with different addresses and ports give the hash enough variation, and the four uplinks carry nearly the same load. A change would bring risk and no gain.
+      options:
+        a: { en: "Per-packet mode can deliver the packets of a flow out of order, and these NICs do not support this." }
+        b: { en: "The size of a flow does not matter for the hash. Pinning would tie each server port to one uplink, whatever its load." }
+        c: { en: "Fewer fields give less variation. The distribution could only become worse." }
+    references:
+      - title: "Cisco Data Center Networking Solutions: Addressing the Challenges of AI/ML Infrastructure - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-addressing-ai-ml-network-challenges.html
+      - title: "Cisco Nexus 9000 Series NX-OS Unicast Routing Configuration Guide, Release 10.6(x) - Configure Dynamic Load Balancing [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/unicast-routing-configuration/cisco-nexus-9000-series-nx-os-unicast-routing-configuration-guide/m-configure-dynamic-load-balancing.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dcai-qz-34-06
+    objective: "3.1.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A CloudScale leaf switch uses DLB in flowlet mode with `flowlet-aging 500` (microseconds). The exhibit follows one RoCEv2 flow that sends four bursts. There is no static pinning.
+
+        Which uplinks carry bursts 1, 2, 3 and 4, in this order?
+    exhibits:
+      - id: ex1
+        title: { en: "One flow, four bursts" }
+        body: |
+          ```text
+          Burst   Silence before the burst   Uplink with the lowest load level
+                                             when the burst starts
+          1       first packets of the flow  Ethernet1/51
+          2       300 microseconds           Ethernet1/49
+          3       620 microseconds           Ethernet1/50
+          4       480 microseconds           Ethernet1/52
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "1/51, 1/49, 1/50, 1/52" } }
+        - { id: b, text: { en: "1/51, 1/51, 1/50, 1/50" } }
+        - { id: c, text: { en: "1/51, 1/51, 1/51, 1/51" } }
+        - { id: d, text: { en: "1/51, 1/49, 1/49, 1/52" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The flow keeps its uplink until a silence is longer than the aging time. Only the 620 microseconds before burst 3 exceed 500, so this burst starts a new flowlet, which goes to the least loaded uplink at that moment, 1/50. Bursts 2 and 4 follow shorter silences and stay on the uplink of the burst before them.
+      options:
+        a: { en: "This moves the flow at every burst, as if each silence were longer than 500 microseconds." }
+        c: { en: "This is the behavior of regular ECMP. In flowlet mode, the third burst may move." }
+        d: { en: "This reverses the rule: the flow would move after the short silences and stay after the long one." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Unicast Routing Configuration Guide, Release 10.6(x) - Configure Dynamic Load Balancing [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/unicast-routing-configuration/cisco-nexus-9000-series-nx-os-unicast-routing-configuration-guide/m-configure-dynamic-load-balancing.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dcai-qz-34-07
+    objective: "3.1.4"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        An architect chooses a load-distribution method for four leaf switches. All spines have equal bandwidth to every destination.
+
+        Match each leaf switch with the most suitable method. Each method can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: flow, text: { en: "DLB in flowlet mode for all traffic" } }
+        - { id: pkt, text: { en: "DLB in per-packet mode for all traffic" } }
+        - { id: pol, text: { en: "Policy-driven DLB" } }
+        - { id: pin, text: { en: "Static pinning" } }
+        - { id: wcmp, text: { en: "Weighted ECMP" } }
+      targets:
+        - { id: t1, text: { en: "SuperNICs that accept reordering, next to storage nodes whose NICs do not; the RoCEv2 flows of the SuperNICs never pause" } }
+        - { id: t2, text: { en: "32 GPU ports share 16 uplinks of the same speed; the NICs treat reordering as loss, and the flows have regular pauses" } }
+        - { id: t3, text: { en: "16 GPU ports and 16 uplinks of the same speed; an audit requires a fixed path for each port, written in the configuration" } }
+        - { id: t4, text: { en: "Only SuperNICs that accept reordering; the flows never pause, and all uplinks must carry the same load" } }
+    answer:
+      mapping: { t1: pol, t2: flow, t3: pin, t4: pkt }
+    explanation:
+      correct:
+        en: |
+          Look at the NICs first. If all accept reordering, per packet gives the most uniform load, also for flows without a pause. If only some do, a QoS policy selects their traffic, and the rest is not sprayed. If none do, flowlet mode keeps the order and uses the pauses. A fixed path for each port is static pinning, which fits a leaf with one uplink for each host port.
+      options:
+        wcmp: { en: "Weights are useful when the next hops have unequal bandwidth to the destination. All spines are equal here." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Unicast Routing Configuration Guide, Release 10.6(x) - Configure Dynamic Load Balancing [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/unicast-routing-configuration/cisco-nexus-9000-series-nx-os-unicast-routing-configuration-guide/m-configure-dynamic-load-balancing.html
+      - title: "Cisco Data Center Networking Solutions: Addressing the Challenges of AI/ML Infrastructure - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-addressing-ai-ml-network-challenges.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dcai-qz-34-08
+    objective: "3.1.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A team tests four settings on a leaf switch with eight uplinks. The leaf is non-blocking, and the traffic, the nodes and the NICs are the same in each test. The exhibit shows the results. The round-trip time of the fabric is 80 microseconds.
+
+        Which two conclusions do the results support? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Test results" }
+        body: |
+          ```text
+          Setting                      Uplink load      Packets reported   Job
+                                       lowest-highest   out of order       throughput
+          ECMP, five-tuple             6 % - 99 %       0                  36 GB/s
+          Flowlet, aging 50 us         70 % - 78 %      many               31 GB/s
+          Flowlet, aging 200 us        76 % - 88 %      0                  43 GB/s
+          Per packet                   81 % - 82 %      very many          19 GB/s
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "ECMP is slow because the leaf has too few uplinks for its GPU ports." } }
+        - { id: b, text: { en: "With 50 microseconds, a flow can move before its earlier packets arrive." } }
+        - { id: c, text: { en: "The setting with the most uniform uplink load gives the fastest job." } }
+        - { id: d, text: { en: "An aging time below 50 microseconds would remove the reordering." } }
+        - { id: e, text: { en: "These NICs are not suitable for the per-packet mode of the switch." } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          An aging time of 50 microseconds is shorter than the round-trip time of 80, so a flow may change its path while packets are still on the old one. With 200, this does not happen. Per packet gives the best distribution, but the job is the slowest: the NICs report disorder and lose time with it. Per-packet mode needs NICs that place packets correctly in any order.
+      options:
+        a: { en: "The leaf is non-blocking, and one uplink is at 6 %. The capacity exists, but the hash uses it badly." }
+        c: { en: "Per packet has the most uniform load, 81 to 82 %, and the lowest throughput." }
+        d: { en: "A shorter time lets flows move even earlier. The reordering would increase." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Unicast Routing Configuration Guide, Release 10.6(x) - Configure Dynamic Load Balancing [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/unicast-routing-configuration/cisco-nexus-9000-series-nx-os-unicast-routing-configuration-guide/m-configure-dynamic-load-balancing.html
+      - title: "Cisco Data Center Networking Solutions: Addressing the Challenges of AI/ML Infrastructure - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-addressing-ai-ml-network-challenges.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dcai-qz-34-09
+    objective: "3.1.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Nodes 1 and 5 are on different leaf switches. Both send RoCEv2 traffic to node 9 at the same time, each at up to 400 Gbps. DLB in per-packet mode is active on all leaf switches, and all NICs accept reordered packets. The transfers are slow. Refer to the exhibit.
+
+        What does the engineer conclude?
+    exhibits:
+      - id: ex1
+        title: { en: "Load at the start of the transfers" }
+        body: |
+          ```text
+          Switch   Ports                       Load          ECN-marked packets
+          LEAF1    8 uplinks (node 1)          12 % - 13 %   0
+          LEAF2    8 uplinks (node 5)          12 % - 13 %   0
+          Spines   8 ports to LEAF3            25 %          0
+          LEAF3    port to node 9 (400 Gbps)   100 %         increasing
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "LEAF3 lacks a DLB interface list, so its uplinks use regular ECMP." } }
+        - { id: b, text: { en: "Static pinning on LEAF1 and LEAF2 would separate the two flows." } }
+        - { id: c, text: { en: "More spines are needed, because two flows cross the same uplinks." } }
+        - { id: d, text: { en: "The last port is the limit, so the senders must slow down." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Up to 800 Gbps arrive for one port of 400 Gbps. The paths before LEAF3 are balanced and almost empty, so no load-distribution method can help: there is only one link to node 9. This is the work of congestion control. LEAF3 marks packets with ECN, the receiver sends notifications, and the senders reduce their rate.
+      options:
+        a: { en: "The congested port goes down to node 9. The uplinks of LEAF3 are not in the path of this traffic toward the node." }
+        b: { en: "The two flows start on different leaf switches, and they still meet at the port of node 9." }
+        c: { en: "The links to and from the spines are at 25 % or less. New spines would add capacity where it is not missing." }
+    references:
+      - title: "Cisco Data Center Networking Solutions: Addressing the Challenges of AI/ML Infrastructure - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-addressing-ai-ml-network-challenges.html
+      - title: "Cisco Nexus 9000 Series NX-OS Unicast Routing Configuration Guide, Release 10.6(x) - Configure Dynamic Load Balancing [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/unicast-routing-configuration/cisco-nexus-9000-series-nx-os-unicast-routing-configuration-guide/m-configure-dynamic-load-balancing.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dcai-qz-34-10
+    objective: "3.1.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        LEAF1 sends a constant 1,200 Gbps to LEAF2 through four spines, with DLB in flowlet mode. After a repair, one spine has a slower link to LEAF2, as in the exhibit. DLB still keeps the four uplinks of LEAF1 at equal loads, and no pause frame reaches LEAF1. Packets are lost between the two leaf switches.
+
+        Which two statements are true? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Bandwidth of the four paths" }
+        body: |
+          ```text
+          Path through   LEAF1 to spine   Spine to LEAF2
+          SPINE1         400 Gbps         400 Gbps
+          SPINE2         400 Gbps         400 Gbps
+          SPINE3         400 Gbps         400 Gbps
+          SPINE4         400 Gbps         100 Gbps
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Weights based on the bandwidth to LEAF2 would give SPINE4 about 92 Gbps." } }
+        - { id: b, text: { en: "The other three paths together are too small for the 1,200 Gbps." } }
+        - { id: c, text: { en: "SPINE4 receives about 300 Gbps, three times what it can send to LEAF2." } }
+        - { id: d, text: { en: "Per-packet mode would lower the load of SPINE4 to about 100 Gbps." } }
+        - { id: e, text: { en: "A longer aging time would let LEAF1 detect the slow link of SPINE4." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          DLB measures the uplinks of LEAF1, which are all healthy, so each one carries 1,200 / 4 = 300 Gbps. SPINE4 can send only 100 Gbps of its part to LEAF2. With weighted ECMP, BGP advertises the bandwidth behind each spine. The weights are 4:4:4:1, and SPINE4 gets 1/13 of 1,200 Gbps, or 92 Gbps, which its link can carry. The three others get 369 Gbps each.
+      options:
+        b: { en: "Three paths of 400 Gbps make exactly 1,200 Gbps. The capacity exists, but the traffic is badly shared." }
+        d: { en: "Per packet would make the four uplinks even more equal. SPINE4 would still receive 300 Gbps." }
+        e: { en: "The aging time decides when a flow may move. It gives no information about a link two switches away." }
+    references:
+      - title: "Cisco Data Center Networking Solutions: Addressing the Challenges of AI/ML Infrastructure - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-addressing-ai-ml-network-challenges.html
+      - title: "Cisco Nexus 9000 Series NX-OS Unicast Routing Configuration Guide, Release 10.6(x) - Configure Dynamic Load Balancing [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/unicast-routing-configuration/cisco-nexus-9000-series-nx-os-unicast-routing-configuration-guide/m-configure-dynamic-load-balancing.html
