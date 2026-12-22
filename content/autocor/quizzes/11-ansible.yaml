@@ -1,0 +1,398 @@
+chapter: 11-ansible
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: autocor-qz-11-01
+    objective: "1.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A colleague writes a `cisco.ios.ios_l2_interfaces` task for two access ports and forgets the `state` argument.
+
+        How does the module treat the switchport configuration that the task does not mention?
+    body:
+      options:
+        - { id: a, text: { en: "It resets the unlisted attributes of the two ports, but leaves the other ports alone." } }
+        - { id: b, text: { en: "It resets every port that is not listed, so that the switch matches the task exactly." } }
+        - { id: c, text: { en: "It leaves that configuration alone and only adds or updates the listed attributes." } }
+        - { id: d, text: { en: "It changes nothing on the switch and only returns the generated CLI commands." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The default value of `state` is `merged`. The module merges the data of the task with the configuration of the device: listed attributes are added or updated, and everything else stays as it is.
+      options:
+        a: { en: "This is the effect of `state: replaced`, which must be set explicitly." }
+        b: { en: "This is the effect of `state: overridden`, which must be set explicitly." }
+        d: { en: "This is the effect of `state: rendered`, which converts the data to commands without sending them." }
+    references:
+      - title: "cisco.ios.ios_l2_interfaces module – Resource module to configure L2 interfaces. — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/ios/ios_l2_interfaces_module.html
+
+  # ------------------------------------------------------------------ 2
+  - id: autocor-qz-11-02
+    objective: "1.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        In the data of a `cisco.ios.ios_acls` task, one access control entry must block Telnet.
+
+        Which key of the entry takes the value `deny`?
+    body:
+      options:
+        - { id: a, text: "`grant`" }
+        - { id: b, text: "`acl_type`" }
+        - { id: c, text: "`afi`" }
+        - { id: d, text: "`protocol`" }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Resource modules use their own key names instead of the CLI keywords. In `ios_acls`, the action of each entry under `aces` is the `grant` key, which accepts `permit` or `deny`.
+      options:
+        b: { en: "`acl_type` belongs to the ACL, not to an entry, and takes `standard` or `extended`." }
+        c: { en: "`afi` is the address family of the ACLs, `ipv4` or `ipv6`." }
+        d: { en: "`protocol` names the protocol that the entry matches, such as `tcp` for Telnet." }
+    references:
+      - title: "cisco.ios.ios_acls module – Resource module to configure ACLs. — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/ios/ios_acls_module.html
+
+  # ------------------------------------------------------------------ 3
+  - id: autocor-qz-11-03
+    objective: "1.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A play against 12 switches collects facts with `cisco.ios.ios_facts`, then runs the task in the exhibit. Every switch reports `changed`, but `inventory/assets.yml` contains the record of a single switch.
+
+        ```yaml
+        - name: Write the asset record
+          ansible.builtin.copy:
+            content: |
+              hostname: {{ ansible_net_hostname }}
+              serial: {{ ansible_net_serialnum }}
+            dest: inventory/assets.yml
+          delegate_to: localhost
+        ```
+
+        Which change gives the team one record for each of the 12 switches?
+    body:
+      options:
+        - { id: a, text: { en: "Add `run_once: true` to the task." } }
+        - { id: b, text: { en: "Set `gather_subset: all` in the `ios_facts` task." } }
+        - { id: c, text: { en: "Add `serial: 1` to the play." } }
+        - { id: d, text: { en: "Set `dest: \"inventory/{{ inventory_hostname }}.yml\"` in the task." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The task runs once per switch, and each run writes the whole content of the same file on the control node, so only the last record remains. `inventory_hostname` is different for every host of the play, so a destination built from it gives each switch its own file.
+      options:
+        a: { en: "`run_once` executes the task for the first host only, so there would still be a single record." }
+        b: { en: "The hostname and serial number are already in the `min` subset; collecting more facts does not stop the file from being overwritten." }
+        c: { en: "With `serial: 1`, the switches are handled one after the other, but each one still replaces the content of the same file." }
+    references:
+      - title: "Special Variables — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/reference_appendices/special_variables.html
+      - title: "Controlling playbook execution: strategies and more — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_strategies.html
+
+  # ------------------------------------------------------------------ 4
+  - id: autocor-qz-11-04
+    objective: "1.1.1"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A retailer manages the OSPF process of 80 routers in the inventory group `stores` with one playbook. All the routers use the same area, `ospf_area`, and each router has its own router ID, `ospf_router_id`. When a store opens, the team wants to add data for the new router only, without editing the playbook or repeating the area.
+
+        Where should the two variables be defined? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "`ospf_area` in `group_vars/stores.yml`" } }
+        - { id: b, text: { en: "`ospf_router_id` in `group_vars/stores.yml`" } }
+        - { id: c, text: { en: "`ospf_area` in the `host_vars` file of each router" } }
+        - { id: d, text: { en: "`ospf_router_id` in the `host_vars` file of each router" } }
+        - { id: e, text: { en: "`ospf_router_id` in the `vars` section of the play" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          A value shared by a group belongs in `group_vars/<group>`, where a new member of the group receives it automatically. A value that is unique to a device belongs in `host_vars/<host>`. Opening a store then takes one inventory entry and one host file.
+      options:
+        b: { en: "A single variable in the group file gives the same router ID to all 80 routers, but router IDs must be unique." }
+        c: { en: "It works, but the same area is repeated in 80 files and again for each new store, which the team wants to avoid." }
+        e: { en: "A play variable has one value for all hosts of the play, and changing it means editing the playbook." }
+    references:
+      - title: "How to build your inventory — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/inventory_guide/intro_inventory.html
+      - title: "Using variables — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_variables.html
+
+  # ------------------------------------------------------------------ 5
+  - id: autocor-qz-11-05
+    objective: "1.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 has the ACL in the exhibit. The host 198.51.100.77 must now lose all access through this ACL, and the two existing entries must stay as they are. The engineer writes a `cisco.ios.ios_acls` task whose data for WEB-IN contains only the new entry, which denies `ip` from host 198.51.100.77 to any destination.
+
+        ```text
+        ip access-list extended WEB-IN
+         10 permit tcp any host 192.0.2.80 eq www
+         20 deny ip any any log
+        ```
+
+        Which sequence number and state should the task use?
+    body:
+      options:
+        - { id: a, text: { en: "Sequence 15 with `state: merged`" } }
+        - { id: b, text: { en: "Sequence 5 with `state: merged`" } }
+        - { id: c, text: { en: "Sequence 5 with `state: replaced`" } }
+        - { id: d, text: { en: "Sequence 10 with `state: merged`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          ACL entries are evaluated in sequence order and the first match decides, so the new `deny` must come before entry 10. With `merged`, `ios_acls` adds an entry that has an unused sequence number and leaves the other entries in place.
+      options:
+        a: { en: "Entry 10 would match first, so the host could still reach the web server on port 80." }
+        c: { en: "`replaced` makes WEB-IN match the task, so entries 10 and 20, which the task does not list, would be removed." }
+        d: { en: "Sequence 10 already exists with other values, and `ios_acls` refuses to update an existing sequence with `merged`: the task fails." }
+    references:
+      - title: "cisco.ios.ios_acls module – Resource module to configure ACLs. — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/ios/ios_acls_module.html
+
+  # ------------------------------------------------------------------ 6
+  - id: autocor-qz-11-06
+    objective: "1.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        SW1 has VLANs 10 and 20. In a normal run on a lab switch, the tasks in the exhibit all succeed. When an engineer previews them on SW1 with `--check`, the first task reports `changed`, the facts of the second task list VLANs 10 and 20, and the third task fails with `Assertion failed`. The preview must complete without a failure, must never change SW1, and must still announce the new VLAN.
+
+        ```yaml
+        - name: Create the guest VLAN
+          cisco.ios.ios_vlans:
+            config:
+              - vlan_id: 50
+                name: GUEST
+        - name: Read the VLANs of the switch
+          cisco.ios.ios_facts:
+            gather_network_resources: vlans
+        - name: VLAN 50 must exist
+          ansible.builtin.assert:
+            that: 50 in ansible_network_resources.vlans | map(attribute='vlan_id')
+        ```
+
+        What should the engineer do?
+    body:
+      options:
+        - { id: a, text: { en: "Add `check_mode: false` to the first task, because the facts can only list a VLAN that has been created." } }
+        - { id: b, text: { en: "Add `check_mode: false` to the second task, because `ios_facts` does not read the switch in check mode." } }
+        - { id: c, text: { en: "Add `when: not ansible_check_mode` to the third task, because the first task only simulates the VLAN." } }
+        - { id: d, text: { en: "Add `check_mode: true` to the third task, because it must evaluate the simulated result of the first task." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          In check mode, `ios_vlans` reports the change it would make but sends nothing, so the facts read afterwards show SW1 as it still is, without VLAN 50. A verification that depends on the real change cannot succeed in a simulation. Skipping it when `ansible_check_mode` is true keeps the preview useful, and the verification still runs in normal runs.
+      options:
+        a: { en: "The reasoning is right, but `check_mode: false` makes the first task run for real, so the preview would create VLAN 50 on SW1." }
+        b: { en: "The second task did read SW1 during the preview: its facts list VLANs 10 and 20. Running it in normal mode returns the same list." }
+        d: { en: "With `--check`, the third task already runs in check mode. That mode does not add simulated changes to the facts that were read from SW1." }
+    references:
+      - title: "Validating tasks: check mode and diff mode — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_checkmode.html
+
+  # ------------------------------------------------------------------ 7
+  - id: autocor-qz-11-07
+    objective: "1.1.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        GigabitEthernet0/0/2 on R1 is a routed port that is shut down, with no IP address and no ACL. It will connect a partner. A single playbook must put it into service under these rules:
+
+        - No task may refer to an ACL that R1 does not have yet.
+        - The port may receive its IP address only when the inbound filter is already bound to it.
+        - The port may be enabled only when all its other settings are in place.
+        - The final configuration must survive a reload, and it is saved only once.
+
+        Which five tasks should the playbook run, in order? To answer, move the appropriate tasks from the list of tasks to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: save, text: { en: "`ios_config` with `save_when: modified`" } }
+        - { id: addr, text: { en: "`ios_l3_interfaces` with the `ipv4` address of the port" } }
+        - { id: render, text: { en: "`ios_acls` with the entries of PARTNER-IN and `state: rendered`" } }
+        - { id: bind, text: { en: "`ios_acl_interfaces` with PARTNER-IN and `direction: in` for the port" } }
+        - { id: backup, text: { en: "`ios_config` with `backup: true`" } }
+        - { id: up, text: { en: "`ios_interfaces` with `enabled: true` for the port" } }
+        - { id: acl, text: { en: "`ios_acls` with the entries of PARTNER-IN and `state: merged`" } }
+    answer:
+      sequence: [acl, bind, addr, up, save]
+    explanation:
+      correct:
+        en: |
+          `ios_acls` with `merged` creates PARTNER-IN, which `ios_acl_interfaces` can then bind inbound to the port. Once the filter is bound, `ios_l3_interfaces` sets the address, and `ios_interfaces` with `enabled: true` brings the port up last. The resource modules change the running configuration only, so a final `ios_config` task with `save_when: modified` copies it to the startup configuration.
+      options:
+        render: { en: "`rendered` only returns the commands; PARTNER-IN would not exist on R1 when the next task binds it." }
+        backup: { en: "`backup: true` saves a copy of the running configuration on the control node; it does not write the startup configuration of R1." }
+    references:
+      - title: "cisco.ios.ios_acl_interfaces module – Resource module to configure ACL interfaces. — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/ios/ios_acl_interfaces_module.html
+      - title: "cisco.ios.ios_config module – Module to manage configuration sections. — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/ios/ios_config_module.html
+
+  # ------------------------------------------------------------------ 8
+  - id: autocor-qz-11-08
+    objective: "1.1.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        The exhibit shows the switchport configuration of two ports of SW3. An engineer prepares a `cisco.ios.ios_l2_interfaces` task whose `config` lists only GigabitEthernet1/0/48, with `mode: trunk` and `trunk.allowed_vlans: 10,20,30`.
+
+        ```text
+        interface GigabitEthernet1/0/47
+         switchport access vlan 10
+         switchport mode access
+        interface GigabitEthernet1/0/48
+         switchport trunk native vlan 999
+         switchport trunk allowed vlan 10,20
+         switchport mode trunk
+        ```
+
+        Which `state` leads to each final configuration, starting from the exhibit each time? To answer, drag the appropriate state to the correct result. Each state may be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: deleted, text: "`deleted`" }
+        - { id: gathered, text: "`gathered`" }
+        - { id: merged, text: "`merged`" }
+        - { id: overridden, text: "`overridden`" }
+        - { id: rendered, text: "`rendered`" }
+        - { id: replaced, text: "`replaced`" }
+      targets:
+        - id: t1
+          text: { en: "Port 48: trunk, VLANs 10,20,30 allowed, no native VLAN command. Port 47: no switchport commands." }
+        - id: t2
+          text: { en: "Port 48: trunk, VLANs 10,20,30 allowed, native VLAN 999. Port 47: unchanged." }
+        - id: t3
+          text: { en: "Port 48: no switchport commands. Port 47: unchanged." }
+        - id: t4
+          text: { en: "Port 48: trunk, VLANs 10,20,30 allowed, no native VLAN command. Port 47: unchanged." }
+    answer:
+      mapping: { t1: overridden, t2: merged, t3: deleted, t4: replaced }
+    explanation:
+      correct:
+        en: |
+          `merged` adds VLAN 30 and keeps everything the task does not mention, native VLAN 999 included. `replaced` makes the listed port match the task exactly: the native VLAN, absent from the task, is removed, but port 47 is not touched. `overridden` does the same and also resets every unlisted port, here port 47. `deleted` removes the layer 2 configuration of the listed port, whatever attributes the task gives.
+      options:
+        gathered: { en: "`gathered` only reads the switch, so both ports would keep the configuration of the exhibit." }
+        rendered: { en: "`rendered` only returns commands, so both ports would keep the configuration of the exhibit." }
+    references:
+      - title: "cisco.ios.ios_l2_interfaces module – Resource module to configure L2 interfaces. — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/ios/ios_l2_interfaces_module.html
+      - title: "Network Resource Modules — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/network/user_guide/network_resource_modules.html
+
+  # ------------------------------------------------------------------ 9
+  - id: autocor-qz-11-09
+    objective: "1.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The role `trunk` configures the uplinks of 40 switches in the inventory group `access`. The exhibit shows every definition of `native_vlan` in the project. The CI job always runs the same command for all switches: `ansible-playbook -i inventory.yml site.yml`. SW9 must use native VLAN 777 and the other switches 999, but the role configures 999 on SW9 too.
+
+        ```text
+        $ grep -r "native_vlan:" .
+        ./roles/trunk/vars/main.yml:native_vlan: 999
+        ./host_vars/sw9.yml:native_vlan: 777
+        ```
+
+        Which two changes each meet the requirement on their own? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Move the value 777 from `host_vars/sw9.yml` to the SW9 entry in `inventory.yml`." } }
+        - { id: b, text: { en: "Move the value 999 from `roles/trunk/vars/main.yml` to `roles/trunk/defaults/main.yml`." } }
+        - { id: c, text: { en: "Move the value 999 from `roles/trunk/vars/main.yml` to the `vars` section of the play in `site.yml`." } }
+        - { id: d, text: { en: "Add `-e native_vlan=777` to the command of the CI job." } }
+        - { id: e, text: { en: "Move the value 999 from `roles/trunk/vars/main.yml` to `group_vars/access.yml`." } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          Role `vars` have a higher precedence than any inventory or `host_vars` value, so 999 always wins on SW9. Role `defaults` and `group_vars` both rank below `host_vars`: once 999 is defined in either place, SW9 uses its own 777 and the 39 other switches use 999.
+      options:
+        a: { en: "Host variables in the inventory file rank below `host_vars` files, and both rank below role `vars`, so SW9 would still get 999." }
+        c: { en: "Play `vars` also have a higher precedence than host variables, so SW9 would still get 999." }
+        d: { en: "Extra vars always win, for every host of the run: SW9 would get 777, but so would the 39 other switches." }
+    references:
+      - title: "Using variables — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_variables.html
+
+  # ------------------------------------------------------------------ 10
+  - id: autocor-qz-11-10
+    objective: "1.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        R4 must stop advertising 10.40.0.0/16 in OSPF process 1. Its router ID and process 20, which another team manages, must not change. An engineer submits a `cisco.ios.ios_ospfv2` task with `state: replaced`. Its `config` lists only process 1, and in it only `process_id: 1` and the network 10.20.0.0/16 in area 0. The exhibit shows the OSPF configuration of R4 and the `commands` that the task returns with `--check`.
+
+        ```text
+        router ospf 1
+         router-id 10.255.0.4
+         network 10.20.0.0 0.0.255.255 area 0
+         network 10.40.0.0 0.0.255.255 area 0
+        router ospf 20
+         network 172.16.0.0 0.0.255.255 area 0
+
+        commands:
+        - router ospf 1
+        - no router-id 10.255.0.4
+        - no network 10.40.0.0 0.0.255.255 area 0
+        ```
+
+        Which two review comments are correct? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "With `state: merged` and the same `config`, the task would leave 10.40.0.0/16 in process 1." } }
+        - { id: b, text: { en: "With `state: overridden` and the same `config`, the task would leave process 20 as it is." } }
+        - { id: c, text: { en: "With `state: deleted` and the same `config`, the task would remove only the network 10.20.0.0/16." } }
+        - { id: d, text: { en: "With `router_id: 10.255.0.4` added to process 1 as the only change, the task would meet the requirements." } }
+        - { id: e, text: { en: "With process 20 added to `config` as the only change, the task would meet the requirements." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          `replaced` makes each listed process match the task exactly. Process 1 therefore loses the network 10.40.0.0/16, as wanted, but also the router ID that the task forgot; adding `router_id` leaves the network removal as the only change. `merged` only adds or updates, so a network that is missing from the data stays on the router.
+      options:
+        b: { en: "`overridden` makes the whole OSPFv2 resource match the task, so process 20, which is not listed, would be removed." }
+        c: { en: "`deleted` removes the listed process, here all of `router ospf 1`, instead of the attributes given under it." }
+        e: { en: "`replaced` already leaves unlisted processes alone. Adding process 20 does not stop the task from removing the router ID of process 1." }
+    references:
+      - title: "cisco.ios.ios_ospfv2 module – Resource module to configure OSPFv2. — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/ios/ios_ospfv2_module.html
+      - title: "Network Resource Modules — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/network/user_guide/network_resource_modules.html
