@@ -24,5 +24,7 @@ Started 2026-12-22, while PR #61 (wave 7) was waiting for CI, on the owner's ins
 | C-ensld-4 | OK : chapitres 25, 26, 27, 31 (EN), check-cert 0 problème ; « environ 8 VRF » et « 25 routeurs par VLAN » viennent de guides anciens : aucune question ne doit demander ces nombres |
 | C-ensld-2 | OK : chapitres 14, 15, 16, 17 (EN), check-cert 0 problème ; profil corrigé : 6to4 et ISATAP ne sont pas « retirés » (RFC 7526 ne déprécie que le relais anycast) ; choix du cluster ID des route reflectors déduit de la RFC 4456 |
 | C-ensld-3 | OK : chapitres 21 à 24 (EN), check-cert 0 problème ; NSR OSPF sur une paire StackWise Virtual déduit et non écrit par Cisco : à relire en FIX, à éviter dans les questions |
+| C-ensld-1 | OK : chapitres 00, 11, 12, 13 (EN), check-cert 0 problème ; auto-summary EIGRP et préférence ULA/IPv4 à éviter dans les questions |
 
 ## Review / FIX notes
+- ENSLD, à éviter dans les questions (sources en désaccord, anciennes ou déduites) : valeur par défaut d'auto-summary EIGRP ; préférence ULA ou IPv4 (RFC 10076) ; nombre de VRF en VRF-lite et de routeurs par VLAN WAN ; fenêtre anti-rejeu maximale et délai OMP ; multipath-relax sur IOS XE ; ICMP avec NAT64 à états ; NSR OSPF sur StackWise Virtual ; nombre maximal d'instances MST ; délai Fast PoE ; puissance UPOE à l'équipement.
