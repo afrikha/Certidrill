@@ -1,0 +1,403 @@
+chapter: 52-diagnose-ipsec-azure-google-cloud
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: encc-qz-52-01
+    objective: "5.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The site-to-site connection between a workshop and an Azure VPN gateway has the status Connected. To test the tunnel, a technician pings the private address of the VPN gateway from a computer in the workshop. No reply arrives.
+
+        What should the technician do next?
+    body:
+      options:
+        - { id: a, text: { en: "Compare the shared keys, because authentication failed" } }
+        - { id: b, text: { en: "Repeat the ping toward a virtual machine in the virtual network" } }
+        - { id: c, text: { en: "Reset the gateway, because its active instance no longer answers" } }
+        - { id: d, text: { en: "Repeat the ping toward the public address of the gateway" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Azure VPN gateways don't reply to ICMP on their local address, so the missing reply proves nothing. A virtual machine that is allowed to answer is a valid target, and it also tests the routes and the filters on the way.
+      options:
+        a: { en: "The connection is Connected. With different keys, the tunnel wouldn't be established." }
+        c: { en: "The silence of the gateway is normal. A reset would only interrupt the tunnels." }
+        d: { en: "A ping to the public address travels outside the tunnel. It can't show whether the tunnel carries traffic." }
+    references:
+      - title: "Troubleshoot an Azure S2S VPN connection that can't connect - Azure VPN Gateway | Microsoft Learn"
+        url: https://learn.microsoft.com/en-us/azure/vpn-gateway/vpn-gateway-troubleshoot-site-to-site-cannot-connect
+
+  # ------------------------------------------------------------------ 2
+  - id: encc-qz-52-02
+    objective: "5.1.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An HA VPN tunnel between router R1 and Google Cloud has the status Established. No on-premises network can reach the virtual machines, and the Google Cloud console shows no route toward the on-premises networks.
+
+        What should the engineer check next?
+    body:
+      options:
+        - { id: a, text: { en: "The status of the BGP session" } }
+        - { id: b, text: { en: "The IKE version of the tunnel" } }
+        - { id: c, text: { en: "The pre-shared key of the tunnel" } }
+        - { id: d, text: { en: "The address of the peer gateway" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Established means that the IPsec tunnel is up. HA VPN learns the on-premises prefixes only through BGP, and the console shows the state of the BGP session separately from the state of the tunnel. Without the session, Google Cloud has no route for the replies.
+      options:
+        b: { en: "The two ends can't establish a tunnel with different IKE versions. The tunnel is up." }
+        c: { en: "A wrong key makes the IKE authentication fail, so the tunnel wouldn't be Established." }
+        d: { en: "With a wrong peer address, the negotiation couldn't have been completed." }
+    references:
+      - title: "Check VPN status | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/network-connectivity/docs/vpn/how-to/checking-vpn-status
+
+  # ------------------------------------------------------------------ 3
+  - id: encc-qz-52-03
+    objective: "5.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Router R1 starts an IKEv2 negotiation with an Azure VPN gateway. A packet capture on R1 shows that Azure answers the IKE_SA_INIT message with the notification `INVALID_KE_PAYLOAD`. R1 can't satisfy the request, and the negotiation ends there.
+
+        Which setting should the engineer compare at the two ends?
+    body:
+      options:
+        - { id: a, text: { en: "The pre-shared key" } }
+        - { id: b, text: { en: "The traffic selectors" } }
+        - { id: c, text: { en: "The IKE identity of the peer" } }
+        - { id: d, text: { en: "The Diffie-Hellman group of IKE" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          With this notification, the responder refuses the Diffie-Hellman value that it received and names the group that it has chosen. The initiator can try again with that group, if its proposal contains it. Here, the group of the IKEv2 proposal on R1 must be aligned with the policy of the Azure connection.
+      options:
+        a: { en: "The key is checked later, in IKE_AUTH. A wrong key gives `AUTHENTICATION_FAILED`." }
+        b: { en: "Selectors are negotiated with the child SA. A disagreement gives `TS_UNACCEPTABLE`." }
+        c: { en: "Identities are exchanged in IKE_AUTH, after the exchange that fails here." }
+    references:
+      - title: "RFC 7296: Internet Key Exchange Protocol Version 2 (IKEv2)"
+        url: https://www.rfc-editor.org/rfc/rfc7296.html
+      - title: "Configure custom IPsec/IKE connection policies for S2S VPN & VNet-to-VNet: Azure portal - Azure VPN Gateway | Microsoft Learn"
+        url: https://learn.microsoft.com/en-us/azure/vpn-gateway/ipsec-ike-policy-howto
+
+  # ------------------------------------------------------------------ 4
+  - id: encc-qz-52-04
+    objective: "5.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Since a change at the internet provider of a shipyard, no traffic passes between the shipyard and Google Cloud. The status of the HA VPN tunnel is No Incoming Packets. On router R1, the counter of encrypted packets toward the HA VPN gateway rises, and the counter of decrypted packets doesn't move.
+
+        Where should the engineer look for the fault?
+    body:
+      options:
+        - { id: a, text: { en: "In the routing table of R1 toward the VPC network" } }
+        - { id: b, text: { en: "In the VPC firewall rules for the virtual machines" } }
+        - { id: c, text: { en: "On the path between R1 and the HA VPN gateway" } }
+        - { id: d, text: { en: "In the route advertisements of the Cloud Router" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          R1 sends encrypted packets, and Google Cloud receives nothing from the peer: the packets are lost between the two gateways. After a change at the provider, a filter that blocks ESP or UDP 4500 is a good first suspect.
+      options:
+        a: { en: "R1 encrypts the packets, so its routing table does send them into the tunnel." }
+        b: { en: "These rules act on packets that have left the tunnel. The VPN gateway itself receives nothing." }
+        d: { en: "The advertisements tell R1 which prefixes to send into the tunnel. R1 already sends this traffic, and it doesn't arrive." }
+    references:
+      - title: "Check VPN status | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/network-connectivity/docs/vpn/how-to/checking-vpn-status
+      - title: "Troubleshooting | Cloud VPN | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/network-connectivity/docs/vpn/support/troubleshooting
+
+  # ------------------------------------------------------------------ 5
+  - id: encc-qz-52-05
+    objective: "5.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An Azure VPN gateway in active-standby mode serves six branches. After a power cut in one branch, its tunnel doesn't come back, although the settings are correct at both ends. The five other branches work and must not be interrupted.
+
+        Which action should the engineer try on the Azure side?
+    body:
+      options:
+        - { id: a, text: { en: "Reset the VPN gateway once" } }
+        - { id: b, text: { en: "Reset the connection of this branch" } }
+        - { id: c, text: { en: "Reset the VPN gateway twice in a row" } }
+        - { id: d, text: { en: "Change the gateway to active-active mode" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Azure has two kinds of reset. The reset of a connection restarts this connection only, and the gateway doesn't reboot. The reset of the gateway reboots its active instance, which interrupts all the tunnels for a short time and can remove evidence.
+      options:
+        a: { en: "This reboots the active instance. The tunnels of the five other branches are interrupted during the failover." }
+        c: { en: "The second reset reboots the other instance as well, so the five other branches are interrupted twice." }
+        d: { en: "This is a change of design that affects the whole gateway and asks for a second tunnel in each branch. It doesn't restart the failed tunnel." }
+    references:
+      - title: "Reset a VPN Gateway or Gateway Connection to Reestablish IPsec Tunnels - Azure VPN Gateway | Microsoft Learn"
+        url: https://learn.microsoft.com/en-us/azure/vpn-gateway/reset-gateway
+
+  # ------------------------------------------------------------------ 6
+  - id: encc-qz-52-06
+    objective: "5.1.3"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Four routers with IOS XE start an IKEv2 tunnel to an HA VPN gateway, and none of the tunnels works. For each router, an engineer decrypts the negotiation and notes how it ends.
+
+        Match each observation to the part of the router configuration that should be compared with Google Cloud first. Each part can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: ts, text: { en: "Transform set of the IPsec profile" } }
+        - { id: prop, text: { en: "IKEv2 proposal" } }
+        - { id: bgp, text: { en: "BGP neighbor and its ASN" } }
+        - { id: key, text: { en: "IKEv2 keyring and local identity" } }
+        - { id: dest, text: { en: "Tunnel destination and WAN access list" } }
+      targets:
+        - { id: t1, text: { en: "The IKE_SA_INIT message is sent several times, and nothing comes back" } }
+        - { id: t2, text: { en: "IKE_SA_INIT is answered with `NO_PROPOSAL_CHOSEN`" } }
+        - { id: t3, text: { en: "IKE_AUTH is answered with `AUTHENTICATION_FAILED`" } }
+        - { id: t4, text: { en: "The peers authenticate each other, but the answer contains `NO_PROPOSAL_CHOSEN` and no child SA is created" } }
+    answer:
+      mapping: { t1: dest, t2: prop, t3: key, t4: ts }
+    explanation:
+      correct:
+        en: |
+          Silence points to the path or to a wrong peer address. A refusal points to a parameter, and the exchange tells which one: IKE_SA_INIT negotiates the algorithms of the IKE SA, and IKE_AUTH checks the key and the identity, then negotiates the first child SA. The same notification `NO_PROPOSAL_CHOSEN` therefore has two meanings, according to the exchange that carries it.
+      options:
+        bgp: { en: "BGP runs inside the tunnel. None of these tunnels is far enough for BGP to matter." }
+    references:
+      - title: "RFC 7296: Internet Key Exchange Protocol Version 2 (IKEv2)"
+        url: https://www.rfc-editor.org/rfc/rfc7296.html
+      - title: "Troubleshooting | Cloud VPN | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/network-connectivity/docs/vpn/support/troubleshooting
+
+  # ------------------------------------------------------------------ 7
+  - id: encc-qz-52-07
+    objective: "5.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A logistics company had three short interruptions on its tunnel to an Azure VPN gateway in active-standby mode. The cloud team and the team of the on-premises router share the work: each interruption goes to the team on whose side the cause is more likely.
+
+        Based on the exhibits, which interruptions should go to the team of the on-premises router?
+    exhibits:
+      - id: ex1
+        title: { en: "Extract of TunnelDiagnosticLog" }
+        body:
+          en: |
+            ```text
+            TimeGenerated (UTC)  OperationName        instance_s
+            -------------------  -------------------  ------------------------
+            02:10:04             TunnelDisconnected   GatewayTenantWorker_IN_0
+            02:10:11             TunnelConnected      GatewayTenantWorker_IN_1
+            09:41:20             TunnelDisconnected   GatewayTenantWorker_IN_1
+            09:41:26             TunnelConnected      GatewayTenantWorker_IN_1
+            14:05:30             TunnelDisconnected   GatewayTenantWorker_IN_1
+            14:06:02             TunnelConnected      GatewayTenantWorker_IN_1
+            ```
+      - id: ex2
+        title: { en: "Extract of GatewayDiagnosticLog, same day" }
+        body:
+          en: |
+            ```text
+            TimeGenerated (UTC)  OperationName               Message
+            -------------------  --------------------------  ---------------------
+            14:05:21             SetConnectionConfiguration  Operation successful
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Only the one of 09:41" } }
+        - { id: b, text: { en: "Only the one of 02:10" } }
+        - { id: c, text: { en: "Those of 09:41 and 14:05" } }
+        - { id: d, text: { en: "Those of 02:10 and 09:41" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          At 09:41, the tunnel comes back on the same instance and nothing changed in Azure. Microsoft links this pattern to a network glitch that causes a DPD timeout, or to a disconnection sent by the on-premises device. The two other interruptions have a cause on the Azure side: a failover to the other instance, and a change of the connection.
+      options:
+        b: { en: "At 02:10, the tunnel moves from instance 0 to instance 1 within seconds. This is a failover of the gateway, for example during maintenance." }
+        c: { en: "The interruption of 14:05 follows a change of the connection by nine seconds, which `GatewayDiagnosticLog` records. The cloud team must explain it." }
+        d: { en: "The interruption of 02:10 is a change of gateway instance. The on-premises router can't cause it." }
+    references:
+      - title: "Troubleshoot Azure VPN Gateway using diagnostic logs - Azure | Microsoft Learn"
+        url: https://learn.microsoft.com/en-us/azure/vpn-gateway/troubleshoot-vpn-with-azure-diagnostics
+
+  # ------------------------------------------------------------------ 8
+  - id: encc-qz-52-08
+    objective: "5.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Users of a design office say that an application in Google Cloud is slow. During the first checks, an engineer runs two pings from router R1 to the application server 10.30.1.10. A colleague sees the first result and wants to create the tunnel again.
+
+        Based on the exhibits, what explains the first result?
+    exhibits:
+      - id: ex1
+        title: { en: "Tests on R1" }
+        body:
+          en: |
+            ```text
+            Tunnel1             169.254.10.2/30, route to 10.30.0.0/16 by BGP
+            GigabitEthernet2    10.10.20.1/24, network of the users
+
+            R1# ping 10.30.1.10
+            .....
+            Success rate is 0 percent (0/5)
+
+            R1# ping 10.30.1.10 source GigabitEthernet2
+            !!!!!
+            Success rate is 100 percent (5/5), round-trip min/avg/max = 21/22/25 ms
+            ```
+      - id: ex2
+        title: { en: "Ingress allow rules of the VPC network" }
+        body:
+          en: |
+            ```text
+            Rule               Source range     Protocols
+            -----------------  ---------------  ----------------
+            allow-onprem-icmp  10.10.0.0/16     icmp
+            allow-onprem-app   10.10.0.0/16     tcp:443
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "The tunnel lost its IPsec SA during the first ping, then built a new one" } }
+        - { id: b, text: { en: "The BGP route to 10.30.0.0/16 applies only to packets of the user network" } }
+        - { id: c, text: { en: "The firewall rules permit HTTPS from the users, but no ICMP from on-premises" } }
+        - { id: d, text: { en: "The first ping uses the tunnel address, which no firewall rule permits" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          By default, a router uses the address of the outgoing interface as the source of a ping, here 169.254.10.2. The VPC rule for ICMP permits only 10.10.0.0/16. With the source of the user network, the test follows the same rules as the users and succeeds. The tunnel works, so the slow application needs another search.
+      options:
+        a: { en: "Nothing in the output shows a new negotiation. The source address is the only difference between the two tests, and it explains the result." }
+        b: { en: "A route is chosen by the destination. Both pings follow the same BGP route into the tunnel." }
+        c: { en: "The rule allow-onprem-icmp permits ICMP from 10.10.0.0/16, and the second ping proves it." }
+    references:
+      - title: "Troubleshooting | Cloud VPN | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/network-connectivity/docs/vpn/support/troubleshooting
+      - title: "Understand the Extended Ping and Extended Traceroute Commands - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/routing-information-protocol-rip/13730-ext-ping-trace.html
+
+  # ------------------------------------------------------------------ 9
+  - id: encc-qz-52-09
+    objective: "5.1.2"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        Last night, a tunnel to an Azure VPN gateway went down at an unknown time, and it is still down. The logs of the gateway are in a Log Analytics workspace. The method of the company is strict: find the time first, rule out a change in Azure, read the negotiation, correct, then check. The evidence must be kept until the cause is known.
+
+        Which five actions should the engineer perform, and in which order?
+    body:
+      count: 5
+      actions:
+        - { id: status, text: { en: "Read `connectionStatus` of the connection" } }
+        - { id: ike, text: { en: "Look for the SA_INIT messages in `IKEDiagnosticLog`" } }
+        - { id: reset, text: { en: "Reset the VPN gateway from the portal" } }
+        - { id: gw, text: { en: "Look for operations at that time in `GatewayDiagnosticLog`" } }
+        - { id: tun, text: { en: "Look for `TunnelDisconnected` in `TunnelDiagnosticLog`" } }
+        - { id: p2s, text: { en: "Look for the connection events in `P2SDiagnosticLog`" } }
+        - { id: fix, text: { en: "Align the IPsec/IKE parameter that the two ends don't share" } }
+    answer:
+      sequence: [tun, gw, ike, fix, status]
+    explanation:
+      correct:
+        en: |
+          `TunnelDiagnosticLog` is light and shows when the tunnel went down, even over several days. `GatewayDiagnosticLog` tells whether somebody changed the configuration at that time. `IKEDiagnosticLog` is verbose: it shows the parameters of both ends, starting with SA_INIT. After the correction, the status of the connection confirms the result.
+      options:
+        reset: { en: "A reset reboots the active instance and can limit the analysis of the cause. It also doesn't correct a parameter that differs." }
+        p2s: { en: "This table covers point-to-site clients. It has no information about a site-to-site tunnel." }
+    references:
+      - title: "Troubleshoot Azure VPN Gateway using diagnostic logs - Azure | Microsoft Learn"
+        url: https://learn.microsoft.com/en-us/azure/vpn-gateway/troubleshoot-vpn-with-azure-diagnostics
+      - title: "Troubleshoot Azure Site-to-Site VPN disconnections - Azure VPN Gateway | Microsoft Learn"
+        url: https://learn.microsoft.com/en-us/azure/vpn-gateway/vpn-gateway-troubleshoot-site-to-site-disconnected-intermittently
+
+  # ------------------------------------------------------------------ 10
+  - id: encc-qz-52-10
+    objective: "5.1.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Router R1 has a tunnel to Azure and a tunnel to Google Cloud. Both tunnel interfaces use the IPsec profile IPSEC-CLOUD, and the company wants to keep one profile. The Azure tunnel is stable. The Google Cloud tunnel comes up, then fails each time its IPsec SA is renewed.
+
+        Based on the exhibits, which two changes give two stable tunnels? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Cloud settings" }
+        body:
+          en: |
+            ```text
+            Setting                Azure connection policy   Cloud VPN tunnel
+            ---------------------  ------------------------  -------------------------
+            IKE Diffie-Hellman     ECP384 (group 20)         Group 20
+            IPsec encryption       GCMAES256                 AES-GCM-16-256
+            PFS group              None                      Required, same as for IKE
+            ```
+      - id: ex2
+        title: { en: "R1, IKEv2 proposal and IPsec profile" }
+        body:
+          en: |
+            ```text
+            crypto ikev2 proposal PROP-CLOUD
+             encryption aes-gcm-256
+             prf sha384
+             group 20
+            crypto ipsec transform-set TS-CLOUD esp-gcm 256
+             mode tunnel
+            crypto ipsec profile IPSEC-CLOUD
+             set transform-set TS-CLOUD
+             set ikev2-profile PROF-CLOUD
+            ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "On R1, add `set pfs group14` to IPSEC-CLOUD" } }
+        - { id: b, text: { en: "On R1, add `set pfs group20` to IPSEC-CLOUD" } }
+        - { id: c, text: { en: "In Google Cloud, set the PFS group of the tunnel to None" } }
+        - { id: d, text: { en: "In the Azure policy, set the PFS group to ECP384" } }
+        - { id: e, text: { en: "In the Azure policy, set the DH group to None" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          Cloud VPN requires PFS in phase 2, and here with the group of IKE, so the shared profile needs `set pfs group20`. The Azure connection uses this profile too. Its custom policy accepts one combination only, so its PFS group must become ECP384, which is group 20. Without the second change, the correction for Google Cloud would break the Azure tunnel.
+      options:
+        a: { en: "Group 14 isn't the group that the Cloud VPN tunnel expects here, and Azure would refuse it as well." }
+        c: { en: "PFS is required by Cloud VPN. It can't be turned off to suit the router." }
+        e: { en: "This field is the group of IKE, which already matches R1. The setting that differs belongs to IPsec." }
+    references:
+      - title: "Supported IKE ciphers | Cloud VPN | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/network-connectivity/docs/vpn/concepts/supported-ike-ciphers
+      - title: "Configure custom IPsec/IKE connection policies for S2S VPN & VNet-to-VNet: Azure portal - Azure VPN Gateway | Microsoft Learn"
+        url: https://learn.microsoft.com/en-us/azure/vpn-gateway/ipsec-ike-policy-howto
