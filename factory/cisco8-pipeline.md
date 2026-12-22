@@ -51,6 +51,7 @@ Started 2026-12-22, while PR #61 (wave 7) was waiting for CI, on the owner's ins
 | Q-ensld-3a | OK : 47 questions (brouillon), validate 0 problème ; sources WAN anciennes (principes seulement) ; 9 points à ajouter au cours, surtout chapitre 31 |
 | Q-ensld-2b | OK : 53 questions (brouillon), validate 0 problème ; VACL (2 questions) à ajouter au chapitre 23 |
 | Q-sncf-2d | OK : 57 questions (brouillon), validate 0 problème ; sorties CLI assemblées et compteurs NAT à relire en FIX ; 9 points à ajouter au cours |
+| Q-ensld-3c | OK : 44 questions (brouillon), validate 0 problème ; valeurs par défaut SD-WAN d'un guide ancien, à vérifier en FIX |
 
 ## Review / FIX notes
 - ENSLD, à éviter dans les questions (sources en désaccord, anciennes ou déduites) : valeur par défaut d'auto-summary EIGRP ; préférence ULA ou IPv4 (RFC 10076) ; nombre de VRF en VRF-lite et de routeurs par VLAN WAN ; fenêtre anti-rejeu maximale et délai OMP ; multipath-relax sur IOS XE ; ICMP avec NAT64 à états ; NSR OSPF sur StackWise Virtual ; nombre maximal d'instances MST ; délai Fast PoE ; puissance UPOE à l'équipement.
@@ -68,3 +69,4 @@ Started 2026-12-22, while PR #61 (wave 7) was waiting for CI, on the owner's ins
 - SNCF, chapitre 31 à corriger en FIX : « blocked packets » de show snort statistics désigne selon la référence des commandes des rejets du plan de données, pas des blocages de Snort ; aucune question n'en dépend.
 - SNCF, chapitre 23 à vérifier en FIX : une liste Security Intelligence personnalisée modifiée demande-t-elle un déploiement ? (le guide 10.x semble dire non) ; aucune question n'en dépend.
 - SNCF, FIX : sncf-2b-nap-rule-needs-disabled-inspector (inspecteur désactivé mais utilisé quand même) à confirmer sur le texte de Cisco ; chapitre 27 : cas où la qualification par profil d'hôte est indisponible, à compléter.
+- ENSLD, FIX du domaine wan : les valeurs par défaut SD-WAN de la série 3c viennent d'un guide fondé sur Manager 20.6 ; les vérifier sur un guide récent.
