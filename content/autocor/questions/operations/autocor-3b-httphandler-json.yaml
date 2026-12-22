@@ -1,0 +1,43 @@
+id: autocor-3b-httphandler-json
+objective: "3.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An engineer wants each ERROR record of a deployment script posted to the team's incident webhook, which accepts only a JSON body with a `text` field. The engineer adds the handler in the exhibit. The webhook answers every alert with HTTP 400.
+
+    What is the cause, and what should the engineer do?
+exhibits:
+  - id: code
+    title: { en: "alerts.py" }
+    body: |
+      ```text
+      hook = logging.handlers.HTTPHandler(
+          "alerts.example.com",
+          "/hooks/netops",
+          method="POST",
+          secure=True,
+      )
+      hook.setLevel(logging.ERROR)
+      hook.setFormatter(logging.Formatter('{"text": "%(message)s"}'))
+      log.addHandler(hook)
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`HTTPHandler` sends GET whatever `method` says; subclass it to force POST" } }
+    - { id: b, text: { en: "`secure=True` needs `credentials`, otherwise the body is dropped; add a username and password" } }
+    - { id: c, text: { en: "The message breaks the JSON when it contains quotes; use `%(message)r` in the formatter" } }
+    - { id: d, text: { en: "`HTTPHandler` ignores the formatter and URL-encodes the record attributes; write a `logging.Handler` subclass that posts JSON" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      The documentation says that `setFormatter()` has no effect on an `HTTPHandler`: it calls `mapLogRecord()`, which returns `record.__dict__` by default, and sends the result encoded with `urllib.parse.urlencode()`. The webhook receives form-encoded fields, not JSON. A small handler subclass whose `emit()` posts `{"text": self.format(record)}` as JSON meets the requirement.
+  options:
+    a: { en: "`HTTPHandler` uses the `method` argument; GET is only the default when no method is given." }
+    b: { en: "`credentials` adds a Basic `Authorization` header and is optional; it has nothing to do with the body encoding." }
+    c: { en: "The formatter is not used by `HTTPHandler` at all, so changing the format string cannot produce JSON." }
+references:
+  - title: "logging.handlers — Logging handlers — Python 3.15.3 documentation"
+    url: https://docs.python.org/3/library/logging.handlers.html

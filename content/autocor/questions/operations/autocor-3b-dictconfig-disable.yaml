@@ -1,0 +1,45 @@
+id: autocor-3b-dictconfig-disable
+objective: "3.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A team moves the logging setup of its automation package to `dictConfig()`. Since the change, records from `netauto.deploy` are written as before, but the warnings of the `inventory` module, which runs `logging.getLogger("netauto.inventory")` when it is imported, have disappeared.
+
+    Which change restores the inventory warnings with the least change to the configuration?
+exhibits:
+  - id: code
+    title: { en: "main.py" }
+    body: |
+      ```text
+      import logging.config
+      from netauto import inventory          # creates "netauto.inventory"
+
+      logging.config.dictConfig({
+          "version": 1,
+          "formatters": {"plain": {"format": "%(name)s %(levelname)s %(message)s"}},
+          "handlers": {"console": {"class": "logging.StreamHandler",
+                                   "formatter": "plain",
+                                   "stream": "ext://sys.stdout"}},
+          "loggers": {"netauto.deploy": {"level": "INFO", "handlers": ["console"]}},
+      })
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add `\"incremental\": True` to the dictionary" } }
+    - { id: b, text: { en: "Add `\"propagate\": True` to the `netauto.deploy` entry" } }
+    - { id: c, text: { en: "Change `\"version\": 1` to `\"version\": 2`" } }
+    - { id: d, text: { en: "Add `\"disable_existing_loggers\": False` to the dictionary" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      `disable_existing_loggers` defaults to `True`: every non-root logger that already exists when `dictConfig()` runs is disabled unless it or one of its ancestors is named in the configuration. `netauto.inventory` was created at import time and is not named, so it was disabled. Setting the key to `False` leaves it enabled.
+  options:
+    a: { en: "With `incremental`, formatters are ignored and only levels and propagation are processed for handlers that already exist, so this call fails because no handler named console exists; incremental mode does not re-enable loggers either." }
+    b: { en: "`propagate` already defaults to true, and it concerns `netauto.deploy`, not the disabled `netauto.inventory` logger." }
+    c: { en: "The only valid schema version is 1; another value makes the configuration fail." }
+references:
+  - title: "logging.config — Logging configuration — Python 3.15.3 documentation"
+    url: https://docs.python.org/3/library/logging.config.html

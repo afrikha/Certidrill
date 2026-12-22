@@ -1,0 +1,51 @@
+id: autocor-3b-ansible-rescue-webhook
+objective: "3.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A playbook must post a message to the on-call webhook when a task fails on a switch, naming the switch and the task that failed. The engineer writes the block in the exhibit.
+
+    Which expression should replace `________`?
+exhibits:
+  - id: playbook
+    title: { en: "acl_push.yml (excerpt)" }
+    body: |
+      ```text
+      - name: Push ACL and alert on failure
+        block:
+          - name: Apply ACL
+            cisco.ios.ios_acls:
+              config: "{{ acls }}"
+              state: merged
+        rescue:
+          - name: Post failure to the on-call webhook
+            ansible.builtin.uri:
+              url: "{{ lookup('ansible.builtin.env', 'ALERT_WEBHOOK_URL') }}"
+              method: POST
+              body_format: json
+              body:
+                text: "{{ inventory_hostname }}: task '{{ ________ }}' failed"
+            delegate_to: localhost
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`ansible_failed_result.task`" } }
+    - { id: b, text: { en: "`ansible_failed_task.name`" } }
+    - { id: c, text: { en: "`ansible_play_name`" } }
+    - { id: d, text: { en: "`rescue.failed_task`" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      Inside a `rescue` section, Ansible sets `ansible_failed_task` to the task that returned failed and triggered the rescue, so `ansible_failed_task.name` gives "Apply ACL". `ansible_failed_result` holds the return value of that task. `body_format: json` makes the `uri` module encode the body as JSON and set the `Content-Type` header.
+  options:
+    a: { en: "`ansible_failed_result` is the captured result of the failed task (its message, return values); the task name is in `ansible_failed_task`." }
+    c: { en: "This is the name of the play, not of the task that failed." }
+    d: { en: "No `rescue` variable exists; the rescue section exposes `ansible_failed_task` and `ansible_failed_result`." }
+references:
+  - title: "Blocks"
+    url: https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_blocks.html
+  - title: "ansible.builtin.uri module – Interacts with webservices — Ansible Community Documentation"
+    url: https://docs.ansible.com/ansible/latest/collections/ansible/builtin/uri_module.html

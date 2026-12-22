@@ -1,0 +1,46 @@
+id: autocor-3b-logger-vs-handler-level
+objective: "3.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A VLAN script must write the full request payloads to the local file for troubleshooting, and only warnings and errors to the central syslog server. With the configuration in the exhibit, warnings reach both destinations, but no payload line ever appears in `vlan.log`.
+
+    Which change makes the payload lines appear in the file without sending them to syslog?
+exhibits:
+  - id: code
+    title: { en: "vlan_push.py (logging setup)" }
+    body: |
+      ```text
+      log = logging.getLogger("netauto.vlan")
+      log.setLevel(logging.INFO)
+
+      file_h = logging.handlers.RotatingFileHandler(
+          "vlan.log", maxBytes=5_000_000, backupCount=5)
+      file_h.setLevel(logging.DEBUG)
+      syslog_h = logging.handlers.SysLogHandler(address=("10.10.20.60", 514))
+      syslog_h.setLevel(logging.WARNING)
+      log.addHandler(file_h)
+      log.addHandler(syslog_h)
+
+      log.debug("payload for %s: %s", device, payload)
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Change the logger level to `logging.DEBUG`" } }
+    - { id: b, text: { en: "Change the file handler level to `logging.NOTSET`" } }
+    - { id: c, text: { en: "Change the syslog handler level to `logging.DEBUG`" } }
+    - { id: d, text: { en: "Set `log.propagate = False`" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      The logger checks the level of the call against its effective level before any handler sees the record. With the logger at INFO, DEBUG (10) records are discarded at once, so the file handler's DEBUG level never comes into play. Setting the logger to DEBUG lets the records through; the syslog handler, still at WARNING, keeps rejecting them.
+  options:
+    b: { en: "A handler level only filters records that the logger has already accepted; the logger at INFO still drops DEBUG records." }
+    c: { en: "This would send payloads to syslog, which the requirement forbids, and the logger would still drop them first." }
+    d: { en: "Propagation decides whether ancestor loggers' handlers also get the record; it does not change the level check of this logger." }
+references:
+  - title: "logging — Logging facility for Python — Python 3.15.3 documentation"
+    url: https://docs.python.org/3/library/logging.html
