@@ -1,0 +1,46 @@
+id: enauto-2c-ans-rescue-continues
+objective: "2.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The play in the exhibit updates 20 routers one at a time. On R1 the change fails and the rollback tasks succeed. The engineer expected the play to stop there, but it continues with R2 and the other routers, where the change fails in the same way.
+
+    What should the engineer add?
+exhibits:
+  - id: ex1
+    title: { en: "Playbook" }
+    body: |
+      ```yaml
+      - name: Change the WAN policy
+        hosts: routers
+        gather_facts: false
+        serial: 1
+        max_fail_percentage: 0
+        tasks:
+          - name: Change with rollback
+            block:
+              - ansible.builtin.include_tasks: change.yml
+            rescue:
+              - ansible.builtin.include_tasks: rollback.yml
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`any_errors_fatal: true` at play level" } }
+    - { id: b, text: { en: "`force_handlers: true` at play level" } }
+    - { id: c, text: { en: "An `always` section that repeats the rollback tasks" } }
+    - { id: d, text: { en: "An `ansible.builtin.fail` task at the end of the `rescue` section" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "When the tasks of `rescue` succeed, Ansible clears the failed status of the host, and the rescued failure does not count for `max_fail_percentage`. The play therefore goes on to the next batch. A `fail` task at the end of `rescue` marks the host as failed after the rollback, and `max_fail_percentage: 0` then stops the play."
+  options:
+    a: { en: "A host that `rescue` recovers is considered successful, and a rescued task does not trigger `any_errors_fatal` either." }
+    b: { en: "This keyword runs the notified handlers of a failed host. It does not stop the play." }
+    c: { en: "`always` runs whether the block succeeds or not. It would restore the routers but not mark them as failed." }
+references:
+  - title: "Blocks — Ansible Community Documentation"
+    url: https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_blocks.html
+  - title: "Error handling in playbooks — Ansible Community Documentation"
+    url: https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_error_handling.html

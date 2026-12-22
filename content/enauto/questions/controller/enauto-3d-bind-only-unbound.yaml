@@ -1,0 +1,47 @@
+id: enauto-3d-bind-only-unbound
+objective: "3.4.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The playbook in the exhibit binds the branch networks to a configuration template. It runs every night, and the change log of the organization shows a bind request for every branch, every night, although most of the networks are already bound.
+
+    Which line should be added to the second task so that a request is sent only for the networks that have no template?
+exhibits:
+  - id: ex1
+    title: { en: "Tasks of a play on localhost" }
+    body: |
+      ```yaml
+      - name: Read the branch networks
+        cisco.meraki.networks_info:
+          organizationId: "{{ org_id }}"
+          tags: [branch]
+          tagsFilterType: withAnyTags
+        register: nets
+
+      - name: Bind them to the branch template
+        cisco.meraki.networks_bind:
+          networkId: "{{ item.id }}"
+          configTemplateId: "{{ branch_template_id }}"
+        loop: "{{ nets.meraki_response }}"
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`when: not item.isBoundToConfigTemplate`" } }
+    - { id: b, text: { en: "`changed_when: not item.isBoundToConfigTemplate`" } }
+    - { id: c, text: { en: "`until: item.isBoundToConfigTemplate`" } }
+    - { id: d, text: { en: "`run_once: true`" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "`networks_bind` calls an action of the API, `POST /networks/{networkId}/bind`. It doesn't compare a wanted state with the current one, so it sends the request each time it runs. The first task already returns `isBoundToConfigTemplate` for each network, and `when` tests it for each item of the loop."
+  options:
+    b: { en: "This only changes the status that Ansible reports. The request would already have been sent." }
+    c: { en: "`until` repeats a task until a condition is met. The first request would still be sent, and `item` doesn't change between two attempts." }
+    d: { en: "The play runs on one host, so nothing changes: the loop still contains all the branches." }
+references:
+  - title: "cisco.meraki.networks_bind module – Resource module for networks _bind — Ansible Community Documentation"
+    url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/meraki/networks_bind_module.html
+  - title: "cisco.meraki.networks_info module – Information module for networks — Ansible Community Documentation"
+    url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/meraki/networks_info_module.html

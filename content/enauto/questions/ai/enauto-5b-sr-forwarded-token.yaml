@@ -1,0 +1,45 @@
+id: enauto-5b-sr-forwarded-token
+objective: "5.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A remote MCP server gives AI agents access to an internal API of the network team. The exhibit shows how one of its tools calls the API.
+
+    Which change does the MCP security guidance require?
+exhibits:
+  - id: ex1
+    title: { en: "Tool of the MCP server (extract)" }
+    body: |
+      ```python
+      @mcp.tool
+      def list_changes(site: str) -> list[dict]:
+          """List the planned changes of a site."""
+          headers = get_http_headers(include={"authorization"})
+          reply = requests.get(
+              f"{API}/changes", params={"site": site}, timeout=20,
+              headers={"Authorization": headers["authorization"]})
+          reply.raise_for_status()
+          return reply.json()
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Send the token to the API in the header `X-Auth-Token` instead of `Authorization`." } }
+    - { id: b, text: { en: "Write the claims of the token in a log before the server forwards it." } }
+    - { id: c, text: { en: "Accept only tokens issued for the MCP server, and call the API with a separate credential." } }
+    - { id: d, text: { en: "Reduce the lifetime of the tokens of the clients to a few minutes." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      The tool forwards the token of its client to another API. This is token passthrough, which the MCP authorization specification forbids: the API can't see that the request comes from the MCP server, and controls based on the audience of the token are bypassed. The server must validate that the token was issued for itself and use its own credential for the API.
+  options:
+    a: { en: "The server would still forward a token that wasn't issued for it. The name of the header changes nothing." }
+    b: { en: "A log helps an investigation, but the token is still accepted and forwarded without a check of its audience." }
+    d: { en: "A short lifetime limits the use of a stolen token, but the server would still pass it to another service." }
+references:
+  - title: "Security Best Practices - Model Context Protocol"
+    url: https://modelcontextprotocol.io/docs/tutorials/security/security_best_practices
+  - title: "Dependency Injection - FastMCP"
+    url: https://gofastmcp.com/docs/servers/dependency-injection

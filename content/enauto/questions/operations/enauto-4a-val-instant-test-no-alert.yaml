@@ -1,0 +1,43 @@
+id: enauto-4a-val-instant-test-no-alert
+objective: "4.1.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    After a change, the script in the exhibit runs an existing ThousandEyes instant test. The list of alerts is empty, and the script reports that the service is not degraded. In the ThousandEyes GUI, the same test shows 30 % of loss.
+
+    What should be corrected?
+exhibits:
+  - id: code
+    title: { en: "Post-check" }
+    body: |
+      ```python
+      BASE = "https://api.thousandeyes.com/v7"
+
+      session.post(f"{BASE}/tests/{test_id}/run", timeout=30)
+      wait_until_finished(test_id)
+
+      r = session.get(f"{BASE}/alerts", params={"window": "15m"}, timeout=30)
+      print("DEGRADED" if r.json()["alerts"] else "SERVICE OK")
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The script must read the test results, because instant tests don't generate alerts." } }
+    - { id: b, text: { en: "The script must request `window=1h`, because an alert is published an hour after the test." } }
+    - { id: c, text: { en: "The script must add `state=clear`, because `window` alone never returns cleared alerts." } }
+    - { id: d, text: { en: "The script must read the alerts in the reply to the `POST` request, which contains them." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      Instant tests run once, on demand, and the alerts of ThousandEyes aren't available for them. An empty list of alerts therefore proves nothing. The script must request the results of the test, for example with `/v7/test-results/{testId}/network`, and apply its own limits.
+  options:
+    b: { en: "No window can help, because this type of test isn't covered by the alerts." }
+    c: { en: "With `window` and no `state`, the reply contains the cleared alerts of the period and the active ones. Here, there is no alert to find." }
+    d: { en: "This request only starts the test. Its reply contains neither results nor alerts." }
+references:
+  - title: "Working with Instant Tests | ThousandEyes Documentation"
+    url: https://docs.thousandeyes.com/product-documentation/tests/working-with-instant-tests
+  - title: "Run instant test - ThousandEyes API v7 - Cisco DevNet"
+    url: https://developer.cisco.com/docs/thousandeyes/run-instant-test/

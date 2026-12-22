@@ -1,0 +1,45 @@
+id: enauto-1a-chunked-framing
+objective: "1.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A developer writes a minimal NETCONF client without a library. The session opens, but the device closes it when it receives the first RPC. The exhibit shows the exchange. The XML documents are well formed.
+
+    What should the developer change in the client?
+exhibits:
+  - id: log
+    title: { en: "Session on TCP port 830 (C: client, S: device)" }
+    body: |
+      ```text
+      C: <hello xmlns="urn:ietf:params:xml:ns:netconf:base:1.0"><capabilities>
+      C:   <capability>urn:ietf:params:netconf:base:1.1</capability>
+      C: </capabilities></hello>]]>]]>
+      S: <hello xmlns="urn:ietf:params:xml:ns:netconf:base:1.0"><capabilities>
+      S:   <capability>urn:ietf:params:netconf:base:1.0</capability>
+      S:   <capability>urn:ietf:params:netconf:base:1.1</capability>
+      S: </capabilities><session-id>41</session-id></hello>]]>]]>
+      C: <rpc message-id="1" xmlns="urn:ietf:params:xml:ns:netconf:base:1.0">
+      C:   <get-config><source><running/></source></get-config>
+      C: </rpc>]]>]]>
+      S: (session closed)
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Send the messages after `<hello>` in chunks, as `#<size>` blocks closed by `##`" } }
+    - { id: b, text: { en: "Remove the `]]>]]>` sequence that follows the `<hello>` message of the client" } }
+    - { id: c, text: { en: "Copy the `<session-id>` of the device into the `<hello>` message of the client" } }
+    - { id: d, text: { en: "Send the `<get-config>` element without the `<rpc>` element that surrounds it" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      Both peers announce `:base:1.1`, so RFC 6242 requires chunked framing for the rest of the session: each chunk starts with its size, and `##` ends the message. The end-of-message sequence `]]>]]>` is correct only after `<hello>`, or in the whole session when at least one peer supports only `:base:1.0`. A peer that finds a framing error must terminate the session.
+  options:
+    b: { en: "The `<hello>` message must be followed by `]]>]]>`, whatever framing is used afterward." }
+    c: { en: "Only the server sends a `<session-id>`. A client that includes one causes the session to be terminated." }
+    d: { en: "Every operation must be inside an `<rpc>` element with a `message-id`." }
+references:
+  - title: "RFC 6242: Using the NETCONF Protocol over Secure Shell (SSH)"
+    url: https://www.rfc-editor.org/rfc/rfc6242.html

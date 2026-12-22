@@ -1,0 +1,387 @@
+chapter: 21-endpoint-learning
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcaci-qz-21-01
+    objective: "2.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A web server has one network adapter with the MAC address 0000.1001.0110 and three IP addresses: 10.1.1.10, 10.1.1.11 and 10.1.1.12. It is attached to `Leaf101`, in a bridge domain with unicast routing, and the leaf has routed traffic from all three addresses.
+
+        How does `Leaf101` record this server?
+    body:
+      options:
+        - { id: a, text: { en: "Three endpoints, each with the MAC address and one IP address" } }
+        - { id: b, text: { en: "One endpoint with the MAC address and the three IP addresses" } }
+        - { id: c, text: { en: "Four endpoints, one for the MAC address and one for each IP address" } }
+        - { id: d, text: { en: "One endpoint with the MAC address only, and three ARP table entries" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          In Cisco ACI, an endpoint is one MAC address with zero or more IP addresses. A local endpoint keeps the MAC address and all the IP addresses learned behind it together, so this server is a single endpoint.
+      options:
+        a: { en: "The IP addresses do not create separate endpoints. They are attached to the MAC address that sent them." }
+        c: { en: "An entry with either one MAC address or one IP address describes a remote endpoint. This server is local to `Leaf101`." }
+        d: { en: "The leaf stores the IP addresses of hosts in the endpoint table. The ARP table is used only for the next hops of L3Out connections." }
+    references:
+      - title: "Products - Cisco ACI Fabric Endpoint Learning White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/products/collateral/networking/cloud-networking/application-centric-infrastructure/fabric-endpoint-learning-wp.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dcaci-qz-21-02
+    objective: "2.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer has the IP address of a host but does not know to which of the 60 leaf switches it is attached. The engineer wants to check in one place whether the fabric knows this host.
+
+        Where should the engineer look?
+    body:
+      options:
+        - { id: a, text: { en: "In the endpoint table of any leaf" } }
+        - { id: b, text: { en: "In the ARP table of a border leaf" } }
+        - { id: c, text: { en: "In the routing table of a spine" } }
+        - { id: d, text: { en: "In the COOP database of a spine" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Every leaf reports its local endpoints to the spines with COOP. The COOP database of a spine therefore contains the endpoints of the whole fabric, with the TEP behind which each one is located.
+      options:
+        a: { en: "A leaf holds only its local endpoints and the remote endpoints that it has recently received traffic from. A missing entry on one leaf proves nothing." }
+        b: { en: "The ARP table of a leaf contains the next hops of L3Out connections, not the hosts of the bridge domains." }
+        c: { en: "The routing table of a spine leads to the TEP addresses of the fabric. The locations of the tenant hosts are in COOP." }
+    references:
+      - title: "Products - Cisco ACI Fabric Endpoint Learning White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/products/collateral/networking/cloud-networking/application-centric-infrastructure/fabric-endpoint-learning-wp.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dcaci-qz-21-03
+    objective: "2.1.1"
+    difficulty: 2
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        `Leaf101` is a border leaf with an OSPF L3Out in `VRF1`. Servers of the bridge domain `BD-Web` (10.1.1.254/24, unicast routing enabled) are also attached to it. An engineer who comes from traditional switches wants to know where the leaf keeps each piece of information.
+
+        Drag each table on the left to the information that it holds on the right. Each table can be used once, more than once, or not at all.
+    body:
+      reuse: true
+      items:
+        - { id: ep, text: { en: "Endpoint table" } }
+        - { id: rib, text: { en: "Routing table" } }
+        - { id: arp, text: { en: "ARP table" } }
+        - { id: coop, text: { en: "COOP database" } }
+      targets:
+        - { id: t1, text: { en: "IP-to-MAC relationship of server 10.1.1.10 in `BD-Web`" } }
+        - { id: t2, text: { en: "IP-to-MAC relationship of the external router, next hop of the L3Out" } }
+        - { id: t3, text: { en: "Subnet 10.1.1.0/24 of `BD-Web`" } }
+        - { id: t4, text: { en: "Prefix 172.16.0.0/16 received from the external router" } }
+    answer:
+      mapping: { t1: ep, t2: arp, t3: rib, t4: rib }
+    explanation:
+      correct:
+        en: |
+          For hosts, the endpoint table replaces both the MAC address table and the ARP table. An L3Out works as on a traditional router: external prefixes are in the routing table, and ARP resolves the next hop. The bridge domain subnets are also in the routing table.
+      options:
+        coop: { en: "The COOP database is on the spines. A leaf sends its local endpoints to it but does not store it." }
+    references:
+      - title: "Products - Cisco ACI Fabric Endpoint Learning White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/products/collateral/networking/cloud-networking/application-centric-infrastructure/fabric-endpoint-learning-wp.html
+      - title: "Troubleshoot ACI Intra-Fabric Forwarding - L3 Forwarding: Two Endpoints in different BDs - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/218037-troubleshoot-aci-intra-fabric-forwarding.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dcaci-qz-21-04
+    objective: "2.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Two servers on `Leaf101` stay connected but send no traffic on their own for an hour. The first is in `BD-Web`, which has unicast routing and a subnet, and its entry remains in the endpoint table. The second is in `BD-Sync`, which has unicast routing disabled, and its entry disappears. Both bridge domains use the default endpoint retention policy.
+
+        Why is only the second entry removed?
+    body:
+      options:
+        - { id: a, text: { en: "The leaf applies the shorter remote aging interval to a Layer 2 bridge domain" } }
+        - { id: b, text: { en: "The spines delete MAC addresses from COOP and tell the leaf to remove them" } }
+        - { id: c, text: { en: "The leaf has no IP address for the second server, so it cannot probe it with ARP" } }
+        - { id: d, text: { en: "The IP Aging policy is disabled, so the leaf probes no host in a Layer 2 bridge domain" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Before a local endpoint with an IP address expires, the leaf sends ARP requests to check that the host is alive. The first server answers, and its entry stays. With unicast routing disabled, the leaf learns only the MAC address of the second server: this entry is not tracked and expires without traffic.
+      options:
+        a: { en: "Both servers are local endpoints, so the local aging interval, 900 seconds by default, applies to both." }
+        b: { en: "The information goes in the other direction: the leaf ages out its local endpoint and informs the spines." }
+        d: { en: "IP Aging controls whether each IP address of one endpoint is tracked separately. Enabling it would not help here, because the leaf knows no IP address for this server." }
+    references:
+      - title: "Products - Cisco ACI Fabric Endpoint Learning White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/products/collateral/networking/cloud-networking/application-centric-infrastructure/fabric-endpoint-learning-wp.html
+      - title: "Cisco Application Centric Infrastructure (ACI) Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-application-centric-infrastructure-design-guide.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dcaci-qz-21-05
+    objective: "2.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Database server 10.1.1.80 has one link to `Leaf101` and one to `Leaf102`, which are vPC peers. Its teaming mode sends traffic on both links, with a different MAC address on each. Rogue EP Control quarantines 10.1.1.80 and raises fault F3013. Both links must continue to carry traffic, and the endpoint learning settings of the fabric must not change.
+
+        What should the engineers do?
+    body:
+      options:
+        - { id: a, text: { en: "Configure LACP teaming on the server and a vPC on the two leafs" } }
+        - { id: b, text: { en: "Disable IP data-plane learning on the subnet of the server" } }
+        - { id: c, text: { en: "Configure active/standby teaming on the server and keep two access ports" } }
+        - { id: d, text: { en: "Disable Rogue EP Control and enable EP Loop Protection" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The IP address moves because the fabric sees it behind two MAC addresses on two ports. With LACP and a vPC, the two links form one logical interface with one MAC address. The server uses both links, nothing moves, and the default learning behavior is kept.
+      options:
+        b: { en: "This can stop the moves caused by routed traffic, but it changes the endpoint learning settings, which the requirement excludes." }
+        c: { en: "The IP address would stay behind one port, but the standby link would carry no traffic." }
+        d: { en: "The address would continue to move between the two ports. This change removes the quarantine, not the cause, and also modifies the fabric settings." }
+    references:
+      - title: "Cisco Application Centric Infrastructure (ACI) Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-application-centric-infrastructure-design-guide.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dcaci-qz-21-06
+    objective: "2.1.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        `Leaf103` has just been restarted and has no remote endpoint. It then receives five packets from other leafs, each from a different source and each for a host attached to `Leaf103`. All the bridge domains are in `VRF1` and have unicast routing and a subnet. The endpoint learning settings of the fabric have their default values.
+
+        Drag each result on the left to the packet that causes it on `Leaf103` on the right. Each result can be used once, more than once, or not at all.
+    body:
+      reuse: true
+      items:
+        - { id: mac, text: { en: "Only the source MAC address is learned as a remote endpoint" } }
+        - { id: ip, text: { en: "Only the source IP address is learned as a remote endpoint" } }
+        - { id: both, text: { en: "The source MAC and IP addresses are learned as remote endpoints" } }
+        - { id: none, text: { en: "No remote endpoint is learned" } }
+      targets:
+        - { id: t1, text: { en: "TCP packet from a host in the same subnet as the destination" } }
+        - { id: t2, text: { en: "TCP packet from a host in another bridge domain" } }
+        - { id: t3, text: { en: "ARP request from a host in a bridge domain with ARP Flooding enabled" } }
+        - { id: t4, text: { en: "ARP request from a host in a bridge domain with ARP Flooding disabled" } }
+        - { id: t5, text: { en: "TCP packet from an external client, received on the L3Out of a border leaf" } }
+    answer:
+      mapping: { t1: mac, t2: ip, t3: both, t4: ip, t5: none }
+    explanation:
+      correct:
+        en: |
+          The VNID decides. Bridged traffic has the bridge domain VNID and teaches a MAC address, while routed traffic has the VRF VNID and teaches an IP address. A flooded ARP request has the bridge domain VNID, and the leaf learns both addresses. Without ARP flooding, the request is forwarded with the VRF VNID, so only the IP address is learned. A packet that entered through an L3Out creates no remote endpoint, because external sources are reached through routes.
+    references:
+      - title: "Cisco Application Centric Infrastructure (ACI) Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-application-centric-infrastructure-design-guide.html
+      - title: "Products - Cisco ACI Fabric Endpoint Learning White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/products/collateral/networking/cloud-networking/application-centric-infrastructure/fabric-endpoint-learning-wp.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dcaci-qz-21-07
+    objective: "2.1.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        Host A (EPG `Web`, `BD-Web`) is attached to `Leaf101`, and host B (EPG `App`, `BD-App`) to `Leaf103`. Both bridge domains are in `VRF1`, which enforces contracts, and a contract between the two EPGs allows the traffic. Both hosts are in COOP, but neither leaf has a remote endpoint for the other host. Host A opens a session to host B, and host B replies.
+
+        Which five events take place, and in which order? To answer, move the appropriate events from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: learnb, text: { en: "`Leaf101` learns host B as a remote endpoint." } }
+        - { id: glean, text: { en: "`Leaf103` sends an ARP request for host B from the gateway of `BD-App`." } }
+        - { id: hit, text: { en: "A spine sets the outer destination address to the TEP of `Leaf103`." } }
+        - { id: reply, text: { en: "`Leaf103` applies the contract to the reply and sends it to the TEP of `Leaf101`." } }
+        - { id: proxy, text: { en: "`Leaf101` sends the packet to the proxy TEP without applying the contract." } }
+        - { id: push, text: { en: "A spine sends the location of host B to `Leaf101` with COOP." } }
+        - { id: egress, text: { en: "`Leaf103` learns host A as a remote endpoint, applies the contract and delivers the packet." } }
+    answer:
+      sequence: [proxy, hit, egress, reply, learnb]
+    explanation:
+      correct:
+        en: |
+          Without an entry for host B, `Leaf101` does not know its EPG, so it uses the spine proxy and leaves the contract to the egress leaf. The packet teaches host A to `Leaf103`, which can then apply the contract to the reply as the ingress leaf and send it directly to `Leaf101`. The reply teaches host B to `Leaf101`, and the next packets no longer need the proxy.
+      options:
+        glean: { en: "ARP glean starts only when the spines do not know the destination IP address. Host B is in COOP." }
+        push: { en: "Spines do not distribute endpoints to the leafs. `Leaf101` learns host B from the traffic that it receives." }
+    references:
+      - title: "Products - Cisco ACI Fabric Endpoint Learning White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/products/collateral/networking/cloud-networking/application-centric-infrastructure/fabric-endpoint-learning-wp.html
+      - title: "Troubleshoot ACI Intra-Fabric Forwarding - L3 Forwarding: Two Endpoints in different BDs - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/218037-troubleshoot-aci-intra-fabric-forwarding.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dcaci-qz-21-08
+    objective: "2.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A server in `BD-Web` (10.1.1.254/24) on `Leaf101` was configured with the wrong address, 192.168.50.10. It sends ARP requests, and `Leaf101` routes its IP packets to servers of `BD-App` on `Leaf103`. No bridge domain subnet and no L3Out route of `VRF1` contains this address. Neither leaf is in a vPC pair. The exhibits show the endpoint tables.
+
+        Which configuration explains both exhibits? A setting that an option does not mention has its default value.
+    exhibits:
+      - id: ex1
+        title: { en: "Two commands on Leaf101 (legend and repeated header omitted)" }
+        body: |
+          ```text
+          Leaf101# show endpoint mac 0000.1001.0150
+          +-----------------------------------+---------------+-----------------+--------------+-------------+
+               VLAN/                           Encap           MAC Address       MAC Info/       Interface
+               Domain                          VLAN            IP Address        IP Info
+          +-----------------------------------+---------------+-----------------+--------------+-------------+
+          46/Prod:VRF1                              vlan-2501    0000.1001.0150 L                      eth1/7
+
+          Leaf101# show endpoint ip 192.168.50.10
+          <NO ENTRY>
+          ```
+      - id: ex2
+        title: { en: "Leaf103# show endpoint ip 192.168.50.10 (legend omitted)" }
+        body: |
+          ```text
+          +-----------------------------------+---------------+-----------------+--------------+-------------+
+               VLAN/                           Encap           MAC Address       MAC Info/       Interface
+               Domain                          VLAN            IP Address        IP Info
+          +-----------------------------------+---------------+-----------------+--------------+-------------+
+          Prod:VRF1                                               192.168.50.10                       tunnel26
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Limit IP Learning To Subnet enabled on `BD-Web`, and Enforce Subnet Check enabled" } }
+        - { id: b, text: { en: "Limit IP Learning To Subnet disabled on `BD-Web`, and Enforce Subnet Check disabled" } }
+        - { id: c, text: { en: "Limit IP Learning To Subnet disabled on `BD-Web`, and IP Data-plane Learning disabled on `VRF1`" } }
+        - { id: d, text: { en: "Limit IP Learning To Subnet enabled on `BD-Web`, and Enforce Subnet Check disabled" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Limit IP Learning To Subnet stops only the local learning of the IP address in the bridge domain. `Leaf101` still learns the MAC address and routes the packets, and `Leaf103` learns their source address as a remote endpoint. Enforce Subnet Check, which would also cover remote learning, is therefore disabled.
+      options:
+        a: { en: "Enforce Subnet Check also controls remote learning, so `Leaf103` would have no entry for an address outside all the subnets of the VRF." }
+        b: { en: "Nothing would restrict local learning, so `Leaf101` would hold the IP address together with the MAC address." }
+        c: { en: "This gives the opposite result: `Leaf101` would learn the IP address from ARP, and `Leaf103` would not learn it from routed packets." }
+    references:
+      - title: "Products - Cisco ACI Fabric Endpoint Learning White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/products/collateral/networking/cloud-networking/application-centric-infrastructure/fabric-endpoint-learning-wp.html
+      - title: "Cisco Application Centric Infrastructure (ACI) Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-application-centric-infrastructure-design-guide.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dcaci-qz-21-09
+    objective: "2.1.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Server 10.1.2.1 is in `BD-App`, which belongs to `VRF1`. The bridge domain uses the endpoint retention policy `EPR-App`, and the VRF uses the policy `EPR-VRF1`. Rogue EP Control and EP Loop Protection are disabled.
+
+        Drag each value on the left to the situation in which it applies on the right. Each value can be used once or not at all.
+    exhibits:
+      - id: ex1
+        title: { en: "End Point Retention policies of tenant Prod (seconds)" }
+        body: |
+          ```text
+          Parameter                         EPR-App    EPR-VRF1
+          Hold Interval                         240         480
+          Bounce Entry Aging Interval           830        1230
+          Local Endpoint Aging Interval        1200        1500
+          Remote Endpoint Aging Interval        400         600
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: v240, text: { en: "240 seconds" } }
+        - { id: v400, text: { en: "400 seconds" } }
+        - { id: v480, text: { en: "480 seconds" } }
+        - { id: v600, text: { en: "600 seconds" } }
+        - { id: v830, text: { en: "830 seconds" } }
+        - { id: v1200, text: { en: "1200 seconds" } }
+        - { id: v1230, text: { en: "1230 seconds" } }
+        - { id: v1500, text: { en: "1500 seconds" } }
+      targets:
+        - { id: t1, text: { en: "Aging of 10.1.2.1 on the leaf to which the server is attached" } }
+        - { id: t2, text: { en: "Aging of 10.1.2.1 on a leaf that received routed traffic from the server" } }
+        - { id: t3, text: { en: "Aging of the server's MAC address on a leaf that received bridged traffic from it" } }
+        - { id: t4, text: { en: "Aging of the bounce entry for 10.1.2.1 on the old leaf after a move" } }
+        - { id: t5, text: { en: "Time without learning in `BD-App` after too many endpoint moves" } }
+    answer:
+      mapping: { t1: v1200, t2: v600, t3: v400, t4: v1230, t5: v240 }
+    explanation:
+      correct:
+        en: |
+          A remote or bounce entry for an IP address belongs to the VRF, so the policy of the VRF sets its aging: 600 and 1230 seconds. A remote entry for a MAC address belongs to the bridge domain: 400 seconds. For a local endpoint, the bridge domain policy covers the MAC address and the IP addresses: 1200 seconds. Endpoint move dampening also works per bridge domain, with a hold interval of 240 seconds.
+      options:
+        v480: { en: "Endpoint move dampening acts on a bridge domain, so the hold interval of the VRF policy is not used here." }
+        v830: { en: "This value applies to the bounce entry of the MAC address, not of the IP address." }
+        v1500: { en: "The local aging interval is taken from the bridge domain policy, also for IP addresses." }
+    references:
+      - title: "Cisco Application Centric Infrastructure (ACI) Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-application-centric-infrastructure-design-guide.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dcaci-qz-21-10
+    objective: "2.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Virtual machine 10.1.2.1, a log collector in `BD-App`, moves from `Leaf101` to `Leaf103` and announces itself with a gratuitous ARP, from which `Leaf103` learns its MAC and IP addresses. Hosts of `BD-Web` on `Leaf104` keep sending it routed UDP packets, but since the move the collector has sent nothing to them. `BD-App` is not deployed on `Leaf104`, and no leaf is in a vPC pair. `Leaf104` still has the entry in the exhibit, where `tunnel9` leads to `Leaf101`. In `VRF1`, the Remote Endpoint Aging Interval is 3600 seconds and the Bounce Entry Aging Interval is 630 seconds.
+
+        Which two statements describe what happens to the packets from `Leaf104`? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Leaf104# show endpoint ip 10.1.2.1 (legend omitted)" }
+        body: |
+          ```text
+          +-----------------------------------+---------------+-----------------+--------------+-------------+
+               VLAN/                           Encap           MAC Address       MAC Info/       Interface
+               Domain                          VLAN            IP Address        IP Info
+          +-----------------------------------+---------------+-----------------+--------------+-------------+
+          Prod:VRF1                                                    10.1.2.1                       tunnel9
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "COOP updates the entry on `Leaf104` when it detects the move, and the packets go directly to `Leaf103`" } }
+        - { id: b, text: { en: "`Leaf101` forwards the packets to `Leaf103` as long as its bounce entry exists" } }
+        - { id: c, text: { en: "`Leaf101` forwards the packets to the spine proxy as long as its bounce-to-proxy entry exists" } }
+        - { id: d, text: { en: "After the bounce entry ages out, the packets are lost until the entry on `Leaf104` expires" } }
+        - { id: e, text: { en: "After the bounce entry ages out, the entry on `Leaf104` is removed, and the packets go to the spine proxy" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          COOP informs only the old leaf, which installs a bounce entry and redirects packets from leafs with an old entry. No traffic from the collector corrects the entry on `Leaf104`, and its long aging interval keeps it after the bounce entry has gone. When an IP bounce entry ages out, however, the endpoint announce function flushes the remote entries that still point to the wrong leaf. `Leaf104` then uses the spine proxy, and COOP knows the new location.
+      options:
+        a: { en: "COOP notifies the old leaf, `Leaf101`, but not the other leafs. They correct their entry when they receive traffic from the new location." }
+        c: { en: "A bounce-to-proxy entry is used when the new leaf has learned only the MAC address. Here, `Leaf103` has learned the IP address too." }
+        d: { en: "This would happen without endpoint announce, because the remote interval is longer than the bounce interval. The announcement removes the stale entry first." }
+    references:
+      - title: "Products - Cisco ACI Fabric Endpoint Learning White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/products/collateral/networking/cloud-networking/application-centric-infrastructure/fabric-endpoint-learning-wp.html
+      - title: "Cisco Application Centric Infrastructure (ACI) Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-application-centric-infrastructure-design-guide.html

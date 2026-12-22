@@ -1,0 +1,42 @@
+id: enauto-3e-sgacl-order-in-cell
+objective: "3.5.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    In ISE, the option that allows several SGACLs in a cell is enabled. A script adds SSH for the administrators to an existing cell: it appends the ID of the new SGACL to the `sgacls` list, then pushes the policy. The exhibit shows the result. HTTPS works, but SSH is still blocked.
+
+    Which change permits SSH and blocks the rest of the traffic as before?
+exhibits:
+  - id: ex1
+    title: { en: "Cell Admins to Servers (IDs replaced by names)" }
+    body: |
+      ```text
+      matrixCellStatus : ENABLED
+      defaultRule      : NONE
+      sgacls           : [ Web_Only, Admin_SSH ]
+
+      Web_Only :  permit tcp dst eq 443
+                  deny ip
+      Admin_SSH : permit tcp dst eq 22
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Set `defaultRule` to `PERMIT_IP`, so that the traffic left by the two SGACLs passes" } }
+    - { id: b, text: { en: "Place the ID of `Admin_SSH` before the ID of `Web_Only` in the `sgacls` list" } }
+    - { id: c, text: { en: "Set `matrixCellStatus` to `MONITOR`, so that both SGACLs are evaluated together" } }
+    - { id: d, text: { en: "Add the entry `deny ip` at the end of `Admin_SSH`, so that both SGACLs are complete" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "A cell holds an ordered list of SGACLs, and the first entry that matches decides. SSH packets match `deny ip` at the end of `Web_Only`, before `Admin_SSH` is read. With `Admin_SSH` first, SSH is permitted, HTTPS is permitted by the second SGACL, and its `deny ip` still blocks the rest."
+  options:
+    a: { en: "The `deny ip` entry of `Web_Only` matches before the final rule is read. If it were reached, this rule would also permit all the other traffic." }
+    c: { en: "Monitor mode would let SSH pass, but also all the traffic that the cell must block." }
+    d: { en: "`Admin_SSH` is never reached for SSH packets. A new entry at its end does not change this." }
+references:
+  - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Segmentation [Cisco Identity Services Engine] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_segmentation.html
+  - title: "cisco.ise.egress_matrix_cell module – Resource module for Egress Matrix Cell — Ansible Community Documentation"
+    url: https://docs.ansible.com/ansible/11/collections/cisco/ise/egress_matrix_cell_module.html

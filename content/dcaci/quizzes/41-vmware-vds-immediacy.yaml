@@ -1,0 +1,425 @@
+chapter: 41-vmware-vds-immediacy
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcaci-qz-41-01
+    objective: "4.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The Datacenter object of a new vCenter server contains no distributed switch. An ACI administrator creates one VMware VMM domain in Read Write mode for this Datacenter, and then associates three EPGs with the domain.
+
+        What does the APIC create in vCenter for these EPGs?
+    body:
+      options:
+        - { id: a, text: { en: "Three distributed switches, each with one port group" } }
+        - { id: b, text: { en: "One distributed switch with one port group shared by the three EPGs" } }
+        - { id: c, text: { en: "One distributed switch with one port group for each EPG" } }
+        - { id: d, text: { en: "One distributed switch, on which the vCenter administrator adds the port groups" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A VMM domain corresponds to one distributed switch (VDS), which takes the name of the domain. Each EPG associated with the domain becomes a port group of this VDS, with its own VLAN. The APIC creates all these objects through the vCenter API.
+      options:
+        a: { en: "The VDS corresponds to the VMM domain, not to the EPG. Three VDSs would need three VMM domains." }
+        b: { en: "Each EPG gets its own port group. A port group shared by the three EPGs would not separate them." }
+        d: { en: "The APIC creates the port groups when the EPGs are associated with the domain. The vCenter administrator only connects the VMs to them." }
+    references:
+      - title: "Cisco ACI Virtualization Guide, Release 6.2(x) - Cisco ACI Virtual Machine Networking [Cisco Application Policy Infrastructure Controller (APIC)] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/virtualization/cisco-aci-virtualization-guide-62x/ACI-Virtualization-Guide-62x-cisco-aci-vmn.html
+      - title: "Cisco ACI Virtualization Guide, Release 6.2(x) - Cisco ACI with VMware VDS Integration [Cisco Application Policy Infrastructure Controller (APIC)] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/virtualization/cisco-aci-virtualization-guide-62x/ACI-Virtualization-Guide-62x-aci-with-vmware-vds.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dcaci-qz-41-02
+    objective: "4.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        In a VMM domain association, both immediacy fields show On Demand. A colleague thinks that the two fields wait for the same event.
+
+        On a leaf with an attached ESXi host, which event does each field wait for?
+    body:
+      options:
+        - { id: a, text: { en: "Resolution: a VM is connected to the port group. Deployment: the first packet arrives." } }
+        - { id: b, text: { en: "Resolution: the first packet arrives. Deployment: a VM is connected to the port group." } }
+        - { id: c, text: { en: "Resolution: the port group is created. Deployment: a VM is connected to the port group." } }
+        - { id: d, text: { en: "Resolution: a contract is added to the EPG. Deployment: the first packet arrives." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Resolution decides when the policy reaches the leaf software: with On Demand, a VM on the attached host must be connected to the port group. Deployment decides when the policy is written to the hardware policy CAM: with On Demand, the leaf waits for the first packet on the data path.
+      options:
+        b: { en: "The two events are reversed. The first packet triggers the hardware programming, after the policy is already in the leaf software." }
+        c: { en: "The port group is created as soon as the EPG is associated with the domain, whatever the immediacy. The VM connection is the trigger of the resolution, not of the deployment." }
+        d: { en: "The deployment event is right, but resolution depends on the host adjacency and on the VM, not on the presence of a contract." }
+    references:
+      - title: "Cisco ACI Virtualization Guide, Release 6.2(x) - Cisco ACI Virtual Machine Networking [Cisco Application Policy Infrastructure Controller (APIC)] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/virtualization/cisco-aci-virtualization-guide-62x/ACI-Virtualization-Guide-62x-cisco-aci-vmn.html
+      - title: "Cisco Application Centric Infrastructure (ACI) Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-application-centric-infrastructure-design-guide.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dcaci-qz-41-03
+    objective: "4.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        On the APIC, VMM domain DVS-LAB shows the ESXi hosts, virtual machines and adapters of a distributed switch that already existed in vCenter. An engineer associates EPG Test with this domain and keeps the default immediacy settings. No port group appears in vCenter, and the APIC raises no fault.
+
+        What is the most likely cause?
+    body:
+      options:
+        - { id: a, text: { en: "The resolution immediacy is On Demand, so the port group waits for a first VM" } }
+        - { id: b, text: { en: "The vCenter account of the domain has no privilege to create port groups" } }
+        - { id: c, text: { en: "The AAEP of the domain is not used by any interface policy group" } }
+        - { id: d, text: { en: "The VMM domain was created with the Read Only access mode" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A Read Only VMM domain gives the inventory of a VDS that the APIC does not manage. An EPG can be associated with it, but its policies are not pushed to the VDS and no fault is raised. The domain must be promoted to Read Write before the APIC can create port groups.
+      options:
+        a: { en: "The immediacy settings control the leaf switches. The port group is created when the EPG is associated, before any VM can be connected to it." }
+        b: { en: "Missing privileges also block the port group, but the failed operation raises a fault on the APIC." }
+        c: { en: "Without this link, the VLANs are not deployed on the leaf ports. The port group would still appear in vCenter." }
+    references:
+      - title: "Cisco ACI Virtualization Guide, Release 6.2(x) - Cisco ACI with VMware VDS Integration [Cisco Application Policy Infrastructure Controller (APIC)] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/virtualization/cisco-aci-virtualization-guide-62x/ACI-Virtualization-Guide-62x-aci-with-vmware-vds.html
+      - title: "Troubleshoot ACI VMM Integration - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/218032-troubleshoot-aci-vmm-integration.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dcaci-qz-41-04
+    objective: "4.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company retires a Read Write VMM domain that the APIC manages. The vCenter administrator has already detached every virtual machine from the port groups of the VDS. The two teams now discuss how to remove the remaining objects without leaving orphaned EPGs in the fabric.
+
+        What should be done next?
+    body:
+      options:
+        - { id: a, text: { en: "The vCenter administrator deletes the VDS, and then the ACI administrator deletes the VMM domain" } }
+        - { id: b, text: { en: "The ACI administrator deletes the VMM domain, and the APIC removes the VDS from vCenter" } }
+        - { id: c, text: { en: "The vCenter administrator deletes the port groups, and the APIC removes the VMM domain" } }
+        - { id: d, text: { en: "The ACI administrator deletes the vCenter credentials, and then the vCenter administrator deletes the VDS" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          After the VMs are detached, the deletion starts from the APIC: the ACI administrator deletes the VMM domain, and the APIC triggers the removal of the VDS and its port groups in vCenter. This sequence leaves no orphaned EPG.
+      options:
+        a: { en: "If the VDS is deleted in vCenter before the VMM domain is deleted on the APIC, EPGs can be orphaned." }
+        c: { en: "The port groups belong to the APIC and must not be deleted in vCenter. Their deletion does not remove the VMM domain either." }
+        d: { en: "Without credentials, the APIC can no longer remove its objects from vCenter, and the VDS would again be deleted by hand." }
+    references:
+      - title: "Cisco ACI Virtualization Guide, Release 6.2(x) - Cisco ACI Virtual Machine Networking [Cisco Application Policy Infrastructure Controller (APIC)] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/virtualization/cisco-aci-virtualization-guide-62x/ACI-Virtualization-Guide-62x-cisco-aci-vmn.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dcaci-qz-41-05
+    objective: "4.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The leaf ports of the ESXi hosts and of 40 bare-metal backup servers use the same AAEP, which contains a VMM domain and a physical domain. EPG Host-Mgmt is associated with the VMM domain with Pre-provision, and its VLAN is therefore also deployed on the ports of the backup servers. This VLAN must disappear from these ports, but on the ESXi ports it must never depend on LLDP or CDP.
+
+        What should the engineer do?
+    body:
+      options:
+        - { id: a, text: { en: "Set the resolution immediacy of EPG Host-Mgmt to Immediate" } }
+        - { id: b, text: { en: "Set the deployment immediacy of EPG Host-Mgmt to On Demand" } }
+        - { id: c, text: { en: "Remove the VMM domain from the AAEP that all these ports use" } }
+        - { id: d, text: { en: "Move the backup server ports to an AAEP with only the physical domain" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Pre-provision deploys the EPG on every port whose AAEP contains the VMM domain, whatever is connected to it. With a separate AAEP for the backup servers, the VLAN stays on the ESXi ports only. Pre-provision is kept, so no discovery protocol is needed.
+      options:
+        a: { en: "The VLAN would leave the backup ports, but on the ESXi ports it would now depend on the LLDP or CDP adjacency with the hosts." }
+        b: { en: "Deployment immediacy controls the policy CAM. The VLAN would stay on all the ports of the AAEP." }
+        c: { en: "The VLANs of the VMM domain would no longer be allowed on the ESXi ports either." }
+    references:
+      - title: "Troubleshoot ACI VMM Integration - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/218032-troubleshoot-aci-vmm-integration.html
+      - title: "Cisco ACI Virtualization Guide, Release 6.2(x) - Cisco ACI Virtual Machine Networking [Cisco Application Policy Infrastructure Controller (APIC)] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/virtualization/cisco-aci-virtualization-guide-62x/ACI-Virtualization-Guide-62x-cisco-aci-vmn.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dcaci-qz-41-06
+    objective: "4.2.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        The management adapter (vmk0) of several ESXi hosts uses a standard vSwitch and an external management network. The hosts are already members of an APIC-managed VDS through two other adapters. The company wants to move vmk0 to EPG ESX-Mgmt, which must use VLAN 250. The EPG and its bridge domain exist, but the EPG has no domain association. The VLAN pool of the VMM domain contains only the dynamic block 2000-2199.
+
+        Which five steps move vmk0 without a loss of management access? To answer, move the appropriate steps from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: verify, text: { en: "The engineer checks with `show vlan encap-id 250` that the VLAN is on the leaf ports of the hosts." } }
+        - { id: ondemand, text: { en: "The ACI administrator associates the EPG with the VMM domain, with On Demand resolution and VLAN 250 as port encapsulation." } }
+        - { id: migrate, text: { en: "The vCenter administrator migrates vmk0 to the port group of the EPG." } }
+        - { id: pool, text: { en: "The ACI administrator adds VLAN 250 to the VLAN pool as a block with static allocation." } }
+        - { id: manualpg, text: { en: "The vCenter administrator creates a port group on the VDS and sets VLAN 250 on it." } }
+        - { id: push, text: { en: "The APIC creates the port group and sends the policy to the leaf ports whose AAEP contains the domain." } }
+        - { id: preprov, text: { en: "The ACI administrator associates the EPG with the VMM domain, with Pre-provision resolution and VLAN 250 as port encapsulation." } }
+    answer:
+      sequence: [pool, preprov, push, verify, migrate]
+    explanation:
+      correct:
+        en: |
+          A VLAN chosen by hand must come from a static block of the pool, so this block is added first. The association with Pre-provision then makes the APIC create the port group and deploy the VLAN on all ports of the AAEP, without any adjacency. Once the VLAN is confirmed on the leaf ports, vmk0 can be migrated.
+      options:
+        ondemand: { en: "With On Demand, the management VLAN depends on the LLDP or CDP adjacency and on an adapter in the port group. The VLAN would not be ready before the migration, and it would be removed if the adjacency were lost." }
+        manualpg: { en: "Port groups of an APIC-managed VDS are created by the APIC. A port group added by hand is not linked to the EPG." }
+    references:
+      - title: "Cisco ACI Virtualization Guide, Release 6.2(x) - Cisco ACI with VMware VDS Integration [Cisco Application Policy Infrastructure Controller (APIC)] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/virtualization/cisco-aci-virtualization-guide-62x/ACI-Virtualization-Guide-62x-aci-with-vmware-vds.html
+      - title: "Troubleshoot ACI VMM Integration - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/218032-troubleshoot-aci-vmm-integration.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dcaci-qz-41-07
+    objective: "4.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Two VMware VMM domains share one VLAN pool, as shown in the exhibit. Nothing else uses the pool. Six new EPGs must now be associated with VDS-A. As for the existing EPGs, the APIC must choose their VLANs automatically.
+
+        What should the engineer do?
+    exhibits:
+      - id: pool
+        title: { en: "VLAN pool and existing associations" }
+        body:
+          en: |
+            ```text
+            VLAN pool POOL-VDS (dynamic), used by VDS-A and VDS-B
+              Block 1000-1099 : dynamic allocation
+              Block 1100-1119 : static allocation
+
+            EPG associations (VLAN chosen by the APIC)
+              EPGs associated with both VDS-A and VDS-B : 45
+              EPGs associated with VDS-A only           : 8
+
+            Resolution immediacy of all associations : Immediate
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Associate the EPGs without other changes, because 47 VLANs of the dynamic block are free" } }
+        - { id: b, text: { en: "Associate the EPGs without other changes, because the APIC continues with the static block" } }
+        - { id: c, text: { en: "Add the block 1120-1123 with dynamic allocation, because four VLANs are missing" } }
+        - { id: d, text: { en: "Set the existing associations to On Demand, because EPGs without VMs then release their VLANs" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          With a shared pool, each association between an EPG and a domain takes its own VLAN. The existing associations use 45 × 2 + 8 = 98 of the 100 dynamic VLANs. Six more associations need 104 VLANs, so at least four dynamic VLANs must be added.
+      options:
+        a: { en: "This counts one VLAN per EPG (45 + 8 = 53 used, 47 free). An EPG associated with two domains uses a different VLAN in each." }
+        b: { en: "Blocks with static allocation are excluded from automatic assignment. They serve only for VLANs that an administrator enters by hand." }
+        d: { en: "Resolution immediacy decides on which leaves the VLAN is deployed. The VLAN is taken from the pool for the port group, which exists as soon as the EPG is associated." }
+    references:
+      - title: "Cisco ACI Virtualization Guide, Release 6.2(x) - Cisco ACI Virtual Machine Networking [Cisco Application Policy Infrastructure Controller (APIC)] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/virtualization/cisco-aci-virtualization-guide-62x/ACI-Virtualization-Guide-62x-cisco-aci-vmn.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dcaci-qz-41-08
+    objective: "4.2.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        VMM domain VDS-Prod has 75 EPGs, each with one VLAN and no static port. The first exhibit shows the immediacy settings of these EPGs. The second exhibit describes the only server-facing port of each leaf. The situation has been stable for several hours, and all the virtual machines try to send traffic.
+
+        Drag to each leaf the number of EPG VLANs of VDS-Prod that are deployed on it. Each number can be used once or not at all.
+    exhibits:
+      - id: epgs
+        title: { en: "EPGs associated with VDS-Prod" }
+        body:
+          en: |
+            ```text
+            Number of EPGs   Resolution      Deployment
+            --------------   -------------   ----------
+            10               Pre-provision   On Demand
+            25               Immediate       On Demand
+            40               On Demand       Immediate
+            ```
+      - id: leaves
+        title: { en: "Leaf ports and hosts" }
+        body:
+          en: |
+            ```text
+            Leaf     Domain in AAEP  Host on the port   LLDP  VMs on the host
+            -------  --------------  -----------------  ----  --------------------
+            Leaf101  VDS-Prod        ESXi in the VDS    Up    In 12 On Demand EPGs
+            Leaf102  VDS-Prod        ESXi in the VDS    Lost  In 8 On Demand EPGs
+            Leaf103  VDS-Prod        ESXi in the VDS    Up    None
+            Leaf104  PHYS-BM         Bare-metal server  Up    None
+
+            LLDP: state of the adjacency between the leaf and the host.
+            On Demand EPGs: the 40 EPGs with On Demand resolution.
+            ```
+    body:
+      reuse: false
+      items:
+        - { id: n0, text: "0" }
+        - { id: n10, text: "10" }
+        - { id: n18, text: "18" }
+        - { id: n35, text: "35" }
+        - { id: n43, text: "43" }
+        - { id: n47, text: "47" }
+        - { id: n75, text: "75" }
+      targets:
+        - { id: l101, text: "Leaf101" }
+        - { id: l102, text: "Leaf102" }
+        - { id: l103, text: "Leaf103" }
+        - { id: l104, text: "Leaf104" }
+    answer:
+      mapping: { l101: n47, l102: n10, l103: n35, l104: n0 }
+    explanation:
+      correct:
+        en: |
+          Pre-provision deploys the 10 EPGs on every port whose AAEP contains VDS-Prod. Immediate adds 25 EPGs where an attached host has an adjacency, and On Demand adds the EPGs that have a VM on such a host. Leaf101 has 10 + 25 + 12 = 47 VLANs and Leaf103 has 10 + 25 = 35. Leaf102 lost its adjacency, so only the 10 Pre-provision EPGs remain, and the AAEP of Leaf104 does not contain the domain. Deployment immediacy has no effect on the VLANs.
+      options:
+        n18: { en: "This is 10 + 8 for Leaf102. On Demand resolution also needs the adjacency, so the 8 EPGs are removed although their VMs run." }
+        n43: { en: "This is 10 + 25 + 8, the value of Leaf102 before the loss of the adjacency." }
+        n75: { en: "No leaf has VMs of all the 40 On Demand EPGs, so no leaf has the 75 VLANs." }
+    references:
+      - title: "Cisco ACI Virtualization Guide, Release 6.2(x) - Cisco ACI Virtual Machine Networking [Cisco Application Policy Infrastructure Controller (APIC)] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/virtualization/cisco-aci-virtualization-guide-62x/ACI-Virtualization-Guide-62x-cisco-aci-vmn.html
+      - title: "Troubleshoot ACI VMM Integration - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/218032-troubleshoot-aci-vmm-integration.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dcaci-qz-41-09
+    objective: "4.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Each ESXi host of a VDS has one link to `Leaf101` and one link to `Leaf102`. All these leaf ports are individual ports, so the port groups must use "Route based on originating virtual port". In vCenter, however, the APIC has set all the port groups to "Route based on IP hash". The exhibit shows every policy that refers to the AAEP of the hosts.
+
+        Which two actions would each correct the teaming of the port groups? (Choose two.)
+    exhibits:
+      - id: teaming
+        title: { en: "Policies related to AAEP-ESXi" }
+        body:
+          en: |
+            ```text
+            AAEP-ESXi : contains VMM domain VDS-Prod
+
+            Interface policy groups that use AAEP-ESXi
+              PG-ESXi      type: leaf access port
+                           used by: Leaf101 and Leaf102, ports 1/1 to 1/16
+              PG-Test-VPC  type: vPC interface
+                           port channel policy: Static Channel - Mode On
+                           used by: no interface profile
+
+            VMM domain VDS-Prod, vSwitch policy
+              port channel policy: none
+            ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Set the port channel policy of `PG-Test-VPC` to LACP Active" } }
+        - { id: b, text: { en: "Set a MAC Pinning port channel policy in the vSwitch policy of `VDS-Prod`" } }
+        - { id: c, text: { en: "Select the originating virtual port teaming on each port group in vCenter" } }
+        - { id: d, text: { en: "Assign `PG-Test-VPC` to an interface profile that contains only unused ports" } }
+        - { id: e, text: { en: "Remove the relation between `PG-Test-VPC` and `AAEP-ESXi`" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          Without a vSwitch policy, the APIC derives the teaming from the policy groups that use the AAEP of the domain, even from a policy group that is applied to no port. Here the unused vPC policy group in mode on produces IP hash. Without it, only the leaf access port policy group remains, which gives the originating virtual port. A vSwitch policy with MAC Pinning gives the same teaming, because it overrides the policy groups.
+      options:
+        a: { en: "LACP also corresponds to \"Route based on IP hash\" on the port groups, so the mismatch with the individual ports remains." }
+        c: { en: "The APIC controls the teaming of these port groups. A change made in vCenter is not supported, and the APIC can overwrite it at the next update of the port group." }
+        d: { en: "The policy group would still use `AAEP-ESXi`, so it would still influence the teaming. The ports to which it is applied do not matter." }
+    references:
+      - title: "Cisco Application Centric Infrastructure (ACI) Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-application-centric-infrastructure-design-guide.html
+      - title: "Cisco ACI Virtualization Guide, Release 6.2(x) - Cisco ACI with VMware VDS Integration [Cisco Application Policy Infrastructure Controller (APIC)] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/virtualization/cisco-aci-virtualization-guide-62x/ACI-Virtualization-Guide-62x-aci-with-vmware-vds.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dcaci-qz-41-10
+    objective: "4.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Two ESXi hosts are cabled directly to the fabric and are members of the same APIC-managed VDS. The exhibit shows the configuration and the workloads on each host. The APIC cluster and vCenter communicate normally, and the VMkernel ports send traffic all the time. Each EPG has one contract, with the external EPG of an L3Out on another leaf.
+
+        Which three statements about this fabric are true? (Choose three.)
+    exhibits:
+      - id: policies
+        title: { en: "Policies and associations" }
+        body:
+          en: |
+            ```text
+            vSwitch policy of the VMM domain : CDP enabled, LLDP disabled
+            Leaf101 Eth1/5 to esx-11         : CDP enabled, LLDP disabled
+            Leaf103 Eth1/5 to esx-13         : CDP disabled, LLDP enabled
+            (the AAEP of both ports contains the VMM domain)
+
+            EPG    Resolution      Deployment
+            ----   -------------   ----------
+            Mgmt   Pre-provision   On Demand
+            Web    Immediate       Immediate
+            App    On Demand       Immediate
+            ```
+      - id: workloads
+        title: { en: "Workloads that try to send traffic" }
+        body:
+          en: |
+            ```text
+            EPG    on esx-11        on esx-13
+            ----   --------------   --------------
+            Mgmt   VMkernel port    VMkernel port
+            Web    1 VM             1 VM
+            App    None             1 VM
+            ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "The VM of EPG Web on `esx-13` has no connectivity, although its port group exists" } }
+        - { id: b, text: { en: "The contract rules of EPG Web are in the policy CAM of `Leaf103` before any packet arrives" } }
+        - { id: c, text: { en: "The migration of the VM of EPG App to `esx-11` restores its connectivity" } }
+        - { id: d, text: { en: "The change of EPG App to Immediate resolution deploys its VLAN on `Leaf103`" } }
+        - { id: e, text: { en: "The contract rules of EPG Mgmt are in the policy CAM of `Leaf103`" } }
+        - { id: f, text: { en: "The change of the vSwitch policy to LLDP repairs `Leaf103` without an effect on `Leaf101`" } }
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: |
+          The VDS uses CDP, but the port of `Leaf103` uses only LLDP, so there is no adjacency with `esx-13`. Immediate and On Demand resolution both need it: EPGs Web and App are not deployed on `Leaf103`. On `Leaf101`, CDP matches on both sides, so EPG App is deployed there as soon as its VM arrives. EPG Mgmt is on both leaves because of Pre-provision, and the traffic of the VMkernel port has already triggered its On Demand deployment.
+      options:
+        b: { en: "Deployment immediacy acts only after resolution. Without the adjacency, `Leaf103` never receives the policy of EPG Web, so it has nothing to write to the hardware." }
+        d: { en: "Immediate removes the need for a VM, not the need for the LLDP or CDP adjacency. Only Pre-provision would deploy the VLAN on `Leaf103`." }
+        f: { en: "`Leaf103` would be repaired, but the port of `Leaf101` has LLDP disabled. The adjacency with `esx-11` would be lost, and EPG Web would be removed from `Leaf101`." }
+    references:
+      - title: "Troubleshoot ACI VMM Integration - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/218032-troubleshoot-aci-vmm-integration.html
+      - title: "Cisco ACI Virtualization Guide, Release 6.2(x) - Cisco ACI Virtual Machine Networking [Cisco Application Policy Infrastructure Controller (APIC)] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/virtualization/cisco-aci-virtualization-guide-62x/ACI-Virtualization-Guide-62x-cisco-aci-vmn.html

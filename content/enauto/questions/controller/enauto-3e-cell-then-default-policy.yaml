@@ -1,0 +1,40 @@
+id: enauto-3e-cell-then-default-policy
+objective: "3.5.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A script creates the cell in the exhibit and pushes it to the switches, which enforce it. The default policy of the TrustSec matrix, the cell for any source and any destination, is still `Permit IP`.
+
+    What happens to an SSH connection from a contractor to one of the servers?
+exhibits:
+  - id: ex1
+    title: { en: "Cell Contractors to Servers (IDs replaced by names)" }
+    body: |
+      ```text
+      matrixCellStatus : ENABLED
+      sgacls           : [ HTTPS_Only ]
+      defaultRule      : NONE
+
+      HTTPS_Only : permit tcp dst eq 443
+      ```
+body:
+  options:
+    - { id: a, text: { en: "It is dropped, because an SGACL ends with an implicit deny" } }
+    - { id: b, text: { en: "It is dropped, because the final rule `NONE` rejects what is left" } }
+    - { id: c, text: { en: "It is permitted by the default policy, applied after the cell" } }
+    - { id: d, text: { en: "It is permitted only in monitor mode, and counted by the switch" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "The SGACL only permits HTTPS and says nothing about the other traffic. The cell has no final rule, so the packet reaches the default policy, which a TrustSec device attaches to the end of the policy of the cell. To close the cell, use `DENY_IP` as its final rule or end the SGACL with `deny ip`."
+  options:
+    a: { en: "ISE returns the cell policy and the default policy separately, and the device places the default policy after the cell. The default policy decides here, and it permits." }
+    b: { en: "`NONE` means that the cell has no catch-all rule of its own. `DENY_IP` would be needed to drop the rest." }
+    d: { en: "The status of the cell is `ENABLED`. The connection is permitted because no entry of the cell denies it." }
+references:
+  - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Segmentation [Cisco Identity Services Engine] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_segmentation.html
+  - title: "cisco.ise.egress_matrix_cell module – Resource module for Egress Matrix Cell — Ansible Community Documentation"
+    url: https://docs.ansible.com/ansible/11/collections/cisco/ise/egress_matrix_cell_module.html

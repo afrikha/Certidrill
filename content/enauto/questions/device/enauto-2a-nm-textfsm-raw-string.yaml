@@ -1,0 +1,38 @@
+id: enauto-2a-nm-textfsm-raw-string
+objective: "2.1.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A script that parses command output with TextFSM works for `show ip interface brief`. For another show command, which displays correct output on the CLI, it fails as the exhibit shows.
+
+    What is the cause of the error?
+exhibits:
+  - id: code
+    title: { en: "Code and error" }
+    body: |
+      ```text
+      rows = conn.send_command(command, use_textfsm=True)
+      for row in rows:
+          print(row["interface"])
+
+      TypeError: string indices must be integers, not 'str'
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The parsed result is a single dictionary, because the command returned only one row." } }
+    - { id: b, text: { en: "The keys returned by the template are in uppercase, so `\"interface\"` doesn't exist." } }
+    - { id: c, text: { en: "The output was truncated, because paging was still active on the device." } }
+    - { id: d, text: { en: "No template matched the command, so `rows` is the raw string and not a list." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "When Netmiko finds no template for the command and platform, `use_textfsm=True` returns the unparsed string without raising an exception. The loop then iterates over characters, and `row[\"interface\"]` fails. `raise_parsing_error=True` makes Netmiko raise an exception in this case instead."
+  options:
+    a: { en: "TextFSM results are a list of dictionaries, even with one row." }
+    b: { en: "Netmiko returns the field names in lowercase. A missing key in a dictionary would also raise `KeyError`, not this `TypeError`." }
+    c: { en: "Netmiko disables paging at login, and truncated output doesn't change the type of the elements in this way." }
+references:
+  - title: "netmiko.base_connection API documentation"
+    url: https://ktbyers.github.io/netmiko/docs/netmiko/base_connection.html

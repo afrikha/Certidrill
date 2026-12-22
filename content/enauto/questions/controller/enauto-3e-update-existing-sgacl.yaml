@@ -1,0 +1,43 @@
+id: enauto-3e-update-existing-sgacl
+objective: "3.5.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The SGACLs of a company are described in Git. An approved change adds TCP port 322 to the entries of `Permit_RTSP`. The pipeline calls the function in the exhibit for each SGACL and ends without an error, but ISE still shows the old entries of `Permit_RTSP`.
+
+    What must be added to the function?
+exhibits:
+  - id: ex1
+    title: { en: "Function of the pipeline" }
+    body: |
+      ```python
+      def ensure(self, kind, root, body):
+          existing = self.find(kind, body["name"])   # ID or None
+          if existing:
+              return existing
+          reply = self.http.post(f"{self.base}/{kind}",
+                                 json={root: body}, timeout=30)
+          reply.raise_for_status()
+          return reply.headers["Location"].rsplit("/", 1)[-1]
+      ```
+body:
+  options:
+    - { id: a, text: { en: "A DELETE of the object that is found, before each new POST" } }
+    - { id: b, text: { en: "A push of the TrustSec policy, before the function returns" } }
+    - { id: c, text: { en: "A comparison with the object in ISE, and a PUT if they differ" } }
+    - { id: d, text: { en: "A POST with the same name, so that ISE replaces the object" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "When the name already exists, the function returns the ID and never looks at the entries. It avoids duplicates, but it does not apply changes. A complete function reads the object, compares it with the content of Git and sends `PUT /ers/config/sgacl/{id}` only when there is a difference."
+  options:
+    a: { en: "The cells refer to the SGACL by its ID. A new object has another ID, and the traffic would not be filtered as intended in the meantime." }
+    b: { en: "A push makes the switches request the policy that ISE holds. ISE still holds the old entries." }
+    d: { en: "A POST creates an object, it does not update the one that exists. An update is a PUT to the address of the object, with its ID." }
+references:
+  - title: "Update a Resource - Cisco Identity Services Engine API v1 - Cisco DevNet"
+    url: https://developer.cisco.com/docs/identity-services-engine/latest/update-a-resource/
+  - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Segmentation [Cisco Identity Services Engine] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_segmentation.html

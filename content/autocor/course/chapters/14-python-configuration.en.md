@@ -113,7 +113,7 @@ with manager.connect(host="192.0.2.11", port=830,
 | Call or argument | Meaning |
 | --- | --- |
 | `device_params={"name": "iosxe"}` | ncclient device handler for IOS XE (`csr`, `nexus`, `iosxr`, `junos`, `default` also exist) |
-| `hostkey_verify=True` (default) | Checks the device key in `~/.ssh/known_hosts`; `False` only in a lab |
+| `hostkey_verify=True` (default) | Checks the device key in `~/.ssh/known_hosts`; `False` only in a lab. The `iosxe` handler installs a callback that accepts an unknown key anyway: with the `default` handler, `connect()` raises `SSHUnknownHostError` |
 | `m.locked("candidate")` | Context manager: lock on entry, unlock on exit, so no other session edits the candidate meanwhile |
 | `default_operation` | `merge`, `replace` or `none` |
 | `test_option` | `test-then-set`, `set` or `test-only` |

@@ -1,0 +1,49 @@
+id: enauto-4c-mdt-restconf-missing-destination
+objective: "4.5.1"
+type: single
+difficulty: 1
+status: draft
+stem:
+  en: |
+    A script configures subscription 101 on R1 with the RESTCONF request in the exhibit. R1 runs Cisco IOS XE 17.15 and has no other telemetry configuration. The request succeeds, but R1 doesn't try to open any connection to the collector.
+
+    What is missing in the subscription?
+exhibits:
+  - id: py
+    title: { en: "Script (extract)" }
+    body: |
+      ```python
+      body = {"Cisco-IOS-XE-mdt-cfg:mdt-config-data": {
+          "mdt-subscription": [{
+              "subscription-id": 101,
+              "base": {
+                  "stream": "yang-push",
+                  "encoding": "encode-kvgpb",
+                  "period": 6000,
+                  "xpath": "/memory-ios-xe-oper:memory-statistics/memory-statistic",
+              },
+          }]
+      }}
+      r = requests.patch(URL, json=body, headers=HEADERS, auth=AUTH, timeout=30)
+      r.raise_for_status()
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`mdt-receivers`, with the address, port and protocol of the collector" } }
+    - { id: b, text: { en: "`no-synch-on-start-v2`, with the value that starts the first synchronization" } }
+    - { id: c, text: { en: "`source-vrf`, with the name of the global routing table" } }
+    - { id: d, text: { en: "`mdt-streams`, with the list of the streams to activate" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      A configured subscription is a dial-out subscription: the device opens the connection, so the configuration must say where to. In the model `Cisco-IOS-XE-mdt-cfg`, the list `mdt-receivers` holds the address, the port and the protocol, such as `grpc-tcp`. This list is deprecated in favor of named receivers. From IOS XE 17.18.1, the deprecated elements are disabled by default, and `yang-interfaces feature deprecated enable` enables them.
+  options:
+    b: { en: "This element belongs to on-change subscriptions. A periodic subscription sends its first update at once." }
+    c: { en: "The source VRF is needed only when the collector is reached through a VRF. The global table is the default." }
+    d: { en: "`mdt-streams` is operational data that lists the supported streams. There is nothing to activate." }
+references:
+  - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - Model-driven telemetry [Cisco IOS XE 17] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/model-driven-telemetry.html
+  - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - NETCONF Protocol [Cisco IOS XE 17] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/netconf_protocol.html

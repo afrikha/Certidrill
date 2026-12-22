@@ -1,0 +1,41 @@
+id: enauto-4c-wh-meraki-triple-tickets
+objective: "4.6.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A webhook receiver for Meraki alerts uses the code in the exhibit. The function `create_ticket()` takes about five seconds. For each alert, the team finds several tickets with the same `alertId`.
+
+    Which change removes the cause of the repeated deliveries?
+exhibits:
+  - id: code
+    title: { en: "Receiver (extract)" }
+    body: |
+      ```python
+      @app.post("/meraki")
+      def meraki():
+          event = request.get_json()
+          if not same(event.pop("sharedSecret", ""), SECRET):
+              abort(401)
+          create_ticket(event)
+          return "", 200
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Put the event in a queue, return 200 at once, and create the ticket in a worker" } }
+    - { id: b, text: { en: "Return 202 in place of 200 after `create_ticket()`, because the event was already accepted" } }
+    - { id: c, text: { en: "Declare a second HTTP server with the same URL, to share the load" } }
+    - { id: d, text: { en: "Return 500 when `create_ticket()` takes more than two seconds" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      Meraki expects an answer in less than two seconds and retries a failed delivery up to two times. Each attempt creates a ticket here, because the answer comes only after the slow work. When the receiver queues the event and answers at once, the first delivery succeeds.
+  options:
+    b: { en: "Any 2xx code is accepted. The problem is the time before the answer, which doesn't change." }
+    c: { en: "The alert could then be sent to both servers, which adds deliveries." }
+    d: { en: "An error is a failed delivery, so Meraki tries again." }
+references:
+  - title: "Meraki webhooks and sample webhooks schemas. - Meraki Webhook API - Cisco Meraki Developer Hub"
+    url: https://developer.cisco.com/meraki/webhooks/introduction/

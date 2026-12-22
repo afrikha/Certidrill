@@ -1,0 +1,40 @@
+id: enauto-2a-nc-confirmed-commit-session-end
+objective: "2.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The script in the exhibit changes an access list on `R5`. It ends without error, and a colleague sees the new entry for a moment. A few seconds later, the entry is gone, although the engineer expected it to stay for at least 10 minutes.
+
+    Why was the change reverted so quickly?
+exhibits:
+  - id: code
+    title: { en: "Code" }
+    body: |
+      ```python
+      with manager.connect(**r5) as m:
+          with m.locked("candidate"):
+              m.edit_config(target="candidate", config=ACL)
+              m.commit(confirmed=True)
+      print("done")
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`commit(confirmed=True)` without a timeout is reverted after 10 seconds." } }
+    - { id: b, text: { en: "The candidate wasn't validated, so the router rejected it after the commit." } }
+    - { id: c, text: { en: "The router reverts to the startup configuration, because the change wasn't saved." } }
+    - { id: d, text: { en: "The session ended before a second commit confirmed the change." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "A confirmed commit without `persist` belongs to its session. When the session ends before the confirming commit, for any reason, the device restores the previous configuration without waiting for the timer. Here, leaving the `with` block closes the session. A second, plain `m.commit()` is missing."
+  options:
+    a: { en: "The default timeout is 600 seconds. The timer isn't the cause here." }
+    b: { en: "A commit that the router can't apply fails with an error; it isn't accepted and then reverted." }
+    c: { en: "The startup configuration is used when the router restarts, not when a session ends." }
+references:
+  - title: "RFC 6241: Network Configuration Protocol (NETCONF)"
+    url: https://www.rfc-editor.org/rfc/rfc6241.html
+  - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - NETCONF Protocol [Cisco IOS XE 17] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/netconf_protocol.html

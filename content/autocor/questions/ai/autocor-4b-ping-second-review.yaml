@@ -1,0 +1,42 @@
+id: autocor-4b-ping-second-review
+objective: "4.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An MCP server on the automation host exposes the tool in the exhibit. The agent takes the targets from tickets and from the user's questions. A first review already replaced a shell command string with the argument list. The team's rule is that the tool may probe only addresses of the management network, `10.10.0.0/16`.
+
+    What does a second review still have to correct?
+exhibits:
+  - id: code
+    title: { en: "Tool definition" }
+    body: |
+      ```text
+      @mcp.tool
+      def ping(target: str) -> str:
+          """Ping an address of the management network."""
+          out = subprocess.run(["ping", "-c", "3", target],
+                               capture_output=True, text=True, timeout=15)
+          return out.stdout
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Nothing, because without a shell the value of the target can no longer cause harm" } }
+    - { id: b, text: { en: "The argument list is still interpreted by a shell, so the target must be quoted with `shlex.quote()`" } }
+    - { id: c, text: { en: "The target is still not validated: parse it with `ipaddress.ip_address()` and check it against the allowed network" } }
+    - { id: d, text: { en: "The docstring is too weak: it must tell the model to refuse targets outside the management network" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      The argument list removes the shell, but the value still comes from the model, which OWASP says to treat like any other user: its output must be validated before it reaches backend functions. Any host name, any address, or a value that `ping` reads as an option would be accepted. Parsing the target as an IP address and checking that it belongs to `10.10.0.0/16` enforces the rule in code.
+  options:
+    a: { en: "Shell injection is gone, but the tool still probes any destination that the model supplies." }
+    b: { en: "`subprocess.run()` with a list and without `shell=True` does not call a shell, so there is nothing to quote." }
+    d: { en: "A description guides the model but enforces nothing; injected text in a ticket can override it." }
+references:
+  - title: "OWASP LLM05: 2025 Improper Output Handling"
+    url: https://genai.owasp.org/llmrisk/llm052025-improper-output-handling/
+  - title: "subprocess — Subprocess management — Python 3.15.3 documentation"
+    url: https://docs.python.org/3/library/subprocess.html

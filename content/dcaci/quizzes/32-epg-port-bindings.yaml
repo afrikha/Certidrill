@@ -1,0 +1,425 @@
+chapter: 32-epg-port-bindings
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcaci-qz-32-01
+    objective: "3.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer explains to a colleague how the configuration of a tenant meets the access policies. One object must be associated with the EPG in the tenant and must also be listed in the attachable access entity profile (AAEP) of the port.
+
+        Which object is it?
+    body:
+      options:
+        - { id: a, text: { en: "The bridge domain" } }
+        - { id: b, text: { en: "The physical domain" } }
+        - { id: c, text: { en: "The interface policy group" } }
+        - { id: d, text: { en: "The vPC protection group" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The physical domain is the meeting point. The EPG is associated with it under Domains, and the AAEP of the port contains it. The domain refers to one VLAN pool, so both sides also agree on the VLANs that the binding can use.
+      options:
+        a: { en: "An EPG belongs to a bridge domain, but an AAEP does not refer to bridge domains." }
+        c: { en: "The policy group refers to the AAEP and is applied to ports. An EPG has no association with it." }
+        d: { en: "The protection group pairs two leafs for vPC. Neither the EPG nor the AAEP refers to it." }
+    references:
+      - title: "Endpoint groups | EPGs | Cisco APIC Layer 2 Networking Configuration Guide, Release 6.2(x) - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/l2-configuration/cisco-apic-layer-2-networking-configuration-guide-62x/epgs-62x/endpoint-groups.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dcaci-qz-32-02
+    objective: "3.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        `EPG-Web` has two static ports without faults: `vlan-420` on `Leaf101` port 1/5 for server S1, and `vlan-426` on `Leaf103` port 1/7 for server S2. The two servers have addresses in the same subnet of the bridge domain. Intra-EPG isolation is not used, and no contract is configured.
+
+        Can S1 and S2 communicate?
+    body:
+      options:
+        - { id: a, text: { en: "No, because an EPG must use the same VLAN on all the leafs" } }
+        - { id: b, text: { en: "No, because a contract is required between VLANs 420 and 426" } }
+        - { id: c, text: { en: "Yes, but only after both ports are set to Port Local Scope" } }
+        - { id: d, text: { en: "Yes, because both VLANs identify the same EPG on their port" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The VLAN only tells the leaf which EPG a frame belongs to on that port. It has a local meaning, so one EPG can use VLAN 420 on one port and VLAN 426 on another. Both servers are in `EPG-Web`, and communication inside an EPG is permitted without a contract.
+      options:
+        a: { en: "An EPG can use different VLANs on different ports, on the same leaf or on different leafs." }
+        b: { en: "Contracts apply between EPGs, not between VLANs. Both servers are in the same EPG." }
+        c: { en: "This scope is for the opposite case: one VLAN used by two EPGs on the same leaf." }
+    references:
+      - title: "Cisco Application Centric Infrastructure (ACI) Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-application-centric-infrastructure-design-guide.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dcaci-qz-32-03
+    objective: "3.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team wants to know everywhere VLAN 424 is deployed in the fabric before it gives this VLAN to another EPG. Some EPGs are bound with static ports, others through an AAEP. The result must show the EPG and the leaf for each deployment.
+
+        Which command on the APIC gives this information?
+    body:
+      options:
+        - { id: a, text: { en: "`moquery -c fvIfConn -f 'fv.IfConn.encap==\"vlan-424\"'`" } }
+        - { id: b, text: { en: "`moquery -c fvnsEncapBlk | grep vlan-424`" } }
+        - { id: c, text: { en: "`moquery -c infraRsFuncToEpg | grep vlan-424`" } }
+        - { id: d, text: { en: "`moquery -c fvRsDomAtt | grep vlan-424`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          An `fvIfConn` object exists for each place where an encapsulation is deployed, whatever the binding method. Its distinguished name contains the EPG, the node and the path. The filter on `encap` keeps only VLAN 424.
+      options:
+        b: { en: "This class contains the VLAN blocks of the pools: what is allowed, not what is deployed. A block can also include 424 without naming it." }
+        c: { en: "This class contains only the associations between an AAEP and an EPG. The static ports are missing." }
+        d: { en: "This class contains the domains associated with the EPGs. It does not list the leafs where a VLAN is deployed." }
+    references:
+      - title: "Troubleshoot Address ACI Fault Code F0467 - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/software/aci-data-center/220876-address-aci-fault-code-f0467-invalid-vl.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dcaci-qz-32-04
+    objective: "3.1.2"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        `AAEP-Blades` is used by the policy groups of 60 ports that already carry other EPGs. It contains the physical domain `Phys-Prod`, whose static VLAN pool has a single block, VLANs 410 to 430. An engineer will attach the new EPG `EPG-Monitor` to `AAEP-Blades` with VLAN 452. This EPG has a bridge domain but no other configuration.
+
+        Which two actions are required so that the EPG is deployed on the 60 ports without a fault? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Add one static port to `EPG-Monitor` for each of the 60 ports" } }
+        - { id: b, text: { en: "Add the bridge domain of `EPG-Monitor` to `AAEP-Blades`" } }
+        - { id: c, text: { en: "Associate `EPG-Monitor` with the domain `Phys-Prod`" } }
+        - { id: d, text: { en: "Set the 60 ports to Port Local Scope in their policy groups" } }
+        - { id: e, text: { en: "Add a static block with VLAN 452 to the pool of `Phys-Prod`" } }
+    answer: { optionIds: [c, e] }
+    explanation:
+      correct:
+        en: |
+          The attachment to the AAEP replaces the static ports, not the rest of the configuration. The EPG and the ports must still have a common domain, so `EPG-Monitor` needs its association with `Phys-Prod`. The VLAN must also be in the pool of this domain, and 452 is outside 410 to 430.
+      options:
+        a: { en: "The attachment deploys the EPG on all the ports of the AAEP. Static ports are not needed." }
+        b: { en: "An AAEP contains domains and can deploy EPGs. It has no relation with a bridge domain." }
+        d: { en: "This scope is needed only when two EPGs use the same VLAN on one leaf, which is not the case here." }
+    references:
+      - title: "Understand Simplified EPG Deployment via AAEP Static Association - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-centric-infrastructure-simulator/225402-understand-simplified-epg-deployment.html
+      - title: "Deploy an EPG through an AEP to multiple interfaces using the APIC GUI | EPGs | Cisco APIC Layer 2 Networking Configuration Guide, Release 6.2(x) - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/l2-configuration/cisco-apic-layer-2-networking-configuration-guide-62x/epgs-62x/deploying-epg-thru-aep-gui.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dcaci-qz-32-05
+    objective: "3.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Server S1 has an LACP bond to port 1/21 of `Leaf101` and `Leaf102`. These ports use the vPC policy group `vPC-S1`, and `EPG-DB` is bound to this vPC. For a new server S2, which has its own LACP bond to port 1/22 of the same leafs, a technician saves time and applies `vPC-S1` to port 1/22 of both leafs.
+
+        What is the consequence of this configuration?
+    body:
+      options:
+        - { id: a, text: { en: "The APIC creates a second vPC, which needs its own static port in `EPG-DB`" } }
+        - { id: b, text: { en: "Ports 1/22 become individual ports, each with the same EPGs as `vPC-S1`" } }
+        - { id: c, text: { en: "Ports 1/21 and 1/22 are configured as members of the same vPC for both servers" } }
+        - { id: d, text: { en: "Ports 1/22 work as a separate vPC if `EPG-DB` uses another VLAN on them" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          For port channels and vPCs, the policy group identifies the bundle. All the ports that receive `vPC-S1` on these leafs are treated as members of one vPC, although they lead to two different servers. S2 needs its own vPC policy group, and then its own static port.
+      options:
+        a: { en: "A new vPC needs a new vPC policy group. The path that the static port selects is the name of this group." }
+        b: { en: "Individual ports use a leaf access port policy group. A vPC policy group always bundles its ports." }
+        d: { en: "The VLAN of a static port does not separate bundles. Only the policy group does." }
+    references:
+      - title: "Cisco Application Centric Infrastructure (ACI) Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-application-centric-infrastructure-design-guide.html
+      - title: "Troubleshoot ACI Access Policies - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/218029-troubleshoot-aci-access-policies.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dcaci-qz-32-06
+    objective: "3.1.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Enforce EPG VLAN Validation is enabled in the fabric of an insurance company. The exhibits show the physical domains and the current configuration of four EPGs. The team plans five additional domain associations and evaluates each one separately.
+
+        Which two associations does the APIC reject? (Choose two.)
+    exhibits:
+      - id: domains
+        title: { en: "Physical domains" }
+        body: |
+          ```text
+          Domain    VLAN pool   Static block
+          Phys-A    Pool-A      vlan-410 to vlan-430
+          Phys-B    Pool-B      vlan-425 to vlan-440
+          Phys-C    Pool-C      vlan-431 to vlan-450
+          Phys-D    Pool-D      vlan-451 to vlan-470
+          ```
+      - id: epgs
+        title: { en: "Current EPGs" }
+        body: |
+          ```text
+          EPG       Domains           VLANs of its static ports
+          EPG-Web   Phys-A            vlan-412
+          EPG-DB    Phys-B            vlan-426
+          EPG-App   Phys-C            vlan-445
+          EPG-Log   Phys-A, Phys-D    vlan-415, vlan-455
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "`EPG-Web` with `Phys-C`" } }
+        - { id: b, text: { en: "`EPG-DB` with `Phys-C`" } }
+        - { id: c, text: { en: "`EPG-App` with `Phys-D`" } }
+        - { id: d, text: { en: "`EPG-Log` with `Phys-B`" } }
+        - { id: e, text: { en: "`EPG-App` with `Phys-A`" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          The option compares the pool ranges of all the domains of one EPG, not the VLANs that its static ports use. `EPG-DB` would have 425 to 440 and 431 to 450, which overlap from 431 to 440. `EPG-Log` would have 410 to 430 and 425 to 440, which overlap from 425 to 430. The overlap between `Phys-A` and `Phys-B` is accepted today because no EPG has both domains.
+      options:
+        a: { en: "The ranges are 410 to 430 and 431 to 450. They are adjacent, but no VLAN is in both." }
+        c: { en: "The ranges are 431 to 450 and 451 to 470. They are adjacent, but no VLAN is in both." }
+        e: { en: "The ranges are 431 to 450 and 410 to 430. No VLAN is in both, and `Phys-B` is not associated with this EPG." }
+    references:
+      - title: "Overlapping VLAN validation | EPGs | Cisco APIC Layer 2 Networking Configuration Guide, Release 6.2(x) - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/l2-configuration/cisco-apic-layer-2-networking-configuration-guide-62x/epgs-62x/epgs-validating-overlapping-vlans.html
+      - title: "Cisco Application Centric Infrastructure (ACI) Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-application-centric-infrastructure-design-guide.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dcaci-qz-32-07
+    objective: "3.1.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Server S6 has an LACP bond to `Leaf103` and `Leaf104`, two Nexus 9300-FX switches. Their access policies are complete, with the vPC policy group `vPC-S6` and a VLAN pool of 410 to 430. The operating system of S6 has no VLAN configuration. The contract rules of `EPG-Ledger` must be in the policy CAM of both leafs before S6 sends its first packet.
+
+        An engineer has written the payload in the exhibit and has not posted it yet. Which three corrections are required? (Choose three.)
+    exhibits:
+      - id: payload
+        title: { en: "Payload" }
+        body: |
+          ```json
+          { "fvAEPg": {
+              "attributes": { "dn": "uni/tn-Prod/ap-App1/epg-EPG-Ledger" },
+              "children": [
+                { "fvRsDomAtt": { "attributes": { "tDn": "uni/phys-Phys-Prod" } } },
+                { "fvRsPathAtt": { "attributes": {
+                    "tDn": "topology/pod-1/paths-103/pathep-[vPC-S6]",
+                    "encap": "vlan-424",
+                    "mode": "regular",
+                    "instrImedcy": "lazy" } } } ] } }
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "In `fvRsPathAtt`, replace the value of `mode` with `untagged`" } }
+        - { id: b, text: { en: "In `fvRsPathAtt`, replace the value of `encap` with `vlan-1`" } }
+        - { id: c, text: { en: "In `fvRsPathAtt`, replace `paths-103` with `protpaths-103-104`" } }
+        - { id: d, text: { en: "In `fvRsDomAtt`, add `resImedcy` with the value `immediate`" } }
+        - { id: e, text: { en: "In `children`, add a second `fvRsPathAtt` for `paths-104`" } }
+        - { id: f, text: { en: "In `fvRsPathAtt`, replace the value of `instrImedcy` with `immediate`" } }
+    answer: { optionIds: [a, c, f] }
+    explanation:
+      correct:
+        en: |
+          A vPC path uses `protpaths` with both node IDs, and one object covers the two leafs. S6 sends untagged frames, which a binding in mode `regular` (Trunk) drops, so the mode must be `untagged`. The value `lazy` is On Demand: the contracts would be programmed only when the first packet arrives.
+      options:
+        b: { en: "The VLAN identifies the EPG inside the leaf even if S6 never sees it. VLAN 424 is in the pool, VLAN 1 is not." }
+        d: { en: "Resolution immediacy does not delay a static binding: the VLAN is deployed at once with a physical domain. The contracts depend on the deployment immediacy." }
+        e: { en: "A vPC is bound once, to its common path. Two bindings to `paths-103` and `paths-104` do not describe the vPC." }
+    references:
+      - title: "cisco.aci.aci_static_binding_to_epg module – Bind static paths to EPGs (fv:RsPathAtt) — Ansible Community Documentation"
+        url: https://docs.ansible.com/ansible/latest/collections/cisco/aci/aci_static_binding_to_epg_module.html
+      - title: "Cisco APIC REST API Configuration Guide, Release 4.0(x) - Provisioning Layer 2 Networks [Cisco Application Policy Infrastructure Controller (APIC)] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/datacenter/aci/apic/sw/4-x/rest-api-config/Cisco-APIC-REST-API-Configuration-Guide-401/Cisco-APIC-REST-API-Configuration-Guide-401_chapter_01100.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dcaci-qz-32-08
+    objective: "3.1.2"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        An external switch on `Leaf101` port 1/13 reaches `EPG-Web` with VLAN 420, in mode Trunk. The network must be renumbered: this port must use VLAN 428 for the same EPG. The static port in the exhibit is the only binding that uses VLAN 420 in the fabric. At the end, VLAN 420 must no longer be available in the pool.
+
+        The engineer starts with the step that changes nothing. No step may raise fault F0467, and the interruption on port 1/13 must be as short as possible. The administrator of the external switch changes the tag when the new binding exists.
+
+        Which five actions should the engineer perform, in which order? To answer, move the appropriate actions from the list to the answer area and arrange them in the correct order.
+    exhibits:
+      - id: state
+        title: { en: "Current configuration" }
+        body: |
+          ```text
+          Domain of EPG-Web and of port 1/13:   Phys-Prod
+          VLAN pool of Phys-Prod:               Pool-Prod (static)
+          Blocks of Pool-Prod:                  vlan-410 to vlan-419
+                                                vlan-420 to vlan-420
+          Static port of EPG-Web:               Leaf101 eth1/13, vlan-420, Trunk
+          VLAN scope of port 1/13:              Global
+          ```
+    body:
+      count: 5
+      actions:
+        - { id: new, text: { en: "Create a static port of `EPG-Web` on port 1/13 with VLAN 428." } }
+        - { id: rem, text: { en: "Remove the block of VLAN 420 from `Pool-Prod`." } }
+        - { id: pls, text: { en: "Set the VLAN scope of port 1/13 to Port Local Scope." } }
+        - { id: chk, text: { en: "Check that no other EPG uses VLAN 428 on `Leaf101`." } }
+        - { id: del, text: { en: "Delete the static port of `EPG-Web` on port 1/13 with VLAN 420." } }
+        - { id: dom, text: { en: "Associate `EPG-Web` with a second physical domain that contains VLAN 428." } }
+        - { id: add, text: { en: "Add a block with VLAN 428 to `Pool-Prod`." } }
+    answer:
+      sequence: [chk, add, del, new, rem]
+    explanation:
+      correct:
+        en: |
+          The check comes first, because a VLAN identifies one EPG per leaf with the Global scope. The pool must contain VLAN 428 before the binding uses it, and this step does not affect traffic, so it comes before the interruption. An EPG with a physical domain cannot have two VLANs on the same port, so the old static port is deleted before the new one is created. The block of VLAN 420 is removed last, when no binding needs it and the traffic is restored.
+      options:
+        pls: { en: "Port Local Scope lets two EPGs use one VLAN on a leaf. It does not let one EPG use two VLANs on a port, and changing the scope is disruptive." }
+        dom: { en: "The existing domain is common to the EPG and the port. It only lacks the VLAN, which a new block adds." }
+    references:
+      - title: "Cisco Application Centric Infrastructure (ACI) Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-application-centric-infrastructure-design-guide.html
+      - title: "Troubleshoot Address ACI Fault Code F0467 - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/software/aci-data-center/220876-address-aci-fault-code-f0467-invalid-vl.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dcaci-qz-32-09
+    objective: "3.1.2"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        The exhibits show the access policies of `Leaf105`, the domains of three EPGs and the only binding that exists on this leaf. All the ports have the default VLAN scope. No other VLAN pool exists in the fabric. An engineer plans five static ports on `Leaf105` and evaluates each one separately, as if the four others did not exist.
+
+        Drag each result on the left to the planned static port on the right. Each result can be used once, more than once, or not at all.
+    exhibits:
+      - id: access
+        title: { en: "Access policies of Leaf105" }
+        body: |
+          ```text
+          Domain    VLAN pool   Static block
+          Phys-A    Pool-A      vlan-410 to vlan-430
+          Phys-B    Pool-B      vlan-500 to vlan-520
+
+          Ports          AAEP      Domains in the AAEP
+          1/1 to 1/4     AAEP-1    Phys-A
+          1/5 to 1/8     AAEP-2    Phys-B
+          1/9 to 1/12    AAEP-3    Phys-A, Phys-B
+          ```
+      - id: epgs
+        title: { en: "EPGs and existing binding" }
+        body: |
+          ```text
+          EPG        Domains           Existing static port on Leaf105
+          EPG-Web    Phys-A            eth1/1, vlan-415
+          EPG-DB     Phys-A, Phys-B    none
+          EPG-App    Phys-B            none
+          ```
+    body:
+      reuse: true
+      items:
+        - { id: ok, text: { en: "Deployed without a fault" } }
+        - { id: iv, text: { en: "F0467, `invalid-vlan`" } }
+        - { id: ip, text: { en: "F0467, `invalid-path`" } }
+        - { id: eu, text: { en: "F0467, `encap-already-in-use`" } }
+      targets:
+        - { id: t1, text: { en: "`EPG-DB` on eth1/6 with `vlan-418`" } }
+        - { id: t2, text: { en: "`EPG-Web` on eth1/11 with `vlan-421`" } }
+        - { id: t3, text: { en: "`EPG-DB` on eth1/10 with `vlan-415`" } }
+        - { id: t4, text: { en: "`EPG-App` on eth1/9 with `vlan-530`" } }
+        - { id: t5, text: { en: "`EPG-DB` on eth1/12 with `vlan-510`" } }
+    answer:
+      mapping: { t1: ip, t2: ok, t3: eu, t4: iv, t5: ok }
+    explanation:
+      correct:
+        en: |
+          VLAN 418 comes from `Phys-A`, which `EPG-DB` has but port 1/6 does not: no domain with this VLAN is common to both, hence `invalid-path`. VLAN 530 is in no pool, hence `invalid-vlan`. On port 1/10 the domains are correct, but VLAN 415 already identifies `EPG-Web` on `Leaf105`. The two other static ports are accepted: an EPG can use a second VLAN on another port of the leaf, and an EPG can have two domains whose pools do not overlap.
+    references:
+      - title: "Troubleshoot Address ACI Fault Code F0467 - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/software/aci-data-center/220876-address-aci-fault-code-f0467-invalid-vl.html
+      - title: "Troubleshoot ACI Access Policies - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/218029-troubleshoot-aci-access-policies.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dcaci-qz-32-10
+    objective: "3.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Forty hypervisors on `Leaf101` to `Leaf106` receive `EPG-Move` through `AAEP-ESX`, with VLAN 506 in mode Trunk. Their virtual switches are not managed by the APIC. Four new hypervisors with the same port group, VLAN 506, are connected to `Leaf107`, a Nexus 9300-GX switch, on ports whose policy group uses `AAEP-ESX`. The fault in the exhibit appears.
+
+        The storage server on `Leaf107` port 1/20 has no VLAN configuration. A short interruption of this server is accepted, but no change is allowed on the hypervisors or on the storage server, and the traffic of the first forty hypervisors must not be affected. The new hypervisors must reach `EPG-Move`.
+
+        What should the engineer do?
+    exhibits:
+      - id: fault
+        title: { en: "Fault F0467 on EPG-Move" }
+        body: |
+          ```text
+          Configuration failed for uni/tn-Prod/ap-App1/epg-EPG-Move node 107 eth1/1
+          due to Encap Already Used in Another EPG, debug message:
+          encap-already-in-use: Encap (vlan-506) is already in use by Prod:App1:EPG-NAS;
+          ```
+      - id: epgs
+        title: { en: "EPGs" }
+        body: |
+          ```text
+          EPG        Bridge domain   Domain    VLAN pool (static)
+          EPG-Move   BD-Infra        Phys-DC   Pool-DC, vlan-500 to vlan-520
+          EPG-NAS    BD-Infra        Phys-DC   Pool-DC, vlan-500 to vlan-520
+
+          Only binding of EPG-NAS: Leaf107 eth1/20, vlan-506, Access (Untagged)
+          VLANs 512 to 520 are not used by any binding.
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Set the ports of the new hypervisors and port 1/20 to Port Local Scope, and keep VLAN 506 for both EPGs" } }
+        - { id: b, text: { en: "Bind `EPG-NAS` to port 1/20 with VLAN 512 in place of VLAN 506, and keep the mode Access (Untagged)" } }
+        - { id: c, text: { en: "Attach `EPG-Move` to `AAEP-ESX` with VLAN 512 in place of VLAN 506, and keep the mode Trunk" } }
+        - { id: d, text: { en: "Give the ports of the new hypervisors a policy group with another AAEP that contains the domain `Phys-DC`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          On one leaf, VLAN 506 can identify only one EPG, so one of the two EPGs must use another VLAN on `Leaf107`. In mode Access (Untagged), the storage server never sees the VLAN of its binding. `EPG-NAS` can therefore move to VLAN 512, which is in the pool, without a change on the server. VLAN 506 is then free on the leaf for `EPG-Move`.
+      options:
+        a: { en: "Port Local Scope requires EPGs in different bridge domains, with different physical domains and VLAN pools. Here all three are common." }
+        c: { en: "The VLAN of the attachment applies to all the ports of the AAEP. The first forty hypervisors still use VLAN 506 and would lose `EPG-Move`." }
+        d: { en: "The fault disappears because `EPG-Move` is no longer deployed on these ports: a domain in an AAEP only allows VLANs. The new hypervisors do not reach the EPG." }
+    references:
+      - title: "Cisco Application Centric Infrastructure (ACI) Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-application-centric-infrastructure-design-guide.html
+      - title: "Troubleshoot ACI Access Policies - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/218029-troubleshoot-aci-access-policies.html

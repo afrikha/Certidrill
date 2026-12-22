@@ -1,0 +1,46 @@
+id: enauto-5b-fm-unauthorized-empty-list
+objective: "5.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An AI agent says that router R1 has no interface with a problem, although two interfaces are down. The password of the account used by the FastMCP server expired yesterday. The exhibit shows the tool.
+
+    Which change makes the agent report the real situation?
+exhibits:
+  - id: ex1
+    title: { en: "Tool (extract)" }
+    body: |
+      ```python
+      KEY = "Cisco-IOS-XE-interfaces-oper:interface"
+
+
+      @mcp.tool
+      def interfaces_down(device: str, ctx: Context) -> list[str]:
+          """List the interfaces of an IOS XE router that are not up."""
+          reply = ctx.lifespan_context["iosxe"].get(
+              url_of(device), timeout=(5, 20))
+          return [i["name"] for i in reply.json().get(KEY, [])
+                  if i["oper-status"] != "if-oper-state-ready"]
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Replace the default value `[]` with `None` in `reply.json().get(...)`." } }
+    - { id: b, text: { en: "Raise a `ToolError` when the status code shows an authentication failure." } }
+    - { id: c, text: { en: "Add `timeout=60.0` to the decorator of the tool." } }
+    - { id: d, text: { en: "Declare the return type as `list[dict]` instead of `list[str]`." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      The router answers with status 401 and a body that contains errors, so the expected key is missing. `.get(..., [])` changes this failure into an empty list, and the agent understands that there is no problem. The tool must check the status and raise a `ToolError` that says that the router refused the credentials.
+  options:
+    a: { en: "The loop would then stop with a `TypeError`, which doesn't tell the agent that the credentials are refused." }
+    c: { en: "The router answers quickly. The answer is an error that the tool doesn't check." }
+    d: { en: "The type changes the output schema. The tool would still return an empty list." }
+references:
+  - title: "Tools - FastMCP"
+    url: https://gofastmcp.com/docs/servers/tools
+  - title: "RFC 8040: RESTCONF Protocol"
+    url: https://www.rfc-editor.org/rfc/rfc8040.html

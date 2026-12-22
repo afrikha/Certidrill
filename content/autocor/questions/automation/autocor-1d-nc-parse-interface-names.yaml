@@ -1,0 +1,46 @@
+id: autocor-1d-nc-parse-interface-names
+objective: "1.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An audit script reads interface names from an IOS XE router with ncclient, as shown in the exhibit. The reply contains the interfaces, but the script prints an empty list.
+
+    Which change makes the script print the interface names?
+exhibits:
+  - id: code
+    title: { en: "list_interfaces.py and an extract of reply.data_xml" }
+    body: |
+      ```text
+      root = ET.fromstring(reply.data_xml)
+      print([n.text for n in root.findall(".//interface/name")])
+
+      <data xmlns="urn:ietf:params:xml:ns:netconf:base:1.0">
+        <interfaces xmlns="urn:ietf:params:xml:ns:yang:ietf-interfaces">
+          <interface>
+            <name>GigabitEthernet0/0/1</name>
+          </interface>
+        </interfaces>
+      </data>
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Define `ns = {\"if\": \"urn:ietf:params:xml:ns:yang:ietf-interfaces\"}` and search with `root.findall(\".//if:interface/if:name\", ns)`" } }
+    - { id: b, text: { en: "Search with `root.findall(\".//ietf-interfaces:interface/ietf-interfaces:name\")`" } }
+    - { id: c, text: { en: "Replace `ET.fromstring(reply.data_xml)` with `json.loads(reply.data_xml)`" } }
+    - { id: d, text: { en: "Search with `root.findall(\"interface\")`, without the `.//` prefix" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      The elements of the reply belong to the namespace `urn:ietf:params:xml:ns:yang:ietf-interfaces`, inherited from the `interfaces` element. ElementTree stores the names as `{namespace}interface`, so a search for the bare name `interface` matches nothing. Passing a dictionary that maps a prefix to the namespace lets the search use `if:interface` and `if:name`.
+  options:
+    b: { en: "The `module:name` form belongs to JSON. Here the prefix is mapped to no namespace, so ElementTree raises a `SyntaxError`." }
+    c: { en: "NETCONF replies are XML; the `json` module cannot parse them." }
+    d: { en: "This looks only at the direct children of the root and still ignores the namespace, so it finds nothing." }
+references:
+  - title: "xml.etree.ElementTree — The ElementTree XML API — Python 3.15.3 documentation"
+    url: https://docs.python.org/3/library/xml.etree.elementtree.html
+  - title: "operations – Everything RPC — ncclient 0.7.1.dev3+gc024b8a4f documentation"
+    url: https://ncclient.readthedocs.io/en/latest/operations.html

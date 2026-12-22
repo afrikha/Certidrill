@@ -1,0 +1,41 @@
+id: enauto-2b-post-loop-conflict
+objective: "2.3.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    `R1` already has a `Loopback12` with the description `LAB`; `Loopback11` and `Loopback13` do not exist. An engineer runs the code in the exhibit against `R1`.
+
+    What is the state of `R1` when the script ends?
+exhibits:
+  - id: code
+    title: { en: "Python loop" }
+    body: |
+      ```python
+      for number in (11, 12, 13):
+          entry = {"name": number, "description": "AUTO"}
+          response = session.post(
+              f"{ROOT}/data/Cisco-IOS-XE-native:native/interface",
+              json={"Cisco-IOS-XE-native:Loopback": [entry]}, timeout=10)
+          response.raise_for_status()
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Loopback 11 and 13 are created, and Loopback 12 keeps the description `LAB`." } }
+    - { id: b, text: { en: "Loopback 11 is created, Loopback 12 keeps the description `LAB`, and Loopback 13 does not exist." } }
+    - { id: c, text: { en: "Loopback 11 is created, Loopback 12 has the description `AUTO`, and Loopback 13 does not exist." } }
+    - { id: d, text: { en: "Loopback 12 keeps the description `LAB`, and neither Loopback 11 nor Loopback 13 exists." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "Each request is applied on its own. The first POST creates Loopback 11. The second one targets an entry that exists, so the device answers 409 Conflict and changes nothing; `raise_for_status()` then raises `HTTPError` and ends the loop before Loopback 13. Nothing removes Loopback 11."
+  options:
+    a: { en: "This would need code that accepts the 409 and continues; here the exception stops the loop." }
+    c: { en: "POST never updates an existing resource. A PATCH would have changed the description." }
+    d: { en: "The requests don't form one transaction: a later failure doesn't roll back an earlier success." }
+references:
+  - title: "RFC 8040: RESTCONF Protocol"
+    url: https://www.rfc-editor.org/rfc/rfc8040.html
+  - title: "Quickstart — Requests 2.34.2 documentation"
+    url: https://requests.readthedocs.io/en/latest/user/quickstart/

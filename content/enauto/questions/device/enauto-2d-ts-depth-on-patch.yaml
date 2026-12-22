@@ -1,0 +1,46 @@
+id: enauto-2d-ts-depth-on-patch
+objective: "2.6.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A script uses the code in the exhibit. The `GET` succeeds, but the `PATCH` returns `400 Bad Request`. The engineer sends the same body to the same path with another tool, and the change is accepted.
+
+    What causes the error?
+exhibits:
+  - id: ex1
+    title: { en: "Script" }
+    body: |
+      ```python
+      import requests
+
+      s = requests.Session()
+      s.auth = (USER, PASSWORD)
+      s.headers.update({
+          "Accept": "application/yang-data+json",
+          "Content-Type": "application/yang-data+json",
+      })
+      s.params = {"depth": "2"}
+
+      URL = "https://r1.example.com/restconf/data/ietf-interfaces:interfaces"
+      before = s.get(URL)
+      result = s.patch(URL, json=PAYLOAD)
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The `PATCH` has no `Content-Type` header because `json=` sets only the body." } }
+    - { id: b, text: { en: "The value of `depth` is too low for the number of levels in the payload." } }
+    - { id: c, text: { en: "The query parameter of the session is also sent with the `PATCH`." } }
+    - { id: d, text: { en: "The session keeps the connection of the `GET` open, which locks the resource." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "The `params` of a `requests.Session` are added to the URL of every request, so the script sends `PATCH …?depth=2`. RFC 8040 allows `depth` only for `GET` and `HEAD`, and the server must answer `400` in other cases. The parameter should be given only in the call to `get()`."
+  options:
+    a: { en: "The session headers contain the correct `Content-Type`, and they apply to every request." }
+    b: { en: "`depth` limits the levels of a response to a read request. No value would make it valid for a `PATCH`." }
+    d: { en: "A RESTCONF `GET` sets no lock, and a locked resource gives `409`, not `400`." }
+references:
+  - title: "RFC 8040: RESTCONF Protocol"
+    url: https://www.rfc-editor.org/rfc/rfc8040.html

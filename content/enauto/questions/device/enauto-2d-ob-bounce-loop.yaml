@@ -1,0 +1,52 @@
+id: enauto-2d-ob-bounce-loop
+objective: "2.7.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An applet must reset an interface one time after a failure. The failure lasted two seconds, but since then the interface has gone down and up again without end. The exhibit shows the applet and a part of the log.
+
+    What is the cause?
+exhibits:
+  - id: ex1
+    title: { en: "Applet" }
+    body: |
+      ```text
+      event manager applet RESET-G2
+       event syslog pattern "Interface GigabitEthernet0/0/2, changed state to down"
+       action 1.0 cli command "enable"
+       action 2.0 cli command "configure terminal"
+       action 3.0 cli command "interface GigabitEthernet0/0/2"
+       action 4.0 cli command "shutdown"
+       action 5.0 wait 5
+       action 6.0 cli command "no shutdown"
+      ```
+  - id: ex2
+    title: { en: "Log of the router" }
+    body: |
+      ```text
+      %LINK-5-CHANGED: Interface GigabitEthernet0/0/2, changed state to administratively down
+      %LINEPROTO-5-UPDOWN: Line protocol on Interface GigabitEthernet0/0/2, changed state to down
+      %LINK-3-UPDOWN: Interface GigabitEthernet0/0/2, changed state to up
+      %LINEPROTO-5-UPDOWN: Line protocol on Interface GigabitEthernet0/0/2, changed state to up
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The `shutdown` action generates a message that matches the event pattern." } }
+    - { id: b, text: { en: "The event has no `occurs` keyword, so EEM repeats the actions without limit." } }
+    - { id: c, text: { en: "The labels are sorted as strings, so `no shutdown` runs before `shutdown`." } }
+    - { id: d, text: { en: "The applet has no `maxrun` keyword, so EEM starts it again after 20 seconds." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "When the applet shuts the interface down, the router logs that the line protocol of the interface changed state to down. This message contains the text of the pattern, so it starts the applet again, which shuts the interface down again. The applet needs a condition that its own actions cannot meet, or a limit on how often it can run."
+  options:
+    b: { en: "Without `occurs`, one matching message starts the applet one time. It does not repeat the actions." }
+    c: { en: "The labels `1.0` to `6.0` have the same order as strings and as numbers, so the actions run as they are written." }
+    d: { en: "20 seconds is the default time limit, after which EEM stops an applet. It does not start it again." }
+references:
+  - title: "Cisco IOS Embedded Event Manager Command Reference - event mat through R Commands [Support] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/eem/command/eem-cr-book/eem-cr-e2.html
+  - title: "Troubleshoot and Test EEM Scripts - Cisco"
+    url: https://www.cisco.com/c/en/us/support/docs/ios-nx-os-software/ios-xe-16/217013-troubleshoot-and-test-eem-scripts.html

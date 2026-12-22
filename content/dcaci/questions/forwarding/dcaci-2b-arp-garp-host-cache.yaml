@@ -1,0 +1,46 @@
+id: dcaci-2b-arp-garp-host-cache
+objective: "2.2.3"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Two load balancers share the virtual IP address 10.1.1.100 in BD-Web. Unicast Routing is enabled. After a failover, the newly active load balancer has the MAC address 0000.1001.010b and announces it with a gratuitous ARP. Clients in other subnets reach the address again within seconds, but server H1 in BD-Web cannot. The exhibit shows the output collected on Leaf102 and on H1.
+
+    What is the cause?
+exhibits:
+  - id: ex1
+    title: { en: "Endpoint entry on Leaf102 and ARP entry on H1" }
+    body: |
+      ```text
+      Leaf102# show endpoint ip 10.1.1.100
+      +-----------------------------------+---------------+-----------------+--------------+-------------+
+           VLAN/                           Encap           MAC Address       MAC Info/       Interface
+           Domain                          VLAN            IP Address        IP Info
+      +-----------------------------------+---------------+-----------------+--------------+-------------+
+      46                                        vlan-2501    0000.1001.010b L                      eth1/7
+      Prod:VRF1                                 vlan-2501        10.1.1.100 L                      eth1/7
+
+      h1$ ip neigh show 10.1.1.100
+      10.1.1.100 dev eth0 lladdr 00:00:10:01:01:0a STALE
+      ```
+body:
+  options:
+    - { id: a, text: { en: "ARP Flooding is disabled, so the gratuitous ARP updated the fabric but did not reach H1." } }
+    - { id: b, text: { en: "Unicast Routing does not learn from gratuitous ARP, so the fabric still sends the traffic to the old device." } }
+    - { id: c, text: { en: "L2 Unknown Unicast is Hardware Proxy, so the gratuitous ARP was dropped by the spine." } }
+    - { id: d, text: { en: "Limit IP Learning To Subnet is enabled, so the leaf ignores the new location of the address." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      The leaf learns the new IP-to-MAC mapping from the gratuitous ARP whether ARP Flooding is enabled or not, so routed traffic recovers. H1 is in the same subnet and depends on its own ARP cache, which still contains the MAC address of the failed device. ARP Flooding must be enabled so that the gratuitous ARP reaches all the hosts of the bridge domain.
+  options:
+    b: { en: "The output shows the opposite: the leaf has learned 10.1.1.100 with the new MAC address." }
+    c: { en: "A gratuitous ARP is a broadcast frame, not an unknown unicast frame. L2 Unknown Unicast does not decide its forwarding." }
+    d: { en: "The leaf has learned the address at its new location, and clients in other subnets already use it." }
+references:
+  - title: "Cisco Application Centric Infrastructure (ACI) Design Guide - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-application-centric-infrastructure-design-guide.html
+  - title: "Troubleshoot ACI Intra-Fabric Forwarding - L3 Forwarding: Two Endpoints in different BDs - Cisco"
+    url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/218037-troubleshoot-aci-intra-fabric-forwarding.html

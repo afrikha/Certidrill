@@ -182,7 +182,7 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       // Programming and automation (CCNA Automation).
       "docs.python.org", "requests.readthedocs.io", "urllib3.readthedocs.io", "pyyaml.org", "git-scm.com", "docs.docker.com", "www.gnu.org", "www.w3.org",
       // Cisco SDK references outside developer.cisco.com, the DORA software-delivery metrics and GitLab CI/CD.
-      "dnacentersdk.readthedocs.io", "ciscoisesdk.readthedocs.io", "webexpythonsdk.readthedocs.io", "ncclient.readthedocs.io", "github.com", "dora.dev", "docs.gitlab.com",
+      "dnacentersdk.readthedocs.io", "catalystcentersdk.readthedocs.io", "jinja.palletsprojects.com", "ktbyers.github.io", "docs.thousandeyes.com", "ciscoisesdk.readthedocs.io", "webexpythonsdk.readthedocs.io", "ncclient.readthedocs.io", "github.com", "dora.dev", "docs.gitlab.com",
       // Security standards, frameworks and tools (CCST Cybersecurity, CCNA Cybersecurity).
       "csrc.nist.gov", "nvlpubs.nist.gov", "nvd.nist.gov", "www.cve.org", "www.first.org", "attack.mitre.org", "www.cisa.gov",
       "owasp.org", "top10.owasp.org", "cheatsheetseries.owasp.org", "wstg.owasp.org", "community.owasp.org", "sec.cloudapps.cisco.com", "www.wireshark.org", "www.tcpdump.org", "www.lockheedmartin.com",
@@ -220,7 +220,8 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "man7.org": ["/linux/man-pages/"],
       "docs.aws.amazon.com": ["/iam/", "/amazons3/", "/elasticloadbalancing/"],
       "www.gnu.org": ["/software/bash/", "/software/diffutils/"],
-      "github.com": ["/meraki/dashboard-api-python", "/ciscodevnet/", "/modelcontextprotocol/python-sdk", "/openconfig/", "/yangmodels/yang"],
+      "github.com": ["/meraki/dashboard-api-python", "/ciscodevnet/", "/modelcontextprotocol/python-sdk", "/openconfig/public", "/openconfig/reference", "/yangmodels/yang", "/ktbyers/netmiko"],
+      "ktbyers.github.io": ["/netmiko/"],
       "registry.terraform.io": ["/providers/ciscodevnet/"],
       "netboxlabs.com": ["/docs/"],
       "docs.influxdata.com": ["/telegraf/"],
@@ -243,7 +244,7 @@ export const VENDORS: Record<VendorKey, Vendor> = {
     // Cisco publishes no partial credit.
     scoring: { multi: "all_or_nothing", dragdrop: "all_or_nothing", command: "per_check", manifest: "per_check" },
     glossary: null,
-    catalogOrder: ["ccst-it", "ccst-net", "ccst-cyber", "ccna", "ccna-auto", "ccna-cyber", "encor", "enarsi", "ensdwi", "scor", "sise", "dccor", "autocor"],
+    catalogOrder: ["ccst-it", "ccst-net", "ccst-cyber", "ccna", "ccna-auto", "ccna-cyber", "encor", "enarsi", "ensdwi", "scor", "sise", "dccor", "dcaci", "autocor", "enauto"],
   },
 };
 

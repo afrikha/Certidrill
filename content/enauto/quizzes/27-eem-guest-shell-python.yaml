@@ -1,0 +1,417 @@
+chapter: 27-eem-guest-shell-python
+questions:
+  - id: enauto-qz-27-01
+    objective: "2.7.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An EEM applet must run every 5 minutes, for as long as the router is in service.
+
+        Which event line should the applet contain?
+    body:
+      options:
+        - { id: a, text: "`event timer countdown time 300`" }
+        - { id: b, text: "`event timer cron cron-entry \"5 * * * *\"`" }
+        - { id: c, text: "`event timer watchdog time 300`" }
+        - { id: d, text: "`event timer absolute time 300`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "A watchdog timer counts down from its value, triggers the applet, then resets itself and starts again. The value is in seconds, so `300` gives one run every 5 minutes."
+      options:
+        a: { en: "A countdown timer reaches zero once and does not reset, so the applet would run only one time." }
+        b: { en: "The first field of a cron entry is the minute. This entry matches once an hour, at 5 minutes past the hour." }
+        d: { en: "An absolute timer triggers when one given time is reached. It does not define an interval." }
+    references:
+      - title: "Cisco IOS Embedded Event Manager Command Reference - event mat through R Commands [Support] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/eem/command/eem-cr-book/eem-cr-e2.html
+  - id: enauto-qz-27-02
+    objective: "2.7.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The applet `SAVE-LOGS` on `SW2` should have run last night at 02:00. An engineer wants to know if EEM triggered it, at what time, and with which status it ended.
+
+        Which command gives this information?
+    body:
+      options:
+        - { id: a, text: "`show event manager history events`" }
+        - { id: b, text: "`show event manager policy registered`" }
+        - { id: c, text: "`show event manager policy active`" }
+        - { id: d, text: "`show event manager environment`" }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "The event history lists the events that EEM has triggered. Each line gives the job, its status (for example success or abort), the time, the event type and the name of the applet."
+      options:
+        b: { en: "This command lists the policies that EEM knows, with their event and the time of their registration. It does not list the runs." }
+        c: { en: "This command shows the policies that are running or queued now. A run of last night is not in the list." }
+        d: { en: "This command shows the names and values of the EEM environment variables." }
+    references:
+      - title: "Cisco IOS Embedded Event Manager Command Reference - S through Z Commands [Support] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/eem/command/eem-cr-book/eem-cr-s1.html
+  - id: enauto-qz-27-03
+    objective: "2.7.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An applet on `R3` reads the number of CRC errors of an interface and writes it to the log. Since a colleague edited the applet, `action 040` never finds a match. When an engineer enters the command of `action 020` in a terminal session, the output contains the text `12 CRC`.
+
+        Which change corrects the applet?
+    exhibits:
+      - id: ex1
+        title: { en: "Applet on R3" }
+        body: |
+          ```text
+          event manager applet CRC-CHECK
+           event timer watchdog time 600
+           action 010 cli command "enable"
+           action 020 cli command "show interfaces GigabitEthernet0/0/1 | include CRC"
+           action 030 cli command "show clock"
+           action 040 regexp "([0-9]+) CRC" "$_cli_result" match crc
+           action 050 syslog msg "CRC errors: $crc"
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Add `maxrun 60` to the event line, so that both `show` commands can finish." } }
+        - { id: b, text: { en: "Replace `$_cli_result` with `$_syslog_msg` in `action 040`." } }
+        - { id: c, text: { en: "Add an action with `terminal length 0` between `action 010` and `action 020`." } }
+        - { id: d, text: { en: "Run `show clock` before the `show interfaces` command." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "`$_cli_result` holds the output of the last CLI action only. When `action 040` runs, the variable contains the output of `show clock`, and the interface counters are lost. The `show interfaces` command must be the last CLI action before the `regexp` action."
+      options:
+        a: { en: "Two short `show` commands are far below the default limit of 20 seconds. More time does not change the content of the variable." }
+        b: { en: "`$_syslog_msg` contains the message that triggered an applet with a syslog event. This applet starts on a timer." }
+        c: { en: "This prevents a pause in a long output. The filtered output of `action 020` is one line, and it is still replaced by the output of `show clock`." }
+    references:
+      - title: "Cisco IOS Embedded Event Manager Command Reference - A through action snmp Commands [Support] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/eem/command/eem-cr-book/eem-cr-a1.html
+  - id: enauto-qz-27-04
+    objective: "2.7.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Guest Shell script on a Cisco Catalyst 9300 switch sends a report to a server. The server is in the out-of-band network, which the switch reaches only through its dedicated management port. IOx already runs. An engineer opens `app-hosting appid guestshell` to connect the container.
+
+        Which line should the engineer enter?
+    body:
+      options:
+        - { id: a, text: "`app-vnic AppGigabitEthernet trunk`" }
+        - { id: b, text: "`app-vnic management guest-interface 0`" }
+        - { id: c, text: "`app-vnic gateway1 virtualportgroup 0 guest-interface 0`" }
+        - { id: d, text: "`app-default-gateway 192.168.35.1 guest-interface 0`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The keyword `management` connects the guest interface to the management interface of the switch, which is the only path to the out-of-band network. The other `app-vnic` forms connect the container to the data plane."
+      options:
+        a: { en: "`AppGigabitEthernet` connects the container to the VLANs of the front-panel ports. The server is not reachable through them." }
+        c: { en: "The `VirtualPortGroup` solution is for routing platforms, with a routed or translated subnet for the container." }
+        d: { en: "This line gives the container a next hop. It does not choose the interface to which the container is connected." }
+    references:
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - Guest Shell [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/guest_shell.html
+  - id: enauto-qz-27-05
+    objective: "2.7.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer types a new applet on `SW4` and leaves the terminal session open as the exhibit shows. A colleague then makes a configuration change from another session, but the applet does not react. In that session, `show event manager policy registered` does not list `VLAN-WATCH`.
+
+        What should the engineer do?
+    exhibits:
+      - id: ex1
+        title: { en: "Terminal session on SW4" }
+        body: |
+          ```text
+          SW4(config)# event manager applet VLAN-WATCH
+          SW4(config-applet)# event syslog pattern "SYS-5-CONFIG_I"
+          SW4(config-applet)# action 010 cli command "enable"
+          SW4(config-applet)# action 020 cli command "show vlan brief | append flash:vlan.txt"
+          SW4(config-applet)#
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Enter `event manager policy VLAN-WATCH` in global configuration mode." } }
+        - { id: b, text: { en: "Enter `event manager run VLAN-WATCH` in privileged EXEC mode." } }
+        - { id: c, text: { en: "Enter `exit` to leave applet configuration mode." } }
+        - { id: d, text: { en: "Enter `no event manager scheduler suspend` in global configuration mode." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "EEM examines the event and the actions, then registers the applet, when the user leaves applet configuration mode. The session is still in this mode, so EEM does not know the applet yet. The applet has an event line, so nothing else is missing."
+      options:
+        a: { en: "This command registers a policy that is stored in a file, such as a Python script. An applet is part of the configuration." }
+        b: { en: "This command starts a policy that is already registered and that uses `event none`. It does not register an applet." }
+        d: { en: "A suspended scheduler stops the execution of policies. It does not explain why the applet is missing from the list of registered policies." }
+    references:
+      - title: "Cisco IOS Embedded Event Manager Command Reference - E through event manager Commands [Support] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/eem/command/eem-cr-book/eem-cr-e1.html
+      - title: "System Management Configuration Guide, Cisco IOS XE 17.x - Writing Embedded Event Manager Policies Using the Cisco IOS CLI [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/syst-mgmt/b-system-management/m_eem-policy-cli.html
+  - id: enauto-qz-27-06
+    objective: "2.7.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A service provider controls the use of the EXEC command `clear ip bgp *`. Each of four routers has one applet that detects this command with `event cli pattern "^clear ip bgp \*"`, writes a syslog message and ends within 2 seconds. The rest of the event line and the use of the variable `_exit_status` differ from one router to the next.
+
+        Match each required behavior with the applet design that provides it. Each design can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: nyn, text: { en: "`sync no skip yes`" } }
+        - { id: yif, text: { en: "`sync yes`, and `_exit_status` is set to 1 in one branch of an `if` block" } }
+        - { id: nev, text: { en: "`sync yes`, and `_exit_status` is never set" } }
+        - { id: nnn, text: { en: "`sync no skip no`" } }
+        - { id: yal, text: { en: "`sync yes`, and `_exit_status` is set to 1 in the last action" } }
+      targets:
+        - { id: t1, text: { en: "The command runs at once, without waiting for the applet." } }
+        - { id: t2, text: { en: "The command always runs, but only after the applet has ended." } }
+        - { id: t3, text: { en: "The command never runs, and the session does not wait for the applet." } }
+        - { id: t4, text: { en: "The applet runs a check first, and the result decides if the command runs." } }
+    answer:
+      mapping:
+        t1: nnn
+        t2: yal
+        t3: nyn
+        t4: yif
+    explanation:
+      correct:
+        en: "With `sync yes`, the command waits for the policy, and the exit status decides: 1 runs the command, 0 skips it. Setting the variable to 1 in every case only delays the command, and setting it in one branch makes the command conditional. With `sync no`, the applet runs in parallel and cannot decide: the keyword `skip` in the event line fixes the result in advance."
+      options:
+        nev: { en: "Without a value for `_exit_status`, the command is skipped, but the session waits for the end of the applet. No requirement describes this combination." }
+    references:
+      - title: "Cisco IOS Embedded Event Manager Command Reference - E through event manager Commands [Support] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/eem/command/eem-cr-book/eem-cr-e1.html
+  - id: enauto-qz-27-07
+    objective: "2.7.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        An engineer types the applet in the exhibit on `R7`. It should reset an interface, but the interface is never shut down. The debug output shows that EEM runs all six actions, and that several commands are rejected.
+
+        In which order does EEM run the six actions? Arrange them from the first to the last.
+    exhibits:
+      - id: ex1
+        title: { en: "Applet, in the order in which it was typed" }
+        body: |
+          ```text
+          event manager applet RESET-LINK
+           event none
+           action 1 cli command "enable"
+           action 2 cli command "configure terminal"
+           action 5 cli command "interface GigabitEthernet0/0/3"
+           action 10 cli command "shutdown"
+           action 12 wait 5
+           action 20 cli command "no shutdown"
+          ```
+    body:
+      count: 6
+      actions:
+        - { id: conf, text: "`configure terminal`" }
+        - { id: shut, text: "`shutdown`" }
+        - { id: intf, text: "`interface GigabitEthernet0/0/3`" }
+        - { id: ena, text: "`enable`" }
+        - { id: noshut, text: "`no shutdown`" }
+        - { id: wait, text: "`wait 5`" }
+    answer: { sequence: [ena, shut, wait, conf, noshut, intf] }
+    explanation:
+      correct:
+        en: "EEM sorts the labels as strings, character by character, not as numbers. All labels that start with `1` come first (`1`, `10`, `12`), then those that start with `2` (`2`, `20`), then `5`. `shutdown` is thus sent in EXEC mode and `no shutdown` in global configuration mode, before any interface is selected. Labels of equal length, such as `010`, `020` and `050`, give the expected order."
+    references:
+      - title: "System Management Configuration Guide, Cisco IOS XE 17.x - Writing Embedded Event Manager Policies Using the Cisco IOS CLI [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/syst-mgmt/b-system-management/m_eem-policy-cli.html
+      - title: "Understand Best Practices and Useful Scripts for EEM - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ios-nx-os-software/ios-xe-16/216091-best-practices-and-useful-scripts-for-ee.html
+  - id: enauto-qz-27-08
+    objective: "2.7.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        `R8` runs the applet in the first exhibit each working day. The second exhibit shows the state of the three interfaces, which does not change during the run. All actions are executed within the time limit.
+
+        Which texts does the applet write to the log, in this order?
+    exhibits:
+      - id: ex1
+        title: { en: "Applet on R8" }
+        body: |
+          ```text
+          event manager applet CHECK-UPLINKS
+           event timer cron cron-entry "0 6 * * 1-5"
+           action 010 cli command "enable"
+           action 020 foreach port "Gi0/0/1 Gi0/0/2 Gi0/0/3"
+           action 030  cli command "show interfaces $port | include line protocol"
+           action 040  regexp "is up" "$_cli_result"
+           action 050  if $_regexp_result eq "1"
+           action 060   syslog msg "$port OK"
+           action 070  else
+           action 080   syslog msg "$port DOWN"
+           action 090  end
+           action 100 end
+           action 110 syslog msg "Last result $_regexp_result"
+          ```
+      - id: ex2
+        title: { en: "State of the interfaces" }
+        body: |
+          ```text
+          R8# show interfaces | include line protocol
+          GigabitEthernet0/0/1 is up, line protocol is up
+          GigabitEthernet0/0/2 is administratively down, line protocol is down
+          GigabitEthernet0/0/3 is up, line protocol is down
+          ```
+    body:
+      options:
+        - { id: a, text: "`Gi0/0/1 OK`, `Gi0/0/2 DOWN`, `Gi0/0/3 DOWN`, `Last result 0`" }
+        - { id: b, text: "`Gi0/0/1 OK`, `Gi0/0/2 DOWN`, `Gi0/0/3 OK`, `Last result 1`" }
+        - { id: c, text: "`Gi0/0/1 OK`, `Gi0/0/2 OK`, `Gi0/0/3 OK`, `Last result 1`" }
+        - { id: d, text: "`Gi0/0/1 OK`, `Gi0/0/2 DOWN`, `Gi0/0/3 DOWN`, `Last result 1`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "`foreach` runs the actions up to its `end` once per word, and `$_cli_result` is new in each pass. The pattern `is up` matches if the text is anywhere in the line, so `GigabitEthernet0/0/3 is up` is enough, although the line protocol is down. The last `regexp` action thus returned 1. The pattern `line protocol is up` would detect the failure of the third interface."
+      options:
+        a: { en: "This is the result of the pattern `line protocol is up`. The pattern of the applet also matches the first part of the line of the third interface." }
+        c: { en: "The line of the second interface contains `is administratively down` and `is down`, but not `is up`. The `else` branch runs for it." }
+        d: { en: "The two last texts contradict each other: the `DOWN` text needs the result 0, and no other `regexp` action runs after it." }
+    references:
+      - title: "Cisco IOS Embedded Event Manager Command Reference - A through action snmp Commands [Support] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/eem/command/eem-cr-book/eem-cr-a1.html
+  - id: enauto-qz-27-09
+    objective: "2.7.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The script in the exhibit saves the state of a switch, creates a VLAN and reports the refused lines. An applet starts it with `guestshell run python3 /bootflash/guest-share/vlan.py 40` and then writes `$_cli_result` to the syslog. Engineers must also be able to start it by hand with the same command. The script fails in both cases.
+
+        Which three changes are required? (Choose three.)
+    exhibits:
+      - id: ex1
+        title: { en: "vlan.py (line numbers added)" }
+        body: |
+          ```text
+           1  import sys
+           2  import eem
+           3  from cli import cli, configure, configurep, execute
+           4
+           5  vlan = sys.argv[1]
+           6  state = execute("show vlan brief ; show interfaces trunk")
+           7  with open("/bootflash/guest-share/before.txt", "a") as report:
+           8      report.write(state)
+           9  results = configurep([f"vlan {vlan}", "name AUTO"])
+          10  refused = [r.command for r in results if not r.success]
+          11  print(f"VLAN {vlan}: {len(refused)} line(s) refused")
+          12  eem.action_syslog(f"VLAN {vlan} processed")
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Delete lines 2 and 12." } }
+        - { id: b, text: { en: "Add `\"configure terminal\"` as the first element of the list in line 9." } }
+        - { id: c, text: { en: "Replace `execute` with `cli` in line 6." } }
+        - { id: d, text: { en: "Insert a line `::cisco::eem::event_register_none` before line 1." } }
+        - { id: e, text: { en: "Replace `configurep` with `configure` in line 9." } }
+        - { id: f, text: { en: "Replace `sys.argv[1]` with `\"$_none_arg1\"` in line 5." } }
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: "The `eem` package works only in a script that is registered as an EEM policy, not in a script started by its file name. `execute()` takes one EXEC command, without a semicolon; `cli()` accepts the batch and returns its output. `configurep()` prints the results, so line 10 has nothing to read, while `configure()` returns one result per line. The applet already writes the printed text to the syslog, so line 12 is not needed."
+      options:
+        b: { en: "`configure()` and `configurep()` take commands of the configuration mode. The list must start directly with `vlan`." }
+        d: { en: "This line is for a registered Python policy. With `guestshell run python3`, the interpreter reads it as invalid Python code." }
+        f: { en: "This is a variable for the actions of an applet. Python receives the value `40` as the first command-line argument, so line 5 is correct." }
+    references:
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - Python API [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/python_api.html
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - EEM Python Module [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/eem_python_module.html
+  - id: enauto-qz-27-10
+    objective: "2.7.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        When an OSPF neighbor is lost, `R5` must start a Python script that sends an alert to `https://alerts.example.com` through GigabitEthernet0/0/0. Guest Shell is in the state `RUNNING`, and the access list `GUEST` permits 192.168.35.0/24. The exhibits show the configuration, the applet and the results of the tests.
+
+        The security team refuses a new account for EEM, but accepts that this applet is not checked by the TACACS+ server. The upstream routers cannot be changed. Guest Shell will be restarted after the changes.
+
+        Which three changes are required? (Choose three.)
+    exhibits:
+      - id: ex1
+        title: { en: "Configuration of R5" }
+        body: |
+          ```text
+          interface VirtualPortGroup0
+           ip address 192.168.35.1 255.255.255.0
+          interface GigabitEthernet0/0/0
+           ip address 203.0.113.10 255.255.255.0
+           ip nat outside
+          !
+          ip route 0.0.0.0 0.0.0.0 203.0.113.1
+          ip nat inside source list GUEST interface GigabitEthernet0/0/0 overload
+          !
+          app-hosting appid guestshell
+           app-vnic gateway1 virtualportgroup 0 guest-interface 0
+            guest-ipaddress 192.168.35.2 netmask 255.255.255.0
+           app-default-gateway 203.0.113.1 guest-interface 0
+           name-server0 198.51.100.53
+          ```
+      - id: ex2
+        title: { en: "Applet on R5" }
+        body: |
+          ```text
+          event manager applet OSPF-ALERT
+           event syslog pattern "OSPF-5-ADJCHG.*to DOWN" maxrun 90
+           action 010 cli command "enable"
+           action 020 cli command "guestshell run python3 /bootflash/guest-share/alert.py"
+           action 030 syslog msg "Alert script: $_cli_result"
+          ```
+      - id: ex3
+        title: { en: "Results of the tests" }
+        body: |
+          - The neighbor is lost: the applet is triggered, but the TACACS+ server refuses its commands, because the CLI session of EEM has no user name.
+          - An administrator starts the script by hand: it runs, but it reaches neither the DNS server nor the alert server. It stops after 40 seconds.
+          - `R5` itself reaches both servers with a ping. The upstream routers have no route to 192.168.35.0/24.
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Replace the `app-vnic` line with `app-vnic management guest-interface 0`." } }
+        - { id: b, text: { en: "Create the applet with `event manager applet OSPF-ALERT authorization bypass`." } }
+        - { id: c, text: { en: "Raise `maxrun` from 90 to 300 on the event line of the applet." } }
+        - { id: d, text: { en: "Change the default gateway of the container to 192.168.35.1." } }
+        - { id: e, text: { en: "Configure `event manager session cli username` with an account of the server." } }
+        - { id: f, text: { en: "Add `ip nat inside` to the interface `VirtualPortGroup0`." } }
+    answer: { optionIds: [b, d, f] }
+    explanation:
+      correct:
+        en: "The first test is an AAA problem, and `authorization bypass` lets this applet run its commands without the AAA server. The second test shows two network errors. The gateway of the container must be in the subnet of its own address, so it is the address of `VirtualPortGroup0`. The upstream routers do not know this subnet, so the address must be translated, and the NAT rule applies only if the traffic enters through an interface with `ip nat inside`."
+      options:
+        a: { en: "The traffic must leave through GigabitEthernet0/0/0. A `VirtualPortGroup` interface is the right connection for this on a router." }
+        c: { en: "The script stops after 40 seconds, so the limit of 90 seconds is sufficient. The applet fails before the script starts." }
+        e: { en: "This also solves the authorization problem, but it needs a user account for EEM, which the security team refuses." }
+    references:
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - Guest Shell [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/guest_shell.html
+      - title: "Cisco IOS Embedded Event Manager Command Reference - E through event manager Commands [Support] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/eem/command/eem-cr-book/eem-cr-e1.html

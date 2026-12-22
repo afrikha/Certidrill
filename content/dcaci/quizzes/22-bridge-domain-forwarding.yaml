@@ -1,0 +1,409 @@
+chapter: 22-bridge-domain-forwarding
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcaci-qz-22-01
+    objective: "2.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A trainee reads the options in the General tab of a bridge domain and asks what L2 Unknown Unicast does.
+
+        Which traffic, received by a leaf from an attached host, is handled according to this setting?
+    body:
+      options:
+        - { id: a, text: { en: "A broadcast ARP request for a host of the same subnet that the leaf has not learned" } }
+        - { id: b, text: { en: "A packet routed through the gateway to an IP address that the leaf has not learned" } }
+        - { id: c, text: { en: "A bridged frame to a single host whose MAC address the leaf has not learned" } }
+        - { id: d, text: { en: "A packet to an IP multicast group for which the leaf has received no IGMP report" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          L2 Unknown Unicast applies to bridged unicast frames whose destination MAC address is missing from the endpoint table of the ingress leaf. The frame then goes to the spine proxy (Hardware Proxy) or to all the leafs that have the bridge domain (Flood).
+      options:
+        a: { en: "ARP requests have their own setting, ARP Flooding, which depends on unicast routing." }
+        b: { en: "This frame is addressed to the MAC address of the gateway, which the leaf knows. The packet is routed, and an unknown IP address is searched through the spine proxy and ARP glean." }
+        d: { en: "This is unknown Layer 3 multicast. The setting L3 Unknown Multicast Flooding (Flood or Optimized Flood) controls it." }
+    references:
+      - title: "Cisco Application Centric Infrastructure (ACI) Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-application-centric-infrastructure-design-guide.html
+      - title: "Bridge domains and subnets | Bridging | Cisco APIC Layer 2 Networking Configuration Guide, Release 6.2(x) - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/l2-configuration/cisco-apic-layer-2-networking-configuration-guide-62x/bridging-62x/bridge-domain-subnets.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dcaci-qz-22-02
+    objective: "2.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An architect reviews four bridge domains and wants to follow the Cisco best practices for Unicast Routing.
+
+        On which bridge domain should Unicast Routing be disabled?
+    body:
+      options:
+        - { id: a, text: { en: "`BD-Quiet`: its hosts rarely send traffic, and their gateway is the bridge domain subnet" } }
+        - { id: b, text: { en: "`BD-Mix`: its hosts are behind external switches, and their gateway is the bridge domain subnet" } }
+        - { id: c, text: { en: "`BD-Clu`: its hosts share a floating IP address, and their gateway is the bridge domain subnet" } }
+        - { id: d, text: { en: "`BD-Sec`: its hosts are attached to the leafs, and their gateway is a firewall in the same VLAN" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The location of the default gateway decides. In `BD-Sec` the gateway is a firewall, so the fabric must only switch. If unicast routing stayed enabled, the leafs would learn the IP addresses of the hosts and could route traffic directly to them, around the firewall.
+      options:
+        a: { en: "The fabric is the gateway, so routing is necessary. It also lets the leafs check quiet hosts with ARP and discover them with ARP glean." }
+        b: { en: "An external Layer 2 network calls for Flood and ARP flooding, but the fabric is still the gateway and must route." }
+        c: { en: "A floating IP address calls for ARP flooding. The gateway is in the fabric, so unicast routing stays enabled." }
+    references:
+      - title: "Cisco ACI Best Practices Quick Summary - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-aci-best-practices-quick-summary.html
+      - title: "Products - Cisco ACI Fabric Endpoint Learning White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/products/collateral/networking/cloud-networking/application-centric-infrastructure/fabric-endpoint-learning-wp.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dcaci-qz-22-03
+    objective: "2.2.2"
+    difficulty: 2
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        An engineer automates bridge domains with REST calls. Each requirement below concerns a different bridge domain and is met by one attribute of the class `fvBD`.
+
+        Drag each attribute on the left to the requirement that it meets on the right. Each attribute can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: arp, text: "`\"arpFlood\": \"no\"`" }
+        - { id: mc, text: "`\"unkMcastAct\": \"opt-flood\"`" }
+        - { id: route, text: "`\"unicastRoute\": \"no\"`" }
+        - { id: encap, text: "`\"multiDstPktAct\": \"encap-flood\"`" }
+        - { id: proxy, text: "`\"unkMacUcastAct\": \"proxy\"`" }
+      targets:
+        - { id: t1, text: { en: "The leafs must learn only the MAC addresses of the hosts, because a router outside the fabric is their gateway." } }
+        - { id: t2, text: { en: "The spines must look up in COOP the destination MAC address that the ingress leaf does not know." } }
+        - { id: t3, text: { en: "In a routed bridge domain, a request for the address of a known host must go only to the port of this host." } }
+        - { id: t4, text: { en: "Broadcast frames must stay in the VLAN from which they came, although the bridge domain has three VLANs." } }
+    answer:
+      mapping: { t1: route, t2: proxy, t3: arp, t4: encap }
+    explanation:
+      correct:
+        en: |
+          IP learning depends on `unicastRoute`: with the value `no`, only MAC addresses are learned. The value `proxy` of `unkMacUcastAct` sends unknown unicast frames to the spines for a COOP lookup. With `arpFlood` set to `no` and unicast routing enabled, an ARP request is forwarded according to its target IP address. The value `encap-flood` of `multiDstPktAct` is Flood in Encapsulation.
+      options:
+        mc: { en: "This value is Optimized Flood: it sends IP multicast traffic for a group without receivers only to the multicast router ports. No requirement concerns such traffic." }
+    references:
+      - title: "Bridge domains and subnets | Bridging | Cisco APIC Layer 2 Networking Configuration Guide, Release 6.2(x) - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/l2-configuration/cisco-apic-layer-2-networking-configuration-guide-62x/bridging-62x/bridge-domain-subnets.html
+      - title: "Cisco Application Centric Infrastructure (ACI) Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-application-centric-infrastructure-design-guide.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dcaci-qz-22-04
+    objective: "2.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        ARP Flooding is enabled on four bridge domains, and all of them use Hardware Proxy. An engineer wants to clear the option where this really reduces the number of ARP broadcasts and where no failover can leave a wrong entry in the ARP cache of a host.
+
+        On which bridge domain should the engineer clear the option?
+    body:
+      options:
+        - { id: a, text: { en: "`BD-Fw`: routed by ACI; a standby firewall takes over an IP address with its own MAC address" } }
+        - { id: b, text: { en: "`BD-Srv`: routed by ACI; each server has one MAC address and a vPC to two leaf switches" } }
+        - { id: c, text: { en: "`BD-Old`: switched only; Unicast Routing is disabled and every host has one MAC address" } }
+        - { id: d, text: { en: "`BD-Hyp`: routed by ACI; a standby NIC takes over an IP address with its own MAC address" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          In `BD-Srv`, unicast routing lets the fabric send each ARP request to the location of the target IP address. The loss of a vPC link does not change the IP-to-MAC mapping of a server, so no gratuitous ARP has to reach the other hosts.
+      options:
+        a: { en: "The mapping changes at a failover. The gratuitous ARP must reach all the hosts of the bridge domain, so ARP flooding is needed." }
+        c: { en: "Without unicast routing, ARP is always flooded. Clearing the option has no effect, so the broadcasts remain." }
+        d: { en: "The IP address moves to another MAC address at a failover. Without ARP flooding, the hosts would keep the MAC address of the failed NIC." }
+    references:
+      - title: "Cisco Application Centric Infrastructure (ACI) Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-application-centric-infrastructure-design-guide.html
+      - title: "Understand ARP Flooding and ARP Gleaning in ACI - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/technical-details/222179-understand-arp-flooding-and-arp-gleaning.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dcaci-qz-22-05
+    objective: "2.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        L2 Unknown Unicast is set to Flood on `BD-Backup`. Host H2 (0000.1001.0102) is attached to Leaf103. A host on Leaf101 and a host on Leaf104, both in `BD-Backup`, each send a bridged unicast frame to H2. The exhibit was taken just before, and `tunnel4` leads to Leaf103.
+
+        How do the two ingress leafs forward the frames?
+    exhibits:
+      - id: ex1
+        title: { en: "Endpoint tables of Leaf101 and Leaf104 (legend omitted)" }
+        body: |
+          ```text
+          Leaf101# show endpoint mac 0000.1001.0102
+          +-----------------------------------+---------------+-----------------+--------------+-------------+
+               VLAN/                           Encap           MAC Address       MAC Info/       Interface
+               Domain                          VLAN            IP Address        IP Info
+          +-----------------------------------+---------------+-----------------+--------------+-------------+
+          7/Prod:VRF1                          vxlan-16351141    0000.1001.0102                       tunnel4
+
+          Leaf104# show endpoint mac 0000.1001.0102
+          +-----------------------------------+---------------+-----------------+--------------+-------------+
+               VLAN/                           Encap           MAC Address       MAC Info/       Interface
+               Domain                          VLAN            IP Address        IP Info
+          +-----------------------------------+---------------+-----------------+--------------+-------------+
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Leaf101 sends its frame to Leaf103 only, and Leaf104 floods its frame in the bridge domain." } }
+        - { id: b, text: { en: "Leaf101 and Leaf104 both flood their frames, because the bridge domain is in flood mode." } }
+        - { id: c, text: { en: "Leaf101 sends its frame to Leaf103 only, and Leaf104 sends its frame to the spine proxy." } }
+        - { id: d, text: { en: "Leaf101 and Leaf104 both send their frames to Leaf103 only, because H2 is known there." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The setting applies only when the ingress leaf does not know the destination MAC address, and each leaf decides with its own endpoint table. Leaf101 has a remote entry and sends the frame directly to the tunnel endpoint of Leaf103. Leaf104 has no entry, so it floods the frame to all the leafs that have the bridge domain.
+      options:
+        b: { en: "Flood mode does not flood every unicast frame. For Leaf101, H2 is a known destination." }
+        c: { en: "The spine proxy handles unknown MAC addresses only in Hardware Proxy mode. In flood mode, COOP is not used for them." }
+        d: { en: "The entry of Leaf103 is not visible to Leaf104. For Leaf104, the destination is unknown." }
+    references:
+      - title: "Troubleshoot ACI Intra-Fabric Forwarding - Layer 2 Forwarding - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/218035-troubleshoot-aci-intra-fabric-forwarding.html
+      - title: "Cisco Application Centric Infrastructure (ACI) Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-application-centric-infrastructure-design-guide.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dcaci-qz-22-06
+    objective: "2.2.2"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A hospital defines the settings of four new bridge domains. Each one must follow the Cisco recommendations and must flood no more traffic than its requirements make necessary.
+
+        Drag each combination on the left to the bridge domain that needs it on the right. Each combination can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: rpn, text: { en: "Routing enabled with a subnet, Hardware Proxy, ARP Flooding disabled" } }
+        - { id: rpy, text: { en: "Routing enabled with a subnet, Hardware Proxy, ARP Flooding enabled" } }
+        - { id: rfy, text: { en: "Routing enabled with a subnet, Flood, ARP Flooding enabled" } }
+        - { id: nfy, text: { en: "Routing disabled, Flood, ARP Flooding enabled" } }
+        - { id: npn, text: { en: "Routing disabled, Hardware Proxy, ARP Flooding disabled" } }
+      targets:
+        - { id: t1, text: { en: "Servers on leaf ports use the ACI gateway. A standby NIC takes over the server address with its own MAC address." } }
+        - { id: t2, text: { en: "A VLAN of external switches is connected through two leafs. Its gateway has already moved to ACI." } }
+        - { id: t3, text: { en: "Servers on leaf ports use the ACI gateway. Their IP addresses never move to another MAC address." } }
+        - { id: t4, text: { en: "Servers on leaf ports use a firewall as gateway. Some are silent for hours, and no frame to them may be lost." } }
+    answer:
+      mapping: { t1: rpy, t2: rfy, t3: rpn, t4: nfy }
+    explanation:
+      correct:
+        en: |
+          The gateway decides unicast routing: it is disabled only for the servers behind the firewall. Flood is needed for the external Layer 2 network, and for silent hosts in a bridge domain without routing, because the spines drop frames to a MAC address missing from COOP. For directly attached hosts with the ACI gateway, Hardware Proxy is recommended, and ARP Flooding is added only when a gratuitous ARP must reach all the hosts.
+      options:
+        npn: { en: "With Hardware Proxy and no routing, the fabric cannot check silent hosts with ARP. Their entries age out, and the spines drop the frames sent to them." }
+    references:
+      - title: "Cisco Application Centric Infrastructure (ACI) Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-application-centric-infrastructure-design-guide.html
+      - title: "Cisco ACI Best Practices Quick Summary - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-aci-best-practices-quick-summary.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dcaci-qz-22-07
+    objective: "2.2.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A retailer merges VLANs 10, 20 and 30, which use the same IP subnet, into `BD-Merge`. Hosts of different VLANs must communicate, but flooded traffic, including ARP, must stay in its VLAN. The exhibit shows the plan of the engineer. All the leafs support Flood in Encapsulation.
+
+        Which two elements of the plan must be changed? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Migration plan (document of the engineer)" }
+        body: |
+          ```text
+          BD-Merge
+            Unicast Routing             Enabled
+            Subnet                      10.1.8.254/22
+            L2 Unknown Unicast          Flood
+            ARP Flooding                Enabled
+            Multi Destination Flooding  Flood in Encapsulation
+
+          EPG       VLAN   Hosts
+          EPG-10    10     Physical servers, load balancer LB1 (MAC 0000.1001.0a01)
+          EPG-20    20     Virtual machines, Allow Micro-Segmentation selected
+          EPG-30    30     Physical servers, load balancer LB1 (MAC 0000.1001.0a01)
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "ARP Flooding, because proxy ARP between the VLANs requires ARP unicast mode" } }
+        - { id: b, text: { en: "The MAC address of LB1, because it is present in two VLANs of the bridge domain" } }
+        - { id: c, text: { en: "The subnet, because each encapsulation VLAN needs its own gateway address" } }
+        - { id: d, text: { en: "The microsegmentation of EPG-20, because it is not supported with this flooding scope" } }
+        - { id: e, text: { en: "L2 Unknown Unicast, because the spine proxy must connect hosts of different VLANs" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          With Flood in Encapsulation, the VLANs still belong to one bridge domain, so a MAC address must be unique across them. LB1 breaks this rule because it uses one MAC address in VLANs 10 and 30. The feature is also not supported on an EPG with any form of microsegmentation. The other settings of the plan are the required ones.
+      options:
+        a: { en: "The opposite is true: Flood in Encapsulation does not work in ARP unicast mode, so ARP Flooding must stay enabled. ACI still performs proxy ARP between the VLANs." }
+        c: { en: "One subnet on the bridge domain is the purpose of the design. Its gateway serves the three VLANs, and ACI routes between hosts of different VLANs." }
+        e: { en: "Hardware Proxy is not supported with Flood in Encapsulation. The value Flood is correct." }
+    references:
+      - title: "Flood in encapsulation for all protocols and proxy ARP across encapsulations | Bridging | Cisco APIC Layer 2 Networking Configuration Guide, Release 6.2(x) - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/l2-configuration/cisco-apic-layer-2-networking-configuration-guide-62x/bridging-62x/flood-in-encapsulation-for-all-protocols.html
+      - title: "Cisco Application Centric Infrastructure (ACI) Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-application-centric-infrastructure-design-guide.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dcaci-qz-22-08
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A logistics company migrates VLAN 20 to a Cisco ACI fabric. Its gateway 10.1.20.254 is on a core switch outside the fabric. The gateway will move to ACI while half of the servers are still behind the external switches. The rules are:
+
+        - The leafs must not learn any server IP address while the core switch is the gateway.
+        - The address 10.1.20.254 must never be active on the core switch and in ACI at the same time.
+        - At the end, all the servers are attached to leaf ports, and unknown unicast frames are no longer flooded.
+
+        Which five steps should the engineer perform? To answer, move the appropriate steps from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: gwon, text: { en: "Enable Unicast Routing on BD-Mig and add the subnet 10.1.20.254/24." } }
+        - { id: badbd, text: { en: "Create BD-Mig with Unicast Routing enabled, Limit IP Learning To Subnet cleared, and Hardware Proxy." } }
+        - { id: proxy, text: { en: "After the last external switch is disconnected, set BD-Mig to Hardware Proxy." } }
+        - { id: bind, text: { en: "Bind an EPG of BD-Mig to VLAN 20 on the leaf ports toward the external switches." } }
+        - { id: encap, text: { en: "Set BD-Mig to Flood in Encapsulation so that ACI can become the gateway." } }
+        - { id: bd, text: { en: "Create BD-Mig with Unicast Routing disabled, and with Flood and ARP Flooding." } }
+        - { id: gwoff, text: { en: "Remove the address 10.1.20.254 from the core switch." } }
+    answer:
+      sequence: [bd, bind, gwoff, gwon, proxy]
+    explanation:
+      correct:
+        en: |
+          While the core switch is the gateway, the bridge domain only extends the VLAN: routing disabled, Flood and ARP Flooding. The gateway address is then removed from the core switch before it is configured in ACI, so it is never active twice. Flood stays in place as long as external switches are connected, because the fabric can lose the MAC addresses behind them. Hardware Proxy comes last, when all the servers are attached to leaf ports.
+      options:
+        badbd: { en: "With Unicast Routing enabled and no limit on learning, the leafs learn the IP addresses of the servers although the gateway is outside. Hardware Proxy also drops frames to external hosts that COOP does not know." }
+        encap: { en: "Flood in Encapsulation keeps the flooding of several merged VLANs separate. Here there is only one VLAN, and the gateway needs only unicast routing and a subnet." }
+    references:
+      - title: "Cisco Application Centric Infrastructure (ACI) Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-application-centric-infrastructure-design-guide.html
+      - title: "Cisco ACI Best Practices Quick Summary - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-aci-best-practices-quick-summary.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dcaci-qz-22-09
+    objective: "2.2.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Host H2 (10.1.1.30) in `BD-Web` is powered on but has never sent a frame, so no leaf and no spine knows its MAC or IP address. `BD-Web` and `BD-App` are in `VRF1`, both have the settings in the exhibit, and contracts allow all the traffic described. H2 answers any ARP request that it receives.
+
+        Consider each of the following events separately. Which two events lead the fabric to learn H2? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Settings of the two bridge domains" }
+        body: |
+          ```text
+          Setting               BD-Web           BD-App
+          Unicast Routing       Enabled          Enabled
+          Subnet                10.1.1.254/24    10.1.2.254/24
+          L2 Unknown Unicast    Hardware Proxy   Hardware Proxy
+          ARP Flooding          Disabled         Disabled
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "H1 in BD-Web has a static ARP entry with the MAC address of H2 and pings H2." } }
+        - { id: b, text: { en: "H5 in BD-App has an ARP entry for 10.1.2.254 and sends a ping to H2." } }
+        - { id: c, text: { en: "H3 in BD-Web has an empty ARP cache and sends a ping to its gateway." } }
+        - { id: d, text: { en: "H4 in BD-Web has an empty ARP cache and sends a ping to H2." } }
+        - { id: e, text: { en: "H6 in BD-Web takes over a floating IP address and sends a gratuitous ARP." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          H2 is learned only if the fabric looks for its IP address. The packet of H5 is routed, and the ARP request of H4 is forwarded according to its target IP address, because ARP Flooding is disabled and unicast routing is enabled. Both lookups for 10.1.1.30 miss in COOP and start ARP glean: the leafs with the subnet send an ARP request from the SVI, and H2 answers.
+      options:
+        a: { en: "H1 sends no ARP request. Its frame is bridged to an unknown MAC address, so it goes to the spine proxy, which drops it. A miss on a MAC address does not start ARP glean." }
+        c: { en: "The local leaf answers the ARP request for the gateway and the ping. Nothing refers to H2." }
+        e: { en: "The target address of a gratuitous ARP is the address of the sender. With ARP Flooding disabled, it is not delivered to all the hosts, and it does not make the fabric look for H2." }
+    references:
+      - title: "Understand ARP Flooding and ARP Gleaning in ACI - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/technical-details/222179-understand-arp-flooding-and-arp-gleaning.html
+      - title: "Products - Cisco ACI Fabric Endpoint Learning White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/products/collateral/networking/cloud-networking/application-centric-infrastructure/fabric-endpoint-learning-wp.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dcaci-qz-22-10
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The gateway of the hosts in `BD-Dmz` is an active/standby firewall pair attached to the same bridge domain. The firewalls also connect to `VRF1` through an L3Out. Each firewall uses its own MAC address for the gateway address. The leafs have learned the IP addresses of the hosts, and the operations team reports three problems:
+
+        - Replies from other bridge domains of `VRF1` reach the hosts without crossing the firewall.
+        - Bridged frames to hosts that have been silent for hours are lost, although the senders have valid ARP entries.
+        - After a firewall failover, the hosts keep the MAC address of the failed firewall in their ARP cache.
+
+        All three problems must be solved by changing as few attributes as possible. The endpoint retention policy cannot be changed. Which change should the engineer make?
+    exhibits:
+      - id: ex1
+        title: { en: "Configuration of BD-Dmz (excerpt)" }
+        body: |
+          ```text
+          apic1# moquery -c fvBD -f 'fv.BD.name=="BD-Dmz"'
+          # fv.BD
+          name                     : BD-Dmz
+          arpFlood                 : no
+          limitIpLearnToSubnets    : no
+          multiDstPktAct           : bd-flood
+          unicastRoute             : yes
+          unkMacUcastAct           : proxy
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Set `unicastRoute` to `no` and `arpFlood` to `yes`." } }
+        - { id: b, text: { en: "Set `unkMacUcastAct` to `flood` and `arpFlood` to `yes`." } }
+        - { id: c, text: { en: "Set `unicastRoute` to `no` and `unkMacUcastAct` to `flood`." } }
+        - { id: d, text: { en: "Set `unicastRoute` to `no`, `unkMacUcastAct` to `flood` and `arpFlood` to `yes`." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          With `unicastRoute` set to `no`, the leafs no longer learn the IP addresses of the hosts, so the replies follow the L3Out to the firewall. The same change solves the failover problem: without unicast routing, ARP is always flooded, whatever the value of `arpFlood`, and the gratuitous ARP of the new active firewall reaches all the hosts. Only the lost frames need a second attribute: with `flood`, frames to a MAC address that has aged out still reach the host.
+      options:
+        a: { en: "The first and third problems are solved, but Hardware Proxy remains. The spines continue to drop frames to MAC addresses missing from COOP, and `arpFlood` has no effect without routing." }
+        b: { en: "The second and third problems are solved, but the leafs still learn the IP addresses of the hosts, and replies still bypass the firewall." }
+        d: { en: "This solves the three problems but changes one attribute too many. Without unicast routing, ARP is flooded even if `arpFlood` is `no`." }
+    references:
+      - title: "Products - Cisco ACI Fabric Endpoint Learning White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/products/collateral/networking/cloud-networking/application-centric-infrastructure/fabric-endpoint-learning-wp.html
+      - title: "Cisco Application Centric Infrastructure (ACI) Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-application-centric-infrastructure-design-guide.html

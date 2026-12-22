@@ -1,0 +1,45 @@
+id: enauto-3e-drift-one-way-compare
+objective: "3.5.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A nightly job compares the TrustSec matrix described in Git (`intent`) with the matrix read from ISE (`live`). The exhibit shows the comparison and simplified data.
+
+    Which difference does the job fail to report?
+exhibits:
+  - id: ex1
+    title: { en: "Comparison" }
+    body: |
+      ```python
+      intent = {("Guests", "Servers"): ("ENABLED", ["Deny_All"]),
+                ("IoT", "Servers"): ("ENABLED", ["MQTT_Only"]),
+                ("Cameras", "Video"): ("ENABLED", ["RTSP_Only"])}
+      live = {("Guests", "Servers"): ("MONITOR", ["Deny_All"]),
+              ("Staff", "Servers"): ("ENABLED", ["Permit_All"]),
+              ("Cameras", "Video"): ("ENABLED", ["RTSP_Only"])}
+
+      for pair in intent:
+          if intent[pair] != live.get(pair):
+              print("DRIFT", pair)
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The cell `Guests` to `Servers`, whose status is different" } }
+    - { id: b, text: { en: "The cell `Staff` to `Servers`, which exists only in ISE" } }
+    - { id: c, text: { en: "The cell `IoT` to `Servers`, which exists only in Git" } }
+    - { id: d, text: { en: "None: the three differences between the two matrices are reported" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "The loop goes through the cells of Git only. It finds the changed cells and the missing ones, but not those that somebody added in ISE. These additions are important: an undocumented permit opens a path. The job must compare the union of the keys, `intent.keys() | live.keys()`."
+  options:
+    a: { en: "The two tuples differ, `ENABLED` against `MONITOR`, so the job reports this cell." }
+    c: { en: "`live.get(pair)` returns `None` for this pair. `None` differs from the tuple of Git, so the job reports the cell." }
+    d: { en: "The loop reads only the pairs of `intent`. A pair that is absent from Git is never examined." }
+references:
+  - title: "cisco.ise.egress_matrix_cell module – Resource module for Egress Matrix Cell — Ansible Community Documentation"
+    url: https://docs.ansible.com/ansible/11/collections/cisco/ise/egress_matrix_cell_module.html
+  - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Segmentation [Cisco Identity Services Engine] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_segmentation.html

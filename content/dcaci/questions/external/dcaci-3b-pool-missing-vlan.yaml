@@ -1,0 +1,42 @@
+id: dcaci-3b-pool-missing-vlan
+objective: "3.1.2"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A static port with VLAN 421 was added to `EPG-Web` on Leaf103, and the EPG shows fault F0467. The physical domain `Phys-Prod` is the only domain of the EPG, and it is in the AAEP of the port. The exhibit shows the APIC output.
+
+    What should the engineer do so that the binding is deployed?
+exhibits:
+  - id: exhibit
+    title: { en: "APIC output" }
+    body: |
+      ```text
+      APIC1# moquery -c faultInst -f 'fault.Inst.code=="F0467"' | grep EPG-Web
+      descr : Configuration failed for uni/tn-Prod/ap-App1/epg-EPG-Web node 103 eth1/13
+       due to Invalid VLAN Configuration, debug message: invalid-vlan: vlan-421
+      APIC1# moquery -c infraRsVlanNs | grep -A 15 Phys-Prod | grep tDn
+      tDn : uni/infra/vlanns-[Pool-Prod]-static
+      APIC1# moquery -c fvnsEncapBlk | grep Pool-Prod
+      dn : uni/infra/vlanns-[Pool-Prod]-static/from-[vlan-420]-to-[vlan-420]
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Associate the domain `Phys-Prod` with the pool `Pool-Prod`" } }
+    - { id: b, text: { en: "Add the domain `Phys-Prod` to the AAEP of port 1/13 again" } }
+    - { id: c, text: { en: "Add an encapsulation block for VLAN 421 to `Pool-Prod`" } }
+    - { id: d, text: { en: "Remove the other EPG that uses VLAN 421 on Leaf103" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "The static pool of the domain holds one block, from VLAN 420 to VLAN 420. VLAN 421 is therefore not a VLAN of any domain of the EPG, which is what `invalid-vlan` reports. Extending the pool with a block for VLAN 421 completes the chain."
+  options:
+    a: { en: "The second command shows that this association exists: the `tDn` of the domain is `Pool-Prod`." }
+    b: { en: "The stem says that the AAEP already contains the domain. A domain missing from the AAEP gives an `invalid-path` message." }
+    d: { en: "A VLAN used by another EPG on the leaf gives the message `encap-already-in-use`, not `invalid-vlan`." }
+references:
+  - title: "Troubleshoot Address ACI Fault Code F0467 - Cisco"
+    url: https://www.cisco.com/c/en/us/support/docs/software/aci-data-center/220876-address-aci-fault-code-f0467-invalid-vl.html
+  - title: "Endpoint groups | EPGs | Cisco APIC Layer 2 Networking Configuration Guide, Release 6.2(x) - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/l2-configuration/cisco-apic-layer-2-networking-configuration-guide-62x/epgs-62x/endpoint-groups.html

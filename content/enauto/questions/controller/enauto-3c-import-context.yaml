@@ -1,0 +1,49 @@
+id: enauto-3c-import-context
+objective: "3.3.1"
+type: multi
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The exhibits show a macro file and the template that uses it. The data contains `ports` and `voice_vlan: 110`, and the environment has the default `undefined` class. The result contains ` switchport voice vlan` without a number.
+
+    Which two changes, each one on its own, correct the result? (Choose two.)
+exhibits:
+  - id: mac
+    title: { en: "macros.j2" }
+    body: |
+      ```text
+      {% macro access_port(name, vlan) %}
+      interface {{ name }}
+       switchport access vlan {{ vlan }}
+       switchport voice vlan {{ voice_vlan }}
+      {% endmacro %}
+      ```
+  - id: tpl
+    title: { en: "access.j2" }
+    body: |
+      ```text
+      {% import "macros.j2" as m %}
+      {% for p in ports %}
+      {{ m.access_port(p.name, p.vlan) }}
+      {% endfor %}
+      ```
+body:
+  choose: 2
+  options:
+    - { id: a, text: { en: "Import the macro with `{% from \"macros.j2\" import access_port %}`, and call `access_port()`." } }
+    - { id: b, text: { en: "Add `voice_vlan` to the parameters of the macro, and pass it in each call." } }
+    - { id: c, text: { en: "Write `{% set voice_vlan = voice_vlan %}` before the `import` line." } }
+    - { id: d, text: { en: "Write `{% import \"macros.j2\" as m with context %}`." } }
+    - { id: e, text: { en: "Write `{{ voice_vlan | default(none) }}` in the macro." } }
+answer: { optionIds: [b, d] }
+explanation:
+  correct:
+    en: "An imported template doesn't see the variables of the template that imports it, unless the tag contains `with context`. A parameter is the other solution: the caller reads `voice_vlan` in its own context and passes the value to the macro."
+  options:
+    a: { en: "This form imports one name instead of the whole module. The macro still doesn't have access to the current variables." }
+    c: { en: "This creates the variable in the importing template, where it already exists. The imported file doesn't receive it." }
+    e: { en: "The variable is still undefined in the macro, so the line becomes ` switchport voice vlan None`." }
+references:
+  - title: "Template Designer Documentation — Jinja Documentation (3.1.x)"
+    url: https://jinja.palletsprojects.com/en/stable/templates/

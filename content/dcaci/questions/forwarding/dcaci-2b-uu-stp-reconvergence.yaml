@@ -1,0 +1,42 @@
+id: dcaci-2b-uu-stp-reconvergence
+objective: "2.2.2"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    BD-Legacy extends a VLAN to external switches connected to Leaf102 (active path) and Leaf104 (blocked by spanning tree). The exhibit shows an excerpt of its configuration. When the link to Leaf102 fails, spanning tree opens the path through Leaf104. For several minutes, servers on Leaf101 cannot reach the external hosts, although the servers still hold valid ARP entries for them. Each external host becomes reachable again as soon as it sends traffic.
+
+    Which change to the bridge domain prevents this interruption?
+exhibits:
+  - id: ex1
+    title: { en: "Configuration of BD-Legacy (excerpt)" }
+    body: |
+      ```text
+      apic1# moquery -c fvBD -f 'fv.BD.name=="BD-Legacy"'
+      # fv.BD
+      name                     : BD-Legacy
+      arpFlood                 : yes
+      limitIpLearnToSubnets    : yes
+      multiDstPktAct           : bd-flood
+      unicastRoute             : yes
+      unkMacUcastAct           : proxy
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Set L2 Unknown Unicast to Flood." } }
+    - { id: b, text: { en: "Disable Limit IP Learning To Subnet." } }
+    - { id: c, text: { en: "Set Multi Destination Flooding to Drop." } }
+    - { id: d, text: { en: "Clear the ARP Flooding option." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      When the link fails, Leaf102 clears the endpoints learned behind it. The servers keep their ARP entries and continue to send unicast frames, which are now unknown unicast. In hardware proxy mode, the spines drop them until each external host has spoken through Leaf104. With Flood, the frames reach Leaf104 immediately. This is why Cisco recommends Flood for bridge domains connected to an existing Layer 2 network.
+  options:
+    b: { en: "This option restricts which IP addresses are learned. Disabling it does not deliver frames to a MAC address that the fabric no longer knows." }
+    c: { en: "This setting concerns broadcast, Layer 2 multicast and link-layer traffic. Dropping it would break ARP and would not help unicast frames." }
+    d: { en: "The servers have valid ARP entries, so they send no ARP request. Changing how requests are forwarded has no effect on their unicast frames." }
+references:
+  - title: "Cisco Application Centric Infrastructure (ACI) Design Guide - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-application-centric-infrastructure-design-guide.html

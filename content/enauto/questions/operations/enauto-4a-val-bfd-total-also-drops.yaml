@@ -1,0 +1,47 @@
+id: enauto-4a-val-bfd-total-also-drops
+objective: "4.1.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A new control policy is applied in SD-WAN Manager, and its job is successful. The script in the first exhibit then checks router R11 and prints `PASS`, but the users of R11 can't reach six branches any more. The second exhibit compares the replies that the script received before and after the change.
+
+    Which change makes the script detect this problem?
+exhibits:
+  - id: code
+    title: { en: "Post-check" }
+    body: |
+      ```python
+      r = manager.call("GET", "/device/bfd/sessions",
+                       params={"deviceId": "10.255.0.11"})
+      sessions = r["data"]
+      ok = all(s["state"] == "up" for s in sessions)
+      print("R11", "PASS" if ok else "FAIL")
+      ```
+  - id: rep
+    title: { en: "Replies for R11 (summary)" }
+    body: |
+      ```text
+      Time              Sessions in data   state "up"
+      Before the change               18           18
+      After the change                12           12
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Save the list of sessions before the change, and require that each of them is still present and up" } }
+    - { id: b, text: { en: "Also require that all the control connections of R11 are up" } }
+    - { id: c, text: { en: "Run the check only when the job of the policy has ended successfully" } }
+    - { id: d, text: { en: "Replace `all()` with `any()`, so that the check is true when a session is up" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      The script tests only the sessions that the reply contains. Six sessions of the first reply are missing from the second one, and the 12 others are up, so `all()` returns `True`. The script can find a missing session only if it knows which sessions existed before the change.
+  options:
+    b: { en: "The control connections go to the control components, not to the branches. They can be up while the tunnels to six branches are missing." }
+    c: { en: "The job was already successful. This condition doesn't change what the check calculates." }
+    d: { en: "This test is weaker. It would return `True` with a single session up." }
+references:
+  - title: "Device Realtime Monitoring - Cisco Catalyst SD-WAN Manager API, Release 26.2 - Cisco DevNet"
+    url: https://developer.cisco.com/docs/sdwan/device-realtime-monitoring/

@@ -1,0 +1,42 @@
+id: dcaci-2b-uu-coop-key-not-found
+objective: "2.2.2"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Host H1 on Leaf101 sends bridged unicast frames to the MAC address 0000.1001.0102 in the same bridge domain. L2 Unknown Unicast is set to Hardware Proxy, and the VNID of the bridge domain is 16351141. The exhibit shows the output of Leaf101 and Spine201.
+
+    What happens to the frames?
+exhibits:
+  - id: ex1
+    title: { en: "Endpoint table of Leaf101 and COOP database of Spine201" }
+    body: |
+      ```text
+      Leaf101# show endpoint mac 0000.1001.0102
+      +-----------------------------------+---------------+-----------------+--------------+-------------+
+           VLAN/                           Encap           MAC Address       MAC Info/       Interface
+           Domain                          VLAN            IP Address        IP Info
+      +-----------------------------------+---------------+-----------------+--------------+-------------+
+
+      Spine201# show coop internal info repo ep key 16351141 00:00:10:01:01:02
+      Key not found in repo
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Leaf101 drops them, because it has no endpoint entry for the destination." } }
+    - { id: b, text: { en: "The spine floods them to every leaf on which the bridge domain is deployed." } }
+    - { id: c, text: { en: "The spine holds them while the leaf switches send ARP requests for the destination." } }
+    - { id: d, text: { en: "Leaf101 sends them to the spine proxy, and the spine drops them." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      In hardware proxy mode, the ingress leaf forwards a frame with an unknown destination MAC address to the anycast proxy address of the spines. The spine looks up the MAC address in COOP with the bridge domain VNID. "Key not found in repo" means that the endpoint is unknown in the whole fabric, so the spine drops the unknown unicast frame.
+  options:
+    a: { en: "A miss on the ingress leaf is not a reason to drop: in hardware proxy mode, the leaf sends the frame to the spines for a COOP lookup." }
+    b: { en: "The spine never floods as a fallback in hardware proxy mode. Flooding is the behavior of the Flood setting." }
+    c: { en: "ARP glean resolves an unknown IP address. A lookup of a MAC address that is not in COOP does not start it." }
+references:
+  - title: "Troubleshoot ACI Intra-Fabric Forwarding - Layer 2 Forwarding - Cisco"
+    url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/218035-troubleshoot-aci-intra-fabric-forwarding.html

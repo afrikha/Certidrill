@@ -1,0 +1,49 @@
+id: enauto-2a-nm-ntp-unapproved-server
+objective: "2.1.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A company requires that its routers use the two approved NTP servers and no other server. The compliance script in the exhibit reports `R7` as compliant, although its running configuration contains the three lines shown.
+
+    Which change makes the script enforce the requirement?
+exhibits:
+  - id: code
+    title: { en: "Code (extract)" }
+    body: |
+      ```python
+      WANTED = ["ntp server 198.51.100.10", "ntp server 198.51.100.11"]
+      show = "show running-config | include ^ntp server"
+      present = conn.send_command(show).splitlines()
+      todo = [line for line in WANTED if line not in present]
+      if todo:
+          conn.send_config_set(todo)
+      else:
+          print("compliant")
+      ```
+  - id: out
+    title: { en: "Output of the show command on R7" }
+    body: |
+      ```text
+      ntp server 198.51.100.10
+      ntp server 198.51.100.11
+      ntp server 203.0.113.9
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Send all the lines of `WANTED` at each run, instead of the `todo` list" } }
+    - { id: b, text: { en: "Add `error_pattern=r\"% Invalid\"` to `send_config_set()`" } }
+    - { id: c, text: { en: "Replace `include ^ntp server` with `section ntp` in the show command" } }
+    - { id: d, text: { en: "Also send `no` followed by each line of `present` that is not in `WANTED`" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "The script looks only for approved lines that are missing. It never looks for extra lines, so an unapproved server goes unnoticed. With Netmiko, the script must compute both parts of the difference, and remove the extra lines with their `no` form."
+  options:
+    a: { en: "The approved servers would be sent again, but `ntp server 203.0.113.9` would stay: IOS XE adds the lines, it doesn't replace the list." }
+    b: { en: "No command is rejected here. The script sends nothing, because the list is empty." }
+    c: { en: "The script already reads the three lines. The problem is what it does with them." }
+references:
+  - title: "netmiko.base_connection API documentation"
+    url: https://ktbyers.github.io/netmiko/docs/netmiko/base_connection.html

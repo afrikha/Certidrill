@@ -1,0 +1,48 @@
+id: enauto-3f-te-reset-epoch
+objective: "3.6.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A script receives the reply in the exhibit from the ThousandEyes API, then never sends another request and reports no error. The wait should end when the limit is reset, and not later. `time` is imported.
+
+    Which line must replace the `time.sleep()` line?
+exhibits:
+  - id: reply
+    title: { en: "Reply" }
+    body: |
+      ```text
+      HTTP/1.1 429 Too Many Requests
+      X-Organization-Rate-Limit-Limit: 240
+      X-Organization-Rate-Limit-Remaining: 0
+      X-Organization-Rate-Limit-Reset: 1798020060
+      ```
+  - id: code
+    title: { en: "Script" }
+    body: |
+      ```python
+      if reply.status_code == 429:
+          reset = int(reply.headers["X-Organization-Rate-Limit-Reset"])
+          time.sleep(reset)
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`time.sleep(reset / 1000)`" } }
+    - { id: b, text: { en: "`time.sleep(max(0, reset - time.time()))`" } }
+    - { id: c, text: { en: "`time.sleep(max(0, reset - time.monotonic()))`" } }
+    - { id: d, text: { en: "`time.sleep(int(reply.headers[\"X-Organization-Rate-Limit-Remaining\"]))`" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      `X-Organization-Rate-Limit-Reset` is the time of the next reset, in seconds since the epoch. It isn't a number of seconds to wait. The delay is the difference between this time and the current time, which `time.time()` gives in the same unit. `max(0, ...)` avoids a negative value when the reset has just passed.
+  options:
+    a: { en: "The value is already in seconds. This line would wait for about three weeks." }
+    c: { en: "`time.monotonic()` has an arbitrary origin, so the difference with an epoch time has no meaning." }
+    d: { en: "The number of remaining requests is 0. The script would send the next request immediately." }
+references:
+  - title: "Rate Limits - ThousandEyes API v7 - Cisco DevNet"
+    url: https://developer.cisco.com/docs/thousandeyes/rate-limits/
+  - title: "time — Time access and conversions — Python 3.15.3 documentation"
+    url: https://docs.python.org/3/library/time.html

@@ -1,0 +1,46 @@
+id: dcaci-3d-interleak-profile
+objective: "3.2.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    `L3Out-WAN` uses OSPF on border leaf Leaf103. The external route 172.16.20.0/24 is in the routing table of `VRF1` on Leaf103, but not on Leaf101. Another L3Out in the same VRF, also on Leaf103, uses EIGRP, and its external routes are present on Leaf101. The exhibit shows output from Leaf103.
+
+    What is the most likely cause?
+exhibits:
+  - id: exhibit
+    title: { en: "BGP process on Leaf103 (shortened)" }
+    body: |
+      ```text
+      Leaf103# show bgp process vrf Prod:VRF1
+      BGP Information for VRF Prod:VRF1
+      VRF state                      : UP
+      VRF VNID                       : 2392068
+      ...
+          Redistribution
+              direct, route-map permit-all
+              static, route-map imp-ctx-bgp-st-interleak-2392068
+              ospf, route-map imp-ctx-proto-interleak-2392068
+              coop, route-map exp-ctx-st-2392068
+              eigrp, route-map permit-all
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The BGP route reflector policy is not selected in the pod policy group." } }
+    - { id: b, text: { en: "Route Control Enforcement for import is enabled without a matching subnet." } }
+    - { id: c, text: { en: "The external EPG of `L3Out-WAN` has no subnet that includes the route." } }
+    - { id: d, text: { en: "An interleak route profile is applied to `L3Out-WAN` and does not match the route." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "Without an interleak route profile, OSPF is redistributed into BGP with the route map `permit-all`, as EIGRP is in the exhibit. The name `imp-ctx-proto-interleak-...` shows that a profile is applied to OSPF. It permits only the routes that it matches, so an unmatched route never enters BGP and stays on the border leaf."
+  options:
+    a: { en: "BGP would not run on the leafs, and the EIGRP routes would be missing on Leaf101 too." }
+    b: { en: "With OSPF, this setting keeps the route out of the routing table of Leaf103. Here, the route is installed on Leaf103." }
+    c: { en: "The subnets of the external EPG classify packets. By default, all learned routes are redistributed into BGP whatever these subnets are." }
+references:
+  - title: "Troubleshoot ACI External Forwarding - Cisco"
+    url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/218046-troubleshoot-aci-external-forwarding.html
+  - title: "Cisco Application Centric Infrastructure - ACI Fabric L3Out White Paper - Cisco"
+    url: https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/application-centric-infrastructure/guide-c07-743150.html
