@@ -70,7 +70,7 @@ The fabric uses VXLAN with BGP EVPN, provisioned automatically. It can be a sing
 | --- | --- |
 | Loss of the cloud connection | The switches keep all the protocols locally: the fabric **continues to forward traffic**. Configuration changes and telemetry wait until the connection returns |
 | Who runs the controller | Cisco only. It is not offered as software to install on site |
-| Licenses | A subscription per switch. Essentials is for general fabrics, **Premier** for AI fabrics; all switches of a fabric use the same tier |
+| Licenses | A subscription per switch. Essentials is for general fabrics, **Premier** for the full-stack AI option; all switches of a fabric use the same tier |
 | Servers | The controller gives a high-level view of servers and storage; Intersight, optional, manages them in detail |
 | Rack scale | The data sheet includes the NVIDIA GB300 NVL72, managed as one object |
 
@@ -136,7 +136,7 @@ AI Canvas is not a third way to build. It is used **with** either of them.
 
 - AI PODs: validated, modular UCS, Nexus, partner storage and software. Foundation of the Cisco Secure AI Factory with NVIDIA. Workload PODs run AI; Services PODs provide shared functions.
 - AI PODs grow by scale units: a pair of leaves and their servers, from 32 to 128 GPUs per unit with the C885A M8.
-- Hyperfabric: switches on site, controller in Cisco's cloud. Two options: networking only or full stack. AI fabrics use the Premier tier.
+- Hyperfabric: switches on site, controller in Cisco's cloud. Two options: networking only or full stack. The full-stack option uses the Premier tier.
 - If the cloud connection is lost, a Hyperfabric fabric keeps forwarding; only changes and telemetry wait.
 - AI Canvas: collaborative workspace of Cisco Cloud Control for people and AI agents. Reasoning mode needs the operator to approve its plan.
 - AI Assistant answers a question; AI Canvas carries an investigation.
