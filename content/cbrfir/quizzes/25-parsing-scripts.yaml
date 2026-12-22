@@ -1,0 +1,454 @@
+chapter: 25-parsing-scripts
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: cbrfir-qz-25-01
+    objective: "2.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An analyst must extract the column `status` from the proxy export in the exhibit. Every row contains a browser name such as this one.
+
+        Which tool reads the column correctly in all rows?
+    exhibits:
+      - id: ex1
+        title: { en: "proxy.csv (header and one row)" }
+        body: |
+          ```text
+          time,client,method,host,user_agent,status
+          2026-12-14T02:15:08Z,10.20.8.17,GET,updates.example.net,"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko)",200
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "`cut` with the options `-d, -f6`" } }
+        - { id: b, text: { en: "The `csv` module of Python" } }
+        - { id: c, text: { en: "`awk` with the options `-F, '{print $6}'`" } }
+        - { id: d, text: { en: "`tr` with the arguments `',' '\\t'`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The browser name contains a comma, and the field is therefore between quotation marks. A CSV parser knows this rule and keeps the field in one piece, so `status` is 200. `Import-Csv` in PowerShell works in the same way.
+      options:
+        a: { en: "`cut` splits at every comma, including the one inside the quotation marks. The sixth field is then the end of the browser name." }
+        c: { en: "With `-F,`, awk also splits at every comma and prints a part of the browser name." }
+        d: { en: "`tr` replaces every comma, also the one inside the browser name, and it does not select a column." }
+    references:
+      - title: "csv — CSV file reading and writing — Python 3.15.3 documentation"
+        url: https://docs.python.org/3/library/csv.html
+
+  # ------------------------------------------------------------------ 2
+  - id: cbrfir-qz-25-02
+    objective: "2.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An analyst runs the command in the exhibit on the log of a mail relay. The draft report says: "The host 203.0.113.45 connected four times."
+
+        What does the number 4 really count?
+    exhibits:
+      - id: ex1
+        title: { en: "Log and command" }
+        body: |
+          ```text
+          $ cat relay.log
+          02:14:51 connect from 203.0.113.45
+          02:14:52 reject from 203.0.113.45: relay of 203.0.113.45 denied
+          02:15:03 connect from 198.51.100.7
+          02:15:09 connect from 203.0.113.45
+          02:15:10 reject from 198.51.100.7: relay of 203.0.113.45 denied
+
+          $ grep -cF '203.0.113.45' relay.log
+          4
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The lines that contain the address" } }
+        - { id: b, text: { en: "The times that the address is written" } }
+        - { id: c, text: { en: "The connections that the address opened" } }
+        - { id: d, text: { en: "The lines that do not contain the address" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          With `-c`, `grep` counts the lines that match, whatever their meaning. Here two of the four lines are connections and two are rejections. To count the connections, the pattern must describe that event: `connect from 203.0.113.45`.
+      options:
+        b: { en: "The address is written five times, twice on the second line. `grep -o` followed by `wc -l` gives this number." }
+        c: { en: "The log shows two connections from this address, at 02:14:51 and 02:15:09." }
+        d: { en: "This is the effect of `-v` combined with `-c`. Only one line does not contain the address." }
+    references:
+      - title: "grep(1) - Linux manual page"
+        url: https://man7.org/linux/man-pages/man1/grep.1.html
+
+  # ------------------------------------------------------------------ 3
+  - id: cbrfir-qz-25-03
+    objective: "2.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A DNS export has 5,000 lines, one for each request, in the order time, client and domain. The exhibit shows a test of the script that reads it.
+
+        How should the script be corrected?
+    exhibits:
+      - id: ex1
+        title: { en: "Python session" }
+        body: |
+          ```text
+          >>> with open("dns.csv", newline="", encoding="utf-8") as f:
+          ...     rows = list(csv.DictReader(f))
+          >>> len(rows)
+          4999
+          >>> list(rows[0])
+          ['2026-12-14T02:00:00Z', '10.20.8.17', 'updates.example.net']
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Call `next(f)` before `DictReader`, so that the header line is skipped." } }
+        - { id: b, text: { en: "Open the file with `errors=\"replace\"`, so that the damaged line is read." } }
+        - { id: c, text: { en: "Remove `newline=\"\"` from `open`, so that the last line is also counted." } }
+        - { id: d, text: { en: "Pass the three names in `fieldnames`, so that line 1 is read as data." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The names of the columns are the values of a request: the file has no header, and `DictReader` used its first line as field names. One request is therefore missing from the data. With `fieldnames=["time", "client", "domain"]`, all 5,000 lines are data and the columns have useful names.
+      options:
+        a: { en: "The file has no header. This would drop the first request, and the second one would become the field names." }
+        b: { en: "`errors` concerns bytes that cannot be decoded. The missing line was read, but as a header." }
+        c: { en: "`newline=\"\"` is the recommended way to open a CSV file. The first line is missing from the result, not the last one." }
+    references:
+      - title: "csv — CSV file reading and writing — Python 3.15.3 documentation"
+        url: https://docs.python.org/3/library/csv.html
+
+  # ------------------------------------------------------------------ 4
+  - id: cbrfir-qz-25-04
+    objective: "2.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script collects events from the Cisco Secure Endpoint API v1, page after page. After many pages, it receives the answer in the exhibit. The collection must be complete.
+
+        What should the script do?
+    exhibits:
+      - id: ex1
+        title: { en: "Answer to the last request (extract)" }
+        body: |
+          ```text
+          HTTP/1.1 429
+          X-RateLimit-Remaining: 0
+          X-RateLimit-Reset: 840
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Save the pages received so far and end normally, because no events remain" } }
+        - { id: b, text: { en: "Request a new API key, because the current key was rejected by the server" } }
+        - { id: c, text: { en: "Wait 840 seconds, then send the request for the same page again" } }
+        - { id: d, text: { en: "Continue at once with the page after this one, and note the missing page" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Status 429 means that the client has used all the requests allowed in the period. `X-RateLimit-Reset` gives the number of seconds before the limit is reset. The page was not delivered, so the script must request the same page again after the pause.
+      options:
+        a: { en: "`X-RateLimit-Remaining: 0` counts the requests that are still allowed, not the events. The end of the data is shown by an answer without a `next` link." }
+        b: { en: "The key is valid. A problem with the credentials gives another status, such as 401." }
+        d: { en: "The next request would be refused too, and a page that is skipped leaves a gap in the collection." }
+    references:
+      - title: "Overview - Secure Endpoint API - Cisco DevNet"
+        url: https://developer.cisco.com/docs/secure-endpoint/overview/
+
+  # ------------------------------------------------------------------ 5
+  - id: cbrfir-qz-25-05
+    objective: "2.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        After an incident, a company with 9,000 users wants to keep all its Cisco Umbrella DNS logs for one year and to search them with its own Python scripts. A delay of some minutes is accepted.
+
+        How should the logs be collected from now on?
+    body:
+      options:
+        - { id: a, text: { en: "A script requests `activity/dns` each night, with the largest possible value of `limit`" } }
+        - { id: b, text: { en: "Umbrella exports the logs to an S3 bucket of the company, and the scripts read the files" } }
+        - { id: c, text: { en: "A script subscribes to the sessions of Cisco ISE through pxGrid and stores each change" } }
+        - { id: d, text: { en: "Umbrella exports the logs to a bucket managed by Cisco, where they stay for the whole year" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The export sends every log as compressed CSV files, about every ten minutes. In a bucket that the company manages, the company decides how long the files are kept. Python reads them with `gzip` and `csv`, without a request to the reporting API.
+      options:
+        a: { en: "This endpoint is made for targeted searches and returns a long result in parts. One request each night would not guarantee that all the records of 9,000 users are collected." }
+        c: { en: "pxGrid shares context, such as the user and the port behind an address. It does not contain the DNS requests." }
+        d: { en: "In a bucket managed by Cisco, the logs are kept for 30 days at most." }
+    references:
+      - title: "Understand Centralized Umbrella Log Management with Amazon's S3 Service for MSP, MSSP, and Multi-org Customers"
+        url: https://www.cisco.com/c/en/us/support/docs/security/umbrella/224937-guide-to-centralized-umbrella-log.html
+
+  # ------------------------------------------------------------------ 6
+  - id: cbrfir-qz-25-06
+    objective: "2.5.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script counts the packets denied by a Cisco ASA (message 106023) by source address and destination port. It looks for the text `src <interface>:<address>/<port> dst`, with one space before `dst`, and counts the 106023 lines that do not match. The exhibit shows its result and three of the unparsed lines, chosen at random.
+
+        The report must name the source with the most denied packets. What should the analyst do?
+    exhibits:
+      - id: ex1
+        title: { en: "Result of the script" }
+        body: |
+          ```text
+              41 203.0.113.45    3389
+              17 198.51.100.7    22
+          unparsed 106023 lines: 3906
+          ```
+      - id: ex2
+        title: { en: "Unparsed lines (date and host name removed)" }
+        body: |
+          ```text
+          %ASA-4-106023: Deny tcp src vpn:10.99.0.23/50112(LOCAL\vpn-07) dst inside:10.20.8.5/445 by access-group "VPN-IN" [0x0, 0x0]
+          %ASA-4-106023: Deny icmp src outside:198.51.100.7 dst inside:10.20.8.17 (type 8, code 0) by access-group "OUT-IN" [0x0, 0x0]
+          %ASA-4-106023: Deny tcp src vpn:10.99.0.23/50113(LOCAL\vpn-07) dst inside:10.20.8.6/445 by access-group "VPN-IN" [0x0, 0x0]
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Name 203.0.113.45, because its count is higher than that of all the other parsed sources" } }
+        - { id: b, text: { en: "Name 203.0.113.45, and add that the unparsed lines are ICMP messages without ports" } }
+        - { id: c, text: { en: "Name no source yet: extend the pattern to the two other forms, then count again" } }
+        - { id: d, text: { en: "Name no source at all: the unparsed lines show that the log file was damaged" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The ranking rests on 58 lines, while 3,906 were not read. The samples show two valid forms that the pattern does not accept: a user name after the source port, and ICMP without ports. An internal VPN address that contacts port 445 of several hosts may be the main source. The pattern must be extended before the ranking can be used.
+      options:
+        a: { en: "The comparison covers less than 2 % of the messages. The unparsed ones can change the first place." }
+        b: { en: "Only one of the three samples is ICMP. The two others are TCP messages with ports, and they are missing because of the user name." }
+        d: { en: "The lines are complete and follow the format of the message. The pattern is too narrow, not the file damaged." }
+    references:
+      - title: "Cisco Secure Firewall ASA Series Syslog Messages - Syslog Messages 101001 to 199027"
+        url: https://www.cisco.com/c/en/us/td/docs/security/asa/syslog/asa-syslog/syslog-messages-101001-to-199021.html
+      - title: "re — Regular expression operations — Python 3.15.3 documentation"
+        url: https://docs.python.org/3/library/re.html
+
+  # ------------------------------------------------------------------ 7
+  - id: cbrfir-qz-25-07
+    objective: "2.5.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        In the file `proxy.txt`, each line is one request and starts with the address of the client. The requests are in the order of their time, and the clients are mixed. The file `known.txt` contains one known address on each line.
+
+        Match each question with the command that answers it. Each command can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: once, text: { en: "`awk '{print $1}' proxy.txt | sort | uniq -u`" } }
+        - { id: adj, text: { en: "`awk '{print $1}' proxy.txt | uniq -u`" } }
+        - { id: top, text: { en: "`awk '{print $1}' proxy.txt | sort | uniq -c | sort -rn | head -1`" } }
+        - { id: unk, text: { en: "`grep -vwFf known.txt proxy.txt`" } }
+        - { id: num, text: { en: "`awk '{print $1}' proxy.txt | sort -u | wc -l`" } }
+        - { id: rep, text: { en: "`awk '{print $1}' proxy.txt | sort | uniq -d`" } }
+      targets:
+        - { id: t1, text: { en: "How many different clients sent requests?" } }
+        - { id: t2, text: { en: "Which clients sent exactly one request in the whole file?" } }
+        - { id: t3, text: { en: "Which client sent the most requests?" } }
+        - { id: t4, text: { en: "Which lines contain none of the known addresses?" } }
+    answer:
+      mapping: { t1: num, t2: once, t3: top, t4: unk }
+    explanation:
+      correct:
+        en: |
+          `sort -u` keeps each address once, and `wc -l` counts them. After a sort, `uniq -u` prints only the lines that are not repeated, which finds the rare clients. `uniq -c` with a descending numeric sort puts the largest count first. `grep -f` reads the patterns from a file, `-F` and `-w` compare exact addresses, and `-v` keeps the lines without a match.
+      options:
+        adj: { en: "`uniq` compares only adjacent lines. Without a sort, a client with many separate requests also appears in the result, several times." }
+        rep: { en: "`uniq -d` prints the addresses that appear at least twice, the opposite of the rare clients." }
+    references:
+      - title: "uniq(1) - Linux manual page"
+        url: https://man7.org/linux/man-pages/man1/uniq.1.html
+      - title: "grep(1) - Linux manual page"
+        url: https://man7.org/linux/man-pages/man1/grep.1.html
+
+  # ------------------------------------------------------------------ 8
+  - id: cbrfir-qz-25-08
+    objective: "2.5.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A script merged seven records from different sources, but it sorted them as text. All the clocks were correct. The investigation covers the period from 02:10 to 02:20 UTC on 14 December 2026.
+
+        Which five records belong to this period, and in which order did they happen? To answer, move the appropriate records to the answer area and arrange them from the earliest to the latest.
+    exhibits:
+      - id: ex1
+        title: { en: "Records, with the time as each source wrote it" }
+        body: |
+          ```text
+          Record  Source           Time in the source
+          R1      Umbrella         1797214508000
+          R2      Umbrella         1797218108000
+          R3      Secure Endpoint  1797214500
+          R4      Proxy, New York  [13/Dec/2026:21:16:40 -0500]
+          R5      Web server       [14/Dec/2026:02:16:05 +0100]
+          R6      Mail server      2026-12-14T03:14:20+01:00
+          R7      ISE (pxGrid)     2026-12-14T02:17:30.12Z
+
+          Reference: 1797214500 seconds = 2026-12-14T02:15:00Z
+          ```
+    body:
+      count: 5
+      actions:
+        - { id: r1, text: { en: "R1: a workstation asks for the address of `updates.example.net`" } }
+        - { id: r2, text: { en: "R2: a workstation asks for the address of `cdn.example.org`" } }
+        - { id: r3, text: { en: "R3: a malicious file is detected on a workstation" } }
+        - { id: r4, text: { en: "R4: a client sends 80 MB through the proxy" } }
+        - { id: r5, text: { en: "R5: an administrator logs on to the web server" } }
+        - { id: r6, text: { en: "R6: a message with an attachment is delivered" } }
+        - { id: r7, text: { en: "R7: a session starts on a switch port" } }
+    answer:
+      sequence: [r6, r3, r1, r4, r7]
+    explanation:
+      correct:
+        en: |
+          In UTC, the records of the period are R6 at 02:14:20, R3 at 02:15:00, R1 at 02:15:08, R4 at 02:16:40 and R7 at 02:17:30. The offset is subtracted from the local time: 03:14:20 minus one hour, and 21:16:40 plus five hours, which is already 14 December. The Umbrella value has 13 digits because it counts milliseconds, and it is 8 seconds after the reference.
+      options:
+        r2: { en: "1797218108000 milliseconds are 3,608 seconds after the reference, so this request was made at 03:15:08 UTC." }
+        r5: { en: "02:16:05 with the offset +0100 is 01:16:05 UTC, before the period starts." }
+    references:
+      - title: "Log Files - Apache HTTP Server Version 2.4"
+        url: https://httpd.apache.org/docs/2.4/logs.html
+      - title: "Get Activity DNS - Cloud Security API - Cisco DevNet"
+        url: https://developer.cisco.com/docs/cloud-security/umbrella-api-api-reference-reports-reporting-api-activity-get-activity-dns/
+
+  # ------------------------------------------------------------------ 9
+  - id: cbrfir-qz-25-09
+    objective: "2.5.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An analyst wants to know whether the address 203.0.113.45, which failed to log on many times, also logged on successfully to the server FS02. The exhibit shows the script and its result. The analyst concludes that no successful logon came from this address.
+
+        How should this conclusion be judged?
+    exhibits:
+      - id: ex1
+        title: { en: "Script and result (first groups)" }
+        body: |
+          ```text
+          $f = @{ Path = 'D:\work\FS02-Security.evtx'; ID = 4624, 4625 }
+          Get-WinEvent -FilterHashtable $f | ForEach-Object {
+              [pscustomobject]@{
+                  Id     = $_.Id
+                  Source = $_.Properties[19].Value
+              }
+          } | Group-Object Id, Source -NoElement | Sort-Object Count -Descending
+
+          Count Name
+          ----- ----
+            212 4625, 203.0.113.45
+              1 4624, 51877
+              1 4624, 49802
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Not supported: position 19 is another field in event 4624, so read `IpAddress` by its name" } }
+        - { id: b, text: { en: "Not supported: a filter with two event IDs loses events, so run one query for each event ID" } }
+        - { id: c, text: { en: "Supported: the two successful logons have no address, so they were made at the local console" } }
+        - { id: d, text: { en: "Supported: the address appears in 212 failures and in none of the successful logons shown" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The two events do not have the same list of fields. Position 19 is the source address in event 4625, but the source port in event 4624, which explains the values 51877 and 49802. The addresses of the successful logons are therefore still unknown. Reading the field `IpAddress` by name in the XML of each event works for both.
+      options:
+        b: { en: "The key `ID` accepts several values, and the result contains both event IDs. No event was lost." }
+        c: { en: "The script did not read the address of these logons. The values are ports, which indicates a logon over the network." }
+        d: { en: "The address is absent from the 4624 rows because the script read another field, not because it did not log on." }
+    references:
+      - title: "4624(S) An account was successfully logged on. - Windows 10 | Microsoft Learn"
+        url: https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4624
+      - title: "4625(F) An account failed to log on. - Windows 10 | Microsoft Learn"
+        url: https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4625
+
+  # ------------------------------------------------------------------ 10
+  - id: cbrfir-qz-25-10
+    objective: "2.5.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A script searches saved endpoint events for known malicious files between 02:00 and 03:00 UTC. The time zone of the analysis workstation is UTC+1. The script prints `matches: 0`, although the first event in the exhibit should be found. The report must also state how many events of the period could not be compared.
+
+        Which three changes are needed? (Choose three.)
+    exhibits:
+      - id: ex1
+        title: { en: "Script (imports and loading of the events removed)" }
+        body: |
+          ```text
+          iocs = {line.strip() for line in open("hashes.txt")}
+          start = datetime(2026, 12, 14, 2, 0)
+          end = datetime(2026, 12, 14, 3, 0)
+          found = 0
+          for e in events:
+              try:
+                  when = datetime.fromtimestamp(e["timestamp"])
+                  if start <= when < end and e["sha256"] in iocs:
+                      print(e["host"], when)
+                      found += 1
+              except KeyError:
+                  continue
+          print(f"matches: {found}")
+          ```
+      - id: ex2
+        title: { en: "Data (hash values shortened here)" }
+        body: |
+          ```text
+          hashes.txt, written with Get-FileHash:
+          9F2C41D07BE35A86...
+
+          events:
+          {"host": "WS-114", "timestamp": 1797214500, "sha256": "9f2c41d07be35a86..."}
+          {"host": "WS-120", "timestamp": 1797214560}
+
+          1797214500 seconds = 2026-12-14T02:15:00Z
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Divide `e[\"timestamp\"]` by 1000 before the conversion." } }
+        - { id: b, text: { en: "Convert each line of `hashes.txt` to lowercase." } }
+        - { id: c, text: { en: "Sort the events by `timestamp` before the loop." } }
+        - { id: d, text: { en: "Add 1 to a counter in the `except` block, and print it." } }
+        - { id: e, text: { en: "Replace `continue` with `break` in the `except` block." } }
+        - { id: f, text: { en: "Build `start`, `end` and `when` with the time zone UTC." } }
+    answer: { optionIds: [b, d, f] }
+    explanation:
+      correct:
+        en: |
+          Two faults hide the first event, and correcting only one still gives 0. `Get-FileHash` wrote the hash in uppercase, and Python compares strings with their case. Without a time zone, `fromtimestamp` returns the local time, here 03:15, which is outside the period. The second event has no hash: the script skips it silently, so a counter is needed to state the limit of the search.
+      options:
+        a: { en: "The value has 10 digits and is in seconds, as the reference shows. After a division, the date would be in January 1970." }
+        c: { en: "Each event is tested separately, so their order has no influence on the result." }
+        e: { en: "`break` would end the loop at the first event without a hash, and all the following events would be ignored." }
+    references:
+      - title: "datetime — Basic date and time types — Python 3.15.3 documentation"
+        url: https://docs.python.org/3/library/datetime.html
+      - title: "Get-FileHash (Microsoft.PowerShell.Utility) - PowerShell | Microsoft Learn"
+        url: https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-filehash
