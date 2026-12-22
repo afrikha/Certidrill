@@ -46,6 +46,7 @@ Started 2026-12-22, while PR #61 (wave 7) was waiting for CI, on the owner's ins
 | Q-sncf-3a | OK : 58 questions (brouillon), validate 0 problème ; chapitre 31 à corriger (blocked packets) |
 | Q-sncf-2a | OK : 53 questions (brouillon), validate 0 problème ; déploiement des listes Security Intelligence à vérifier dans le chapitre 23 ; 10 faits à ajouter au cours |
 | Q-ensld-2c | OK : 58 questions (brouillon), validate 0 problème ; trois faits SD-Access tirés du cours seul, à vérifier en FIX |
+| Q-sncf-2b | OK : 49 questions (brouillon), validate 0 problème ; inspecteur désactivé mais utilisé : à confirmer en FIX |
 
 ## Review / FIX notes
 - ENSLD, à éviter dans les questions (sources en désaccord, anciennes ou déduites) : valeur par défaut d'auto-summary EIGRP ; préférence ULA ou IPv4 (RFC 10076) ; nombre de VRF en VRF-lite et de routeurs par VLAN WAN ; fenêtre anti-rejeu maximale et délai OMP ; multipath-relax sur IOS XE ; ICMP avec NAT64 à états ; NSR OSPF sur StackWise Virtual ; nombre maximal d'instances MST ; délai Fast PoE ; puissance UPOE à l'équipement.
@@ -62,3 +63,4 @@ Started 2026-12-22, while PR #61 (wave 7) was waiting for CI, on the owner's ins
 - ENSLD, chapitre 21 à vérifier en FIX : priorité entre BGP graceful restart et NSR (la page IOS XE suggère l'inverse du cours) ; aucune question n'en dépend. Chapitre 17 : FTP avec NAT64 à état, la page Cisco se contredit.
 - SNCF, chapitre 31 à corriger en FIX : « blocked packets » de show snort statistics désigne selon la référence des commandes des rejets du plan de données, pas des blocages de Snort ; aucune question n'en dépend.
 - SNCF, chapitre 23 à vérifier en FIX : une liste Security Intelligence personnalisée modifiée demande-t-elle un déploiement ? (le guide 10.x semble dire non) ; aucune question n'en dépend.
+- SNCF, FIX : sncf-2b-nap-rule-needs-disabled-inspector (inspecteur désactivé mais utilisé quand même) à confirmer sur le texte de Cisco ; chapitre 27 : cas où la qualification par profil d'hôte est indisponible, à compléter.
