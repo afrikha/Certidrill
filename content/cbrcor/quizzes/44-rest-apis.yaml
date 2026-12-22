@@ -1,0 +1,495 @@
+chapter: 44-rest-apis
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: cbrcor-qz-44-01
+    objective: "4.7.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script reads cases from a platform that is placed behind an API gateway. It receives `502 Bad Gateway`.
+
+        What does this code report?
+    body:
+      options:
+        - { id: a, text: { en: "The gateway waited too long for the server behind it" } }
+        - { id: b, text: { en: "The gateway received too many requests from the script" } }
+        - { id: c, text: { en: "The gateway got an invalid answer from the server behind it" } }
+        - { id: d, text: { en: "The gateway found no valid credentials in the script's request" } }
+    answer:
+      optionId: c
+    explanation:
+      correct:
+        en: "With 502, the gateway reached the server behind it, but couldn't use its answer. The problem is on the server side, so the script can try again after a pause. Its request doesn't need to be corrected."
+      options:
+        a: { en: "An answer that doesn't arrive in time gives 504 Gateway Timeout." }
+        b: { en: "Too many requests give 429 Too Many Requests." }
+        d: { en: "Missing or invalid credentials give 401 Unauthorized." }
+    references:
+      - title: "RFC 9110: HTTP Semantics"
+        url: https://www.rfc-editor.org/rfc/rfc9110.html
+  # ------------------------------------------------------------------ 2
+  - id: cbrcor-qz-44-02
+    objective: "4.9.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The password of the account `svc-soar` was changed last night. Since then, one integration receives 401. The exhibit shows the header that each integration sends. The keys and tokens were created in each product and don't depend on a password.
+
+        Which integration must be updated?
+    exhibits:
+      - id: ex1
+        title: { en: "Authentication headers" }
+        body: |
+          ```text
+          Sandbox          X-API-Key: 7d1f...
+          Log collector    Authorization: Splunk 12345678-1234-...
+          Ticketing        Authorization: Basic c3ZjLXNvYXI6...
+          SOAR             ph-auth-token: 9kQ2...
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Sandbox" } }
+        - { id: b, text: { en: "Log collector" } }
+        - { id: c, text: { en: "SOAR" } }
+        - { id: d, text: { en: "Ticketing" } }
+    answer:
+      optionId: d
+    explanation:
+      correct:
+        en: "HTTP Basic sends the user name and the password of the account, encoded in Base64, with every request. The ticketing integration still sends the old password. The other three send a secret of their own, which can be replaced or revoked without changing a password."
+      options:
+        a: { en: "An API key is a separate secret. It works until it expires or is revoked." }
+        b: { en: "The keyword `Splunk` announces a token created in the log collector, not a password." }
+        c: { en: "The header `ph-auth-token` carries a token created in the SOAR platform, not a password." }
+    references:
+      - title: "RFC 7617: The 'Basic' HTTP Authentication Scheme"
+        url: https://www.rfc-editor.org/rfc/rfc7617.html
+      - title: "Using the REST API reference for Splunk SOAR (On-premises)"
+        url: https://help.splunk.com/en/splunk-soar/soar-on-premises/rest-api-reference/8.5.0/using-the-splunk-soar-rest-api/using-the-rest-api-reference-for-splunk-soar-on-premises
+  # ------------------------------------------------------------------ 3
+  - id: cbrcor-qz-44-03
+    objective: "4.8.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A new enrichment script calls the API of a vendor through the company's web proxy. The vendor's documentation says that every response of the API is in JSON, errors included. The exhibit shows what the script receives.
+
+        What should the team do?
+    exhibits:
+      - id: ex1
+        title: { en: "Response received by the script" }
+        body: |
+          ```text
+          HTTP/1.1 403 Forbidden
+          Server: corp-webfilter
+          Content-Type: text/html; charset=utf-8
+
+          <html><head><title>Access blocked</title></head>
+          <body>Category "Uncategorized" isn't allowed.
+          Reference: WF-20418</body></html>
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Ask the vendor to give the script's account more rights" } }
+        - { id: b, text: { en: "Ask the proxy administrators to allow the API's host" } }
+        - { id: c, text: { en: "Request a new access token and repeat the call once" } }
+        - { id: d, text: { en: "Add the header `Accept: application/json` to the request" } }
+    answer:
+      optionId: b
+    explanation:
+      correct:
+        en: "The code alone suggests a missing right in the API. The headers and the body show another origin: the server is the company's web filter, the format is HTML, and the text gives a blocked category. The proxy answered in place of the API, so the correction belongs to its administrators."
+      options:
+        a: { en: "The API didn't produce this response, because its errors are in JSON. The rights of the account haven't been evaluated yet." }
+        c: { en: "Nothing in the response concerns the token. The filter would block the next request in the same way." }
+        d: { en: "The format isn't the cause of the refusal. The filter blocks the category of the site." }
+    references:
+      - title: "RFC 9110: HTTP Semantics"
+        url: https://www.rfc-editor.org/rfc/rfc9110.html
+  # ------------------------------------------------------------------ 4
+  - id: cbrcor-qz-44-04
+    objective: "4.6.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script copies the containers of a SOAR platform into a report. It ends without an error, but the report is incomplete. The exhibits show the API documentation, one response and the loop.
+
+        Which containers are missing from the report?
+    exhibits:
+      - id: ex1
+        title: { en: "Documentation and response" }
+        body: |
+          ```text
+          page        Page to return. Page numbering starts at 0.
+          page_size   Number of results in each page.
+          Results are sorted from the oldest to the newest.
+
+          {"count": 180, "num_pages": 4, "data": [ ...50 containers... ]}
+          ```
+      - id: ex2
+        title: { en: "Loop of the script (num_pages is 4)" }
+        body: |
+          ```python
+          rows = []
+          for page in range(1, num_pages):
+              r = session.get(URL, params={"page_size": 50, "page": page},
+                              timeout=(3, 30))
+              rows += r.json()["data"]
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The 50 oldest containers" } }
+        - { id: b, text: { en: "The 30 newest containers" } }
+        - { id: c, text: { en: "The 50 oldest and the 30 newest containers" } }
+        - { id: d, text: { en: "The 130 newest containers" } }
+    answer:
+      optionId: a
+    explanation:
+      correct:
+        en: "The four pages have the numbers 0 to 3. `range(1, 4)` gives 1, 2 and 3, so the script never requests page 0, which holds the 50 oldest containers. It copies 130 of the 180 containers. `range(num_pages)` would read them all."
+      options:
+        b: { en: "The 30 newest containers are on page 3, the last one, and the loop reads it." }
+        c: { en: "This would be true if the last page had the number 4. Here, the last page is page 3, and the loop reads it." }
+        d: { en: "These are the containers of pages 1, 2 and 3, exactly those that the script copies." }
+    references:
+      - title: "Query for Data"
+        url: https://help.splunk.com/en/splunk-soar/soar-cloud/rest-api-reference/using-the-splunk-soar-rest-api/query-for-data
+  # ------------------------------------------------------------------ 5
+  - id: cbrcor-qz-44-05
+    objective: "4.6.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        During a network failure, a connector sent the four requests in the exhibit and received no response. The team wants the connector to repeat a request by itself only if a second copy can't change the final result.
+
+        For which request must the connector first read the current state?
+    exhibits:
+      - id: ex1
+        title: { en: "Requests without a response, and their documented effect" }
+        body: |
+          ```text
+          PUT /v1/blocklist/8812
+              {"address": "198.51.100.23", "expires_at": "2026-12-24T00:00:00Z"}
+              Replaces the complete entry
+          DELETE /v1/blocklist/7204
+              Removes the entry
+          POST /v1/alerts/search
+              {"severity": "high", "last_hours": 24}
+              Returns the alerts found, stores nothing
+          POST /v1/blocklist/8640/extend
+              {"hours": 24}
+              Adds the hours to the expiry date of the entry
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "`PUT /v1/blocklist/8812`" } }
+        - { id: b, text: { en: "`DELETE /v1/blocklist/7204`" } }
+        - { id: c, text: { en: "`POST /v1/alerts/search`" } }
+        - { id: d, text: { en: "`POST /v1/blocklist/8640/extend`" } }
+    answer:
+      optionId: d
+    explanation:
+      correct:
+        en: "The connector doesn't know whether the server received the requests. If the extension was already applied, a second copy adds 24 more hours, so the block lasts too long. The connector must read the expiry date of entry 8640, then decide."
+      options:
+        a: { en: "The request gives the complete entry with a fixed date. One copy or two leave the same entry." }
+        b: { en: "The entry is absent after one copy or two. The second one may only receive another code, such as 404." }
+        c: { en: "`POST` isn't idempotent in general, but this one only reads. A second search changes nothing on the server." }
+    references:
+      - title: "RFC 9110: HTTP Semantics"
+        url: https://www.rfc-editor.org/rfc/rfc9110.html
+  # ------------------------------------------------------------------ 6
+  - id: cbrcor-qz-44-06
+    objective: "4.9.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        On 21 December at 09:20, an unknown person copied a debug log that contains the complete headers of six integrations. All six APIs can be reached from the Internet. The person has no access to the company's network. The exhibit describes the credentials and everything that the team had done by 12:30. The providers document that a new client password doesn't cancel the tokens already issued.
+
+        Which three integrations can the person still call successfully at 12:30? (Choose three.)
+    exhibits:
+      - id: ex1
+        title: { en: "Credentials in the log and actions of the team" }
+        body: |
+          ```text
+          Integration   Credential and properties            Action of the team
+          Reputation    Basic, account with read-only role   none
+          Sandbox       Bearer token issued at 09:05,        none
+                        expires_in 10800
+          Mail          Bearer token issued at 09:10,        10:00 password of the
+                        expires_in 14400                     API client changed
+          Ticketing     API key K-21, no expiry; several     10:30 key K-22 created
+                        keys can be valid together           and deployed
+          Firewall      API key K-35, no expiry, accepted    none
+                        from 192.0.2.20 only
+          Directory     Product token, no expiry             11:15 token revoked
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Reputation" } }
+        - { id: b, text: { en: "Sandbox" } }
+        - { id: c, text: { en: "Mail" } }
+        - { id: d, text: { en: "Ticketing" } }
+        - { id: e, text: { en: "Firewall" } }
+        - { id: f, text: { en: "Directory" } }
+    answer:
+      optionIds: [a, c, d]
+    explanation:
+      correct:
+        en: "Reputation: Base64 is only an encoding, so the log contains the password, which hasn't been changed. A read-only role still lets the person read the data. Mail: 14,400 seconds are four hours, so the token is valid until 13:10, and the new client password doesn't cancel it. Ticketing: creating K-22 doesn't revoke K-21, so both keys work."
+      options:
+        b: { en: "10,800 seconds are three hours. This token expired at 12:05." }
+        e: { en: "The key is valid, but the API accepts it from one address only, and the person can't send requests from there." }
+        f: { en: "The token was revoked at 11:15, so the API refuses it, even though it had no expiry date." }
+    references:
+      - title: "RFC 6750: The OAuth 2.0 Authorization Framework: Bearer Token Usage"
+        url: https://www.rfc-editor.org/rfc/rfc6750.html
+      - title: "RFC 7617: The 'Basic' HTTP Authentication Scheme"
+        url: https://www.rfc-editor.org/rfc/rfc7617.html
+  # ------------------------------------------------------------------ 7
+  - id: cbrcor-qz-44-07
+    objective: "4.6.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Four integrations lose data. The exhibit shows the documented limits and what the team measured. The subscriptions and the limits can't be changed. All the data requested is necessary.
+
+        Match each integration with the correction that solves its problem. Each correction can be used once or not at all.
+    exhibits:
+      - id: ex1
+        title: { en: "Limits and measurements" }
+        body: |
+          ```text
+          Directory      Limit: 20 requests per second. One account per request
+                         An answer is valid for one minute only
+                         06:00:00  8 playbooks start, 240 different accounts are
+                         requested in 4 seconds, 160 answers are 429
+                         06:00:04 to 07:00:00  no request
+          Reputation     Limit: 2,000 requests per day. One address per request
+                         4,900 requests per day for 310 different addresses
+                         A verdict stays valid for 24 hours. 429 from 10:00
+          Reports        A gateway closes each request after 60 seconds
+                         One request per night, 504 after 60 seconds
+                         Report ready after 4 minutes. POST /report-jobs exists
+          Geolocation    Limit: 2,000 requests per day. 1 to 100 addresses per request
+                         12,000 different addresses per day, one per request
+                         429 from 04:00
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: par, text: { en: "Send the requests in parallel" } }
+        - { id: cache, text: { en: "Store each answer and use it again" } }
+        - { id: job, text: { en: "Start the work, then ask for its state" } }
+        - { id: spread, text: { en: "Start the playbooks at different times" } }
+        - { id: time, text: { en: "Raise the read timeout of the client" } }
+        - { id: bulk, text: { en: "Group several items in each request" } }
+      targets:
+        - { id: dir, text: { en: "Directory" } }
+        - { id: rep, text: { en: "Reputation" } }
+        - { id: gen, text: { en: "Reports" } }
+        - { id: geo, text: { en: "Geolocation" } }
+    answer:
+      mapping: { dir: spread, rep: cache, gen: job, geo: bulk }
+    explanation:
+      correct:
+        en: "Directory sends 60 requests per second for 4 seconds, then nothing for an hour: the volume is small, only the peak is too high. Old answers can't be used again there. Reputation asks for the same 310 addresses again and again, so stored verdicts bring 4,900 requests down to 310. Reports needs 4 minutes behind a gateway that waits 60 seconds, so the work must continue without an open request. Geolocation has only different addresses: a cache doesn't help, but 100 addresses in each request make 120 requests."
+      options:
+        par: { en: "Parallel requests make a peak higher and don't reduce a daily total." }
+        time: { en: "The gateway, not the client, closes the request for the report after 60 seconds. A 429 has nothing to do with the time that the client waits." }
+    references:
+      - title: "Rate Limit - Meraki Dashboard API v1 - Cisco Meraki Developer Hub"
+        url: https://developer.cisco.com/meraki/api-v1/rate-limit/
+      - title: "RFC 9110: HTTP Semantics"
+        url: https://www.rfc-editor.org/rfc/rfc9110.html
+  # ------------------------------------------------------------------ 8
+  - id: cbrcor-qz-44-08
+    objective: "4.7.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A connector follows the retry policy in the first exhibit. The second exhibit shows seven responses that it received on 22 December 2026. All the times are in GMT, and the clocks are correct. Nothing else delays the connector.
+
+        Which five requests does the connector send again, and in which order? Move the appropriate requests to the answer area and arrange them from the first to the last one sent again.
+    exhibits:
+      - id: ex1
+        title: { en: "Retry policy (n = failures of the request so far, this one included)" }
+        body: |
+          ```text
+          429, 503         any method   wait for Retry-After; if absent, 2^n seconds
+          500, 502, 504    GET          wait 2^n seconds
+          500, 502, 504    POST         don't repeat, inform an analyst
+          401              any method   get a new token (less than 1 second),
+                                        repeat once
+          other 4xx        any method   don't repeat, inform an analyst
+          ```
+      - id: ex2
+        title: { en: "Responses received" }
+        body: |
+          ```text
+          time      request              code  n  Retry-After
+          10:00:02  GET  /v1/alerts      429   1  45
+          10:00:05  POST /v1/blocklist   503   1  Tue, 22 Dec 2026 10:00:30 GMT
+          10:00:09  GET  /v1/hosts       502   4  -
+          10:00:12  GET  /v1/cases       401   1  -
+          10:00:13  GET  /v1/users       429   3  -
+          10:00:14  POST /v1/tickets     504   1  -
+          10:00:18  GET  /v1/audit       403   1  -
+          ```
+    body:
+      count: 5
+      actions:
+        - { id: alerts, text: { en: "`GET /v1/alerts`" } }
+        - { id: block, text: { en: "`POST /v1/blocklist`" } }
+        - { id: hosts, text: { en: "`GET /v1/hosts`" } }
+        - { id: cases, text: { en: "`GET /v1/cases`" } }
+        - { id: users, text: { en: "`GET /v1/users`" } }
+        - { id: tickets, text: { en: "`POST /v1/tickets`" } }
+        - { id: audit, text: { en: "`GET /v1/audit`" } }
+    answer:
+      sequence: [cases, users, hosts, block, alerts]
+    explanation:
+      correct:
+        en: "`/v1/cases` is repeated with a new token before 10:00:13. `/v1/users` waits 2^3 = 8 seconds, until 10:00:21. `/v1/hosts` waits 2^4 = 16 seconds, until 10:00:25. For `/v1/blocklist`, `Retry-After` is a date: 10:00:30. For `/v1/alerts`, it is a number of seconds: 10:00:02 plus 45 seconds gives 10:00:47."
+      options:
+        tickets: { en: "After a 504 on a `POST`, the ticket may exist already. The policy leaves the check to an analyst." }
+        audit: { en: "A 403 is a refusal for lack of permission. The same request would be refused again." }
+    references:
+      - title: "RFC 9110: HTTP Semantics"
+        url: https://www.rfc-editor.org/rfc/rfc9110.html
+      - title: "RFC 6585: Additional HTTP Status Codes"
+        url: https://www.rfc-editor.org/rfc/rfc6585.html
+  # ------------------------------------------------------------------ 9
+  - id: cbrcor-qz-44-09
+    objective: "4.8.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A containment playbook must block two addresses at all sites, and may close its step only when both blocks are active there. The exhibits show an extract of the firewall API's documentation and the exchanges up to now.
+
+        Which two actions are still necessary? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Documentation (extract)" }
+        body: |
+          ```text
+          POST  /v1/blocklist        Creates entries in a task
+            address   required
+            scope     optional: "all-sites" or "lab". Default: "lab"
+            Unknown fields are ignored.
+          PATCH /v1/blocklist/{id}   Changes the fields of an entry
+          state of an entry: "pending_deployment", then "active"
+          ```
+      - id: ex2
+        title: { en: "Exchanges (request, then response)" }
+        body: |
+          ```text
+          POST /v1/blocklist
+            [{"address": "198.51.100.23", "scope": "all-sites"},
+             {"address": "203.0.113.80",  "site": "all-sites"}]
+          202 Accepted    Location: /v1/tasks/771
+
+          GET /v1/tasks/771
+          200 OK    {"state": "finished", "created": [9120, 9121], "errors": []}
+
+          GET /v1/blocklist/9120
+          200 OK    {"address": "198.51.100.23", "scope": "all-sites",
+                     "state": "pending_deployment"}
+
+          GET /v1/blocklist/9121
+          200 OK    {"address": "203.0.113.80", "scope": "lab", "state": "active"}
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Read task 771 again until both entries are active" } }
+        - { id: b, text: { en: "Read entry 9120 again until its state is `active`" } }
+        - { id: c, text: { en: "Send the same `POST` again for the two addresses" } }
+        - { id: d, text: { en: "Change the scope of entry 9121 to `all-sites`" } }
+        - { id: e, text: { en: "Request a token that has rights on all the sites" } }
+    answer:
+      optionIds: [b, d]
+    explanation:
+      correct:
+        en: "Every code is a success and the task has no error, but the bodies of the entries show two gaps. Entry 9120 has the right scope, but isn't deployed yet. Entry 9121 is active, but in the laboratory only: the request used `site` instead of `scope`, so the API ignored this field and applied the default value."
+      options:
+        a: { en: "The task is finished: it only created the entries. Their deployment appears in the entries themselves." }
+        c: { en: "The same request contains the same wrong field, so the scope for 203.0.113.80 would be `lab` again." }
+        e: { en: "No response shows a refusal. Entry 9120 was accepted for all the sites with the current token." }
+    references:
+      - title: "RFC 9110: HTTP Semantics"
+        url: https://www.rfc-editor.org/rfc/rfc9110.html
+  # ------------------------------------------------------------------ 10
+  - id: cbrcor-qz-44-10
+    objective: "4.8.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A playbook calls the function in the exhibit to block an address. The function must create exactly one entry, wait as long as the server asks, and return the identifier of the entry. If the API refuses the request, it must raise `HTTPError`. `renew_token` works correctly.
+
+        The API creates one entry for each `POST` that it accepts, even if the address is already blocked. Each option below is a possible response to the first `POST`. If the function sends a second `POST`, the API answers 201 with a JSON body that contains `id`.
+
+        Which three first responses does the function handle incorrectly? (Choose three.)
+    exhibits:
+      - id: ex1
+        title: { en: "Function of the playbook" }
+        body: |
+          ```python
+          def block(session, address):
+              for attempt in range(4):
+                  r = session.post(URL, json={"address": address},
+                                   timeout=(3, 30))
+                  if r.status_code in (200, 201):
+                      return r.json()["id"]
+                  if r.status_code in (429, 503):
+                      time.sleep(int(r.headers.get("Retry-After", 2 ** attempt)))
+                  elif r.status_code == 401:
+                      renew_token(session)
+                  else:
+                      r.raise_for_status()
+              raise RuntimeError("no entry after 4 attempts")
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "201 with `Location: /v1/blocklist/8812` and an empty body" } }
+        - { id: b, text: { en: "401 because the access token has expired" } }
+        - { id: c, text: { en: "202 with `Location: /v1/tasks/61` and an empty body" } }
+        - { id: d, text: { en: "403 because the account can't create entries" } }
+        - { id: e, text: { en: "429 with `Retry-After: 20` and an empty body" } }
+        - { id: f, text: { en: "503 with `Retry-After: Tue, 22 Dec 2026 02:10:00 GMT`" } }
+    answer:
+      optionIds: [a, c, f]
+    explanation:
+      correct:
+        en: "201 with an empty body: the entry exists, but `r.json()` raises an exception, although `Location` gives the identifier. 202: `raise_for_status()` raises nothing for a 2xx code, so the loop sends a second `POST` and creates a second entry, instead of reading the task. 503 with a date: `int()` can't convert it and raises `ValueError`, so the function stops without waiting."
+      options:
+        b: { en: "The function gets a new token, then sends the request again. The first `POST` created nothing, so there is one entry." }
+        d: { en: "`raise_for_status()` raises `HTTPError` for a 403, as required, and the request isn't repeated." }
+        e: { en: "The function waits 20 seconds, then sends the request again and returns the identifier of the only entry." }
+    references:
+      - title: "Quickstart — Requests 2.34.2 documentation"
+        url: https://requests.readthedocs.io/en/latest/user/quickstart/
+      - title: "RFC 9110: HTTP Semantics"
+        url: https://www.rfc-editor.org/rfc/rfc9110.html

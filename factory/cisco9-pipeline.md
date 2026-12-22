@@ -144,6 +144,7 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 | QZ-cbrcor-42 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | FIX-cbrcor-bank-techniques-2 | OK : lots 2d à 2f, 165 questions relues, 24 modifiées (12 quasi-doublons réécrits, 6 corrections de fond, 6 références) ; pulvérisation de mots de passe alignée sur la note ; 33 pages Microsoft « previous-versions » en 404, citées 150 fois dans 6 certifications ; ajouts à reporter dans les chapitres 29, 210, 211, 212, 32 |
 | QZ-cbrcor-43 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
+| QZ-cbrcor-44 | 10 (dragdrop 1, multi 3, ordering 1, single 5), 0 problème |
 
 ## Review / FIX notes
 
