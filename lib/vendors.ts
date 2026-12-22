@@ -221,7 +221,7 @@ export const VENDORS: Record<VendorKey, Vendor> = {
         "/en-us/windows-hardware/design/device-experiences/powercfg-command-line-options", "/en-us/azure/expressroute/",
         "/en-us/powershell/module/microsoft.powershell.diagnostics/", "/en-us/powershell/module/microsoft.powershell.utility/", "/en-us/powershell/module/microsoft.powershell.management/",
         "/en-us/powershell/module/psreadline/", "/en-us/windows-server/security/", "/en-us/windows-server/storage/",
-        "/en-us/azure/azure-monitor/platform/", "/en-us/azure/azure-monitor/fundamentals/", "/en-us/compliance/", "/en-us/security/operations/", "/en-us/azure/architecture/example-scenario/forensics/",
+        "/en-us/azure/azure-monitor/platform/", "/en-us/azure/azure-monitor/fundamentals/", "/en-us/compliance/", "/en-us/security/operations/", "/en-us/security/zero-trust/", "/en-us/office/vba/", "/en-us/azure/architecture/example-scenario/forensics/",
       ],
       "support.microsoft.com": ["/en-us/windows/", "/en-us/office/", "/en-us/topic/", "/en-us/onedrive/", "/en-us/outlook/"],
       // Apple user guides are under /guide/; Apple support articles are /en-us/<article id> (e.g. /en-us/102210).
