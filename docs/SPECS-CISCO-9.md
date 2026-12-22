@@ -9,7 +9,7 @@ Ajouter au catalogue Cisco, après SNCF et ENSLD (`docs/SPECS-CISCO-8.md`), un C
 
 L'autre concentration, 300-220 CBRTHD, n'a pas été retenue : sa version date de 2022 et son programme ne nomme aucun produit Cisco.
 
-Le contenu suit la chaîne de `factory/PROCEDURE-FABRIQUE.md`. Le suivi de la vague est dans `factory/cisco9-pipeline.md`, les rapports des agents dans `factory/reports/`.
+Le contenu suit la même chaîne que les vagues précédentes (consignes dans `factory/BRIEF*.md`). Le suivi de la vague est dans `factory/cisco9-pipeline.md`, les rapports des agents dans `factory/reports/`.
 
 ## 2. Contenu livré
 
