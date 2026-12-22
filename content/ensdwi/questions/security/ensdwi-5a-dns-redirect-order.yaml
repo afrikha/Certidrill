@@ -1,0 +1,51 @@
+id: ensdwi-5a-dns-redirect-order
+objective: "5.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Branch site 300 uses a centralized data policy for internet NAT instead of a default NAT route in its service VPN. To add Umbrella DNS security, the engineer appends a DNS redirect rule to the existing policy (exhibit). Internet access works, but DNS queries are not redirected to Umbrella.
+
+    Which change fixes the problem?
+exhibits:
+  - id: dp
+    title: { en: "Centralized data policy" }
+    body: |
+      ```text
+      policy
+      data-policy DP-SITE300
+        vpn-list VPN10
+         sequence 1
+          action accept
+           nat use-vpn 0
+          !
+         !
+         sequence 2
+          match
+           dns request
+          !
+          action accept
+           redirect-dns umbrella
+          !
+         !
+         default-action drop
+        !
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Change the default action of the data policy to accept." } }
+    - { id: b, text: { en: "Add a local domain bypass list to sequence 2." } }
+    - { id: c, text: { en: "Move the DNS redirect rule before the NAT rule in the sequence order." } }
+    - { id: d, text: { en: "Replace `redirect-dns umbrella` with the address of an Umbrella resolver." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "Sequences are evaluated in order, and sequence 1 has no match condition, so it matches every packet, DNS included, and only NATs it. When internet NAT comes from a data policy, Cisco requires a rule that matches the DNS request with the Umbrella redirect action, configured before the NAT rule."
+  options:
+    a: { en: "The DNS packets never reach the default action: sequence 1 already accepts them." }
+    b: { en: "A bypass list only decides which local domains skip Umbrella; the DNS packets still never reach sequence 2." }
+    d: { en: "The order is the problem. `redirect-dns umbrella` is the action shown in Cisco's example for DNS redirection with NAT." }
+references:
+  - title: "Cisco Catalyst SD-WAN Security Configuration Guide, Release 26.x and Later - Cisco Umbrella Integration [Cisco SD-WAN] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/security/security-configuration-guide/umbrella-integration.html
