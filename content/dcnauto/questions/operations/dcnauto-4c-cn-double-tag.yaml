@@ -1,0 +1,46 @@
+id: dcnauto-4c-cn-double-tag
+objective: "4.7.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The bridge `br30` connects containers of VLAN 30 to the subinterface `bond0.30`, which has the VLAN ID 30. An engineer enabled `vlan_filtering` on `br30` and changed its ports. Since then, the gateway doesn't answer. The exhibit shows a capture and the port of the uplink.
+
+    Which command restores the communication?
+exhibits:
+- id: ex1
+  title: {en: "Uplink and capture"}
+  body: |
+    ```text
+    # bridge vlan show dev bond0.30
+    port              vlan-id
+    bond0.30          1 PVID Egress Untagged
+                      30
+
+    # tcpdump -enni bond0 arp or vlan
+    02:00:00:00:00:15 > ff:ff:ff:ff:ff:ff, ethertype 802.1Q (0x8100), length 50:
+        vlan 30, p 0, ethertype 802.1Q (0x8100),
+        vlan 30, p 0, ethertype ARP (0x0806),
+        Request who-has 10.1.30.1 tell 10.1.30.15, length 28
+    ```
+body:
+  options:
+  - {id: a, text: {en: "`bridge vlan add dev bond0.30 vid 30 pvid untagged`"}}
+  - {id: b, text: {en: "`bridge vlan del dev bond0.30 vid 30`"}}
+  - {id: c, text: {en: "`ip link set bond0.30 type vlan protocol 802.1ad`"}}
+  - {id: d, text: {en: "`switchport trunk allowed vlan add 30` on the leaf pair"}}
+answer: {optionId: a}
+explanation:
+  correct:
+    en: |
+      The frame has two identical tags. The bridge sends VLAN 30 with its tag to the port `bond0.30`, and the subinterface then adds its own tag. The leaf removes only the outer one. The tag must be managed in one place: with `untagged`, the bridge removes it before the subinterface adds it again, and with `pvid` the frames that come back enter VLAN 30.
+  options:
+    b: {en: "VLAN 30 would no longer leave the bridge by this port at all."}
+    c: {en: "This parameter concerns the outer tag only; the inner tag would still be there."}
+    d: {en: "The outer tag is already 30; the problem is the second tag inside the frame."}
+references:
+- title: "bridge(8) - Linux manual page"
+  url: https://man7.org/linux/man-pages/man8/bridge.8.html
+- title: "ip-link(8) - Linux manual page"
+  url: https://man7.org/linux/man-pages/man8/ip-link.8.html

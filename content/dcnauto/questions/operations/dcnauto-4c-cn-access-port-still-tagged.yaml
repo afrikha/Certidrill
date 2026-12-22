@@ -1,0 +1,44 @@
+id: dcnauto-4c-cn-access-port-still-tagged
+objective: "4.7.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The container `c1` sends a ping to its gateway 10.1.10.1 and receives no answer. The exhibit shows the VLAN of its port and a capture on `veth-c1`.
+
+    What is the cause?
+exhibits:
+- id: ex1
+  title: {en: "Port and capture"}
+  body: |
+    ```text
+    # bridge vlan show dev veth-c1
+    port              vlan-id
+    veth-c1           10 PVID
+
+    # tcpdump -enni veth-c1 icmp or vlan
+    ethertype IPv4 (0x0800), length 98: 10.1.10.11 > 10.1.10.1: ICMP echo request
+    ethertype 802.1Q (0x8100), length 102: vlan 10, p 0, ethertype IPv4 (0x0800),
+        10.1.10.1 > 10.1.10.11: ICMP echo reply
+    ```
+body:
+  options:
+  - {id: a, text: {en: "The port keeps the VLAN tag on the frames that it sends to the container."}}
+  - {id: b, text: {en: "The gateway sends its reply in another VLAN than the one of the request."}}
+  - {id: c, text: {en: "The port doesn't classify the untagged frames of the container."}}
+  - {id: d, text: {en: "The uplink of the bridge removes the VLAN tag from the request."}}
+answer: {optionId: a}
+explanation:
+  correct:
+    en: |
+      The port has the flag `PVID`, so the untagged request enters VLAN 10 and reaches the gateway. It doesn't have `Egress Untagged`, so the reply leaves the bridge with its tag, as the capture shows. The interface `eth0` of the container has no VLAN device for tag 10 and ignores the frame. The command `bridge vlan add dev veth-c1 vid 10 pvid untagged` corrects the port.
+  options:
+    b: {en: "The reply has the tag 10, which is the VLAN of the port."}
+    c: {en: "The flag `PVID` does this, and the gateway did receive the request."}
+    d: {en: "The gateway wouldn't answer in VLAN 10 if the request had left without its tag."}
+references:
+- title: "bridge(8) - Linux manual page"
+  url: https://man7.org/linux/man-pages/man8/bridge.8.html
+- title: "Ethernet Bridging — The Linux Kernel documentation"
+  url: https://docs.kernel.org/networking/bridge.html

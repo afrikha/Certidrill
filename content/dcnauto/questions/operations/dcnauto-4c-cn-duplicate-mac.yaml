@@ -1,0 +1,41 @@
+id: dcnauto-4c-cn-duplicate-mac
+objective: "4.7.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The container `c1` of `host1` loses its connections several times a minute. Two commands, a few seconds apart, give the output in the exhibit. The container always runs on `host1`, and there is no loop in the network.
+
+    What is the most likely cause?
+exhibits:
+- id: ex1
+  title: {en: "Two readings of the table"}
+  body: |
+    ```text
+    host1# bridge fdb show br br0 | grep 02:00:00:00:00:11
+    02:00:00:00:00:11 dev veth-c1 vlan 10 master br0
+
+    host1# bridge fdb show br br0 | grep 02:00:00:00:00:11
+    02:00:00:00:00:11 dev bond0 vlan 10 master br0
+    ```
+body:
+  options:
+  - {id: a, text: {en: "The two members of `bond0` belong to two different aggregators."}}
+  - {id: b, text: {en: "The entry of `c1` expires before its next packet is sent."}}
+  - {id: c, text: {en: "Another device, outside `host1`, uses the same MAC address."}}
+  - {id: d, text: {en: "The port `veth-c1` doesn't have the flag `Egress Untagged`."}}
+answer: {optionId: c}
+explanation:
+  correct:
+    en: |
+      A bridge learns the source MAC address on the port where a frame enters. The address of `c1` moves from `veth-c1` to `bond0`, so a frame with this source came from the network. Without a loop, another device sends it, for example a container cloned on a second host with a fixed MAC address. Until `c1` sends again, its replies leave by `bond0`.
+  options:
+    a: {en: "The bridge sees `bond0` as one port, whatever the member that receives."}
+    b: {en: "An entry that expires disappears; it doesn't move to another port."}
+    d: {en: "This error would break all the replies permanently, and the table wouldn't change."}
+references:
+- title: "bridge(8) - Linux manual page"
+  url: https://man7.org/linux/man-pages/man8/bridge.8.html
+- title: "Ethernet Bridging — The Linux Kernel documentation"
+  url: https://docs.kernel.org/networking/bridge.html

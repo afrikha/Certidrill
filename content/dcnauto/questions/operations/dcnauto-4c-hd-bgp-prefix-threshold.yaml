@@ -1,0 +1,47 @@
+id: dcnauto-4c-hd-bgp-prefix-threshold
+objective: "4.6.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A script checks the BGP sessions of a border leaf. The exhibit shows its test and the rows that it extracted from `show bgp vrf all all summary`.
+
+    What does the script print?
+exhibits:
+- id: ex1
+  title: {en: "Test and data"}
+  body: |
+    ```text
+    MIN = {"10.1.1.1": 20, "10.1.1.2": 20, "10.1.1.3": 5}
+
+    for n in rows:
+        peer = n["neighborid"]
+        if n["state"] != "Established":
+            print(peer, "DOWN")
+        elif int(n["prefixreceived"]) < MIN[peer]:
+            print(peer, "PREFIXES", n["prefixreceived"])
+
+    neighborid   state         prefixreceived
+    10.1.1.1     Established   21
+    10.1.1.2     Established   9
+    10.1.1.3     Idle          0
+    ```
+body:
+  options:
+  - {id: a, text: {en: "`10.1.1.3 DOWN` only"}}
+  - {id: b, text: {en: "`10.1.1.2 PREFIXES 9` only"}}
+  - {id: c, text: {en: "`10.1.1.2 PREFIXES 9` and `10.1.1.3 PREFIXES 0`"}}
+  - {id: d, text: {en: "`10.1.1.2 PREFIXES 9` and `10.1.1.3 DOWN`"}}
+answer: {optionId: d}
+explanation:
+  correct:
+    en: |
+      The first neighbor is established and sends 21 prefixes for a minimum of 20, so nothing is printed. The second one is established too, but it sends only 9 prefixes, which can mean that routes are lost behind a session that is still up. The third one isn't established: the first branch applies, and `elif` isn't evaluated.
+  options:
+    a: {en: "The session of `10.1.1.2` is up, but its number of prefixes is below the minimum."}
+    b: {en: "The state `Idle` of `10.1.1.3` satisfies the first condition."}
+    c: {en: "For `10.1.1.3` the first condition is true, so the test on prefixes is skipped."}
+references:
+- title: "BGP Commands - Cisco Nexus 9000 Series NX-API CLI, Release 9.3(x) - Cisco DevNet"
+  url: https://developer.cisco.com/docs/cisco-nexus-9000-series-nx-api-cli-reference/latest/bgp-commands/
