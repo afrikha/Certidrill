@@ -92,6 +92,7 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 | QZ-cbrfir-53 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | FIX-cbrfir-course-2 | chapitres 21 à 26 corrigés (3 affirmations fausses ou non confirmées) et complétés ; 0 problème |
 | QZ-cbrfir-52 | 10 (dragdrop 1, multi 3, ordering 1, single 5), 0 problème |
+| QZ-cbrfir-51 | 10 (dragdrop 1, multi 3, ordering 1, single 5), 0 problème |
 
 ## Review / FIX notes
 
