@@ -55,6 +55,7 @@ Started 2026-12-22, while PR #61 (wave 7) was waiting for CI, on the owner's ins
 | Q-ensld-3b | OK : 46 questions (brouillon), validate 0 problème ; exception fail-close de GET VPN et ordre de migration déduits du guide |
 | Q-sncf-3b | OK : 58 questions (brouillon), validate 0 problème ; sorties CLI assemblées à partir d'extraits, à comparer aux originaux en FIX |
 | Q-ensld-4a | OK : 46 questions (brouillon), validate 0 problème ; clinic-backup-admission (RSVP à travers un opérateur) à confirmer en FIX |
+| Q-ensld-4b | OK : 36 questions (brouillon), validate 0 problème ; classe CoPP partagée posée comme fait de l'énoncé ; question proche d'une question de 4a à comparer en FIX |
 
 ## Review / FIX notes
 - ENSLD, à éviter dans les questions (sources en désaccord, anciennes ou déduites) : valeur par défaut d'auto-summary EIGRP ; préférence ULA ou IPv4 (RFC 10076) ; nombre de VRF en VRF-lite et de routeurs par VLAN WAN ; fenêtre anti-rejeu maximale et délai OMP ; multipath-relax sur IOS XE ; ICMP avec NAT64 à états ; NSR OSPF sur StackWise Virtual ; nombre maximal d'instances MST ; délai Fast PoE ; puissance UPOE à l'équipement.
