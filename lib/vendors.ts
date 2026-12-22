@@ -208,6 +208,8 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "www.fedramp.gov", "www.aicpa-cima.com", "www.nist.gov", "sigmahq.io", "www.ftc.gov", "listings.pcisecuritystandards.org",
       // gRPC and protocol buffers (DCNAUTO 1.4, 1.5), GitOps principles (2.1) and Linux bonding (4.7).
       "grpc.io", "protobuf.dev", "opengitops.dev", "docs.kernel.org",
+      // AI infrastructure (DCAI): GPU software and collective tests, MLPerf, fio, Slurm, OpenShift, DCB and NVMe standards, data center energy.
+      "docs.nvidia.com", "mlcommons.org", "fio.readthedocs.io", "slurm.schedmd.com", "docs.redhat.com", "1.ieee802.org", "nvmexpress.org", "www.energystar.gov",
     ],
     // Shared hosts are not Cisco's: only the references these exams need count as documentation here
     // (learn.microsoft.com stays Microsoft's and docs.aws.amazon.com AWS's for vendorOfUrl, which localizes them).
@@ -247,7 +249,11 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "www.epa.gov": ["/recycle/"],
       "intersight.com": ["/apidocs/", "/help/"],
       "duo.com": ["/docs/"],
-      "kubernetes.io": ["/docs/concepts/security/", "/docs/tasks/configure-pod-container/security-context/"],
+      "kubernetes.io": ["/docs/concepts/", "/docs/tasks/configure-pod-container/security-context/", "/docs/tasks/manage-gpus/"],
+      "mlcommons.org": ["/benchmarks/"],
+      "docs.redhat.com": ["/en/documentation/openshift_container_platform/"],
+      "1.ieee802.org": ["/dcb/"],
+      "www.energystar.gov": ["/products/data_center"],
       "oasis-open.github.io": ["/cti-documentation/"],
       "docs.oasis-open.org": ["/cti/", "/cacao/"],
       "www.aicpa-cima.com": ["/resources/"],
