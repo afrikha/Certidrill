@@ -58,9 +58,11 @@ Started 2026-12-22, while PR #60 (wave 6) was waiting for CI, on the owner's ins
 | Q-dcaci-6a | OK : 23 questions (brouillon), validate 0 problème |
 | Q-dcaci-1b | OK : 53 questions (brouillon), validate 0 problème ; comparées à 1c, paires proches listées dans le rapport ; domaine 1 complet (137 questions) |
 | Q-enauto-3a | OK : 35 questions (brouillon), validate 0 problème ; deux points d'accès SD-WAN lus dans le fichier OpenAPI, sans page DevNet |
+| Q-enauto-4b | OK : 46 questions (brouillon), validate 0 problème ; signale enauto-3f-te-time-range-400 (paramètres de date ThousandEyes) à corriger en FIX |
 
 ## Review / FIX notes
 - DCCOR, chapitre 17 et questions liées : SCVMM et vPod présentés comme pris en charge, à vérifier (rapport A-dcaci).
 - `cisco.dnac` et `dnacentersdk` cités par des cours et des questions déjà publiés en brouillon : à revoir à part (rapport R-cisco-13).
 - AUTOCOR, chapitre 14 : le gestionnaire iosxe de ncclient accepte une clé d'hôte inconnue (vérifié dans le code du paquet) ; ligne du tableau corrigée, questions relues sans changement.
 - ISE : OpenAPI activée par défaut depuis la version 3.4 (guide 3.5) ; le chapitre 35 d'ENAUTO dit que les deux services sont désactivés. À corriger en FIX, et à vérifier dans les autres cours Cisco qui citent l'API d'ISE.
+- ENAUTO, enauto-3f-te-time-range-400 : la question emploie from/to pour l'API ThousandEyes v7, la page de l'API dit startDate/endDate (rapport Q-enauto-4b). À trancher dans FIX-enauto-bank-controller.

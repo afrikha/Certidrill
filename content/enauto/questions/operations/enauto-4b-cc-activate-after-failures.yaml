@@ -1,0 +1,50 @@
+id: enauto-4b-cc-activate-after-failures
+objective: "4.3.1"
+type: multi
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A script distributes an image to 25 switches and then activates it. Only the switches on which the copy has finished successfully must be activated. In a test, the activation started while some copies were still running, and it included a switch on which the copy had failed.
+
+    Which two changes correct the script in the exhibit? (Choose two.)
+exhibits:
+  - id: code
+    title: { en: "Script (extract)" }
+    body: |
+      ```python
+      done = False
+      while not done:
+          time.sleep(60)
+          updates = swim.get_network_device_image_updates(
+              parent_id=task_id, limit=500).response
+          done = bool(updates) and all(
+              u.status != "PENDING" for u in updates)
+
+      ready = [u.networkDeviceId for u in updates]
+      swim.bulk_update_images_on_network_devices(payload=[
+          {"id": dev, "installedImages": [{"id": image_id}]}
+          for dev in ready])
+      ```
+body:
+  choose: 2
+  options:
+    - { id: a, text: { en: "Compute `done` with `all(u.status == \"SUCCESS\" for u in updates)`." } }
+    - { id: b, text: { en: "Compute `done` with `all(u.status in (\"SUCCESS\", \"FAILURE\") for u in updates)`." } }
+    - { id: c, text: { en: "Replace `parent_id=task_id` with `network_device_id=task_id` in the call." } }
+    - { id: d, text: { en: "Build `ready` only with the updates for which `u.status == \"SUCCESS\"`." } }
+    - { id: e, text: { en: "Build `ready` with `u.id` in place of `u.networkDeviceId`." } }
+answer: { optionIds: [b, d] }
+explanation:
+  correct:
+    en: |
+      An update can be pending, in progress, successful or failed. The loop must wait until each update has one of the two final statuses, whereas the script in the exhibit only waits until no update is pending. The list for the activation must then exclude the failed copies.
+  options:
+    a: { en: "A single failed copy would keep the script in the loop forever." }
+    c: { en: "The task ID is the parent of the updates. It isn't a device identifier." }
+    e: { en: "`id` identifies the update. The activation needs the identifier of the device." }
+references:
+  - title: "Get network device image updates - Cisco Catalyst Center API 3.1.6 - Cisco DevNet"
+    url: https://developer.cisco.com/docs/catalyst-center/get-network-device-image-updates/
+  - title: "Bulk update images on network devices - Cisco Catalyst Center API 3.1.6 - Cisco DevNet"
+    url: https://developer.cisco.com/docs/catalyst-center/bulk-update-images-on-network-devices/
