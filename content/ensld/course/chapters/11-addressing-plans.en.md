@@ -64,7 +64,7 @@ In IPv6 you count **subnets**, not hosts, and RFC 7381 calls plans based on addr
 - A /126 works on a link but keeps two unused addresses, so it doesn't fully remove the looping risk on media without Neighbor Discovery.
 - With /127 links, avoid addresses whose last 64 bits are all zeros or fall in the highest 128 values: they are reserved for anycast.
 - Many teams **reserve a /64 per link and configure a /127 in it**, which keeps the plan uniform.
-- A /48 for every site is simple but no longer a rule: RFC 6177 withdrew the "/48 for everyone" default and asks for enough space for several years of growth.
+- A /48 for every site is simple but no longer a rule: RFC 6177 withdrew the "/48 for everyone" default and asks for enough space for several years of growth. RFC 7381 still mentions at least a /48 per site, as historical guidance. Use a /56 when the assigned block can't hold a /48 for every planned site, as in the worked example.
 
 **Stay on nibble boundaries** (multiples of 4 bits: /44, /48, /52, /56, /60, /64). Each level then matches one hexadecimal digit, prefixes can be read by eye, and reverse DNS zones, which are delegated per digit, align with the prefixes.
 
@@ -90,7 +90,7 @@ In IPv6 you count **subnets**, not hosts, and RFC 7381 calls plans based on addr
 
 The last model is the usual answer. In 2001:db8:RRRS:SFxx::/64, for example, the region and site digits come first, then a function digit (data, voice, wireless, management).
 
-**Growth.** Leave gaps: give a site every second or fourth block, or assign from the leftmost bits first (RFC 3531), so that a block can double in place and keep a single summary. RFC 7381 suggests planning for about twice the current size, and twice that again where growth is fast.
+**Growth.** Leave gaps: give a site every second or fourth block, so that it can double in place and keep a single summary. The free block must complete an **aligned pair**: block 4 grows with 5, and block a with b, never 1 with 2. RFC 3531 spreads the assignments in the same spirit: leftmost bits first for the first level (0, 8, 4, c...), rightmost bits first for the last level and center bits first between them. RFC 7381 suggests planning for about twice the current size, and twice that again where growth is fast.
 
 **Which address space?**
 
@@ -142,5 +142,5 @@ Store number 5 can be computed in both protocols (5 × 4 = 20; 5 in hexadecimal 
 - IPv4: /31 for links, /32 for loopbacks. IPv6: /64 for every host segment, /127 for links, /128 for loopbacks, /48 or /56 for sites.
 - Nibble boundaries make IPv6 plans readable and align reverse DNS.
 - Topology bits before function bits: the reverse order prevents summarization.
-- Leave gaps next to each block. A gap costs nothing in IPv6 and avoids a second, non-contiguous block.
+- Leave a gap next to each block, so that the two form an aligned pair. It costs nothing in IPv6 and avoids a second, non-contiguous block.
 - PI space for multihoming and provider independence, PA for simple sites, ULA as an internal addition. Check host address selection when ULA and IPv4 coexist.

@@ -27,7 +27,7 @@ RFC 7381, written for enterprises, summarizes the preference: "dual stack when y
 <!-- section: dual-stack-design | objectives: 1.6.2 -->
 ## Native dual stack
 
-Every router, link and host runs both protocols. Applications choose: DNS returns A and AAAA records, and clients that implement Happy Eyeballs (RFC 8305) try IPv6 first, then start IPv4 shortly after (250 ms is the recommended delay). A broken IPv6 path is therefore partly hidden from users, and must be found by monitoring.
+Every router, link and host runs both protocols. Applications choose: DNS returns A and AAAA records, and clients that implement Happy Eyeballs (RFC 8305) try IPv6 first, then start IPv4 shortly after (250 ms is the recommended delay). A broken IPv6 path is therefore partly hidden from users, and must be found by monitoring each protocol separately. Happy Eyeballs acts only while the connection is set up: it doesn't help when the path fails afterwards.
 
 **What it meets:** no translation, no encapsulation, gradual migration per application, simple rollback by removing AAAA records.
 
@@ -39,7 +39,7 @@ What the design must check:
 | --- | --- |
 | Hardware | Do the switch tables hold both protocols at the planned scale? Each host has several IPv6 addresses |
 | Routing | One IGP for both (IS-IS, OSPFv3 address families, named EIGRP) or two? Do both follow the same paths? |
-| First hop | Router advertisements, DHCPv6 or SLAAC, and an FHRP for IPv6 |
+| First hop | Router advertisements, DHCPv6 or SLAAC, and an FHRP for IPv6: about 3 seconds to replace a failed router with VRRPv3, 38 with Neighbor Discovery defaults (RFC 7381) |
 | Security | The same policy in both protocols: ACLs, firewall rules, uRPF, plus RA guard and DHCPv6 guard at the access |
 | WAN and Internet | Does the provider offer native IPv6 on the same link? |
 | Operations | Monitoring, logs, address management and support skills for both |
@@ -54,7 +54,7 @@ What the design must check:
 | Tunnel | Topology | Use | Limit |
 | --- | --- | --- | --- |
 | Manual (`ipv6ip`, IP protocol 41) | Point-to-point | Few stable sites | Carries IPv6 only, no encryption |
-| GRE | Point-to-point | Few stable sites; IPv6 with a routing protocol and other protocols | Configuration per pair |
+| GRE | Point-to-point | Few stable sites; IPv6 with a routing protocol and other protocols, IS-IS included. Over an IPv6-only path, GRE with IPv6 transport carries IPv4 | Configuration per pair |
 | GRE protected by IPsec | Point-to-point | The same over the Internet, encrypted | Overhead, crypto capacity |
 | DMVPN | Hub-and-spoke or dynamic mesh | Many branches | More components (chapter 32) |
 | 6PE, 6VPE | Provider or enterprise MPLS core | IPv6 over an IPv4 MPLS core: only PE routers change. 6VPE adds VRFs | Needs MPLS |
@@ -64,7 +64,7 @@ What the design must check:
 
 Count the tunnels: 25 branches with a full mesh of manual tunnels need 300, so many sites call for hub-and-spoke or DMVPN.
 
-**MTU.** An IPv4 header takes 20 bytes, so a manual tunnel over a 1,500-byte path leaves 1,480; GRE leaves 1,476, and IPsec less. IPv6 routers never fragment packets in transit: the source must receive the ICMPv6 Packet Too Big message. A firewall that blocks ICMPv6 gives the classic symptom: small packets pass, large transfers hang. Set the tunnel MTU explicitly (never below 1,280), adjust the TCP MSS and permit the message.
+**MTU.** An IPv4 header takes 20 bytes, so a manual tunnel over a 1,500-byte path leaves 1,480; GRE leaves 1,476, and IPsec less. IPv6 routers never fragment packets in transit: the source must receive the ICMPv6 Packet Too Big message. A firewall that blocks ICMPv6 gives the classic symptom: small packets pass, large transfers hang. Set the tunnel MTU explicitly (never below 1,280), adjust the TCP MSS and permit the message. If the path leaves less than 1,280 bytes after the headers, the tunnel works only by fragmenting the outer packets.
 
 **Other failure modes.** The tunnel hides the physical path, so the IGP may prefer a tunnel over a native link: set its cost on purpose. Security devices in the middle see only protocol 41 or GRE, so inspect the traffic before or after the tunnel. Two tunnels on the same physical link give no redundancy.
 
@@ -83,7 +83,7 @@ Count the tunnels: 25 branches with a full mesh of manual tunnels need 300, so m
 | Saves IPv4 addresses | Yes | No |
 | Who can start a session | The IPv6 side; the IPv4 side only with a static mapping | Both sides |
 | IPv6 host addresses | Any | Must embed an IPv4 address |
-| State | Per session: size it, and return traffic must reach the translator that holds the state | None: several translators can work in parallel |
+| State | Per session: size it, and return traffic must reach the translator that holds the state. Translators that share no state need different prefixes (RFC 6052) | None: several translators can work in parallel |
 | Typical use | IPv6-only users to IPv4 servers | A small group of servers that IPv4 clients must reach |
 
 Prefix choice is a frequent error. The well-known prefix `64:ff9b::/96` **must not** represent private IPv4 addresses (RFC 6052). To reach internal IPv4 servers in 10.0.0.0/8, use a prefix from your own block.
@@ -91,13 +91,13 @@ Prefix choice is a frequent error. The well-known prefix `64:ff9b::/96` **must n
 Limits of NAT64 with DNS64:
 
 - **IPv4 literals.** An application that uses `198.51.100.10` instead of a name never asks DNS64, so it fails.
-- **DNSSEC.** A client that validates signatures itself rejects a synthesized record.
-- **Protocols.** Stateful NAT64 covers unicast TCP, UDP and ICMP. On IOS XE, multicast isn't supported, and protocols that carry addresses in their payload need a specific gateway function, not available for FTP.
+- **DNSSEC.** A client that validates signatures itself rejects a synthesized record. It must learn the NAT64 prefix and synthesize the address itself.
+- **Protocols.** Stateful NAT64 (RFC 6146) covers unicast TCP, UDP and ICMP, not multicast. Protocols that carry addresses in their payload need a specific gateway function: check which ones your release supports.
 - **DNS bypass.** Clients that use another resolver don't receive synthesized records.
 
-**464XLAT** (RFC 6877) solves the literal problem: a stateless translator on the client (CLAT) gives applications an IPv4 address, and the central NAT64 (PLAT) converts back. It works for client-to-server traffic only.
+**464XLAT** (RFC 6877) solves the literal problem: a stateless translator on the client (CLAT) gives applications an IPv4 address, and the central NAT64 (PLAT) converts back. It works for client-to-server traffic only: the server needs a global IPv4 address, and inbound or peer-to-peer IPv4 connections aren't supported.
 
-**Publish an IPv4-only service to IPv6 users**: a dual-stack reverse proxy or load balancer in front of the server is usually better than NAT64. The session ends at the proxy, so nothing depends on addresses in the payload, and the client address can be logged there.
+**Publish an IPv4-only service to IPv6 users**: a dual-stack reverse proxy or load balancer in front of the server is usually better than NAT64. The session ends at the proxy, so nothing depends on addresses in the payload, and the client address can be logged there or passed to the server in an HTTP header.
 
 > **Exam trap.** NAT64 without DNS64 leaves clients with no IPv6 address to contact, unless they have a CLAT or learn the prefix another way. An option that gives only one of the two components is incomplete.
 
@@ -111,7 +111,7 @@ Dual stack is two networks to run, so the long-term goal is to remove IPv4 where
 | Segment | Design |
 | --- | --- |
 | Managed, recent devices | IPv6-only with NAT64, DNS64 and a CLAT on the host |
-| Mixed devices | **IPv6-mostly**: one VLAN with both protocols and NAT64. DHCPv4 option 108 (RFC 8925) tells capable hosts to give up IPv4; printers and old devices keep it |
+| Mixed devices | **IPv6-mostly**: one VLAN with both protocols and NAT64. DHCPv4 option 108 (RFC 8925) tells capable hosts to give up IPv4; printers and old devices keep it. Order: NAT64, its prefix in router advertisements (RFC 8781), option 108, then a smaller IPv4 subnet, because hosts keep the leases they already hold |
 | Old industrial or medical devices | IPv4 only, isolated, reached through a proxy or translation |
 
 IPv6-mostly saves IPv4 addresses without a second VLAN or SSID, which a separate IPv6-only network would require.

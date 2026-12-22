@@ -120,6 +120,7 @@ Started 2026-12-22, while PR #61 (wave 7) was waiting for CI, on the owner's ins
 | QZ-ensld-53 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | QZ-sncf-44 | 10 (dragdrop 1, multi 3, ordering 1, single 5), 0 problème |
 | FIX-ensld-bank-automation | OK : 68 questions relues, 10 corrigées sur le fond ou les sources (dont un quasi-doublon réécrit, ensld-5b-sm-steady-and-variable), 8 titres de référence ; aucune lettre de réponse changée ; plus aucune question ne dépend du nombre de récepteurs par abonnement ; content:validate 0 |
+| FIX-ensld-course (partie 1) | OK : chapitres 11 à 17 corrigés (exemple EIGRP du chapitre 13 conforme au RFC 7868, identifiants de grappe BGP, FTP et NAT64 retirés des certitudes) ; aucun quiz modifié ; check-cert 0. Ouverts : RFC 7868 §3.2 et §3.5 se contredisent, chaînes de clés IS-IS (quiz 12, question 04) |
 
 ## Review / FIX notes
 - ENSLD, à éviter dans les questions (sources en désaccord, anciennes ou déduites) : valeur par défaut d'auto-summary EIGRP ; préférence ULA ou IPv4 (RFC 10076) ; nombre de VRF en VRF-lite et de routeurs par VLAN WAN ; fenêtre anti-rejeu maximale et délai OMP ; multipath-relax sur IOS XE ; ICMP avec NAT64 à états ; NSR OSPF sur StackWise Virtual ; nombre maximal d'instances MST ; délai Fast PoE ; puissance UPOE à l'équipement.

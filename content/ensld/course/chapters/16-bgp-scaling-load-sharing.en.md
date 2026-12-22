@@ -41,7 +41,7 @@ A reflector passes a client's route to everyone, and a non-client's route to its
 | The same cluster ID | Each discards the client routes reflected by the other. Less memory; the design that Cisco guides describe for one cluster | Client C1 lost its session to RR2 and C2 lost its session to RR1: RR1 sends C1's route to RR2, which discards it. **C2 never learns the route** |
 | Different cluster IDs | Each keeps the other's copy: two clusters that share clients | More paths in memory; the case above still works |
 
-Neither is wrong. The same ID suits clients with reliable sessions to both reflectors, on loopbacks with several IGP paths. Different IDs suit a requirement such as "any combination of single session failures must not remove a route", at the price of memory.
+Neither is wrong. The same ID suits clients with reliable sessions to both reflectors, on loopbacks with several IGP paths. Different IDs suit a requirement such as "any combination of single session failures must not remove a route", at the price of memory. Cisco's command reference says the same: one shared ID by default, and overlay clusters with different IDs if stable sessions can't be maintained. An older Cisco note is stricter and forbids client sessions outside the cluster.
 
 > **Exam trap.** A client must peer with **all** the reflectors that share a cluster ID. A design that spreads clients over two reflectors with the same ID, one session each, loses routes even without a failure.
 
@@ -55,7 +55,7 @@ A prefix enters through border routers in Paris and Madrid. The reflector in Par
 - **Suboptimal exit**: clients in Madrid send traffic to Paris, because the reflector chose with *its* IGP metric.
 - **No load sharing**: a client with one path has nothing to share.
 - **Slow failover**: when Paris fails, clients wait for the withdrawal and a new announcement.
-- **Route oscillation**: with MEDs from several ASs, a permanent oscillation is possible (RFC 3345). It can be avoided by not accepting MED, by setting LOCAL_PREF at the border, or by sending more paths.
+- **Route oscillation**: with MEDs from several ASs, a permanent oscillation is possible (RFC 3345): the MED of one path eliminates another, which changes the comparison with a third, and the reflectors never settle. The preferred cure is IGP metrics that are higher between clusters than inside them. Others are not accepting MED, setting LOCAL_PREF at the border, or sending more paths.
 
 | Cure | How | Cost |
 | --- | --- | --- |
@@ -80,8 +80,8 @@ router bgp 65101
 ```
 
 - Sessions between member ASs look like eBGP, but NEXT_HOP, MED and LOCAL_PREF are **preserved**. LOCAL_PREF therefore still works across the whole confederation.
-- Member AS numbers prevent loops, but they aren't counted in the AS path length. Best-path selection can't prefer the path that crosses fewer member ASs.
-- Next hops stay unchanged: with one IGP they resolve everywhere; with one IGP per member AS, set the next hop at the boundary.
+- Member AS numbers prevent loops, but they aren't counted in the AS path length. Best-path selection can't prefer the path that crosses fewer member ASs. It also treats a path from another member AS as internal, so an equal path from an external peer wins.
+- Next hops stay unchanged: with one IGP they resolve everywhere; with one IGP per member AS, set the next hop at the boundary, toward the other member AS and toward the iBGP peers.
 - Inside a member AS, the full mesh rule applies again. Large member ASs use route reflectors inside: the two techniques combine.
 - Connect the member ASs in a hub-and-spoke or a simple ring, with two routers at each boundary. Too many links between member ASs duplicate updates.
 
@@ -100,7 +100,7 @@ BGP shares traffic in two ways: several equal paths for one prefix (**multipath*
 | The same, with links of different speeds | Link bandwidth community, `bgp dmzlink-bw` with multipath | Directly connected eBGP links only |
 | Two **different** providers | Policy: split prefixes by LOCAL_PREF or partial routes | Not an equal split; adjust from traffic measurements |
 
-IOS XE installs one path by default. A path joins the best one only with the same weight, LOCAL_PREF, AS-path length, origin, MED, IGP metric to the next hop, and neighboring AS or AS path. The number of parallel paths depends on the platform. Multipath changes forwarding only: the router still advertises one best path.
+IOS XE installs one path by default. A path joins the best one only with the same weight, LOCAL_PREF, AS-path length, origin, MED, IGP metric to the next hop, and neighboring AS or AS path. The number of parallel paths depends on the platform. Multipath changes forwarding only: the router still advertises one best path. A router behind it needs no multipath if its next hop is the multipath router.
 
 This is why two providers don't share the load automatically: their AS paths differ. IOS XR and NX-OS document a `multipath-relax` option for paths of equal length. Even then, two provider paths of equal length can have very different delay, so many designs prefer an explicit policy.
 
@@ -116,7 +116,7 @@ This is why two providers don't share the load automatically: their AS paths dif
 1. Divide your address space, for example a /23 into two /24. Announce the /23 through both links, for redundancy.
 2. Add one more specific prefix per link: the first /24 through A, the second through B. If a link fails, its specific prefix disappears and the aggregate attracts the traffic through the other.
 3. With one provider, tag the specific prefixes `no-export`; the rest of the Internet sees only the aggregate.
-4. Without a block larger than a /24, specifics aren't usable. Prepend or use communities, and expect a rough split.
+4. Without a block larger than a /24 (a /48 in IPv6), specifics aren't usable. Prepend or use communities, and expect a rough split.
 
 Place services with that division in mind: if all busy servers are in one half, the split fails whatever BGP does. Check capacity too. Two links at 70 % can't survive the loss of one, so load sharing doesn't replace a failover capacity plan.
 

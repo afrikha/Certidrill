@@ -16,21 +16,21 @@ EIGRP has no areas, so nothing forces a hierarchy. That is its freedom and its m
 <!-- section: feasible-successors | objectives: 1.3.1 -->
 ## Designing for feasible successors
 
-A neighbor is a feasible successor if its **reported distance is lower than the local feasible distance**. The backup is then used at once, without a query. The condition guarantees that the path has no loop, but it also rejects some paths that have none.
+A neighbor is a feasible successor if its **reported distance is lower than the local feasible distance**. The backup is then used at once, without a query, when it offers the lowest remaining total distance. The condition guarantees that the path has no loop, but it also rejects some paths that have none.
 
 | Neighbor | Reported distance | Total distance | Role |
 | --- | --- | --- | --- |
 | A | 2,000 | 3,000 | Successor (feasible distance 3,000) |
 | B | 2,800 | 4,200 | Feasible successor: 2,800 is below 3,000 |
-| C | 3,100 | 3,900 | Not feasible: 3,100 isn't below 3,000 |
+| C | 3,100 | 4,500 | Not feasible: 3,100 isn't below 3,000 |
 
-If A fails, B takes over immediately, although C has the better total. DUAL doesn't evaluate C without going active. With `variance 2`, the router shares load between A and B (4,200 is below 6,000) and never uses C.
+If A fails, B takes over immediately: it is feasible and has the lowest remaining total. If B fails too, the router can't use C without going active. With `variance 2`, the router shares load between A and B (4,200 is below 6,000) and never uses C, although 4,500 is also below 6,000.
 
 | Topology | Convergence after a link failure |
 | --- | --- |
 | Two equal-cost uplinks | Two successors: local decision, no query |
 | Triangle with a slightly worse second path | Usually a feasible successor |
-| Ring, or square without a diagonal | The neighbor on the long side is often farther from the destination than you are: no feasible successor, so queries go around the ring |
+| Ring, or square without a diagonal | The neighbor on the long side is often farther from the destination than you are: no feasible successor, so queries go around the ring. Two neighbors can't be feasible successors of each other, so tuning delay never protects both |
 | Single uplink | No alternative: queries go to every remaining neighbor that isn't a stub |
 
 > **Exam trap.** Raising `variance` never makes a path eligible. If a path isn't a feasible successor, change the topology or the **delay** values, not the variance.
@@ -47,7 +47,7 @@ Cisco's active time is three minutes. After 90 seconds without a reply, the rout
 | Summarization | The neighbor beyond the summary doesn't know the lost component and replies "unreachable" at once: the query stops one hop beyond the boundary |
 | Stub routing | Stub neighbors are not queried at all |
 | Distribute lists | The filtering router replies "unreachable" for the filtered route |
-| Feasible successors | No query is sent |
+| Feasible successors | No query is sent when the best remaining path is feasible |
 | **A second autonomous system** | **Doesn't contain queries**: the redistributing router replies, then starts a new query in the other AS |
 | A longer active timer | Doesn't reduce anything: it hides the symptom and delays recovery |
 
@@ -82,7 +82,7 @@ A stub tells its neighbors not to query it, and by default it advertises only it
 | Stub routing does | Stub routing doesn't |
 | --- | --- |
 | Remove the router from the query scope | Reduce the routes the hub sends: summarize or filter on the hub |
-| Prevent the site from becoming a **transit path** between two hubs | Advertise static or redistributed routes, unless you add the keywords |
+| Prevent the site from becoming a **transit path** between two hubs | Advertise static or redistributed routes, unless you add the `static` or `redistributed` keyword. Static routes also still need `redistribute static` |
 | Simplify dual-homed spokes: no filters needed on them | Help a router that has other routers behind it |
 
 Use it on every access switch and branch router that isn't meant to carry other sites' traffic. On a shared segment or multipoint network, every router except the hub must be a stub.

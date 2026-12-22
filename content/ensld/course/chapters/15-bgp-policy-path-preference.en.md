@@ -30,7 +30,7 @@ Design decisions:
 
 - **Activate only what a neighbor needs.** Each family costs memory and policy work. On IOS XE, IPv4 unicast is active by default for each neighbor; `no bgp default ipv4-unicast` makes every activation explicit, which is safer when route reflectors carry several families.
 - **One session per IP version.** An IPv6 session for IPv6 routes gives a native next hop, and a reset caused by one family doesn't take down the other. A single session is fewer neighbors to manage, but both families share its fate.
-- **Policy is per family.** A filter in IPv4 doesn't protect IPv6. Many leaks after an IPv6 rollout come from an outbound filter that was never copied.
+- **Policy is per family.** A filter in IPv4 doesn't protect IPv6, and LOCAL_PREF policies and prefix limits must be repeated too. Many leaks after an IPv6 rollout come from an outbound filter that was never copied.
 - **Separate route reflectors per family** when one table (Internet) could exhaust the router that also serves another (VPN).
 
 > **Exam trap.** Address families separate routing information, not failure. If the stem requires that an IPv6 problem never affects IPv4 routing with a partner, one session that carries both families fails the requirement.
@@ -56,7 +56,7 @@ Then decide what to send. An enterprise with two providers must never announce w
 | Route map | Combine the three, and set attributes |
 | Maximum prefix | Limit the damage of a peer's mistake |
 
-Use two independent outbound filters: a prefix list of your own blocks **and** the `^$` filter. A mistake in one is then stopped by the other. If you serve subsidiaries with their own AS numbers, `^$` blocks their routes, since their AS path isn't empty: permit those AS numbers explicitly.
+Use two independent outbound filters: a prefix list of your own blocks **and** the `^$` filter. A mistake in one is then stopped by the other. For example, external routes redistributed into the IGP and back into BGP are originated again with an empty AS path: `^$` accepts them, and only the prefix list stops them. If you serve subsidiaries with their own AS numbers, `^$` blocks their routes, since their AS path isn't empty: permit those AS numbers explicitly.
 
 ```text
 ip as-path access-list 1 permit ^$
@@ -67,7 +67,7 @@ route-map TO-ISP permit 10
  match ip address prefix-list OWN
 ```
 
-Inbound, a network that takes the full table rejects its own prefixes, special-purpose prefixes, prefixes that are too specific and, unless requested, the default route (RFC 7454). `maximum-prefix` tears the session down at the limit and warns at 75 % by default. Set the limit above normal growth: too tight, it turns a normal increase into an outage.
+Inbound, a network that takes the full table rejects its own prefixes, special-purpose prefixes, prefixes that are too specific and, unless requested, the default route (RFC 7454). Exception: a company whose sites must reach each other through the Internet if an internal link fails can't reject its own prefixes. `maximum-prefix` tears the session down at the limit and warns at 75 % by default. Set the limit above normal growth: too tight, it turns a normal increase into an outage.
 
 > **Exam trap.** Without a policy, IOS XE sends and accepts everything on an eBGP session by default. RFC 8212 requires the opposite; the command `bgp safe-ebgp-policy` applies it. A design that relies on "no policy, so nothing is announced" leaks routes.
 
@@ -103,7 +103,7 @@ Traffic that enters is chosen by other networks. You can only influence them, an
 | AS-path prepending | Remote networks compare AS path length | A network uses LOCAL_PREF first. Typical case: a provider prefers its customers' routes whatever their length |
 | MED | Two links to the **same** neighboring AS that agrees to honor it | Two different providers: the MEDs aren't compared by default, and MED isn't passed to a third AS |
 | Community that the provider maps to its LOCAL_PREF | The provider publishes such communities (the method of RFC 1998) | The provider has none, or a router on your side strips communities (`send-community` missing) |
-| Announce through one provider only if the other fails | A strict backup is required | Failover waits for the detection and for the Internet to converge |
+| Announce through one provider only if the other fails (**conditional advertisement**) | A strict backup is required | Failover waits for the detection and for the Internet to converge |
 
 > **Exam trap.** LOCAL_PREF never crosses an eBGP session (except between the members of a confederation). "Set LOCAL_PREF 200 on routes sent to the provider" can't influence inbound traffic. Send a community that asks the provider to set **its** LOCAL_PREF.
 

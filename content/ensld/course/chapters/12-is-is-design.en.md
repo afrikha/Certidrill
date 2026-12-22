@@ -47,7 +47,7 @@ L1/L2 routers advertise area prefixes up into Level 2 automatically. Nothing com
 | --- | --- | --- |
 | Traffic leaves by the nearest border router, although the other is closer to the destination | **Leak** selected L2 prefixes into L1 | More routes in the area; a policy to maintain |
 | Tunnel or label endpoints in an L1 area need an exact host route (SD-Access RLOCs, classic LDP) | Leak the /32 loopbacks, or use a flat L2 design | Loopbacks can't be hidden by a summary |
-| Every area flap is visible in the backbone | **Summarize** on each L1/L2 router toward Level 2 | Metric detail is lost: the summary takes the smallest component metric |
+| Every area flap is visible in the backbone | **Summarize** on each L1/L2 router toward Level 2 | Metric detail is lost: the summary takes the smallest component metric, so a border router close to one component attracts the traffic for all of them. Two smaller summaries on both routers correct it |
 | A border router loses the backbone but still sees another area, so it stays attached | Condition the bit on a real backbone route (`set-attached-bit` with a route map) | More configuration to test |
 
 ```text
@@ -58,11 +58,11 @@ router isis
  redistribute isis ip level-2 into level-1 route-map DC-ONLY
 ```
 
-This border router of area 49.0012 advertises one summary upward and leaks only the prefixes permitted by the route map downward. Both border routers need the same policy.
+This border router of area 49.0012 advertises one summary upward and leaks only the prefixes permitted by the route map downward. Both border routers need the same policy: a prefix leaked by only one is more specific than the default route, so that router attracts the traffic of the whole area.
 
 - **Leaking is safe by design.** Leaked routes carry the up/down bit, and an L1/L2 router never advertises them back into Level 2 (RFC 5302). That is why leaking needs no route tags, unlike mutual redistribution.
 - **A summary can hide a split.** If one border router loses its path to part of the area, it still advertises the summary and drops that traffic. The L1 link between the border routers prevents this. `partition avoidance` helps only when a border router has lost **all** its L1 adjacencies to the area.
-- **L1 paths win over L2 paths.** An L1/L2 router prefers an intra-area route, even when the Level 2 path is faster. An area whose two halves are joined by a slow internal link therefore ignores the fast core.
+- **L1 paths win over L2 paths.** An L1/L2 router prefers an intra-area route, even when the Level 2 path is faster. A leaked route ranks below both (RFC 5302). An area whose two halves are joined by a slow internal link therefore ignores the fast core.
 
 > **Exam trap.** Leaking **all** L2 routes into L1 fixes the exit problem and removes the reason for having areas. If the stem also says "small routers" or "minimize the routing table", leak only the prefixes that need an optimal path.
 
@@ -93,7 +93,7 @@ IOS XE generates the old style unless you configure `metric-style wide`. A route
 | Choose it when | Dual stack is already complete | IPv6 is deployed gradually, or must follow other links |
 | Failure mode | IPv6 traffic is sent over an IPv4-only link or an adjacency is refused | More state and processing |
 
-During migration, `multi-topology transition` sends both kinds of information, but single-topology restrictions still apply until every router has moved.
+During migration, `multi-topology transition` sends both kinds of information, but single-topology restrictions still apply. Put every router in transition mode, then remove the keyword on every router, and only then use links that carry IPv4 only.
 
 <!-- section: overload-bit | objectives: 1.2.1 -->
 ## The overload bit: leaving the path without going down
@@ -102,7 +102,7 @@ A router that sets the overload bit asks the others not to use it for **transit*
 
 | Use | Setting | Result |
 | --- | --- | --- |
-| Planned maintenance | Set it manually and wait for traffic to move | No interruption if an alternate path exists |
+| Planned maintenance | Set it manually and wait for traffic to move. It acts at once; with `on-startup`, it acts only after a restart | No interruption if an alternate path exists |
 | Restart of a router that also runs BGP | `set-overload-bit on-startup wait-for-bgp` | No black hole while BGP is still learning routes. If BGP never reports convergence, the bit is cleared after 10 minutes |
 | Restart without BGP | `on-startup` with 5 to 86,400 seconds | Time to rebuild forwarding tables |
 

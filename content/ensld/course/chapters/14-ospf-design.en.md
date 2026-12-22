@@ -20,7 +20,7 @@ There is no universal maximum number of routers per area. Flapping links, the nu
 
 Rules that the topology must respect:
 
-- Every area connects to area 0, and area 0 must be **contiguous**. A partitioned nonbackbone area keeps working as two areas, as long as its ranges are not split. A partitioned backbone makes destinations unreachable.
+- Every area connects to area 0, and area 0 must be **contiguous**. A partitioned nonbackbone area keeps working as two areas, as long as its ranges are not split. A partitioned backbone makes destinations unreachable, even if another area joins the two parts: an ABR with an active backbone connection examines only the inter-area routes received in area 0 (RFC 3509).
 - Inter-area traffic crosses area 0. A direct link between two areas doesn't carry their traffic unless it is in area 0 or in one of the areas.
 - OSPF prefers intra-area over inter-area routes **whatever the cost**.
 
@@ -54,7 +54,7 @@ A **virtual link** connects an area, or repairs a split backbone, through a tran
 | Best exit for internal destinations only | Stub | Type 3 and a default | No ASBR, no transit virtual link |
 | Only a way out | Totally stubby | One type 3 default | No ASBR, possible suboptimal exit with two ABRs |
 | A way out, and a local redistribution point | Totally NSSA | One type 3 default; type 7 created inside | External routes from elsewhere are hidden |
-| Internal routes, local redistribution | NSSA | Type 3; type 7 created inside | No default unless you configure it |
+| Internal routes, local redistribution | NSSA | Type 3; type 7 created inside | No default unless you configure it (`area 1 nssa default-information-originate`) |
 
 RFC 2328 gives the criterion for a stub area: a single exit, or no need to choose the exit for each external destination. If the network has no external routes, a plain stub area brings nothing; only `no-summary` or a range reduces the database.
 
@@ -79,11 +79,11 @@ Benefits: smaller tables and stability. While one component of the range stays u
 
 Costs and failure modes:
 
-- **Loss of precision.** Remote routers choose an ABR by the metric of the summary, not of the subnet. By RFC 2328 that metric is the largest component cost, so it can change when a component fails; the `cost` keyword of `area range` fixes it.
+- **Loss of precision.** Remote routers choose an ABR by the metric of the summary, not of the subnet. That metric comes from one component: the largest cost in RFC 2328, the smallest in RFC 1583, with which IOS XE is compatible by default. It can therefore change when a component fails; the `cost` keyword of `area range` fixes it.
 - **Black holes**, as in the ABR case above. IOS XE installs a discard route to Null0 for each active summary. It prevents loops, and it also drops traffic for components the router can't reach.
 - **Discontiguous addressing.** If 10.1.7.0/24 lives in another area, its more specific route wins, but each exception weakens the plan. The addressing plan (chapter 11) comes before the area plan.
 
-> **Exam tip.** Summarization at every ABR of an area must be identical. If only one of the two ABRs summarizes, the other announces the longer prefixes and attracts all traffic.
+> **Exam tip.** The ranges must be identical at every ABR of an area. If only one of the two ABRs summarizes, the other announces the longer prefixes and attracts all traffic. Only the fixed `cost` may differ on purpose, to prefer one ABR for one range.
 
 <!-- section: lsa-scaling-convergence | objectives: 1.4.1 -->
 ## LSA scaling and convergence
@@ -93,11 +93,11 @@ Costs and failure modes:
 | Two routers on an Ethernet link still elect a DR and create a type 2 LSA | `ip ospf network point-to-point` |
 | Transit link prefixes fill the routing table | Prefix suppression (RFC 6860) hides transit prefixes; keep loopbacks and user subnets announced |
 | Hundreds of branches in one area behind a hub | Every branch receives every other branch's LSAs, and no summarization is possible inside the area. Split branches into several areas, make them totally stubby, or choose EIGRP stub or BGP |
-| Full BGP table redistributed by mistake | Never redistribute it. Limit with `redistribute maximum-prefix` |
+| Full BGP table redistributed by mistake | Never redistribute it. As a safeguard, `redistribute maximum-prefix` on each redistributing router stops adding routes at the limit; with `warning-only`, it only logs |
 | One router floods too many LSAs | `max-lsa` limits LSAs that the router did not originate |
 | Router reloads and attracts traffic before BGP is ready | `max-metric router-lsa on-startup wait-for-bgp` |
 
-`max-lsa` is a circuit breaker, not a scaling tool. If the count stays above the limit, the process drops **all** its adjacencies and ignores OSPF for 5 minutes by default; after repeated episodes (5 by default) it stays down until someone acts. Size it well above the normal count, and use the warning (75 % by default) to act earlier.
+`max-lsa` is a circuit breaker, not a scaling tool. If the count stays above the limit, the process drops **all** its adjacencies and ignores OSPF for 5 minutes by default; after repeated episodes (5 by default) it stays down until someone acts. Size it well above the normal count, and use the warning (75 % by default) to act earlier. With `warning-only`, it only logs and protects nothing.
 
 The stub router (RFC 6987) announces its transit links with the maximum metric, 0xFFFF. Neighbors route around it but still reach its own prefixes. This helps only if another path exists.
 
@@ -111,7 +111,7 @@ The stub router (RFC 6987) announces its transit links with the maximum metric, 
 | Threat or need | Control |
 | --- | --- |
 | Rogue router on a user VLAN | `passive-interface default`, then activate only the routed links |
-| Forged or replayed packets | Cryptographic authentication; HMAC-SHA with a key chain (RFC 5709) rather than MD5; never plain text |
+| Forged packets | Cryptographic authentication; HMAC-SHA with a key chain (RFC 5709) rather than MD5; never plain text. It limits replay but doesn't exclude it |
 | Key change without an outage | Key chain with overlapping lifetimes |
 | Partner injects routes | No OSPF adjacency with partners: BGP or static routes, and a filtered redistribution |
 | OSPFv3 protection | IPsec, or the authentication trailer (RFC 7166), which needs no IPsec |
