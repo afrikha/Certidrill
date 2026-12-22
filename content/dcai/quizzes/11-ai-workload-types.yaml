@@ -1,0 +1,382 @@
+chapter: 11-ai-workload-types
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcai-qz-11-01
+    objective: "1.1.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company runs a chatbot for its employees. For each question, the service finds passages in the company's documents, adds them to the prompt, and a large language model (LLM) writes the answer. Nobody has trained or adapted the model.
+
+        How should the infrastructure team classify this service?
+    body:
+      options:
+        - { id: a, text: { en: "Fine-tuning and generative AI, but not inference" } }
+        - { id: b, text: { en: "RAG and training, but not generative AI" } }
+        - { id: c, text: { en: "Generative AI, RAG and inference at once" } }
+        - { id: d, text: { en: "Predictive AI and batch inference at once" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The three terms answer different questions. Generative AI names the class of model (it writes new text), inference names the phase (a trained model answers with fixed weights), and RAG names the application pattern (retrieved passages are added to the prompt). One service can be all three.
+      options:
+        a: { en: "Fine-tuning would change weights or train adapters, which nobody has done here. A model that answers questions is in its inference phase." }
+        b: { en: "RAG adds text to the prompt and trains nothing. An LLM that writes an answer is generative AI." }
+        d: { en: "Predictive AI returns a class, a score or a forecast, not a written answer. Batch inference handles large volumes when nobody is waiting, unlike a chatbot." }
+    references:
+      - title: "What are AI workloads? - Cisco"
+        url: https://www.cisco.com/site/us/en/learn/topics/artificial-intelligence/ai-workloads.html
+      - title: "FlexPod for Accelerated RAG Pipeline with NVIDIA NIM and Cisco Webex - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/flexpod_rag_nim.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dcai-qz-11-02
+    objective: "1.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A data science team adapts an LLM to a specialized vocabulary with LoRA, a parameter-efficient fine-tuning (PEFT) method.
+
+        What does the job train?
+    body:
+      options:
+        - { id: a, text: { en: "Every weight of the base model, starting from its existing values" } }
+        - { id: b, text: { en: "Small modules added to the base model, whose own weights stay frozen" } }
+        - { id: c, text: { en: "Every weight of a new model of the same size, starting from random values" } }
+        - { id: d, text: { en: "The vectors of a database that the model reads before each answer" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          PEFT inserts a small number of parameters, often less than 1 % of the total, into the base model and trains only these adapters. The base weights stay frozen. The job therefore needs far less compute, and its checkpoint holds only the adapter.
+      options:
+        a: { en: "This describes full supervised fine-tuning (SFT), which updates all the parameters of an existing model." }
+        c: { en: "This describes pretraining from scratch, the method that needs the most data and the largest cluster." }
+        d: { en: "A vector database belongs to RAG. Filling it is an ingestion job: it does not train the LLM." }
+    references:
+      - title: "PEFT in NeMo 2.0"
+        url: https://docs.nvidia.com/nemo-framework/user-guide/25.07/sft_peft/peft_nemo2.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dcai-qz-11-03
+    objective: "1.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An LLM service runs far below its maximum batch size, so no request waits in a queue. After an application update, the average answer grows from 200 to 400 tokens. The prompts and the number of users do not change.
+
+        Which measurement stays about the same?
+    body:
+      options:
+        - { id: a, text: { en: "The time to first token" } }
+        - { id: b, text: { en: "The end-to-end latency" } }
+        - { id: c, text: { en: "The generation time of an answer" } }
+        - { id: d, text: { en: "The KV cache size of a request" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The time to first token (TTFT) covers the network, the queue and the prefill of the prompt. It ends when the answer begins, so the length of the answer does not enter into it. With the same prompts and no queue, TTFT does not move.
+      options:
+        b: { en: "End-to-end latency is TTFT plus generation time. With twice as many output tokens, the second part roughly doubles." }
+        c: { en: "The decode phase produces one token at a time, so its duration follows the number of output tokens." }
+        d: { en: "The KV cache grows with the context, which includes the tokens already generated. A longer answer needs more of it." }
+    references:
+      - title: "Metrics"
+        url: https://docs.nvidia.com/nim/benchmarking/llm/latest/metrics.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dcai-qz-11-04
+    objective: "1.1.1"
+    difficulty: 2
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        An insurance company receives 5,000 new policy documents in PDF format, with text and tables. An offline job must make them available to a RAG assistant before the first user opens it.
+
+        Which four steps does this job perform in sequence? To answer, move the appropriate steps from the list of steps to the answer area and arrange them in the correct order.
+    body:
+      count: 4
+      actions:
+        - { id: index, text: { en: "Store the vectors in the vector database and index them" } }
+        - { id: rerank, text: { en: "Rank the chunks by their relevance to the question" } }
+        - { id: extract, text: { en: "Extract the text and the tables from the files" } }
+        - { id: embed, text: { en: "Convert each chunk into a vector with the embedding model" } }
+        - { id: augment, text: { en: "Add the best chunks to the prompt of the LLM" } }
+        - { id: chunk, text: { en: "Split the extracted content into chunks" } }
+    answer:
+      sequence: [ extract, chunk, embed, index ]
+    explanation:
+      correct:
+        en: |
+          This is the ingestion flow. The content must be extracted before it can be split, and it is split first because each vector represents one chunk. The vectors are then loaded into the database and indexed, ready for the searches that start with the first question.
+      options:
+        rerank: { en: "Reranking compares chunks with a question. No question exists during ingestion, so this step belongs to the online flow." }
+        augment: { en: "The prompt is built for each question, after the search. It belongs to the online flow." }
+    references:
+      - title: "Enterprise RAG on Enterprise RA 285"
+        url: https://docs.nvidia.com/reference-architectures/enterprise-rag-deployment-guide/enterprise-rag-on-enterprise-ra
+
+  # ------------------------------------------------------------------ 5
+  - id: dcai-qz-11-05
+    objective: "1.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer deploys a 70-billion-parameter LLM in FP16 (2 bytes per parameter). The server has four 96 GB GPUs connected by NVLink. The deployment asks for one replica on one GPU and stops with an out-of-memory error while it loads the weights. The precision must not change.
+
+        Which change lets the model start?
+    body:
+      options:
+        - { id: a, text: { en: "Deploy four replicas, one on each GPU of the server" } }
+        - { id: b, text: { en: "Lower the maximum batch size of the replica to one request" } }
+        - { id: c, text: { en: "Reduce the maximum context length by half" } }
+        - { id: d, text: { en: "Split the single replica across two of the GPUs" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The weights take 70 billion x 2 bytes = 140 GB, more than one 96 GB GPU. Two GPUs offer 192 GB. That holds the weights and an overhead of 10 to 15 % (154 to 161 GB), and leaves room for the KV cache. The GPUs share an NVLink domain, which suits a model split into parts.
+      options:
+        a: { en: "Each replica is a full copy and needs its own 140 GB. Four copies fail in the same way as one." }
+        b: { en: "A smaller batch reduces the KV cache. The weights alone already exceed the memory of the GPU." }
+        c: { en: "A shorter context also reduces only the KV cache, not the 140 GB of weights." }
+    references:
+      - title: "Model Deployment"
+        url: https://docs.nvidia.com/dynamo/cli/model-deployment/introduction
+
+  # ------------------------------------------------------------------ 6
+  - id: dcai-qz-11-06
+    objective: "1.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An energy company prepares an assistant for its field engineers. It uses an LLM that other teams already share. The exhibit lists the requirements and the results of the first tests.
+
+        Which two actions together meet the requirements? (Choose two.)
+    exhibits:
+      - id: req
+        title: { en: "Requirements and test results" }
+        body: |
+          ```text
+          Safety procedures      3 million tokens in total, updated every night
+          Freshness              an answer uses the version of the last night
+          Traceability           an answer names the procedure it comes from
+          Report style           fixed structure and in-house abbreviations;
+                                 instructions and examples in the prompt failed
+          Shared LLM             context length 128,000 tokens; its weights must
+                                 stay unchanged for the other teams
+          Available for training one GPU server, 8 hours, once per quarter
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Run full fine-tuning of the shared LLM on the procedures every night" } }
+        - { id: b, text: { en: "Train a LoRA adapter on example reports and load it for this assistant only" } }
+        - { id: c, text: { en: "Add the full text of all the procedures to the prompt of each question" } }
+        - { id: d, text: { en: "Ingest the changed procedures every night and retrieve passages per question" } }
+        - { id: e, text: { en: "Pretrain a dedicated model on the procedures and the example reports" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          The two needs call for two techniques. Facts that change every night and must be cited call for RAG: nightly ingestion refreshes the index, and each answer can name the passages it received. A style that prompting could not produce calls for fine-tuning. A LoRA adapter does it with modest resources and leaves the shared base weights frozen.
+      options:
+        a: { en: "It changes the weights that the other teams use, needs training every night when only one session per quarter is available, and gives no source for an answer." }
+        c: { en: "The procedures hold 3 million tokens and the context length is 128,000 tokens. The text does not fit in one prompt." }
+        e: { en: "Pretraining needs a very large corpus and a large cluster, far beyond one server for 8 hours. The model would also be out of date after the next nightly update." }
+    references:
+      - title: "FlexPod for Accelerated RAG Pipeline with NVIDIA NIM and Cisco Webex - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/flexpod_rag_nim.html
+      - title: "PEFT in NeMo 2.0"
+        url: https://docs.nvidia.com/nemo-framework/user-guide/25.07/sft_peft/peft_nemo2.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dcai-qz-11-07
+    objective: "1.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A training job takes longer than planned. The exhibit shows the profile of an average step on every GPU. The phases follow one another without overlap, and all the GPUs stop during a checkpoint. The budget allows only one improvement.
+
+        Which improvement shortens the job completion time the most?
+    exhibits:
+      - id: prof
+        title: { en: "Profile of the training job" }
+        body: |
+          ```text
+          Phase                                      Duration
+          Wait for the next batch of training data   0.42 s per step
+          Forward and backward pass                  0.35 s per step
+          AllReduce                                  0.06 s per step
+          Checkpoint write                           40 s every 500 steps
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Backend fabric: links twice as fast, so AllReduce takes half the time" } }
+        - { id: b, text: { en: "Checkpoint storage: a tier that writes each checkpoint four times faster" } }
+        - { id: c, text: { en: "Dataset storage: twice the read rate, so the wait for data is halved" } }
+        - { id: d, text: { en: "GPUs: a model that completes the forward and backward pass in 0.25 s" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Spread over 500 steps, a checkpoint costs 40 / 500 = 0.08 s per step, so a step costs 0.42 + 0.35 + 0.06 + 0.08 = 0.91 s. Halving the wait for data saves 0.21 s and brings it to 0.70 s, the best result of the four. The GPUs lose nearly half of their time to dataset reads.
+      options:
+        a: { en: "AllReduce is only 0.06 s of the step. Halving it saves 0.03 s, and the step still costs 0.88 s." }
+        b: { en: "The 40 s pause is visible but rare. Writing four times faster saves 30 s every 500 steps, or 0.06 s per step (0.85 s)." }
+        d: { en: "The saving is 0.10 s per step (0.81 s). Faster GPUs would still wait 0.42 s for each batch of data." }
+    references:
+      - title: "What are AI workloads? - Cisco"
+        url: https://www.cisco.com/site/us/en/learn/topics/artificial-intelligence/ai-workloads.html
+      - title: "Cisco AI POD for Enterprise Training and Fine-Tuning Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/cisco_ai_pod_for_training_design.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dcai-qz-11-08
+    objective: "1.1.3"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        An LLM service runs as one replica on one GPU. The exhibit compares a reference period with four later periods. Only one thing changed before each period, always starting from the reference situation.
+
+        Match each period with the change that explains its measurements. Each change can be used once or not at all.
+    exhibits:
+      - id: meas
+        title: { en: "Average measurements of the service" }
+        body: |
+          ```text
+          Period      Queue    Prefill   Inter-token   Output tokens   Output tokens/s
+                                         latency       per answer      (system)
+          Reference   0.0 s    0.3 s     20 ms         300             1,910
+          A           0.0 s    1.2 s     20 ms         300             1,670
+          B           2.5 s    0.3 s     20 ms         300             1,910
+          C           0.0 s    0.3 s     20 ms         900             1,970
+          D           0.0 s    0.3 s     38 ms         300             3,090
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: answers, text: { en: "The answers became longer" } }
+        - { id: batch, text: { en: "More requests share each batch, after the batch limit was raised" } }
+        - { id: replica, text: { en: "A second replica was added on another GPU" } }
+        - { id: prompts, text: { en: "The prompts became longer" } }
+        - { id: quant, text: { en: "The weights were quantized from FP16 to FP8" } }
+        - { id: users, text: { en: "The number of users passed the unchanged batch limit" } }
+      targets:
+        - { id: pa, text: { en: "Period A" } }
+        - { id: pb, text: { en: "Period B" } }
+        - { id: pc, text: { en: "Period C" } }
+        - { id: pd, text: { en: "Period D" } }
+    answer:
+      mapping: { pa: prompts, pb: users, pc: answers, pd: batch }
+    explanation:
+      correct:
+        en: |
+          Prefill processes the whole prompt, so a longer prefill with an empty queue points to longer prompts (A). A queue with a flat system throughput means that the engine is at its batch limit and the extra requests wait (B). In C, only the number of output tokens changed. In D, the system produces more tokens per second while each user receives them more slowly, the usual price of larger batches.
+      options:
+        replica: { en: "A second replica raises the throughput without slowing down each user. In period D, the inter-token latency nearly doubles." }
+        quant: { en: "A lower precision reduces the memory to read for each token. It would not lengthen the queue, the prefill or the inter-token latency." }
+    references:
+      - title: "FlexPod for Accelerated RAG Pipeline with NVIDIA NIM and Cisco Webex - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/flexpod_rag_nim.html
+      - title: "Metrics"
+        url: https://docs.nvidia.com/nim/benchmarking/llm/latest/metrics.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dcai-qz-11-09
+    objective: "1.1.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An architect lists the servers that must connect to a new RDMA backend fabric. Only a workload that moves data directly between GPUs of different servers justifies the connection. Every server has eight GPUs connected by NVLink.
+
+        Which three workloads need the backend fabric? (Choose three.)
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Full fine-tuning of an LLM as one job on 32 GPUs" } }
+        - { id: b, text: { en: "LoRA fine-tuning of an LLM as one job on 8 GPUs of a server" } }
+        - { id: c, text: { en: "Inference with one copy of an LLM split across 16 GPUs" } }
+        - { id: d, text: { en: "Overnight image scoring by 24 replicas that use one GPU each" } }
+        - { id: e, text: { en: "Inference with prefill on two servers and decode on two others" } }
+        - { id: f, text: { en: "A RAG assistant with 12 LLM replicas of two GPUs each, placed within a server" } }
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: |
+          A job on 32 GPUs covers four servers, which exchange gradients at every step. One model copy on 16 GPUs covers two servers, and its parts exchange data for every token. With separate prefill and decode servers, the KV cache goes from the GPU memory of one server to that of another. Inference often stays off the backend, but not when one copy or its two phases span several servers.
+      options:
+        b: { en: "The method is not the reason: the eight GPUs are in one server, so their exchanges stay on NVLink." }
+        d: { en: "The replicas are independent. Each one reads its images and writes its results without talking to another GPU." }
+        f: { en: "Each copy of the LLM stays inside one server, on NVLink. The calls between the services of the assistant use the frontend network." }
+    references:
+      - title: "Disaggregated Serving"
+        url: https://docs.nvidia.com/dynamo/knowledge-base/concepts/system-architecture/disaggregated-serving
+      - title: "Cisco AI POD for Enterprise Training and Fine-Tuning Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/cisco_ai_pod_for_training_design.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dcai-qz-11-10
+    objective: "1.1.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An agentic assistant answers one user request with the five LLM calls of the exhibit, one after the other. Only the final answer is shown, token by token. The three lookup calls need the plan, but not each other's results. The first word of the final answer must appear within 8 seconds. No request waits in a queue, and the batches have free places.
+
+        Which change meets the target?
+    exhibits:
+      - id: chain
+        title: { en: "Calls made for one user request" }
+        body: |
+          ```text
+          Call           Time to first   Output    Tool time after
+                         token           tokens    the call
+          Plan           0.4 s           101       -
+          Lookup 1       0.4 s            51       0.8 s
+          Lookup 2       0.4 s            51       0.8 s
+          Lookup 3       0.4 s            51       0.8 s
+          Final answer   0.9 s           301       -
+
+          Inter-token latency: 20 ms for every call
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Limit the final answer to 150 tokens" } }
+        - { id: b, text: { en: "Run the three lookups at the same time" } }
+        - { id: c, text: { en: "Add a second replica of the LLM on another server" } }
+        - { id: d, text: { en: "Use GPUs that halve the time to first token of every call" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The plan takes 0.4 + 100 x 0.02 = 2.4 s. Each lookup takes 0.4 + 50 x 0.02 + 0.8 = 2.2 s. The final answer starts 0.9 s after its call. In sequence, the first word appears after 2.4 + 3 x 2.2 + 0.9 = 9.9 s. With the lookups in parallel, it appears after 2.4 + 2.2 + 0.9 = 5.5 s.
+      options:
+        a: { en: "The user sees the first word before the length of the final answer matters. The delay stays at 9.9 s." }
+        c: { en: "A replica raises the number of simultaneous requests. Nothing waits in a queue here, and the calls still run one after the other." }
+        d: { en: "This saves 4 x 0.2 + 0.45 = 1.25 s, so the first word appears after 8.65 s, still too late. Most of the delay is decoding and tool time." }
+    references:
+      - title: "What are AI workloads? - Cisco"
+        url: https://www.cisco.com/site/us/en/learn/topics/artificial-intelligence/ai-workloads.html
+      - title: "Metrics"
+        url: https://docs.nvidia.com/nim/benchmarking/llm/latest/metrics.html
