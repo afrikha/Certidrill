@@ -36,6 +36,7 @@ Started 2026-12-15, after wave 5 was merged (PR #58), under the owner's standing
 | Q-ensdwi-5b | OK : 48 questions (brouillon), validate 0 problème ; unité du Shaping Rate à vérifier en FIX |
 | C-autocor-6 | OK : chapitres 42, 43, 44, 45 (EN), check-cert sans problème sur leur périmètre, aucun nom de modèle ; Q-autocor-4b..4e lancés |
 | Q-ensdwi-3c | OK : 54 questions (brouillon), validate 0 problème ; OSPF externe dans OMP : questions alignées sur le guide 26.x |
+| Q-ensdwi-2a | OK : 52 questions (brouillon), validate 0 problème ; cloud-vedge-fleet à vérifier en FIX |
 
 ## Review / FIX notes
 - ENSDWI Umbrella vs Secure Access : les guides Catalyst SD-WAN documentent à la fois l'intégration Cisco Umbrella et l'intégration Cisco Secure Access (depuis 20.13.1 / 17.13.1a) ; R-cisco-12 confirme qu'Umbrella n'est pas renommé côté SD-WAN, alors que le profil ENCOR parle de « Secure Access DNS Defense (formerly Umbrella DNS) ». Décision orchestrateur : écrire les deux noms tels que les guides SD-WAN les emploient ; aucune réponse ne doit dépendre du choix entre ces noms.
@@ -57,3 +58,4 @@ Started 2026-12-15, after wave 5 was merged (PR #58), under the owner's standing
 - Q-ensdwi-5b : unité kbps du champ Shaping Rate non confirmée sur une page 26.x (à vérifier en FIX) ; PLP non configurable sur IOS XE selon Cisco alors que `exceed remark` met la PLP à high, aucune réponse n'en dépend.
 - C-autocor-6 : la spécification MCP actuelle (2026-07-28 : sans état, sampling déprécié) et FastMCP 4 sont plus récents que le programme ; les questions 4.3 et 4.4 s'en tiennent aux concepts stables (tools, resources, prompts, transports, boucle d'agent), sans détail propre à une version.
 - Q-ensdwi-3c : la référence de commandes dit les routes OSPF externes annoncées dans OMP par défaut, le guide 26.x et le Design Guide disent qu'il faut `advertise ospf external` ; les questions suivent le guide. La passe FIX vérifiera la cohérence avec le chapitre 34.
+- Q-ensdwi-2a : la question ensdwi-2a-cloud-vedge-fleet suppose que Cloud-Pro prend en charge les routeurs vEdge, ce qu'aucune page lue n'affirme explicitement ; la passe FIX la vérifie, sinon la réécrit ou la supprime.
