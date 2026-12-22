@@ -1,0 +1,421 @@
+chapter: 21-netmiko
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: enauto-qz-21-01
+    objective: "2.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Netmiko session `conn` is open on `R1` in privileged EXEC mode. The script needs the text displayed by `show inventory` in a variable.
+
+        Which method should the script call?
+    body:
+      options:
+        - { id: a, text: "`conn.send_config_set()`" }
+        - { id: b, text: "`conn.find_prompt()`" }
+        - { id: c, text: "`conn.send_command()`" }
+        - { id: d, text: "`conn.save_config()`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `send_command()` sends one EXEC command, reads until the device prompt returns, and gives back the output as a string without the command echo and the prompt.
+      options:
+        a: { en: "`send_config_set()` enters configuration mode first. A `show` command is not valid there without `do`." }
+        b: { en: "`find_prompt()` returns only the current prompt, for example `R1#`. It takes no show command." }
+        d: { en: "`save_config()` writes the running configuration to the startup configuration." }
+    references:
+      - title: "netmiko.base_connection API documentation"
+        url: https://ktbyers.github.io/netmiko/docs/netmiko/base_connection.html
+
+  # ------------------------------------------------------------------ 2
+  - id: enauto-qz-21-02
+    objective: "2.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script does all its work inside a `with ConnectHandler(**r1) as conn:` block. A Python error occurs in the middle of the block.
+
+        What does Netmiko do when the block ends?
+    body:
+      options:
+        - { id: a, text: { en: "It closes the session with the router." } }
+        - { id: b, text: { en: "It saves the running configuration of the router." } }
+        - { id: c, text: { en: "It restores the configuration that the router had before the block." } }
+        - { id: d, text: { en: "It opens the session again and repeats the block." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `ConnectHandler` returns an object that works as a context manager. At the end of the `with` block, Netmiko calls `disconnect()`, even after an exception, so no session stays open on the router.
+      options:
+        b: { en: "Nothing is saved automatically. The script must call `save_config()`." }
+        c: { en: "Netmiko has no rollback. The commands already accepted stay in the running configuration." }
+        d: { en: "The exception continues in the script after the session is closed. Netmiko repeats nothing." }
+    references:
+      - title: "netmiko.base_connection API documentation"
+        url: https://ktbyers.github.io/netmiko/docs/netmiko/base_connection.html
+
+  # ------------------------------------------------------------------ 3
+  - id: enauto-qz-21-03
+    objective: "2.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An inventory script uses `"device_type": "cisco_ios"` for all the switches of a lab. It fails on one old IOS switch, whose vty lines accept only Telnet on the default port. SSH can't be enabled on this switch.
+
+        Which change to the device dictionary lets Netmiko open the session?
+    body:
+      options:
+        - { id: a, text: { en: "Add `\"port\": 23` and keep the `device_type`" } }
+        - { id: b, text: { en: "Add `\"ssh_strict\": False` and keep the `device_type`" } }
+        - { id: c, text: { en: "Set `device_type` to `autodetect`" } }
+        - { id: d, text: { en: "Set `device_type` to `cisco_ios_telnet`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `device_type` selects the platform and the transport. The `_telnet` suffix makes Netmiko open a Telnet session, on TCP port 23 by default. Telnet sends the password in clear text, so it is acceptable only in an isolated lab.
+      options:
+        a: { en: "The port changes, but `cisco_ios` still starts an SSH negotiation, which a Telnet server doesn't understand." }
+        b: { en: "`ssh_strict` concerns unknown SSH host keys, and `False` is already its default value." }
+        c: { en: "`autodetect` is only for the `SSHDetect` class, which also connects with SSH." }
+    references:
+      - title: "Supported Platforms | netmiko"
+        url: https://ktbyers.github.io/netmiko/PLATFORMS.html
+      - title: "netmiko.base_connection API documentation"
+        url: https://ktbyers.github.io/netmiko/docs/netmiko/base_connection.html
+
+  # ------------------------------------------------------------------ 4
+  - id: enauto-qz-21-04
+    objective: "2.1.1"
+    difficulty: 2
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A team writes a library of Netmiko functions for its IOS XE routers. Each function should use the method or function designed for its task.
+
+        Match each task with the correct Netmiko method or function. Each one can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: cmd, text: "send_command" }
+        - { id: timing, text: "send_command_timing" }
+        - { id: multi, text: "send_multiline" }
+        - { id: file, text: "send_config_from_file" }
+        - { id: scp, text: "file_transfer" }
+      targets:
+        - id: t1
+          text: { en: "Answer the successive questions of one command, each with its own expected text" }
+        - id: t2
+          text: { en: "Add the lines of a local text file to the running configuration" }
+        - id: t3
+          text: { en: "Read an output that has no recognizable end, and stop when no more data arrives" }
+        - id: t4
+          text: { en: "Read the output of a show command, and stop when the device prompt returns" }
+    answer:
+      mapping: { t1: multi, t2: file, t3: timing, t4: cmd }
+    explanation:
+      correct:
+        en: |
+          `send_multiline` takes pairs of command and expected text, which suits a dialog. `send_config_from_file` reads a text file and sends its lines in configuration mode. `send_command_timing` stops after a silence (`last_read`, 2 seconds by default), while `send_command` stops when it sees a pattern, the device prompt by default.
+      options:
+        scp: { en: "`file_transfer` copies a file to the file system of the router, for example `flash:`. It doesn't apply its lines to the running configuration." }
+    references:
+      - title: "netmiko.base_connection API documentation"
+        url: https://ktbyers.github.io/netmiko/docs/netmiko/base_connection.html
+      - title: "netmiko.scp_functions API documentation"
+        url: https://ktbyers.github.io/netmiko/docs/netmiko/scp_functions.html
+
+  # ------------------------------------------------------------------ 5
+  - id: enauto-qz-21-05
+    objective: "2.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A monitoring job calls `conn.send_command(command, use_textfsm=True)` for a list of show commands that users can extend. When a user adds a command that has no TextFSM template, the job must stop in the `send_command()` call itself, with a Netmiko exception. Today, it stops much later with an unrelated error.
+
+        Which argument should be added to the call?
+    body:
+      options:
+        - { id: a, text: "`strip_prompt=False`" }
+        - { id: b, text: "`raise_parsing_error=True`" }
+        - { id: c, text: "`expect_string=r\"#\"`" }
+        - { id: d, text: "`read_timeout=60`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Without a matching template, `use_textfsm=True` silently returns the raw string, and the error appears only when the script uses it as a list. With `raise_parsing_error=True`, `send_command()` raises an exception as soon as the output can't be converted.
+      options:
+        a: { en: "This argument keeps the device prompt at the end of the text. It doesn't report a missing template." }
+        c: { en: "This argument changes the text that ends the reading. The output is still returned as a raw string." }
+        d: { en: "This argument gives more time to a slow command. The command answers in time here; only the conversion is missing." }
+    references:
+      - title: "netmiko.base_connection API documentation"
+        url: https://ktbyers.github.io/netmiko/docs/netmiko/base_connection.html
+
+  # ------------------------------------------------------------------ 6
+  - id: enauto-qz-21-06
+    objective: "2.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer writes a script that adds missing syslog servers to IOS XE routers. The exhibits show the code and the lines that the command displays on `R1` before the script runs.
+
+        Which lines does the script send to `R1`?
+    exhibits:
+      - id: code
+        title: { en: "Extract of the script" }
+        body: |
+          ```python
+          WANTED = [
+              "logging host 198.51.100.1",
+              "logging host 198.51.100.2",
+              "logging host 198.51.100.30",
+          ]
+          show = "show running-config | include ^logging host"
+          present = conn.send_command(show)
+          todo = [line for line in WANTED if line not in present]
+          if todo:
+              conn.send_config_set(todo)
+          ```
+      - id: out
+        title: { en: "Output on R1" }
+        body: |
+          ```text
+          logging host 198.51.100.10
+          logging host 198.51.100.20
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The three lines of `WANTED`" } }
+        - { id: b, text: { en: "The lines for 198.51.100.1 and 198.51.100.2 only" } }
+        - { id: c, text: { en: "No line, because `todo` is empty" } }
+        - { id: d, text: { en: "The line for 198.51.100.30 only" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `send_command()` returns one string, and `in` on a string looks for a substring. `logging host 198.51.100.1` is the beginning of `logging host 198.51.100.10`, and the line for `.2` is the beginning of the line for `.20`, so the script considers both present. Only the `.30` line is found nowhere. With `present = conn.send_command(show).splitlines()`, complete lines are compared and the three lines are sent.
+      options:
+        a: { en: "This is what the engineer wants, and the result with `splitlines()`. Without it, the comparison is made on substrings." }
+        b: { en: "These are the two lines that the script wrongly considers present, because each is contained in a longer address." }
+        c: { en: "`logging host 198.51.100.30` is not a substring of the output, so `todo` contains one line." }
+    references:
+      - title: "netmiko.base_connection API documentation"
+        url: https://ktbyers.github.io/netmiko/docs/netmiko/base_connection.html
+
+  # ------------------------------------------------------------------ 7
+  - id: enauto-qz-21-07
+    objective: "2.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A script must copy an image from an HTTP server to the flash memory of `R1`. The file isn't in flash memory yet, there is enough space, and the transfer takes about six minutes. The current code is a single call, `conn.send_command(COPY)`, which raises `ReadTimeout`. The exhibit shows the end of the session log.
+
+        The script must send its answer only after the whole question has arrived, then wait for the end of the transfer. Which two changes are required? (Choose two.)
+    exhibits:
+      - id: log
+        title: { en: "Session log (COPY contains the first command)" }
+        body: |
+          ```text
+          R1#copy http://198.51.100.5/images/c8000v.bin flash:c8000v.bin
+          Destination filename [c8000v.bin]?
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "In the first call, add `read_timeout=600` and no other argument" } }
+        - { id: b, text: { en: "In the first call, add `expect_string=r\"Destination filename.*\\?\"`" } }
+        - { id: c, text: { en: "In the first call, add `expect_string=r\"[c8000v.bin]\"`" } }
+        - { id: d, text: { en: "Add a second call, `conn.send_command(\"\\n\", expect_string=r\"R1#\")`" } }
+        - { id: e, text: { en: "Add a second call, `conn.send_command(\"\\n\", expect_string=r\"R1#\", read_timeout=600)`" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          The two steps fail for different reasons. In the first one, the pattern is wrong: the router asks a question, and the prompt doesn't return, so `expect_string` must describe the question. In the second one, the pattern `R1#` is right but the time is short: the transfer takes six minutes, and `send_command()` waits only 10 seconds unless `read_timeout` is higher.
+      options:
+        a: { en: "The router waits for an answer, so the prompt never returns. The same exception is raised ten minutes later." }
+        c: { en: "`expect_string` is a regular expression: unescaped brackets match any single one of these characters. The call returns before the question is complete." }
+        d: { en: "The answer is correct, but `read_timeout` keeps its default of 10 seconds, and the call raises `ReadTimeout` during the transfer." }
+    references:
+      - title: "netmiko.base_connection API documentation"
+        url: https://ktbyers.github.io/netmiko/docs/netmiko/base_connection.html
+      - title: "System Management Configuration Guide, Cisco IOS XE 17.x - Transferring Files Using HTTP or HTTPS"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/syst-mgmt/b-system-management/m_ifs-file-trans-http-0.html
+
+  # ------------------------------------------------------------------ 8
+  - id: enauto-qz-21-08
+    objective: "2.1.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        The script in the exhibit runs on `R1`. The account logs in at privilege level 1, and `secret` contains the correct enable password. IOS XE answers `% Invalid input detected` to the second line of `COMMANDS`.
+
+        Which five commands does `R1` receive between `terminal length 0`, sent at login, and the final `exit`? To answer, move the appropriate commands from the list to the answer area and arrange them in the order in which `R1` receives them.
+    exhibits:
+      - id: code
+        title: { en: "Extract of the script" }
+        body: |
+          ```python
+          COMMANDS = [
+              "interface GigabitEthernet3",
+              "ip ospf cots 20",
+              "no shutdown",
+          ]
+          with ConnectHandler(**r1) as conn:
+              conn.enable()
+              try:
+                  conn.send_config_set(COMMANDS, error_pattern=r"% Invalid")
+              except ConfigInvalidException:
+                  conn.exit_config_mode()
+              else:
+                  conn.save_config()
+          ```
+    body:
+      count: 5
+      actions:
+        - { id: noshut, text: "`no shutdown`" }
+        - { id: end, text: "`end`" }
+        - { id: conft, text: "`configure terminal`" }
+        - { id: write, text: "`write mem`" }
+        - { id: ospf, text: "`ip ospf cots 20`" }
+        - { id: enable, text: "`enable`" }
+        - { id: intf, text: "`interface GigabitEthernet3`" }
+    answer:
+      sequence: [enable, conft, intf, ospf, end]
+    explanation:
+      correct:
+        en: |
+          `conn.enable()` sends `enable`, then the password. `send_config_set()` sends `configure terminal` itself, then the lines one by one. The router receives the incorrect line and rejects it; `error_pattern` matches the reply and Netmiko raises `ConfigInvalidException`. The method stops there, still in configuration mode, and the handler calls `exit_config_mode()`, which sends `end`.
+      options:
+        noshut: { en: "The exception stops `send_config_set()` at the rejected line, so the following line is never sent." }
+        write: { en: "`save_config()` sends this command, but the `else` block runs only if no exception was raised." }
+    references:
+      - title: "netmiko.base_connection API documentation"
+        url: https://ktbyers.github.io/netmiko/docs/netmiko/base_connection.html
+      - title: "netmiko.exceptions API documentation"
+        url: https://ktbyers.github.io/netmiko/docs/netmiko/exceptions.html
+
+  # ------------------------------------------------------------------ 9
+  - id: enauto-qz-21-09
+    objective: "2.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The script in the exhibit runs on three reachable routers, in this order: `R1`, `R2`, `R3`. All the accounts log in at privilege level 1. The username and password are correct everywhere, but the `secret` of `R2` is wrong. The commands are valid.
+
+        What is the result?
+    exhibits:
+      - id: code
+        title: { en: "Extract of the script" }
+        body: |
+          ```python
+          def push(device):
+              try:
+                  with ConnectHandler(**device) as conn:
+                      conn.enable()
+                      conn.send_config_set(COMMANDS)
+                      conn.save_config()
+                      return device["host"], "saved"
+              except NetmikoTimeoutException:
+                  return device["host"], "unreachable"
+              except NetmikoAuthenticationException:
+                  return device["host"], "authentication failed"
+
+          with ThreadPoolExecutor(max_workers=10) as pool:
+              for host, result in pool.map(push, [R1, R2, R3]):
+                  print(host, result)
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The script prints `saved` for R1 and R3 and `authentication failed` for R2. R1 and R3 are changed." } }
+        - { id: b, text: { en: "The script prints `saved` for R1, then ends with `ValueError`. Only R1 is changed." } }
+        - { id: c, text: { en: "The script prints `saved` for R1, then ends with `ValueError`. R1 and R3 are changed." } }
+        - { id: d, text: { en: "The script prints `saved` for R1 and R3, then ends with `ValueError`. R1 and R3 are changed." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A failed `enable()` raises `ValueError`, which `push()` doesn't catch. `pool.map()` starts the three calls in parallel and gives the results in the order of the list. The loop prints R1, then the exception is raised when it reads the result of R2, so the loop never reaches R3. The thread of R3 has done its work all the same: the router is changed and saved, but the report doesn't say so. `push()` must also catch `ValueError`.
+      options:
+        a: { en: "`NetmikoAuthenticationException` concerns the SSH login, which succeeds on R2. A wrong enable password raises `ValueError`." }
+        b: { en: "With ten workers, the call for R3 starts at the same time as the others. The error of R2 stops the printing loop, not the thread of R3." }
+        d: { en: "The results are read in the order of the list. The exception of R2 comes before the result of R3, which is never printed." }
+    references:
+      - title: "concurrent.futures — Launching parallel tasks — Python 3.15.3 documentation"
+        url: https://docs.python.org/3/library/concurrent.futures.html
+      - title: "netmiko.base_connection API documentation"
+        url: https://ktbyers.github.io/netmiko/docs/netmiko/base_connection.html
+
+  # ------------------------------------------------------------------ 10
+  - id: enauto-qz-21-10
+    objective: "2.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company compares each IOS XE router with an approved file and restores the approved lines that have disappeared. The function in the exhibit is a first version. The session is already in privileged EXEC mode, and the approved files contain no line that changes without drift.
+
+        On `R1`, `show running-config` needs 35 seconds, and the only difference is the line `description Uplink to R2`, which is missing under GigabitEthernet2. The function must restore this line. If a router rejects a line, the function must not write the startup configuration.
+
+        Which three changes are required? (Choose three.)
+    exhibits:
+      - id: code
+        title: { en: "First version" }
+        body: |
+          ```python
+          def restore(conn, golden):
+              show = "show running-config"
+              running = conn.send_command(show).splitlines()
+              lost = []
+              for line in unified_diff(golden, running, lineterm=""):
+                  if line.startswith("-") and not line.startswith("---"):
+                      lost.append(line[1:])
+              if lost:
+                  conn.send_config_set(lost)
+                  conn.save_config()
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Pass `running` before `golden` to `unified_diff()`" } }
+        - { id: b, text: { en: "Pass `read_timeout=90` to `send_command()`" } }
+        - { id: c, text: { en: "Put `configure terminal` before the lines of `lost`, and `end` after them" } }
+        - { id: d, text: { en: "Put the parent `interface` line before each interface subcommand of `lost`" } }
+        - { id: e, text: { en: "Pass `error_pattern=r\"% (Invalid|Incomplete|Ambiguous)\"` to `send_config_set()`" } }
+        - { id: f, text: { en: "Catch `ConfigInvalidException` around the existing `send_config_set(lost)` call" } }
+    answer: { optionIds: [b, d, e] }
+    explanation:
+      correct:
+        en: |
+          `send_command()` waits 10 seconds by default, so a 35-second command raises `ReadTimeout` without a higher `read_timeout`. The difference contains only the `description` line: its parent line exists on both sides, so it isn't in `lost`, and the router would receive the subcommand in global configuration mode and reject it. Finally, Netmiko ignores rejected lines by default and the script would go on to `save_config()`; `error_pattern` raises an exception before this call.
+      options:
+        a: { en: "The lines that start with `-` would then be those that exist only on the router. The function would then look for the drift, not for the lost lines, and the description would never be sent." }
+        c: { en: "`send_config_set()` already enters and leaves configuration mode. These lines don't place the description under its interface." }
+        f: { en: "Netmiko raises this exception only when `error_pattern` is given and matches. Without it, there is nothing to catch and the save still runs." }
+    references:
+      - title: "netmiko.base_connection API documentation"
+        url: https://ktbyers.github.io/netmiko/docs/netmiko/base_connection.html
+      - title: "difflib — Helpers for computing deltas — Python 3.15.3 documentation"
+        url: https://docs.python.org/3/library/difflib.html
