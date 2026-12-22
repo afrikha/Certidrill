@@ -1,0 +1,49 @@
+id: ensdwi-3b-vrrp-track-list-and
+objective: "3.5.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Edge31 is the VRRP primary of a branch LAN with the default priority of 100 and the configuration in the exhibit, where GigabitEthernet0/0/0 and GigabitEthernet0/0/1 are its two WAN uplinks. Edge32, on the same LAN, is configured with priority 95, and preemption is enabled on both routers. The line protocol of GigabitEthernet0/0/1 on Edge31 goes down, while GigabitEthernet0/0/0 stays up.
+
+    What happens to VRRP group 1?
+exhibits:
+  - id: cfg
+    title: { en: "VRRP tracking configuration of Edge31" }
+    body: |
+      ```text
+      Edge31(config)# track 100 interface GigabitEthernet0/0/0 line-protocol
+      Edge31(config-track)# exit
+      Edge31(config)# track 200 interface GigabitEthernet0/0/1 line-protocol
+      Edge31(config-track)# exit
+      Edge31(config)# track 400 list boolean and
+      Edge31(config-track)# object 100
+      Edge31(config-track)# object 200
+      Edge31(config-track)# exit
+      Edge31(config)# interface GigabitEthernet0/0/2
+      Edge31(config-if)# vrf forwarding 1
+      Edge31(config-if)# ip address 10.10.1.1 255.255.255.0
+      Edge31(config-if)# vrrp 1 address-family ipv4
+      Edge31(config-if-vrrp)# address 10.10.1.10 primary
+      Edge31(config-if-vrrp)# track 400 decrement 10
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Nothing changes, because one tracked uplink of Edge31 is still up." } }
+    - { id: b, text: { en: "Edge31 shuts down VRRP group 1, and Edge32 becomes primary without any priority comparison." } }
+    - { id: c, text: { en: "Edge31 lowers its priority to 10 and stays primary until Edge32 sends a higher advertisement." } }
+    - { id: d, text: { en: "The track list goes down, Edge31 lowers its priority to 90, and Edge32 becomes the primary." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "A track list with `boolean and` is up only when all its objects are up, so it goes down as soon as object 200 goes down. VRRP then reduces the priority of Edge31 by the configured decrement of 10, to 90, which is lower than the 95 of Edge32, and Edge32 preempts and becomes primary."
+  options:
+    a: { en: "That would be the behavior of a `boolean or` list, which stays up while at least one object is up." }
+    b: { en: "The `shutdown` keyword of `track` would shut down the group; this configuration uses `decrement 10`." }
+    c: { en: "The decrement value is subtracted from the priority; it does not replace it, so the priority becomes 90." }
+references:
+  - title: "Cisco IOS XE Catalyst SD-WAN Qualified Command Reference Guide - VRRP Commands [Cisco SD-WAN] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/command/iosxe/qualified-cli-command-reference-guide/m-vrrp.html
+  - title: "VRRP tracking use cases | VRRP Interface Tracking | Cisco Catalyst SD-WAN Interfaces Configuration Guide, Release 26.x and Later - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/interfaces/interfaces-configuration-guide/vrrp-int-tracking/vrrp-tracking-use-cases.html

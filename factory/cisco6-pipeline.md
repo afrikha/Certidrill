@@ -27,6 +27,7 @@ Started 2026-12-15, after wave 5 was merged (PR #58), under the owner's standing
 | A-autocor | OK : 4 domaines, 28 objectifs, 24 chapitres, bankTotal 1103, referential OK ; hôtes netboxlabs.com (/docs/), docs.nautobot.com, docs.influxdata.com (/telegraf/), www.openconfig.net et github.com/openconfig ajoutés ; cisco_tasks.py : découpage équilibré des lots (aucun au-delà de 62 questions) ; 6 tâches C et 24 tâches Q générées, C-autocor-1..6 lancés, Q-autocor en file |
 | Q-ensdwi-4c | OK : 27 questions (brouillon), validate 0 problème ; défauts NAT et nat fallback contradictoires, aucune réponse n'en dépend |
 | Q-ensdwi-6a | OK : 34 questions (brouillon), validate 0 problème ; renommage Link SLA → Link Performance Report à reporter au chapitre 61 |
+| Q-ensdwi-3b | OK : 45 questions (brouillon), validate 0 problème ; défauts VRRP, OSPF externe et Track OMP contradictoires, évités |
 
 ## Review / FIX notes
 - ENSDWI Umbrella vs Secure Access : les guides Catalyst SD-WAN documentent à la fois l'intégration Cisco Umbrella et l'intégration Cisco Secure Access (depuis 20.13.1 / 17.13.1a) ; R-cisco-12 confirme qu'Umbrella n'est pas renommé côté SD-WAN, alors que le profil ENCOR parle de « Secure Access DNS Defense (formerly Umbrella DNS) ». Décision orchestrateur : écrire les deux noms tels que les guides SD-WAN les emploient ; aucune réponse ne doit dépendre du choix entre ces noms.

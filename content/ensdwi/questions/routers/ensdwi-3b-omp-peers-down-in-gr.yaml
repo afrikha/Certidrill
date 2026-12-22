@@ -1,0 +1,47 @@
+id: ensdwi-3b-omp-peers-down-in-gr
+objective: "3.3.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Twenty minutes ago, the WAN circuits of the router at site 500 (system IP 10.255.5.1) failed. OMP graceful restart uses its default settings on all devices. The exhibit shows the OMP peers of SD-WAN Controller Controller1.
+
+    What does Controller1 do with the three routes that it received from 10.255.5.1?
+exhibits:
+  - id: out
+    title: { en: "OMP peers of Controller1" }
+    body: |
+      ```text
+      Controller1# show sdwan omp peers
+      R -> routes received
+      I -> routes installed
+      S -> routes sent
+                               DOMAIN    SITE
+      PEER             TYPE    ID        ID        STATE     UPTIME           R/I/S
+      ------------------------------------------------------------------------------
+      10.255.1.1       vedge   1         100       up        0:05:19:17       3/0/5
+      10.255.4.1       vedge   1         400       up        0:05:19:17       0/0/7
+      10.255.5.1       vedge   1         500       down-in-gr                 3/0/0
+      10.255.6.1       vedge   1         600       down                       0/0/0
+      10.255.255.12    vsmart  1         200       up        0:05:19:21       7/0/7
+      ```
+body:
+  options:
+    - { id: a, text: { en: "It has already removed them, which is why the S counter of this peer shows 0." } }
+    - { id: b, text: { en: "It keeps them cached until the session comes back or the graceful restart timer announced by 10.255.5.1 expires." } }
+    - { id: c, text: { en: "It keeps them only until its own OMP hold time expires, and then deletes them." } }
+    - { id: d, text: { en: "It keeps them indefinitely, because routes of a peer in the down-in-gr state are never flushed." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "The down-in-gr state means that the OMP session is down but graceful restart is in effect for it, so the Controller keeps the routes received from that peer, still counted as received (3). Each peer announces its graceful restart timer when the session is set up, and the Controller keeps the cached routes for that peer's timer or until the session returns."
+  options:
+    a: { en: "The S counter shows routes sent to the peer, which is zero because the session is down; the three received routes are still kept." }
+    c: { en: "The hold time decides when the session is declared down; how long cached routes are kept afterward is governed by the graceful restart timer." }
+    d: { en: "Cached routes are valid only for the graceful restart timer; when it expires, they are flushed." }
+references:
+  - title: "Cisco IOS XE Catalyst SD-WAN Qualified Command Reference Guide - Troubleshooting Commands [Cisco SD-WAN] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/command/iosxe/qualified-cli-command-reference-guide/m-troubleshooting-commands.html
+  - title: "OMP graceful restart | Overlay Management Protocol | Cisco Catalyst SD-WAN Routing Configuration Guide, Release 26.x and Later - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/routing/routing-configuration-guide/OMP-routing-protocol-ref/omp-graceful-restart.html
