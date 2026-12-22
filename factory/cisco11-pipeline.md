@@ -15,5 +15,7 @@ Set up on 2026-12-22, during the correction passes of wave 10, on the owner's in
 | Orchestrator | wave 11 set up ; R-cisco-22 et R-cisco-23 lancés |
 | R-cisco-23 (ENCC) | v1.0 confirmée (texte de juillet 2025, renommée « Secure Cloud Connectivity »), aucune nouvelle version ; hôtes ajoutés à lib/vendors.ts ; tâche A-encc écrite |
 | R-cisco-22 (SSCA) | v2.0 confirmée (depuis le 27/08/2026, ex-SCAZT), aucune nouvelle version ; hôtes ajoutés à lib/vendors.ts ; tâche A-ssca écrite |
+| A-encc | 5 domaines, 38 objectifs, 29 chapitres, 683 questions prévues ; tâches de rédaction générées ; chapitre 41 commun aux trois clouds |
 
 ## Review / FIX notes
+- ENCC, points of A-encc for all writers: "active-active needs two tunnels and BGP" is not a general rule (Azure requires BGP with several on-premises devices; on AWS, ECMP needs BGP and a transit gateway; HA VPN always uses BGP). GRE to a native cloud endpoint is confirmed for AWS Transit Gateway Connect only, carried by a VPC or Direct Connect attachment, not by the internet; GRE to Cisco Secure Access is not confirmed. FedRAMP vocabulary is changing: test the principle, not the words. Network ACLs (stateless) exist on the AWS side only. AWS MTU values and default DH groups are given in the stem.

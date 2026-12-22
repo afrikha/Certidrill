@@ -64,14 +64,18 @@ TOPIC_WEIGHTS = {"ccna": {
     "2.1": 1.4, "2.2": 1.4, "2.3": 1.3, "2.4": 0.8, "2.5": 0.9,
     "3.1": 1.5, "3.2": 1.1, "3.3": 1.0,
     "4.1": 0.8, "4.2": 1.1, "4.3": 1.2, "4.4": 1.3,
+}, "encc": {
+    "1.1": 0.8, "1.2": 1.1, "1.3": 1.1, "2.1": 1.1, "2.2": 1.1, "2.3": 0.7, "2.4": 1.1,
+    "3.1": 1.4, "3.2": 0.6, "3.3": 1.0, "4.1": 1.2, "4.2": 0.6, "4.3": 1.2,
+    "5.1": 1.2, "5.2": 1.0, "5.3": 0.8, "5.4": 1.0,
 }}
 # Share of each lettered sub-topic inside its topic, when they must not be equal (default 1.0).
-OBJECTIVE_WEIGHT = {"dcai": {"3.1.1": 1.5, "3.1.3": 1.1, "3.1.4": 0.9}, "dcaci": {"1.6.1": 0.6, "1.6.2": 0.5, "1.6.3": 0.8, "1.6.4": 1.1, "1.6.5": 1.2, "1.6.6": 1.7, "1.6.7": 1.1}, "sncf": {"1.3.1": 0.7, "1.3.2": 1.5, "1.3.3": 0.8, "1.3.4": 0.8, "1.3.5": 1.2, "2.2.1": 1.6, "2.2.2": 0.8, "2.2.3": 0.9, "2.2.4": 0.7, "2.5.2": 1.2, "2.5.3": 0.9, "2.5.4": 1.1, "2.5.5": 0.8}}.get(cert, {})
+OBJECTIVE_WEIGHT = {"encc": {"3.1.1": 1.2, "3.1.3": 0.9, "3.1.4": 0.9, "3.3.1": 1.3, "3.3.2": 0.9, "3.3.3": 0.8, "4.1.1": 1.2, "4.1.2": 0.8, "5.1.1": 1.1, "5.1.3": 0.9, "5.3.1": 1.1, "5.3.2": 0.9}, "dcai": {"3.1.1": 1.5, "3.1.3": 1.1, "3.1.4": 0.9}, "dcaci": {"1.6.1": 0.6, "1.6.2": 0.5, "1.6.3": 0.8, "1.6.4": 1.1, "1.6.5": 1.2, "1.6.6": 1.7, "1.6.7": 1.1}, "sncf": {"1.3.1": 0.7, "1.3.2": 1.5, "1.3.3": 0.8, "1.3.4": 0.8, "1.3.5": 1.2, "2.2.1": 1.6, "2.2.2": 0.8, "2.2.3": 0.9, "2.2.4": 0.7, "2.5.2": 1.2, "2.5.3": 0.9, "2.5.4": 1.1, "2.5.5": 0.8}}.get(cert, {})
 # Other certifications: equal weight per topic unless set here.
 TOPIC_WEIGHT = TOPIC_WEIGHTS.get(cert, {})
 # Pipeline file of each wave (default: wave 2).
-WAVE = {"encor": "cisco3", "enarsi": "cisco4", "scor": "cisco4", "sise": "cisco5", "dccor": "cisco5", "ensdwi": "cisco6", "autocor": "cisco6", "enauto": "cisco7", "dcaci": "cisco7", "sncf": "cisco8", "ensld": "cisco8", "cbrcor": "cisco9", "cbrfir": "cisco9", "dcnauto": "cisco10", "dcai": "cisco10"}
-NETWORK = cert in ("ccna", "ccst-net", "encor", "enarsi", "sise", "ensdwi")
+WAVE = {"encor": "cisco3", "enarsi": "cisco4", "scor": "cisco4", "sise": "cisco5", "dccor": "cisco5", "ensdwi": "cisco6", "autocor": "cisco6", "enauto": "cisco7", "dcaci": "cisco7", "sncf": "cisco8", "ensld": "cisco8", "cbrcor": "cisco9", "cbrfir": "cisco9", "dcnauto": "cisco10", "dcai": "cisco10", "ssca": "cisco11", "encc": "cisco11"}
+NETWORK = cert in ("ccna", "ccst-net", "encor", "enarsi", "sise", "ensdwi", "encc")
 # Data center: NX-OS (Nexus 9000) is the CLI of the exam, not IOS XE.
 NXOS = cert in ("dccor", "dcnauto")
 # ACI: the fabric is configured on the APIC (GUI, REST API), not on the switches.
@@ -95,6 +99,11 @@ EXTRA = {"dcnauto": (
     "DCCOR already teaches the basics of AI networking, UCS and Intersight (grep `RoCE`, `Intersight` in `content/dccor/`): go further, and do not copy its text or its questions. "
     "Recompute every throughput, capacity, power and PUE figure with a short script (bits and bytes, decimal and binary units), and give in the stem or exhibit every figure that decides. "
     "The Intersight Help Center only renders with JavaScript, in the shadow DOM: read it with the pre-installed Chromium (Playwright). If a site refuses access, don't work around it: use another accepted source and note it."
+), "encc": (
+    "Read `factory/reports/A-encc.md` first (facts checked, doubts, points for the writers) and the names and versions of `factory/reports/R-cisco-23.md`. "
+    "ENSDWI teaches SD-WAN, ENCOR and ENARSI teach BGP, OSPF and IPsec, ENSLD the private connections to the cloud (grep `content/{ensdwi,encor,enarsi,ensld}/`): stay on the connection to a cloud, a SaaS or a secure internet gateway, and do not copy their text or their questions. "
+    "Take the tunnel parameters, limits and behavior of the cloud side from the provider's page, the IOS XE syntax from the 17.x guides, with strong algorithms only (no 3DES, MD5 or DH group 2). Give in the stem or exhibit every provider value that decides. "
+    "A configuration that spans the two ends must agree on both (addresses, ASN, keys, proposals). If a site refuses access, don't work around it: use another accepted source and note it."
 )}.get(cert, "")
 
 
