@@ -60,10 +60,10 @@ OBJECTIVE_WEIGHT = {"dcaci": {"1.6.1": 0.6, "1.6.2": 0.5, "1.6.3": 0.8, "1.6.4":
 # Other certifications: equal weight per topic unless set here.
 TOPIC_WEIGHT = TOPIC_WEIGHTS.get(cert, {})
 # Pipeline file of each wave (default: wave 2).
-WAVE = {"encor": "cisco3", "enarsi": "cisco4", "scor": "cisco4", "sise": "cisco5", "dccor": "cisco5", "ensdwi": "cisco6", "autocor": "cisco6", "enauto": "cisco7", "dcaci": "cisco7", "sncf": "cisco8", "ensld": "cisco8", "cbrcor": "cisco9", "cbrfir": "cisco9"}
+WAVE = {"encor": "cisco3", "enarsi": "cisco4", "scor": "cisco4", "sise": "cisco5", "dccor": "cisco5", "ensdwi": "cisco6", "autocor": "cisco6", "enauto": "cisco7", "dcaci": "cisco7", "sncf": "cisco8", "ensld": "cisco8", "cbrcor": "cisco9", "cbrfir": "cisco9", "dcnauto": "cisco10", "dcai": "cisco10"}
 NETWORK = cert in ("ccna", "ccst-net", "encor", "enarsi", "sise", "ensdwi")
 # Data center: NX-OS (Nexus 9000) is the CLI of the exam, not IOS XE.
-NXOS = cert in ("dccor",)
+NXOS = cert in ("dccor", "dcnauto", "dcai")
 # ACI: the fabric is configured on the APIC (GUI, REST API), not on the switches.
 ACI = cert in ("dcaci",)
 # Design exam: choices from requirements, no configuration syntax.

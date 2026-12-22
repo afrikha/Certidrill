@@ -11,6 +11,8 @@ Set up on 2026-12-22, while the CBRCOR bank of wave 9 was being written, on the 
 ## Runs
 | Run | Result |
 |---|---|
-| Orchestrator | wave 10 set up ; R-cisco-20 et R-cisco-21 en file |
+| Orchestrator | wave 10 set up ; R-cisco-20 et R-cisco-21 lancés |
+| R-cisco-20 | OK : DCNAUTO v2.0 (03/02/2026) en vigueur, rien d’annoncé ; anglais et japonais ; 5 domaines 15/25/25/25/10 %, 26 sujets ; anciennes API NDFC et Insights dépréciées ; hôtes gRPC, protobuf, OpenGitOps, noyau Linux et dépôts pyang, gNMI, gNOI ajoutés |
+| Orchestrator | tâche A-dcnauto écrite, en file |
 
 ## Review / FIX notes

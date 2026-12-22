@@ -206,6 +206,8 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "docs.oasis-open.org", "orbital.amp.cisco.com", "hexfiend.com", "upx.github.io",
       // Compliance standards of CBRCOR 1.4 (FedRAMP, SOC reports, NIST CSF) and detection rules (Sigma).
       "www.fedramp.gov", "www.aicpa-cima.com", "www.nist.gov", "sigmahq.io", "www.ftc.gov", "listings.pcisecuritystandards.org",
+      // gRPC and protocol buffers (DCNAUTO 1.4, 1.5), GitOps principles (2.1) and Linux bonding (4.7).
+      "grpc.io", "protobuf.dev", "opengitops.dev", "docs.kernel.org",
     ],
     // Shared hosts are not Cisco's: only the references these exams need count as documentation here
     // (learn.microsoft.com stays Microsoft's and docs.aws.amazon.com AWS's for vendorOfUrl, which localizes them).
@@ -232,8 +234,9 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "docs.aws.amazon.com": ["/iam/", "/amazons3/", "/elasticloadbalancing/", "/directconnect/", "/security-ir/", "/awscloudtrail/", "/ebs/", "/vpc/", "/AWSEC2/", "/wellarchitected/", "/autoscaling/"],
       "docs.cloud.google.com": ["/network-connectivity/docs/interconnect/", "/logging/docs/"],
       "www.gnu.org": ["/software/bash/", "/software/diffutils/"],
-      "github.com": ["/meraki/dashboard-api-python", "/ciscodevnet/", "/modelcontextprotocol/python-sdk", "/openconfig/public", "/openconfig/reference", "/yangmodels/yang", "/ktbyers/netmiko"],
+      "github.com": ["/meraki/dashboard-api-python", "/ciscodevnet/", "/modelcontextprotocol/python-sdk", "/openconfig/public", "/openconfig/reference", "/openconfig/gnmi", "/openconfig/gnoi", "/mbj4668/pyang", "/yangmodels/yang", "/ktbyers/netmiko"],
       "ktbyers.github.io": ["/netmiko/"],
+      "docs.kernel.org": ["/networking/"],
       "registry.terraform.io": ["/providers/ciscodevnet/"],
       "netboxlabs.com": ["/docs/"],
       "docs.influxdata.com": ["/telegraf/"],
@@ -266,7 +269,7 @@ export const VENDORS: Record<VendorKey, Vendor> = {
     // Cisco publishes no partial credit.
     scoring: { multi: "all_or_nothing", dragdrop: "all_or_nothing", command: "per_check", manifest: "per_check" },
     glossary: null,
-    catalogOrder: ["ccst-it", "ccst-net", "ccst-cyber", "ccna", "ccna-auto", "ccna-cyber", "encor", "enarsi", "ensdwi", "ensld", "scor", "sise", "sncf", "cbrcor", "cbrfir", "dccor", "dcaci", "autocor", "enauto"],
+    catalogOrder: ["ccst-it", "ccst-net", "ccst-cyber", "ccna", "ccna-auto", "ccna-cyber", "encor", "enarsi", "ensdwi", "ensld", "scor", "sise", "sncf", "cbrcor", "cbrfir", "dccor", "dcaci", "dcai", "autocor", "enauto", "dcnauto"],
   },
 };
 
