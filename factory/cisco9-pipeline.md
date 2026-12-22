@@ -137,6 +137,7 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 | QZ-cbrcor-36 | 10 (dragdrop 2, multi 2, ordering 1, single 5), 0 problème |
 | QZ-cbrcor-37 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | FIX-cbrcor-bank-fundamentals | OK : 221 questions relues, 24 modifiées (7 quasi-doublons réécrits, 3 références PDF remplacées, ordre d’une question rendu déductible) ; ids qui ne décrivent plus leur question : 1b-pe-image-before-rebuild, 1d-wf-backup-choice, 1d-wf-clean-or-rebuild ; ajouts à reporter dans les chapitres 11, 13, 14, 15 |
+| QZ-cbrcor-38 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 
 ## Review / FIX notes
 
