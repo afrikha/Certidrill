@@ -47,6 +47,7 @@ Started 2026-12-22, while PR #61 (wave 7) was waiting for CI, on the owner's ins
 | Q-sncf-2a | OK : 53 questions (brouillon), validate 0 problème ; déploiement des listes Security Intelligence à vérifier dans le chapitre 23 ; 10 faits à ajouter au cours |
 | Q-ensld-2c | OK : 58 questions (brouillon), validate 0 problème ; trois faits SD-Access tirés du cours seul, à vérifier en FIX |
 | Q-sncf-2b | OK : 49 questions (brouillon), validate 0 problème ; inspecteur désactivé mais utilisé : à confirmer en FIX |
+| Q-sncf-2c | OK : 46 questions (brouillon), validate 0 problème ; ir-home-net repose sur les guides 7.0 et 7.2, à vérifier en FIX |
 
 ## Review / FIX notes
 - ENSLD, à éviter dans les questions (sources en désaccord, anciennes ou déduites) : valeur par défaut d'auto-summary EIGRP ; préférence ULA ou IPv4 (RFC 10076) ; nombre de VRF en VRF-lite et de routeurs par VLAN WAN ; fenêtre anti-rejeu maximale et délai OMP ; multipath-relax sur IOS XE ; ICMP avec NAT64 à états ; NSR OSPF sur StackWise Virtual ; nombre maximal d'instances MST ; délai Fast PoE ; puissance UPOE à l'équipement.
