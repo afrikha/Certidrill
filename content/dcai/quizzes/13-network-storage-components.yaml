@@ -1,0 +1,341 @@
+chapter: 13-network-storage-components
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcai-qz-13-01
+    objective: "1.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A wrong change has stopped both frontend leaf switches of an AI cluster. The engineer normally administers them in-band and gets no answer. The switches still have power.
+
+        Which network lets the engineer reach them from the office?
+    body:
+      options:
+        - { id: a, text: { en: "The backend network between the GPU servers" } }
+        - { id: b, text: { en: "The storage network between servers and array" } }
+        - { id: c, text: { en: "The in-band network with another source address" } }
+        - { id: d, text: { en: "The out-of-band management network" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The out-of-band network connects the management ports of switches, servers and storage through its own small switches. It does not depend on the production networks, so it remains available for recovery when they are down.
+      options:
+        a: { en: "The backend carries traffic between GPUs and is isolated: it has no connection to the office." }
+        b: { en: "The storage network carries reads and writes of data. It does not lead to the management ports of the frontend switches." }
+        c: { en: "In-band management crosses the frontend fabric itself. When the fabric stops, no source address helps." }
+    references:
+      - title: "Cisco AI POD for Enterprise Training and Fine-Tuning Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/cisco_ai_pod_for_training_design.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dcai-qz-13-02
+    objective: "1.5.6"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A storage array presents a new volume to a database server through a storage area network (SAN). The server sees it as a new local disk.
+
+        Which component manages the file system on this volume?
+    body:
+      options:
+        - { id: a, text: { en: "The database server" } }
+        - { id: b, text: { en: "The storage array" } }
+        - { id: c, text: { en: "The SAN switches" } }
+        - { id: d, text: { en: "The drives in the array" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A SAN gives access to block storage. The array offers a range of blocks and knows nothing about files. The operating system of the server creates the file system and decides what each block contains.
+      options:
+        b: { en: "The array would manage the file system if it offered file storage, for example an NFS export." }
+        c: { en: "The switches carry the read and write commands between the server and the array. They do not interpret the data." }
+        d: { en: "The drives store the blocks that they receive. They have no view of files or directories." }
+    references:
+      - title: "Security Guidelines for Storage Infrastructure (NIST SP 800-209)"
+        url: https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-209.pdf
+
+  # ------------------------------------------------------------------ 3
+  - id: dcai-qz-13-03
+    objective: "1.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A fine-tuning job runs normally on the eight GPUs of one Cisco UCS C885A M8 server. A colleague sees almost no traffic on the eight backend ports of this server and opens a ticket for a network failure.
+
+        How should the engineer answer the ticket?
+    body:
+      options:
+        - { id: a, text: { en: "The gradients use the frontend ports, because the job has one owner" } }
+        - { id: b, text: { en: "The gradients stay on NVLink, because the job fits in one server" } }
+        - { id: c, text: { en: "The gradients wait in host memory, because the backend ports are down" } }
+        - { id: d, text: { en: "The gradients use the storage network, because they go to a checkpoint" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The eight GPUs of this server are connected by NVLink and NVSwitches. A job that fits in one server exchanges its gradients there (scale-up). The backend ports are used when a job covers two servers or more (scale-out), so idle ports are normal here.
+      options:
+        a: { en: "The frontend carries users, orchestration and storage access. The exchange of gradients does not use it in this design." }
+        c: { en: "The job runs normally, and nothing in the ticket shows a failed port. An idle port is not a port that is down." }
+        d: { en: "A checkpoint does go to storage, but only from time to time. The gradients are exchanged between GPUs at every step." }
+    references:
+      - title: "Cisco AI POD for Enterprise Training and Fine-Tuning Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/cisco_ai_pod_for_training_design.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dcai-qz-13-04
+    objective: "1.5.6"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A training job on four servers writes its checkpoints to the local NVMe drives of the first server, because these drives are fast. This server fails. A spare server is ready, but the job must start again from the beginning.
+
+        Which change avoids this next time and keeps the fast local write?
+    body:
+      options:
+        - { id: a, text: { en: "Write the checkpoints to two local drives in a mirror" } }
+        - { id: b, text: { en: "Write the checkpoints more often to the same drives" } }
+        - { id: c, text: { en: "Copy each checkpoint to a shared file system" } }
+        - { id: d, text: { en: "Read the checkpoints through GPUDirect Storage" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Local NVMe is the fastest choice, but it is private to its server. When the server fails, its data is out of reach. A copy on shared file storage can be read by any server, including the spare one, so the job resumes from the last checkpoint.
+      options:
+        a: { en: "A mirror protects against the loss of a drive. Here the whole server is lost, with both drives." }
+        b: { en: "More frequent checkpoints reduce the lost work only if a checkpoint can still be read. These are all in the failed server." }
+        d: { en: "GPUDirect Storage shortens the path between storage and GPU memory. It does not make a local drive available to other servers." }
+    references:
+      - title: "Cisco AI POD for Enterprise Training and Fine-Tuning Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/cisco_ai_pod_for_training_design.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dcai-qz-13-05
+    objective: "1.5.6"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A storage administrator knows iSCSI, where an array gives an initiator access to a LUN by its iSCSI qualified name (IQN). The new array uses NVMe over TCP.
+
+        What must the administrator configure to give a server the same kind of access?
+    body:
+      options:
+        - { id: a, text: { en: "The WWPN of the server, and the zone that it may use" } }
+        - { id: b, text: { en: "The access key of the server, and the bucket that it may use" } }
+        - { id: c, text: { en: "The IP address of the server, and the export that it may mount" } }
+        - { id: d, text: { en: "The NQN of the server, and the namespace that it may use" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          NVMe over Fabrics is block storage, like iSCSI, with other names. The host and the subsystem are identified by an NVMe Qualified Name (NQN), and the host sees namespaces where SCSI has LUNs.
+      options:
+        a: { en: "WWPNs and zones belong to Fibre Channel. NVMe over TCP runs on an IP network, without HBAs." }
+        b: { en: "Keys and buckets describe object storage, which is reached through an HTTP API." }
+        c: { en: "An export that a client mounts is file storage, such as NFS. The server would receive files, not blocks." }
+    references:
+      - title: "NVM Express over Fabrics, Revision 1.1a"
+        url: https://nvmexpress.org/wp-content/uploads/NVMe-over-Fabrics-1.1a-2021.07.12-Ratified.pdf
+
+  # ------------------------------------------------------------------ 6
+  - id: dcai-qz-13-06
+    objective: "1.5.6"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A research institute sorts the data of its AI platform. It has Cisco MDS switches, an Ethernet network with a lossless class, and GPU servers with NVMe drives.
+
+        Match each kind of data with the storage that meets its requirements. Each storage can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: fc, text: { en: "Fibre Channel LUN, one per server" } }
+        - { id: nfs, text: { en: "File system exported by NFS over RDMA" } }
+        - { id: roce, text: { en: "NVMe over RoCEv2 namespace shared by the servers" } }
+        - { id: s3, text: { en: "Object storage with an S3-compatible API" } }
+        - { id: local, text: { en: "Local NVMe drives of the GPU server" } }
+      targets:
+        - { id: t1, text: { en: "Tokenized dataset: 24 servers without a cluster file system read and update the same directory tree at high throughput" } }
+        - { id: t2, text: { en: "Boot volumes: CPU servers with HBAs and no internal drive. A spare server must be able to take over a volume" } }
+        - { id: t3, text: { en: "Raw recordings: 3 PB, never modified, kept for ten years and fetched whole over HTTP" } }
+        - { id: t4, text: { en: "Shuffle cache: rebuilt at the start of every job, used by one server, lowest possible latency" } }
+    answer:
+      mapping: { t1: nfs, t2: fc, t3: s3, t4: local }
+    explanation:
+      correct:
+        en: |
+          Many servers that change the same directory tree need file storage, where the storage system coordinates the access. A boot volume has one owner and needs block access. With HBAs and MDS switches in place, a Fibre Channel LUN fits, and it can be presented to a spare server. Large data that never changes belongs in object storage. A cache that can be lost and serves one server belongs on its local drives.
+      options:
+        roce: { en: "NVMe over RoCEv2 is fast, but it is block storage. Without a cluster file system, 24 servers that write to the same namespace would corrupt it. The boot servers have HBAs, and the cache is faster on local drives." }
+    references:
+      - title: "Security Guidelines for Storage Infrastructure (NIST SP 800-209)"
+        url: https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-209.pdf
+      - title: "Cisco AI POD for Enterprise Training and Fine-Tuning Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/cisco_ai_pod_for_training_design.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dcai-qz-13-07
+    objective: "1.5.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Server gpu-07 of a Kubernetes cluster has separate adapters for the backend, frontend and storage networks. After a maintenance in the racks, the scheduler places no more pods on it. An engineer opens the console of the server through its BMC and collects the results of the exhibit. The control plane and the other servers work normally.
+
+        Which connection of gpu-07 should the engineer check first?
+    exhibits:
+      - id: checks
+        title: { en: "Checks on gpu-07" }
+        body: |
+          ```text
+          Test                                        Result
+          BMC login from the office                   successful
+          RDMA test to gpu-08, all 8 GPU adapters     close to line rate
+          Read test on the NFS dataset                normal throughput
+          Ping from gpu-07 to the control plane       no reply
+          Pull of a container image                   timeout
+          Status of node gpu-07 in Kubernetes         NotReady
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The backend adapters and their leaf ports" } }
+        - { id: b, text: { en: "The storage adapters and their leaf ports" } }
+        - { id: c, text: { en: "The frontend adapters and their leaf ports" } }
+        - { id: d, text: { en: "The BMC port and the management switch" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The three failed tests have one path in common. The traffic between a node and the control plane and the pull of images are in-band traffic on the frontend network. The other three tests each prove that another network works. The other servers reach the control plane, so the fault is on the connection of gpu-07.
+      options:
+        a: { en: "The RDMA test to gpu-08 crosses the backend and reaches nearly the line rate on all the adapters." }
+        b: { en: "The dataset is read at normal throughput. In this server, storage has its own adapters, so its success says nothing about the frontend." }
+        d: { en: "The engineer is connected through the BMC. The out-of-band network works, and Kubernetes does not use it." }
+    references:
+      - title: "Cisco AI POD for Enterprise Training and Fine-Tuning Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/cisco_ai_pod_for_training_design.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dcai-qz-13-08
+    objective: "1.5.6"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A bank has a Fibre Channel SAN with Cisco MDS switches that support NVMe over Fibre Channel. Its SCSI databases must stay in service. The bank adds servers that feed an AI pipeline and must reach flash volumes with NVMe commands over the same SAN.
+
+        Which two conditions must the project check? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The HBAs and drivers of the new servers support NVMe over Fibre Channel" } }
+        - { id: b, text: { en: "The new servers have RDMA adapters that support RoCEv2" } }
+        - { id: c, text: { en: "The array can present NVMe namespaces over Fibre Channel" } }
+        - { id: d, text: { en: "Priority Flow Control is enabled for the NVMe class on the MDS switches" } }
+        - { id: e, text: { en: "The SCSI databases move to NVMe before the first new server is connected" } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          Both ends of the path must speak the protocol: the HBA in the server and the array that holds the namespaces. The switches in between already support it, and the same SAN carries SCSI and NVMe traffic at the same time. The bank can therefore add NVMe servers step by step.
+      options:
+        b: { en: "RDMA adapters belong to another transport, NVMe over RDMA. Over Fibre Channel, the servers use HBAs." }
+        d: { en: "Priority Flow Control makes one class of an Ethernet link lossless. Fibre Channel links avoid loss with buffer-to-buffer credits." }
+        e: { en: "SCSI and NVMe can share the SAN, so the databases stay as they are. A migration is a choice, not a condition." }
+    references:
+      - title: "Products - NVMe and NVMe over Fibre Channel Solution Overview - Cisco"
+        url: https://www.cisco.com/c/en/us/products/collateral/servers-unified-computing/ucs-c-series-rack-servers/solution-overview-c22-740196.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dcai-qz-13-09
+    objective: "1.5.6"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A GPU server reads training data from a remote file system. In this cluster, storage traffic is converged with the frontend network. The file system does not support GPUDirect Storage.
+
+        Which four steps does the data go through in sequence? To answer, move the appropriate steps from the list of steps to the answer area and arrange them in the correct order.
+    body:
+      count: 4
+      actions:
+        - { id: copy, text: { en: "The data is copied from host memory to GPU memory" } }
+        - { id: direct, text: { en: "The network adapter writes the data directly to GPU memory" } }
+        - { id: read, text: { en: "The storage system reads the data from its drives" } }
+        - { id: back, text: { en: "The backend leaf switch forwards the data to the server" } }
+        - { id: front, text: { en: "The frontend leaf switch forwards the data to the server" } }
+        - { id: bounce, text: { en: "The network adapter writes the data to a buffer in host memory" } }
+    answer:
+      sequence: [ read, front, bounce, copy ]
+    explanation:
+      correct:
+        en: |
+          The data leaves the storage system and reaches the server over the network that carries storage traffic, here the frontend. Without GPUDirect Storage, it lands first in a bounce buffer in host memory and is then copied to the GPU. This additional copy costs bandwidth, latency and CPU cycles.
+      options:
+        direct: { en: "This direct path is what GPUDirect Storage provides. The file system does not support it, so the data passes through host memory." }
+        back: { en: "The backend carries the exchanges between GPUs of different servers. Storage traffic uses the frontend here." }
+    references:
+      - title: "Overview Guide — GPUDirect Storage Overview Guide"
+        url: https://docs.nvidia.com/gpudirect-storage/overview-guide/index.html
+      - title: "Cisco AI POD for Enterprise Training and Fine-Tuning Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/cisco_ai_pod_for_training_design.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dcai-qz-13-10
+    objective: "1.5.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Before each training job, 16 GPU servers copy a 48 TB dataset from an NFS array to their local NVMe drives. Each server copies a different sixteenth of the dataset, and all the copies run at the same time. The copy takes 8 minutes and must take at most 6 minutes. The network between the servers and the array is non-blocking. Units are decimal, and protocol overhead is ignored.
+
+        Which change meets the requirement?
+    exhibits:
+      - id: path
+        title: { en: "Elements of the copy path" }
+        body: |
+          ```text
+          Element                          Quantity       Maximum rate
+          Array controllers, read          1 pair         160 GB/s in total
+          Array network ports              8              100 Gb/s each
+          Storage adapter of a server      1 per server   200 Gb/s each
+          Local NVMe drives, write         4 per server   6 GB/s each
+          Backend adapters of a server     8 per server   400 Gb/s each
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Replace the storage adapter of each server with a 400 Gb/s model" } }
+        - { id: b, text: { en: "Connect eight more 100 Gb/s ports of the array to the network" } }
+        - { id: c, text: { en: "Replace the array controllers with a pair that reads 320 GB/s" } }
+        - { id: d, text: { en: "Double the number of local NVMe drives in each of the servers" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The target is 48 TB / 360 s = 133 GB/s. In bytes, the array ports deliver 8 x 100 / 8 = 100 GB/s, the lowest value of the path: 48 TB / 100 GB/s = 480 s, the 8 minutes observed. With 16 ports (200 GB/s), the controllers become the limit at 160 GB/s, and the copy takes 300 s, or 5 minutes.
+      options:
+        a: { en: "The 16 adapters already accept 16 x 25 = 400 GB/s in total. The array ports still send 100 GB/s." }
+        c: { en: "The controllers read 160 GB/s and the ports send only 100 GB/s. Faster controllers would wait for the same ports." }
+        d: { en: "The drives already write 16 x 4 x 6 = 384 GB/s in total, almost four times what arrives." }
+    references:
+      - title: "Cisco AI POD for Enterprise Training and Fine-Tuning Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/cisco_ai_pod_for_training_design.html
