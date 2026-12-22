@@ -14,3 +14,5 @@ Started 2026-12-22, while PR #60 (wave 6) was waiting for CI, on the owner's ins
 |---|---|
 | Orchestrator | wave 7 set up (ENAUTO + DCACI). R-cisco-13 and R-cisco-14 launched |
 | Carried over from PR #60 | OK : 33 identifiants AUTOCOR trompeurs renommés (tableau dans `factory/reports/RENAME-autocor-ids.md`), validate 0 problème ; `/openconfig/` resserré à `public` et `reference` dans lib/vendors.ts |
+| R-cisco-14 | OK : DCACI v1.2 (21/05/2025) seule version, anglais seul ; 6 domaines 20/15/20/15/20/10 % ; écrire pour APIC 6.2(x) ; aucun hôte requis |
+| R-cisco-13 | OK : ENAUTO v2.0 (03/02/2026) seule version, anglais et japonais ; 5 domaines 10/25/30/20/15 %, 28 sujets ; `cisco.dnac` déprécié au profit de `cisco.catalystcenter` ; hôtes Jinja, Netmiko, pyang, cisco-en-programmability, ansible-ise, ThousandEyes et catalystcentersdk ajoutés à lib/vendors.ts ; catalogOrder : dcaci après dccor, enauto après autocor (test mis à jour) ; cisco_tasks.py : règle ACI pour les chapitres DCACI |

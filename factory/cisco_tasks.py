@@ -38,10 +38,12 @@ TOPIC_WEIGHTS = {"ccna": {
 # Other certifications: equal weight per topic unless set here.
 TOPIC_WEIGHT = TOPIC_WEIGHTS.get(cert, {})
 # Pipeline file of each wave (default: wave 2).
-WAVE = {"encor": "cisco3", "enarsi": "cisco4", "scor": "cisco4", "sise": "cisco5", "dccor": "cisco5", "ensdwi": "cisco6", "autocor": "cisco6"}
+WAVE = {"encor": "cisco3", "enarsi": "cisco4", "scor": "cisco4", "sise": "cisco5", "dccor": "cisco5", "ensdwi": "cisco6", "autocor": "cisco6", "enauto": "cisco7", "dcaci": "cisco7"}
 NETWORK = cert in ("ccna", "ccst-net", "encor", "enarsi", "sise", "ensdwi")
 # Data center: NX-OS (Nexus 9000) is the CLI of the exam, not IOS XE.
 NXOS = cert in ("dccor",)
+# ACI: the fabric is configured on the APIC (GUI, REST API), not on the switches.
+ACI = cert in ("dcaci",)
 
 
 def questions():
@@ -123,6 +125,8 @@ if mode == "write":
             s += "\nIOS XE commands in ```` ```text ```` blocks with the device prompt; every command, keyword and default value checked on the Cisco command reference or configuration guide.\n"
         elif t.startswith("C-") and NXOS:
             s += "\nNX-OS commands in ```` ```text ```` blocks with the device prompt (`N9K-1(config-if)#`); every command, keyword, feature name and default value checked on the Cisco Nexus 9000 NX-OS configuration guide or command reference for the release the profile names.\n"
+        elif t.startswith("C-") and ACI:
+            s += "\nCisco ACI is configured on the APIC: describe GUI paths in prose (menu path in bold), REST payloads in ```` ```json ```` or ```` ```xml ```` blocks with real class names, and use the switch or APIC CLI only for `show`, `moquery` and `acidiag` commands in ```` ```text ```` blocks; every menu path, option, default value, class and command checked on the Cisco APIC guides for the release the profile names. No APIC CLI configuration mode (removed in 6.1(2)).\n"
         elif t.startswith("C-"):
             s += "\nEvery command, option, API call and default value (IOS XE, Windows, macOS, Linux, Python, Ansible, security tools…) checked on its official documentation.\n"
         s += (f"\nCurrent names and retired products: last bullet of `factory/profiles/{cert}.md`. Verify facts on {DOCS} with WebFetch (today is {TODAY}); "
