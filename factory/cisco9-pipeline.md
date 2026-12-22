@@ -99,6 +99,7 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 | QZ-cbrcor-14 | 10 (dragdrop 1, multi 3, ordering 1, single 5), 0 problème |
 | QZ-cbrcor-15 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | FIX-cbrfir-course-3 | chapitres 31 à 37 corrigés et complétés, ordre des colonnes Umbrella retiré faute de source ; 0 problème |
+| Q-cbrcor-2a | 59 questions, 0 problème |
 
 ## Review / FIX notes
 
