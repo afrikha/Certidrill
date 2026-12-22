@@ -29,6 +29,7 @@ Started 2026-12-15, after wave 5 was merged (PR #58), under the owner's standing
 | Q-ensdwi-6a | OK : 34 questions (brouillon), validate 0 problème ; renommage Link SLA → Link Performance Report à reporter au chapitre 61 |
 | Q-ensdwi-3b | OK : 45 questions (brouillon), validate 0 problème ; défauts VRRP, OSPF externe et Track OMP contradictoires, évités |
 | Q-ensdwi-5a | OK : 54 questions (brouillon), validate 0 problème ; forme « policy static sgt » sans trusted à confirmer en FIX |
+| Q-ensdwi-6b | OK : 34 questions (brouillon), validate 0 problème ; 250 ou 100 sessions simultanées selon la page, aucune réponse n'en dépend |
 
 ## Review / FIX notes
 - ENSDWI Umbrella vs Secure Access : les guides Catalyst SD-WAN documentent à la fois l'intégration Cisco Umbrella et l'intégration Cisco Secure Access (depuis 20.13.1 / 17.13.1a) ; R-cisco-12 confirme qu'Umbrella n'est pas renommé côté SD-WAN, alors que le profil ENCOR parle de « Secure Access DNS Defense (formerly Umbrella DNS) ». Décision orchestrateur : écrire les deux noms tels que les guides SD-WAN les emploient ; aucune réponse ne doit dépendre du choix entre ces noms.
