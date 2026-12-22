@@ -52,6 +52,7 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 | Q-cbrfir-5a | 42 questions, 0 problème |
 | Q-cbrfir-3d | 54 questions, 0 problème |
 | Q-cbrfir-3c | 56 questions, 0 problème |
+| Q-cbrfir-5b | 60 questions, 0 problème |
 
 ## Review / FIX notes
 
