@@ -41,7 +41,7 @@ ip dhcp pool PNP
 
 Three prerequisites cause most failures:
 
-- The Catalyst Center certificate must contain, in its **subject alternative name**, the address or name that the device uses.
+- The Catalyst Center certificate must contain, in its **subject alternative name**, the address or name that the device uses. With DNS discovery, that is `pnpserver.` followed by the DHCP domain, for each domain.
 - If the management VLAN is not VLAN 1, configure `pnp startup-vlan 50` on the **upstream** switch, which announces the VLAN to the new device.
 - The device must be in factory state. On a used one, `pnpa service reset` erases the configuration and restarts the process. `show pnp profile` shows the profile and its failure counters.
 
@@ -102,6 +102,7 @@ def claim(session, device_id, site_id, image_id, template_id, hostname):
 - `type` is `Default` for a standalone switch or router; other values include `StackSwitch`, `AccessPoint` (with `rfProfile`) and `CatalystWLC`.
 - `configParameters` supplies the template variables. The keys must match the variable names in the template.
 - Reading the device first makes the script **idempotent**: a second run finds the record instead of importing the serial number again.
+- In each record, `id` is at the top level, but `serialNumber`, `pid` and `state` are inside `deviceInfo`.
 
 | State | Meaning | Action |
 | --- | --- | --- |
@@ -109,7 +110,7 @@ def claim(session, device_id, site_id, image_id, template_id, hostname):
 | Planned | Claimed before its first contact | Connect the device |
 | Onboarding | The workflow is running | Wait |
 | Provisioned | Finished; the device is in the inventory | Continue with Day-N templates |
-| Error | A step failed | Read the history, correct, then **reset** |
+| Error | A step failed | Read the history, correct, then **reset**: the device returns to *Unclaimed* |
 
 After the claim, Catalyst Center upgrades the image if necessary, sends the system configuration (credentials, SSHv2), applies the onboarding template, and adds the device to the inventory.
 
@@ -162,8 +163,10 @@ How the router then reaches the overlay depends on its type:
 | Router | Method |
 | --- | --- |
 | Hardware, DHCP and Internet on the WAN port | **PnP Connect**: `devicehelper.cisco.com` redirects it to the Validator defined in the controller profile of the Smart Account |
-| Hardware without DHCP on the WAN | Bootstrap file `ciscosdwan.cfg` on bootflash or USB |
+| Hardware without DHCP on the WAN | Bootstrap file `ciscosdwan.cfg` on bootflash or USB. It contains the UUID, but no one-time password |
 | Virtual (Catalyst 8000V) | Bootstrap `ciscosdwan_cloud_init.cfg` with UUID, one-time password, organization name and Validator address |
+
+An exception exists without DHCP: ISR 1000, ISR 4000, Catalyst 8200 and 8300 routers can **detect their IP address** from the ARP packets of the provider router, then continue with PnP. This works on `GigabitEthernet0/0/0` only, on a /30 link.
 
 The Validator authenticates the device, then gives it the addresses of SD-WAN Manager and the Controllers. SD-WAN Manager finally sends the configuration prepared for that UUID.
 
@@ -178,8 +181,8 @@ A Meraki device needs no discovery option: at its first Internet connection, it 
 | --- | --- | --- |
 | Claim an order into the inventory | `POST /organizations/{organizationId}/inventory/claim` | `organizations.claimIntoOrganizationInventory` |
 | Create the network | `POST /organizations/{organizationId}/networks` | `organizations.createOrganizationNetwork` |
-| Bind it to a template | `POST /networks/{networkId}/bind` | `networks.bindNetwork` |
 | Add devices to the network | `POST /networks/{networkId}/devices/claim` | `networks.claimNetworkDevices` |
+| Bind it to a template | `POST /networks/{networkId}/bind` | `networks.bindNetwork` |
 | Name and locate each device | `PUT /devices/{serial}` | `devices.updateDevice` |
 
 ```python
@@ -192,14 +195,15 @@ def open_branch(org_id, template_id, name, devices):
     network = dashboard.organizations.createOrganizationNetwork(
         org_id, name, ["appliance", "switch", "wireless"],
         timeZone="Europe/Paris", tags=["branch"])
-    dashboard.networks.bindNetwork(network["id"], template_id, autoBind=True)
     dashboard.networks.claimNetworkDevices(network["id"], list(devices))
+    dashboard.networks.bindNetwork(network["id"], template_id, autoBind=True)
     for serial, hostname in devices.items():
         dashboard.devices.updateDevice(serial, name=hostname)
     return network["id"]
 ```
 
-- `autoBind=True` binds the switches to the switch profiles of the template. It needs at least one switch profile, and at most one per switch model.
+- `autoBind=True` binds the switches to the switch profiles of the template. The default is **false**: the network is bound, but its switches have no profile. The option needs at least one switch profile, and at most one per switch model.
+- Add the switches **before** you bind with `autoBind`: this is the order that Meraki documents.
 - After the claim, requests about a device can fail for a few minutes. Retry `updateDevice` instead of stopping the script.
 - A bound network inherits the template. Port changes made locally are kept as overrides, so a later change in the template does not reach those ports.
 
@@ -227,4 +231,4 @@ def open_branch(org_id, template_id, name, devices):
 - Catalyst Center: import (array), `site-claim` with device, site, image and template IDs; states Unclaimed, Planned, Onboarding, Provisioned, Error.
 - Day-0 templates: project Onboarding Configuration, committed, no interactive commands.
 - SD-WAN: WAN Edge list, send to controllers, associate, variables, deploy, follow the task; bootstrap file without PnP.
-- Meraki: inventory claim is not a network claim; bind the network to a template before the devices arrive.
+- Meraki: inventory claim is not a network claim; create the network, add the devices, then bind it to the template with `autoBind` (false by default).

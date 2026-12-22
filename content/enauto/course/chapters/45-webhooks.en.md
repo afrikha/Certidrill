@@ -152,7 +152,7 @@ The default body has `alertId`, `alertType`, `alertData` (its content depends on
 <!-- section: thousandeyes | objectives: 4.6.1 -->
 ## ThousandEyes: custom webhooks
 
-A custom webhook operation uses a connector (target and authentication: none, Basic, bearer token, other token or OAuth) and has its own headers, query parameters and body. You then attach alert rules to it. The body is a **Handlebars** template that must produce valid JSON:
+A custom webhook operation uses a connector (target and authentication: Basic, bearer token, other token, OAuth, or **Custom** for a target without authentication) and has its own headers, query parameters and body. You then attach alert rules to it. The body is a **Handlebars** template that must produce valid JSON:
 
 ```text
 {
@@ -222,8 +222,11 @@ def worker(handle):
     while True:
         source, key, event = jobs.get()
         if (source, key) not in seen:
-            handle(source, event)   # ticket, chat message, enrichment
-            seen.add((source, key))
+            try:
+                handle(source, event)   # ticket, chat message, enrichment
+                seen.add((source, key))
+            except Exception:
+                app.logger.exception("event %s not handled", key)
         jobs.task_done()
 
 
@@ -237,6 +240,7 @@ def start(handle):
 | `event.pop("sharedSecret")` | The secret doesn't reach the ticket or the log |
 | Queue before the work | A ticket system that takes 5 seconds would exceed Meraki's 2 seconds, and the retry would create a second ticket |
 | `seen` | Retries deliver the same event twice: the handling must be idempotent |
+| `try` around `handle` | Without it, one exception ends the thread: the receiver still answers 200, but nothing is handled |
 | 503 when the queue is full | Answering 200 for an event that you drop makes the sender believe it was delivered |
 
 This version keeps the queue and `seen` in memory, so a restart loses them. In production, use a message broker or a database, and run the application behind a TLS proxy with a real WSGI server.

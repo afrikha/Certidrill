@@ -93,30 +93,37 @@ telemetry ietf subscription 103
  receiver name COLLECTOR-1
 ```
 
-The two receiver styles can't be mixed in one subscription. `no telemetry ietf subscription 101` removes a configured subscription.
+The two receiver styles can't be mixed in one subscription. In the YANG model, the receiver given by its address (`mdt-receivers`) is **deprecated**, and from IOS XE 17.18.1 deprecated elements are **disabled by default** (`yang-interfaces feature deprecated enable` brings them back). NETCONF and RESTCONF payloads must therefore use named receivers. `no telemetry ietf subscription 101` removes a configured subscription.
 
 <!-- section: netconf-configuration | objectives: 4.5.1 -->
 ## Configuring and subscribing with NETCONF
 
-For a **configured** subscription, send an `edit-config` with the model `Cisco-IOS-XE-mdt-cfg`. It contains the same elements as the CLI:
+For a **configured** subscription, send an `edit-config` with the model `Cisco-IOS-XE-mdt-cfg`. It contains the same elements as the CLI, here with a named receiver:
 
 ```python
 MDT = """
 <config xmlns="urn:ietf:params:xml:ns:netconf:base:1.0">
   <mdt-config-data xmlns="http://cisco.com/ns/yang/Cisco-IOS-XE-mdt-cfg">
+    <mdt-named-protocol-rcvrs>
+      <mdt-named-protocol-rcvr>
+        <name>COLLECTOR-1</name>
+        <protocol>grpc-tcp</protocol>
+        <host><address>198.51.100.20</address></host>
+        <port>57555</port>
+      </mdt-named-protocol-rcvr>
+    </mdt-named-protocol-rcvrs>
     <mdt-subscription>
       <subscription-id>101</subscription-id>
       <base>
         <stream>yang-push</stream>
         <encoding>encode-kvgpb</encoding>
         <period>6000</period>
+        <rcvr-type>rcvr-type-protocol</rcvr-type>
         <xpath>/memory-ios-xe-oper:memory-statistics/memory-statistic</xpath>
       </base>
-      <mdt-receivers>
-        <address>198.51.100.20</address>
-        <port>57555</port>
-        <protocol>grpc-tcp</protocol>
-      </mdt-receivers>
+      <mdt-receiver-names>
+        <mdt-receiver-name><name>COLLECTOR-1</name></mdt-receiver-name>
+      </mdt-receiver-names>
     </mdt-subscription>
   </mdt-config-data>
 </config>
@@ -124,7 +131,7 @@ MDT = """
 m.edit_config(target="running", config=MDT)
 ```
 
-`m` is an open ncclient session. For on-change, replace the `period` element with `<no-synch-on-start-v2>false</no-synch-on-start-v2>`: the device sends the initial synchronization, then the changes. To delete the subscription, send the `mdt-subscription` element with its ID and the attribute `operation="delete"`.
+`m` is an open ncclient session. For on-change, replace the `period` element with `<no-synch-on-start-v2>false</no-synch-on-start-v2>`: the device sends the initial synchronization, then the changes. Keep the value `false`: this synchronization can't be disabled. To delete the subscription, send the `mdt-subscription` element with its ID and the attribute `operation="delete"`.
 
 For a **dynamic** subscription, the collector sends an RPC instead of a configuration:
 
@@ -147,7 +154,7 @@ There is no encoding and no receiver in this RPC: the encoding is XML, and the r
 <!-- section: restconf-configuration | objectives: 4.5.1 -->
 ## Configuring a subscription with RESTCONF
 
-The same model becomes a JSON body. The URI uses the module name; the XPath inside the body still uses the prefix:
+The same model becomes a JSON body. The URI uses the module name; the XPath inside the body still uses the prefix. `COLLECTOR-1` already exists on the router:
 
 ```python
 import os
@@ -162,11 +169,12 @@ BODY = {
                 "stream": "yang-push",
                 "encoding": "encode-kvgpb",
                 "period": 6000,
+                "rcvr-type": "rcvr-type-protocol",
                 "xpath": "/memory-ios-xe-oper:memory-statistics/memory-statistic",
             },
-            "mdt-receivers": [
-                {"address": "198.51.100.20", "port": 57555, "protocol": "grpc-tcp"}
-            ],
+            "mdt-receiver-names": {
+                "mdt-receiver-name": [{"name": "COLLECTOR-1"}]
+            },
         }]
     }
 }
@@ -188,7 +196,8 @@ r.raise_for_status()
 | Data | `filter xpath PATH` | `base/xpath` |
 | Period | `update-policy periodic 6000` | `base/period` = 6000 |
 | On-change | `update-policy on-change` | `base/no-synch-on-start-v2` = false |
-| Destination | `receiver ip address A PORT protocol P` | `mdt-receivers`: `address`, `port`, `protocol` |
+| Destination, by name | `receiver-type protocol` and `receiver name N` | `base/rcvr-type` and `mdt-receiver-names` |
+| Destination, by address | `receiver ip address A PORT protocol P` | `mdt-receivers`: `address`, `port`, `protocol` (deprecated) |
 | VRF | `source-vrf NAME` | `base/source-vrf` |
 
 <!-- section: verify-troubleshoot | objectives: 4.5.1 -->
@@ -211,7 +220,7 @@ A valid subscription and a connected receiver are two separate conditions. Check
 | Receiver goes through all the states in a loop | The collector isn't a gRPC dial-out receiver, or TLS doesn't match |
 | Connected, but no updates | On-change on data that doesn't change, or a very long period |
 
-The same state is readable with a RESTCONF `GET` on `/restconf/data/Cisco-IOS-XE-mdt-oper-v2:mdt-oper-data/mdt-subscriptions`. A script can check that `state` is `sub-state-valid` and that `updates-dropped` doesn't grow: growing drops mean that the collector is too slow.
+The same state is readable with a RESTCONF `GET` on `/restconf/data/Cisco-IOS-XE-mdt-oper-v2:mdt-oper-v2-data/mdt-subscriptions`; the list `mdt-named-receivers` of the same container gives the state of the named receivers. A script can check that `state` is `sub-state-valid` and that `updates-dropped` doesn't grow: growing drops mean that the collector is too slow.
 
 > **Exam tip.** To compare two snippets quickly, check four points: prefix in the XPath, period in centiseconds, `encode-kvgpb` with gRPC, and a receiver present only in the configured form.
 
@@ -222,6 +231,6 @@ The same state is readable with a RESTCONF `GET` on `/restconf/data/Cisco-IOS-XE
 - `netconf-yang` is required even for a subscription typed in the CLI, because `pubd` publishes the data.
 - The XPath uses the YANG prefix; the RESTCONF URI uses the module name.
 - Periods are in centiseconds, minimum 100, no default. Periodic sends full copies; on-change sends a full copy, then changed records.
-- NETCONF: `edit-config` with `Cisco-IOS-XE-mdt-cfg` for a configured subscription, `establish-subscription` for a dynamic one.
+- NETCONF: `edit-config` with `Cisco-IOS-XE-mdt-cfg` for a configured subscription, `establish-subscription` for a dynamic one. Use named receivers: `mdt-receivers` is deprecated, and disabled by default from 17.18.1.
 - RESTCONF: `PATCH` on `mdt-config-data` adds a subscription; `PUT` replaces them all. RESTCONF doesn't open dynamic subscriptions.
 - Check Valid state first, then the receiver state; the `detail` output explains an invalid subscription in its Notes.

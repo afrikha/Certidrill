@@ -13,7 +13,7 @@ Topic 3.5 asks for complete solutions, not isolated calls: segment users and dev
 | Segmentation in a Meraki organization | `/organizations/{organizationId}/adaptivePolicy/groups`, `/acls`, `/policies` |
 | Who changed what in Meraki | `/organizations/{organizationId}/configurationChanges` |
 
-**ISE prerequisites.** Both API services are **disabled by default** (Administration > System > Settings > API Settings). Writes go to the **primary Policy Administration node** only. The account belongs to **ERS Admin** (read and write) or **ERS Operator** (GET only).
+**ISE prerequisites.** The **ERS** service is **disabled by default** (Administration > System > Settings > API Settings). OpenAPI is enabled by default from ISE 3.4, and disabled by default before. ERS writes go to the **primary Policy Administration node**; the other nodes offer ERS for reading only. The account belongs to **ERS Admin** (read and write) or **ERS Operator** (GET only).
 
 <!-- section: ise-matrix | objectives: 3.5.1 -->
 ## Building the TrustSec matrix with ISE
@@ -64,7 +64,7 @@ reply.raise_for_status()
 | Field | Values and trap |
 | --- | --- |
 | `value` of a group | 2 to 65519, or `-1` to let ISE choose |
-| `matrixCellStatus` | `ENABLED`, `MONITOR` or `DISABLED`; the documented default is **`DISABLED`**, so state it |
+| `matrixCellStatus` | `ENABLED`, `MONITOR` or `DISABLED`. Always state it: a disabled cell filters nothing |
 | `defaultRule` | `NONE`, `DENY_IP` or `PERMIT_IP`: what follows the ACLs of the cell |
 
 `ensure` avoids duplicates, but does not correct an existing object whose value differs: a complete solution also reads, compares and sends a PUT. For hundreds of objects, use `PUT /ers/config/{type}/bulk`: it answers 202 and the `Location` header leads to the status of the batch, in which each resource succeeds or fails on its own.
@@ -82,6 +82,8 @@ A correct matrix filters nothing until four conditions are met:
 | The switch enforces: `cts role-based enforcement`, plus the `vlan-list` form for switched VLANs | Running configuration |
 | The switch has the **current** policy: push from ISE, or `cts refresh policy` | `show cts role-based permissions` |
 | Traffic matches | `show cts role-based counters` |
+
+SGACLs are enforced on **egress**, by the switch that connects the **destination**. When a new permit has no effect, refresh and check that switch, not the one of the source.
 
 A cell applies in **one direction** and SGACLs are stateless: Cameras to Video_Servers says nothing about the return traffic, which needs its own cell if the default is deny.
 
@@ -105,7 +107,7 @@ def quarantine(mac, action="apply"):
     reply.raise_for_status()
 ```
 
-`action="clear"` removes the assignment. The policy `Quarantine` must exist (`/ers/config/ancpolicy`) with one of the actions `QUARANTINE`, `PORTBOUNCE`, `SHUTDOWN` or `RE_AUTHENTICATE`. `QUARANTINE` relies on an **authorization exception rule** that matches the ANC policy and returns restricted access, for example a quarantine group. Without this rule, the endpoint is marked but keeps its access.
+`action="clear"` removes the assignment. The policy `Quarantine` must exist (`/ers/config/ancpolicy`) with one of the actions `QUARANTINE`, `PORTBOUNCE`, `SHUTDOWN` or `RE_AUTHENTICATE`. `QUARANTINE` relies on an **authorization exception rule** that matches the ANC policy and returns restricted access, for example a quarantine group. Without this rule, the endpoint is marked but keeps its access. The quarantine group also needs its own cells, **enabled**, in **both directions**. The cells of the previous group no longer apply, so with a default policy of permit, the move can open paths that were closed.
 
 Containment scripts need guards: a list of addresses never to isolate (gateways, servers, uplinks), a maximum number of actions per hour, a ticket for each action and a tested way back.
 
@@ -142,7 +144,7 @@ This is the body of `POST /organizations/{organizationId}/adaptivePolicy/policie
 
 - `lastEntryRule` is `allow`, `deny` or `default`. The default between groups **permits** traffic, so an ACL with only allow rules and no `deny` at the end blocks nothing.
 - Adaptive policy is enabled **per network**: `PUT .../adaptivePolicy/settings` with `enabledNetworks`.
-- Traffic is classified on the port with `adaptivePolicyGroupId` (`PUT /devices/{serial}/switch/ports/{portId}`); links between capable switches need `peerSgtCapable`.
+- Traffic is classified on the port with `adaptivePolicyGroupId` (`PUT /devices/{serial}/switch/ports/{portId}`); links between capable switches need `peerSgtCapable`. This setting is for **trunk** ports only. If the neighbor doesn't support inline tags, the setting can cut it off.
 - The policy has one direction and is enforced near the destination; hardware and license must support it.
 
 To restrict a single client, a **group policy** is enough: `POST /networks/{networkId}/clients/provision` with `devicePolicy` set to `Blocked`, or to `Group policy` with a `groupPolicyId`.
@@ -177,7 +179,7 @@ def compliance_report(api, device_ids):
 
 - The POST returns a **task**. Reading the detail at once returns the previous result: wait, and check `lastSyncTime`.
 - `?diffList=true` adds the differences, with `intendedValue` and `configuredValue`.
-- `ERROR`, `NOT_AVAILABLE` and `IN_PROGRESS` are **not** compliant results. An unreachable device must appear in the report as unknown.
+- `ERROR`, `NOT_AVAILABLE` and `IN_PROGRESS` are **not** compliant results. An unreachable device must appear in the report as unknown. `WARNING` means compliant, but close to the last date of support.
 - `POST /compliance/networkDevices/{id}/issues/remediation/provision` corrects configuration differences. It does not cover images, advisories or routing and can briefly interrupt a link: run it in a change window.
 
 > **Exam trap.** `RUNNING_CONFIG` compliant means only that the running configuration is **saved**. A wrong ACL typed by hand and saved is compliant for this check. Intent is verified by the network settings and profile checks, or by your own rules: custom policies under `/dna/intent/api/v1/compliancePolicys`, or a script that reads the configuration.
@@ -199,7 +201,7 @@ For Meraki, the equivalent of drift detection is the change log: `GET /organizat
 <!-- section: key-points -->
 ## Key points
 
-- ISE: ERS for groups, SGACLs, cells and ANC; OpenAPI for authorization rules; services off by default, writes on the primary node.
+- ISE: ERS for groups, SGACLs, cells and ANC; OpenAPI for authorization rules; ERS off by default, writes on the primary node.
 - ERS creation returns 201, no body, ID in `Location`; cells use IDs; state `matrixCellStatus` explicitly.
 - Effective segmentation needs classification, enforcement on the switch, a pushed policy and the right direction.
 - With Catalyst Center as policy administrator, the ISE matrix is read-only.

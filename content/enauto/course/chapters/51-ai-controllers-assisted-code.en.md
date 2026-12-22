@@ -11,7 +11,7 @@ The enterprise controllers already contain AI: some functions detect anomalies, 
 | Typical limit | Needs history: useless on the first day | Can be wrong with confidence: verify |
 | Example | AI-driven issue "excessive association time" | "Which sites had the most critical alarms this week?" |
 
-A third function is often confused with both: the **Machine Reasoning Engine** of Catalyst Center. It runs troubleshooting workflows built from a knowledge base of Cisco experts. It follows expert steps; it doesn't learn a baseline and doesn't generate text.
+A third function is often confused with both: the **Machine Reasoning Engine** of Catalyst Center. It runs troubleshooting workflows built from a knowledge base of Cisco experts. It follows expert steps; it doesn't learn a baseline and doesn't generate text. It works on the topology that Catalyst Center knows: it can't find a loop caused by an unmanaged device.
 
 A fixed threshold isn't AI. "CPU above 80 percent" is a rule. "Association takes much longer than usual at this site for this hour" needs a learned baseline.
 
@@ -22,13 +22,14 @@ A fixed threshold isn't AI. "CPU above 80 percent" is a rule. "Association takes
 | --- | --- | --- |
 | **AI Network Analytics** | Learns the normal behavior of each site, raises AI-driven issues on connection (association, DHCP, AAA) and throughput, compares sites and peers | You: it reports |
 | **AI-Enhanced RRM** | Calculates channel, width and power plans from the **history** of the RF environment, in the cloud | Catalyst Center pushes the plan to the Catalyst 9800 controllers. RF setting insights wait for your decision |
-| **AI Endpoint Analytics** | Classifies endpoints to give them a profile | Policy uses the result |
+| **AI Endpoint Analytics** | Classifies endpoints, detects those that imitate another type, and gives a **trust score** from 1 (low) to 10 | Cisco ISE can use the result in its authorization policy |
 | **AI Assistant** | Answers questions on the inventory, issues and documentation. A deep reasoning mode correlates devices and time for several minutes | You: the assistant **can't modify the network** |
 
 Points that questions use:
 
-- **Cloud dependency.** AI Network Analytics and AI-Enhanced RRM use a Cisco cloud. Catalyst Center needs outbound HTTPS, directly or through a proxy. AI Network Analytics removes identifying data before it sends events. If security forbids any cloud connection, these functions are not available, but classic Assurance still works.
-- **RRM on two time scales.** Classic RRM decides on the last minutes seen by the wireless controller. AI-Enhanced RRM uses long-term data and avoids changes during the **busy hour**. Urgent events, such as a DFS radar detection, are still handled locally.
+- **Cloud dependency.** AI Network Analytics and AI-Enhanced RRM use a Cisco cloud. Catalyst Center needs outbound HTTPS, directly or through a proxy. AI Network Analytics removes identifying data before it sends events. If security forbids any cloud connection, these functions are not available, but classic Assurance still works. The AI Assistant needs a cloud registration too.
+- **Delay.** AI-driven issues are processed in batches in the cloud and can appear up to **5 hours** later. An empty list for the last hour proves nothing.
+- **RRM on two time scales.** Classic RRM decides on the last minutes seen by the wireless controller. AI-Enhanced RRM uses long-term data and avoids changes during the **busy hour**. With **low** sensitivity, only crucial changes occur in the busy hour, such as a DFS radar detection; **high** allows every improvement. The function requires device controllability and an AI RF profile assigned to the building, and its insights need about a week of data.
 - **Automation can read the result.** The issues API has an `aiDriven` parameter:
 
 ```python
@@ -50,7 +51,7 @@ for issue in reply.response:
 | Function | What it does | Limit |
 | --- | --- | --- |
 | **AI Assistant** | Searches documentation, summarizes the health of the network and applications, explains policies, helps to prioritize alarms | Suggestions to validate. An on-premises Manager needs cloud services enabled, and troubleshooting answers need Analytics |
-| **Predictive Path Recommendations** | Uses history to forecast which path will give an application the best quality, and recommends it | Applied by an administrator: edit of the application-aware routing policy, or a preview then an activation from Analytics |
+| **Predictive Path Recommendations** | Uses history to forecast which path will give an application the best quality, and recommends it | Applied by an administrator: edit of the application-aware routing policy, or **Apply** in Analytics, which updates the policy in SD-WAN Manager; the administrator then previews and activates it |
 | **Bandwidth forecasting** | Predicts the use of a circuit for the next weeks | Needs 12 weeks of daily data; changes nothing |
 | **Anomaly detection** | Reports unusual loss, latency or jitter | Reports only |
 
@@ -60,13 +61,14 @@ Don't confuse predictive path recommendations with application-aware routing. AA
 
 | Function | What it does | Limit |
 | --- | --- | --- |
-| **AI Assistant** | Answers and troubleshoots, and can also run **configuration workflows**, such as creating a network or securing an SSID | Same permissions as the signed-in administrator, who authorizes and checks the change |
-| **AI-RRM** | Plans channels from RF history, keeps a list of channels to avoid, respects a busy hour that it can determine alone | Acts without approval of each change once enabled. Radar events and some power changes still occur in the busy hour |
-| **AI Optimizations** | Proposes configuration changes, with the reason and the expected impact | Recommendation |
+| **AI Assistant** | Answers and troubleshoots, and can also run **configuration workflows**, such as creating a network or securing an SSID | Same permissions as the signed-in administrator, who authorizes and checks the change. Its **Deep Reasoning Mode** takes minutes for a complex problem, and never changes the network |
+| **AI-RRM** | Plans channels from RF history, keeps a list of channels to avoid, respects a busy hour that it can determine alone | Acts without approval of each change once enabled. Radar events and some power changes still occur in the busy hour. The automatic busy hour is **one per network**: put sites of different time zones in different networks |
+| **AI Optimizations** | Proposes configuration changes, with the reason and the expected impact, for example WPA3 when at least 95% of the clients support it | Recommendation; Advanced licensing |
+| **Smart thresholds** | Alerts on wireless onboarding, compared with up to 6 weeks of history | Alerts only. Without it, you choose a fixed sensitivity |
 
 > **Exam tip.** Classify each function with one question: does it observe, recommend or act? Then ask who authorized the action. The administrator who enabled AI-RRM authorized its future radio changes; nobody authorized a chat assistant to change a firewall in advance.
 
-Cisco also offers MCP servers, so that **your** AI agent can use a platform. The one for Meraki gives read-only access to the Dashboard API, with the rights of the API key. The one for ThousandEyes also has tools that create or delete tests and alert rules. Chapter 52 explains the consequences for security, and chapter 53 builds a server of this type.
+Cisco also offers MCP servers, so that **your** AI agent can use a platform. The one for Meraki gives read-only access to the Dashboard API, with the rights of the API key. The one for ThousandEyes also has tools that create or delete tests and alert rules. See chapters 52 and 53.
 
 <!-- section: choosing | objectives: 5.1.1 -->
 ## Choose the function for the requirement
@@ -81,7 +83,7 @@ Cisco also offers MCP servers, so that **your** AI agent can use a platform. The
 | Create a branch network from a conversation in the dashboard | Meraki AI Assistant |
 | Apply the same change every night, with the same result | **None**: a script, an Ansible playbook or a template |
 
-The last row matters. A language model isn't deterministic: the same request can give two different answers. A repeated change belongs in tested code, which an assistant may help you write.
+A language model isn't deterministic: the same request can give two different answers. A repeated change belongs in tested code, which an assistant may help you write.
 
 <!-- section: assisted-code | objectives: 5.2.1 -->
 ## AI-assisted code for the enterprise platforms
@@ -90,7 +92,9 @@ The last row matters. A language model isn't deterministic: the same request can
 | --- | --- | --- |
 | Completion in the editor | Finish a function or a repeated block | You read each suggestion |
 | Chat | Explain a YANG module, draft a script, translate a playbook | You copy, so you decide |
-| Agent | Read the repository, edit files, run the tests | Sandbox, branch, no production credentials, review of the diff |
+| Agent | Read the repository, edit files, run the tests | Sandbox, branch, no production credentials, review of the diff **and of the tests**: an agent can weaken a test to make it pass |
+
+An instruction file shared in the repository guides every later answer of the assistant. Review its changes like code.
 
 The quality depends on the context you provide. A model has seen many examples of older products, so an open request for "a script for Catalyst Center" often returns an old SDK or an invented method. Give it:
 
@@ -99,7 +103,7 @@ The quality depends on the context you provide. A model has seen many examples o
 3. The **constraints**: secrets from the environment, certificate verification on, a timeout for each request, an end to each loop.
 4. The **expected result**: a sample reply (with fictitious data) and the tests that must pass.
 
-The benefits are real: faster first drafts, tests and documentation that would otherwise not be written, explanation of old scripts. The risks are data sent to the AI service, uncertain ownership or license of the generated code, code that looks correct and isn't, and packages that don't exist or that an attacker published under a plausible name. Whoever merges the code answers for it.
+The benefits are real: faster first drafts, tests and documentation that would otherwise not be written, explanation of old scripts. The risks are data sent to the AI service, uncertain ownership or license of the generated code, code that looks correct and isn't, and packages that don't exist or that an attacker published under a plausible name.
 
 Never paste a real `show running-config`, an API key or a client list in a prompt. Remove secrets, public addresses and names first, and use only a service that your organization approved.
 
@@ -130,7 +134,7 @@ print([d["name"] for d in rows if d["status"] == "down"])
 | `verify = False` | CA bundle of the organization |
 | Token and key in the code (two places, one defect) | Environment or vault, and revoke what was exposed |
 | `Authorization: Bearer` | Catalyst Center expects `X-Auth-Token` |
-| No timeout | `timeout=(5, 30)` on each `requests` call |
+| No timeout | `timeout=(5, 30)` on each `requests` call: a session has no general timeout |
 | 202 read as success | 202 means accepted: follow the `taskId` until `SUCCESS` or `FAILURE`, then read the device |
 | No `total_pages="all"` | The SDK returns only one page by default |
 | `"down"` | The API uses `online`, `alerting`, `offline`, `dormant`. The list is always empty, without an error |
@@ -149,7 +153,7 @@ Other signs of code generated from old or mixed examples:
 Validate in order, and stop at the first failure:
 
 1. Compare each endpoint, field and package with the official documentation.
-2. Run the linter, a secret scan and the unit tests with recorded replies.
+2. Run the linter, a secret scan and the unit tests with recorded replies. A `MagicMock` accepts an invented method; `create_autospec` refuses it.
 3. Run in dry mode: `--check --diff` with Ansible, or a preview of the template.
 4. Run against a sandbox or CML, with a lab account.
 5. Read the state back from the device, not from the script's message.

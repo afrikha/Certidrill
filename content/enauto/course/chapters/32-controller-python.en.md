@@ -59,9 +59,9 @@ def jwt_session(host, username, password, ca_bundle):
 
 > **Exam trap.** A wrong password on `/j_security_check` does not raise an HTTP error: the reply contains an **HTML login page**. Test the body, not only the status. The JWT login, in contrast, answers 401.
 
-> **Exam trap.** GET requests work and every POST returns **403**: with SD-WAN Manager, the `X-XSRF-TOKEN` header is missing. The cookie alone authorizes only reads.
+> **Exam trap.** GET requests work and every POST is **refused**: with SD-WAN Manager, the `X-XSRF-TOKEN` header is missing. The cookie alone authorizes only reads.
 
-Close SD-WAN Manager sessions: the number of sessions is limited, and a script that logs in on every loop uses them up. Read credentials from environment variables or a vault, never from the code.
+Close SD-WAN Manager sessions: their number is limited. At the maximum, a new login ends the **least recently used** session, so a script that logs in on every loop can disconnect other clients. The XSRF token belongs to one session: request a new one after each login. Read credentials from environment variables or a vault, never from the code.
 
 <!-- section: catalyst-center-config | objectives: 3.2.1 -->
 ## Catalyst Center: deploy a template and follow the task
@@ -226,6 +226,8 @@ def move_voice_vlan(org_id, network_id, vlan):
         print(batch["id"], batch["status"])
 ```
 
+With more than five batches, this loop relies on the SDK, which waits and retries when the dashboard refuses a batch. Code without the SDK must wait for a batch to finish before it sends the next one.
+
 | Topic | Rule |
 | --- | --- |
 | Rate limit | 10 requests per second per **organization**, shared by all applications; 429 with `Retry-After`. The SDK waits and retries |
@@ -265,7 +267,7 @@ For monitoring:
 ## Key points
 
 - Catalyst Center: Basic to `/auth/token`, then `X-Auth-Token`, 60 minutes. Writes return a `taskId`.
-- SD-WAN Manager: JWT, or session cookie with `X-XSRF-TOKEN` for writes. An HTML reply means a failed login; a 403 on POST means a missing token.
+- SD-WAN Manager: JWT, or session cookie with `X-XSRF-TOKEN` for writes. An HTML reply means a failed login; a POST refused while GET works means a missing token.
 - Meraki: API key as Bearer; synchronous writes; 10 requests per second per organization.
 - Deploy committed template versions only; follow `status`, then read `failureReason`.
 - Command Runner: task, `fileId` in `progress`, file. Read-only commands.

@@ -55,11 +55,21 @@ import time
 swim = api.software_image_management_swim
 
 
+def every(call, **filters):
+    found, offset = [], 1
+    while True:
+        page = call(offset=offset, limit=500, **filters).response
+        found += page
+        if len(page) < 500:
+            return found
+        offset += 500
+
+
 def follow(task_id, kind, timeout=7200):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
-        updates = swim.get_network_device_image_updates(
-            parent_id=task_id, limit=500).response
+        updates = every(swim.get_network_device_image_updates,
+                        parent_id=task_id)
         mine = [u for u in updates if u.type == kind]
         if mine and all(u.status in ("SUCCESS", "FAILURE") for u in mine):
             return {u.networkDeviceId: u.status for u in mine}
@@ -68,8 +78,8 @@ def follow(task_id, kind, timeout=7200):
 
 
 def upgrade(image_id, wanted_ids):
-    outdated = swim.get_the_list_of_network_devices_with_image_details(
-        network_device_image_status="OUTDATED", limit=500).response
+    outdated = every(swim.get_the_list_of_network_devices_with_image_details,
+                     network_device_image_status="OUTDATED")
     targets = [d.id for d in outdated if d.id in wanted_ids]
     copy = swim.bulk_distribute_images_on_network_devices(payload=[
         {"id": dev, "distributedImages": [{"id": image_id}]} for dev in targets])
@@ -81,7 +91,7 @@ def upgrade(image_id, wanted_ids):
     return follow(run.response.taskId, "ACTIVATE")
 ```
 
-One device can fail while the others succeed, so the script activates only the devices that received the image, and returns a status per device. In production, put the distribution and the activation in two separate jobs.
+Both lists return at most **500** records per page, and `offset` starts at 1. Without `every`, the script would forget the devices of the next pages. One device can fail while the others succeed, so the script activates only the devices that received the image, and returns a status per device. In production, put the distribution and the activation in two separate jobs.
 
 Custom checks are possible: `POST /networkDeviceImages/validations` stores show commands to run as `PRE_VALIDATION` or `POST_VALIDATION` of a distribution or an activation. Pass their identifiers in `networkValidationIds`. The `compatibleFeatures` list enables options such as in-service software upgrade (ISSU) on devices that support it.
 
@@ -92,6 +102,8 @@ An older set of calls still works and appears in many scripts:
 | `POST /image/importation/golden` | `imageId`, `siteId` (`-1` for Global), `deviceRole`, `deviceFamilyIdentifier` |
 | `POST /image/distribution` | List of `deviceUuid`, `imageUuid` |
 | `POST /image/activation/device` | List of `deviceUuid`, `imageUuidList`, `distributeIfNeeded` |
+
+> **Exam trap.** After the activation, **only** the images listed in `installedImages` run on the device. To add an SMU, list the base image and the SMU together.
 
 > **Exam trap.** The older activation call copies a missing image only when `distributeIfNeeded` is `true`. In the newer one, `installedImages` always includes the distribution.
 
@@ -161,8 +173,9 @@ def activate(manager, devices, version):
 
 Rules of the platform to respect in a script:
 
-- Upgrade the control components before the edges: Validator, then Controller, then WAN Edge devices. SD-WAN Manager is upgraded separately, and before them.
+- Upgrade the control components before the edges: Validator, then Controller, then WAN Edge devices. SD-WAN Manager is upgraded separately, and before them: it can't be part of a group upgrade.
 - After activation, the device must rebuild its control connection to SD-WAN Manager. If it can't, it returns to its previous image. A device that comes back with the old version points to a control-plane problem.
+- If an activation fails, don't activate again: remove the image, install it again, then activate.
 - Install accepts only a later release. To go back, activate an earlier version that is still installed.
 - Set the default version only when the new release is proven.
 

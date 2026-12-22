@@ -8,6 +8,7 @@ Topic 3.3 asks you to **construct** templates: read a data structure, write the 
 | `{{ ... }}` | Expression: its value is printed |
 | `{% ... %}` | Statement: `for`, `if`, `set`, `macro`, `include`, `import` |
 | `{# ... #}` | Comment, never rendered |
+| `{% raw %}` ... `{% endraw %}` | Text copied as it is, delimiters included: use it to generate a template with a template |
 
 ```python
 import yaml
@@ -82,6 +83,7 @@ interface GigabitEthernet1/0/48
 | `loop.index`, `loop.index0` | Counter from 1, from 0 |
 | `loop.last` | Avoids the final separator: `{% if not loop.last %},{% endif %}` |
 | `loop.previtem`, `loop.changed(x)` | Detect a new group without another variable |
+| Nested loops | `loop` is the inner loop. Save the outer counter first: `{% set n = loop.index %}`. `loop.depth` is the level of a **recursive** loop only |
 | `break`, `continue` | Do not exist, unless the application loads the loop controls extension |
 
 **Scope.** A `set` inside a loop is lost at the end of each iteration; an `if` block creates no scope. To carry a value out of a loop, use a `namespace` object:
@@ -140,8 +142,12 @@ A filter transforms the value on its left; filters chain from left to right. A t
 | Concatenation | `{{ "Vlan" ~ 10 }}` | `Vlan10` |
 | One block per site | `{% for site, devs in devices \| groupby("site") %}` | groups sorted by site |
 | Replace characters | `{{ name \| replace(" ", "-") \| upper }}` | `HALL-2` for `hall 2` |
+| Sort objects | `ports \| sort(attribute="name")` | list sorted by that key |
+| First two items | `uplinks[:2]` | Python slice |
+| Groups of a fixed size | `ids \| batch(3)` | lists of 3 items; `slice(3)` gives 3 lists |
+| JSON text | `{{ body \| tojson }}` | `true`, `null` and double quotes |
 
-`selectattr`, `map` and `unique` return iterators: end the chain with `join`, or with `list` when you need `length` or an index. `int` returns 0, without an error, when the conversion fails. Address filters such as `ansible.utils.ipaddr` belong to Ansible collections, not to Jinja: a template that uses them fails in plain Python with "No filter named".
+`selectattr`, `map` and `unique` return iterators: end the chain with `join`, or with `list` when you need `length` or an index. `int` returns 0, without an error, when the conversion fails. Address filters such as `ansible.utils.ipaddr` belong to Ansible collections, not to Jinja: a template that uses them fails in plain Python with "No filter named". To add your own filter in Python, register a function before you load the template: `env.filters["netmask"] = netmask`.
 
 <!-- section: reuse | objectives: 3.3.1 -->
 ## Macros, include and import
@@ -168,7 +174,9 @@ interface {{ name }}
 | `{% import "macros.j2" as m %}` | Gives its macros: `{{ m.access_port(...) }}` | **No**: pass arguments, or add `with context` |
 | `{% from "macros.j2" import access_port %}` | Imports one macro by name | No |
 
-Macros whose name starts with an underscore cannot be imported.
+The default value of an argument applies only when the call **omits** the argument. If you pass an undefined variable, `voice` is undefined, not `none`, and the macro prints a broken line.
+
+`include` accepts a list, and renders the first template that exists: `{% include ["ntp_" ~ site ~ ".j2", "ntp.j2"] %}`. Macros whose name starts with an underscore cannot be imported.
 
 <!-- section: catalyst-center-editor | objectives: 3.3.1 -->
 ## The Catalyst Center template editor

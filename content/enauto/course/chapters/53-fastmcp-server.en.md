@@ -72,7 +72,7 @@ mcp = FastMCP("enterprise-network", lifespan=clients, mask_error_details=True)
 
 - The credentials come from the environment. The Catalyst Center client reads `CATALYST_CENTER_BASE_URL`, `CATALYST_CENTER_USERNAME` and `CATALYST_CENTER_PASSWORD`, and the Meraki client reads `MERAKI_DASHBOARD_API_KEY`. None of them is a tool parameter, so the model never sees them.
 - `suppress_logging=True` prevents the Meraki SDK from creating a log file at each start.
-- `mask_error_details=True` hides the text of unexpected exceptions, which can contain an address or a URL.
+- `mask_error_details=True` hides the text of unexpected exceptions, which can contain an address or a URL. The option of a parent server doesn't cover the servers that it mounts: set it on **each** server.
 - The Catalyst Center client requests its token when it is created. If the controller doesn't answer, the whole server doesn't start. For more independence between the platforms, create each client at its first use.
 
 <!-- section: iosxe-tool | objectives: 5.4.1 -->
@@ -118,7 +118,7 @@ def interface_problems(device: str, ctx: Context) -> list[InterfaceProblem]:
 | `device not in EDGES` | Allowlist: the agent can't make the server send credentials to an address of its choice |
 | `ToolError` | Its message is always sent to the model, even with masked errors. Say what to do next |
 | `int(...)` | The 64-bit counters are strings in RESTCONF JSON |
-| `timeout=30.0` | Stops the wait of the client. The two values of `requests` limit the HTTP call itself, because a synchronous function in its thread can't be interrupted |
+| `timeout=30.0` | Gives an error if the tool is too long, but can't interrupt a **synchronous** function: the error comes only when the function ends. The two values of `requests` are therefore the real limit |
 
 The result includes interfaces that somebody shut down on purpose. If this disturbs the agent, read `admin-status` too and remove them in the code: don't ask the model to do it.
 
@@ -166,6 +166,7 @@ if __name__ == "__main__":
 - The tools **select fields**. The answer uses less of the model's context, and personal data stays on the server.
 - `total_pages="all"` handles the pagination of Meraki. The model doesn't know that a second page exists.
 - `last_occurence_time` has a spelling mistake in the API itself: copy it as it is.
+- The SDK marks `issues.issues()` as deprecated from Catalyst Center 3.2.1: the successor is `GET /dna/data/api/v1/assuranceIssues` (chapter 43). The fields have other names, so check the list `keep` when you migrate.
 - For SD-WAN Manager, the method is the same: put the session class of chapter 32 in the lifespan, and return the name, the `health` and the `reason` of the edges from `/health/devices`.
 - For a controller operation that takes minutes, don't keep the call open. One tool starts it and returns the task ID, another tool reads the status.
 
@@ -296,7 +297,7 @@ async def test_all_tools_read_only(client):
         assert tool.annotations.read_only_hint
 ```
 
-Test three things: the content of a normal result, the message of an error, and the list of tools. The last one detects a write tool that somebody adds without review.
+Test three things: the content of a normal result, the message of an error, and the list of tools. The last test trusts the annotation: it doesn't detect a write tool that is declared read-only by mistake. To detect every new tool, also compare the tool names with an approved list.
 
 | Symptom | Cause |
 | --- | --- |

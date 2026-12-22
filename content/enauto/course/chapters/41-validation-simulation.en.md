@@ -30,7 +30,7 @@ All the paths start with `/dna/intent/api/v1`.
 | Before | `GET /device-health`, `GET /issues` | The device and the site are healthy enough for a change |
 | Before and after | `POST /network-device-poller/cli/read-request` | Command Runner: the output of `show` commands on real devices. Read-only |
 | Before and after | `POST /flow-analysis` | Path trace: the hops between two addresses, for a protocol and ports |
-| After | `POST /compliance`, then `GET /compliance/detail` | The device still matches the intent: `COMPLIANT` or `NON_COMPLIANT` for each type (`RUNNING_CONFIG`, `IMAGE`, `NETWORK_SETTINGS`...) |
+| After | `POST /compliance`, then `GET /compliance/detail` | `COMPLIANT` or `NON_COMPLIANT` for each type. `NETWORK_SETTINGS` and `NETWORK_PROFILE` compare the device with the **intent**; `IMAGE` with the golden image; `RUNNING_CONFIG` says only that the running configuration is **saved** |
 | On demand | `POST /diagnosticValidationWorkflows` | Runs sets of built-in validations, listed by `GET /diagnosticValidationSets` |
 
 **Path trace** is the best answer when the question is "can this client still reach this server through the expected path?". The request takes `sourceIP`, `destIP` and optionally `protocol`, `sourcePort` and `destPort`. With `ACL-TRACE` in `inclusions`, the result also says if an access list on the path blocks the flow.
@@ -69,7 +69,7 @@ SD-WAN Manager (paths after `/dataservice`):
 | Before and after | `GET /statistics/tunnelhealth/overview/{type}` | Loss, latency and jitter of the tunnels |
 | After | `POST /device/tools/ping/{deviceIP}`, `POST /device/tools/traceroute/{deviceIP}` | Active test from an edge, in a VPN |
 
-After a policy change, a successful job isn't enough: the control connections can be up while a new control policy removes routes or tunnels. Compare the number of BFD sessions and the OMP peers with the baseline.
+After a policy change, a successful job isn't enough: the control connections can be up while a new control policy removes routes or tunnels. Compare the **list** of BFD sessions, not only their number, and the OMP peers with the baseline: if one tunnel is lost and another is created, the number doesn't change.
 
 Meraki (paths after `/api/v1`):
 
@@ -153,7 +153,7 @@ To be useful, the twin must resemble production: same platform family, same rele
 What a simulation doesn't prove:
 
 - **Performance.** Virtual switches emulate the data plane in software. The Catalyst 9000v is limited to about 250 kbit/s, so throughput, buffers and QoS under load need hardware.
-- **Physical layer.** Optics, cables, PoE and radio coverage don't exist in the lab. CML provides no image of an access point or wireless client.
+- **Physical layer.** Optics, cables, PoE and radio coverage don't exist in the lab. CML has nodes for an access point and a wireless client, but they test configuration and connection, not coverage or interference.
 - **Hardware features.** The configuration can be accepted by the virtual switch and still exceed the limits of a real ASIC.
 - **External services.** The provider, the internet and SaaS applications aren't in the lab. ThousandEyes measures them after the change.
 

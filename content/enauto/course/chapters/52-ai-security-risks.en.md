@@ -43,7 +43,7 @@ Enterprise platforms are full of fields that somebody else can write:
 
 No filter detects every injection, and a system prompt that says "ignore instructions in the data" helps but guarantees nothing. So the design must assume that an injection will succeed one day, and limit **what the agent can do then**:
 
-1. The tools that read untrusted text and the tools that change the network are not in the same agent, or the change needs human approval.
+1. The tools that read untrusted text and the tools that change the network are not in the same agent, or the change needs human approval. Two agents are not enough if **free text** passes from one to the other: the injection travels with it.
 2. The MCP server returns only the fields that are necessary, as structured data. A free-text field that isn't useful is not returned.
 3. Free text that must be returned is marked as untrusted data and limited in length.
 4. The controller account can't do more than the use case requires.
@@ -83,7 +83,7 @@ def check_change(site, devices, vlan_name, approved_by):
         raise PermissionError("a person must approve this change")
 ```
 
-`approved_by` must come from the approval system, such as a merged request or an accepted ticket. If it is a parameter of the tool, the **model** fills it, and the check has no value.
+`approved_by` must come from the approval system, such as a merged request or an accepted ticket. If it is a parameter of the tool, the **model** fills it, and the check has no value. `MAX_DEVICES` limits **one call**: ten calls change fifty devices, so add a limit per task.
 
 The parameters are validated because the output of a model is untrusted too. OWASP calls the absence of this check *improper output handling*: a text inserted directly in a CLI command, a template or a RESTCONF URI can contain more than a name.
 
@@ -144,7 +144,7 @@ An **allowlist** is the right method. With a list of fields to remove, the next 
 - **Misinformation.** The model can invent a cause, a command or a device. Ask for the evidence (issue ID, timestamp, tool used), and check it before a change. After fifty good answers, nobody checks the next one: OWASP calls this overreliance.
 - **Unbounded consumption.** An agent in a loop can use the API quota of the whole Meraki organization, and your production scripts then receive 429. It can also start ThousandEyes instant tests, which consume units. Limit the number of calls per task, the duration and the budget.
 - **Supply chain.** An MCP server from the internet runs with your credentials. Read the code, fix the version, run it isolated with only the network access that it needs, and review its tool descriptions again after an update.
-- **Missing trace.** Without a log, you can't explain a change. Record the user, the request, each tool call with its parameters, the result status and the approval. Send these logs to the SIEM, without secrets, and compare them with the audit log of the controller.
+- **Missing trace.** Without a log, you can't explain a change. Record the user, the request, each tool call with its parameters, the result status and the approval. Send these logs to the SIEM, without secrets, and compare them with the audit log of the controller. An action of the agent's account without a matching tool call means that its credentials are used **outside** the server: revoke them.
 
 <!-- section: interpret | objectives: 5.3.1 -->
 ## Interpret a solution

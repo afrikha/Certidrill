@@ -9,7 +9,7 @@ Chapter 24 used Ansible against IOS XE devices over SSH. With a controller, Ansi
 | `hosts` | The switches | `localhost`, or one host that represents the controller |
 | `ansible_connection` | `ansible.netcommon.network_cli` | `local`: no Ansible connection plugin is involved |
 | Credentials | `ansible_user`, `ansible_password` | Module parameters or environment variables |
-| Python requirement | SSH library | The product's **SDK**, in the interpreter that Ansible uses |
+| Python requirement | SSH library | The product's **SDK**, in the right Python environment (see below) |
 | Unit of work | Commands on one device | An object of the controller (site, template, network, security group) |
 
 | Product | Collection | SDK to install | Prefix of the connection options |
@@ -19,11 +19,13 @@ Chapter 24 used Ansible against IOS XE devices over SSH. With a controller, Ansi
 | ISE | `cisco.ise` | `ciscoisesdk` | `ise_` |
 | SD-WAN Manager | None used here: `ansible.builtin.uri` | None | Not applicable |
 
-The Catalyst Center examples use the documented `cisco.dnac` options; the design is the same with its successor.
+The Catalyst Center examples use the documented `cisco.dnac` options; the design is the same with its successor. `cisco.ise` is considered **unmaintained**. Recent versions of the `ansible` package no longer include these two collections: install them with `ansible-galaxy collection install`.
 
 Looping over 200 switches in the inventory with a controller module repeats the same API call 200 times. Write **one** task on `localhost` that receives the list, or add `run_once: true`.
 
-> **Exam trap.** `ModuleNotFoundError` or "SDK is not installed" although `pip install` succeeded: the package is in another Python environment than the one in `ansible_python_interpreter`. Reinstalling the collection does not help.
+Which Python needs the SDK? Meraki, ISE and `cisco.dnac` resource modules run as **action plugins**: the Python that runs `ansible-playbook` imports the SDK. The `*_workflow_manager` modules run like normal modules, with `ansible_python_interpreter`. The simplest design is one virtual environment for both.
+
+> **Exam trap.** `ModuleNotFoundError` or "SDK is not installed" although `pip install` succeeded: the package is in another Python environment than the one that runs the module. Reinstalling the collection does not help.
 
 <!-- section: shared-options | objectives: 3.4.1 -->
 ## Connection options, secrets and check mode
@@ -53,14 +55,14 @@ Looping over 200 switches in the inventory with a controller module repeats the 
 
 | Option | Point to know |
 | --- | --- |
-| `dnac_version` | API version the SDK must speak; the default is old (2.2.3.3). A value that does not match the controller produces unknown methods or rejected parameters |
+| `dnac_version` | API version the SDK must speak. The default depends on the module and is old (2.2.3.3 in `template_workflow_manager`). A value that does not match the controller produces unknown methods or rejected parameters |
 | `dnac_verify`, `ise_verify` | True by default. Trust the internal CA; do not disable the check |
 | `dnac_api_task_timeout`, `dnac_task_poll_interval` | How long (1200 s) and how often (2 s) a workflow module polls the controller's task |
 | `meraki_api_key` | Can come from `MERAKI_DASHBOARD_API_KEY` |
 | `meraki_simulate` | Simulates POST, PUT and DELETE calls instead of sending them |
 | `ise_uses_api_gateway` | True: everything through port 443. False: the port of each service (9060 for ERS) |
 
-**Check mode is not supported** by the modules of these three collections. `--check` is therefore not a dry run of the change. Alternatives: read with an `_info` module and compare, preview the template, `meraki_simulate: true`, or an unconfirmed Meraki action batch.
+**Check mode is not supported** by the modules that write in these three collections: Ansible skips their tasks. Some `_info` modules support it, such as `network_device_info`, and read normally. `--check` is therefore not a dry run of the change. Alternatives: read with an `_info` module and compare, preview the template, `meraki_simulate: true`, or an unconfirmed Meraki action batch.
 
 > **Exam trap.** An answer that promises a safe preview with `ansible-playbook --check --diff` is right for `cisco.ios.ios_config` and wrong for a controller module.
 
@@ -132,6 +134,7 @@ The current modules of `cisco.meraki` follow the Dashboard API: `/networks/{netw
       cisco.meraki.networks_appliance_vlans:
         state: present
         networkId: "{{ lyon_network_id }}"
+        vlanId: "120"
         id: "120"
         name: CAMERAS
         subnet: 10.20.120.0/24
@@ -147,7 +150,7 @@ The current modules of `cisco.meraki` follow the Dashboard API: `/networks/{netw
       loop: "{{ camera_ports }}"
 ```
 
-`state: present` reads the object, compares **only the parameters you gave**, and calls PUT only for a difference: a second run reports `ok`.
+`state: present` reads the object, compares **only the parameters you gave**, and calls PUT only for a difference: a second run reports `ok`. `id` is the value in the body, and `vlanId` is the path parameter of an existing VLAN, used for an update or a deletion.
 
 | Need | Module |
 | --- | --- |
@@ -155,7 +158,7 @@ The current modules of `cisco.meraki` follow the Dashboard API: `/networks/{netw
 | Many changes, all or nothing | `organizations_action_batches`: `confirmed` false by default (nothing runs), at most 20 actions with `synchronous: true` |
 | Group devices by network, type or tag | Dynamic inventory plugin `cisco.meraki.meraki` with `keyed_groups` |
 
-`networks_bind` wraps an **action**, not an object: there is no state to compare, so read the network first and add a `when` condition. `meraki_wait_on_rate_limit` is true by default, so HTTP 429 is retried by the SDK. Raising `forks` cannot speed up an organization that is already at its limit.
+`networks_bind` wraps an **action**, not an object: there is no state to compare, so read the network first and add a `when` condition. Don't rely on its `changed` status either: check the network again. `meraki_wait_on_rate_limit` is true by default, so HTTP 429 is retried by the SDK. Raising `forks` cannot speed up an organization that is already at its limit.
 
 > **Exam trap.** The playbook ends without error, the action batch exists, and no port changed: `confirmed: true` is missing.
 
@@ -235,8 +238,8 @@ Here the controller **accepted** the request: running the playbook again would s
 <!-- section: key-points -->
 ## Key points
 
-- Controller modules run on the control node, against `localhost`, with the product SDK in Ansible's own Python environment; no connection plugin.
-- Catalyst Center, Meraki and ISE modules have no check mode: preview, compare or simulate instead.
+- Controller modules run on the control node, against `localhost`; no connection plugin. Install the SDK in the Python environment that runs the module.
+- Catalyst Center, Meraki and ISE modules that write have no check mode: preview, compare or simulate instead.
 - Prefer `*_workflow_manager` modules: names, polling and `config_verify` included; protect template braces with `!unsafe`.
 - Meraki modules mirror the API path; action batches need `confirmed: true`.
 - ISE references are IDs: create, register, then link.

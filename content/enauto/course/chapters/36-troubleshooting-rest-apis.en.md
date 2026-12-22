@@ -8,7 +8,7 @@ Topic 3.6 gives you a script, a request, a response or a log, and asks what is w
 | `ConnectTimeout`, connection refused | Network or service | Address, port, firewall, service enabled on the server |
 | `SSLError`, certificate verify failed | TLS trust | CA bundle, name in the certificate, clock; not `verify=False` |
 | 401 | Authentication | Header name, scheme, token age |
-| 403 | Authorization | Role, scope, missing XSRF token |
+| 403 | Authorization | Role, scope |
 | 400, 415 | Request content | Body structure, types, `Content-Type`, parameters |
 | 404 | Resource, or hidden permission | Path, version, ID, organization |
 | 429 | Rate limit | Response headers, other applications |
@@ -84,11 +84,11 @@ The login **failed** although its status is 200: a successful `/j_security_check
 | Observation | Cause | Correction |
 | --- | --- | --- |
 | HTML where JSON is expected | Login failed or session expired | Test the login body; send `j_username` and `j_password` as **form** data (`data=`, not `json=`) |
-| GET works, POST returns 403 | `X-XSRF-TOKEN` missing | `GET /dataservice/client/token`, or the `csrf` value of the JWT login |
-| JWT call returns 401 after 30 minutes | Default `duration` of 1800 seconds | Refresh, or ask for a duration suited to the job |
-| Logins refused after many script runs | Sessions never closed | `POST /logout` in a `finally` block; one session per run |
+| GET works, POST refused | `X-XSRF-TOKEN` missing, or obtained in an **earlier session** | `GET /dataservice/client/token` after each login, or the `csrf` value of the JWT login |
+| JWT call returns 401 after 30 minutes | Default `duration` of 1800 seconds | `POST /jwt/refresh` with the **refresh** token in the body, or ask for a duration suited to the job |
+| Other clients lose their session when scripts run | Sessions never closed: at the maximum, a new login ends the **least recently used** session | `POST /logout` in a `finally` block; one session per run |
 | Attach returned 200, router unchanged | 200 only means the job was created | Follow `GET /dataservice/device/action/status/{id}` |
-| Statistics incomplete | Large results are paged | Follow `scrollId` for statistics, `offset` and `limit` for configuration data |
+| Statistics incomplete | Large results are paged | Follow `scrollId` for statistics (it expires after **10 minutes**), `offset` and `limit` for configuration data |
 
 > **Exam trap.** `raise_for_status()` does not detect the failed session login. The script crashes later, in `.json()`, far from the real fault.
 
@@ -113,6 +113,8 @@ Errors have a JSON body to read before the code:
 {"errors": ["'vlan' must be an integer"]}
 ```
 
+The text is often the whole answer. For example, "VLANs are not enabled for this network" means that a setting is missing, not that the path or the key is wrong.
+
 An action batch is **atomic**: one invalid action and none is applied. Do not search for a "partially applied" batch, correct the action named in `status.errors` and submit a new one.
 
 <!-- section: ise | objectives: 3.6.1 -->
@@ -120,9 +122,9 @@ An action batch is **atomic**: one invalid action and none is applied. Do not se
 
 | Observation | Cause | Correction |
 | --- | --- | --- |
-| Timeout, while the GUI works | ERS or OpenAPI service **disabled**, or port 9060 filtered | Enable it in API Settings; test `https://{ise}:9060/ers/sdk` |
+| Timeout, while the GUI works | **ERS** disabled (the default, and again after an **upgrade**), or port 9060 filtered | Enable it in API Settings; test `https://{ise}:9060/ers/sdk` |
 | GET works, POST refused with 403 | Account in **ERS Operator** | Group **ERS Admin** |
-| GET works on a secondary node, writes fail | Writes accepted on the primary Policy Administration node only | Change the address |
+| GET works on a secondary node, ERS writes fail | The other nodes offer ERS for reading only | Use the address of the primary Policy Administration node |
 | 415 | `Accept` or `Content-Type` missing or unsupported | `application/json` in both |
 | 400, schema validation | Missing mandatory field or wrong root object | `{"Sgt": {...}}`, not the bare fields |
 | 400, query validation | Bad filter or page size over **100** | `size=100`, then `page=2` |
@@ -140,8 +142,8 @@ The API v7 uses `Authorization: Bearer` at `https://api.thousandeyes.com/v7`.
 | Observation | Cause | Correction |
 | --- | --- | --- |
 | 200, but tests are missing | Another **account group**: an API key uses the group chosen at its creation | Add `aid=` with the right ID, from `GET /v7/account-groups` |
-| 400 on test results | `window` together with `from` or `to`, or `to` without `from` | One method only; times in UTC, ISO 8601 |
-| Almost no data | `window=12`: without a unit, **seconds** | `window=12h` |
+| 400 on test results | `window` together with `startDate` or `endDate`, or `endDate` without `startDate` (the general guide calls them `from` and `to`) | One method only; times in UTC, ISO 8601 |
+| Almost no data | Wrong unit: `window=12m` is 12 **minutes** | Always give the unit: `window=12h` |
 | 301 | API version that does not exist | `/v7/` in the path |
 | 403 on POST | Role without this permission | Role of the user who owns the token |
 | Only the first results | Paged answer | Follow `_links.next.href` as given |
@@ -197,7 +199,7 @@ def wait(api, task_id, timeout=600):
 
 - Classify first: connection, TLS, 401, 403, request content, asynchronous result.
 - Catalyst Center: Basic, then `X-Auth-Token`, 60 minutes; follow the task to `failureReason`; success with an unsuitable target sends nothing.
-- SD-WAN Manager: an HTML body is a failed login even with 200; 403 on POST is the XSRF token; 200 on attach is a job.
+- SD-WAN Manager: an HTML body is a failed login even with 200; POST refused while GET works is the XSRF token; 200 on attach is a job.
 - Meraki: 404 can hide a permission; the limit is per organization; `apiRequests` shows who calls; batches are atomic.
-- ISE: services disabled, ERS Operator, wrong node, root object, empty 201.
+- ISE: ERS disabled, ERS Operator, wrong node, root object, empty 201.
 - ThousandEyes: `aid`, `window` with a unit, reset header as an epoch time.

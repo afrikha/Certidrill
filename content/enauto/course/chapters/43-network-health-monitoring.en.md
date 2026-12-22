@@ -169,7 +169,7 @@ ThousandEyes agents run tests at regular intervals. Your script reads the result
 | `GET /test-results/{testId}/network` | Per agent and round: `loss` (%), `avgLatency` (ms), `jitter` (ms) |
 | `GET /test-results/{testId}/path-vis` | Hops between the agent and the target |
 | `GET /test-results/{testId}/http-server` | `responseCode`, `dnsTime`, `connectTime`, `sslTime`, `waitTime`, `errorType` |
-| `GET /alerts` | Alerts, by default only those that are active |
+| `GET /alerts` | Alerts, by default only those that are active **now**. An alert that is already over needs a time range (`window`) or `state=clear` |
 
 ```python
 import os

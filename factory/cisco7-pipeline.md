@@ -127,6 +127,7 @@ Started 2026-12-22, while PR #60 (wave 6) was waiting for CI, on the owner's ins
 | FIX-dcaci-course | OK : 21 chapitres, 1 question de quiz et 4 questions de banque corrigés, réponses inchangées ; accès hors bande à l'APIC : plus rien ne dépend du point contradictoire ; validate, check-cert et check-quiz 0 problème |
 | QZ-enauto-43 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | FIX-enauto-course-1 | OK : chapitres 11, 12 et 21 à 27 corrigés, une explication de question corrigée, réponses inchangées, validate, check-cert et check-quiz 0 problème |
+| FIX-enauto-course-2 | OK : 14 chapitres (31 à 53) corrigés, 6 questions de banque modifiées (5 références, 1 énoncé), réponses inchangées, validate, check-cert et check-quiz 0 problème ; cours ENAUTO entièrement corrigé |
 
 ## Review / FIX notes
 - DCCOR, chapitre 17 et questions liées : SCVMM et vPod présentés comme pris en charge, à vérifier (rapport A-dcaci).
