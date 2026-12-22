@@ -27,7 +27,9 @@ Started 2026-12-22, while PR #61 (wave 7) was waiting for CI, on the owner's ins
 | C-ensld-1 | OK : chapitres 00, 11, 12, 13 (EN), check-cert 0 problème ; auto-summary EIGRP et préférence ULA/IPv4 à éviter dans les questions |
 | C-sncf-4 | OK : chapitres 26, 27, 28, 29 (EN), check-cert 0 problème ; « Fastpath et Trust ignorent la découverte » ne repose que sur le chapitre 25 de SCOR, à confirmer en FIX |
 | C-sncf-5 | OK : chapitres 210, 211, 212, 31 (EN), check-cert 0 problème ; accès zero trust sans client et politique de contrôle d'accès : relation non documentée, non enseignée |
+| C-sncf-2 | OK : chapitres 14, 15, 16, 21 (EN), check-cert 0 problème ; paquet reçu par un nœud non propriétaire : guides en désaccord, à éviter |
 
 ## Review / FIX notes
 - ENSLD, à éviter dans les questions (sources en désaccord, anciennes ou déduites) : valeur par défaut d'auto-summary EIGRP ; préférence ULA ou IPv4 (RFC 10076) ; nombre de VRF en VRF-lite et de routeurs par VLAN WAN ; fenêtre anti-rejeu maximale et délai OMP ; multipath-relax sur IOS XE ; ICMP avec NAT64 à états ; NSR OSPF sur StackWise Virtual ; nombre maximal d'instances MST ; délai Fast PoE ; puissance UPOE à l'équipement.
 - SNCF, à éviter dans les questions : relation entre accès zero trust sans client et politique de contrôle d'accès (aucune page Cisco lue ne la décrit) ; modes et niveaux d'EVE, valeur par défaut d'EVE ; longueur de la clé d'enregistrement ; place des exemptions VPN automatiques dans l'ordre NAT ; « Fastpath et Trust ignorent la découverte » tant que ce point n'est pas confirmé.
+- SNCF, à éviter aussi : sort d'un paquet reçu par un nœud de cluster qui n'est pas propriétaire de la connexion (transmis ou rejeté selon les guides).
