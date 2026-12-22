@@ -146,6 +146,7 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 | QZ-cbrcor-43 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | QZ-cbrcor-44 | 10 (dragdrop 1, multi 3, ordering 1, single 5), 0 problème |
 | FIX-cbrcor-bank-processes-1 | OK : lots 3a à 3c, 156 questions relues, 100 modifiées (11 quasi-doublons réécrits, 1 reprise, 6 petites corrections, 82 titres de référence) ; ids qui ne décrivent plus leur question : 3a-ic-acct-app-consent, 3a-ic-acct-mfa-stopped, 3a-ic-acct-second-priority, 3b-ext-short-snapshot, 3b-ext-lost-segments, 3b-dyn-compare-clean-run, 3c-sq-clock-offset, 3c-sq-camera-group, 3c-st-import-claim, 3c-sh-board-sentence ; ajouts à reporter dans les chapitres 31 à 35 |
+| QZ-cbrcor-45 | 10 (dragdrop 2, multi 1, ordering 1, single 6), 0 problème |
 
 ## Review / FIX notes
 

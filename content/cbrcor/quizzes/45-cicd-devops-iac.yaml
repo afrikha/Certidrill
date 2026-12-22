@@ -1,0 +1,486 @@
+chapter: 45-cicd-devops-iac
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: cbrcor-qz-45-01
+    objective: "4.11.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A SOC tests its firewall rules in a GitLab CI/CD pipeline with the default settings. The two jobs of the stage `test` start at 10:00, each on its own runner. At 10:01, `syntax-check` fails, while `rule-tests` still needs four minutes.
+
+        What happens next?
+    exhibits:
+      - id: jobs
+        title: { en: "Stages and jobs" }
+        body:
+          en: |
+            ```text
+            Stage     Jobs
+            test      syntax-check, rule-tests
+            deploy    push-rules
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "`rule-tests` is stopped at 10:01, and `push-rules` doesn't start" } }
+        - { id: b, text: { en: "`rule-tests` continues to its end, and `push-rules` doesn't start" } }
+        - { id: c, text: { en: "`rule-tests` continues to its end, then `push-rules` starts" } }
+        - { id: d, text: { en: "`rule-tests` is stopped at 10:01, then `push-rules` starts" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "Jobs of the same stage run in parallel and don't depend on each other, so the second test finishes its work and gives its result. The next stage starts only when the jobs of the stage have succeeded. One failure is enough to protect the firewalls."
+      options:
+        a: { en: "By default, a failure doesn't stop the other jobs of the stage. The author receives both results in the same run." }
+        c: { en: "The success of one test doesn't replace the other. The failed job blocks the later stages." }
+        d: { en: "Both parts are wrong: the running job isn't stopped, and the deployment doesn't start after a failure." }
+    references:
+      - title: "CI/CD YAML syntax reference | GitLab Docs"
+        url: https://docs.gitlab.com/ci/yaml/
+      - title: "CI/CD pipelines"
+        url: https://docs.gitlab.com/ci/pipelines/
+
+  # ------------------------------------------------------------------ 2
+  - id: cbrcor-qz-45-02
+    objective: "4.13.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A merge removes a customer database from the infrastructure code by mistake, and the tool deletes the database. The team reverts the commit and applies the code again. The code describes the size, the network and the encryption of the database, and doesn't mention any backup.
+
+        What does the team obtain?
+    body:
+      options:
+        - { id: a, text: { en: "The same database with its records, which the state file had kept" } }
+        - { id: b, text: { en: "The same database with its records, which the repository had kept" } }
+        - { id: c, text: { en: "No database, because a deleted resource can't be described again" } }
+        - { id: d, text: { en: "A new database with the described settings, but without the records" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "The code describes infrastructure, not the data inside it. The revert brings back the description, so the tool creates a database with the same size, network and encryption. The records must come from a backup, which the team has to prepare before such an error."
+      options:
+        a: { en: "The state file links the code to the real resources and stores their attributes. It doesn't contain the records of a database." }
+        b: { en: "The history of the repository contains the versions of the code. The customers' records were never in it." }
+        c: { en: "After the revert, the description exists and the resource doesn't. The tool corrects this difference by creating the resource." }
+    references:
+      - title: "terraform plan command reference | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/cli/commands/plan
+      - title: "State | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/language/state
+
+  # ------------------------------------------------------------------ 3
+  - id: cbrcor-qz-45-03
+    objective: "4.12.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team automated its deployments in July. The exhibit compares two quarters. The review of the 15 failures shows that 12 of them had a cause that no test of the pipeline covers.
+
+        Which recommendation follows DevOps principles?
+    exhibits:
+      - id: quarters
+        title: { en: "Results of the team" }
+        body:
+          en: |
+            ```text
+                                                    Apr-Jun   Jul-Sep
+            Deployments                             20        60
+            Needing an immediate intervention       2         15
+            Change lead time (median)               9 days    2 days
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Return to 20 deployments per quarter until the failures fall to 2" } }
+        - { id: b, text: { en: "Keep the results as they are, since 45 deployments succeeded instead of 18" } }
+        - { id: c, text: { en: "Keep the pace, and add tests for the causes that the review found" } }
+        - { id: d, text: { en: "Keep the automation, and have a committee approve each deployment" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "The change fail rate rose from 10% (2 of 20) to 25% (15 of 60), so speed was gained at the expense of stability. The review gives the cause: faults that the tests don't look for. With tests for these cases, the pipeline finds them before production, and the short lead time remains."
+      options:
+        a: { en: "The missing tests would still be missing. Fewer deployments also mean larger ones, in which a cause is harder to find." }
+        b: { en: "Throughput and instability must be read together. One deployment out of four now needs an urgent intervention." }
+        d: { en: "A central committee slows the changes down and isn't associated with fewer failures. It wouldn't find a fault that nobody tests." }
+    references:
+      - title: "DORA's software delivery performance metrics"
+        url: https://dora.dev/guides/dora-metrics/
+      - title: "Streamlining change approval"
+        url: https://dora.dev/capabilities/streamlining-change-approval/
+
+  # ------------------------------------------------------------------ 4
+  - id: cbrcor-qz-45-04
+    objective: "4.11.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company practices continuous delivery and decides to move to continuous deployment. Each change of the main branch must go to production without a decision by a person, but only if all the earlier jobs have succeeded. The other branches must never reach production.
+
+        How should the team modify the job in the exhibit?
+    exhibits:
+      - id: job
+        title: { en: "Last job of the GitLab CI/CD pipeline" }
+        body:
+          en: |
+            ```text
+            deploy-production:
+              stage: production
+              environment: production
+              rules:
+                - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+                  when: manual
+              script:
+                - ./ci/deploy.sh production "$CI_COMMIT_SHORT_SHA"
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Delete the line `when: manual`, and keep the rest" } }
+        - { id: b, text: { en: "Replace `when: manual` with `when: always`" } }
+        - { id: c, text: { en: "Add `allow_failure: true` under `when: manual`" } }
+        - { id: d, text: { en: "Delete the four lines from `rules` to `when: manual`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "Without `when`, the rule uses the default value `on_success`: the job starts by itself when no job of the earlier stages has failed. The `if` condition still limits it to the main branch. The manual start was the only difference between delivery and deployment here."
+      options:
+        b: { en: "`always` starts the job whatever the result of the earlier stages. A version that fails its tests would go to production." }
+        c: { en: "The job would still wait for a person. The pipeline would only stop being blocked by this wait." }
+        d: { en: "The job would start without a person, but the condition on the branch would disappear too. Any branch could reach production." }
+    references:
+      - title: "CI/CD YAML syntax reference | GitLab Docs"
+        url: https://docs.gitlab.com/ci/yaml/
+      - title: "Control how jobs run | GitLab Docs"
+        url: https://docs.gitlab.com/ci/jobs/job_control/
+
+  # ------------------------------------------------------------------ 5
+  - id: cbrcor-qz-45-05
+    objective: "4.12.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A SOC keeps its detection rules in a repository. At each merge, the pipeline sends all of them to the SIEM. The exhibit shows what happened yesterday with the rule `new_admin_logon`. Its version 12 caused few false alerts.
+
+        What should the SOC do so that the flood of alerts doesn't come back?
+    exhibits:
+      - id: timeline
+        title: { en: "Events of the day" }
+        body:
+          en: |
+            ```text
+            09:05  Merge: version 13 of new_admin_logon, sent to the SIEM
+            09:20  400 alerts per hour from this rule, all false
+            09:40  An analyst restores version 12 in the SIEM console
+            09:45  The flood stops
+            15:20  Merge: a colleague's new rule, dns_tunnel_size
+            15:30  400 alerts per hour from new_admin_logon again
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Restore version 12 in the console again, and record it in the ticket" } }
+        - { id: b, text: { en: "Revert version 13 in the repository, and let the pipeline deploy" } }
+        - { id: c, text: { en: "Revert the merge of 15:20, since the second flood started after it" } }
+        - { id: d, text: { en: "Stop the pipeline, and manage the detection rules in the console only" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The repository still contained version 13, so the next deployment sent it again. The console change was only temporary. A revert makes the repository describe the version that works, and every later deployment confirms it. Version 13 can then be corrected and tested without urgency."
+      options:
+        a: { en: "The next merge would replace the rule once more. This is what happened between 09:40 and 15:30." }
+        c: { en: "This merge only started a deployment. Its own rule isn't the cause, and any other merge would have had the same effect." }
+        d: { en: "The SOC would lose the history, the review and the tests of all its rules because of one faulty version." }
+    references:
+      - title: "Capabilities: Version control"
+        url: https://dora.dev/capabilities/version-control/
+      - title: "Strategies for the Integration of Software Supply Chain Security in DevSecOps CI/CD Pipelines"
+        url: https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-204D.pdf
+
+  # ------------------------------------------------------------------ 6
+  - id: cbrcor-qz-45-06
+    objective: "4.13.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An Ansible playbook refuses root logins over SSH on three hosts. The team noticed that nothing told the SSH service to use the new setting, so it added the lines marked `# Tuesday`. The service reads `/etc/ssh/sshd_config`, its only configuration file, when it starts or reloads. Before Monday, this file allowed root logins on the three hosts.
+
+        On which hosts can root still log in over SSH after the run on Tuesday?
+    exhibits:
+      - id: playbook
+        title: { en: "Playbook on Tuesday" }
+        body:
+          en: |
+            ```text
+            - hosts: admin_hosts
+              become: true
+              gather_facts: false
+              tasks:
+                - name: Refuse direct root logins over SSH
+                  ansible.builtin.lineinfile:
+                    path: /etc/ssh/sshd_config
+                    regexp: '^#?PermitRootLogin'
+                    line: PermitRootLogin no
+                  notify: Reload SSH            # Tuesday
+              handlers:                         # Tuesday
+                - name: Reload SSH              # Tuesday
+                  ansible.builtin.service:      # Tuesday
+                    name: sshd                  # Tuesday
+                    state: reloaded             # Tuesday
+            ```
+      - id: runs
+        title: { en: "Summaries of the two runs (shortened)" }
+        body:
+          en: |
+            ```text
+            Monday, 10:00
+            admin1  : ok=1  changed=1  unreachable=0  failed=0
+            admin2  : ok=0  changed=0  unreachable=1  failed=0
+            admin3  : ok=1  changed=1  unreachable=0  failed=0
+
+            Monday, 23:00: admin3 restarted after a system update
+
+            Tuesday, 10:00
+            admin1  : ok=1  changed=0  unreachable=0  failed=0
+            admin2  : ok=2  changed=2  unreachable=0  failed=0
+            admin3  : ok=1  changed=0  unreachable=0  failed=0
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "`admin2` only" } }
+        - { id: b, text: { en: "`admin1` and `admin3`" } }
+        - { id: c, text: { en: "None of the three hosts" } }
+        - { id: d, text: { en: "`admin1` only" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "A handler runs only when a task that notifies it reports a change. On Tuesday, the line was already correct on `admin1`, so the task reported `changed=0` and the service wasn't reloaded: it still uses the old setting. The new handler can't catch up on Monday's change. The team must reload the service once on this host."
+      options:
+        a: { en: "On `admin2`, the file changed on Tuesday, and the handler followed. The two changes in the summary are the line and the reload." }
+        b: { en: "`admin3` also shows `changed=0`, but its service started again on Monday night, after the file was corrected. It uses the new setting." }
+        c: { en: "The file is correct on the three hosts, but `changed=0` describes the file, not the setting in use by the service." }
+    references:
+      - title: "Handlers: running operations on change"
+        url: https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_handlers.html
+
+  # ------------------------------------------------------------------ 7
+  - id: cbrcor-qz-45-07
+    objective: "4.12.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company measures where the time goes between the commit of a change and its deployment. Management wants an average of less than 12 hours. Two rules can't be changed:
+
+        - A person other than the author approves each change.
+        - Each change passes the complete regression test before production.
+
+        Which two improvements together reach the target? (Choose two.)
+    exhibits:
+      - id: steps
+        title: { en: "Average time per step, for one change" }
+        body:
+          en: |
+            ```text
+            1  Wait for a reviewer                          5 h
+            2  Review by a second developer                 1 h
+            3  Wait for the only tester                    22 h
+            4  Complete regression test, done by hand       6 h
+            5  Wait for the weekly deployment              84 h
+            6  Deployment, by a script                      1 h
+               Total                                      119 h
+            ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Let the authors approve their own changes when they are small" } }
+        - { id: b, text: { en: "Run the complete regression test in the pipeline, in 20 minutes" } }
+        - { id: c, text: { en: "Deploy twice a week, which reduces the wait of step 5 to 42 hours" } }
+        - { id: d, text: { en: "Hire a second tester, which reduces the wait of step 3 to 8 hours" } }
+        - { id: e, text: { en: "Deploy each change as soon as it has passed the steps before" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: "The automated test replaces steps 3 and 4: 20 minutes instead of 28 hours. The deployment of each change removes the 84 hours of step 5. There remain 5 + 1 + 0.3 + 1 = about 7.3 hours, with the same review and the same complete test. Most of the lead time was waiting, not work."
+      options:
+        a: { en: "This breaks the first rule. It would also save 6 hours at most." }
+        c: { en: "Step 5 alone would still take 42 hours, more than three times the target." }
+        d: { en: "Steps 3 and 4 would still take 14 hours, more than the target, even if the wait of step 5 disappeared." }
+    references:
+      - title: "DORA's software delivery performance metrics"
+        url: https://dora.dev/guides/dora-metrics/
+      - title: "DORA | Capabilities: Test automation"
+        url: https://dora.dev/capabilities/test-automation/
+
+  # ------------------------------------------------------------------ 8
+  - id: cbrcor-qz-45-08
+    objective: "4.13.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A tool compares the cloud firewall with its code every five minutes, and restores the described state by itself. During an attack, the SOC must block an address now, but the approval of a change in the code takes about an hour. The SOC sets these conditions:
+
+        - The block is active within minutes, and is never interrupted.
+        - The tool continues to protect all the other resources.
+        - The tool takes the block list back only after a check has shown no difference between the code and the real list.
+
+        Which five actions are needed, in which order? Move the appropriate actions to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: merge, text: { en: "Have the same block approved and merged in the code" } }
+        - { id: stopall, text: { en: "Suspend the automatic correction for the whole cloud account" } }
+        - { id: resume, text: { en: "Resume the automatic correction for the block list" } }
+        - { id: console, text: { en: "Add the block to the block list by hand" } }
+        - { id: remove, text: { en: "Remove the block that was added by hand" } }
+        - { id: suspend, text: { en: "Suspend the automatic correction for the block list only" } }
+        - { id: compare, text: { en: "Compare the code with the real block list" } }
+    answer: { sequence: [suspend, console, merge, compare, resume] }
+    explanation:
+      correct:
+        en: "If the block were added first, the tool could remove it within five minutes, because the code doesn't describe it. The correction is therefore suspended first, for this list only. The merge then makes the block part of the described state. When the comparison shows no difference, the tool can take the list back without removing anything."
+      options:
+        stopall: { en: "The other resources would lose their protection during the attack. The second condition forbids it." }
+        remove: { en: "This would interrupt the block. After the merge, the code and the real list already say the same thing." }
+    references:
+      - title: "Strategies for the Integration of Software Supply Chain Security in DevSecOps CI/CD Pipelines"
+        url: https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-204D.pdf
+      - title: "Home | OpenGitOps"
+        url: https://opengitops.dev/
+
+  # ------------------------------------------------------------------ 9
+  - id: cbrcor-qz-45-09
+    objective: "4.11.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Four applications had an incident in the same week. Each one has its own pipeline, and the exhibit gives the facts that the investigation established.
+
+        Match each application with the change that would have prevented its incident or shortened it most. Each change can be used once or not at all.
+    exhibits:
+      - id: facts
+        title: { en: "Facts per application" }
+        body:
+          en: |
+            ```text
+            portal   10:05  portal:4.2 passes the tests and the scan
+                     10:40  a developer pushes another image as portal:4.2
+                     11:00  the pipeline deploys portal:4.2
+
+            billing  a job of the branch try-42, which nobody had reviewed,
+                     received the production password and sent it outside
+
+            search   09:10  deploy job: success, after an approval
+                     09:14  scan job: failed, 2 critical vulnerabilities
+
+            orders   22:05  tests, scan and deploy jobs: all successful
+                     22:06  the application answers all customers with errors
+                     07:30  a customer calls, and the team learns about it
+            ```
+    body:
+      reuse: false
+      items:
+        - { id: feedback, text: { en: "Check the service after the deployment, and alert the team" } }
+        - { id: threshold, text: { en: "Make the scan fail for high vulnerabilities too" } }
+        - { id: secret, text: { en: "Supply the secret only to the jobs of protected branches" } }
+        - { id: registry, text: { en: "Refuse to overwrite an existing version in the registry" } }
+        - { id: runner, text: { en: "Execute each job in a new container, deleted at the end" } }
+        - { id: order, text: { en: "Move the scan to a stage before the deployment" } }
+      targets:
+        - { id: t1, text: "portal" }
+        - { id: t2, text: "billing" }
+        - { id: t3, text: "search" }
+        - { id: t4, text: "orders" }
+    answer: { mapping: { t1: registry, t2: secret, t3: order, t4: feedback } }
+    explanation:
+      correct:
+        en: "For `portal`, the name stayed the same but the content changed after the tests: a version that can't be replaced keeps the tested image. For `billing`, the platform itself gave the password to unreviewed code. For `search`, the scan worked and failed as expected, but four minutes after the deployment. For `orders`, every job was green, and only a check of the running service would have replaced nine hours of silence."
+      options:
+        threshold: { en: "The scan of `search` already failed with the present threshold. Its position was the problem, not its severity level." }
+        runner: { en: "A clean container removes what earlier jobs left behind. The job of `billing` found nothing left behind: it received the password from the pipeline." }
+    references:
+      - title: "Immutable container tags"
+        url: https://docs.gitlab.com/user/packages/container_registry/immutable_container_tags/
+      - title: "CI/CD variables"
+        url: https://docs.gitlab.com/ci/variables/
+
+  # ------------------------------------------------------------------ 10
+  - id: cbrcor-qz-45-10
+    objective: "4.13.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        On Wednesday, before an apply, a reviewer reads a Terraform plan with four differences. The second exhibit combines the history of the repository, the cloud audit log and the tickets.
+
+        Match each resource with the decision that fits it. Each decision can be used once or not at all.
+    exhibits:
+      - id: plan
+        title: { en: "Differences in the plan (condensed)" }
+        body:
+          en: |
+            ```text
+              ~ admin_ssh    cidr_ipv4          "0.0.0.0/0" -> "10.20.0.0/24"
+              ~ partner_api  cidr_ipv4          "203.0.113.16/28" -> "203.0.113.0/28"
+              ~ audit_logs   retention_in_days  90 -> 365
+            -/+ web_2        ami                (new image) # forces replacement
+
+            Plan: 1 to add, 3 to change, 1 to destroy.
+            ```
+      - id: history
+        title: { en: "What is known about each resource" }
+        body:
+          en: |
+            ```text
+            admin_ssh    code: last changed in June
+                         cloud: changed on Tuesday, 23:10, by ops-temp, no ticket
+            partner_api  code: last changed in June
+                         cloud: changed on Monday by n.adler, approved ticket:
+                         the partner has moved to a new address range
+            audit_logs   code: changed today, approved merge
+                         cloud: not changed since June
+            web_2        code: changed today, approved merge (monthly image)
+                         cloud: not changed since June
+                         SOC: attacker active on it on Sunday, disk not copied
+            ```
+    body:
+      reuse: false
+      items:
+        - { id: state, text: { en: "Record the real value in the state only, with a refresh-only operation" } }
+        - { id: hold, text: { en: "Keep the resource out of the apply until the evidence is preserved" } }
+        - { id: apply, text: { en: "Apply without an investigation, since the difference is the reviewed change" } }
+        - { id: code, text: { en: "Put the real value into the code, so that the plan no longer changes it" } }
+        - { id: revert, text: { en: "Revert today's merge, since it doesn't match the real resource" } }
+        - { id: examine, text: { en: "Restore the value of the code, and examine the change and the connections" } }
+      targets:
+        - { id: t1, text: "admin_ssh" }
+        - { id: t2, text: "partner_api" }
+        - { id: t3, text: "audit_logs" }
+        - { id: t4, text: "web_2" }
+    answer: { mapping: { t1: examine, t2: code, t3: apply, t4: hold } }
+    explanation:
+      correct:
+        en: "A plan shows a difference, not which side is right. `admin_ssh` was opened to the whole internet by hand, without a ticket: the code is right, and the opening is a possible incident. `partner_api` was changed by hand for a valid reason: here the code is out of date, and an apply would cut off the partner. `audit_logs` isn't drift, because only the code changed. For `web_2`, the change is approved too, but the replacement would destroy the disk before it has been copied."
+      options:
+        state: { en: "A refresh-only operation doesn't change the code. For `partner_api`, the next plan would again propose the old range." }
+        revert: { en: "An approved change that hasn't been applied always differs from the real resource. This is the normal situation of `audit_logs` before the apply." }
+    references:
+      - title: "Manage resource drift"
+        url: https://developer.hashicorp.com/terraform/tutorials/state/resource-drift
+      - title: "terraform plan command reference | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/cli/commands/plan
