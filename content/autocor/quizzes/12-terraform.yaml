@@ -1,0 +1,455 @@
+chapter: 12-terraform
+questions:
+  - id: autocor-qz-12-01
+    objective: "1.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A new Terraform project for SW1 has no backend configuration. The first `terraform apply` creates the VLAN declared as `iosxe_vlan.users`.
+
+        In which file does Terraform record that this resource address corresponds to a real VLAN on SW1?
+    body:
+      options:
+        - { id: a, text: { en: "`.terraform.lock.hcl`" } }
+        - { id: b, text: { en: "`terraform.tfvars`" } }
+        - { id: c, text: { en: "`terraform.tfstate`" } }
+        - { id: d, text: { en: "`generated.tf`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The state maps each resource address of the configuration to a real object. Without a backend configuration, Terraform keeps the state in the local file `terraform.tfstate`, and the previous version in `terraform.tfstate.backup`.
+      options:
+        a: { en: "The lock file records the selected provider versions and their checksums, not the objects that Terraform manages." }
+        b: { en: "This file supplies values for input variables. Terraform reads it, but never writes the result of an apply to it." }
+        d: { en: "A file with this name holds resource blocks drafted with `-generate-config-out`. It is configuration, not state." }
+    references:
+      - title: "State | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/language/state
+
+  - id: autocor-qz-12-02
+    objective: "1.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The exhibit reads an interface of R1 that a service provider configures. An engineer wants to show its description in a Terraform output.
+
+        Which expression should the `value` argument of the output contain?
+    exhibits:
+      - id: tf
+        title: { en: "Terraform configuration (extract)" }
+        body: |
+          ```text
+          data "iosxe_interface_ethernet" "isp" {
+            type = "GigabitEthernet"
+            name = "0/0/0"
+          }
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "`data.iosxe_interface_ethernet.isp.description`" } }
+        - { id: b, text: { en: "`iosxe_interface_ethernet.isp.description`" } }
+        - { id: c, text: { en: "`data.isp.description`" } }
+        - { id: d, text: { en: "`var.isp.description`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          An attribute returned by a data source is referenced as `data.<type>.<label>.<attribute>`. Here the type is `iosxe_interface_ethernet` and the label is `isp`.
+      options:
+        b: { en: "Without the `data.` prefix, the expression refers to a managed resource with this type and label, and no such resource is declared." }
+        c: { en: "The type is missing. A label is unique only within one type, so Terraform needs both." }
+        d: { en: "`var.` refers to an input variable, declared in a `variable` block." }
+    references:
+      - title: "Query data from external sources | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/language/data-sources
+
+  - id: autocor-qz-12-03
+    objective: "1.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The configuration in the exhibit manages the SNMP location of two switches. A third switch, sw3, is installed at 192.0.2.13 in Building C. It has NETCONF enabled and uses the same credentials as the others.
+
+        What is the smallest change that puts the SNMP location of sw3 under Terraform management?
+    exhibits:
+      - id: tf
+        title: { en: "Terraform configuration (extract)" }
+        body: |
+          ```text
+          locals {
+            switches = {
+              sw1 = { host = "192.0.2.11", location = "Building A" }
+              sw2 = { host = "192.0.2.12", location = "Building B" }
+            }
+          }
+          provider "iosxe" {
+            devices = [for n, sw in local.switches : { name = n, host = sw.host }]
+          }
+          resource "iosxe_snmp_server" "asset" {
+            for_each = local.switches
+            device   = each.key
+            location = each.value.location
+          }
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Add an `iosxe` provider block with an alias for sw3 and a resource that uses this alias" } }
+        - { id: b, text: { en: "Add sw3 to `local.switches` and write a second `iosxe_snmp_server` block for sw3" } }
+        - { id: c, text: { en: "Add a `data \"iosxe_snmp_server\"` block whose `device` argument is `sw3`" } }
+        - { id: d, text: { en: "Add an entry for sw3, with its host and location, to `local.switches`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Both the `devices` list and the resource are built from `local.switches`. One new entry therefore adds sw3 to the provider and creates the instance `iosxe_snmp_server.asset["sw3"]`. The other two instances keep their keys and do not change.
+      options:
+        a: { en: "A provider alias would work, but it needs two new blocks, and the configuration already has a pattern for several devices." }
+        b: { en: "The new map entry already creates an instance for sw3. A second block would manage the same setting of the same switch twice." }
+        c: { en: "A data source only reads. It would not set the location of sw3, and sw3 is not yet in the `devices` list." }
+    references:
+      - title: "terraform-provider-iosxe/docs/guides/manage_multiple_devices.md at main · CiscoDevNet/terraform-provider-iosxe · GitHub"
+        url: https://github.com/CiscoDevNet/terraform-provider-iosxe/blob/main/docs/guides/manage_multiple_devices.md
+      - title: "for_each meta-argument reference | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/language/meta-arguments/for_each
+
+  - id: autocor-qz-12-04
+    objective: "1.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer writes `import` blocks for three VLANs of SW1 and runs `terraform plan -generate-config-out=generated.tf`. Terraform drafts the three VLAN resources in `generated.tf`, which the engineer reviews and keeps. The engineer then adds an `import` block for OSPF process 1 and runs the same command again. This time, Terraform returns an error.
+
+        What should the engineer do to get a draft of the OSPF resource?
+    body:
+      options:
+        - { id: a, text: { en: "Write the `iosxe_ospf` resource block by hand, then run the same command again" } }
+        - { id: b, text: { en: "Run the command with a file name that does not exist yet, such as `ospf.tf`" } }
+        - { id: c, text: { en: "Run `terraform init -upgrade`, then run the same command again" } }
+        - { id: d, text: { en: "Remove the VLAN `import` blocks, then run the same command again" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `-generate-config-out` writes to a new file, and Terraform returns an error if the file already exists. With another file name, Terraform drafts only the OSPF resource, because the VLAN resources already exist in `generated.tf`.
+      options:
+        a: { en: "The existing `generated.tf` still causes the error. Besides, Terraform drafts only resources that have no block yet, so there would be nothing left to generate." }
+        c: { en: "This command selects newer allowed provider versions. The provider is not the problem, because the first run succeeded with it." }
+        d: { en: "The `import` blocks do not conflict with each other. The output file would still exist, so the error would remain." }
+    references:
+      - title: "terraform plan command reference | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/cli/commands/plan
+      - title: "Import - Generating Configuration | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/language/import/generating-configuration
+
+  - id: autocor-qz-12-05
+    objective: "1.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Terraform creates the ACL in the exhibit on R1. The ACL is applied inbound on the interface that receives the traffic of all clients.
+
+        Which client can open an HTTPS session to 192.0.2.80 through R1?
+    exhibits:
+      - id: tf
+        title: { en: "Terraform configuration (extract)" }
+        body: |
+          ```text
+          resource "iosxe_access_list_extended" "clients_in" {
+            name = "CLIENTS-IN"
+            entries = [
+              { sequence = 10, ace_rule_action = "deny", ace_rule_protocol = "tcp",
+                source_prefix = "10.10.16.0", source_prefix_mask = "0.0.3.255",
+                destination_host = "192.0.2.80", destination_port_equal = "443" },
+              { sequence = 20, ace_rule_action = "permit", ace_rule_protocol = "tcp",
+                source_prefix = "10.10.16.0", source_prefix_mask = "0.0.15.255",
+                destination_host = "192.0.2.80", destination_port_equal = "443" }
+            ]
+          }
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "10.10.15.25" } }
+        - { id: b, text: { en: "10.10.19.25" } }
+        - { id: c, text: { en: "10.10.21.25" } }
+        - { id: d, text: { en: "10.10.32.25" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `source_prefix_mask` contains wildcard bits. Entry 10 denies the sources 10.10.16.0 to 10.10.19.255 (wildcard 0.0.3.255). Entry 20 permits 10.10.16.0 to 10.10.31.255 (wildcard 0.0.15.255). 10.10.21.25 does not match entry 10 and matches entry 20.
+      options:
+        a: { en: "10.10.15.25 is just below both ranges. It matches no entry, so the implicit deny at the end of the ACL drops the traffic." }
+        b: { en: "10.10.19.25 is in the range of entry 10, which is evaluated first and denies the traffic." }
+        d: { en: "10.10.32.25 is just above the range of entry 20, which ends at 10.10.31.255. The implicit deny drops the traffic." }
+    references:
+      - title: "terraform-provider-iosxe/docs/resources/access_list_extended.md at main · CiscoDevNet/terraform-provider-iosxe · GitHub"
+        url: https://github.com/CiscoDevNet/terraform-provider-iosxe/blob/main/docs/resources/access_list_extended.md
+      - title: "Configure Commonly Used IP ACLs - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/access-lists/26448-ACLsamples.html
+
+  - id: autocor-qz-12-06
+    objective: "1.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        SW1 has `netconf-yang feature candidate-datastore` configured. An engineer applies the exhibit for the first time, and Terraform reports that all three resources were created. The running configuration of SW1 now contains VLAN 60, but not interface Vlan60.
+
+        The two changes must always become active together, in one transaction. What should the engineer change in the configuration?
+    exhibits:
+      - id: tf
+        title: { en: "Terraform configuration (extract; the provider block sets auto_commit = false)" }
+        body: |
+          ```text
+          resource "iosxe_vlan" "cameras" {
+            vlan_id = 60
+            name    = "CAMERAS"
+          }
+          resource "iosxe_interface_vlan" "cameras" {
+            name              = 60
+            ipv4_address      = "10.60.0.1"
+            ipv4_address_mask = "255.255.255.0"
+          }
+          resource "iosxe_commit" "all" {
+            save_config = true
+            depends_on  = [iosxe_vlan.cameras]
+          }
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Set `auto_commit = true` in the provider block" } }
+        - { id: b, text: { en: "Add `iosxe_interface_vlan.cameras` to `depends_on` in `iosxe_commit.all`" } }
+        - { id: c, text: { en: "Replace `save_config = true` with a separate `iosxe_save_config` resource" } }
+        - { id: d, text: { en: "Move the `iosxe_commit.all` block to a file that Terraform reads last" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          With `auto_commit = false`, each resource only stages its change in the candidate datastore. `iosxe_commit` commits what is staged when it runs. Here it waits only for the VLAN, so the commit can run before the SVI is staged. With both resources in `depends_on`, the commit runs after both and makes them active in one transaction.
+      options:
+        a: { en: "Both changes would become active, but each resource would commit its own change. That makes two transactions." }
+        c: { en: "Saving copies the running configuration to the startup configuration. It does not commit a change that is still in the candidate datastore." }
+        d: { en: "Terraform orders operations by the dependencies between resources, not by the position of blocks or files." }
+    references:
+      - title: "terraform-provider-iosxe/docs/guides/netconf.md at main · CiscoDevNet/terraform-provider-iosxe · GitHub"
+        url: https://github.com/CiscoDevNet/terraform-provider-iosxe/blob/main/docs/guides/netconf.md
+      - title: "depends_on meta-argument reference | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/language/meta-arguments/depends_on
+
+  - id: autocor-qz-12-07
+    objective: "1.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        During an incident last night, a technician changed two settings of SW1 on the CLI. The Terraform code has not changed since the last apply. This morning, `terraform plan` shows the exhibit.
+
+        The new interface description is correct and must stay. The VLAN name was only a test, and Terraform must restore it. After that, a normal plan must show no changes.
+
+        Which two actions should the engineer take? (Choose two.)
+    exhibits:
+      - id: plan
+        title: { en: "terraform plan output (extract)" }
+        body: |
+          ```text
+            # iosxe_interface_ethernet.uplink will be updated in-place
+            ~ resource "iosxe_interface_ethernet" "uplink" {
+                ~ description = "Uplink to DS2" -> "Uplink to DS1"
+                  name        = "1/0/1"
+                  # (1 unchanged attribute hidden)
+              }
+
+            # iosxe_vlan.users will be updated in-place
+            ~ resource "iosxe_vlan" "users" {
+                ~ name    = "TEST" -> "USERS"
+                  # (1 unchanged attribute hidden)
+              }
+
+          Plan: 0 to add, 2 to change, 0 to destroy.
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Run `terraform apply -refresh-only`, so that later plans keep the description found on SW1" } }
+        - { id: b, text: { en: "Add an `import` block for the interface, so that its new description is copied into the code" } }
+        - { id: c, text: { en: "Set `description = \"Uplink to DS2\"` in the `iosxe_interface_ethernet.uplink` block" } }
+        - { id: d, text: { en: "Add `ignore_changes = [name]` to the `lifecycle` block of `iosxe_vlan.users`" } }
+        - { id: e, text: { en: "Create a new plan from the final code and apply it, so that Terraform sets the VLAN name back on SW1" } }
+    answer: { optionIds: [c, e] }
+    explanation:
+      correct:
+        en: |
+          A normal plan always proposes to bring the switch back to the code. To keep the new description, the code must contain it. The uplink then disappears from the plan, and only the VLAN name remains to be changed. Applying this new plan restores `USERS`, and the code, the state and SW1 match again.
+      options:
+        a: { en: "A refresh-only apply records both manual changes in the state, but the code still says `Uplink to DS1`. The next normal plan would propose to revert the description again." }
+        b: { en: "Terraform already manages the interface. Besides, an import writes to the state and never edits an existing resource block." }
+        d: { en: "Terraform would then ignore the difference in the VLAN name, so SW1 would keep the name `TEST`." }
+    references:
+      - title: "Manage resource drift | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/tutorials/state/resource-drift
+      - title: "terraform plan command reference | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/cli/commands/plan
+
+  - id: autocor-qz-12-08
+    objective: "1.2.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        OSPF process 1 of R1 is managed as `iosxe_ospf.core` in Terraform project A. It must move to project B, which has its own code and its own state. OSPF must keep running on R1 during the whole move. Two projects must never manage the process at the same time, so no work starts in project B while project A still tracks the process.
+
+        Which five actions should the engineer perform? To answer, move the appropriate actions from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: planb, text: { en: "In project B, run a plan and check that it shows one import and nothing to add, change or destroy" } }
+        - { id: dropa, text: { en: "In project A, delete the `iosxe_ospf.core` block without adding any other block" } }
+        - { id: applya, text: { en: "In project A, run a plan and apply it" } }
+        - { id: codeb, text: { en: "In project B, write the `iosxe_ospf.core` block and an `import` block with the ID `1`" } }
+        - { id: destroyb, text: { en: "In project B, run `terraform plan -replace=iosxe_ospf.core` and apply it" } }
+        - { id: removea, text: { en: "In project A, replace the `iosxe_ospf.core` block with a `removed` block that sets `destroy = false`" } }
+        - { id: applyb, text: { en: "In project B, apply the plan" } }
+    answer:
+      sequence: [removea, applya, codeb, planb, applyb]
+    explanation:
+      correct:
+        en: |
+          - Project A must forget the process first. The `removed` block with `destroy = false` takes effect only when project A applies it: the process leaves the state of project A and stays on R1.
+          - Project B can then declare the process and import it. The plan proves that the new code matches R1 before anything is written.
+          - The last apply writes the process to the state of project B, without changing R1.
+      options:
+        dropa: { en: "When only the resource block is deleted, the next apply of project A destroys OSPF process 1 on R1." }
+        destroyb: { en: "`-replace` destroys the object and creates it again, which interrupts OSPF." }
+    references:
+      - title: "removed block reference | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/language/block/removed
+      - title: "Import existing resources into Terraform state | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/language/import/single-resource
+
+  - id: autocor-qz-12-09
+    objective: "1.2.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        The configuration in the exhibit has been applied, and the code, the state and SW1 match. An engineer studies four possible edits. Each edit starts again from the exhibit. In the `iosxe_vlan` resource, a new `vlan_id` forces a replacement, while a new `name` is updated in place.
+
+        Drag the plan summary on the left to the edit that produces it on the right. Each summary can be used once or not at all.
+    exhibits:
+      - id: tf
+        title: { en: "Terraform configuration (extract)" }
+        body: |
+          ```text
+          locals {
+            vlans = { users = 10, voice = 20, guest = 40 }
+          }
+
+          resource "iosxe_vlan" "site" {
+            for_each = local.vlans
+            vlan_id  = each.value
+            name     = upper(each.key)
+          }
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: p102, text: { en: "1 to add, 0 to change, 2 to destroy" } }
+        - { id: p010, text: { en: "0 to add, 1 to change, 0 to destroy" } }
+        - { id: p011, text: { en: "0 to add, 1 to change, 1 to destroy" } }
+        - { id: p030, text: { en: "0 to add, 3 to change, 0 to destroy" } }
+        - { id: p101, text: { en: "1 to add, 0 to change, 1 to destroy" } }
+        - { id: p303, text: { en: "3 to add, 0 to change, 3 to destroy" } }
+      targets:
+        - { id: t1, text: { en: "Replace `upper(each.key)` with `lower(each.key)`" } }
+        - { id: t2, text: { en: "Rename the key `guest` to `visitors`" } }
+        - { id: t3, text: { en: "Rename the key `guest` to `visitors`, and add a `moved` block from `iosxe_vlan.site[\"guest\"]` to `iosxe_vlan.site[\"visitors\"]`" } }
+        - { id: t4, text: { en: "Remove the `guest` entry, and change the value of `voice` from 20 to 21" } }
+    answer:
+      mapping: { t1: p030, t2: p101, t3: p010, t4: p102 }
+    explanation:
+      correct:
+        en: |
+          - `lower(each.key)`: the keys and VLAN IDs stay the same, and the three names change in place.
+          - Renamed key: `for_each` identifies an instance by its key. Terraform destroys `site["guest"]` and creates `site["visitors"]`, although the VLAN ID is the same.
+          - Renamed key with a `moved` block: the instance keeps its VLAN under the new address. Only its name changes, from `GUEST` to `VISITORS`.
+          - Removed entry and new VLAN ID: `site["guest"]` is destroyed. `site["voice"]` is replaced, which counts as one add and one destroy.
+      options:
+        p011: { en: "This would be the last edit if a new `vlan_id` were updated in place. It forces a replacement, which never counts as a change." }
+        p303: { en: "This would need the replacement of all three VLANs. A new `name` alone is updated in place." }
+    references:
+      - title: "for_each meta-argument reference | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/language/meta-arguments/for_each
+      - title: "moved block reference for the Terraform configuration language | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/language/block/moved
+
+  - id: autocor-qz-12-10
+    objective: "1.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        R1 (IOS XE 17.18) must form an OSPF adjacency with R2 on GigabitEthernet0/0/1. Terraform configures this interface with the address 10.0.12.1/30, `ip_access_group_in = "WEB-IN"` and `ip_access_group_in_enable = true`. R2 uses 10.0.12.2/30, and its configuration is correct.
+
+        After the exhibit is applied, R1 has no OSPF neighbor. WEB-IN must keep filtering the traffic that enters GigabitEthernet0/0/1. Any other interface, including one added to OSPF later, must be passive by default.
+
+        Which two changes are required? (Choose two.)
+    exhibits:
+      - id: tf
+        title: { en: "Terraform configuration (extract)" }
+        body: |
+          ```text
+          resource "iosxe_ospf" "core" {
+            process_id                = 1
+            networks                  = [{ ip = "10.0.12.0", wildcard = "0.0.0.3", area = "0" }]
+            passive_interface_default = true
+          }
+
+          resource "iosxe_access_list_extended" "web_in" {
+            name = "WEB-IN"
+            entries = [
+              { sequence = 10, ace_rule_action = "permit", ace_rule_protocol = "tcp",
+                source_any = true, destination_host = "192.0.2.80",
+                destination_port_equal = "443" }
+            ]
+          }
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "In `iosxe_ospf.core`, set `passive_interface_default = false`" } }
+        - { id: b, text: { en: "In `iosxe_ospf.core`, add `passive_interface_disable_gigabit_ethernets = [{ name = \"0/0/1\" }]`" } }
+        - { id: c, text: { en: "In `iosxe_ospf.core`, set `wildcard = \"255.255.255.252\"` in the `networks` entry" } }
+        - { id: d, text: { en: "In the interface resource, set `ip_access_group_in_enable = false`" } }
+        - { id: e, text: { en: "In `iosxe_access_list_extended.web_in`, add an entry that permits protocol `ospf` from any source to any destination" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          Two independent faults block the adjacency, so both must be fixed:
+          - `passive_interface_default = true` makes GigabitEthernet0/0/1 passive, and R1 sends no OSPF hellos on it. The exception for this interface restores the hellos and keeps the default for all the others.
+          - WEB-IN permits only HTTPS to 192.0.2.80. Its implicit deny drops the hellos that arrive from R2, because OSPF is a separate IP protocol. An entry that permits `ospf` lets them in, and the ACL stays applied.
+      options:
+        a: { en: "GigabitEthernet0/0/1 would send hellos, but an interface added to OSPF later would no longer be passive by default." }
+        c: { en: "The attribute takes wildcard bits. 0.0.0.3 already matches the /30 subnet, so 10.0.12.1 is in area 0." }
+        d: { en: "The hellos of R2 would reach OSPF, but WEB-IN would no longer filter the traffic that enters the interface." }
+    references:
+      - title: "terraform-provider-iosxe/docs/resources/ospf.md at main · CiscoDevNet/terraform-provider-iosxe · GitHub"
+        url: https://github.com/CiscoDevNet/terraform-provider-iosxe/blob/main/docs/resources/ospf.md
+      - title: "Configure Commonly Used IP ACLs - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/access-lists/26448-ACLsamples.html
