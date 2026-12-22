@@ -5,23 +5,25 @@ difficulty: 2
 status: draft
 stem:
   en: |
-    Applications on every node of a Kubernetes cluster report refused connections. An engineer opens the Cilium agent pod of one node and runs the Hubble CLI against the local API. The output contains flows for a few pods only.
+    At 15:00, an engineer looks for a connection that a pod opened at 09:00. The engineer runs the Hubble CLI against the local API, on the node where this pod still runs. The oldest flow in the output dates from 14:20. Neither the node nor its Cilium agent has restarted, and no exporter is configured.
 
-    What should the platform team deploy so that one query covers the whole cluster?
+    Why is the connection missing?
 body:
   options:
-    - { id: a, text: { en: "The Hubble exporter, on this node" } }
-    - { id: b, text: { en: "Tetragon, with a tracing policy" } }
-    - { id: c, text: { en: "Hubble Relay, as the target of the CLI" } }
-    - { id: d, text: { en: "A policy with Layer 7 rules" } }
-answer: { optionId: c }
+    - { id: a, text: { en: "Hubble Relay isn't deployed, so the flows of this pod can't be read" } }
+    - { id: b, text: { en: "Newer events have replaced it in the ring buffer of the node" } }
+    - { id: c, text: { en: "Hubble records only the connections that a policy dropped" } }
+    - { id: d, text: { en: "The local API shows the flows of the other nodes only" } }
+answer: { optionId: b }
 explanation:
   correct:
-    en: "By default, the Hubble API covers the traffic that the local Cilium agent observes, so the view stops at the node. Hubble Relay provides network visibility for the entire cluster, and the CLI or the Hubble UI can query it."
+    en: "Hubble keeps the events of a node in a ring buffer in memory, which holds a configurable number of events. Once the buffer is full, new events overwrite the oldest ones. On this node, the buffer goes back to 14:20 only. To keep flows longer, the team can write them to a file with the Hubble exporter."
   options:
-    a: { en: "The exporter writes the flows to a file, to be used later as logs. It doesn't join the views of the nodes in one query." }
-    b: { en: "Tetragon reports processes, system calls and file access. The missing element is the flow data of the other nodes." }
-    d: { en: "Layer 7 rules add HTTP or DNS details to the flows. The scope of the query stays the same." }
+    a: { en: "Relay gives a view of the whole cluster. The pod runs on this node, and the local API covers the traffic that its agent observes." }
+    c: { en: "Hubble shows the forwarded flows too, with their verdict." }
+    d: { en: "It's the contrary: by default, the Hubble API is limited to the node on which the agent runs." }
 references:
+  - title: "Hubble internals - Cilium documentation"
+    url: https://docs.cilium.io/en/stable/internals/hubble/
   - title: "Network Observability with Hubble - Cilium documentation"
     url: https://docs.cilium.io/en/stable/observability/hubble/
