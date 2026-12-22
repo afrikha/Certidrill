@@ -1,0 +1,402 @@
+chapter: 23-pipeline-failures
+questions:
+  - id: autocor-qz-23-01
+    objective: "2.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A GitLab job fails before it runs any command of `before_script` or `script`. The log shows a `Failed to pull image` warning. The job sets `image: registry.example.com/netops/automation:2.41`. Other jobs of the project use `automation:2.4.1` from the same registry and pass.
+
+        What should the engineer correct?
+    body:
+      options:
+        - { id: a, text: { en: "The `tags` of the job, which do not match an online runner" } }
+        - { id: b, text: { en: "The `requirements.txt` file, which lacks a package that the job needs" } }
+        - { id: c, text: { en: "The `image` reference, whose tag does not exist in the registry" } }
+        - { id: d, text: { en: "The `script` section, whose first command returns a non-zero exit code" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The runner could not pull the image, so there was no container in which to run commands. The registry is reachable and the project can read the repository, since other jobs pull `automation:2.4.1`. The wrong part is the tag `2.41`: correct the image reference.
+      options:
+        a: { en: "With tags that match no online runner, the job would stay pending. Here a runner took the job and tried to pull the image." }
+        b: { en: "A missing Python package appears when a command runs inside the container. This job never reached a command." }
+        d: { en: "The log stops before `script` starts, so no command of the job has returned an exit code." }
+    references:
+      - title: "Debugging CI/CD pipelines | GitLab Docs"
+        url: https://docs.gitlab.com/ci/debugging/
+
+  - id: autocor-qz-23-02
+    objective: "2.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A deploy job runs an Ansible playbook against two routers and is marked failed. Its log ends as shown in the exhibit.
+
+        What should the engineer check first?
+    exhibits:
+      - id: log
+        title: { en: "End of the job log" }
+        body: |
+          ```text
+          PLAY RECAP *********************************************************************
+          R1                         : ok=4    changed=1    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+          R2                         : ok=0    changed=0    unreachable=1    failed=0    skipped=0    rescued=0    ignored=0
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Whether `requirements.yml` lists the collection that the tasks use" } }
+        - { id: b, text: { en: "Whether the playbook file contains a YAML syntax error" } }
+        - { id: c, text: { en: "Whether R2 rejected the configuration lines sent by a task" } }
+        - { id: d, text: { en: "Whether the job can open a connection to R2" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The recap counts connection problems (`unreachable`) separately from task failures (`failed`). Ansible could not connect to R2, so no task succeeded there. Check the address in the inventory, the path from the runner to R2 and the SSH access.
+      options:
+        a: { en: "A module that cannot be resolved stops the playbook for every host. R1 completed four tasks with the same playbook." }
+        b: { en: "With a syntax error, Ansible would run no task at all, and R1 would not show `ok=4`." }
+        c: { en: "A rejected configuration line is a task failure, counted under `failed`, which is 0 for R2." }
+    references:
+      - title: "Ansible playbooks — Ansible Community Documentation"
+        url: https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_intro.html
+      - title: "Error handling in playbooks — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_error_handling.html
+
+  - id: autocor-qz-23-03
+    objective: "2.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer adds a lab job that installs `requirements-lab.txt`. The command works on the engineer's laptop, but the job fails as shown in the exhibit. On the laptop, in the root of the repository, `git status` reports `nothing to commit, working tree clean`, and all commits have been pushed.
+
+        Which action fixes the job?
+    exhibits:
+      - id: log
+        title: { en: "Job log" }
+        body: |
+          ```text
+          $ python3 -m pip install -r requirements-lab.txt
+          ERROR: Could not open requirements file: [Errno 2] No such file or directory: 'requirements-lab.txt'
+          ```
+      - id: ignore
+        title: { en: ".gitignore" }
+        body: |
+          ```text
+          *.txt
+          !requirements.txt
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Add an exception for `requirements-lab.txt` to `.gitignore`, then commit both files." } }
+        - { id: b, text: { en: "Set `GIT_DEPTH: 0` in the job, so that the runner fetches the complete history." } }
+        - { id: c, text: { en: "List `requirements-lab.txt` under `artifacts:paths` of the lab job." } }
+        - { id: d, text: { en: "List `requirements-lab.txt` under `cache:paths` of the lab job." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The job works on a checkout of the repository, and the file is not in it. The `*.txt` pattern makes Git ignore `requirements-lab.txt`, which is why `git status` says nothing about it. With an exception such as `!requirements-lab.txt`, the file can be committed and every job receives it.
+      options:
+        b: { en: "The complete history does not help: the file has never been committed, so no commit contains it." }
+        c: { en: "`artifacts:paths` uploads files that exist in the job. The lab job has no such file to upload, and needs it at its start." }
+        d: { en: "A cache stores files produced or downloaded by jobs. No job has this file, which exists only on the laptop." }
+    references:
+      - title: "Git - gitignore Documentation"
+        url: https://git-scm.com/docs/gitignore
+
+  - id: autocor-qz-23-04
+    objective: "2.2.1"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Five jobs of different projects failed during the night. Nobody has changed the repositories, the pinned images or the dependencies since then.
+
+        Which two failures could disappear if the engineer only retries the job? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "A script stopped with `No module named 'ncclient'`; no requirements file or image includes this package." } }
+        - { id: b, text: { en: "`pip install` stopped with a read timeout while it downloaded a package from the index." } }
+        - { id: c, text: { en: "`pip install` stopped with `ResolutionImpossible` because of two exact pins." } }
+        - { id: d, text: { en: "The host of the runner was restarted for maintenance while the job was running." } }
+        - { id: e, text: { en: "`terraform init` stopped because the CLI in the image does not satisfy `required_version`." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          A network timeout and an interrupted runner come from the environment at one moment, not from the content of the job. A second run can succeed without any change. The other three failures are produced by the repository or the image, so the same inputs give the same result.
+      options:
+        a: { en: "The package is still missing on the next run. It must be declared in the dependency file or built into the image." }
+        c: { en: "Two exact pins that exclude each other stay in conflict until one of them is changed." }
+        e: { en: "The pinned image contains the same Terraform version on every run. Change the image or the constraint." }
+    references:
+      - title: "CI/CD YAML syntax reference | GitLab Docs"
+        url: https://docs.gitlab.com/ci/yaml/
+      - title: "Debugging CI/CD pipelines | GitLab Docs"
+        url: https://docs.gitlab.com/ci/debugging/
+
+  - id: autocor-qz-23-05
+    objective: "2.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The `lint` and `deploy` jobs run `python3 -m pip install -r requirements.txt` in a fresh container, without a cache. The file contains the single line `ansible-core>=2.17`. A playbook passes in `lint` but fails in `deploy`, and the logs show the versions in the exhibit.
+
+        Which change makes both jobs run ansible-core 2.21.7?
+    exhibits:
+      - id: logs
+        title: { en: "Versions printed by the two jobs" }
+        body: |
+          ```text
+          lint     image: python:3.12-slim    ansible [core 2.21.7]
+          deploy   image: python:3.10-slim    ansible [core 2.17.14]
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Add `--upgrade` to the `pip install` command, and keep both images." } }
+        - { id: b, text: { en: "Pin `ansible-core==2.21.7`, and run both jobs on `python:3.12-slim`." } }
+        - { id: c, text: { en: "Pin `ansible-core==2.21.7`, and run both jobs on `python:3.10-slim`." } }
+        - { id: d, text: { en: "Pass `requirements.txt` from `lint` to `deploy` as an artifact, and keep both images." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          pip installs the newest release that satisfies the requirement and supports the Python version of the job. On a control node, ansible-core 2.21 needs Python 3.12 or later, and 2.17 is the last version that supports Python 3.10. The two jobs therefore got different releases from the same file. One image and one exact pin make them identical.
+      options:
+        a: { en: "`--upgrade` does not remove the Python requirement. On Python 3.10, the newest installable release is still 2.17.14." }
+        c: { en: "ansible-core 2.21 does not support Python 3.10 on the control node, so pip finds no matching release and both jobs fail." }
+        d: { en: "Both jobs already read the same file from the repository. The difference comes from the Python version of the images." }
+    references:
+      - title: "Releases and maintenance — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/reference_appendices/release_and_maintenance.html
+      - title: "Debugging CI/CD pipelines | GitLab Docs"
+        url: https://docs.gitlab.com/ci/debugging/
+
+  - id: autocor-qz-23-06
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        An engineer inherits a `.gitlab-ci.yml` file with one job, `dry-run`, which runs in a container on a Docker executor. The job installs its Python packages in `before_script` and runs `ansible-playbook` in `script`. It contains five independent defects. After each push, the engineer corrects only the failure that is visible, then pushes again.
+
+        In which order do the five failures appear? To answer, move the appropriate failures from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: module, text: { en: "The log shows `couldn't resolve module/action 'cisco.ios.ios_ntp_global'`." } }
+        - { id: pull, text: { en: "The log shows `Failed to pull image`, and no command is echoed." } }
+        - { id: junit, text: { en: "GitLab marks the job as failed because its JUnit report lists a failure, although every command returned 0." } }
+        - { id: keys, text: { en: "The pipeline has a **yaml invalid** badge, with `config contains unknown keys`." } }
+        - { id: pip, text: { en: "The log shows `ERROR: ResolutionImpossible`." } }
+        - { id: pending, text: { en: "The job stays pending, because no online runner has all of its tags." } }
+    answer: { sequence: [keys, pending, pull, pip, module] }
+    explanation:
+      correct:
+        en: |
+          GitLab first validates the file and creates the pipeline, so the unknown key hides everything else. The job then waits for a runner with its tags. The runner pulls the image before it runs any command. `before_script` runs before `script`, so the pip conflict appears before the module that Ansible cannot resolve.
+      options:
+        junit: { en: "This failure never appears: a unit test report does not change the job status. Only a non-zero exit code makes the job fail." }
+    references:
+      - title: "Debugging CI/CD pipelines | GitLab Docs"
+        url: https://docs.gitlab.com/ci/debugging/
+      - title: "CI/CD YAML syntax reference | GitLab Docs"
+        url: https://docs.gitlab.com/ci/yaml/
+
+  - id: autocor-qz-23-07
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A `pytest` job checks device data and rendered configurations before a deployment. The approved uplink MTU is 9100. An earlier job renders the configurations into `build/`. One run of the job reports four failed tests, each for a different reason. The expected values and the paths written in the tests have been reviewed and are correct.
+
+        Match each error line to the action that removes its cause.
+
+        To answer, drag the appropriate action to each error line. Each action may be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: data, text: { en: "Correct a value in the source data" } }
+        - { id: declare, text: { en: "Add a package to `requirements.txt`" } }
+        - { id: artifact, text: { en: "Correct how files are passed between jobs" } }
+        - { id: align, text: { en: "Pin a library to a release that matches the code, or update the code" } }
+        - { id: mask, text: { en: "Set `allow_failure: true` on the job" } }
+      targets:
+        - { id: t1, text: { en: "`TypeError: Retry.__init__() got an unexpected keyword argument 'method_whitelist'`" } }
+        - { id: t2, text: { en: "`FileNotFoundError: [Errno 2] No such file or directory: 'build/R1.cfg'`" } }
+        - { id: t3, text: { en: "`assert 1500 == 9100`" } }
+        - { id: t4, text: { en: "`ModuleNotFoundError: No module named 'jmespath'`" } }
+    answer:
+      mapping: { t1: align, t2: artifact, t3: data, t4: declare }
+    explanation:
+      correct:
+        en: |
+          In the first line, the library was found but refuses an argument: urllib3 2.0 removed `method_whitelist`, now `allowed_methods`, so the library and the code do not match. The missing `build/R1.cfg` is a file of another job, which must reach this one as an artifact. `1500 == 9100` is a real failed test: the data contradicts the design. `ModuleNotFoundError` means that the package was never installed in the job.
+      options:
+        mask: { en: "`allow_failure: true` lets the pipeline continue but removes none of the four causes." }
+    references:
+      - title: "Utilities - urllib3 1.26.20 documentation"
+        url: https://urllib3.readthedocs.io/en/1.26.x/reference/urllib3.util.html
+      - title: "CI/CD YAML syntax reference | GitLab Docs"
+        url: https://docs.gitlab.com/ci/yaml/
+
+  - id: autocor-qz-23-08
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The `unit-tests` job in the exhibit posts a summary to the team's channel after every run. In the last pipeline, its log contains `3 failed, 41 passed` and `Some tests failed`, and the Tests tab lists the three failures. GitLab nevertheless marks the job as **passed**, and the deployment starts.
+
+        The summary must still be posted when tests fail, and failed tests must stop the pipeline. Which change meets both requirements?
+    exhibits:
+      - id: ci
+        title: { en: ".gitlab-ci.yml (excerpt)" }
+        body: |
+          ```text
+          unit-tests:
+            stage: prevalidation
+            script:
+              - exit_code=0
+              - pytest tests/ --junitxml=report.xml || exit_code=$?
+              - python3 tools/post_summary.py report.xml
+              - if [ $exit_code -ne 0 ]; then echo "Some tests failed"; fi
+            artifacts:
+              when: always
+              reports:
+                junit: report.xml
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Add `allow_failure: false` to the job, so that failures in the report block the next stage." } }
+        - { id: b, text: { en: "Remove `|| exit_code=$?` from the `pytest` line, so that the runner sees the failure at once." } }
+        - { id: c, text: { en: "Move the `post_summary.py` line to `after_script`, and leave the other lines unchanged." } }
+        - { id: d, text: { en: "Add `exit $exit_code` as the last line of `script`, and leave the other lines unchanged." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `|| exit_code=$?` stores the failure of `pytest` in a variable, so the script continues. Its last command, the `if` block, returns 0, and the job passes. The stored code must be returned at the end: with `exit $exit_code`, the summary is posted first, then the job fails with the code of `pytest`.
+      options:
+        a: { en: "`allow_failure: false` is already the default for this job. It matters only when the job fails, and the script exits with 0." }
+        b: { en: "The job would fail, but the runner stops at the first non-zero exit code, so the summary would not be posted." }
+        c: { en: "The summary would be posted, but `script` would still hide the exit code of `pytest`, and the job would still pass." }
+    references:
+      - title: "Scripts and job logs | GitLab Docs"
+        url: https://docs.gitlab.com/ci/yaml/script/
+      - title: "Unit test reports | GitLab Docs"
+        url: https://docs.gitlab.com/ci/testing/unit_test_reports/
+
+  - id: autocor-qz-23-09
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A nightly scheduled pipeline runs only the two jobs in the exhibit. `terraform init` succeeds every night. The `terraform plan` command ends as follows:
+
+        - Monday: `No changes. Your infrastructure matches the configuration.`
+        - Tuesday: `Plan: 0 to add, 1 to change, 0 to destroy.`
+        - Wednesday: an error, because the provider cannot open a connection to R2
+
+        Which three statements are true? (Choose three.)
+    exhibits:
+      - id: ci
+        title: { en: ".gitlab-ci.yml (excerpt)" }
+        body: |
+          ```text
+          stages: [check, report]
+
+          drift-check:
+            stage: check
+            script:
+              - terraform init -input=false
+              - terraform plan -input=false -detailed-exitcode
+            allow_failure:
+              exit_codes: 2
+
+          send-report:
+            stage: report
+            script:
+              - python3 tools/send_report.py
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "On Monday, `drift-check` fails, because exit code 0 is not listed in `exit_codes`." } }
+        - { id: b, text: { en: "On Tuesday, `drift-check` fails with a warning, and `send-report` runs." } }
+        - { id: c, text: { en: "On Tuesday, the pipeline fails, because a plan with changes is an error." } }
+        - { id: d, text: { en: "On Wednesday, `send-report` does not run, and the pipeline fails." } }
+        - { id: e, text: { en: "On Wednesday, `drift-check` is allowed to fail, as it is on Tuesday." } }
+        - { id: f, text: { en: "Wednesday's result does not tell whether R2 differs from the configuration." } }
+    answer: { optionIds: [b, d, f] }
+    explanation:
+      correct:
+        en: |
+          With `-detailed-exitcode`, 0 means no changes, 1 an error and 2 a plan with changes. Tuesday's code 2 is listed in `allow_failure:exit_codes`: the job fails with a warning and the next stage runs. Wednesday's code 1 is not listed, so it blocks the later stage and the pipeline fails. An error means that no comparison was completed, so nothing is known about drift on R2.
+      options:
+        a: { en: "Exit code 0 is a success. `exit_codes` only selects which failures are tolerated." }
+        c: { en: "A plan with changes returns 2, not the error code 1. This job tolerates code 2, so the pipeline is successful." }
+        e: { en: "Only the listed code is tolerated. An error returns 1, for which `allow_failure` is false." }
+    references:
+      - title: "terraform plan command reference | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/cli/commands/plan
+      - title: "CI/CD YAML syntax reference | GitLab Docs"
+        url: https://docs.gitlab.com/ci/yaml/
+
+  - id: autocor-qz-23-10
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        A team uses one pipeline image with Python 3.12 for lab jobs on two Cisco Modeling Labs controllers: its own, on release 2.11.0, and a partner's, on release 2.7.2. The image installs the client from `requirements-lab.txt`. The job on the team's controller passes, and the job on the partner's controller fails as shown in the exhibit.
+
+        The package index holds client releases for every minor version from 2.7 to 2.11. The version check must stay enabled, and warnings in the logs are acceptable. The team wants the newest client whose version check lets both jobs continue.
+
+        Which line should `requirements-lab.txt` contain?
+    exhibits:
+      - id: log
+        title: { en: "Error in the job on the partner's controller" }
+        body: |
+          ```text
+          InitializationError: Unsupported minor version (only last 3 minor versions are supported). Client 2.11.0, controller 2.7.2.
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "`virl2-client<2.9.0`" } }
+        - { id: b, text: { en: "`virl2-client<2.10.0`" } }
+        - { id: c, text: { en: "`virl2-client<2.11.0`" } }
+        - { id: d, text: { en: "`virl2-client<2.12.0`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          pip selects the newest release below each limit. The three minor versions supported by a client include its own: a 2.10 client accepts controllers from 2.8, and a 2.9 client still accepts 2.7. `<2.10.0` installs a 2.9 release, which accepts 2.7.2. On the 2.11.0 controller it is older than the controller in the same major version, which gives only a warning.
+      options:
+        a: { en: "This installs a 2.8 client. Both controllers would accept it, but a 2.9 client also works and is newer." }
+        c: { en: "This installs a 2.10 client, which supports 2.8, 2.9 and 2.10. It raises the same error on the 2.7.2 controller." }
+        d: { en: "This installs a 2.11 client, the one that already fails: it supports controllers from 2.9." }
+    references:
+      - title: "virl2_client package — virl2_client  documentation"
+        url: https://pubhub.devnetcloud.com/media/virl2-client/docs/latest/api/virl2_client.html
