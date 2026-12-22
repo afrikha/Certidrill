@@ -27,6 +27,7 @@ Started 2026-12-22, while PR #60 (wave 6) was waiting for CI, on the owner's ins
 | C-dcaci-1 | OK : chapitres 00, 11, 12, 13 (EN), check-cert 0 problème ; F0467 et Enforce Domain Validation : pages en désaccord, à éviter dans les questions |
 | C-enauto-2 | OK : chapitres 22, 23, 24, 25 (EN), check-cert 0 problème ; gestionnaire iosxe de ncclient : clé d'hôte inconnue acceptée même avec hostkey_verify=True (à corriger dans AUTOCOR, chapitre 14) |
 | C-enauto-1 | OK : chapitres 00, 11, 12, 21 (EN), check-cert 0 problème ; YANG Patch à la fois restreint et pris en charge selon le guide 17.18, à éviter dans les questions |
+| Q-dcaci-3b | OK : 34 questions (brouillon), validate 0 problème ; tableaux F0467 des chapitres 13 et 32 (EPG sans domaine : invalid-path et non invalid-vlan) à corriger en FIX |
 
 ## Review / FIX notes
 - DCCOR, chapitre 17 et questions liées : SCVMM et vPod présentés comme pris en charge, à vérifier (rapport A-dcaci).
