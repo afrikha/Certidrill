@@ -26,9 +26,9 @@ Three settings matter in production:
 
 - **SSH library**: `libssh` needs the Python package `ansible-pylibssh`. The `paramiko` alternative is deprecated.
 - **Command timeout**: 30 seconds by default. Long commands (copying a file, a large `show`) fail without a higher `ansible_command_timeout`.
-- **Host keys**: `network_cli` adds **unknown keys automatically** (`host_key_auto_add` is true by default), so the first connection trusts whatever answers. In production, distribute a `known_hosts` file and set `ANSIBLE_HOST_KEY_AUTO_ADD=false`.
+- **Host keys**: the default depends on the library. With `paramiko`, `network_cli` adds **unknown keys automatically** (`host_key_auto_add` is true), so the first connection trusts whatever answers. `libssh` has its own option, `ANSIBLE_LIBSSH_HOST_KEY_AUTO_ADD`: unless you set it, an unknown key is refused. In production, distribute a `known_hosts` file and keep `host_key_checking` enabled.
 
-> **Exam trap.** A play against IOS XE starts with `gather_facts: false`: the standard fact gathering runs Python on the managed host, which a router does not offer. Use `cisco.ios.ios_facts`.
+> **Exam trap.** `gather_facts: true` does not fail on IOS XE. With `ansible_network_os: cisco.ios.ios`, Ansible runs `cisco.ios.ios_facts` instead of the module for servers. Playbooks set `gather_facts: false` to save time on each device, then call `ios_facts` only where they need it.
 
 <!-- section: states-commands | objectives: 2.4.1 -->
 ## What each state really sends
@@ -215,4 +215,4 @@ Without `backup_options`, the file goes to a `backup` directory next to the play
 - `backup: true` stores the running configuration on the control node; `diff_against: intended` finds drift, but only with `--diff`.
 - Pushing a backup is not a restore: use `configure replace` with a complete file.
 - Roll out with `serial` and `max_fail_percentage`, verify with `wait_for`, restore in `rescue`, then `fail`, and save last with `save_when: modified`.
-- Unknown SSH host keys are accepted by default: set `host_key_auto_add` to false and manage `known_hosts`.
+- Unknown SSH host keys: added automatically with `paramiko`, refused by default with `libssh`. Manage `known_hosts` in both cases.

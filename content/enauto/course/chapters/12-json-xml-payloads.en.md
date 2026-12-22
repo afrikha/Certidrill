@@ -54,6 +54,8 @@ json2xml -t config -o site.xml site.jtox site.json
 | `--deviation-module` | Apply a deviation module |
 | `-L` | The input is a saved NETCONF `hello`, which names modules, features and deviations |
 
+For `jtox`, name every module that the payload uses, including the one that defines an identity. Without `iana-if-type.yang` on the command line, `json2xml` rejects `"type": "iana-if-type:ethernetCsmacd"` with `is not a valid value of "identityref" type`.
+
 The skeleton needs editing before use. It omits leaves that have a default value, and it prints the nodes of every case of a choice.
 
 > **Exam trap.** `module "example-site" not found in search path` isn't a syntax error in your file. pyang can't find an imported module: add its folder with `-p`. And an augmentation shows inside the main tree only if **both** modules are on the command line.

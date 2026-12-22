@@ -126,6 +126,7 @@ Started 2026-12-22, while PR #60 (wave 6) was waiting for CI, on the owner's ins
 | QZ-enauto-42 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | FIX-dcaci-course | OK : 21 chapitres, 1 question de quiz et 4 questions de banque corrigés, réponses inchangées ; accès hors bande à l'APIC : plus rien ne dépend du point contradictoire ; validate, check-cert et check-quiz 0 problème |
 | QZ-enauto-43 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
+| FIX-enauto-course-1 | OK : chapitres 11, 12 et 21 à 27 corrigés, une explication de question corrigée, réponses inchangées, validate, check-cert et check-quiz 0 problème |
 
 ## Review / FIX notes
 - DCCOR, chapitre 17 et questions liées : SCVMM et vPod présentés comme pris en charge, à vérifier (rapport A-dcaci).
@@ -138,3 +139,4 @@ Started 2026-12-22, while PR #60 (wave 6) was waiting for CI, on the owner's ins
 - CCNA Automation, ccnaauto-3b-ise-ers-enable : l'option a et l'explication disent que les services d'API d'ISE sont désactivés par défaut ; depuis ISE 3.4, seul ERS l'est (OpenAPI est activée). Réponse inchangée, texte à préciser à part.
 - `cisco.dnac` et `dnacentersdk` dans AUTOCOR, CCNA Automation et ENCOR : occurrences relues le 22/12/2026, aucune réponse fausse (les paquets existent toujours et l'ancien nom est signalé) ; ajout facultatif de la dépréciation dans AUTOCOR, à décider par le propriétaire (SPECS-CISCO-7, section 4).
 - FIX-enauto-course découpé en deux parties parallèles (chapitres 00 à 27, puis 31 à 53), comme à la vague 6.
+- CCNA, chapitre 52 : la ligne « gather_facts: false » dit que la collecte générique vise les serveurs ; Ansible lance en fait ios_facts sur IOS XE (rapport FIX-enauto-course-1). Précision facultative, à reprendre à part.

@@ -34,7 +34,7 @@ If the user logs in at privilege level 1, `find_prompt()` returns `R1>`. `enable
 | `secret` | Empty | Enable password, used by `enable()` |
 | `use_keys`, `key_file` | `False`, none | SSH key authentication |
 | `conn_timeout` | 10 seconds | TCP connection timeout |
-| `read_timeout_override` | None | Replaces the `read_timeout` of all show methods |
+| `read_timeout_override` | None | Replaces the `read_timeout` of every read, in show commands and in `send_config_set`, even when the call gives its own value |
 | `session_log` | None | File that records the session, for debugging |
 | `ssh_strict`, `system_host_keys` | `False`, `False` | Reject unknown host keys; load the user's `known_hosts` |
 

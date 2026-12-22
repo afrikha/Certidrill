@@ -27,7 +27,7 @@ In the native model, the key is the interface number only. In OpenConfig, the li
 Two more distinctions appear in questions:
 
 - **Configuration versus operational data.** Configuration nodes (`config true`, the default) can be written. Operational nodes (`config false`) can only be read. On IOS XE, many operational values live in separate `-oper` modules.
-- **Module, revision and namespace.** A module is identified by its name and namespace URI, and dated by its `revision`. Two releases can implement different revisions of the same module. In RFC 8343, for example, the read-only nodes sit under `/interfaces`, and the older `/interfaces-state` tree is deprecated.
+- **Module, revision and namespace.** A module is identified by its name and namespace URI, and dated by its `revision`. Two releases can implement different revisions of the same module. In RFC 8343, for example, the read-only nodes sit under `/interfaces`, and the older `/interfaces-state` tree is deprecated. IOS XE 17.18.1 still implements the previous revision (2014-05-08, RFC 7223): on these devices, the operational data of `ietf-interfaces` is under `/interfaces-state`.
 
 > **Exam trap.** "Vendor-neutral" doesn't mean "complete". If the requirement names a Cisco-only feature, OpenConfig and IETF are wrong answers. If it says "the same payload on devices from two vendors", native is wrong, even though it covers more.
 
@@ -47,7 +47,7 @@ An **augment** does the opposite of `not-supported`: it adds nodes to another mo
 
 To know what one device supports, ask the device:
 
-- `ietf-yang-library` lists the implemented modules. Cisco recommends it for this purpose, because modules in YANG 1.1 (used by Cisco models since 17.10.1) aren't listed in the NETCONF `hello` message.
+- `ietf-yang-library` lists the implemented modules. Cisco recommends it for this purpose, because modules in YANG 1.1 (used by Cisco models since 17.10.1) aren't listed in the NETCONF `hello` message. Cisco's guide reads its `modules-state` container, which RFC 8525 deprecates in favour of `yang-library`.
 - `ietf-netconf-monitoring` lists the schemas, and its `get-schema` RPC downloads a module from the device.
 
 From IOS XE 17.18.1, **deprecated** model elements are disabled by default. The command `yang-interfaces feature deprecated enable` brings them back.
@@ -168,11 +168,12 @@ NETCONF (RFC 6241) exchanges XML remote procedure calls over an **SSH** session,
 
 `create` fails with `data-exists` if the node is there; `delete` fails with `data-missing` if it isn't; `remove` ignores a missing node.
 
-On IOS XE, `netconf-yang` enables the service, and the user needs privilege level 15. Points to know:
+On IOS XE, `netconf-yang` enables the service. The user needs privilege level 15, because the initial access rules (NACM, chapter 26) deny everything to the other levels; you can add rules for them. Points to know:
 
 - With `netconf-yang feature candidate-datastore`, edits go to the **candidate** and take effect at `commit`. The running datastore is then no longer writable through NETCONF. Enabling or disabling the feature restarts NETCONF and RESTCONF, and sessions in progress are lost.
 - A **confirmed commit** rolls back automatically unless a second `commit` arrives within the timeout (600 seconds by default).
 - A lock on running blocks the changes of other NETCONF sessions, the CLI and SNMP. Reads continue.
+- All sessions share one candidate, and a `commit` applies everything in it. A lock on the candidate is refused while it contains changes that are neither committed nor discarded.
 
 <!-- section: restconf | objectives: 1.2.1 -->
 ## RESTCONF

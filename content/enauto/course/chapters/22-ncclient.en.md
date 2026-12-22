@@ -3,7 +3,7 @@ Topic 2.2 asks you to construct Python solutions that manage and monitor IOS XE 
 <!-- section: connection-capabilities | objectives: 2.2.1 -->
 ## Opening the session and reading capabilities
 
-On the device, `netconf-yang` starts the NETCONF server (SSH, TCP port 830 by default) and the user needs privilege level 15. On the client:
+On the device, `netconf-yang` starts the NETCONF server (SSH, TCP port 830 by default) and the user needs privilege level 15, unless access rules open the service to other levels (NACM, chapter 26). On the client:
 
 ```python
 import os
@@ -183,11 +183,11 @@ What each step protects against:
 | `validate()` | An invalid candidate is discovered only at commit |
 | `commit(confirmed=True, timeout="120")` | A change that cuts the management path stays in place |
 | `check(m)` then `commit()` | Nobody confirms, and the device rolls back after 120 seconds |
-| `discard_changes()` | Your rejected edits stay in the candidate, and the next session cannot lock it |
+| `discard_changes()` | Your rejected edits stay in the candidate until the lock is released. In a script that takes no lock, they remain there: another session can commit them, and nobody can lock the candidate |
 
 `m.locked(target)` locks on entry and unlocks on exit, even after an exception. `timeout` is passed as a **string** because ncclient writes it directly as the XML text of `confirm-timeout`. `cancel_commit()` restores the previous configuration immediately instead of waiting for the timer.
 
-The confirming commit must come from the **same session**. If the script crashes, or the session closes, before it, the device restores the previous configuration; the `persist` argument (a token repeated as `persist_id` in the second commit) lifts that restriction.
+The confirming commit must come from the **same session**. If the script crashes, or the session closes, before it, the device restores the previous configuration; the `persist` argument (a token repeated as `persist_id` in the second commit) lifts that restriction. A second `commit(confirmed=True)` before the deadline confirms nothing: it restarts the timer, at 600 seconds if you give no `timeout`.
 
 The commit changes the running configuration only. `save_config()`, available with the `iosxe` handler, sends the `cisco-ia:save-config` RPC, which copies running to startup. Saving is the last step: a configuration saved before its confirmation could survive in startup after a rollback.
 

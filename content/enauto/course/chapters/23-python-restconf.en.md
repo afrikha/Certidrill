@@ -3,7 +3,7 @@ Topic 2.3 asks you to construct Python solutions that manage and monitor IOS XE 
 <!-- section: client | objectives: 2.3.1 -->
 ## A reusable RESTCONF client
 
-The device needs `restconf`, `ip http secure-server` and a user with privilege level 15. The client keeps everything that does not change in a `requests.Session`:
+The device needs `restconf`, `ip http secure-server` and a user with privilege level 15 (or NACM rules for another level, chapter 26). The client keeps everything that does not change in a `requests.Session`:
 
 ```python
 import os
@@ -43,7 +43,7 @@ def interface_path(kind, name):
 | `timeout=(5, 30)` | Connect and read timeouts: `requests` waits forever by default |
 | `allow=(404,)` or `allow=(409,)` | "Does not exist" and "already exists" can be normal answers, but only for the calls that expect them. Any other error stops the script |
 
-IOS XE does not support token-based RESTCONF authentication: credentials go with each request, so there is no login call and no token to refresh.
+Cisco's guide states, in its NETCONF chapter, that token-based RESTCONF authentication is not supported: credentials go with each request, so there is no login call and no token to refresh.
 
 > **Exam trap.** `quote("0/0/1")` returns `0/0/1` unchanged. The missing argument in the script is `safe=''`.
 
@@ -75,7 +75,7 @@ def interfaces_not_ready(rc):
 | Query parameter (GET only) | Use |
 | --- | --- |
 | `content=config`, `nonconfig` or `all` (default) | Separate configuration from operational data |
-| `depth=1` to `65535`, or `unbounded` (default) | Limit the levels returned, for example to list what exists under a container |
+| `depth=1` to `65535`, or `unbounded` (default) | Limit the levels returned. Level 1 is the target itself, so `depth=2` lists what exists directly under a container |
 | `fields=name;description` or `fields=a(b;c)` | Return only the named nodes: less data and less load on the device |
 
 Three details of the reply break scripts. The top-level key is qualified with the module name. RFC 7951 encodes a list as an array even with one entry, hence `entry[0]` (the helper also tolerates a single object). And 64-bit integers are JSON **strings**: `in-crc-errors` is a `uint64`, so it goes through `int()` before any comparison.
@@ -145,6 +145,8 @@ def remove_interface(rc, kind, name):
 def save_config(rc):
     return rc.call("POST", "operations/cisco-ia:save-config").json()
 ```
+
+The 404 is the answer to a URI that leads to no resource. RFC 8040 only says that DELETE fails when the resource is missing, and it maps the error-tag `data-missing` to 409: check what your release returns before you rely on `allow=(404,)`.
 
 DELETE takes no body and returns 204 No Content. It removes one list instance per request, or a single leaf if the URI ends with the leaf (`.../Loopback=10/description`). A plain PATCH cannot delete anything: omitting a leaf means "leave it alone", and sending an empty string is a value, not a deletion.
 

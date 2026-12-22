@@ -42,7 +42,7 @@ ndbmand          : Running
 | `nginx` | RESTCONF does not answer. NETCONF does not need it |
 | `confd`, `dmiauthd` | Shared by both interfaces: neither works |
 
-On `R1`, RESTCONF works and NETCONF does not: `restconf` is configured, `netconf-yang` is missing. If only `nginx` runs, neither feature is configured: `nginx` starts at boot.
+On `R1`, RESTCONF works and NETCONF does not: `restconf` is configured, `netconf-yang` is missing. If only `nginx` runs, neither feature is configured: `nginx` is the web server, started by `ip http server` or `ip http secure-server`.
 
 Other checks at this layer:
 
@@ -69,20 +69,21 @@ If `aaa authorization exec default` is missing, or the RADIUS or TACACS+ server 
 
 **NACM** (NETCONF Access Control Model) decides what an authenticated user may read, write or execute. The initial configuration denies everything except for the group `PRIV15`. Each privilege level maps to a group (`PRIV00` to `PRIV15`), and a rule for one level does **not** extend to higher levels. IOS command authorization is not consulted.
 
-- To give a limited user access, add rules under `/nacm`; a new session is needed, because a session keeps the rules that existed when it was opened.
+- An operation that is not permitted returns `access-denied`. Data that the user may not **read** is silently left out of the reply (RFC 8341), so a permitted `get-config` can return an empty `<data/>`.
+- To give a limited user access, add rules under `/nacm`, for the operation and for the data; a new session is needed, because a session keeps the rules that existed when it was opened.
 - If a wrong rule has locked out the automation account, `request platform software yang-management nacm reset-config` restores the initial configuration.
 
 > **Exam trap.** A privilege-7 user who can run the matching `show` command over SSH still gets nothing through NETCONF or RESTCONF. The cure is privilege 15 or a NACM rule, not a `privilege exec level 7 show ...` command.
 
-**Client side.** ncclient verifies the SSH host key by default (`hostkey_verify=True`), so an unknown device raises `SSHUnknownHostError`: add the key to `known_hosts`. For RESTCONF, `verify` should point to the CA that signed the device certificate. Disabling either check only hides the problem.
+**Client side.** ncclient verifies the SSH host key by default (`hostkey_verify=True`), so an unknown device raises `SSHUnknownHostError` (except with the `iosxe` handler, chapter 22): add the key to `known_hosts`. For RESTCONF, `verify` should point to the CA that signed the device certificate. Disabling either check only hides the problem.
 
 <!-- section: namespace-model | objectives: 2.6.1 -->
 ## Namespaces, module names and models
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
-| `get-config` with a subtree filter returns `<data/>` and no error | The filter's `xmlns` is missing or wrong, or nothing matches | Copy the namespace from the YANG module, not from memory |
-| `unknown-namespace` on `edit-config` | The model is not on this device or release, or the URI has a typo | Compare with `m.server_capabilities` |
+| `get-config` with a subtree filter returns `<data/>` and no error | The filter's `xmlns` is missing or wrong, the device does not have the model, nothing matches, or NACM hides the data | Copy the namespace from the YANG module, not from memory; repeat the request with a privilege-15 user |
+| `unknown-namespace` on `edit-config` | The model is not on this device or release, or the URI has a typo | Compare with `ietf-yang-library` |
 | `unknown-element` | Node from another model, wrong level of nesting, missing parent | Check the tree with pyang or YANG Suite |
 | `missing-element` or an error on the key | List entry without its key leaf | Add the leaf shown between brackets, as in `interface* [name]` |
 | Error on a write to a counter or a state | Node marked `ro` in the tree | Read it only; write the `rw` node |
@@ -113,7 +114,9 @@ with manager.connect(host="198.51.100.1", port=830, username="netauto",
             print(cap)
 ```
 
-> **Exam trap.** An empty `<data/>` is not proof that the device has no such configuration. Check the namespace and path before concluding that the object is missing.
+This search works for `ietf-interfaces`. Cisco modules use YANG 1.1 since 17.10.1 and are not in the `hello`, so a `Cisco-IOS-XE-...` module that is missing here can still be supported: read `ietf-yang-library`.
+
+> **Exam trap.** An empty `<data/>` is not proof that the device has no such configuration. Check the namespace, the path and the user's read access before concluding that the object is missing.
 
 <!-- section: netconf-errors | objectives: 2.6.1 -->
 ## Reading a NETCONF rpc-error
@@ -218,7 +221,7 @@ For deeper analysis, `debug netconf-yang level debug` and `debug restconf level 
 - Order: service, transport, credentials, authorization, namespace, payload, datastore, IOS parser. An `error-tag` proves that transport and login work.
 - `ncsshd` serves NETCONF, `nginx` serves RESTCONF.
 - Privilege 15 through `aaa authorization exec`; NACM denies everyone else, and new rules apply only to new sessions.
-- Empty `<data/>`: suspect the namespace. HTTP 404: suspect the module name or an unencoded key.
+- Empty `<data/>`: suspect the namespace, then the read rights. HTTP 404: suspect the module name or an unencoded key.
 - `delete` fails on missing data, `create` on existing data; PATCH does not create, PUT removes what the body omits.
 - Candidate enabled: `running` is not writable, `commit` is required; confirmed commit rolls back after 600 s.
 - Locks: `show netconf-yang datastores`, then `clear netconf-yang session`.

@@ -52,7 +52,7 @@ ip dhcp pool ZTP-HTTP
 
 With TFTP, option 150 gives the server and option 67 the path. With HTTP, option 67 contains the whole URL and option 150 is not needed. The `vrf` line is present because this server receives the requests on its own management interface. On an ISC DHCP server, the equivalent of the last line is `option bootfile-name "http://203.0.113.50:8000/ztp/day0.py";`.
 
-The default gateway matters: the new device has no other route to reach a script server in another subnet. If the DHCP server is in another subnet, the first-hop router needs a DHCP relay (`ip helper-address`).
+The default gateway matters: the new device has no other route to reach a script server in another subnet. The DHCP server itself must be on the same network as the new device, according to Cisco's guide.
 
 The device also identifies itself in its DHCP requests: product ID in option 124, serial number or MAC address in option 61. A DHCP server can use them to return a different script to each model or device.
 
@@ -108,7 +108,7 @@ The order is deliberate. If the version is wrong, the script installs the image 
 | --- | --- | --- |
 | `cli.execute(command)` | **One** exec command | Returns the text |
 | `cli.cli(command)` | Exec or configuration commands, separated by ` ; ` | Returns the text of `show` commands, an empty string for configuration |
-| `cli.configure(commands)` | Configuration lines: a list, or one multi-line string | Returns one `ConfigResult` per line; raises an exception when a command fails |
+| `cli.configure(commands)` | Configuration lines: a list, or one multi-line string | Returns a list with one `ConfigResult` per line; a syntax error raises an exception (`CLISyntaxError`) |
 | `cli.executep`, `cli.clip`, `cli.configurep` | Same work | **Prints** the result and returns `None` |
 
 Four rules for Day-0 scripts:
@@ -146,7 +146,7 @@ Find the last line that appeared, and look at the next step:
 | Last sign | Probable cause |
 | --- | --- |
 | Setup dialog, or a prompt with an existing hostname | A startup configuration exists, or somebody used the console |
-| No address acquired | DHCP scope, relay, VLAN, or unsupported port |
+| No address acquired | DHCP scope, no DHCP server on this network, wrong VLAN, or unsupported port |
 | Address, but no `bootfile` in the options | Option 67 missing from the pool |
 | `Attempting bootfile`, then nothing | Wrong path, server down, or no route to it: check option 150 and the gateway |
 | Guest Shell does not start | Not enough flash space or memory |
@@ -187,6 +187,14 @@ In the onboarding information, the image comes with its version, URLs and hash. 
 | No controller, devices installed on networks you do not control, proof of ownership | Secure ZTP with option 143 or 136 |
 | Catalyst Center manages the site and assigns templates and images | Plug and Play |
 | Old devices without Guest Shell | AutoInstall with a configuration file |
+
+**iPXE** solves an earlier problem: loading the software image itself from the network. The bootloader sends DHCP requests through the management port and downloads the boot file named in the reply, over HTTP, FTP or TFTP. It is configured on a device in advance, and it applies no configuration:
+
+| Command | If no DHCP server answers |
+| --- | --- |
+| `boot ipxe forever switch 1` | Repeats the requests until a valid reply arrives, and never starts from the local image |
+| `boot ipxe timeout 200 switch 1` | Starts from the local device after 200 seconds |
+| `default boot ipxe` or `no boot ipxe` | Default mode: starts from the local device, without iPXE |
 
 Whichever method you choose, keep Day 0 small. The first configuration only makes the device reachable and identifiable; the full configuration comes from the tools of the previous chapters, which can check, repeat and roll back. With classic ZTP, assume that anyone on the staging network can read the files: use a dedicated VLAN, put no permanent password in the script or in the configuration files, and replace the Day-0 credentials at the first Ansible run.
 

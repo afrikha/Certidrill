@@ -97,7 +97,7 @@ SW1# guestshell run python3 --version
 | --- | --- | --- |
 | Management interface | Switches with a management port | `app-vnic management guest-interface 0` |
 | VirtualPortGroup | **Routing** platforms | `interface VirtualPortGroup0` with an address, `app-vnic gateway1 virtualportgroup 0 guest-interface 0`, then `guest-ipaddress`; NAT if the subnet is not routed |
-| AppGigabitEthernet | Catalyst 9300 and 9400 | Port in trunk mode, `app-vnic AppGigabitEthernet trunk`, then the VLAN and `guest-ipaddress` |
+| AppGigabitEthernet | Catalyst 9200, 9300 and 9400 (the 9200L has no Guest Shell) | Port in trunk mode, `app-vnic AppGigabitEthernet trunk`, then the VLAN and `guest-ipaddress` |
 
 A script that uses only the `cli` module and local files needs no container network. A script that calls an API or a file server does: configure `app-default-gateway` and `name-server0` under `app-hosting appid guestshell`.
 
@@ -138,7 +138,7 @@ app-hosting appid guestshell
 | `cli("cmd1 ; cmd2")` | EXEC commands; `configure terminal` must be included to configure | The output as a string |
 | `clip("cmd1 ; cmd2")` | The same | Nothing: it prints |
 
-`execute` raises `CLISyntaxError` when IOS rejects the command. `configure` returns result objects with `success`, `command`, `line`, `output` and `notes`; check them instead of assuming that every line was accepted.
+`execute` and `configure` raise an exception (`CLISyntaxError`) for a syntax error. Otherwise, `configure` returns one result object per line, with `success`, `command`, `line`, `output` and `notes`: check `success` instead of assuming that every line was accepted.
 
 This script finds access ports that are error-disabled, writes a report, and re-enables them if asked:
 
