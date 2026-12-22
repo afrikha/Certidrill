@@ -1,0 +1,39 @@
+id: dcai-3a-roce-dscp-to-priority
+objective: "3.1.2"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A company uses DSCP 40 for RoCEv2, because another application already uses DSCP 24. On the switches, DSCP 40 belongs to the no-drop class with `pause pfc-cos 3`. The exhibit shows the adapters of the servers.
+
+    Which command is still necessary on each server?
+exhibits:
+  - id: ex1
+    title: { en: "Adapter settings (summary of mlnx_qos)" }
+    body: |
+      ```text
+      Priority trust state    dscp
+      dscp2prio mapping       24-31 -> priority 3
+                              40-47 -> priority 5
+      PFC enabled on          priority 3
+      RoCEv2 packets          DSCP 40, no VLAN tag
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`mlnx_qos -i eth2 --pfc 0,0,0,0,0,1,0,0`" } }
+    - { id: b, text: { en: "`mlnx_qos -i eth2 --dscp2prio set,3,40`" } }
+    - { id: c, text: { en: "`mlnx_qos -i eth2 --trust pcp`" } }
+    - { id: d, text: { en: "`mlnx_qos -i eth2 --dscp2prio set,40,3`" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      The adapter uses the DSCP, but its table puts 40 in priority 5, and PFC works for priority 3 only. The server would not obey the pauses for its RoCEv2 traffic. One entry of the table must change, so that the servers and the switches use the same priority.
+  options:
+    a: { en: "PFC would follow priority 5 on the servers, but the switches send their pauses for priority 3." }
+    b: { en: "The order of the values is DSCP, then priority. Priorities stop at 7." }
+    c: { en: "The packets have no VLAN tag. The adapter would no longer use the DSCP." }
+references:
+  - title: "Ethernet QoS"
+    url: https://networking-docs.nvidia.com/doca/archive/3-6-0/ethernet-qos
