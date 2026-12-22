@@ -61,6 +61,7 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 | QZ-cbrfir-14 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | QZ-cbrfir-16 | 10 (dragdrop 1, multi 1, ordering 1, single 7), 0 problème |
 | QZ-cbrfir-13 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
+| Q-cbrcor-1b | 50 questions, 0 problème |
 
 ## Review / FIX notes
 
@@ -84,3 +85,4 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 - IOC / IOA: only one Cisco page separates them (NIST says "indicator"): test clear cases only (trace left by a compromise against behavior in progress).
 - CBRFIR ch. 25: Secure Network Analytics record limits and the Secure Endpoint AND/OR filter rule could not be confirmed by Q-cbrfir-2c: confirm on a source or remove.
 - Q-cbrfir-3a: the correct answer is the longest option in 20 of 41 single questions: rebalance in the correction pass. AWS Well-Architected pages on playbooks and runbooks carry a "historical reference only" banner: cite another page (AWS Security Incident Response, NIST, CACAO) where possible, for CBRCOR 1.1 to 1.3 too.
+- `cbrfir-1a-anti-sdelete-remains`: SDelete renames a file it deletes 26 times, so the original name comes from another record (change journal, process events); the documented limit concerns names in free space. Correct the explanation (key unaffected), and ch. 13. Source: https://learn.microsoft.com/en-us/sysinternals/downloads/sdelete
