@@ -1,0 +1,48 @@
+id: dcaci-1a-vapic-ipn-dhcp-relay
+objective: "1.1.2"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A cluster of virtual APICs is remotely attached to a new pod through an IP network. The APICs use the addresses 172.16.0.2 to 172.16.0.4, which IPN1 can ping. The link between IPN1 and Spine201 is up, but Spine201 never appears in the fabric inventory. The exhibit shows the configuration of IPN1.
+
+    What is missing on IPN1?
+exhibits:
+  - id: exhibit
+    title: { en: "Configuration of IPN1 (extract)" }
+    body: |
+      ```text
+      feature ospf
+      feature dhcp
+      service dhcp
+      ip dhcp relay
+      !
+      interface Ethernet1/54.4
+        description to Spine201
+        mtu 9150
+        encapsulation dot1q 4
+        vrf member IPN
+        ip address 192.168.0.1/30
+        ip ospf network point-to-point
+        ip router ospf infra area 0.0.0.0
+        no shutdown
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`switchport trunk allowed vlan 1500` on the interface to Spine201" } }
+    - { id: b, text: { en: "`ip pim rp-address 12.1.1.1 group-list 225.0.0.0/15 bidir` in the VRF" } }
+    - { id: c, text: { en: "`ip dhcp relay address` for each APIC on the interface to Spine201" } }
+    - { id: d, text: { en: "`encapsulation dot1q 3914` on the interface to Spine201" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      A remotely attached cluster discovers the fabric nodes with DHCP relay. The new spine sends DHCP requests on its link to IPN1, and IPN1 must relay them to the infra addresses of the APICs. The features and the relay service are enabled, but the subinterface has no relay address.
+  options:
+    a: { en: "The interface to the spine is a routed subinterface with VLAN 4. VLAN 1500 in this type of design is used toward the APICs." }
+    b: { en: "Multicast is not required for a single pod with a remotely attached APIC cluster." }
+    d: { en: "The interface between the IP network and a spine uses VLAN 4, not the infra VLAN." }
+references:
+  - title: "Deploying Cisco Virtual APIC Using VMware vCenter - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/kb/virtual-apic/deploying-cisco-virtual-apic-using-esxi.html

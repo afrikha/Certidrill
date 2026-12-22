@@ -49,6 +49,7 @@ Started 2026-12-22, while PR #60 (wave 6) was waiting for CI, on the owner's ins
 | Q-dcaci-5b | OK : 43 questions (brouillon), validate 0 problème ; import-best-effort-children ne repose que sur un article de 2019, à relire en FIX |
 | Q-dcaci-5c | OK : 50 questions (brouillon), validate 0 problème ; domaine 5 complet (137 questions) ; aaa-restricted-one-side : sens de la restriction à confirmer en FIX |
 | Q-enauto-2d | OK : 48 questions (brouillon), validate 0 problème ; domaine 2 complet (171 questions) ; ob-configure-result à relire en FIX |
+| Q-dcaci-1a | OK : 41 questions (brouillon), validate 0 problème ; extraits JSON convertis d'exemples Cisco, non testés sur un APIC |
 
 ## Review / FIX notes
 - DCCOR, chapitre 17 et questions liées : SCVMM et vPod présentés comme pris en charge, à vérifier (rapport A-dcaci).
