@@ -195,6 +195,8 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       // Standards and projects the SCOR topics name: OWASP Top 10 for LLM applications, CIS benchmarks, eBPF,
       // Kubernetes security, STIX/TAXII (OASIS), Cloud Security Alliance frameworks.
       "genai.owasp.org", "www.cisecurity.org", "ebpf.io", "kubernetes.io", "oasis-open.github.io", "cloudsecurityalliance.org",
+      // Model Context Protocol and Python FastMCP (AUTOCOR 4.3); the Cisco providers on the Terraform Registry (AUTOCOR 1.2).
+      "modelcontextprotocol.io", "gofastmcp.com", "registry.terraform.io",
     ],
     // Shared hosts are not Cisco's: only the references these exams need count as documentation here
     // (learn.microsoft.com stays Microsoft's and docs.aws.amazon.com AWS's for vendorOfUrl, which localizes them).
@@ -216,7 +218,8 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "man7.org": ["/linux/man-pages/"],
       "docs.aws.amazon.com": ["/iam/", "/amazons3/", "/elasticloadbalancing/"],
       "www.gnu.org": ["/software/bash/", "/software/diffutils/"],
-      "github.com": ["/meraki/dashboard-api-python", "/ciscodevnet/"],
+      "github.com": ["/meraki/dashboard-api-python", "/ciscodevnet/", "/modelcontextprotocol/python-sdk"],
+      "registry.terraform.io": ["/providers/ciscodevnet/"],
       "www.w3.org": ["/tr/"],
       "www.lockheedmartin.com": ["/en-us/capabilities/cyber/cyber-kill-chain.html"],
       "www.hhs.gov": ["/hipaa/"],
@@ -236,7 +239,7 @@ export const VENDORS: Record<VendorKey, Vendor> = {
     // Cisco publishes no partial credit.
     scoring: { multi: "all_or_nothing", dragdrop: "all_or_nothing", command: "per_check", manifest: "per_check" },
     glossary: null,
-    catalogOrder: ["ccst-it", "ccst-net", "ccst-cyber", "ccna", "ccna-auto", "ccna-cyber", "encor", "enarsi", "ensdwi", "scor", "sise", "dccor"],
+    catalogOrder: ["ccst-it", "ccst-net", "ccst-cyber", "ccna", "ccna-auto", "ccna-cyber", "encor", "enarsi", "ensdwi", "scor", "sise", "dccor", "autocor"],
   },
 };
 

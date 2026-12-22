@@ -6,7 +6,7 @@ Prints the task ids."""
 import os, sys, subprocess, json, yaml
 
 ROOT = "/home/user/Certidrill"
-TODAY = "2026-12-15"
+TODAY = "2026-12-22"
 mode, cert = sys.argv[1], sys.argv[2]
 bp = yaml.safe_load(open(f"{ROOT}/content/{cert}/blueprint.yaml"))
 en_only = bp["certification"].get("languages", ["en", "fr"]) == ["en"]
@@ -38,7 +38,7 @@ TOPIC_WEIGHTS = {"ccna": {
 # Other certifications: equal weight per topic unless set here.
 TOPIC_WEIGHT = TOPIC_WEIGHTS.get(cert, {})
 # Pipeline file of each wave (default: wave 2).
-WAVE = {"encor": "cisco3", "enarsi": "cisco4", "scor": "cisco4", "sise": "cisco5", "dccor": "cisco5", "ensdwi": "cisco6"}
+WAVE = {"encor": "cisco3", "enarsi": "cisco4", "scor": "cisco4", "sise": "cisco5", "dccor": "cisco5", "ensdwi": "cisco6", "autocor": "cisco6"}
 NETWORK = cert in ("ccna", "ccst-net", "encor", "enarsi", "sise", "ensdwi")
 # Data center: NX-OS (Nexus 9000) is the CLI of the exam, not IOS XE.
 NXOS = cert in ("dccor",)

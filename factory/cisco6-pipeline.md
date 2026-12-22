@@ -23,6 +23,7 @@ Started 2026-12-15, after wave 5 was merged (PR #58), under the owner's standing
 | C-ensdwi-6 | OK : chapitres 53, 54, 61, 62 (EN) ; cours complet, check-cert ensdwi sans problème (60/60 objectifs) |
 | Q-ensdwi-1a | OK : 45 questions (brouillon), validate 0 problème |
 | Q-ensdwi-1b | OK : 46 questions (brouillon), validate 0 problème ; 8 exhibits seulement |
+| Orchestrator (reprise 2026-12-22) | reprise sur « Reprends » : main fusionnée dans la branche ; Q-ensdwi-2a..6b lancés (12) ; AUTOCOR : hôtes modelcontextprotocol.io, gofastmcp.com, registry.terraform.io (/providers/ciscodevnet/) et github.com/modelcontextprotocol/python-sdk ajoutés à l'entrée cisco de lib/vendors.ts, autocor en fin de catalogOrder (test mis à jour), WAVE autocor → cisco6 ; A-autocor lancé |
 
 ## Review / FIX notes
 - ENSDWI Umbrella vs Secure Access : les guides Catalyst SD-WAN documentent à la fois l'intégration Cisco Umbrella et l'intégration Cisco Secure Access (depuis 20.13.1 / 17.13.1a) ; R-cisco-12 confirme qu'Umbrella n'est pas renommé côté SD-WAN, alors que le profil ENCOR parle de « Secure Access DNS Defense (formerly Umbrella DNS) ». Décision orchestrateur : écrire les deux noms tels que les guides SD-WAN les emploient ; aucune réponse ne doit dépendre du choix entre ces noms.
