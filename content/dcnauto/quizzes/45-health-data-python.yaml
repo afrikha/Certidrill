@@ -1,0 +1,406 @@
+chapter: 45-health-data-python
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcnauto-qz-45-01
+    objective: "4.6.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Python script feeds a dashboard that shows only the number of anomalies of the fabric `DC1` for each severity. No other information about the anomalies is needed.
+
+        Which resource of the Nexus Dashboard API should the script read?
+    body:
+      options:
+        - { id: a, text: { en: "`/api/v1/analyze/anomalies/details`" } }
+        - { id: b, text: { en: "`/api/v1/manage/fabrics/DC1/switches`" } }
+        - { id: c, text: { en: "`/api/v1/analyze/anomalies/summary`" } }
+        - { id: d, text: { en: "`/api/v1/infra/login`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The summary returns the counts by severity in one reply. The script has no list to read page by page and nothing to count itself.
+      options:
+        a: { en: "This resource returns one record for each anomaly, in pages. The script would have to read them all and count them." }
+        b: { en: "This resource describes the switches, with one anomaly level for each switch. It doesn't give the number of anomalies of the fabric." }
+        d: { en: "This resource opens a session and returns a token. It contains no health data." }
+    references:
+      - title: "Nexus Dashboard Analyze v1"
+        url: https://pubhub.devnetcloud.com/media/nexus-dashboard-api-v1/docs/reference/nexus_dashboard_analyze_v_1_1_1_209.json
+
+  # ------------------------------------------------------------------ 2
+  - id: dcnauto-qz-45-02
+    objective: "4.6.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        After each change, a pipeline runs a Python health script. The script counts the problems in the variable `found` and prints them. The pipeline always continues, even when the script has printed several problems.
+
+        Which line should the engineer add at the end of the script?
+    body:
+      options:
+        - { id: a, text: { en: "`sys.exit(1 if found else 0)`" } }
+        - { id: b, text: { en: "`print(\"FAILED\" if found else \"OK\")`" } }
+        - { id: c, text: { en: "`return found`" } }
+        - { id: d, text: { en: "`sys.exit(0 if found else 1)`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A pipeline or a scheduler looks at the exit code of the process, not at the text. Zero means success, and any other value means failure. Without `sys.exit()`, a script that reaches its last line ends with 0.
+      options:
+        b: { en: "The text changes, but the exit code is still 0, so the pipeline continues." }
+        c: { en: "`return` is valid only inside a function. At the end of a script, it is a syntax error." }
+        d: { en: "The values are reversed: the pipeline would stop when the network is healthy, and continue when it isn't." }
+    references:
+      - title: "sys — System-specific parameters and functions — Python 3.15.3 documentation"
+        url: https://docs.python.org/3/library/sys.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dcnauto-qz-45-03
+    objective: "4.6.1"
+    difficulty: 2
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        An engineer writes the list of the requests that a health script sends to `Leaf101` with NX-API and to Nexus Dashboard.
+
+        Match each question with the request that answers it. Each request can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: vpc, text: { en: "`show vpc`" } }
+        - { id: res, text: { en: "`show system resources`" } }
+        - { id: pwr, text: { en: "`show environment power`" } }
+        - { id: tmp, text: { en: "`show environment temperature`" } }
+        - { id: bgp, text: { en: "`show bgp vrf all all summary`" } }
+        - { id: nd, text: { en: "`GET /api/v1/manage/fabrics/DC1/switches`" } }
+      targets:
+        - { id: t1, text: { en: "How much memory does the supervisor use?" } }
+        - { id: t2, text: { en: "Is the peer keepalive alive?" } }
+        - { id: t3, text: { en: "Which switches no longer match the intent?" } }
+        - { id: t4, text: { en: "How many prefixes does each neighbor send?" } }
+        - { id: t5, text: { en: "Has one of the power supplies failed?" } }
+    answer:
+      mapping: { t1: res, t2: vpc, t3: nd, t4: bgp, t5: pwr }
+    explanation:
+      correct:
+        en: |
+          `show system resources` gives the processor and the memory. `show vpc` gives the state of the peer, of the keepalive and of each vPC. The BGP summary gives the state and the received prefixes for each neighbor. Only Nexus Dashboard holds the intent, and it returns the configuration status of each switch in the list of the fabric.
+      options:
+        tmp: { en: "This command returns the sensors with their temperature and alarm state. No question concerns the temperature." }
+        res: { en: "`show system resources` concerns the processor and the memory, not the hardware resources such as the power supplies." }
+    references:
+      - title: "Nexus Dashboard Manage v1"
+        url: https://pubhub.devnetcloud.com/media/nexus-dashboard-api-v1/docs/reference/nexus_dashboard_manage_v_1_1_1_411.json
+      - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - NX-API CLI [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/m-nx-api-cli.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dcnauto-qz-45-04
+    objective: "4.6.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The report of a script shows `vPC peer: peer-ok` for `Leaf109`. On this switch, somebody has removed the vPC feature by mistake. The exhibit shows the code and the element that NX-API returned for the command.
+
+        Which change makes the report correct?
+    exhibits:
+      - id: code
+        title: { en: "Script (extract)" }
+        body: |
+          ```text
+          reply = session.post(f"https://{host}/ins", json=payload, timeout=(5, 60))
+          reply.raise_for_status()
+          o = reply.json()["ins_api"]["outputs"]["output"]
+          body = o.get("body") or {}
+          print("vPC peer:", body.get("vpc-peer-status", "peer-ok"))
+          ```
+      - id: elem
+        title: { en: "Element for Leaf109, HTTP status 200" }
+        body: |
+          ```json
+          {"input": "show vpc", "code": "400", "msg": "Input CLI command error"}
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Call `raise_for_status()` a second time, after the line that reads the JSON" } }
+        - { id: b, text: { en: "Raise the second value of `timeout`, so that the switch returns the `body`" } }
+        - { id: c, text: { en: "Replace `o.get(\"body\") or {}` with `o.get(\"body\", {})` to keep the errors" } }
+        - { id: d, text: { en: "Test `o[\"code\"]` first, and print `NO DATA` with `msg` if it isn't `200`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The HTTP status concerns the exchange, and `code` concerns the command. Here the exchange is correct, but the command has failed and there is no `body`. The script then uses its default value, `peer-ok`, and invents a healthy state. A failed command must appear in the report as missing data, and a default value must never be a good one.
+      options:
+        a: { en: "The HTTP status is 200, so this method raises nothing, however often it is called." }
+        b: { en: "The switch has already answered: the command is refused. More time doesn't change the reply." }
+        c: { en: "Both forms give an empty dictionary when `body` is absent, and the default value `peer-ok` is printed again." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - NX-API CLI [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/m-nx-api-cli.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dcnauto-qz-45-05
+    objective: "4.6.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Python script on a central server must read the vPC state of 20 Nexus switches. A security rule forbids `feature nxapi` on these switches, but SSH is permitted. The script must receive structured data, and no script may run on the switches.
+
+        How should the script obtain the data?
+    body:
+      options:
+        - { id: a, text: { en: "Send `show vpc` to the URL `/ins` with the type `cli_show`" } }
+        - { id: b, text: { en: "Call `clid(\"show vpc\")` from the `cli` module on the server" } }
+        - { id: c, text: { en: "Run `show vpc | json` over SSH and read the text with `json.loads()`" } }
+        - { id: d, text: { en: "Run `show vpc` over SSH and find the values with regular expressions" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          On NX-OS, `| json` makes the switch return the output of a show command as JSON, in an ordinary terminal session. `json.loads()` changes this text into a Python dictionary. No feature other than SSH is needed.
+      options:
+        a: { en: "The URL `/ins` belongs to NX-API, which answers only if `feature nxapi` is enabled." }
+        b: { en: "The module `cli` exists in the Python of the switch. `clid()` runs on one switch and reads this switch only." }
+        d: { en: "This returns text meant for a person. The script would depend on the layout, and the requirement is structured data." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - NX-API CLI [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/m-nx-api-cli.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dcnauto-qz-45-06
+    objective: "4.6.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        An engineer writes the body of a function that examines one port of a Cloud Scale switch. It must return the number of new CRC errors that this link itself has caused during five minutes, or the text `sample again` if the counters were cleared in the meantime. Two helpers exist:
+
+        - `read_counters(port)` returns the present values of `eth_crc` and `eth_stomped_crc`;
+        - `growth(old, new)` returns the increase of `eth_crc` and the increase of `eth_stomped_crc`, in this order.
+
+        Which six lines form the function, in order? To answer, move the appropriate lines from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 6
+      actions:
+        - { id: calc, text: { en: "`crc, stomped = growth(before, after)`" } }
+        - { id: ret, text: { en: "`return crc - stomped`" } }
+        - { id: bad, text: { en: "`return int(after[\"eth_crc\"])`" } }
+        - { id: before, text: { en: "`before = read_counters(port)`" } }
+        - { id: rev, text: { en: "`crc, stomped = growth(after, before)`" } }
+        - { id: after, text: { en: "`after = read_counters(port)`" } }
+        - { id: reset, text: { en: "`if crc < 0: return \"sample again\"`" } }
+        - { id: wait, text: { en: "`time.sleep(300)`" } }
+    answer:
+      sequence: [ before, wait, after, calc, reset, ret ]
+    explanation:
+      correct:
+        en: |
+          An error counter has a meaning only as a difference between two readings. A negative difference shows that the counter restarted from zero, so this case comes before the result. Stomped errors arrive already marked by a switch upstream. The errors that remain after the subtraction point to this link.
+      options:
+        rev: { en: "The arguments are reversed. A growing counter would give a negative number, and the function would always ask for a new sample." }
+        bad: { en: "This is the total since the counters were last cleared. It contains old errors and stomped errors." }
+    references:
+      - title: "Identify and Trace Nexus 9000 Cloud Scale ASIC CRC - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/switches/nexus-9000-series-switches/216239-nexus-9000-cloud-scale-asic-crc-identifi.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dcnauto-qz-45-07
+    objective: "4.6.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script must report the switches whose CPU idle rate is under 20 percent. The exhibit shows the test and the values that NX-API returned. The script ends without an error.
+
+        Which switches does the script report?
+    exhibits:
+      - id: code
+        title: { en: "Script (extract) and values" }
+        body: |
+          ```text
+          for host, system in results.items():
+              if system["cpu_state_idle"] < "20":
+                  print(host, system["cpu_state_idle"])
+
+          # results
+          {"Leaf101": {"cpu_state_idle": "84.01"},
+           "Leaf102": {"cpu_state_idle": "9.50"},
+           "Leaf103": {"cpu_state_idle": "15.20"},
+           "Leaf104": {"cpu_state_idle": "100.00"}}
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "`Leaf102` and `Leaf103`" } }
+        - { id: b, text: { en: "`Leaf103` and `Leaf104`" } }
+        - { id: c, text: { en: "`Leaf103` only" } }
+        - { id: d, text: { en: "`Leaf102`, `Leaf103` and `Leaf104`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Both sides of the comparison are strings, and Python compares strings character by character. `"15.20"` and `"100.00"` start with `1`, which comes before `2`, so they are "smaller" than `"20"`. `"9.50"` starts with `9`, so the busiest switch is missing, and an idle switch is reported. The correct test is `float(system["cpu_state_idle"]) < 20`.
+      options:
+        a: { en: "This is the result of a comparison of numbers, after a conversion with `float()`. The script doesn't convert the values." }
+        c: { en: "`\"100.00\"` is also before `\"20\"` in the order of strings, because its first character is `1`." }
+        d: { en: "`\"9.50\"` isn't before `\"20\"`: the character `9` comes after `2`." }
+    references:
+      - title: "6. Expressions — Python 3.15.3 documentation"
+        url: https://docs.python.org/3/reference/expressions.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dcnauto-qz-45-08
+    objective: "4.6.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A script reads the list of the switches in Nexus Dashboard, then sends `show` commands with NX-API to the suspect switches. To shorten the code, a developer prepares a single session for everything, as the exhibit shows. The script works.
+
+        Which two problems does this session create? (Choose two.)
+    exhibits:
+      - id: code
+        title: { en: "Preparation of the session" }
+        body: |
+          ```text
+          s = requests.Session()
+          s.verify = os.environ["CA_FILE"]
+          s.headers.update({"X-Nd-Username": os.environ["ND_USER"],
+                            "X-Nd-Apikey": os.environ["ND_API_KEY"]})
+          s.auth = (os.environ["NXOS_USER"], os.environ["NXOS_PASSWORD"])
+
+          # then: s.get("https://nd.example.com/api/v1/manage/...", timeout=30)
+          #       s.post(f"https://{switch}/ins", json=payload, timeout=30)
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The certificates of the switches aren't verified, because `verify` keeps the first host" } }
+        - { id: b, text: { en: "Each switch that the script contacts receives the API key of Nexus Dashboard" } }
+        - { id: c, text: { en: "The timeout of the first request applies to all the next ones" } }
+        - { id: d, text: { en: "Nexus Dashboard receives the user name and the password of the switches" } }
+        - { id: e, text: { en: "The API key is visible to any system between the script and the switches" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          The headers and the authentication of a session are default data for **all** its requests, whatever the host. The API key therefore goes to every switch, and the switch account goes to Nexus Dashboard in the `Authorization` header. A system that is compromised would then give access to the others. Two sessions, one for each API, solve the problem.
+      options:
+        a: { en: "`verify` also applies to all the requests, so each certificate is checked with the CA file." }
+        c: { en: "`timeout` is an argument of each call. A session doesn't keep it." }
+        e: { en: "The requests use HTTPS with a verified certificate, so the headers are encrypted in transit. The problem is at the ends of the connection." }
+    references:
+      - title: "Advanced Usage — Requests 2.34.2 documentation"
+        url: https://requests.readthedocs.io/en/latest/user/advanced/
+
+  # ------------------------------------------------------------------ 9
+  - id: dcnauto-qz-45-09
+    objective: "4.6.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script counts the BGP sessions of `Border101` that are down. It prints `3 sessions, 0 down`, although an operator sees a session in the state Idle. The function `rows()` returns the rows of a table, always as a list. The exhibit shows the code and the rows that the switch returned.
+
+        What must the engineer change?
+    exhibits:
+      - id: code
+        title: { en: "Script (extract)" }
+        body: |
+          ```text
+          sessions = {}
+          for vrf in rows(body, "vrf"):
+              for af in rows(vrf, "af"):
+                  for saf in rows(af, "saf"):
+                      for n in rows(saf, "neighbor"):
+                          sessions[n["neighborid"]] = n["state"]
+          down = [ip for ip, state in sessions.items() if state != "Established"]
+          print(len(sessions), "sessions,", len(down), "down")
+          ```
+      - id: rows
+        title: { en: "Rows of show bgp vrf all all summary" }
+        body: |
+          ```text
+          vrf-name-out   af-name        neighborid   state
+          PROD           IPv4 Unicast   10.1.1.1     Idle
+          PROD           IPv4 Unicast   10.1.1.5     Established
+          TEST           IPv4 Unicast   10.1.1.1     Established
+          TEST           IPv4 Unicast   10.1.1.9     Established
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Put the VRF and the address family in the key of `sessions`, with the neighbor" } }
+        - { id: b, text: { en: "Test `state == \"Idle\"`, because `Idle` isn't the opposite of `Established`" } }
+        - { id: c, text: { en: "Move the test of `down` into the outer loop, so that it runs once for each VRF" } }
+        - { id: d, text: { en: "Replace the command with `show bgp sessions`, which contains the sessions that are down" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The same address, 10.1.1.1, is a neighbor in two VRFs. The dictionary has one entry for each address, so the row of the VRF `TEST` replaces the row of `PROD`, and the Idle state disappears. The count is a clue: 3 sessions for 4 rows. With a key such as `(vrf, af, neighbor)`, each row keeps its own entry.
+      options:
+        b: { en: "The test already finds every state other than `Established`. The Idle state is no longer in the dictionary when the test runs." }
+        c: { en: "The entry of `PROD` would still be replaced when the loop reaches `TEST`, and the final count would still be wrong." }
+        d: { en: "The command already returns the session that is down: it is in the first row. The script loses it afterward." }
+    references:
+      - title: "BGP Commands - Cisco Nexus 9000 Series NX-API CLI, Release 9.3(x) - Cisco DevNet"
+        url: https://developer.cisco.com/docs/cisco-nexus-9000-series-nx-api-cli-reference/latest/bgp-commands/
+
+  # ------------------------------------------------------------------ 10
+  - id: dcnauto-qz-45-10
+    objective: "4.6.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        At 10:15, a technician changes the transceiver of `Ethernet1/49` on `Leaf101`, a Cloud Scale switch. A script reads the counters of this port every ten minutes. The exhibit shows its readings. `eth_crc` counts all the frames received with a CRC error, stomped or not.
+
+        Which three conclusions can the engineer draw from these readings? (Choose three.)
+    exhibits:
+      - id: readings
+        title: { en: "Ethernet1/49 of Leaf101" }
+        body: |
+          ```text
+          time     eth_crc   eth_stomped_crc
+          10:00       5000              4800
+          10:10       5000              4800
+          10:20       5600              5400
+          10:30       6200              5950
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "The port received no new CRC error between 10:00 and 10:10" } }
+        - { id: b, text: { en: "The 5,000 errors of the first reading occurred on the same day" } }
+        - { id: c, text: { en: "The new errors between 10:10 and 10:20 come from upstream of this link" } }
+        - { id: d, text: { en: "This link caused 250 errors between 10:10 and 10:30" } }
+        - { id: e, text: { en: "The counters were cleared when the transceiver was changed" } }
+        - { id: f, text: { en: "Between 10:20 and 10:30, 50 new errors point to this link itself" } }
+    answer: { optionIds: [a, c, f] }
+    explanation:
+      correct:
+        en: |
+          The conclusions come from the differences. From 10:00 to 10:10, nothing changes. From 10:10 to 10:20, both counters grow by 600: all the new errors were already stomped, so the corruption is behind the neighbor. From 10:20 to 10:30, `eth_crc` grows by 600 and `eth_stomped_crc` by 550. The 50 other frames had a bad CRC without the mark, which points to the cable or a transceiver of this link.
+      options:
+        b: { en: "A single reading gives a total since the counters were last cleared. It doesn't say when the errors occurred." }
+        d: { en: "250 is the difference between the two totals at 10:30. It contains the 200 errors that already existed at 10:00, so only 50 are new." }
+        e: { en: "After a reset, the next value would restart from zero. Here, no value is lower than the previous one." }
+    references:
+      - title: "Identify and Trace Nexus 9000 Cloud Scale ASIC CRC - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/switches/nexus-9000-series-switches/216239-nexus-9000-cloud-scale-asic-crc-identifi.html
