@@ -16,7 +16,7 @@ Order of evaluation:
 
 - **AWS network ACL**: from the lowest rule number; the first match applies. A custom ACL needs a rule for the return traffic, usually on ephemeral ports.
 - **Azure NSG**: priority 100 to 4096, the lowest number first; the default rules come last, from 65000.
-- **Google Cloud**: by default, hierarchical policies, then VPC firewall rules, then global and regional network firewall policies. A hierarchical rule can allow, deny, or pass the decision on with `goto_next`. The [order can be changed](https://docs.cloud.google.com/firewall/docs/firewall-policies-rule-eval-order) so that network policies come before VPC rules.
+- **Google Cloud**: by default, hierarchical policies, regional system firewall policies, VPC firewall rules, global network firewall policies, then regional ones. A hierarchical rule can allow, deny, or pass the decision on with `goto_next`. The [enforcement order](https://docs.cloud.google.com/firewall/docs/firewall-policies-rule-eval-order) of the VPC network is `AFTER_CLASSIC_FIREWALL` by default. With `BEFORE_CLASSIC_FIREWALL`, the global and regional network policies come before the VPC firewall rules.
 
 > **Exam trap.** Only AWS network ACLs are stateless here. "The session opens in one direction, the reply is dropped" points to a network ACL without its return rule, never to a security group, an NSG or a VPC firewall rule.
 
@@ -27,11 +27,11 @@ Inside one virtual network, traffic is routed directly, so the workload rules do
 
 | | Direct path | Inspected path |
 | --- | --- | --- |
-| AWS | [VPC peering](https://docs.aws.amazon.com/vpc/latest/peering/vpc-peering-basics.html): not transitive | [Transit gateway](https://docs.aws.amazon.com/vpc/latest/tgw/how-transit-gateways-work.html) route tables that send traffic to an inspection VPC or to a Network Firewall attachment |
+| AWS | [VPC peering](https://docs.aws.amazon.com/vpc/latest/peering/vpc-peering-basics.html): not transitive, and a VPC can't use the internet gateway, NAT device, VPN or Direct Connect connection of its peer | [Transit gateway](https://docs.aws.amazon.com/vpc/latest/tgw/how-transit-gateways-work.html) route tables that send traffic to an inspection VPC or to a Network Firewall attachment |
 | Azure | [Virtual network peering](https://learn.microsoft.com/en-us/azure/virtual-network/virtual-network-peering-overview) | Hub with Azure Firewall or an appliance, and user-defined routes (UDRs) in the spokes; or a secured Virtual WAN hub with routing intent |
 | Google Cloud | [VPC Network Peering](https://docs.cloud.google.com/vpc/docs/vpc-peering): not transitive, and firewall rules aren't exchanged | [Firewall endpoint](https://docs.cloud.google.com/firewall/docs/about-firewall-endpoints) in the zone of the VMs, without a routing change; or appliances behind an internal passthrough load balancer used as next hop |
 
-**AWS: keep the flow symmetric.** A stateful appliance must see both directions. By default, the transit gateway keeps traffic in the Availability Zone where it originated, so the reply can reach an appliance in another zone, which drops it. **Appliance mode** on the attachment of the inspection VPC keeps a flow on the same network interface for its whole life. It is enabled automatically on a Network Firewall attachment.
+**AWS: keep the flow symmetric.** A stateful appliance must see both directions. By default, the transit gateway keeps traffic in the Availability Zone where it originated, so the reply can reach an appliance in another zone, which drops it. **Appliance mode** on the attachment of the inspection VPC keeps a flow on the same network interface for its whole life. It is enabled automatically on a Network Firewall attachment. When an appliance forwards the traffic between two instances, a security group rule must name the other side by IP address or subnet range: a [reference to its security group](https://docs.aws.amazon.com/vpc/latest/peering/vpc-peering-security-groups.html) doesn't allow the traffic.
 
 **Azure: the spoke's default route isn't enough.** A UDR for 0.0.0.0/0 toward the firewall doesn't catch traffic to a directly peered network, because the system route for the peer's prefix is longer. Add a UDR with the peer's prefix. In a classic hub:
 
@@ -41,7 +41,7 @@ Inside one virtual network, traffic is routed directly, so the workload rules do
 
 **Azure Virtual WAN** replaces these tables with [routing intent](https://learn.microsoft.com/en-us/azure/virtual-wan/how-to-routing-policies). A hub accepts one policy for internet traffic and one for private traffic, each with a single next hop. The private policy covers all branch and virtual network traffic in and out of the hub, including branch-to-branch and inter-hub traffic.
 
-**Google Cloud: steering without routes.** A rule in a firewall policy with the action `apply_security_profile_group` sends the matching traffic to the firewall endpoint of the zone. With third-party appliances, you use a static route or a policy-based route whose next hop is an internal passthrough load balancer.
+**Google Cloud: steering without routes.** A rule in a firewall policy with the action `apply_security_profile_group` sends the matching traffic to the firewall endpoint of the zone. With third-party appliances, the next hop of a route is an internal passthrough load balancer. A static route can do this for destinations outside the network, but it can't match a [subnet route](https://docs.cloud.google.com/vpc/docs/routes) or a part of it. Between two subnets of one VPC network, use a **policy-based route**, which is evaluated first.
 
 > **Exam trap.** The default NSG rules allow everything inside the `VirtualNetwork` tag, which includes peered networks and on-premises prefixes. "We have an NSG, so the tiers are isolated" is wrong until a deny rule with a priority under 4096 exists.
 
@@ -60,7 +60,7 @@ Backhaul always comes down to a default route that points toward the sites. Its 
 
 | | How to attract the traffic | What can defeat it |
 | --- | --- | --- |
-| AWS | The customer gateway advertises 0.0.0.0/0 over BGP, and the VPC route table propagates it; or a static route to the gateway | A static 0.0.0.0/0 route to an internet gateway: static wins over propagated for the same prefix |
+| AWS | The customer gateway advertises 0.0.0.0/0 over BGP, and the VPC route table propagates it; or a static route to the gateway | A static 0.0.0.0/0 route to an internet gateway: static wins over propagated for the same prefix. For Amazon S3 and DynamoDB, the more specific route of a [gateway endpoint](https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html) |
 | Azure | [Advertise 0.0.0.0/0 over BGP](https://learn.microsoft.com/en-us/azure/virtual-network/virtual-networks-udr-overview), or set a [default site](https://learn.microsoft.com/en-us/azure/vpn-gateway/site-to-site-tunneling) on the VPN gateway | A UDR for 0.0.0.0/0 with next hop Internet: a UDR wins over BGP, which wins over a system route |
 | Google Cloud | Cloud Router learns 0.0.0.0/0 over VPN or Interconnect | The system-generated [default route](https://docs.cloud.google.com/vpc/docs/routes) to the internet gateway, or a static one with a better priority. You can delete the system route |
 
@@ -68,11 +68,11 @@ For the same prefix length only: in the three clouds, a more specific route is c
 
 Central inspection in the cloud needs an exit of its own:
 
-- **AWS**: the spokes route 0.0.0.0/0 to the transit gateway, which sends it to a VPC that has a firewall, a [NAT gateway](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html) and an internet gateway. A blackhole route for the other VPC ranges can block traffic between spokes.
-- **Azure**: UDR 0.0.0.0/0 to the firewall in the hub, or the internet policy of routing intent.
+- **AWS**: the spokes route 0.0.0.0/0 to the transit gateway, which sends it to a VPC that has a firewall, a [NAT gateway](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html) and an internet gateway. To stop the traffic between spokes, add a blackhole route for the private ranges to the transit gateway route table **associated with the spokes**. In the table of the egress VPC, it would lose to the more specific routes of the spokes.
+- **Azure**: UDR 0.0.0.0/0 to the firewall in the hub, or the internet policy of routing intent. In a Virtual WAN hub, the opposite choice, inspection and then exit through the sites, is the [forced tunnel mode](https://learn.microsoft.com/en-us/azure/virtual-wan/about-internet-routing): a private policy with 0.0.0.0/0 as an additional prefix, and no internet policy.
 - **Google Cloud**: a default route toward an internal passthrough load balancer in front of the appliances.
 
-New Azure virtual networks change a habit: with API versions after 31 March 2026, subnets are [private by default](https://learn.microsoft.com/en-us/azure/virtual-network/ip-services/default-outbound-access). A VM needs an explicit outbound method: NAT gateway, public IP address, load balancer outbound rule, or a UDR to a firewall.
+New Azure virtual networks change a habit: with API versions after 31 March 2026, subnets are [private by default](https://learn.microsoft.com/en-us/azure/virtual-network/ip-services/default-outbound-access). A VM needs an explicit outbound method: NAT gateway, public IP address, load balancer outbound rule, or a UDR to a firewall. A UDR with next hop Internet isn't one: in a private subnet, it doesn't work without one of these methods.
 
 > **Exam tip.** "Users reach the internet from the VPC although the router advertises a default route" is a route preference question. Look for the static route or the UDR that wins, not for a BGP problem.
 
@@ -89,7 +89,7 @@ NAT services are outbound only. An AWS NAT gateway and Google [Cloud NAT](https:
 
 **AWS: route before the subnet.** By default, a packet from the internet gateway goes straight to its subnet. A [gateway route table](https://docs.aws.amazon.com/vpc/latest/userguide/gateway-route-tables.html) associated with the internet gateway changes that: its routes can point to a Gateway Load Balancer endpoint or a network interface. The application subnet needs the opposite route, 0.0.0.0/0 to the same endpoint, so that replies cross the same firewall.
 
-**Azure: inbound and forced tunneling conflict.** If the internet traffic of a hub goes to the sites, the reply to an inbound connection would leave by another path. In a Virtual WAN hub in forced tunnel mode, DNAT isn't supported. Azure Firewall outside Virtual WAN needs a [Management network interface](https://learn.microsoft.com/en-us/azure/firewall/forced-tunneling) to combine the two. Keep a direct internet exit for the firewall that publishes services.
+**Azure: inbound and forced tunneling conflict.** If the internet traffic of a hub goes to the sites, the reply to an inbound connection would leave by another path. For this reason, DNAT isn't supported in a Virtual WAN hub in forced tunnel mode. Azure Firewall outside Virtual WAN needs a [Management network interface](https://learn.microsoft.com/en-us/azure/firewall/forced-tunneling) to combine the two. Keep a direct internet exit for the firewall that publishes services.
 
 **All clouds: open the source, not only the port.** For administration, prefer the VPN or the private circuit: the rule then names the on-premises prefix, and no public address is needed.
 

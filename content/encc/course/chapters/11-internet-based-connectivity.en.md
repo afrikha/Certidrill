@@ -37,14 +37,14 @@ What the three gateways have in common:
 - They are designed for **route-based** VPNs: your router ends the tunnel on a tunnel interface, and the routing table decides what enters it. A policy-based device, whose access list defines the traffic to encrypt, can work, but with restrictions. AWS accepts only one pair of security associations per tunnel, whereas some devices create one for each access list entry.
 - They reduce the usable packet size. AWS doesn't support path MTU discovery on a VPN connection, so you set the tunnel MTU and clamp the TCP MSS on your side (chapter 31).
 
-By default, AWS waits for your router to start IKE, but you can configure the connection so that AWS starts it. When your router is behind NAT, Azure asks that it start the tunnel.
+By default, AWS waits for your router to start IKE, but you can configure the connection so that AWS starts it. When your router is behind NAT, Azure asks that it start the tunnel, and the AWS customer gateway takes the public address of the NAT device. If the router's address changes, a private certificate from AWS Private CA lets you create the customer gateway without an address.
 
 > **Exam trap.** No GRE goes inside an AWS Site-to-Site VPN tunnel. The AWS requirements ask for a logical interface that adds no other encapsulation, such as GRE or IP in IP. GRE belongs to Transit Gateway Connect, which is carried by a VPC or Direct Connect attachment.
 
 <!-- section: native-availability | objectives: 1.1.1 -->
 ## Native IPsec: tunnels, availability and routing
 
-Each provider builds redundancy differently. Learn this table by heart.
+Each provider builds redundancy differently.
 
 | | AWS Site-to-Site VPN | Azure VPN Gateway | Google Cloud HA VPN |
 | --- | --- | --- | --- |
@@ -73,7 +73,7 @@ When the number of virtual networks grows, the gateway changes.
 | Azure | VPN gateway in the virtual network | Virtual WAN hub, with its own VPN gateway; it is also the answer above 100 site-to-site tunnels |
 | Google Cloud | HA VPN gateway and Cloud Router, tied to one VPC network and one region | Network Connectivity Center, with VPC networks and HA VPN tunnels as spokes |
 
-The choice of the hub decides features too. On AWS, ECMP, Large Bandwidth Tunnels, IPv6 and **accelerated VPN** need more than a virtual private gateway. Accelerated VPN takes your traffic into the AWS global network at the nearest edge location. It needs a transit gateway and is chosen when the connection is created.
+The choice of the hub decides features too. On AWS, ECMP, Large Bandwidth Tunnels, IPv6 and **accelerated VPN** need more than a virtual private gateway. Accelerated VPN takes your traffic into the AWS global network at the nearest edge location. It needs a transit gateway, and you can't turn it on for an existing connection: you create a new one, move the traffic, and delete the old one.
 
 Counting tunnels shows the limit of the native model. Take 40 branches that each need two tunnels to AWS, two to an active-active Azure gateway and two to HA VPN. That makes 40 × 6 = 240 tunnels, each with a key, an address pair and a BGP neighbor to configure and monitor.
 
@@ -88,7 +88,10 @@ With **Cloud OnRamp for Multicloud**, SD-WAN Manager deploys a **cloud gateway**
 | Azure | A redundant pair of Catalyst 8000V as a network virtual appliance inside a Virtual WAN hub; no transit virtual network | eBGP with the virtual hub, to which the virtual networks are connected |
 | Google Cloud | Two to eight Catalyst 8000V, with interfaces in three reserved VPCs | Cloud Routers and Network Connectivity Center, with BGP |
 
-The path of a packet is: branch host, **service VPN** on the edge router, SD-WAN tunnel, service VPN on the cloud gateway, cloud hub, workload. SD-WAN Manager discovers the virtual networks, you group them with **tags**, and you map service VPNs to tags. This keeps the segmentation of the branches up to the cloud. On Azure, Virtual WAN hubs don't support segmentation, so VPNs mapped to the same tag must not have overlapping addresses.
+The path of a packet is: branch host, **service VPN** on the edge router, SD-WAN tunnel, service VPN on the cloud gateway, cloud hub, workload. SD-WAN Manager discovers the virtual networks, you group them with **tags**, and you map service VPNs to tags. This keeps the segmentation of the branches up to the cloud, with limits that depend on the provider:
+
+- **AWS**: VPNs mapped to the same host VPC must not have overlapping addresses, and tags whose VPCs overlap can't be mapped to each other. A VPN reaches the VPCs of a tag only in the Region of the cloud gateway: this traffic doesn't cross the peering between transit gateways.
+- **Azure**: Virtual WAN hubs don't support segmentation, so the VPNs that you map to tags must not have overlapping addresses. The two Cisco documents differ on their number: the configuration guide lets you map several VPNs, whereas the [white paper](https://www.cisco.com/c/en/us/td/docs/routers/sdwan/whitepapers/cisco-catalyst-sdwan-cor-multicloud.html) connects a single service VPN to the hub, through the one service-side interface of the routers, and suggests route leaking on the SD-WAN side for the others.
 
 The gateways can also carry **site-to-site** traffic. Two branches in different regions each enter the nearest cloud gateway, and the traffic between them crosses the provider's backbone instead of the public internet.
 
@@ -104,7 +107,7 @@ AWS has one more type, **Branch Connect**. The branch router builds standard IPs
 | One data center, one VPC, existing IOS XE router, no router to run in the cloud | Native IPsec |
 | A temporary connection, or a backup of a private circuit, at low cost | Native IPsec |
 | Many branches to several clouds, configured from one place | Catalyst SD-WAN with cloud gateways |
-| The same segmentation from the branch to the virtual network | Catalyst SD-WAN: service VPNs mapped to tags |
+| The same segmentation from the branch to the virtual network | Catalyst SD-WAN: service VPNs mapped to tags (an Azure hub doesn't segment) |
 | Path choice by loss, latency and jitter over several branch circuits | Catalyst SD-WAN: application-aware routing on the fabric tunnels |
 | A few SD-WAN branches, no router in AWS | Branch Connect |
 | Several active tunnels to AWS for more bandwidth | Transit gateway, BGP and ECMP |

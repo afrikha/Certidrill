@@ -11,6 +11,8 @@ Divide the path between a branch and a workload into three parts:
 | **Middle mile** | The private backbone of the SDCI provider, between PoPs and up to the cloud edge | Megaport or Equinix |
 | Last mile | Direct Connect, ExpressRoute or Cloud Interconnect, then the cloud network | The cloud provider |
 
+The words vary: [Cisco's page on SDCI](https://www.cisco.com/site/us/en/learn/topics/networking/what-is-sdci.html) calls the access of the site the "last mile".
+
 In a native internet design (chapter 11), the public internet covers the first and the middle mile. SDCI keeps the internet for the short first mile only. The long part of the path moves to a private backbone, with bandwidth that you order.
 
 Compared with the private models of chapter 12, the difference is the way you consume it. There is no carrier circuit to each cloud, and no router to install. A **virtual router** runs in the provider's PoP. You create, resize and delete connections in software, and one PoP reaches several clouds.
@@ -60,7 +62,7 @@ What SD-WAN Manager needs before it starts: an account at Megaport or Equinix, a
 
 Three rules help you place and size the gateway:
 
-- Cisco recommends the Megaport location **closest to the branch**, not the one closest to the workload. The aim is to leave the internet early.
+- Cisco recommends the Megaport or Equinix location **closest to the branch**, not the one closest to the workload. The aim is to leave the internet early. For the connection to a Google Cloud Router at Megaport, the guide asks for the location closest to the Google Cloud region.
 - The sum of the bandwidths of its virtual cross-connects must not exceed the capacity of the gateway, which depends on the instance size.
 - One gateway is a single point of failure. Use two, in separate zones, when the requirement is availability.
 
@@ -72,7 +74,7 @@ The virtual cross-connect ends on the private service of the cloud provider. The
 | Cloud | Connection | What to remember |
 | --- | --- | --- |
 | AWS | Direct Connect, as a **hosted VIF** or a **hosted connection** | Megaport offers both. Equinix supports hosted connections only |
-| Azure | ExpressRoute, private or Microsoft peering | Redundant only: a pair of interconnect gateways, for the primary and the secondary connection |
+| Azure | ExpressRoute, private or Microsoft peering | Redundant only: a pair of interconnect gateways, for the primary and the secondary connection. A circuit accepts only one pair |
 | Google Cloud | Partner Interconnect attachment to a Cloud Router | A redundant connection uses two attachments, each with its own Cloud Router |
 
 The two AWS options differ in what you share:
@@ -87,17 +89,17 @@ So a design that ends on an AWS **transit gateway** through Direct Connect needs
 
 From Manager 20.16.1, the work in Cloud OnRamp for Multicloud follows the parts of the path. A **middle-mile** network is the virtual cross-connect from the gateway. A **multicloud** network is the cloud-side attachment: Direct Connect gateway, ExpressRoute circuit or Cloud Router. A **virtual network** connection uses tags to choose the VPCs or VNets. Some cloud objects come first: the ExpressRoute circuit, or the Google Cloud Router and its attachment, must exist before the middle-mile connection that uses them.
 
-> **Exam trap.** The service key of an ExpressRoute circuit and the pairing key of a Google Cloud attachment come from the cloud provider, not from Megaport or Equinix. The cloud object comes first, and its key is used to order the connection.
+> **Exam trap.** The service key of an ExpressRoute circuit and the pairing key of a Google Cloud attachment come from the cloud provider, not from Megaport or Equinix. The cloud object comes first, and its key is used to order the connection. At Megaport, the same ExpressRoute service key is entered for the primary and for the secondary virtual cross-connect. If your own router can't handle two VLAN tags (Q-in-Q), each peering also needs its own pair of cross-connects.
 
 <!-- section: site-to-site-encryption | objectives: 1.2.3 -->
 ## Between sites, and encryption
 
-An interconnect gateway also connects to another interconnect gateway. Branches in Europe and in Asia each reach a PoP nearby, and the virtual cross-connect between the two PoPs replaces the long internet path. No cloud is involved. At Equinix, **device links** join several gateways in a full mesh, where all the links share the same bandwidth value.
+An interconnect gateway also connects to another interconnect gateway. Branches in Europe and in Asia each reach a PoP nearby, and the virtual cross-connect between the two PoPs replaces the long internet path. No cloud is involved. For the traffic of a service VPN to use it, configure the VRF and a centralized policy on the interconnect gateways. At Equinix, **device links** join several gateways in a full mesh, where all the links share the same bandwidth value.
 
 A virtual cross-connect is private, but it isn't encrypted by its nature. Two situations must be told apart:
 
 - **Gateway to the provider's native service** (Direct Connect, ExpressRoute, Partner Interconnect). The SD-WAN tunnel of the branch ends on the interconnect gateway. Beyond it, the traffic follows the rule of chapter 12: private, not encrypted by default.
-- **Gateway to a cloud gateway.** Cisco calls this an **encrypted multicloud interconnect**. The fabric continues across the virtual cross-connect up to the Catalyst 8000V in the cloud, so encryption goes from the branch to the cloud gateway. Several service VPNs share one virtual cross-connect.
+- **Gateway to a cloud gateway.** Cisco calls this an **encrypted multicloud interconnect**. The fabric continues across the virtual cross-connect up to the Catalyst 8000V in the cloud, so encryption goes from the branch to the cloud gateway. Several service VPNs share one virtual cross-connect. A branch that also reaches the cloud gateway over the internet uses the internet [by default](https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/cloud-onramp/cloud-onramp-configuration-guide/sdwan-cloud-interconnect-equinix.html): apply control and data policies that prefer the interconnect.
 
 > **Exam tip.** "Private path **and** encryption from the branch to the cloud region **and** several segments" points to an interconnect gateway connected to a cloud gateway. If only the private path is required, a direct connection to the cloud's private service needs no router in the cloud.
 
@@ -111,7 +113,7 @@ A retailer has 60 stores in France and 40 in Singapore, all with internet access
 | Internet for the first mile only | Interconnect gateways in a PoP near Paris and a PoP in Singapore |
 | No hardware | Virtual routers in the provider's PoPs. No port is needed, because no circuit arrives in the building |
 | Availability | Two gateways per region, in separate zones. The pair is mandatory for ExpressRoute anyway |
-| Encryption to the cloud | Cloud gateways in each AWS and Azure region, connected to the interconnect gateways |
+| Encryption to the cloud | Cloud gateways in each AWS and Azure region, connected to the interconnect gateways, and policies that prefer this path |
 | Traffic between France and Singapore | A virtual cross-connect between the gateways of the two PoPs |
 
 What would change the answer? With stores on an MPLS VPN whose carrier reaches both clouds, the MPLS model could be enough. With one data center in the same building as the provider, a physical port and a dedicated connection would be simpler. Without the requirement about the internet, cloud gateways alone would do.
@@ -136,4 +138,4 @@ What would change the answer? With stores on an MPLS VPN whose carrier reaches b
 - An interconnect gateway is a Catalyst 8000V in a Megaport or Equinix PoP, close to the branches. A cloud gateway is inside the cloud.
 - AWS: Megaport hosted VIFs are private or public only, so a transit virtual interface needs a hosted connection; Equinix supports hosted connections only. Azure: always a redundant pair.
 - The key of the circuit or attachment comes from the cloud provider.
-- Private isn't encrypted: for encryption up to the cloud, extend the fabric to a cloud gateway.
+- Private isn't encrypted: for encryption up to the cloud, extend the fabric to a cloud gateway, and prefer the interconnect by policy.

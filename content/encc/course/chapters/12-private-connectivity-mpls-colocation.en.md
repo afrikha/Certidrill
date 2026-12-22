@@ -37,7 +37,7 @@ A partner can also sell a **Layer 2** service, such as Metro Ethernet or a wavel
 | Who runs BGP with the cloud | The provider | You |
 | Your router's neighbor | The provider's edge router | The cloud edge router |
 | Sites connected | Any site of the VPN | The two ends of the circuit |
-| Control of prefixes and attributes toward the cloud | Through the provider | Direct |
+| Control of prefixes and attributes toward the cloud | Through the provider. On Partner Interconnect, your MED doesn't reach Cloud Router, nor its MED your router | Direct |
 | Google Cloud example | The provider sets up BGP with Cloud Router, and the attachment can be pre-activated | You configure BGP with Cloud Router for each attachment |
 
 > **Exam trap.** On a managed Layer 3 service, a cloud prefix that is missing in a branch isn't fixed with a BGP neighbor toward the cloud on the branch router. The session with the cloud belongs to the provider. Check what the provider receives from the cloud and what it sends to your router.
@@ -50,7 +50,7 @@ A colocation provider rents space, power and cabling in a building where the clo
 - **Physical cross-connect.** A fiber in the building joins your router to the port that the cloud provider assigned to you. Examples: dedicated connection, ExpressRoute Direct, Dedicated Interconnect.
 - **Virtual cross-connection.** You take one port on the exchange of the colocation provider, and it delivers a Layer 2 or a managed Layer 3 connection to each cloud. Capacity starts much lower, and one port can serve several clouds.
 
-The requirements of a physical port are strict. Your equipment needs single-mode fiber with the matching optics, 802.1Q VLANs and BGP. Google also requires LACP, even for a single circuit. Its optics reach 10 km, so a router farther away needs a wavelength or another managed circuit. If you have no equipment in the building, a partner can extend the connection to your site.
+The requirements of a physical port are strict. Your equipment needs single-mode fiber with the matching optics, 802.1Q VLANs and BGP. Google also requires LACP, even for a single circuit, whereas ExpressRoute Direct supports neither LACP nor multi-chassis link aggregation. Google's optics reach 10 km, so a router farther away needs a wavelength or another managed circuit. If you have no equipment in the building, a partner can extend the connection to your site.
 
 Compared with MPLS, colocation gives you your own router at the edge of the cloud, where you control BGP, encryption and inspection. In return, you buy, host and maintain it, and you still need a WAN from your sites to the building.
 
@@ -68,7 +68,7 @@ Each order has two halves, one at the cloud provider and one at your carrier or 
 
 For a dedicated connection, the order is: request the port, download the letter, have the cross-connect installed, check the link, create the logical interfaces, then bring up BGP. At AWS, the letter expires if the cross-connect isn't completed within 90 days.
 
-The service key identifies the circuit but isn't a secret. The peering of a provider circuit can be configured only when the provider has set its state to `Provisioned`. `Enabled` alone means only that Microsoft has created the circuit.
+For an ExpressRoute provider circuit, the order is: create the circuit, send its service key to the provider, wait for the provider state `Provisioned`, configure the peering, then link the virtual network. The key identifies the circuit but isn't a secret. `Enabled` alone means only that Microsoft has created the circuit.
 
 You can't change the speed of a dedicated Direct Connect port or the link type of a Dedicated Interconnect connection: you order a new one.
 
@@ -83,7 +83,7 @@ You can't change the speed of a dedicated Direct Connect port or the link type o
 | Public | AWS public services in all Regions, by public address | The AWS public network |
 | Transit | VPCs behind transit gateways | A Direct Connect gateway associated with the transit gateways |
 
-A **Direct Connect gateway** is a global object: one connection reaches virtual private gateways, or transit gateways, in several Regions. By default, it doesn't carry traffic between those VPCs. A dedicated connection supports many virtual interfaces, whereas a hosted connection supports only **one**, of any type. A second type of access therefore needs a second hosted connection.
+A **Direct Connect gateway** is a global object: one connection reaches virtual private gateways, or transit gateways, in several Regions. It doesn't carry traffic between those VPCs, except when your site advertises, on the same virtual interface, a supernet that covers them. A dedicated connection supports many virtual interfaces, whereas a hosted connection supports only **one**, of any type. A second type of access therefore needs a second hosted connection.
 
 **Azure: two peerings**
 
@@ -94,7 +94,7 @@ A **Direct Connect gateway** is a global object: one connection reaches virtual 
 | Default route from you | Accepted; it draws the internet traffic of the virtual networks to your site | Must be filtered |
 | Advertise too many prefixes | The BGP session drops | The BGP session drops |
 
-A circuit can carry both. A circuit reaches the regions of its geopolitical area. The Premium add-on extends it to other areas and raises the prefix limit.
+A circuit can carry both. For Microsoft peering, translate your private addresses to one common pool before the traffic is split between the two connections: a pool tied to one connection becomes unreachable with it. A circuit reaches the regions of its geopolitical area. The Premium add-on extends it to other areas and raises the prefix limit.
 
 **Google Cloud: VLAN attachments.** Each attachment belongs to one Cloud Router, therefore to one VPC network and one region. The dynamic routing mode of the VPC network decides which other regions are reachable.
 
@@ -139,6 +139,8 @@ None of the three services encrypts your traffic by default. If a regulation or 
 | Azure | ExpressRoute Direct only, disabled by default | VPN gateway over private peering |
 | Google Cloud | On supported circuits. With Partner Interconnect, only between Google and the provider | HA VPN over Cloud Interconnect |
 | Through an MPLS provider | Doesn't protect the path inside the provider's network | Protects the whole path |
+
+On Direct Connect, new MACsec connections use the `should_encrypt` mode, which falls back to unencrypted traffic if the negotiation fails. With `must_encrypt`, the connection carries nothing without MACsec.
 
 > **Exam tip.** "Line-rate encryption on our 100 Gbps port in the building" points to MACsec. "Encrypted from our router to the virtual network, through a carrier" points to IPsec over the private connection.
 

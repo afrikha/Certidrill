@@ -46,7 +46,7 @@ Microsoft calls local egress the optimum model for Microsoft 365, says that regi
 - **A way to recognize the SaaS traffic**, if the exit is selective.
 - **A check beyond the first hop.** The interface can stay up while the internet behind it is unreachable, so the exit must be probed.
 
-**Recognizing the traffic.** Matching on ports is useless: SaaS and general browsing both use TCP 443. Match on the application, on domain names or on published prefixes. Microsoft publishes its endpoints as a web service, and recommends domain names as the primary source, because many of its endpoints have changing addresses and are published as domains only. An address list typed once into an ACL becomes wrong silently: some users keep working while others fall back to the central exit.
+**Recognizing the traffic.** Matching on ports is useless: SaaS and general browsing both use TCP 443. Match on the application, on domain names or on published prefixes. Microsoft publishes its endpoints as a web service, and recommends domain names as the primary source, because many of its endpoints have changing addresses and are published as domains only. VPN split tunneling is the exception: there, Microsoft [recommends the IP ranges](https://learn.microsoft.com/en-us/microsoft-365/networking/microsoft-365-vpn-split-tunnel) of its *Optimize* category. An address list typed once into an ACL becomes wrong silently: some users keep working while others fall back to the central exit.
 
 > **Exam trap.** DIA is a routing choice, not a security feature. "Users reach the application directly" says nothing about inspection. If the stem requires URL filtering or data loss prevention for general web traffic, plain DIA fails, even if it gives the lowest delay.
 
@@ -65,7 +65,7 @@ Take a branch in Lisbon and a central site in Frankfurt, with these round-trip t
 | Local exit only | Frankfurt | Lisbon | Frankfurt | 42 ms |
 | Local exit and local DNS | Lisbon | Lisbon | Lisbon | 5 ms |
 
-The second line is the trap: local circuits paid for, 2 ms gained. Microsoft therefore asks for local DNS **and** local internet egress together.
+The second line is the trap: local circuits paid for, 2 ms gained. Microsoft therefore asks for local DNS **and** local internet egress together. The rule is a resolver near the **exit**: if the traffic leaves at a distant gateway, a resolver in the branch makes the path longer.
 
 Inspection is the other source of delay. For the endpoints that Microsoft 365 requires, Microsoft recommends no TLS decryption, no packet inspection, and no proxy or VPN in the path; it warns that these techniques cause connectivity problems. Apply this to the trusted application only; general web traffic is still inspected.
 
@@ -96,7 +96,7 @@ Size it for the sum. With 60 sites at 40 Mbps of SaaS traffic each at the busy h
 
 1. **Add regional gateways**, so that no site is far from an exit.
 2. **Make the gateway redundant** at two sites, with a second default route at a lower preference, and check that each one can carry the full load.
-3. **Exempt trusted SaaS from the proxy and from decryption** at the gateway. The detour stays, the inspection delay goes.
+3. **Exempt trusted SaaS from the proxy and from decryption** at the gateway. The detour stays, the inspection delay goes. Resolve the names near the gateway.
 4. **Move one application at a time** to selective local exit, starting with voice and video.
 
 Watch the return path. The central firewall and NAT keep state, so replies must return through the same gateway. The NAT address does this for you: the SaaS provider answers the address that it saw. With two active gateways, each must translate to its own addresses.

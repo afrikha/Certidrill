@@ -8,7 +8,7 @@ Chapter 21 decided how many paths a cloud connection needs. This chapter decides
 | [AWS Site-to-Site VPN](https://docs.aws.amazon.com/vpn/latest/s2svpn/vpn-limits.html) | Tunnel | 1.25 Gbps standard, 5 Gbps Large Bandwidth Tunnel (transit gateway or Cloud WAN only) |
 | [Azure VPN Gateway](https://learn.microsoft.com/en-us/azure/vpn-gateway/about-gateway-skus) | Gateway, all tunnels together | 650 Mbps (VpnGw1AZ) to 10 Gbps (VpnGw5AZ), a benchmark and not a guarantee |
 | [Google Cloud HA VPN](https://docs.cloud.google.com/network-connectivity/docs/vpn/concepts/overview) | Tunnel | 250,000 packets per second, both directions added: about 1 to 3 Gbps depending on packet size |
-| [Direct Connect hosted connection](https://docs.aws.amazon.com/directconnect/latest/UserGuide/hosted_connection.html) | Connection | 50 Mbps to 25 Gbps |
+| [Direct Connect hosted connection](https://docs.aws.amazon.com/directconnect/latest/UserGuide/hosted_connection.html) | Connection, with one virtual interface | 50 Mbps to 25 Gbps |
 | Direct Connect dedicated connection | Port | 1, 10, 100 or 400 Gbps |
 | [ExpressRoute](https://learn.microsoft.com/en-us/azure/expressroute/expressroute-circuit-peerings) through a provider | Circuit | 50 Mbps to 10 Gbps, shared by its peerings |
 | ExpressRoute Direct | Port pair | 10, 100 or 400 Gbps |
@@ -48,7 +48,7 @@ R1(config-cmap)# match dscp ef
 R1(config-cmap)# exit
 R1(config)# policy-map CLOUD-QUEUES
 R1(config-pmap)# class VOICE
-R1(config-pmap-c)# priority percent 10
+R1(config-pmap-c)# priority 95000
 R1(config-pmap-c)# exit
 R1(config-pmap)# class class-default
 R1(config-pmap-c)# fair-queue
@@ -64,9 +64,9 @@ R1(config)# interface TenGigabitEthernet0/0/1
 R1(config-if)# service-policy output CLOUD-SHAPER
 ```
 
-This protects traffic **towards** the cloud only.
+This protects traffic **towards** the cloud only. `priority 95000` guarantees 95 Mbps, and it is also a [limit during congestion](https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/qos/b-quality-of-service/m_qos-scheduling.html): voice above it is dropped, so size it for the peak of the calls.
 
-With IPsec, the devices on the path see only the outer header. If your policy classifies on addresses, protocol or ports, use `qos pre-classify`, which classifies on the [original header](https://www.cisco.com/c/en/us/support/docs/quality-of-service-qos/qos-policing/10106-qos-tunnel.html); classification on DSCP alone doesn't need it.
+With IPsec, the devices on the path see only the outer header. If your policy classifies on addresses, protocol or ports, use `qos pre-classify`, which classifies the packet [before it is encrypted and tunneled](https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/qos_classn/configuration/xe-17/qos-classn-xe-17-book/qos-classn-vpn.html). Classification on DSCP alone doesn't need it, because IPsec [copies the DSCP](https://www.rfc-editor.org/rfc/rfc4301.html) of the original header to the outer one.
 
 > **Exam trap.** "Mark voice EF and send it over the VPN" doesn't guarantee voice quality on the internet. If the stem requires a delay or loss commitment, the answer is a private path.
 
@@ -115,6 +115,8 @@ Longer AS paths don't always work: on Direct Connect, local preference communiti
 | GRE and BGP to a native endpoint | AWS Transit Gateway Connect, carried by a VPC or Direct Connect attachment |
 | Many VPCs behind one connection | A transit gateway on AWS, reached by a transit virtual interface or a VPN attachment |
 | Many virtual networks in Azure | 10 links per circuit by default, more with ExpressRoute Premium, or a hub virtual network |
+| Two sites that exchange traffic over the provider's backbone | Direct Connect SiteLink, on private or transit virtual interfaces; ExpressRoute Global Reach, between two circuits |
+| Traffic to Azure virtual machines without the hop through the ExpressRoute gateway | FastPath. A gateway with a large enough SKU is still needed, to exchange the routes |
 | Many on-premises prefixes | Check the quota, and summarize |
 | Separate segments extended into the cloud | SD-WAN overlay with Cloud OnRamp for Multicloud (chapter 41) |
 
@@ -122,9 +124,9 @@ Longer AS paths don't always work: on Direct Connect, local preference communiti
 
 | Session | Prefixes accepted from you |
 |---|---|
-| [Direct Connect](https://docs.aws.amazon.com/directconnect/latest/UserGuide/limits.html) private or transit virtual interface | 100 IPv4 and 100 IPv6 by default; above, the BGP session goes down |
+| [Direct Connect](https://docs.aws.amazon.com/directconnect/latest/UserGuide/limits.html) private or transit virtual interface | 100 IPv4 and 100 IPv6 by default, up to 1,000 each on request; above the quota, the BGP session goes down |
 | AWS VPN | 100 on a virtual private gateway, 1,000 on a transit gateway |
-| [ExpressRoute private peering](https://learn.microsoft.com/en-us/azure/expressroute/expressroute-routing) | 4,000 IPv4, 10,000 with Premium; above, the session drops |
+| [ExpressRoute private peering](https://learn.microsoft.com/en-us/azure/expressroute/expressroute-routing) | 4,000 IPv4 (10,000 with Premium) and 100 IPv6; above, the session drops |
 | ExpressRoute Microsoft peering | 200 |
 
 > **Exam trap.** A migration that redistributes 400 internal routes into the BGP session of a Direct Connect virtual interface with default quotas doesn't load a part of them: the session goes down. Announce summaries.
@@ -171,7 +173,7 @@ Longer AS paths don't always work: on Direct Connect, local preference communiti
 - **Routes.** 600 prefixes fit within the default 4,000.
 - **Gateway.** The virtual network gateway must also support the rate; otherwise it becomes the smallest element.
 
-**What would change the answer.** With best-effort data only and flows below the capacity of a tunnel, A would be enough. With 40 Gbps and equipment allowed at the peering location, B would win. On AWS with a default virtual interface, 600 prefixes would have to be summarized below 100.
+**What would change the answer.** With best-effort data only and flows below the capacity of a tunnel, A would be enough. With 40 Gbps and equipment allowed at the peering location, B would win. On AWS, 600 prefixes would have to be summarized to 100 at most, or the quota of the virtual interface increased.
 
 <!-- section: key-points -->
 ## Key points

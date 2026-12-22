@@ -69,7 +69,7 @@ CA-3 has nothing to do with packets: an encrypted tunnel to a partner's VPC can 
 Two points decide questions:
 
 - **Cloud gateways accept old algorithms for compatibility.** With default options, an AWS VPN tunnel accepts SHA-1 and phase 1 Diffie-Hellman group 2. A compliant design restricts the options on the cloud side *and* the proposals on the router. Chapters 31 to 34 show how.
-- **An approved algorithm isn't a validated module.** FIPS 140 validates the cryptographic module that runs the algorithm. "AES-256" in a proposal doesn't prove it. When the stem says "FIPS-validated", check the status of the software release on your router and of the provider's endpoint.
+- **An approved algorithm isn't a validated module.** FIPS 140 validates the cryptographic module that runs the algorithm. "AES-256" in a proposal doesn't prove it. Check the version too: after September 21, 2026, FIPS 140-2 validations are on the [historical list](https://csrc.nist.gov/projects/cryptographic-module-validation-program), for existing systems only. When the stem says "FIPS-validated", check the status of the software release on your router and of the provider's endpoint.
 
 <!-- section: private-vs-encrypted | objectives: 2.3.1 -->
 ## A private circuit doesn't meet an encryption requirement
@@ -80,14 +80,14 @@ Privacy of the path and encryption are two different requirements.
 | --- | --- | --- | --- |
 | AWS Direct Connect | [No](https://docs.aws.amazon.com/directconnect/latest/UserGuide/encryption-in-transit.html) | On dedicated connections that support it, between your router and the Direct Connect location | [Private IP VPN](https://docs.aws.amazon.com/vpn/latest/s2svpn/private-ip-dx.html) over a transit virtual interface, ending on a transit gateway |
 | Azure ExpressRoute | [No](https://learn.microsoft.com/en-us/azure/expressroute/expressroute-about-encryption) | On ExpressRoute Direct only, disabled by default, with your own key stored in Key Vault | IPsec to a VPN gateway over private peering, or through Virtual WAN |
-| Google Cloud Interconnect | No | Between your router (or the provider's) and Google's edge router, not beyond | [HA VPN over Cloud Interconnect](https://docs.cloud.google.com/network-connectivity/docs/interconnect/concepts/ha-vpn-interconnect) |
+| Google Cloud Interconnect | No | Dedicated Interconnect: between your router and Google's edge router. Partner Interconnect: only [between the provider's edge router and Google's](https://docs.cloud.google.com/network-connectivity/docs/interconnect/concepts/macsec-overview), not from you to the provider | [HA VPN over Cloud Interconnect](https://docs.cloud.google.com/network-connectivity/docs/interconnect/concepts/ha-vpn-interconnect). IPsec encryption is selected when the VLAN attachment is created, and can't be added later |
 
 MACsec is a hop: it protects one Ethernet link. IPsec is a path: it runs from your router to the cloud gateway. If the requirement says "from our router to the virtual network", MACsec alone isn't enough.
 
 After you add IPsec, routing still decides whether packets enter the tunnel:
 
-- **Azure**: if the same prefixes are advertised over both ExpressRoute and the VPN, Azure uses the ExpressRoute path directly, without the VPN protection. Advertise different or more specific prefixes on the VPN session, and make the on-premises side prefer the VPN path too.
-- **AWS**: the VPN attachment and the Direct Connect attachment can use different transit gateway route tables, so encrypted and unencrypted traffic can coexist. Route the regulated prefixes to the VPN attachment.
+- **Azure**: if the same prefixes are advertised over both ExpressRoute and the VPN, Azure uses the ExpressRoute path directly, without the VPN protection. Advertise different or more specific prefixes on the VPN session, and make the on-premises side prefer the VPN path too. Only the address of the VPN gateway stays reachable through the circuit, outside the tunnel.
+- **AWS**: the VPN attachment and the Direct Connect attachment can use different transit gateway route tables, so encrypted and unencrypted traffic can coexist. For the same prefix, the transit gateway [prefers the route](https://docs.aws.amazon.com/vpc/latest/tgw/how-transit-gateways-work.html) propagated by the Direct Connect gateway to the one propagated by the VPN over it, so propagation alone leaves the traffic in clear. In the route table associated with the VPCs, add a **static route** to the VPN attachment for each regulated prefix: it comes before every propagated route.
 
 > **Exam trap.** "Move from internet VPN to ExpressRoute to satisfy encryption in transit" makes compliance worse. You swap an encrypted path for a private one that isn't encrypted.
 
@@ -138,6 +138,6 @@ A method for a long stem:
 - SC-7 leads to few, controlled entry points; SC-8(1) to encryption; SC-13 to approved cryptography; CA-3 to a documented agreement.
 - Use IKEv2, AES and SHA-2, with group 14 or higher, and restrict the weak options on the cloud side too. A FIPS-validated module is a separate requirement.
 - Direct Connect, ExpressRoute and Cloud Interconnect aren't encrypted by default. MACsec protects a link; IPsec protects the path to the gateway.
-- With IPsec over a private circuit, check that routing sends the regulated prefixes into the tunnel, on both sides.
+- With IPsec over a private circuit, check that routing sends the regulated prefixes into the tunnel, on both sides: more specific prefixes on Azure, a static route to the VPN attachment on AWS.
 - For FedRAMP, check the level, the region and each service on the path. The agency issues its own authorization.
 - The backup path must meet the same requirement as the primary one.

@@ -33,7 +33,9 @@ A provider commits to **its** part, on condition that you build the topology tha
 | [ExpressRoute](https://learn.microsoft.com/en-us/azure/architecture/reference-architectures/hybrid-networking/) | The circuit between Microsoft's edge and the connectivity provider | Your path to the provider, and the gateway in the virtual network |
 | [Partner Interconnect](https://docs.cloud.google.com/network-connectivity/docs/interconnect/concepts/partner-overview) | The part between your VPC network and the service provider's network | The part between the service provider and you; ask that provider for its own SLA |
 | [Direct Connect](https://aws.amazon.com/directconnect/sla/) | Dedicated connections, in the prescribed layouts | Hosted connections supplied by a partner; anything beyond AWS's demarcation point |
-| Virtual router in the cloud (Catalyst 8000V) | The virtual machine platform | The router function: its high availability is your design |
+| Virtual router in the cloud (Catalyst 8000V) | The virtual machine platform | The router function: its high availability is your design (below) |
+
+A second Catalyst 8000V isn't enough if a cloud route table points to the first one. With the [high availability feature](https://www.cisco.com/c/en/us/td/docs/routers/C8000V/HighAvailability/c8000v-high-availability-configuration-guide/overview.html), the two routers monitor each other with BFD over a tunnel, and the survivor calls the cloud provider's API to become the next hop.
 
 Two consequences for a recommendation:
 
@@ -51,14 +53,17 @@ Each cloud provider publishes its layouts. The logic is the same: first separate
 |---|---|---|---|
 | [AWS Direct Connect](https://docs.aws.amazon.com/directconnect/latest/UserGuide/resiliency_toolkit.html) | *Maximum resiliency*, 99.99 %: separate devices in **each** of at least two locations | *High resiliency*, 99.9 %: one connection in each of two locations | *Development and test*: separate devices in one location, for non-critical workloads |
 | [Azure ExpressRoute](https://learn.microsoft.com/en-us/azure/expressroute/design-architecture-for-resiliency) | *Maximum*: two circuits in two distinct locations | *High*: ExpressRoute Metro, one circuit across two sites of a metropolitan area | *Standard*: one circuit, two connections at one site |
-| [Google Cloud Interconnect](https://docs.cloud.google.com/network-connectivity/docs/interconnect/concepts/overview) | 99.99 %: at least four connections; the multi-region layout uses two metropolitan areas and both edge availability domains in each | 99.9 %: two connections, in two edge availability domains of one metropolitan area | No SLA |
+| [Google Cloud Interconnect](https://docs.cloud.google.com/network-connectivity/docs/interconnect/concepts/overview) | 99.99 %: at least four connections; the multi-region layout uses two metropolitan areas and both edge availability domains in each. A single-region layout keeps the four in one metropolitan area | 99.9 %: two connections, in two edge availability domains of one metropolitan area | No SLA |
 
 Details that decide questions:
 
+- **The AWS SLA also has conditions outside the topology.** Both levels require the Enterprise Support plan and, for private endpoints, two Availability Zones. 99.99 % also requires a Well-Architected Review. The ports of a link aggregation group count as one connection, and a single dedicated connection has a 95 % SLA.
 - **An ExpressRoute circuit is already a pair of connections.** Both BGP sessions must be set up for the SLA to be valid. Ending both on the same router [compromises the high availability](https://learn.microsoft.com/en-us/azure/expressroute/designing-for-high-availability-with-expressroute) that you pay for.
 - **Google's multi-region 99.99 % layout** also needs Cloud Routers in two regions and **global dynamic routing**, so that each region can use the attachments of the other.
 - **An edge availability domain** is an isolated part of a metropolitan area. Two connections in the same one can be under maintenance together.
 - **Link aggregation adds bandwidth, not location diversity.** All its member links end at the same place.
+
+**Two sites, two circuits.** Each circuit must advertise the prefixes of both sites, with a longer AS path for those of the other site. Otherwise, the loss of a circuit removes the route to its site, even if the WAN link between the sites works.
 
 Then check your side. Two circuits from two carriers can share one conduit or one building entry: ask for the physical path.
 
@@ -110,7 +115,9 @@ The longest prefix wins before these rules. If your router announces 10.10.0.0/1
 | HA VPN tunnel lost | 40 to 60 seconds to withdraw the routes |
 | Azure VPN gateway, active-standby | 10 to 15 seconds for planned maintenance, 1 to 3 minutes for an unplanned failure |
 
-BFD must run at **both** ends. Microsoft enables it on its edge for new circuits, and AWS on each virtual interface; nothing happens until your router is configured too.
+BFD must run at **both** ends. Microsoft enables it on its edge for new circuits, and AWS on each virtual interface; nothing happens until your router is configured too. Between two different settings, BFD uses the slower interval, and BGP the lower hold time.
+
+**Planned maintenance.** Before it works on a Direct Connect endpoint, AWS [announces it in BGP](https://docs.aws.amazon.com/directconnect/latest/UserGuide/routing-and-bgp.html): three more ASNs in the AS path, and the communities 7224:2200 and 65535:0. A router that sets its own local preference ignores the longer path: its import policy must match a community and lower the preference.
 
 **Active/active or active/passive.** Active/active proves every day that all paths work, and moves only part of the flows at a failure. It asks for load control and for devices that accept asymmetric paths. Active/passive is simpler to follow and keeps capacity constant, but the passive path can be broken without anyone noticing. Microsoft recommends active-active for ExpressRoute. For HA VPN, Google recommends active-passive with a single gateway and active-active with several.
 

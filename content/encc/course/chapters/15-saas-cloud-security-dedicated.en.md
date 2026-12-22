@@ -18,7 +18,7 @@ The [Secure Access data sheet](https://www.cisco.com/c/en/us/products/collateral
 | Data loss prevention (DLP) | Controls sensitive data that leaves the organization, inline or through the SaaS provider's API |
 | Firewall as a service, IPS | Cover all ports and protocols, not only web traffic |
 
-> **Exam trap.** "Allow the corporate tenant of the application and block personal accounts on the same application" can't be solved with an address or domain filter: both tenants use the same names. It needs a function that sees inside the session, such as tenant restrictions, therefore a proxy that decrypts.
+> **Exam trap.** "Allow the corporate tenant of the application and block personal accounts on the same application" can't be solved with an address or domain filter: both tenants use the same names. It needs a function that sees inside the session, such as tenant restrictions, therefore a proxy that decrypts. In Secure Access, [decryption must be enabled](https://www.cisco.com/c/en/us/td/docs/security/secure-access/secure-access-help/CiscoSecureAccessHelp/internet-saas-resource-intro/manage-tenant-controls.html) in the security profile of the rule.
 
 <!-- section: reach-the-provider | objectives: 1.3.2 -->
 ## Getting the traffic to the provider
@@ -47,14 +47,14 @@ A 2.5 Gbps site therefore needs three tunnels to the primary hub, and as many to
 
 | Egress address | Shared with other customers | Use in a SaaS allow list |
 |---|---|---|
-| Shared pool | Yes | Weak: the listed ranges also carry other organizations' traffic |
-| Reserved IP | No, single tenant | Identifies your organization, for web traffic from the secure web gateway |
+| Shared pool | Yes | Weak: the list must contain all three documented IPv4 ranges, which also carry other organizations' traffic |
+| Reserved IP | No, single tenant | Identifies your organization, for IPv4 web traffic from the secure web gateway |
 
-Read the scope of the second line: non-web traffic doesn't use the reserved address. An address list is also only one check; identity and multifactor authentication remain necessary.
+Read the scope of the second line: non-web traffic, IPv6 traffic, sites loaded over QUIC and Remote Browser Isolation don't use the reserved address. An address list is also only one check; identity and multifactor authentication remain necessary.
 
 **Inspection can harm the application.** Microsoft asks that its Microsoft 365 traffic avoid decryption and inspection, and warns that a third-party security cloud can itself be a hairpin. If you send this traffic through such a cloud anyway, it asks you to evaluate the provider's locations and the quality of its peering with Microsoft and with your internet provider.
 
-The exemption must cover **every** inspection engine on the path. Cisco's note on [Microsoft 365 in Secure Access](https://www.cisco.com/c/en/us/support/docs/security/secure-access/222659-create-effective-do-not-decrypt-list-for.html) (October 2024) explains that the Microsoft 365 compatibility option acts at the proxy only: traffic that arrives through a VPN tunnel could still be decrypted by the intrusion prevention system, unless its domains are added to the do-not-decrypt list.
+The exemption must cover **every** inspection engine on the path. In Secure Access, the web gateway and the intrusion prevention system (IPS) decrypt separately. A [custom do-not-decrypt list](https://www.cisco.com/c/en/us/support/docs/security/secure-access/226535-configure-sse-do-not-decrypt-for-ips.html), selected in a security profile, applies to the web gateway only. The **system-provided** list applies to all IPS profiles. The [Microsoft 365 compatibility option](https://www.cisco.com/c/en/us/support/docs/security/secure-access/222659-create-effective-do-not-decrypt-list-for.html) also acts at the proxy only (note of October 2024), so Cisco adds the Microsoft 365 domains to the system-provided list.
 
 A common design splits the traffic:
 
@@ -84,11 +84,15 @@ A common design splits the traffic:
 | Physical and data-link layers | A port and a virtual circuit at Equinix or Megaport |
 | Routing | BGP with AS 13445, over an 802.1Q-tagged connection |
 | Addresses of the peering link | Public, supplied by the customer, /30 or /31 |
-| Prefixes that you announce | Public and provider independent; RFC 1918 prefixes are refused; 100 routes at most |
+| Prefixes that you announce | Public and provider independent, /29 at the longest; RFC 1918 prefixes are refused; 100 routes at most |
+| Prefixes that you receive | Allow 500 routes |
+| Path preference | AS-path prepending, except with a private ASN: use the link priority communities instead |
 | Failure detection | BFD available |
 | Redundancy | Second link to another Webex data center: optional for Meetings and Calling, mandatory for Dedicated Instance |
 
-Users with private addresses must therefore be translated to your own public prefix before the circuit. Don't build prefix-list filters from today's Webex addresses: Cisco advises against it, because the announcements change, and offers BGP communities to filter by region or by service.
+The order of the work: buy a port at Equinix or Megaport, order Edge Connect and fill in the request portal, wait until Webex has configured its routers and sent a **service key**, enter this key at the exchange provider, then configure your router.
+
+Users with private addresses must be translated to your own public prefix before the circuit. Don't build prefix-list filters from today's Webex addresses: Cisco advises against it, because the announcements change, and offers BGP communities to filter by region or by service.
 
 **Public side of a private circuit.** On a cloud provider's circuit, private and public services use different attachments (chapter 12). Private peering or a private virtual interface reaches your virtual networks, **not** the provider's SaaS. ExpressRoute needs **Microsoft peering**, with public addresses. Google is a special case: [Cloud Interconnect](https://docs.cloud.google.com/network-connectivity/docs/how-to/choose-product) gives **no** access to Google Workspace; the documented options are Direct Peering, Carrier Peering or a Verified Peering Provider.
 
@@ -100,7 +104,7 @@ Users with private addresses must therefore be translated to your own public pre
 ExpressRoute *can* carry Microsoft 365 traffic on Microsoft peering, so the option looks natural. [Microsoft's position](https://learn.microsoft.com/en-us/microsoft-365/networking/azure-expressroute) is the opposite:
 
 - it **doesn't recommend** ExpressRoute for Microsoft 365, because it isn't the best connectivity model in most circumstances;
-- its **authorization is required**; an unauthorized subscription gets an error when it creates the route filter. Microsoft [grants it](https://learn.microsoft.com/en-us/microsoft-365/networking/assessing-network-connectivity) when a regulation demands direct connectivity;
+- its **authorization is required**; an unauthorized subscription gets an error when it creates the route filter. Microsoft [grants it](https://learn.microsoft.com/en-us/microsoft-365/networking/assessing-network-connectivity) when a regulation demands direct connectivity. The circuit then needs the Premium add-on;
 - the internet stays necessary: the included applications have internet requirements that ExpressRoute doesn't support, and users outside the connected site use the internet anyway.
 
 A circuit in one building also centralizes the exit. It brings back the detour of chapter 14 for all the other sites.
@@ -143,7 +147,7 @@ Three questions separate the models quickly:
 
 - A cloud security provider gives one policy for all sites and users; the traffic still crosses the internet to reach it.
 - Secure Access: primary and secondary hub, up to 1 Gbps per tunnel, tunnels to both hubs for high availability.
-- The SaaS provider sees the security provider's address: a reserved address is needed for a meaningful allow list, and it covers web traffic only.
+- The SaaS provider sees the security provider's address: a reserved address is needed for a meaningful allow list, and it covers IPv4 web traffic only.
 - Exempt an application from inspection in every engine, not only in the proxy.
 - Dedicated access has three forms: peering with the SaaS provider, the public side of a cloud circuit, a private endpoint.
 - Private peering, private virtual interfaces and Cloud Interconnect don't open the provider's own SaaS suite.
