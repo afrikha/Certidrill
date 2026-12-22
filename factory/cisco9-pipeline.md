@@ -68,6 +68,7 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 | FIX-cbrfir-bank-fundamentals | 137 questions relues, 17 modifiées sur le fond (7 quasi-doublons réécrits, SDelete corrigé), 60 titres de références complétés ; 0 problème |
 | Q-cbrcor-1d | 51 questions, 0 problème |
 | Q-cbrcor-1e | 37 questions, 0 problème |
+| FIX-cbrfir-bank-techniques | 137 questions relues, 5 quasi-doublons réécrits, 5 faits ou formulations corrigés, références revues dans 38 fichiers ; 0 problème |
 
 ## Review / FIX notes
 
@@ -94,3 +95,4 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 - `cbrfir-1a-anti-sdelete-remains`: SDelete renames a file it deletes 26 times, so the original name comes from another record (change journal, process events); the documented limit concerns names in free space. Correct the explanation (key unaffected), and ch. 13. Source: https://learn.microsoft.com/en-us/sysinternals/downloads/sdelete
 - CBRCOR course and bank: cite the current AWS pages `wellarchitected/latest/framework/sec10-bp02.html` (plans), `sec10-bp03.html` (playbooks), `ops05-bp02.html`; never the old Security Incident Response playbook pages (they redirect). `12-compliance-cyber-insurance`: SP 800-39 says that a transfer can shift responsibility or liability (wording in Q-cbrcor-1c). Ch. 11: CACAO `on_completion` is not "whatever the result" (Q-cbrcor-1a). IR 8286A (2021) is withdrawn: cite IR 8286A Rev. 1.
 - CBRCOR 1e: `ops-iaas-preserve`, `ops-instance-sequence` and `ops-scaling-detach` cite the PDF of the AWS Security Incident Response Guide. The French localization of docs.aws.amazon.com breaks this address (404): replace it with a current HTML page that supports the answer (AWS, or NIST SP 800-201 / SP 800-86), and adapt the stem of `ops-instance-sequence` if its order rests on the PDF alone. Do not cite this PDF.
+- Before publication, recheck the Microsoft pages of events 4697, 4726 and 4732 (being moved: opened with WebFetch, 404 for a command-line client).

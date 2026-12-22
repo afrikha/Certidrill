@@ -5,29 +5,29 @@ difficulty: 2
 status: draft
 stem:
   en: |
-    A firewall reports that the internal address 10.40.2.18 contacts a malicious address. Addresses are assigned by DHCP. The computer is still running. An analyst wants to go from this alert to all the computers concerned. Each step uses the result of the previous one.
+    Event 4688 on server APP-11 records the start of a malicious program. The Security log contains every process creation and every logon since the server started. The parent process has already ended, and Windows uses process IDs again. The analyst wants to identify the parent and the computer from which its session was opened.
 
     Which five steps should the analyst perform, and in which order? To answer, move the appropriate steps to the answer area and arrange them in the correct order.
 body:
   count: 5
   actions:
-    - { id: hash, text: { en: "Copy the program file and calculate its hash" } }
-    - { id: dns, text: { en: "Block all the addresses that DHCP assigns" } }
-    - { id: proc, text: { en: "Find the process that owns the connection" } }
-    - { id: host, text: { en: "Find the computer that had the address at the time of the alert" } }
-    - { id: path, text: { en: "Read the path and the parent of the process" } }
-    - { id: all, text: { en: "Search the other computers for the hash and the path" } }
-    - { id: del, text: { en: "Delete the program file from the computer" } }
+    - { id: last, text: { en: "Find the last earlier 4688 event in which the creator's ID is the New Process ID" } }
+    - { id: conv, text: { en: "Convert the Logon ID to decimal and search for a process with this ID" } }
+    - { id: logon, text: { en: "Find the 4624 event that contains this Logon ID" } }
+    - { id: creator, text: { en: "Read the Creator Process ID in the event of the malicious program" } }
+    - { id: host, text: { en: "Examine the computer at the source address given by the logon event" } }
+    - { id: first, text: { en: "Take the first 4688 event of the log with the creator's ID, whatever its time" } }
+    - { id: session, text: { en: "Read the Logon ID in the event of the parent process" } }
 answer:
-  sequence: [ host, proc, path, hash, all ]
+  sequence: [ creator, last, session, logon, host ]
 explanation:
   correct:
-    en: "The address first has to be linked to a computer, for the time of the alert. On this computer, the connection leads to a process, and the process leads to the path of its program. The file at this path can then be copied and hashed, and the hash and the path are used to search the other computers."
+    en: "The event of the malicious program gives the ID of its creator. The most recent earlier event 4688 in which this value is the New Process ID describes the parent, because an older process with the same ID had already ended. The event of the parent contains a Logon ID, the same value is in the event 4624 of its session, and this event gives the source address."
   options:
-    dns: { en: "This stops legitimate computers and does not identify the source of the traffic." }
-    del: { en: "The file is evidence. Deleting it before the analysis destroys the source of the hash." }
+    conv: { en: "A Logon ID identifies a logon session, not a process. Its value leads to event 4624." }
+    first: { en: "Process IDs are used again, so the first event with this value can describe a program that ended long before." }
 references:
-  - title: "SP 800-86, Guide to Integrating Forensic Techniques into Incident Response"
-    url: https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-86.pdf
-  - title: "Sysmon - Sysinternals | Microsoft Learn"
-    url: https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon
+  - title: "4688(S) A new process has been created. - Windows 10 | Microsoft Learn"
+    url: https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4688
+  - title: "4624(S) An account was successfully logged on. - Windows 10 | Microsoft Learn"
+    url: https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4624

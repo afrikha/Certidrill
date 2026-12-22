@@ -5,37 +5,41 @@ difficulty: 3
 status: draft
 stem:
   en: |
-    A containerized application receives all its requests through one AWS Application Load Balancer, whose address is 10.0.1.25. The load balancer uses its default settings, and there is no other proxy. The exhibit shows the application log entry for a suspicious export of customer data.
+    A containerized application receives all its requests through one AWS Application Load Balancer, whose address is 10.0.1.25. There is no other proxy, and the access logs of the load balancer are enabled. The exhibit shows a setting of the load balancer and the application log entry for a suspicious export.
 
-    Which address opened the connection to the load balancer?
+    Where can the analyst find the address that opened the connection to the load balancer?
 exhibits:
   - id: ex1
-    title: { en: "Application log entry (JSON)" }
+    title: { en: "Load balancer attribute and application log entry" }
     body: |
       ```text
+      routing.http.xff_header_processing.mode = preserve
+
       {
         "time": "2026-12-03T10:41:22Z",
         "route": "/api/export",
         "user": "t.weiss",
         "remote_addr": "10.0.1.25",
-        "x_forwarded_for": "192.0.2.77, 203.0.113.88",
+        "x_forwarded_for": "192.0.2.77",
         "status": 200
       }
       ```
 body:
   options:
-    - { id: a, text: { en: "10.0.1.25" } }
-    - { id: b, text: { en: "192.0.2.77" } }
-    - { id: c, text: { en: "203.0.113.88" } }
-    - { id: d, text: { en: "It cannot be determined from this entry" } }
+    - { id: a, text: { en: "In the field `remote_addr` of the application log entry" } }
+    - { id: b, text: { en: "In the field `x_forwarded_for` of the application log entry" } }
+    - { id: c, text: { en: "In the field `client:port` of the load balancer access log" } }
+    - { id: d, text: { en: "In the field `target:port` of the load balancer access log" } }
 answer: { optionId: c }
 explanation:
   correct:
-    en: "By default, the load balancer appends the address of the client to an existing X-Forwarded-For header. With a single trusted proxy, the last address is the one that the load balancer saw: 203.0.113.88. The first address came with the request and can be false. It is still worth recording, but not as the source of the connection."
+    en: "In the mode `preserve`, the load balancer sends the X-Forwarded-For header to the application without any change. The value 192.0.2.77 therefore came with the request, and the client can write any address there. The access log of the load balancer records the address and the port of the requesting client in `client:port`."
   options:
-    a: { en: "This is the load balancer itself, which is the only client that the container sees." }
-    b: { en: "This value was already in the header when the request reached the load balancer. The client can write any address there." }
-    d: { en: "The default mode of the load balancer adds the client address at the end of the header, so the last value is reliable here." }
+    a: { en: "The application sees only the load balancer as its client, so this field contains 10.0.1.25." }
+    b: { en: "Only the default mode, `append`, adds the client address to the header. Here the value was written before the request reached the load balancer." }
+    d: { en: "This field gives the target that processed the request, here a container of the application." }
 references:
   - title: "HTTP headers and Application Load Balancers - Elastic Load Balancing"
     url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/x-forwarded-headers.html
+  - title: "Access logs for your Application Load Balancer - Elastic Load Balancing"
+    url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-access-logs.html

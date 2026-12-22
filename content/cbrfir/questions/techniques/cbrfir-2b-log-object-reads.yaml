@@ -5,23 +5,36 @@ difficulty: 2
 status: draft
 stem:
   en: |
-    An intruder used a stolen access key in the AWS account of a clinic. The only log is a CloudTrail trail that was created with the default settings. For this key, it contains ListBuckets events but no GetObject event. The key had read permission on a bucket with patient files.
+    An intruder used the account of an employee on a file server. The same auditing of successful and failed access applies to all the files of the folder. The exhibit shows all the object access events of this account.
 
-    What should the report say about these files?
+    Which files does the log show as read by the intruder?
+exhibits:
+  - id: ex1
+    title: { en: "Security events of the file server (selected fields)" }
+    body: |
+      ```text
+      Time      ID    Keywords       ObjectName            Accesses  HandleId
+      21:40:12  4656  Audit Success  D:\HR\pay_2025.xlsx   ReadData  0x5a8
+      21:40:12  4663  Audit Success  D:\HR\pay_2025.xlsx   ReadData  0x5a8
+      21:41:03  4656  Audit Failure  D:\HR\pay_2026.xlsx   ReadData  0x0
+      21:42:37  4656  Audit Success  D:\HR\bonus.xlsx      ReadData  0x610
+      ```
 body:
   options:
-    - { id: a, text: { en: "The files were not read, because a successful read operation would have left a GetObject event." } }
-    - { id: b, text: { en: "The log cannot show whether the files were read, because the trail does not record these operations." } }
-    - { id: c, text: { en: "The files were read, because ListBuckets returns the content of all the files in a bucket." } }
-    - { id: d, text: { en: "The read attempts were refused, because CloudTrail does not record the operations that fail." } }
+    - { id: a, text: { en: "The files pay_2025.xlsx and bonus.xlsx, because both requests were successful" } }
+    - { id: b, text: { en: "Only pay_2025.xlsx, because event 4663 shows that the access right was used" } }
+    - { id: c, text: { en: "All three files, because each of them has an event with the access ReadData" } }
+    - { id: d, text: { en: "None of the files, because event 4663 only records the request for a handle" } }
 answer: { optionId: b }
 explanation:
   correct:
-    en: "By default, a trail records management events such as ListBuckets, but not data events such as GetObject on the objects of a bucket. The absence of these events is a limit of the source, not a proof that nothing was read. The report must say so, treat the files as possibly exposed, and look for other sources."
+    en: "Event 4656 records that an access was requested and whether it was granted, but not that the operation was performed. Event 4663 shows that the access right was used. Only pay_2025.xlsx has such an event, with the same handle. For bonus.xlsx, the report can only say that the read access was granted."
   options:
-    a: { en: "A GetObject event is a data event. A trail with the default settings does not record it, so its absence proves nothing." }
-    c: { en: "ListBuckets returns the list of buckets. It does not read any file." }
-    d: { en: "CloudTrail also records refused calls, with an error code. The key had the permission to read the files." }
+    a: { en: "For bonus.xlsx, the log shows a granted request, without an event that shows the use of the right." }
+    c: { en: "ReadData is the access that was requested. For pay_2026.xlsx, the request was even refused." }
+    d: { en: "This describes event 4656. Event 4663 records an access right that was used." }
 references:
-  - title: "Logging data events - AWS CloudTrail"
-    url: https://docs.aws.amazon.com/awscloudtrail/latest/userguide/logging-data-events-with-cloudtrail.html
+  - title: "4663(S) An attempt was made to access an object. - Windows 10 | Microsoft Learn"
+    url: https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4663
+  - title: "4656(S, F) A handle to an object was requested. - Windows 10 | Microsoft Learn"
+    url: https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4656
