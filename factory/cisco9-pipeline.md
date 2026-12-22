@@ -41,6 +41,7 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 | C-cbrcor-8 | 4 chapitres, 0 problème |
 | C-cbrcor-7 | 4 chapitres, 0 problème |
 | Q-cbrfir-1c | 47 questions, 0 problème |
+| Q-cbrfir-2a | 49 questions, 0 problème |
 
 ## Review / FIX notes
 
@@ -59,3 +60,4 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 - BOD 26-04 (10 June 2026) revokes BOD 22-01 and BOD 19-02; its deadlines are an image: no question on deadlines. SP 800-70 is at Rev. 5; SSDF 1.2 is a draft (SP 800-218 v1.1 stays the reference). "Data loss" and "data leakage" vary between vendors: the stem gives the facts (intention, exposure) or names SP 800-137.
 - CBRCOR 3.2: Cisco lists no "common cases" and no order of steps; the course uses six cases (phishing, compromised account, malware, web attack, denial of service, insider). An ordering question states in the stem what makes each step depend on the previous one.
 - "Complex indicator" (CBRCOR 3.7) has no Cisco definition: the stem describes the indicator, it does not ask for the word. HTTP: Splunk HEC answers 403 for an invalid token, so 401 / 403 questions stay on the RFC meaning. HTTP retry habits (jitter, idempotency keys): the behavior is in the stem.
+- Q-cbrfir-1c: the correct answer is the longest option in 17 of 34 single questions (random would be about 9): rebalance lengths in the correction pass.
