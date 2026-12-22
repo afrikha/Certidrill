@@ -32,6 +32,7 @@ Started 2026-12-15, after wave 5 was merged (PR #58), under the owner's standing
 | Q-ensdwi-6b | OK : 34 questions (brouillon), validate 0 problème ; 250 ou 100 sessions simultanées selon la page, aucune réponse n'en dépend |
 | Q-ensdwi-4a | OK : 55 questions (brouillon), validate 0 problème ; direction par défaut « all » à confirmer en FIX |
 | Q-ensdwi-3a | OK : 38 questions (brouillon), validate 0 problème ; « no port-hop » à vérifier en FIX |
+| Q-ensdwi-2b | OK : 50 questions (brouillon), validate 0 problème ; CTORGNMMIS côté edge à vérifier en FIX |
 
 ## Review / FIX notes
 - ENSDWI Umbrella vs Secure Access : les guides Catalyst SD-WAN documentent à la fois l'intégration Cisco Umbrella et l'intégration Cisco Secure Access (depuis 20.13.1 / 17.13.1a) ; R-cisco-12 confirme qu'Umbrella n'est pas renommé côté SD-WAN, alors que le profil ENCOR parle de « Secure Access DNS Defense (formerly Umbrella DNS) ». Décision orchestrateur : écrire les deux noms tels que les guides SD-WAN les emploient ; aucune réponse ne doit dépendre du choix entre ces noms.
@@ -49,3 +50,4 @@ Started 2026-12-15, after wave 5 was merged (PR #58), under the owner's standing
 - Q-ensdwi-5a : content/ensdwi/questions/security/ensdwi-5a-ts-trusted-off.yaml montre `policy static sgt 2` sans `trusted`, forme absente du guide Cisco (qui ne montre que la ligne avec `trusted`). La passe FIX doit confirmer cette forme sur la référence de commandes, ou réécrire la question.
 - Q-ensdwi-4a : seule la référence de commandes donne `all` comme direction par défaut d'une data policy ; la passe FIX vérifiera les questions qui en dépendent. Chevauchement des site lists et préférence dans une TLOC list (la plus haute ou la plus basse gagne) : sources contradictoires, aucune réponse n'en dépend.
 - Q-ensdwi-3a : le mot-clé IOS XE `no port-hop` reste à vérifier sur la référence de commandes (passe FIX) ; syntaxe CLI de la préférence de chemin du transport gateway différente selon deux pages Cisco, la question tg-path-preference n'utilise que les noms de champs.
+- Q-ensdwi-2b : aucun exemple Cisco ne montre CTORGNMMIS consigné côté edge (la tech note 214509 le montre sur le Validator) ; la passe FIX vérifiera les questions qui le placent côté edge.
