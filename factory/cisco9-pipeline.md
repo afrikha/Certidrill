@@ -33,6 +33,7 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 | C-cbrfir-5 | 4 chapitres, 0 problème |
 | C-cbrcor-1 | 4 chapitres, 0 problème ; hôtes ajoutés pour la conformité et la cyberassurance |
 | Q-cbrfir-1a | 49 questions, 0 problème |
+| C-cbrfir-3 | 4 chapitres, 0 problème ; extraits de code relus : incomplets et inoffensifs |
 
 ## Review / FIX notes
 
@@ -47,3 +48,4 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 - CISA BOD 22-01 is revoked and replaced by BOD 26-04 (C-cbrfir-5): a question on the KEV catalog does not depend on a directive or its deadlines.
 - Isolate or power off during an active wipe: no source settles it; no question on it. Product "blind to" readings, mean packet size and flag combinations (ch. 37, 43) are deductions: a question gives the data that decides.
 - CBRCOR ch. 11 is long (about 2,400 words without table marks): shorten it in the course correction pass. Sources accepted for 1.1, 1.4, 1.5: AWS Well-Architected (playbook, runbook), learn.microsoft.com/en-us/compliance/ (GDPR, SOX, ISO/IEC 27001, SOC), www.ftc.gov/business-guidance/ (cyber insurance).
+- Amcache, Prefetch retention and the session name of an EC2 role: no accepted page defines them precisely; no question rests on the detail. Sysmon 19 to 21 and event 4104: exhibits describe the documented content, their label layout is condensed.
