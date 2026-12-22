@@ -68,6 +68,11 @@ describe("the Cisco vendor", () => {
       "https://kubernetes.io/docs/concepts/security/",
       "https://oasis-open.github.io/cti-documentation/",
       "https://cloudsecurityalliance.org/research/cloud-controls-matrix",
+      // Wave 11: ENCC.
+      "https://docs.aws.amazon.com/vpn/latest/s2svpn/VPC_VPN.html",
+      "https://learn.microsoft.com/en-us/azure/vpn-gateway/vpn-gateway-about-vpngateways",
+      "https://docs.cloud.google.com/network-connectivity/docs/vpn/concepts/overview",
+      "https://docs.megaport.com/mve/cisco",
     ])
       expect(isDocsUrl(url, cisco), url).toBe(true);
     for (const url of ["http://www.cisco.com/x", "https://example.com/", "https://learn.microsoft.com/en-us/azure/", "https://support.apple.com/kb/index", "https://man7.org/tlpi/", "https://docs.aws.amazon.com/ec2/", "https://www.hhs.gov/about/", "https://github.com/someone/repo", "https://duo.com/pricing", "https://kubernetes.io/blog/", "https://oasis-open.github.io/other/", "https://www.cisecurity.org/controls"])
@@ -109,7 +114,7 @@ describe("the Cisco vendor", () => {
   });
 
   it("lists its certifications CCST, then CCNA, then CCNP", () => {
-    const order = ["ccst-it", "ccst-net", "ccst-cyber", "ccna", "ccna-auto", "ccna-cyber", "encor", "enarsi", "ensdwi", "ensld", "scor", "sise", "sncf", "cbrcor", "cbrfir", "dccor", "dcaci", "dcai", "autocor", "enauto", "dcnauto"];
+    const order = ["ccst-it", "ccst-net", "ccst-cyber", "ccna", "ccna-auto", "ccna-cyber", "encor", "enarsi", "ensdwi", "ensld", "encc", "scor", "sise", "sncf", "ssca", "cbrcor", "cbrfir", "dccor", "dcaci", "dcai", "autocor", "enauto", "dcnauto"];
     const groups = groupByVendor(order.toReversed().map((code) => ({ vendor: "Cisco", code })));
     expect(groups[0]!.certifications.map((c) => c.code)).toEqual(order);
     expect(VENDORS.cisco.catalogOrder).toEqual(order);

@@ -210,6 +210,8 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "grpc.io", "protobuf.dev", "opengitops.dev", "docs.kernel.org",
       // AI infrastructure (DCAI): GPU software and collective tests, MLPerf, fio, Slurm, OpenShift, DCB and NVMe standards, data center energy.
       "docs.nvidia.com", "networking-docs.nvidia.com", "mlcommons.org", "fio.readthedocs.io", "slurm.schedmd.com", "docs.redhat.com", "1.ieee802.org", "nvmexpress.org", "www.energystar.gov",
+      // Cloud connectivity (ENCC): interconnection partners, and the FedRAMP scope of AWS and Google Cloud (2.3).
+      "docs.megaport.com", "docs.equinix.com", "aws.amazon.com", "cloud.google.com",
     ],
     // Shared hosts are not Cisco's: only the references these exams need count as documentation here
     // (learn.microsoft.com stays Microsoft's and docs.aws.amazon.com AWS's for vendorOfUrl, which localizes them).
@@ -227,14 +229,18 @@ export const VENDORS: Record<VendorKey, Vendor> = {
         "/en-us/powershell/module/psreadline/", "/en-us/windows-server/security/", "/en-us/windows-server/storage/",
         "/en-us/azure/azure-monitor/platform/", "/en-us/azure/azure-monitor/fundamentals/", "/en-us/compliance/", "/en-us/security/operations/", "/en-us/security/zero-trust/", "/en-us/office/vba/", "/en-us/azure/architecture/example-scenario/forensics/",
         "/en-us/azure/security/fundamentals/", "/en-us/azure/app-service/", "/en-us/purview/", "/en-us/sharepoint/",
+        "/en-us/azure/vpn-gateway/", "/en-us/azure/virtual-wan/", "/en-us/azure/firewall/", "/en-us/azure/firewall-manager/", "/en-us/azure/virtual-network/", "/en-us/azure/route-server/",
+        "/en-us/azure/architecture/reference-architectures/hybrid-networking/", "/en-us/azure/networking/", "/en-us/azure/compliance/", "/en-us/microsoft-365/networking/",
       ],
       "support.microsoft.com": ["/en-us/windows/", "/en-us/office/", "/en-us/topic/", "/en-us/onedrive/", "/en-us/outlook/"],
       // Apple user guides are under /guide/; Apple support articles are /en-us/<article id> (e.g. /en-us/102210).
       "support.apple.com": ["/guide/", "/en-us/"],
       "support.google.com": ["/android/", "/drive/", "/websearch/", "/googleplay/"],
       "man7.org": ["/linux/man-pages/"],
-      "docs.aws.amazon.com": ["/iam/", "/amazons3/", "/elasticloadbalancing/", "/directconnect/", "/security-ir/", "/awscloudtrail/", "/ebs/", "/vpc/", "/AWSEC2/", "/wellarchitected/", "/autoscaling/"],
-      "docs.cloud.google.com": ["/network-connectivity/docs/interconnect/", "/logging/docs/"],
+      "docs.aws.amazon.com": ["/iam/", "/amazons3/", "/elasticloadbalancing/", "/directconnect/", "/security-ir/", "/awscloudtrail/", "/ebs/", "/vpc/", "/AWSEC2/", "/wellarchitected/", "/autoscaling/", "/vpn/", "/network-manager/", "/network-firewall/", "/whitepapers/latest/aws-vpc-connectivity-options/", "/interconnect/"],
+      "aws.amazon.com": ["/compliance/"],
+      "cloud.google.com": ["/security/compliance/"],
+      "docs.cloud.google.com": ["/network-connectivity/docs/", "/logging/docs/", "/vpc/docs/", "/firewall/docs/", "/nat/docs/", "/architecture/"],
       "www.gnu.org": ["/software/bash/", "/software/diffutils/"],
       "github.com": ["/meraki/dashboard-api-python", "/ciscodevnet/", "/modelcontextprotocol/python-sdk", "/openconfig/public", "/openconfig/reference", "/openconfig/gnmi", "/openconfig/gnoi", "/mbj4668/pyang", "/yangmodels/yang", "/ktbyers/netmiko", "/open-gitops/documents"],
       "ktbyers.github.io": ["/netmiko/"],
@@ -275,7 +281,7 @@ export const VENDORS: Record<VendorKey, Vendor> = {
     // Cisco publishes no partial credit.
     scoring: { multi: "all_or_nothing", dragdrop: "all_or_nothing", command: "per_check", manifest: "per_check" },
     glossary: null,
-    catalogOrder: ["ccst-it", "ccst-net", "ccst-cyber", "ccna", "ccna-auto", "ccna-cyber", "encor", "enarsi", "ensdwi", "ensld", "scor", "sise", "sncf", "cbrcor", "cbrfir", "dccor", "dcaci", "dcai", "autocor", "enauto", "dcnauto"],
+    catalogOrder: ["ccst-it", "ccst-net", "ccst-cyber", "ccna", "ccna-auto", "ccna-cyber", "encor", "enarsi", "ensdwi", "ensld", "encc", "scor", "sise", "sncf", "ssca", "cbrcor", "cbrfir", "dccor", "dcaci", "dcai", "autocor", "enauto", "dcnauto"],
   },
 };
 
