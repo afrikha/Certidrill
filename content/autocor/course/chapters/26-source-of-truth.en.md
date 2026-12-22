@@ -40,7 +40,7 @@ NetBox concepts the exam can show:
 
 - **Custom fields** extend a model with your own attributes (for example `maintenance_window` on a device). In REST filters they are prefixed `cf_`.
 - **Tags** label objects across models (`automation`, `pci`) and are a common inventory filter.
-- **Config contexts** attach arbitrary JSON (NTP servers, syslog servers, VLAN lists) to devices by region, site group, site, location, device type, role, platform, tenant group, tenant or tag. Contexts apply in order of increasing **weight** and are deep-merged: nested dictionaries merge, but any other value, **lists included, is replaced** by the higher-weight context. A device's **local context data** is merged last and always wins. A config context profile can enforce a JSON schema so that invalid data is refused on save.
+- **Config contexts** attach arbitrary JSON (NTP servers, syslog servers, VLAN lists) to devices by region, site group, site, location, device type, role, platform, tenant group, tenant or tag. Contexts apply in order of increasing **weight** and are deep-merged: nested dictionaries merge, but any other value, **lists included, is replaced** by the higher-weight context (an empty dictionary `{}` also replaces). A device's **local context data** is merged last and always wins. A config context profile can enforce a JSON schema so that invalid data is refused on save.
 - **Config templates** are Jinja2 templates; `POST /api/dcim/devices/{id}/render-config/` renders the template assigned to the device, else to its role, else to its platform (the request fails if none is assigned). The template sees `device` and the config context data; `Accept: text/plain` returns the plain configuration, `application/json` a JSON response.
 
 Nautobot offers the same DCIM and IPAM core plus **Git repositories** as data sources (config contexts, schemas, export templates, Python Jobs), synchronized on demand with `POST /api/extras/git-repositories/<id>/sync/`. Syncing imports Job code onto the server: only trusted administrators should manage repositories.
@@ -52,7 +52,7 @@ Nautobot offers the same DCIM and IPAM core plus **Git repositories** as data so
 
 Current NetBox authenticates with **v2 tokens** in a Bearer header, `Authorization: Bearer nbt_<key>.<token>`; the legacy `Authorization: Token <token>` form (v1 tokens) is deprecated since NetBox 4.6 and scheduled for removal in 5.0. Every write needs a token.
 
-List endpoints are paginated. The response is an object with `count`, `next`, `previous` and `results`; the default page size is 50 (`PAGINATE_COUNT`), `limit` and `offset` override it per request, up to `MAX_PAGE_SIZE` (1000 by default). Filters are query parameters (`site` takes a slug, `site_id` an ID; several values of the same filter are combined with OR).
+List endpoints are paginated. The response is an object with `count`, `next`, `previous` and `results`; the default page size is 50 (`PAGINATE_COUNT`), `limit` and `offset` override it per request, up to `MAX_PAGE_SIZE` (1000 by default). Filters are query parameters (`site` takes a slug, `site_id` an ID; several values of the same filter are combined with OR, except for fields that hold several values: `tag=a&tag=b` means both tags, `tag__any` means either).
 
 ```python
 import os
@@ -137,11 +137,14 @@ In Python: `session.post(f"{NETBOX_URL}/graphql/", json={"query": query}, timeou
 <!-- section: sot-ansible | objectives: 2.6.1 -->
 ## Ansible: dynamic inventory and variables from NetBox
 
-The `netbox.netbox.nb_inventory` inventory plugin builds the Ansible inventory from NetBox at run time, so a device added in NetBox is targeted by the next run without editing a file. `api_endpoint` (or `NETBOX_API`) is required; the token comes from `NETBOX_TOKEN` or `NETBOX_API_KEY`, which keeps it out of the file.
+The `netbox.netbox.nb_inventory` inventory plugin builds the Ansible inventory from NetBox at run time, so a device added in NetBox is targeted by the next run without editing a file. `api_endpoint` (or `NETBOX_API`) is required; the token comes from `NETBOX_TOKEN` or `NETBOX_API_KEY`, which keeps it out of the file. A plain token is sent with the legacy `Token` header; a v2 token needs a dictionary with `type: Bearer` and `value`, as below.
 
 ```yaml
 plugin: netbox.netbox.nb_inventory
 api_endpoint: https://netbox.example.com
+token:
+  type: Bearer
+  value: "{{ lookup('ansible.builtin.env', 'NETBOX_TOKEN') }}"
 validate_certs: true
 config_context: true
 flatten_config_context: true
@@ -160,8 +163,8 @@ device_query_filters:
 | --- | --- | --- |
 | `config_context` | `false` | Adds config context data to host variables |
 | `flatten_config_context` | `false` | Puts its keys directly on the host (`vlans`) instead of under `config_context` |
-| `plurals` | `true` | Legacy behaviour: host variables in single-element lists and plural group names (`sites_<slug>` instead of `site_<slug>`) |
-| `query_filters` / `device_query_filters` | `[]` | NetBox filters for devices and VMs / devices only; repeated keys are combined with OR |
+| `plurals` | `true` | Legacy behaviour: host variables in single-element lists and plural group names (`sites_<slug>` instead of `site_<slug>`). `group_by` keys follow it: `sites`, `device_roles` when `true`; `site`, `role` when `false` |
+| `query_filters` / `device_query_filters` | `[]` | NetBox filters for devices and VMs / devices only; repeated keys are combined with OR (tags: AND) |
 
 `ansible_host` is taken from the primary IP address. With `has_primary_ip`, patch panels and other passive devices drop out of the inventory.
 
@@ -180,9 +183,9 @@ A play then consumes intent straight from the context (the inventory already lim
 
 `merged` never removes; `overridden` also deletes VLANs the SoT does not list, removing drift once the SoT is trusted (chapter 11).
 
-The collection also writes to NetBox. `netbox.netbox.netbox_ip_address` (`netbox_url`, `netbox_token`, `data`, `state`) allocates addresses: with a `prefix` in `data`, `state: present` first looks for a matching address and only allocates the next free one if none exists, while `state: new` always allocates a new one (useful for anycast, dangerous in a re-run).
+The collection also writes to NetBox. `netbox.netbox.netbox_ip_address` (`netbox_url`, `netbox_token`, `data`, `state`) allocates addresses: with a `prefix` and an `interface` in `data`, `state: present` allocates the next free address only if the interface has none in this prefix; without an `interface`, it takes the next free address. By contrast, `state: new` always allocates a new one (useful for anycast, dangerous in a re-run).
 
-> **Exam trap.** Re-running a playbook that allocates with `state: new` takes another address on every run: it is not idempotent. Use `present` when the task must converge.
+> **Exam trap.** Re-running a playbook that allocates with `state: new` takes another address on every run: it is not idempotent. Use `present` with the interface (or a fixed `address`) when the task must converge.
 
 <!-- section: sot-events | objectives: 2.6.1 -->
 ## Event-driven integration: webhooks from the source of truth
@@ -206,7 +209,7 @@ def valid_signature(secret: bytes, body: bytes, received: str) -> bool:
 
 Compute the HMAC on the raw bytes received, not on re-serialized JSON, and compare in constant time. A receiver that skips the check lets anyone who can reach it start a deployment.
 
-A complete flow: a VLAN changes in NetBox, the event rule fires, the receiver checks the signature and starts a pipeline for that device only, and post-validation writes the result back (for example a custom field).
+A complete flow: a VLAN changes in NetBox, the event rule fires, the receiver checks the signature and starts a pipeline for that device only, and post-validation writes the result back (for example a custom field). If that write updates an object type the event rule watches, it starts the flow again: ignore events whose `request.user` is the automation account, or whose `snapshots` show no change of intent.
 
 > **Exam tip.** Choose the trigger from the requirement: "react within seconds to a change of intent" points to event rules and webhooks; "detect changes made outside the SoT" needs a scheduled comparison of operational state with the SoT, because a hand change on a device never fires a SoT event.
 
@@ -218,5 +221,5 @@ A complete flow: a VLAN changes in NetBox, the event rule fires, the receiver ch
 - NetBox REST: `Authorization: Bearer nbt_...` (v2 tokens; `Token` is legacy), pages of 50 by default with `count`/`next`/`previous`/`results`, `limit` up to 1000, follow `next`; `PATCH` for partial updates, `PUT` for full replacement.
 - Config contexts merge by weight, lists are replaced, local context data always wins; config templates render through `render-config` (device, then role, then platform template).
 - GraphQL: NetBox `/graphql/` (read-only), Nautobot `/api/graphql/`; one request for nested data.
-- `netbox.netbox.nb_inventory`: dynamic inventory, `config_context` and `flatten_config_context` for variables, `plurals: false` for singular group names; `netbox_ip_address` `present` converges, `new` always allocates.
+- `netbox.netbox.nb_inventory`: dynamic inventory, `config_context` and `flatten_config_context` for variables, `plurals: false` for singular group names; `netbox_ip_address` `present` converges when an interface or an address is given, `new` always allocates.
 - Event rules send asynchronous webhooks with pre- and post-change snapshots; verify `X-Hook-Signature` (HMAC-SHA512) before acting.

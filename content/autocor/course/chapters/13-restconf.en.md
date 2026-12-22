@@ -192,6 +192,8 @@ Here `web-in.json` is the ACL body shown above; the response is `201 Created` wi
 }
 ```
 
+RESTCONF edits reach the running configuration only. To keep them after a reload, invoke the save RPC: `POST /restconf/operations/cisco-ia:save-config`.
+
 > **Exam trap.** PUT on a list instance replaces that instance with the body. A PUT on `process-id=1` that lists only one `network` removes the other networks of the process; a PATCH would have added it.
 
 > **Exam trap.** PUT to a parent URI with a child body is wrong: PUT's target is the resource the body represents. POST is the method whose target is the parent.
@@ -206,7 +208,7 @@ Here `web-in.json` is the ACL body shown above; the response is `201 Created` wi
 | `fields` | `name;description`, `a/b`, `a(b;c)` | Returns only the selected nodes |
 | `with-defaults` | `report-all`, `trim`, `explicit`, `report-all-tagged` | How leaves at their YANG default are reported |
 
-`content`, `depth` and `fields` apply only to GET (`content` and `depth` return 400 Bad Request with any other method). The IOS XE guide lists `filter`, `start-time` and `stop-time` among the optional RFC 8040 features it does not support.
+`content`, `depth` and `fields` apply only to GET: with any other method, each of them returns 400 Bad Request. The IOS XE guide lists `filter`, `start-time` and `stop-time` among the optional RFC 8040 features it does not support.
 
 Asset management reads operational (`config false`) data. On IOS XE, `Cisco-IOS-XE-device-hardware-oper` exposes the hardware inventory (part and serial numbers of each component) under `device-hardware/device-inventory` and the running software version under `device-hardware/device-system-data`:
 
@@ -271,18 +273,20 @@ For 4xx errors (except 403), the server should return an `ietf-restconf:errors` 
     "error": [
       {
         "error-type": "protocol",
-        "error-tag": "data-exists",
-        "error-message": "Data already exists; cannot create new resource"
+        "error-tag": "resource-denied",
+        "error-message": "The resource already exists"
       }
     ]
   }
 }
 ```
 
+This is the reply to a POST on a resource that exists: RFC 8040 gives it the error-tag `resource-denied`, with status 409. The tag `data-exists` also maps to 409, so test the status code rather than the tag.
+
 | Status | Typical cause in an automation run |
 | --- | --- |
 | 400 Bad Request | Body does not match the model: unknown or unqualified node name, wrong type, missing list key, PUT without a body, `depth` on a PUT |
-| 401 Unauthorized / 403 Forbidden | Wrong credentials, or a user without privilege 15 or NACM rights |
+| 401 Unauthorized / 403 Forbidden | Wrong credentials (401), or a user without privilege 15 or NACM rights: RFC 8040 suggests 401 for a read and 403 for a write |
 | 404 Not Found | The target does not exist: wrong module name, unencoded `/` in a key, GET of a missing instance |
 | 405 Method Not Allowed | Method not supported on that resource |
 | 406 Not Acceptable | `Accept` asks for an encoding the server cannot produce |

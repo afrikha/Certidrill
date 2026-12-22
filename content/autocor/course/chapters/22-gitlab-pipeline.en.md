@@ -23,7 +23,7 @@ Execution rules worth memorising:
 - If `stages` is not defined, the stages are `.pre`, `build`, `test`, `deploy`, `.post`. `.pre` always runs first and `.post` last without being listed; a pipeline that contains only `.pre` or `.post` jobs does not run.
 - Jobs of the same stage run in parallel (given enough runners); the next stage starts when the jobs of the previous stage have **completed successfully**. A failed job stops the later stages unless it has `allow_failure: true`.
 - When a command of `script` returns a non-zero exit code, the job fails and the following commands are not executed. That is how every lint, test and validation tool gates a pipeline: through its exit code.
-- `after_script` runs after `before_script` and `script`, also when the job is cancelled or fails with a script failure. It runs in a new shell (variables exported in `script` are gone), has its own timeout (5 minutes by default) and **does not change the job result**: a failing `after_script` leaves a successful job successful.
+- `after_script` runs after `before_script` and `script`, also when the job is cancelled or fails with a script failure. It runs in a new shell (variables exported in `script` are gone), has its own timeout (5 minutes by default) and, by default, **does not change the job result**: a failing `after_script` leaves a successful job successful, unless the variable `AFTER_SCRIPT_IGNORE_ERRORS` is `false`. It does not run by default when the job reaches its timeout: a shorter `RUNNER_SCRIPT_TIMEOUT` keeps time for it (`RUNNER_AFTER_SCRIPT_TIMEOUT` changes the 5 minutes).
 - A job value replaces the `default` value; the two are not merged (a job with its own `image` ignores `default:image`).
 
 > **Exam trap.** Defining `stages` replaces the default list. A job without `stage:` is still placed in `test`, so with `stages: [build, prevalidation, deploy, post-validation]` every job needs an explicit `stage`.
@@ -36,7 +36,7 @@ Execution rules worth memorising:
 | **build** | Produce what later jobs use, the same way every time | Install pinned dependencies (`ansible-galaxy collection install -r requirements.yml`, `pip install -r requirements.txt`, `terraform init`); render configurations from templates or from resource-module `state: rendered`; build the toolchain image |
 | **prevalidation** | Prove the change is correct **before** production is touched | Syntax and style (`ansible-lint`, `ansible-playbook --syntax-check`, `terraform fmt -check`, `terraform validate`); unit tests of custom code (`pytest --junitxml=report.xml`); inventory and reachability (`pyats validate testbed testbed.yaml --connect`); dry run against production (`ansible-playbook --check --diff`, `terraform plan -out=tfplan`); full test in a CML lab (chapter 24) |
 | **deploy** | Apply the change to production | `ansible-playbook site.yml`, `terraform apply tfplan`, controller API calls; usually manual and limited to the default branch |
-| **post-validation** | Prove production is in the intended state **after** the change | pyATS job (`pyats run job ... --testbed-file ...`, exit code 0 only at 100 % success), before/after snapshots and diff (chapter 33), idempotence re-run expecting `changed=0`, `terraform plan -detailed-exitcode` expecting exit code 0 (no drift) |
+| **post-validation** | Prove production is in the intended state **after** the change | pyATS job (`pyats run job ... --testbed-file ...`, exit code 0 only at 100 % success), before/after snapshots and diff (chapter 33), idempotence re-run expecting `changed=0` (a run with `changed` tasks still returns 0, so the job must check the recap), `terraform plan -detailed-exitcode` expecting exit code 0 (no drift) |
 
 The order is the point of the design: cheap checks that touch nothing (lint, validate, unit tests) run first, the read-only dry run against real devices next, the change last, then the verification. A problem found in prevalidation costs a red pipeline; the same problem found after deploy costs an outage.
 
@@ -45,7 +45,7 @@ The order is the point of the design: cheap checks that touch nothing (lint, val
 <!-- section: complete-pipeline | objectives: 2.3.1 -->
 ## A complete pipeline for an Ansible solution
 
-The repository has `site.yml` (VLAN and OSPF configuration with `cisco.ios` resource modules), `render.yml` (the same data with `state: rendered`, no device connection), `requirements.yml` (collections), `inventory/production.yml`, `testbed/production.yaml` and pyATS tests in `tests/`.
+The repository has `site.yml` (switch port and OSPF configuration with `cisco.ios` resource modules), `render.yml` (the same data with `state: rendered`, no device connection), `requirements.yml` (collections), `inventory/production.yml`, `testbed/production.yaml` and pyATS tests in `tests/`.
 
 ```yaml
 stages:
@@ -123,7 +123,7 @@ How it runs:
 3. **deploy** exists only in pipelines for the default branch. Its rule says `when: manual`, which inside `rules` makes a **blocking** manual job: the pipeline waits at this stage until someone runs it. `resource_group: production` makes sure two pipelines never deploy at the same time; `environment: production` records the deployment in GitLab.
 4. **post-validation** runs after the manual deploy has succeeded. `pyats run job` returns 1 if any test is not passed, which fails the job; `artifacts:when: always` keeps the HTML logs even then.
 
-On a feature branch the same file produces a three-stage pipeline (build, prevalidation): developers get the lint, tests and dry run on every push, production is untouched.
+On a feature branch the same file produces a two-stage pipeline (build, prevalidation): developers get the lint, tests and dry run on every push, production is untouched.
 
 <!-- section: passing-files | objectives: 2.3.1 -->
 ## Passing files between jobs: artifacts, cache, needs
@@ -136,14 +136,14 @@ Each job starts in a fresh environment: files created by one job are not visible
 | Stored | In GitLab, downloadable from the job page | Where the runner is installed (or a distributed cache) |
 | Scope | Later stages of the same pipeline (and downloads afterwards) | Later pipelines and jobs with the same `cache:key` |
 | Guarantee | Present unless expired | Best effort: a job must work without it |
-| Lifetime | 30 days by default (`expire_in` changes it; `never` keeps them) | Until the cache is cleared or the key changes |
+| Lifetime | `expire_in` (`never` keeps them); without it, the instance-wide setting applies, 30 days in the GitLab documentation | Until the cache is cleared or the key changes |
 | Keywords | `artifacts:paths`, `when` (`on_success` default, `on_failure`, `always`), `expire_in`, `reports:junit` | `cache:key` (default key `default`), `cache:paths`, `cache:policy` (`pull-push` default, `pull`, `push`) |
 
 Which artifacts a job receives:
 
 - Without `dependencies` or `needs`: the artifacts of **all jobs of earlier stages**.
 - `dependencies: [build]`: only those of `build` (which must be in an earlier stage); `dependencies: []`: none.
-- `needs: [build]`: the job starts as soon as `build` finishes (it ignores stage order) and downloads only the artifacts of the jobs it needs; `needs: [{job: build, artifacts: false}]` keeps the order without the download. `needs` may point to a job of the same stage, and accepts up to 50 jobs. Do not combine `dependencies` and `needs` in one job.
+- `needs: [build]`: the job starts as soon as `build` finishes (it ignores stage order) and downloads only the artifacts of the jobs it needs; `needs: [{job: build, artifacts: false}]` keeps the order without the download. `needs` may point to a job of the same stage, and accepts up to 50 jobs. GitLab advises against combining `dependencies` and `needs` in one job.
 
 A Terraform variant shows why artifacts matter: the plan reviewed in prevalidation is the one applied in deploy.
 
@@ -161,7 +161,6 @@ plan:
 
 apply:
   stage: deploy
-  needs: [plan]
   script:
     - terraform init -input=false
     - terraform apply -input=false tfplan
@@ -179,7 +178,9 @@ drift-check:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 ```
 
-`-input=false` stops Terraform from prompting, which would hang a job. `terraform apply tfplan` applies the saved plan without asking for confirmation. In `drift-check`, `-detailed-exitcode` returns 0 when the devices match the configuration, 2 when changes are still pending (the job fails), 1 on error. The state must live in a remote backend so that the three jobs share it. HashiCorp warns that a saved plan contains the full configuration and variable values in clear text: keep its `expire_in` short and treat it as sensitive.
+`-input=false` stops Terraform from prompting, which would hang a job. `terraform apply tfplan` applies the saved plan without asking for confirmation. In `drift-check`, `-detailed-exitcode` returns 0 when the devices match the configuration, 2 when changes are still pending (the job fails), 1 on error. `apply` has no `needs`, so it waits for the whole prevalidation stage and still downloads `tfplan`. The state must live in a remote backend so that the three jobs share it. HashiCorp warns that a saved plan contains the full configuration and variable values in clear text: keep its `expire_in` short and treat it as sensitive.
+
+> **Exam trap.** `needs: [plan]` on `apply` would ignore the stage order: the deployment could start while another prevalidation check is still running, or after it has failed. On a deploy job, use no `needs`, or list every prevalidation job.
 
 > **Exam trap.** Cache is not a way to pass the plan or the rendered configurations to the next stage: it may be missing, and protected and unprotected branches do not share it by default. Results go in artifacts, dependencies in cache.
 
@@ -205,6 +206,8 @@ Manual jobs are the approval gate of GitLab CE (protected environments with appr
 
 > **Exam trap.** With a job-level `when: manual` on the deploy job, the post-validation stage runs immediately and "validates" a network that was never changed. Write `when: manual` inside `rules`, or add `allow_failure: false`, so that post-validation waits for the deployment.
 
+A job that fails with `allow_failure: true` counts as successful for the jobs that follow, so a rollback job with `when: on_failure` does not start because of it.
+
 Other gating keywords: `environment: production` records deployments per environment; `resource_group` lets only one job of the group run at a time across pipelines (two merges in a row cannot push configurations to the same routers simultaneously); `retry` re-runs a failed job up to 2 more times (default 0); `timeout` caps a job's duration within the runner's limit.
 
 <!-- section: secrets-in-pipelines | objectives: 2.3.1 -->
@@ -226,8 +229,8 @@ A protected variable for production credentials, plus a protected default branch
 - `.gitlab-ci.yml` at the repository root; jobs run on runners selected by `tags`, inside `image`.
 - Default stages `.pre`, `build`, `test`, `deploy`, `.post`; jobs of one stage in parallel; next stage after success; a job without `stage` goes to `test`; a non-zero exit code fails the job.
 - Build: pinned dependencies and rendered configs as artifacts. Prevalidation: lint, syntax check, unit tests, `pyats validate testbed --connect`, `--check --diff`, `terraform plan -out`. Deploy: apply, manual, default branch. Post-validation: `pyats run job`, snapshots and diff, `changed=0`, `plan -detailed-exitcode` = 0.
-- Artifacts pass results to later stages (30 days by default); cache speeds up dependency downloads and is not guaranteed.
-- `needs` starts a job early and downloads only the needed jobs' artifacts; `needs: []` starts at pipeline creation; `dependencies` filters artifacts from earlier stages.
+- Artifacts pass results to later stages (`expire_in` sets their lifetime); cache speeds up dependency downloads and is not guaranteed.
+- `needs` starts a job early and downloads only the needed jobs' artifacts; `needs: []` starts at pipeline creation; a deploy job with `needs` can bypass the other checks; `dependencies` filters artifacts from earlier stages.
 - `rules`: first match wins, no match = job not added. `when: manual` in `rules` blocks; at job level it is optional (`allow_failure: true`).
-- `resource_group` serialises deployments; `after_script` does not change the job result; `artifacts:when: always` keeps logs of failed jobs.
+- `resource_group` serialises deployments; `after_script` does not change the job result by default; `artifacts:when: always` keeps logs of failed jobs.
 - Secrets in masked, protected CI/CD variables; saved Terraform plans and artifacts are sensitive.

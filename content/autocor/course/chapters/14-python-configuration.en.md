@@ -23,7 +23,6 @@ from urllib.parse import quote
 
 import requests
 
-BASE = "https://192.0.2.21/restconf/data"
 session = requests.Session()
 session.auth = (os.environ["IOSXE_USER"], os.environ["IOSXE_PASSWORD"])
 session.headers.update({
@@ -33,8 +32,9 @@ session.headers.update({
 session.verify = "/etc/ssl/certs/netops-ca.pem"
 
 
-def set_interface(name, description, enabled=True):
-    url = f"{BASE}/ietf-interfaces:interfaces/interface={quote(name, safe='')}"
+def set_interface(host, name, description, enabled):
+    url = (f"https://{host}/restconf/data/ietf-interfaces:interfaces"
+           f"/interface={quote(name, safe='')}")
     current = session.get(url, timeout=10)
     current.raise_for_status()
     intf = current.json()["ietf-interfaces:interface"][0]
@@ -47,16 +47,16 @@ def set_interface(name, description, enabled=True):
     return "changed"
 
 
-print(set_interface("GigabitEthernet1/0/10", "Camera uplink"))
+print(set_interface("192.0.2.11", "GigabitEthernet1/0/10", "Camera uplink", True))
 ```
 
 What the exam checks in such code:
 
 - **Key encoding.** `GigabitEthernet1/0/10` must be percent-encoded in the URI (`GigabitEthernet1%2F0%2F10`), which `quote(name, safe='')` does; the IOS XE guide writes `interface/GigabitEthernet=0%2F0%2F2`.
 - **JSON encoding (RFC 7951).** Top-level members are module-qualified (`"ietf-interfaces:interface"`), and a member is qualified again only when its module differs from its parent's (an augmentation). A list entry is a JSON **array**, even with one element, in the GET reply and in the PUT or PATCH body; its key (`name`) must match the URI.
-- **Method.** PATCH merges the body into the target; PUT replaces the whole target (leaves you omit are removed); POST creates a child and fails with 409 Conflict (`data-exists`) if it already exists. Success is 201 Created when a resource is created, 204 No Content (or 200 OK) when an existing one is changed.
-- **Idempotence.** Reading first and changing only on a difference makes the script safe to rerun and lets it report "changed" or "unchanged", like an Ansible module.
-- **Errors and TLS.** `raise_for_status()` turns 4xx and 5xx into a `requests.HTTPError`; `timeout` avoids a script that hangs forever (Requests has no default timeout); `verify` points to the CA that signed the device certificate instead of `verify=False`.
+- **Method.** PATCH merges the body into the target; PUT replaces the whole target (leaves you omit are removed); POST creates a child and fails with 409 Conflict if it already exists. Success is 201 Created when a resource is created, 204 No Content (or 200 OK) when an existing one is changed.
+- **Idempotence.** Reading first and changing only on a difference makes the script safe to rerun and lets it report "changed" or "unchanged", like an Ansible module. `enabled` has no default here on purpose: with `enabled=True` as the default, a call that only updates a description would re-enable a port that was shut down deliberately.
+- **Errors and TLS.** `raise_for_status()` turns 4xx and 5xx into a `requests.HTTPError`, but a certificate that is not trusted raises `requests.exceptions.SSLError` before any response; `timeout` avoids a script that hangs forever (Requests has no default timeout); `verify` points to the CA that signed the device certificate instead of `verify=False`.
 
 For a feature you have never configured through YANG (a VLAN, an OSPF process, an ACL), do not guess the payload: start from the YANG model the question gives, from `show running-config | format restconf-json` on a device already configured by CLI, or from Cisco YANG Suite, then build the same nested structure in Python. IOS XE native configuration lives under `Cisco-IOS-XE-native:native`; the standard `ietf-interfaces` model used above covers the common interface leaves.
 
@@ -84,6 +84,11 @@ CONFIG = """
   </interfaces>
 </config>
 """
+CHECK = """
+<interfaces-state xmlns="urn:ietf:params:xml:ns:yang:ietf-interfaces">
+  <interface><name>GigabitEthernet1/0/10</name><oper-status/></interface>
+</interfaces-state>
+"""
 
 with manager.connect(host="192.0.2.11", port=830,
                      username=os.environ["IOSXE_USER"],
@@ -96,6 +101,9 @@ with manager.connect(host="192.0.2.11", port=830,
                           default_operation="merge")
             m.validate(source="candidate")
             m.commit(confirmed=True, timeout="120")
+            state = m.get(filter=("subtree", CHECK)).data_ele
+            if state.findtext(".//{*}oper-status") != "up":
+                raise SystemExit("Check failed: not confirmed, rolled back")
             m.commit()
         except RPCError as err:
             m.discard_changes()
@@ -111,9 +119,11 @@ with manager.connect(host="192.0.2.11", port=830,
 | `test_option` | `test-then-set`, `set` or `test-only` |
 | `error_option` | `stop-on-error`, `continue-on-error` or `rollback-on-error` (needs the `:rollback-on-error` capability) |
 | `commit(confirmed=True, timeout="120")` | Confirmed commit: rolled back unless confirmed within the timeout (600 seconds by default on IOS XE and in ncclient); ncclient writes `timeout` as the element text, so pass a string |
-| Second `commit()` | Confirms the change; run it only after post-checks pass |
-| `discard_changes()` | Reverts the candidate to the running configuration |
+| Second `commit()` | Confirms the change; run it only after post-checks pass. Without it, the device rolls back at the timeout, or as soon as the session closes (unless `persist` was set) |
+| `discard_changes()` | Reverts the candidate to the running configuration; it does not cancel a confirmed commit already sent (`cancel_commit()` does) |
 | `get_config(source="running", filter=("subtree", xml))` | Reads part of a datastore; `("xpath", expr)` is the other filter form |
+
+To delete or replace one node inside a merge, set the NETCONF attribute `operation` (`delete`, `remove`, `replace`, `create`) on its XML element. `delete` returns an error if the node does not exist; `remove` ignores it.
 
 An `RPCError` exposes the `rpc-error` fields: `tag` (`in-use`, `lock-denied`, `invalid-value`...), `severity`, `message`, `path`, `info`. A commit fails with `in-use` when another session holds a lock on the candidate or running datastore. Changes reach the running configuration; to persist them, the IOS XE guide sends the `cisco-ia:save-config` RPC.
 
@@ -183,7 +193,8 @@ with open("intent/access-switches.yml", encoding="utf-8") as f:
 
 for switch in intent["switches"]:
     for port in switch["ports"]:
-        result = set_interface(port["name"], port["description"])
+        result = set_interface(switch["address"], port["name"],
+                               port["description"], port["enabled"])
         log.info("%s %s %s", switch["hostname"], port["name"], result)
 ```
 

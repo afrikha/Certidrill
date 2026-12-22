@@ -12,7 +12,7 @@ Topic 2.1 tests five Git operations on the repository that holds playbooks, Terr
 | `git merge --ff-only feature/ntp` | Fast-forward | Refused, non-zero exit status | Linear, or nothing |
 | `git merge --squash feature/ntp` | Index and working tree updated, **no commit** | Same | One ordinary commit, made by your next `git commit` |
 
-`--squash` produces the working tree and index "as if a real merge happened" but does not commit, move `HEAD` or record `MERGE_HEAD`; `git commit` then creates a **normal single-parent commit** with all the branch's changes (`--squash` cannot be combined with `--commit`).
+`--squash` produces the working tree and index "as if a real merge happened" but does not commit, move `HEAD` or record `MERGE_HEAD`; `git commit` then creates a **normal single-parent commit** with all the branch's changes (`--squash` cannot be combined with `--commit`). Git records no link between this commit and the branch, so their common ancestor does not move: if you keep working on the branch and squash it again, the same changes can conflict. Delete the branch after the squash and start a new one.
 
 ```bash
 git switch main
@@ -159,7 +159,7 @@ fatal: revert failed
 | Option | Effect |
 | --- | --- |
 | `-n`, `--no-commit` | Applies the reverse changes to the index and working tree without committing; combine several reverts into one commit |
-| `-m 1` | Required to revert a merge commit: parent 1 (the branch you merged into) is the mainline, so the changes brought by parent 2 are reversed |
+| `-m 1` | Required to revert a merge commit: parent 1 (the branch you merged into) is the mainline, so the changes brought by parent 2 are reversed. `-m 2` would keep the feature branch's side and reverse the changes of `main` instead |
 
 As usual, `A..B` excludes `A`: `git revert -n main~5..main~2` reverts `main~4`, `main~3` and `main~2` and commits nothing.
 

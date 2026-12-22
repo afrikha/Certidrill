@@ -13,7 +13,7 @@ An automation change is only as safe as the network it was tested on. Cisco Mode
 | External connector | Node that connects the lab to the outside: **NAT** (default, bridge `virbr0`) or **System Bridge** (`bridge0`, the CML server's own network) |
 | Unmanaged switch | Simple layer 2 switch node, to connect several nodes to one segment (for example to one external connector) |
 
-Lab and node states matter when you automate: a lab is `DEFINED_ON_CORE` (defined, never started or wiped), `STARTED` or `STOPPED`; a node goes through `DEFINED_ON_CORE`, `STARTED` and `BOOTED` (CML detected the end of the boot) and back to `STOPPED`; CML 2.11 adds `STARTING` while a node's image is still loading. **Stop** keeps the node's disk: the next start resumes the saved state. **Wipe** erases it: the next start boots from the image again and applies the day-0 configuration again. A lab must be stopped and wiped before it can be deleted.
+Lab and node states matter when you automate: a lab is `DEFINED_ON_CORE` (defined, never started or wiped), `STARTED` or `STOPPED`; a node goes through `DEFINED_ON_CORE`, `STARTED` and `BOOTED` (CML detected the end of the boot) and back to `STOPPED`; CML 2.11 adds `STARTING` while a node's image is still loading. **Stop** keeps the node's disk: the next start resumes the saved state. **Wipe** erases it: the next start boots from the image again and applies the day-0 configuration again, with new MAC addresses. **Extract Config** copies the running configuration of a started node into the lab, as its new day-0 configuration. On the node itself, save the running configuration before a stop. A lab must be stopped and wiped before it can be deleted.
 
 Licensing limits shape test topologies. CML-Free 2.11 runs at most 5 network devices (routers, switches, firewalls, APs) **and** 5 auxiliary nodes (Linux hosts, desktops, lab helpers) at once; external connectors and unmanaged switches do not count. The paid offerings are sized by their licence.
 
@@ -114,7 +114,7 @@ Ansible, Terraform, RESTCONF clients and pyATS must reach the lab nodes. CML off
 | --- | --- | --- |
 | External connector, **NAT** | Nodes get a DHCP address from `192.168.255.0/24` (gateway `.1`, pool `.2`–`.254` by default) and reach outside networks through the CML server; outbound only | Nodes must download something or call an external service; not for reaching nodes from outside |
 | External connector, **System Bridge** | Nodes are on the same layer 2 segment as the CML server's main interface (`bridge0`) | The runner must reach the nodes' management addresses (SSH, NETCONF, RESTCONF); the segment needs addressing (DHCP or static) |
-| PATty | Maps TCP/UDP ports of the CML server (range 2000–7999) to node consoles or node ports, for example `2201` to R1's SSH port 22; disabled by default | Bridging is not possible (security policy, virtual switch restrictions) |
+| PATty | Maps TCP/UDP ports of the CML server (range 2000–7999) to node consoles or node ports, for example `2201` to R1's SSH port 22 (tag `pat:2201:22`). A node port needs a **NAT** external connector, not a bridged one; consoles do not. Disabled by default | Bridging is not possible (security policy, virtual switch restrictions) |
 | Console through the controller | CML 2.11 runs CLI commands on a node's serial console server-side (`POST /labs/{lab_id}/nodes/{node_id}/cli`, `Node.run_cli_command()` in Python), without IP reachability | Checks and simple configuration on isolated labs |
 
 With System Bridge, connect several nodes to one external connector through an unmanaged switch, and keep layer 2 devices from leaking spanning tree into the real network: CML's documentation warns that bridged IOSv-L2 ports can trigger err-disable or spanning-tree events upstream.
@@ -144,7 +144,7 @@ r1 = lab.get_node_by_label("R1")
 print(r1.run_cli_command("show ip interface brief"))
 ```
 
-`import_lab_from_path()` uploads the topology and returns a `Lab`; `start()` starts every node and, by default, waits until the lab has converged (all nodes booted); `wait_until_lab_converged()` does the same wait explicitly and raises `RuntimeError` on timeout. `run_cli_command()` needs a CML 2.11 controller; the older `Lab.get_pyats_testbed()` and pyATS helpers still exist but are deprecated. Teardown is `lab.stop()`, `lab.wipe()`, `lab.remove()`, in that order. `ClientLibrary()` can also read `VIRL2_URL`, `VIRL2_USER`, `VIRL2_PASS` and `CA_BUNDLE` from the environment by itself. Pass `ssl_verify` a CA bundle rather than `False`.
+`import_lab_from_path()` uploads the topology and returns a `Lab`; `start()` starts every node and, by default, waits until the lab has converged (all nodes booted); `wait_until_lab_converged()` does the same wait explicitly and raises `RuntimeError` on timeout. `run_cli_command()` needs a CML 2.11 controller; the older `Lab.get_pyats_testbed()` and pyATS helpers still exist but are deprecated. A teardown script runs in another process, so it first finds the lab again from its ID: `client.join_existing_lab(lab_id)`. Teardown is `lab.stop()`, `lab.wipe()`, `lab.remove()`, in that order. `ClientLibrary()` can also read `VIRL2_URL`, `VIRL2_USER`, `VIRL2_PASS` and `CA_BUNDLE` from the environment by itself. Pass `ssl_verify` a CA bundle rather than `False`.
 
 **Command line, cmlutils** (`pip install cmlutils`, command `cml`, credentials in `VIRL_HOST`, `VIRL_USERNAME`, `VIRL_PASSWORD` or a `.virlrc` file):
 
@@ -212,7 +212,7 @@ Design choices the exam expects you to recognise:
 
 - **One lab per pipeline.** The title includes `CI_PIPELINE_ID`, so concurrent pipelines do not share or delete each other's lab; or serialise lab jobs with `resource_group` when licences or capacity allow only one lab.
 - **Same code, other inventory.** The job runs the same playbook and the same pyATS job as production, with a lab inventory and testbed (generated or committed).
-- **Teardown even on failure.** `after_script` runs when `script` fails, so the lab is stopped, wiped and removed; a failed teardown does not change the job result, so watch for orphaned labs.
+- **Teardown even on failure.** `after_script` runs when `script` fails, so the lab is stopped, wiped and removed; by default a failed teardown does not change the job result (`AFTER_SCRIPT_IGNORE_ERRORS`), and `after_script` does not run when the job reaches its timeout, so watch for orphaned labs.
 - **Boot time is part of the job.** Virtual IOS XE nodes take minutes to boot: set the job `timeout` accordingly and wait for convergence before testing.
 - **Credentials as CI/CD variables.** CML URL, user and password (or API token) are masked variables, ideally protected.
 - **Versions pinned.** The `virl2_client` version in the image matches the controller version.

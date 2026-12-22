@@ -19,7 +19,7 @@ Names and namespaces (RFC 7951 section 4):
 
 - A **top-level** member is always qualified with the **module name**, not the prefix: `"ietf-interfaces:interfaces"`, never `"if:interfaces"`.
 - A child is qualified only when its module differs from its parent's, which happens with `augment`: `"ietf-ip:ipv4"` inside an `ietf-interfaces` interface entry.
-- Nodes that a module adds with `uses` of another module's `grouping` take the namespace of the module where `uses` appears (RFC 7950 section 7.13), so they are not qualified.
+- Nodes that a module adds with `uses` of another module's `grouping` take the namespace of the module where `uses` appears (RFC 7950 section 7.13), so they are not qualified. An identity does not move: it stays in the module that defines it.
 
 Values (RFC 7951 section 6):
 
@@ -29,7 +29,7 @@ Values (RFC 7951 section 6):
 | `int64`, `uint64`, `decimal64` | String | `"bandwidth": "10000000000"` |
 | `string`, `enumeration`, `bits`, `inet:*` addresses | String (bits: names separated by spaces) | `"operator": "eq"`, `"ip": "10.1.12.1"` |
 | `boolean` | `true` or `false` literal | `"enabled": false` |
-| `identityref` | String; prefixed with the module name if the identity is defined in another module than the leaf, optional otherwise | `"type": "iana-if-type:ethernetCsmacd"` |
+| `identityref` | String; prefixed with the module name if the identity is defined in another module than the leaf, optional otherwise. For a leaf that comes from a grouping, the leaf's module is the one that contains `uses` | `"type": "iana-if-type:ethernetCsmacd"` |
 | `empty` | `[null]` | `"some-flag": [null]` |
 | `binary` | Base64 string | |
 | `union` | Value of one member type, chosen by its JSON type | `"1"` is read as a string, `1` as a number |

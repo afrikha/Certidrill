@@ -53,10 +53,10 @@ The `state` argument of a resource module decides what happens to configuration 
 | `overridden` | Makes the whole resource on the device match the task: unlisted items are removed or reset | Yes |
 | `deleted` | Removes the configuration of the listed items; with no `config`, of every item of that resource | Yes |
 | `gathered` | Reads the device and returns the resource as structured data in `gathered` | Reads only |
-| `rendered` | Converts `config` to device commands, returned in `rendered` | No (offline) |
+| `rendered` | Converts `config` to device commands, returned in `rendered` | No (offline; `ios_vlans` is an exception, see below) |
 | `parsed` | Converts text given in `running_config` to structured data, returned in `parsed` | No (offline) |
 
-`ios_vlans` also has `purged`, which removes the listed VLANs entirely.
+`ios_vlans` has two particularities. `deleted` resets the attributes of the listed VLANs, such as the name, but does not send `no vlan`; the extra state `purged` removes the VLANs themselves. And in `cisco.ios` 12.0.0 it opens a connection to the device even with `rendered`: other modules, such as `ios_l2_interfaces` or `ios_ospfv2`, do render offline.
 
 > **Exam trap.** `overridden` is the dangerous one. The Ansible guide warns that overriding the interfaces resource with only one interface listed would remove the configuration of every other interface, including the management interface. Use `replaced` to change one item completely, `merged` to add to it.
 
@@ -230,7 +230,7 @@ ACLs need two modules: `ios_acls` defines the list, `ios_acl_interfaces` applies
       delegate_to: localhost
 ```
 
-`delegate_to: localhost` writes the file on the control node, not on the switch. The same `ansible_network_resources` data can feed a resource module (`config: "{{ ansible_network_resources.vlans }}"`) or be stored in `host_vars` as the starting point of a source of truth (chapter 26).
+The file is written on the control node, not on the switch. With `network_cli`, `ansible.builtin.copy` already runs there, so `delegate_to: localhost` is not required; it makes the intention explicit. The same `ansible_network_resources` data can feed a resource module (`config: "{{ ansible_network_resources.vlans }}"`) or be stored in `host_vars` as the starting point of a source of truth (chapter 26).
 
 > **Exam trap.** Resource facts are under `ansible_network_resources` only when `gather_network_resources` asks for them. `gather_subset: min` alone returns the serial number and version, not the VLAN list.
 
@@ -313,7 +313,7 @@ Secrets: encrypt variable files with `ansible-vault encrypt group_vars/ios/vault
 
 - IOS XE CLI modules need `ansible_connection: ansible.netcommon.network_cli` and `ansible_network_os: cisco.ios.ios`; `ansible_become_method: enable` for privileged mode.
 - Pick the module by configuration area: `ios_vlans`, `ios_interfaces`, `ios_l2_interfaces`, `ios_l3_interfaces`, `ios_ospfv2`, `ios_acls` plus `ios_acl_interfaces`; `ios_facts` for inventory.
-- `merged` is the default; `replaced` rewrites the listed items; `overridden` rewrites the whole resource and can remove the management interface; `rendered` and `parsed` work offline, `gathered` reads.
+- `merged` is the default; `replaced` rewrites the listed items; `overridden` rewrites the whole resource and can remove the management interface; `rendered` and `parsed` work offline (except `rendered` with `ios_vlans`), `gathered` reads.
 - `ios_acls` will not update an existing sequence with `merged`.
 - `--check` simulates, `--diff` shows changes, `--check --diff` shows what would change; a second run with `changed=0` proves idempotence.
 - Nothing is saved to startup unless you ask (`save_when`).

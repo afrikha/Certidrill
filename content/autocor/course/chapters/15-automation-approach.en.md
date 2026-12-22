@@ -49,7 +49,7 @@ Declarative tools (Terraform resources, Ansible resource modules with a `state`)
 | Small team, tight budget, a few repetitive tasks on a controller (Catalyst Center, Meraki) | Low code/no code or the controller's own features before writing code |
 | Multivendor estate and an existing team of automation engineers | IaC framework with vendor collections or providers |
 
-Combinations are normal and often the best answer: a low-code workflow can trigger an Ansible or Terraform run (Workflows integrates both), and a custom application can expose a simple interface while an IaC pipeline makes the actual change. Controller-level automation (Catalyst Center, Catalyst SD-WAN Manager, Meraki Dashboard) is preferred when a controller already manages the devices: the automation calls one API that applies intent to many devices, instead of talking to each device.
+Combinations are normal and often the best answer: a low-code workflow can trigger an Ansible or Terraform run (Workflows integrates both), and a custom application can expose a simple interface while an IaC pipeline makes the actual change. Controller-level automation (Catalyst Center, Catalyst SD-WAN Manager, Meraki Dashboard) is preferred when a controller already manages the devices: the automation calls one API that applies intent to many devices, instead of talking to each device. Two tools must not write the same setting, or each run undoes the other: let the workflow change the desired state in Git and start the pipeline.
 
 > **Exam tip.** Underline the constraint that eliminates options: "no developers on staff" removes custom applications; "every change through merge requests and a pipeline" points to IaC; "logic not covered by existing modules" or "a portal for other teams" points to a custom application; "within two weeks, using existing adapters" points to low code. If two approaches remain, the business constraint (skills, time, budget, support) decides.
 
@@ -61,10 +61,11 @@ Combinations are normal and often the best answer: a low-code workflow can trigg
 | Time to value | Prefer prebuilt capability (low code, controller features, existing collections or providers) over new code |
 | Total cost of ownership | Count people and maintenance, not only licences: custom code has the highest upkeep; low-code access may already be included with existing licences |
 | Team skills and hiring | Choose what the team can operate at 3 a.m.; training plans favour widely used tools |
-| Compliance and audit (change records, separation of duties) | Git history, merge-request approvals and pipeline logs, or platform approvals and run history |
+| Compliance and audit (change records, separation of duties) | Git history, merge requests and pipeline logs, or platform approvals and run history. GitLab enforces required approvals only in Premium and Ultimate; in GitLab CE, protect the branch so that only named roles can merge |
 | Risk reduction | Testable approaches (check or plan mode, CML, pre- and post-validation) and easy rollback (Git revert and redeploy) |
 | Vendor support | Supported collections, providers, SDKs and platforms reduce the in-house burden |
 | Scale and growth | Data-driven inventories and variables (IaC) or controller-level APIs |
+| Hosting and data location | A cloud-hosted platform needs a path to the devices: an isolated network, or data that may not leave the company, rules it out |
 | Portability | Open text formats in Git are easier to move than workflows stored in a platform |
 
 A sensible progression for many teams is: use controller features and low code for quick wins, move repeatable configuration management to an IaC framework in Git, and write custom applications only where neither covers the need. Whatever the approach, keep credentials in a secret store, test before production, and record every change.

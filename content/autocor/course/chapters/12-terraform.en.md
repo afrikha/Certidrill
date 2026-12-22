@@ -75,6 +75,9 @@ resource "iosxe_ospf" "core" {
     }
   ]
   passive_interface_default = true
+  passive_interface_disable_gigabit_ethernets = [
+    { name = "0/0/1" }
+  ]
 }
 
 resource "iosxe_access_list_extended" "web_in" {
@@ -100,6 +103,8 @@ resource "iosxe_access_list_extended" "web_in" {
 | OSPF process | `iosxe_ospf` | `process_id` (required), `router_id`, `networks` (`ip`, `wildcard`, `area`), `areas`, `passive_interface_default`, `auto_cost_reference_bandwidth` |
 | OSPF on an interface | `iosxe_interface_ospf` | Cost, network type and other `ip ospf` settings of one interface |
 | Extended ACL | `iosxe_access_list_extended` | `name`, `entries` with `sequence`, `ace_rule_action` (`permit` or `deny`), `ace_rule_protocol`, `source_any` / `source_host` / `source_prefix` + `source_prefix_mask` (wildcard), the same for `destination_`, ports such as `destination_port_equal` |
+
+With `passive_interface_default = true` alone, the uplink would be passive too and no adjacency would form: `passive_interface_disable_gigabit_ethernets` (IOS XE 17.16.1 or later) is the equivalent of `no passive-interface`.
 
 Unlike Ansible, the interface type and number are two attributes, the mask is dotted, and the ACL is applied by an attribute of the interface (`ip_access_group_in`).
 
@@ -169,7 +174,7 @@ Removing a resource block and applying again **destroys** the object on the devi
 
 > **Exam trap.** A team manages only the SNMP location with `iosxe_snmp_server` and later deletes the block. With the default `delete_mode = "all"`, the apply removes the whole `snmp-server` configuration. Set `delete_mode = "attributes"` when Terraform owns only part of a container.
 
-> **Exam trap.** Configuration that the device changes must be saved separately: the `iosxe_save_config` resource does the equivalent of `copy running-config startup-config`, and `iosxe_commit` (with `save_config = true`) commits a staged candidate and saves.
+> **Exam trap.** Configuration that the device changes must be saved separately: the `iosxe_save_config` resource does the equivalent of `copy running-config startup-config`, and `iosxe_commit` (with `save_config = true`) commits a staged candidate and saves. Give `iosxe_commit` a `depends_on` that lists every staged resource; otherwise Terraform may run the commit before some changes are staged.
 
 <!-- section: state | objectives: 1.2.1 -->
 ## State, drift and secrets
@@ -179,8 +184,8 @@ Terraform's state maps each resource address (`iosxe_vlan.users`) to the real ob
 | Situation | What Terraform does |
 | --- | --- |
 | Someone changes the VLAN name on the CLI | The next `plan` refreshes, sees the difference and proposes to set the name back (drift correction) |
-| You accept the manual change | Update the code to the new value, or run a `-refresh-only` plan and apply it to record it in state |
-| The state file is lost | Terraform no longer knows it manages the objects: it plans to create them again, and fails or duplicates; import them back |
+| You accept the manual change | You must update the code to the new value. Applying a `-refresh-only` plan records the change in state only: the next normal plan still proposes to revert it |
+| The state file is lost | Terraform no longer knows it manages the objects: it plans to create them again; import them back |
 | Two people apply with local state copies | Conflicting states and lost updates: use a remote backend with locking |
 
 State is JSON, but you never edit it by hand: use `terraform state` subcommands, `import` blocks and `removed` blocks. Do not commit state to Git: it can contain secrets, and Git offers no locking.

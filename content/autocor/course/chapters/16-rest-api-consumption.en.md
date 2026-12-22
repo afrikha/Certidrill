@@ -25,8 +25,8 @@ By default Requests does not retry failed connections; retries are added explici
 | Platform | Login | Credential on later calls | Lifetime and renewal |
 | --- | --- | --- | --- |
 | Catalyst Center | `POST /dna/system/api/v1/auth/token` with HTTP Basic credentials; reply `{"Token": "..."}` | `X-Auth-Token: <token>` header | 60 minutes; an expired token returns 401, then authenticate again |
-| Catalyst SD-WAN Manager (JWT, from 20.18.1) | `POST /jwt/login` with JSON `username`, `password`, optional `duration` | `Authorization: Bearer <token>`; POST also needs `X-XSRF-TOKEN` set to the `csrf` value of the login reply | Default 1,800 seconds (`duration` 1 to 604,800); `POST /jwt/refresh` with the `refresh` token returns a new pair; no logout endpoint |
-| Catalyst SD-WAN Manager (session, kept for compatibility) | `POST /j_security_check`, form fields `j_username`, `j_password`; success sets the `JSESSIONID` cookie | Cookie, plus `X-XSRF-TOKEN` from `GET /dataservice/client/token` for POST | 30 minutes of inactivity, 24 hours maximum, 100 concurrent sessions; `POST /logout` when done |
+| Catalyst SD-WAN Manager (JWT, from 20.18.1) | `POST /jwt/login` with JSON `username`, `password`, optional `duration` | `Authorization: Bearer <token>`; POST also needs `X-XSRF-TOKEN` set to the `csrf` value of the login reply | Default 1,800 seconds (`duration` 1 to 604,800); `POST /jwt/refresh` with the `refresh` token returns a new access token, but the refresh token itself is not renewed: log in again when it expires; no logout endpoint |
+| Catalyst SD-WAN Manager (session, kept for compatibility) | `POST /j_security_check`, form fields `j_username`, `j_password`; success sets the `JSESSIONID` cookie | Cookie, plus `X-XSRF-TOKEN` from `GET /dataservice/client/token` for POST | 30 minutes of inactivity, 24 hours maximum, limited number of concurrent sessions; `POST /logout` when done |
 | Meraki Dashboard | API key generated in the dashboard | `Authorization: Bearer <key>` (the v0 `X-Cisco-Meraki-API-Key` header is the old form) | Key valid until revoked; OAuth 2.0 also offered for integrations |
 | OAuth 2.0 client credentials (RFC 6749 section 4.4) | `POST` to the token endpoint, `grant_type=client_credentials`, client authenticated (HTTP Basic) | `Authorization: Bearer <access_token>` | `expires_in` seconds; request a new token (no refresh token SHOULD be issued for this grant) |
 
@@ -69,7 +69,7 @@ class CatalystCenter:
 
 For OAuth 2.0, cache the access token with its expiry and request a new one shortly before it expires; when a refresh token exists (authorization code grant), renew with `grant_type=refresh_token` (RFC 6749 section 6). A 401 with `error="invalid_token"` in `WWW-Authenticate` (RFC 6750) means "get a new token", not "retry the same request".
 
-> **Exam trap.** Logging in before every call works in a lab but fails at scale: each SD-WAN Manager session login opens a new session, and beyond 100 concurrent sessions the least recently used one is invalidated, possibly another script's. Renew on expiry or on 401, once; a second 401 after renewal is a permission or credential problem and must not loop.
+> **Exam trap.** Logging in before every call works in a lab but fails at scale: each SD-WAN Manager session login opens a new session, and beyond the maximum number of concurrent sessions the least recently used one is invalidated, possibly another script's. Renew on expiry or on 401, once; a second 401 after renewal is a permission or credential problem and must not loop.
 
 <!-- section: pagination | objectives: 1.6.1 -->
 ## Pagination
@@ -97,6 +97,8 @@ devices = list(get_all(session,
 ```
 
 `params` is cleared after the first page because the `next` URL already carries the full query string. `perPage` has its own range per operation (3 to 5,000, default 1,000, for the organization devices list). The Meraki Python SDK does the same loop with `total_pages="all"` (or `-1`).
+
+With offset pages, an object deleted during the run shifts the next ones: some are never read, even when the total matches the count. A cursor that continues after the last object received avoids this gap.
 
 > **Exam trap.** A script that reads only the first response silently processes a partial inventory: 500 devices out of 2,400 in Catalyst Center, 1,000 by default in Meraki. Starting Catalyst Center at `offset=0`, adding `limit` to a 0-based counter, or rebuilding Meraki cursors by hand are typical wrong answers.
 
@@ -163,7 +165,7 @@ session = Session()
 session.mount("https://", HTTPAdapter(max_retries=retries))
 ```
 
-In urllib3 2.x, `respect_retry_after_header` is already `True` and the default `allowed_methods` are `HEAD`, `GET`, `PUT`, `DELETE`, `OPTIONS` and `TRACE`: POST and PATCH are not retried unless you add them.
+In urllib3 2.x, `respect_retry_after_header` is already `True` and the default `allowed_methods` are `HEAD`, `GET`, `PUT`, `DELETE`, `OPTIONS` and `TRACE`: POST and PATCH are not retried unless you add them. With a `Retry-After` header, urllib3 also retries a 413, 429 or 503 that is not in `status_forcelist`; the list is needed for a 429 without this header. Never add 401 to the list: the retry would send the same expired token again.
 
 > **Exam trap.** Retrying immediately in a tight loop after a 429 makes the throttling worse and can lock out every script sharing the organization's limit. The fix is to wait `Retry-After` (or an exponential backoff with jitter when it is absent) and to lower the request rate, not to add more retries.
 
