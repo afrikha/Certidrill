@@ -65,6 +65,7 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 | Q-cbrcor-1c | 39 questions, 0 problème |
 | Q-cbrcor-1a | 44 questions, 0 problème |
 | FIX-cbrfir-bank-playbook | 102 questions relues, 16 modifiées (7 quasi-doublons réécrits, 6 références AWS mises à jour) ; 0 problème |
+| FIX-cbrfir-bank-fundamentals | 137 questions relues, 17 modifiées sur le fond (7 quasi-doublons réécrits, SDelete corrigé), 60 titres de références complétés ; 0 problème |
 
 ## Review / FIX notes
 
