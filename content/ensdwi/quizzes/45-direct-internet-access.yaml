@@ -1,0 +1,352 @@
+chapter: 45-direct-internet-access
+questions:
+  - id: ensdwi-qz-45-01
+    objective: "4.5.1"
+    type: single
+    difficulty: 1
+    status: draft
+    stem:
+      en: |
+        A user in service VPN 1 of a branch opens a website, and the branch router sends the session out through NAT DIA.
+
+        Which path does the outbound packet take in the router?
+    body:
+      options:
+        - { id: a, text: { en: "It is translated on the LAN interface, stays in VPN 1 and leaves through a service-side port" } }
+        - { id: b, text: { en: "It is encapsulated in IPsec in VPN 0 and leaves through the tunnel to the nearest data center" } }
+        - { id: c, text: { en: "It crosses from VPN 1 to VPN 0 and leaves through the transport interface, where it is translated" } }
+        - { id: d, text: { en: "It crosses from VPN 1 to VPN 512 and leaves through the management interface, where it is translated" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "With NAT DIA, traffic leaves the service VPN, enters the transport VPN (VPN 0) and is translated by NAT on the transport interface, which carries `ip nat outside`. It then goes straight to the internet provider, without an overlay tunnel."
+      options:
+        a: { en: "The translation takes place on the transport side. The LAN interface in VPN 1 only receives the traffic from the user." }
+        b: { en: "This describes backhauling over the overlay. DIA traffic is not sent into an IPsec tunnel to another site." }
+        d: { en: "VPN 512 is the out-of-band management VPN. It does not carry user traffic to the internet." }
+    references:
+      - title: "NAT DIA | NAT fundamentals and DIA | Cisco Catalyst SD-WAN NAT Configuration Guide, Release 26.x and Later - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/nat/nat-configuration-guide/nat-fundamentals-and-dia-sd-wan/info-nat-dia.html
+
+  - id: ensdwi-qz-45-02
+    objective: "4.5.1"
+    type: multi
+    difficulty: 1
+    status: draft
+    stem:
+      en: |
+        A company compares two designs for branch internet traffic: backhaul to the data center over the overlay, or DIA at each branch.
+
+        Which two results does the company get by moving to DIA? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The central site carries less traffic, which lowers its bandwidth consumption." } }
+        - { id: b, text: { en: "All branch internet sessions are inspected by one firewall at the data center." } }
+        - { id: c, text: { en: "Internet servers see the private LAN addresses of the branch users." } }
+        - { id: d, text: { en: "Each branch becomes an internet edge that needs its own protection." } }
+        - { id: e, text: { en: "Branch routers no longer need an internet transport in VPN 0." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: "DIA sends internet traffic straight from the branch, so it no longer consumes bandwidth on the overlay and at the central site. The trade-off is security: every branch is now an internet edge, which is why DIA is usually combined with the router's security features or with a cloud security service."
+      options:
+        b: { en: "Central inspection is a property of backhaul. DIA traffic does not pass through the data center firewall." }
+        c: { en: "NAT on the transport interface replaces the private source addresses before the packets reach the internet." }
+        e: { en: "DIA leaves through a local transport interface with internet access, so the branch needs one in VPN 0." }
+    references:
+      - title: "NAT DIA | NAT fundamentals and DIA | Cisco Catalyst SD-WAN NAT Configuration Guide, Release 26.x and Later - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/nat/nat-configuration-guide/nat-fundamentals-and-dia-sd-wan/info-nat-dia.html
+
+  - id: ensdwi-qz-45-03
+    objective: "4.5.1"
+    type: single
+    difficulty: 2
+    status: draft
+    stem:
+      en: |
+        An endpoint on the internet answers only source addresses that are on its allow list. An HTTP NAT DIA tracker on Edge1 will probe this endpoint. Edge1 uses these addresses:
+
+        - System IP: 10.10.10.1
+        - GigabitEthernet2, LAN interface in VPN 1: 10.0.0.1
+        - GigabitEthernet3, `biz-internet` transport in VPN 0: 192.0.2.1
+        - GigabitEthernet4, `mpls` transport in VPN 0: 172.16.1.1
+
+        The tracker is applied to GigabitEthernet3. Which address must be on the allow list?
+    body:
+      options:
+        - { id: a, text: "192.0.2.1" }
+        - { id: b, text: "10.0.0.1" }
+        - { id: c, text: "10.10.10.1" }
+        - { id: d, text: "172.16.1.1" }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "A NAT DIA tracker probes its endpoint from the transport interface to which it is applied, and the IP address of that interface is the source address of the probes. The endpoint therefore sees 192.0.2.1, the address of GigabitEthernet3."
+      options:
+        b: { en: "The LAN interface belongs to service VPN 1. The tracker tests the path of the transport interface, not a path from the LAN." }
+        c: { en: "The system IP identifies the router in the overlay. It is not the source of tracker probes on a transport interface." }
+        d: { en: "GigabitEthernet4 is another transport. The tracker is not applied to it, so its address is not used for these probes." }
+    references:
+      - title: "NAT DIA trackers | NAT DIA Tracker | Cisco Catalyst SD-WAN NAT Configuration Guide, Release 26.x and Later - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/nat/nat-configuration-guide/nat-dia-tracker-sdwan/nat-dia-tracker-ios-information-about.html
+
+  - id: ensdwi-qz-45-04
+    objective: "4.5.1"
+    type: single
+    difficulty: 2
+    status: draft
+    stem:
+      en: |
+        A new centralized data policy must send only the web conferencing sessions started by branch users to the local internet transport. Its single sequence matches the application list and has the action `nat use-vpn 0`; its default action is accept. NAT is enabled on the transport interface of every branch router. The policy is applied to the branch site list with the direction `from-tunnel`.
+
+        The conferencing sessions still cross the overlay to the data center. Which change corrects the problem?
+    body:
+      options:
+        - { id: a, text: { en: "Change the default action of the policy from accept to drop" } }
+        - { id: b, text: { en: "Change the direction in which the policy is applied to `from-service`" } }
+        - { id: c, text: { en: "Add a NAT DIA route for 0.0.0.0/0 to VPN 1 on the branch routers" } }
+        - { id: d, text: { en: "Add a NAT DIA tracker to the transport interface of the branch routers" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "Sessions started by branch users enter the router on the service side. A policy applied `from-service` evaluates that traffic; `from-tunnel` evaluates what arrives from the transport side, so the outbound conferencing packets never reach the NAT sequence and simply follow the routing table to the data center."
+      options:
+        a: { en: "The default action concerns traffic that is evaluated and matches no sequence. Drop would send nothing to DIA and could block traffic that arrives from the tunnels." }
+        c: { en: "The route would send all the internet traffic of VPN 1 to the local transport, not only the conferencing sessions." }
+        d: { en: "A tracker checks that the internet is reachable through the interface. It does not select the traffic that uses DIA." }
+    references:
+      - title: "Cisco Cisco Catalyst SD-WAN Controller policy operation | Policy Overview | Cisco Catalyst SD-WAN Policies Configuration Guide, Release 26.x and Later - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/policies/policies-configuration-guide/policy_overview_12221/vsmart-policy-operation.html
+      - title: "Configure centralized policies | Centralized Policy | Cisco Catalyst SD-WAN Policies Configuration Guide, Release 26.x and Later - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/policies/policies-configuration-guide/sd-wan-centralized-policy/config-centralized-policies.html
+
+  - id: ensdwi-qz-45-05
+    objective: "4.5.1"
+    type: single
+    difficulty: 2
+    status: draft
+    shuffle: false
+    stem:
+      en: |
+        A campus router uses NAT DIA with a DIA pool. At peak time, the router must hold 180,000 simultaneous TCP translations and 60,000 simultaneous UDP translations. The engineer sizes the pool with the approximate capacity that the Cisco NAT guide documents for each address of a NAT pool.
+
+        What is the smallest number of pool addresses that covers the peak?
+    body:
+      options:
+        - { id: a, text: "2" }
+        - { id: b, text: "3" }
+        - { id: c, text: "4" }
+        - { id: d, text: "5" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "Each address of a NAT pool supports about 64,000 TCP and, separately, about 64,000 UDP translations. TCP decides: 180,000 / 64,000 = 2.8, so three addresses are needed (about 192,000 TCP translations). The same three addresses also cover the 60,000 UDP translations."
+      options:
+        a: { en: "Two addresses give about 128,000 TCP translations, fewer than the 180,000 required." }
+        c: { en: "Four is the result with 55,000 TCP translations per address, the figure documented for a single IP address, not for the addresses of a pool. It can also come from adding TCP and UDP together, although each protocol has its own capacity." }
+        d: { en: "Five addresses give about 320,000 TCP translations, more than the smallest number that covers the peak." }
+    references:
+      - title: "NAT DIA | NAT fundamentals and DIA | Cisco Catalyst SD-WAN NAT Configuration Guide, Release 26.x and Later - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/nat/nat-configuration-guide/nat-fundamentals-and-dia-sd-wan/info-nat-dia.html
+
+  - id: ensdwi-qz-45-06
+    objective: "4.5.1"
+    type: multi
+    difficulty: 3
+    status: draft
+    stem:
+      en: |
+        A junior engineer submits this plan for a group of HTTP NAT DIA trackers on the IPv4 internet transport of Edge1:
+
+        - Endpoints: one tracker with an IP address, the others with DNS names
+        - Probe interval: 10 seconds
+        - Threshold: 1000 ms
+        - Multiplier: 12
+        - Boolean of the group: `and`
+        - Members of the group: three trackers
+
+        Which three items must be changed before the configuration can be deployed? (Choose three.)
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "The mix of endpoint types" } }
+        - { id: b, text: { en: "The probe interval" } }
+        - { id: c, text: { en: "The threshold" } }
+        - { id: d, text: { en: "The multiplier" } }
+        - { id: e, text: { en: "The Boolean" } }
+        - { id: f, text: { en: "The number of members" } }
+    answer: { optionIds: [b, d, f] }
+    explanation:
+      correct:
+        en: "The interval of an HTTP tracker ranges from 20 to 600 seconds, so 10 seconds is too short. The multiplier ranges from 1 to 10, so 12 is too high. A tracker group holds two trackers, so a third member is not possible."
+      options:
+        a: { en: "A tracker group can combine a tracker with an IP address and a tracker with a DNS name; the Cisco configuration example does so." }
+        c: { en: "The threshold ranges from 100 to 1000 ms, so 1000 ms is the highest valid value." }
+        e: { en: "`and` is valid. It keeps the group up only while both members are up; `or` is only the default." }
+    references:
+      - title: "Configure NAT DIA tracker on IPv4 interfaces | NAT DIA Tracker | Cisco Catalyst SD-WAN NAT Configuration Guide, Release 26.x and Later - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/nat/nat-configuration-guide/nat-dia-tracker-sdwan/configure-nat-dia-tracker.html
+      - title: "Cisco IOS XE Catalyst SD-WAN Qualified Command Reference Guide - Tracker Commands [Cisco SD-WAN] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/command/iosxe/qualified-cli-command-reference-guide/m-tracker.html
+
+  - id: ensdwi-qz-45-07
+    objective: "4.5.1"
+    type: ordering
+    difficulty: 3
+    status: draft
+    stem:
+      en: |
+        Edge1 has a NAT DIA route for 0.0.0.0/0 in VRF 1 and also receives a default route for VRF 1 through OMP from the data center. A tracker group with `boolean and` and the members tracker1 and tracker2 is applied to the internet transport. Both members are up.
+
+        The endpoint of tracker1 stops answering and recovers one hour later. The endpoint of tracker2 answers all the time.
+
+        Which five events occur, in order? To answer, move the appropriate events from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: overlay, text: { en: "Internet traffic of VRF 1 starts to follow the OMP default route." } }
+        - { id: both, text: { en: "The probes of tracker2 fail, which confirms the failure for the group." } }
+        - { id: groupdown, text: { en: "The status of the tracker group changes to down." } }
+        - { id: reinstall, text: { en: "Edge1 reinstalls the NAT DIA route in VRF 1." } }
+        - { id: shut, text: { en: "Edge1 shuts down the internet transport interface." } }
+        - { id: t1down, text: { en: "Repeated probes of tracker1 fail, and tracker1 is declared down." } }
+        - { id: withdraw, text: { en: "Edge1 withdraws the NAT DIA route from VRF 1." } }
+    answer:
+      sequence: [t1down, groupdown, withdraw, overlay, reinstall]
+    explanation:
+      correct:
+        en: "tracker1 is declared down after the number of failed probes set by its multiplier. With `boolean and`, both members must be up, so one failed member is enough to take the group down. Edge1 then withdraws the NAT DIA route from VRF 1, and the traffic follows the next available default route, learned through OMP. When tracker1 is up again, the group is up and Edge1 reinstalls the NAT DIA route."
+      options:
+        both: { en: "The endpoint of tracker2 answers all the time. With `or`, the group would stay up because of it; with `and`, its state cannot save the group." }
+        shut: { en: "A tracker acts on the NAT DIA route of the service VPN. It does not shut down the interface that it monitors." }
+    references:
+      - title: "NAT DIA trackers | NAT DIA Tracker | Cisco Catalyst SD-WAN NAT Configuration Guide, Release 26.x and Later - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/nat/nat-configuration-guide/nat-dia-tracker-sdwan/nat-dia-tracker-ios-information-about.html
+      - title: "Configure NAT DIA tracker on IPv4 interfaces | NAT DIA Tracker | Cisco Catalyst SD-WAN NAT Configuration Guide, Release 26.x and Later - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/nat/nat-configuration-guide/nat-dia-tracker-sdwan/configure-nat-dia-tracker.html
+
+  - id: ensdwi-qz-45-08
+    objective: "4.5.1"
+    type: single
+    difficulty: 3
+    status: draft
+    stem:
+      en: |
+        Edge1 at site 120 has a `biz-internet` transport and an `mpls` transport; the MPLS provider offers no internet access. VPN 1 has a NAT DIA route for 0.0.0.0/0, and a NAT DIA tracker is applied to the `biz-internet` interface. From the data center, whose firewall also has internet access, Edge1 learns only 10.0.0.0/8 for VPN 1 through OMP. No data policy is applied.
+
+        During an outage inside the internet provider, the tracker went down as expected and data center applications kept working over MPLS, but users had no internet access until the provider recovered. Internet access must continue during such an outage. What should the engineer do?
+    body:
+      options:
+        - { id: a, text: { en: "Replace the tracker with a group of two trackers that use different endpoints and `boolean or`" } }
+        - { id: b, text: { en: "Reduce the interval and the multiplier of the tracker so that it detects the outage earlier" } }
+        - { id: c, text: { en: "Add a default route in VPN 0 of Edge1 that points to the next hop of the MPLS provider" } }
+        - { id: d, text: { en: "Advertise a default route for VPN 1 from the data center to Edge1 through OMP" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "The tracker did its job: it withdrew the NAT DIA route. Where the traffic goes next depends on the routes that remain in VPN 1, and here only 10.0.0.0/8 remained, so internet destinations had no route. A default route learned from the data center gives this traffic a path over the MPLS tunnel to the data center firewall. In normal operation, the NAT DIA route is still preferred."
+      options:
+        a: { en: "A second endpoint avoids a false alarm when a single endpoint fails. Here the provider really failed, so both trackers would go down and VPN 1 would still have no route." }
+        b: { en: "Faster detection withdraws the NAT DIA route earlier, but VPN 1 still has no other route to the internet." }
+        c: { en: "Without the NAT DIA route, VPN 1 traffic no longer reaches the VPN 0 table, and the MPLS provider has no internet access anyway." }
+    references:
+      - title: "NAT DIA trackers | NAT DIA Tracker | Cisco Catalyst SD-WAN NAT Configuration Guide, Release 26.x and Later - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/nat/nat-configuration-guide/nat-dia-tracker-sdwan/nat-dia-tracker-ios-information-about.html
+
+  - id: ensdwi-qz-45-09
+    objective: "4.5.1"
+    type: multi
+    difficulty: 3
+    status: draft
+    stem:
+      en: |
+        Edge1 uses `ip nat route vrf 1 0.0.0.0 0.0.0.0 global`, and the route is installed in VRF 1 as `n*Nd 0.0.0.0/0 [6/0]`. For the same VRF, Edge1 receives these prefixes through OMP, with an administrative distance of 251:
+
+        - 0.0.0.0/0 from the data center
+        - 10.0.0.0/8 from the data center
+        - 172.16.0.0/16 from the data center
+        - 203.0.113.0/25 from a hub that connects a business partner
+
+        VRF 1 has no other remote routes, and no data policy is applied. For which two destinations does Edge1 send VRF 1 traffic to its local internet transport? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "10.200.4.9" }
+        - { id: b, text: "172.17.8.20" }
+        - { id: c, text: "172.16.250.1" }
+        - { id: d, text: "203.0.113.90" }
+        - { id: e, text: "203.0.113.150" }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: "The router uses the longest matching prefix, and the NAT DIA route catches everything that matches only a default route. 172.17.8.20 is outside 172.16.0.0/16, and 203.0.113.150 is outside 203.0.113.0/25 (.0 to .127), so both match only 0.0.0.0/0. For that prefix, the NAT DIA route (distance 6) wins over the OMP route (distance 251). A private destination without a specific route is also sent to DIA, which is why internal prefixes must be present in the service VPN."
+      options:
+        a: { en: "10.200.4.9 matches 10.0.0.0/8, a longer prefix than the default route, so the traffic crosses the overlay to the data center." }
+        c: { en: "172.16.250.1 matches 172.16.0.0/16 and goes to the data center over the overlay." }
+        d: { en: "203.0.113.90 is inside 203.0.113.0/25, so the traffic goes to the partner hub although the address is public." }
+    references:
+      - title: "NAT DIA IPv4 over IPv6 tunnels | NAT fundamentals and DIA | Cisco Catalyst SD-WAN NAT Configuration Guide, Release 26.x and Later - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/nat/nat-configuration-guide/nat-fundamentals-and-dia-sd-wan/info-ipv4-over-an-ipv6-tunnel-nat-dia.html
+      - title: "Advertising NAT routes through OMP | NAT fundamentals and DIA | Cisco Catalyst SD-WAN NAT Configuration Guide, Release 26.x and Later - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/nat/nat-configuration-guide/nat-fundamentals-and-dia-sd-wan/-advertising-nat-routes-through-omp.html
+
+  - id: ensdwi-qz-45-10
+    objective: "4.5.1"
+    type: dragdrop
+    difficulty: 3
+    status: draft
+    stem:
+      en: |
+        This data policy is applied `from-service` to the site of Edge1:
+
+        ```text
+        data-policy BRANCH-DIA
+          vpn-list VPN1
+           sequence 1
+            match source-data-prefix-list VOICE
+            !
+            action accept
+             nat use-vpn 0
+             nat source-dia-pool 1
+           !
+           sequence 11
+            match destination-data-prefix-list DC
+            !
+            action accept
+           !
+           sequence 21
+            match source-data-prefix-list STAFF
+            !
+            action accept
+             nat use-vpn 0
+           !
+           default-action drop
+        ```
+
+        VOICE is 10.1.10.0/24, STAFF is 10.1.20.0/24 and DC is 10.100.0.0/16. The guest subnet of the site, 10.1.30.0/24, is also in VPN 1. On the transport interface of Edge1, interface overload is the default NAT method and DIA pool 1 is the secondary method. OMP provides routes to 10.100.0.0/16.
+
+        Drag the treatment on the left to the flow that receives it on the right. Each treatment can be used once, more than once, or not at all.
+    body:
+      reuse: true
+      items:
+        - { id: pool, text: { en: "Sent to DIA with an address of pool 1" } }
+        - { id: overload, text: { en: "Sent to DIA with the address of the transport interface" } }
+        - { id: overlay, text: { en: "Sent over the overlay without NAT" } }
+        - { id: drop, text: { en: "Dropped" } }
+      targets:
+        - { id: t1, text: { en: "10.1.20.15 to 198.51.100.80" } }
+        - { id: t2, text: { en: "10.1.10.40 to 10.100.5.5" } }
+        - { id: t3, text: { en: "10.1.30.7 to 198.51.100.80" } }
+        - { id: t4, text: { en: "10.1.30.7 to 10.100.5.5" } }
+        - { id: t5, text: { en: "10.1.20.15 to 10.100.5.5" } }
+    answer:
+      mapping: { t1: overload, t2: pool, t3: drop, t4: overlay, t5: overlay }
+    explanation:
+      correct:
+        en: "Sequences are evaluated from the lowest number, and the first match decides. All voice traffic matches sequence 1, even toward the data center, so 10.1.10.40 to 10.100.5.5 is wrongly sent to DIA with pool 1. Staff and guest traffic to 10.100.0.0/16 matches sequence 11, which has no NAT action, so it follows the OMP route. Staff traffic to the internet matches sequence 21, which names no NAT method, so the default method applies: interface overload. Guest traffic to the internet matches no sequence and is dropped by the default action."
+    references:
+      - title: "NAT DIA | NAT fundamentals and DIA | Cisco Catalyst SD-WAN NAT Configuration Guide, Release 26.x and Later - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/nat/nat-configuration-guide/nat-fundamentals-and-dia-sd-wan/info-nat-dia.html
+      - title: "Best practice for Cisco Catalyst SD-WAN Controller policy processing and application | Policy Overview | Cisco Catalyst SD-WAN Policies Configuration Guide, Release 26.x and Later - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/policies/policies-configuration-guide/policy_overview_12221/understand-vsmart-policy-processing-application.html
