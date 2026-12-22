@@ -9,9 +9,9 @@ The Overview gives the state of the service. An administrator with a read-only r
 | --- | --- | --- |
 | **Connectivity** | Status of network tunnel groups and connector groups | A problem here explains many others: look at it first |
 | **Data Transfer** | Traffic received and sent, by source: branch, roaming client, remote access VPN, client-based and browser-based ZTA | A source that falls to zero has lost its path or its client |
-| **Security** | Access requests and blocks, IPS events, top security categories, banner for decryption certificates that expire within 90 days | Trend of threats; certificates to renew |
+| **Security** | Access requests and blocks, IPS events, top security categories, banner for certificates of **private resource decryption** that expire within 90 days | Trend of threats; without these certificates, IPS cannot read the encrypted sessions |
 | **File Retrospective** | Files judged malicious by sandbox analysis: SHA-256, threat score from 0 to 100, malware name, date | The first download may have reached a user: find who has the file |
-| **Users and Groups** | Risky users, trust levels, VPN and ZTA activity, certificate banners | Users to examine with identity data (chapter 21) |
+| **Users and Groups** | Risky users, trust levels, VPN and ZTA activity, banners for SAML and VPN certificates | Users to examine with identity data (chapter 21) |
 | **Private Resources** | Requests, active users, allowed and blocked, connection method, most used resources | A resource with many blocks: rule, posture or attack |
 
 > **Exam trap.** Sandbox analysis does not stop the **first** download of an unknown file; only later attempts are blocked. An entry in File Retrospective is therefore not proof of a block: look for the user who downloaded the file and check the endpoint.
@@ -37,13 +37,14 @@ The Overview gives the state of the service. An administrator with a read-only r
 | Which requests went to destinations with a security risk? | **Security Activity** |
 | How do blocks divide between security categories, content categories and destination lists? | **Activity Volume** |
 | Is the total number of requests rising? | **Total Requests** |
-| Which sites, or which categories, are the most requested? | **Top Destinations**, **Top Categories** |
+| Which sites are the most requested? Which categories use the most bandwidth? | **Top Destinations**; **Top Categories** |
+| How much traffic goes through each tunnel group? | **Network Tunnel Group Usage** |
 | Which SaaS applications are in use? | **App Discovery** |
-| Which external applications received access to Microsoft 365 or Google data? | **Third-Party Apps** |
+| Which external applications received access to Microsoft 365 or Google data, and with which scopes? | **Third-Party Apps** |
 | Which file or message violated a data rule? | **Data Loss Prevention** |
 | Which malicious files are stored in the cloud tenant? | **Cloud Malware** |
 | Who changed the rule yesterday? | **Admin Audit Log** |
-| Why did the VPN connection fail? | **Remote Access Log** |
+| Why did the VPN connection or the ZTA **enrollment** fail? | **Remote Access Log** (a separate tab for zero trust access) |
 | Why did the site's tunnel go down? | Network tunnel logs |
 | Which events belong to one connection, across ZTA, firewall and web gateway? | **Events** report |
 
@@ -55,6 +56,8 @@ The Overview gives the state of the service. An administrator with a read-only r
 ## Analyzing Activity Search
 
 Each line is a request, with its identity, destination, action and rule. Work by elimination: filter the user, then the time, then the destination or the type of traffic.
+
+Most filters combine their options with OR. **Event Type** is the exception: it uses AND, and an event has only one type, so two selected types return nothing.
 
 Illustrative extract:
 
@@ -72,7 +75,13 @@ Time (UTC)  Type  Identity      Destination               Action   Rule
 | 3 | No private rule matched: user, resource or posture. Read the block details |
 | 4 | The identity is a **site**, not a user: only the tunnel or the network was recognized |
 
-Line 4 explains why a rule for a group does not match: Secure Access does not know who the user is on this traffic.
+Line 4 explains why a rule for a group does not match: Secure Access does not know who the user is on this traffic. The **Rule Identity** column shows the identity that was used to choose the rule.
+
+| Field or value | Reading |
+| --- | --- |
+| DNS event whose rule name is a description, without a link | A security setting of the platform decided, not one of your rules |
+| **File Name** empty | Filled in only when the matching rule has File Type Control or File Inspection |
+| Tenant control shown as **Allowed** | The application's vendor blocks the tenant: the request passed, not necessarily the sign-in |
 
 **What can make a line absent:**
 
@@ -83,9 +92,9 @@ Line 4 explains why a rule for a group does not match: Secure Access does not kn
 | The time window or the retention is exceeded | See below |
 | The administrator reads local time, the console shows UTC | Time zone of the dashboard |
 
-For a ZTA block, the details give the reason, the closest rule that would have allowed the access and its posture profile (chapter 49).
+For a ZTA block, **Block Reason** gives the reason, **Associated Rule** the closest rule that would have allowed the access, and **Associated Posture** its posture profile (chapter 49).
 
-> **Exam trap.** A file blocked while it was downloaded from a private application may appear on **two** lines, one allowed and one blocked: the access was allowed and the file was refused. That is not a contradiction.
+> **Exam trap.** A **Block** rule for a private application refuses one HTTPS request for a downloadable file, and Activity Search shows **two** lines, one blocked and one allowed. The traffic **was blocked**: the report does not merge the two entries, and the hit counter of the rule rises by 2.
 
 <!-- section: events-report | objectives: 5.3.1 -->
 ## Correlating with the Events report
@@ -96,9 +105,11 @@ One user action can produce a ZTA, a firewall and a web event. The **Events** re
 | --- | --- |
 | Firewall **Connect** event with little application detail | It is written at the start; the **Disconnect** event has the bytes, the application and the user |
 | No link to the DNS event | DNS events have no correlation identifier: use time, user and destination |
-| A web block without a firewall event | The duplicate is suppressed, unless another rule matched or a security feature blocked |
-| Reason **Pending rule evaluation** on an allowed flow | The flow ended before the evaluation was complete |
-| Browser-based ZTA flow with no volume | The bytes appear when the flow is disconnected |
+| A web block without a firewall event | The firewall event is suppressed, except in two cases: the two engines matched different rules, or the web gateway blocked because of a security feature (malware, IPS signature) |
+| No decryption event for a website | Only traffic decrypted and inspected by **IPS** has one, not ordinary web traffic, even with decryption logging |
+| Two sessions with the same **Event ID** | The ID depends on addresses, ports and protocol: a client that quickly reuses its source port can repeat it. Compare the times |
+| Reason **Pending rule evaluation** on an allowed flow | The flow ended before the evaluation was complete. The firewall permits the traffic during the evaluation; **Rule Name** is the rule under evaluation |
+| Browser-based ZTA flow with no volume | Each TCP connection has a Connected and a Disconnected record; only the second has the bytes. Without it, the connection may still be open |
 
 Example:
 
@@ -133,7 +144,7 @@ p.silva   Failed     authentication
 | `IKE` | Negotiation: identity, passphrase, proposals |
 | `BGP` | Routing session: the tunnel is up, but the routes may be missing |
 
-If only the secondary hub has events, traffic continues but redundancy is lost (chapter 45). Connector groups have their own log.
+If only the secondary hub has events, traffic continues but redundancy is lost (chapter 45). Connector groups have their own log, with the history of the connectors.
 
 | Pattern | Conclusion |
 | --- | --- |
@@ -151,13 +162,16 @@ If only the secondary hub has events, traffic continues but redundancy is lost (
 | Most reports | 90 days of retention |
 | Activity Search, Security Activity, Top Destinations | One search covers up to 30 days |
 | App Discovery | 30 days; processed once a day, so up to 24 hours late |
+| Private Resource Discovery, Alert Rules | 30 days |
 | Cloud Malware | One year |
 | Admin Audit Log | Kept without limit; one search covers up to three months |
+| Third-Party Apps | Kept without limit |
 | Export to CSV | 100,000 rows |
 | Scheduled report by email | 10,000 rows |
 
-- Dashboards use **UTC** by default. Each user can choose another time zone, but **exported logs stay in UTC**.
+- Dashboards use **UTC** by default. Each user can choose another time zone. A report exported to **CSV** uses the time zone of the account, but the log files in the **S3 bucket** are always in UTC: convert one of them before you compare.
 - To keep events longer than the console, export the logs (chapter 53).
+- **De-identification** replaces the names of sources with hashes for the chosen administrator account. This account also loses the export and scheduling of reports, App Discovery, API keys and S3 log management. Another administrator turns it on or off.
 
 > **Exam trap.** A new SaaS application used this morning is absent from **App Discovery**. The report is not in real time: wait for the daily processing, or use Activity Search. The rule must also log its traffic.
 
@@ -190,4 +204,4 @@ If only the secondary hub has events, traffic continues but redundancy is lost (
 - An identity that is a site means that no user was recognized.
 - Missing line: path, logging of the rule, time window, time zone.
 - Firewall volumes are in the Disconnect event; DNS events are not correlated.
-- 90 days for most reports, 30 days per search, App Discovery once a day; exports are in UTC.
+- 90 days for most reports, 30 days per search, App Discovery once a day. S3 log files are in UTC, CSV exports in the time zone of the account.

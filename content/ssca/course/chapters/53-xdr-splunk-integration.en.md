@@ -66,10 +66,12 @@ The **incident action** explains how a detection contributes:
 
 | Value | Meaning |
 | --- | --- |
-| **Promote** | A rule adds it to an incident, even alone |
+| **Promote** | A rule adds it to an incident, even alone, within a daily limit |
 | **Context** | It can complete an incident, but does not create one alone |
 | **Exclude** | A rule keeps it out of incidents |
 | **Default** | No tuning rule matches: the default rules decide |
+
+An administrator changes this action with **incident tuning rules**: exclude rules are read first, then include rules (**Promote** or **Context**), and the first match decides. They do not apply to past detections.
 
 **Response.** From an observable, the pivot menu offers the actions of the integrated products. For Secure Access, it allows investigation, and workflows installed from the Automation Exchange add other actions, such as an update of a destination list. The blocking itself is done by Secure Access: the destination list must be used by a **rule that blocks it**, high enough in the policy (chapter 34).
 
@@ -103,12 +105,20 @@ Both paths can work together. The same security event can then arrive twice: dec
 
 | | Cisco-managed bucket | Your own bucket |
 | --- | --- | --- |
-| Setup | Quick: Secure Access gives the path, key and secret | You create the bucket and a policy that lets Secure Access write |
+| Setup | Quick: Secure Access gives the path, key and secret | You create the bucket and a policy that lets Secure Access write; for objects (`s3:PutObject`), the resource ends in `/*` |
 | Retention | **30 days** at most | You decide |
-| Key rotation | Every 90 days | Your responsibility |
+| Key rotation | Every 90 days; the add-on can do it automatically | Your responsibility, never automatic |
 | Limits | Read only, nothing else can be stored | No period in the name, no Object Lock |
 
-The secret is displayed once. If it is lost, generate new keys, and update **every** tool that reads the bucket.
+The secret is displayed once. If it is lost, generate new keys, and update **every** tool that reads the bucket. **Regenerate Keys** and the automatic rotation of the add-on update only the add-on itself. When the key of a Cisco-managed bucket expires, the logs continue to arrive, but you can read them only with newly generated keys.
+
+**If the export to your own bucket fails** (bucket renamed, policy changed, credentials invalid):
+
+- Secure Access keeps the files that it could not upload for **24 hours**, then deletes them permanently. The reporting API may still give the events during the normal retention.
+- After 24 hours of failure, the export is **paused**. Correct the cause, then restart it by hand with **Start Logging**.
+- No email announces the failure: watch **Last sync** in the log management.
+
+An upgrade of the log schema cannot be undone.
 
 **2. Wait for the first files.** They arrive within two hours. Each log type has its own folder:
 
@@ -132,14 +142,18 @@ The secret is displayed once. If it is lost, generate new keys, and update **eve
 | Interval | 600 seconds, the rhythm of the files |
 | Index | A dedicated index, not `default` |
 
-The log header must be enabled in the export, because the add-on uses it to extract the fields. The add-on gives each type its own sourcetype and maps the fields to the Common Information Model.
+**Two similar options.** The **log header**, enabled in the export, lets the add-on extract the fields, including new ones, of a type that it already collects. **Enable Automatic Discovery**, in the input, creates an input when a **new type** appears; **Select All** covers only the types present on the day of the configuration.
+
+**Files around midnight.** The bucket has one folder per UTC day. The **Date Boundary Grace Period** (30 minutes to 2 hours; 2 hours recommended) is the time during which the add-on still reads the folder of the previous day. Files that arrive later are missed.
+
+The add-on gives each type its own sourcetype and maps the fields to the Common Information Model.
 
 > **Exam trap.** The AWS key reads the bucket. A Secure Access **API key** is a different credential: the add-on uses it only to rotate the keys of a Cisco-managed bucket. Entering one in place of the other gives an access error.
 
 <!-- section: push-path | objectives: 5.4.1 -->
 ## Path 2: Push Security Events
 
-1. **In Splunk**, create an HEC token and choose its index. The address must use HTTPS and be reachable from Secure Access.
+1. **In Splunk**, create an HEC token, for example in the add-on, and choose its index. The address must use HTTPS and be reachable from Secure Access.
 2. **In Secure Access**, add a **webhook**: destination URL of the collector and Basic authentication. The **token goes in the password field**; the user name can be any text.
 3. Add the third-party integration **Push Security Events**: format **Splunk**, the webhook, the event types.
 4. In Splunk, look for the validation event, then for real events.
@@ -159,7 +173,7 @@ Security events         DNS, HTTP, firewall, IPS, DLP, ZTNA, RAVPN
 
 The other format, **Cloud Events**, is intended for other receivers. An organization can have ten webhooks and three push integrations, and a message carries up to ten events. Rules and other objects appear as **identifiers** (numbers or UUIDs): the Secure Access API translates them into names.
 
-**Alert rules** use the same webhook. A rule can report the creation, deletion, modification or reordering of access rules: a good complement, since a push of security events does not show configuration changes.
+**Alert rules** can use the same webhook and token. A rule can report the creation, deletion, modification or reordering of access rules: a good complement, since a push of security events does not show configuration changes.
 
 <!-- section: splunk-app | objectives: 5.4.1 -->
 ## App, add-on and XDR side by side
@@ -168,9 +182,15 @@ The other format, **Cloud Events**, is intended for other receivers. An organiza
 | --- | --- | --- |
 | **Add-On** | Collects and normalizes the data | AWS key, HEC token |
 | **App** | Dashboards and actions | Organization ID, Secure Access API key and secret |
-| **Splunk integration in XDR** | XDR searches Splunk for observables; workflows can send incidents to Splunk | Splunk account details; HEC token for the export |
+| **Splunk integration in XDR** | XDR searches Splunk for observables, only in data that follows the Common Information Model (CIM add-on needed); workflows can send incidents to Splunk | Splunk account details; HEC token for the export |
 
-In the app, dashboards for DNS, web, firewall, DLP, VPN and ZTA use the events that the **add-on** collected: you must tell the app which indexes contain them. Its alert actions query the API: **Investigate Destinations**, **Destination Report** and **Add To Destination List**. The last one needs a key with the right to write.
+In the app, dashboards for DNS, web, firewall, DLP, VPN and ZTA use the events that the **add-on** collected: you must tell the app which indexes contain them. The **Overview** page uses the Reporting API, so it works without the add-on. Its alert actions query the API: **Investigate Destinations**, **Destination Report** and **Add To Destination List**. The last one needs a key that can read and write both **Destination Lists** and **Destinations**, and applies only to the organization selected in the **Dashboard Settings**.
+
+| Role in the app | Rights |
+| --- | --- |
+| `cs_admin` | Application settings, status and severity of incidents |
+| `cs_supervisor` | Status and severity of incidents only |
+| `cs_user` | View the dashboards |
 
 > **Exam trap.** The app is installed, its API key is valid, and some dashboards are empty. Install and configure the **add-on**, then select its index in the app. An app displays; an add-on collects.
 
@@ -183,12 +203,14 @@ Follow the event: logged, exported, collected, indexed.
 | --- | --- |
 | One rule's traffic is absent from Splunk and from Activity Search | Logging disabled on the rule |
 | Only blocked or risky requests of a rule are present | **Log Only Security Events** on the rule |
+| **Last sync** has not moved since the bucket policy was changed | Export paused after 24 hours: correct the policy, then **Start Logging** |
 | Files in the bucket, nothing in Splunk | AWS key, region, prefix, event types of the input |
 | Collection stopped on the day of a key rotation | New key not entered in the add-on |
 | Events present, fields not extracted | Log header not enabled |
 | The bucket works, but the push does not | HEC reachable over HTTPS, token in the **password** field |
 | Ordinary web requests are absent from the push | Normal: security events only |
-| Times are shifted compared with the console | Exported logs are in UTC |
+| The API key is refused since the site changed its public address | Network restrictions of the key |
+| Times are shifted compared with the console | The log files in S3 are in UTC |
 
 > **Exam tip.** Begin with Activity Search. If the event is not there either, the problem is before the export, and no change in Splunk will help.
 
@@ -199,7 +221,7 @@ Follow the event: logged, exported, collected, indexed.
 - XDR is linked by an API key: Investigate, Reports, Deployments, Policies. Blocking needs the write permission and a rule that uses the list.
 - Verify in XDR with the Detections page; severity **Unknown** is normal for Secure Access.
 - S3 and add-on: Splunk reads, all logs, every 10 minutes. Push: Secure Access sends to HEC, security events only, near real time.
-- Cisco-managed bucket: 30 days, keys rotated every 90 days. Own bucket: you decide.
+- Cisco-managed bucket: 30 days, keys rotated every 90 days. Own bucket: you decide, but 24 hours of failure pause the export until a manual restart.
 - HEC token in the webhook's password field, over HTTPS.
 - The add-on collects, the app displays and acts.
 - Troubleshoot in order: rule logging, export, collection, index.

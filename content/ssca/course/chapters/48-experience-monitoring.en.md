@@ -38,9 +38,9 @@ The agent is the **ThousandEyes Endpoint Agent** module of Cisco Secure Client. 
 | 4. Collaboration application | Webex, Zoom, Microsoft Teams or none | The one the company uses |
 | 5. Agent registration | Automatic, or by script | See below |
 
-**Registration.** An agent registers automatically once its endpoint connects to Secure Access through zero trust access, the VPN or the roaming module. It tries again every 10 minutes. For endpoints that do not connect in one of these ways, run the registration script, which contains a connection string unique to the organization. Then check that the devices appear in the endpoint list.
+**Registration.** An agent registers automatically once its endpoint connects to Secure Access through zero trust access, the VPN or the roaming module. It tries again every 10 minutes. Automatic registration always uses the **default** account group. For endpoints that do not connect in one of these ways, run the registration script, which contains a connection string. With multiple groups, each account group has its own script. Then check that the devices appear in the endpoint list.
 
-The onboarding creates two tests: one **scheduled** test (path from the endpoint to Secure Access) and one **dynamic** test (collaboration application). The target can be changed later, for example to a private application.
+The onboarding creates two tests: one **scheduled** test (path from the endpoint to Secure Access) and one **dynamic** test (collaboration application). The target can be changed later, for example to a private application. If you return from multiple groups to the default group, the tests of the other groups are disabled, not deleted: they can still be edited in ThousandEyes.
 
 > **Exam trap.** Everything is configured in the console, but the endpoint list is empty. Look at the endpoint first: is the ThousandEyes module installed, and has the device connected to Secure Access since then?
 
@@ -65,12 +65,12 @@ Main settings of a scheduled test:
 | **Port** | The port on which the application listens |
 | **Test interval** | From one minute to one hour. A short interval sees brief incidents but creates more traffic |
 
-**A test is real traffic.** For an HTTP test to a private resource over zero trust access, the user must be **enrolled**, an access rule must **allow** the user, and the device must meet the **posture** requirement. Otherwise the test fails although the application is healthy. Cisco also recommends disabling the user authentication interval (chapter 49) for the tested resource: otherwise, users may see sign-in prompts caused by a test and not by their own work.
+**A test is real traffic.** For an HTTP test to a private resource over zero trust access, the user must be **enrolled** and signed in to the operating system, an access rule must **allow** the user, and the device must meet the **posture** requirement. Otherwise the test fails although the application is healthy. When private resources are tested, Cisco strongly recommends turning off the user authentication interval (chapter 49) **globally**, in the rule defaults, and for the **specific test**: otherwise, users may see sign-in prompts caused by a test and not by their own work.
 
 **Load.** Each agent sends about 1 KB/s to the target of a test. That is nothing for ten agents, and about 1 MB/s for 1,000 agents aimed at the same server, through the same connectors or tunnels. The remedies:
 
 - start with a pilot group;
-- lengthen the interval;
+- lengthen the interval, without a guarantee: in the worst case, all the agents run their test at the same moment and the peak stays the same;
 - spread the agents over several targets;
 - add connectors or tunnels.
 
@@ -87,7 +87,7 @@ The **experience score** of an endpoint is the **average** of the scores of its 
 | --- | --- | --- |
 | **Healthy** | 51 to 100 | The average is good |
 | **Unhealthy** | 0 to 50 | The average is bad |
-| **Undetermined** | None | No data: endpoint offline, agent disabled, test error |
+| **Undetermined** | None | No data: endpoint offline, agent disabled, test error, or Npcap error on Windows (the library that collects the network measures) |
 
 Documented thresholds beyond which a measure counts as poor:
 
@@ -98,7 +98,8 @@ Documented thresholds beyond which a measure counts as poor:
 | Gateway | Loss above 10%, latency above 30 ms, jitter above 25 ms |
 | VPN | Loss above 10%, latency above 100 ms, jitter above 30 ms |
 | Proxy | Loss above 10%, latency above 150 ms, jitter above 75 ms |
-| Application, network measures | Loss above 10%, latency above 250 ms, jitter above 75 ms |
+| Application, scheduled network test | Loss above 10%, latency above 250 ms, jitter above 75 ms |
+| Application, dynamic test | Loss above 10%, latency above 300 ms, jitter above 50 ms |
 | Application, HTTP | Time to first byte above 3,000 ms |
 
 Do not learn every number. Remember the logic: the **gateway** is the user's own router, so its limits are the strictest, and the limits rise with distance.
@@ -118,6 +119,8 @@ Do not learn every number. Remember the logic: the **gateway** is the user's own
 | Is the SaaS application itself the problem? | **SaaS application performance**: status, response time, latency, loss, for each region, over 24 hours, 7 or 30 days |
 
 On the user dashboard, **Worst performance event timestamp** goes directly to the worst moment, and **Segment Visualization** draws the path: agent, connection, gateway, VPN or zero trust access, internet hops, application.
+
+**Displayed user and position.** The name is not always that of the person signed in: the zero trust access identity comes first, then other records of the device, such as the roaming module, and the signed-in user name last. The correct position, SSID and BSSID need **location services** for the agent; without them, the position can come from the public address, which depends on the VPN or zero trust connection.
 
 The SaaS view divides the response time:
 
@@ -162,7 +165,7 @@ The first question is always "one user, one site or everybody?":
 | --- | --- |
 | SaaS view green, one user complains | That user's segments: the SaaS view is measured from the cloud |
 | HTTP test to a private resource fails for all agents | Access rule, posture, enrollment, then the server |
-| Some configured tests do not run | The number of tests allowed by the ThousandEyes licence |
+| Some configured tests do not run | The number of tests allowed by the ThousandEyes licence. Tests with the priority option run first, then those that target the agent directly, through a tag, and finally all agents |
 | Last month's data is missing | Retention: the entitlement included with Secure Access keeps four days; a larger ThousandEyes licence keeps more |
 
 > **Exam tip.** Follow the order of the path and stop at the **first** bad segment. Loss that starts at the gateway is often seen in all the next segments as well: they are victims, not causes.

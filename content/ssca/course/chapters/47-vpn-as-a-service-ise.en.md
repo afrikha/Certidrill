@@ -38,7 +38,7 @@ A VPN profile works only if each of its regions has an IP pool. For each region,
 - one or more **IP pools** for users;
 - optionally, the **RADIUS groups** of the region.
 
-Configure two regions close to each other for failover, and size each pool for its own users **plus** those of the other region. With 150 users per region, plan at least 300 addresses in total for each.
+Configure two regions close to each other for failover, and size each pool for its own users **plus** those of the other region. With 150 users per region, plan at least 300 addresses in total for each. Cisco also advises a reserve in case the surviving region loses one of its data centers: 400 addresses for 200 users.
 
 The site must have routes back to both pools through the tunnel. No range may overlap a network that is already in use.
 
@@ -57,7 +57,7 @@ A **RADIUS group** contains up to eight servers, used in their order. You choose
 - **CoA mode**: Secure Access accepts messages by which ISE changes a session that is already open. It is necessary for posture.
 - **Interim accounting update**: Secure Access sends periodic messages about the open sessions.
 
-For each server, enter the address, the shared secret and the ports. The secret must be identical in ISE. By default, Secure Access tries the next server of the group after 3 failed attempts.
+For each server, enter the address, the shared secret and the ports. The secret must be identical in ISE. By default, Secure Access tries the next server of the group after 3 failed attempts. The **reactivation mode** decides when a failed server is used again: **Depletion** waits until every server of the group is inactive, **Timed** tries it again after 30 seconds.
 
 <!-- section: vpn-profile | objectives: 4.6.1 -->
 ## The VPN profile
@@ -74,7 +74,7 @@ The profile brings the elements together, in four steps.
 | Single sign-on and MFA by an identity provider, and ISE decides the access | **SAML** authentication, **RADIUS** authorization and accounting |
 | Only company computers, and a password checked by ISE | RADIUS and certificate |
 
-Cisco strongly discourages a RADIUS password as the only factor. Add a certificate, or use SAML with MFA.
+Cisco strongly discourages a RADIUS password as the only factor. Add a certificate, or use SAML with MFA. One identity provider can serve several VPN profiles, but its metadata, certificate and re-authentication settings must then be identical in all of them. **Forced re-authentication** asks for a new sign-in at each VPN connection.
 
 For each function, map every region to a RADIUS group. If a region has none, you cannot go to the next step.
 
@@ -87,7 +87,14 @@ For each function, map every region to a RADIUS group. If a region has none, you
 
 With **Bypass Secure Access**, list the private networks **and** what posture needs: the address of ISE, and `enroll.cisco.com`, used for posture provisioning.
 
-**4. Secure Client settings.** Session timeout (4 hours by default), idle timeout, MTU, trusted network detection and **Always on VPN**.
+**Local LAN Access** lets a user reach the home network, for example a printer, during the session. It is enabled in step 4 and also needs a traffic steering exception for `0.0.0.0/32`.
+
+**4. Secure Client settings.**
+
+- **Session Timeout** (4 hours by default) ends the session even if it is in use. **Idle Timeout** ends a session without activity.
+- **Automatic VPN Policy** detects trusted networks and starts or stops the VPN. **Always on VPN** needs it: outside a trusted network, the computer has no internet access without a VPN session, except to the hosts that you list.
+
+**For all profiles.** If you clear **Allow manual host entries**, users can select only the VPN gateways of your profiles. Secure Access also blocks a source address **temporarily** after repeated failed logins; the threshold cannot be changed. An address that you block by hand stays blocked until you remove it.
 
 **On the computer.** The VPN module needs the XML profile of your organization. Download it from the VPN page of Secure Access and place it in the VPN profile folder of Secure Client, usually with a device management tool.
 
@@ -100,7 +107,7 @@ With **Bypass Secure Access**, list the private networks **and** what posture ne
 2. **Identities.** Use the user groups of ISE. The user name must correspond to a user known to Secure Access, because its access rules use this identity.
 3. **Policy set.** Create one for these requests, with the name of the network device as condition.
 4. **Authorization profiles.** Each returns an accept with a **downloadable ACL** (DACL), or a refusal.
-5. **Authorization policy.** Associate conditions with profiles.
+5. **Authorization policy.** Associate conditions with profiles. ISE checks the rules in their order: a rule on the group alone, above the posture rules, would give everybody its result.
 
 ```text
 Policy set "VPNaaS"   Condition: Network Device Name = SecureAccess-EU
@@ -125,7 +132,9 @@ The first request reaches ISE before anybody has checked the computer. ISE there
 3. The browser opens the portal, and the user installs the ISE Posture module if it is missing.
 4. The module checks the requirements (antimalware, for example) and reports to ISE. If a requirement fails, it guides the user to correct the problem.
 5. The status changes, and ISE sends a **CoA** to Secure Access.
-6. **Compliant**: full DACL. **Noncompliant**, or time expired: refused, and the user is disconnected.
+6. **Compliant**: full DACL. **Noncompliant**, time expired or check cancelled by the user: refused, and the user is disconnected.
+
+Cisco recommends one agent configuration and one client provisioning policy for each operating system. With a rule for Windows only, a Mac receives no agent.
 
 The limited DACL must allow what the check itself needs:
 
@@ -157,7 +166,7 @@ This is a frequent design: Cisco Duo or another identity provider authenticates,
 3. Secure Access sends ISE a RADIUS request with the **user name only**, without a password.
 4. ISE finds the user and applies the authorization policy. Posture continues as above.
 
-**Authorization must be enabled** in the VPN profile, with **Authorization mode only** and **CoA mode** in the RADIUS group. Without RADIUS authorization, ISE never sees the user: no DACL, no posture. ISE must find the same user name as the one sent after the SAML sign-in.
+**Authorization must be enabled** in the VPN profile, with **Authorization mode only** and **CoA mode** in the RADIUS group. Without RADIUS authorization, ISE never sees the user: no DACL, no posture. ISE must find the same user name as the one sent after the SAML sign-in. With Active Directory, the authentication property chosen in Secure Access can be the user principal name, the email address or the SAM account name.
 
 > **Exam trap.** In this design, a missing password in the ISE log is not an error. The identity provider has already checked it.
 
@@ -175,8 +184,9 @@ Compare two logs: the **Remote Access Log** in Secure Access and the RADIUS **Li
 | The portal does not open | TCP 8443 or DNS blocked, ISE missing from traffic steering, no private access rule for ISE |
 | Full access in ISE, application unreachable | Private access rule, traffic steering or return route to the IP pool |
 | Users of one region only are refused | RADIUS group or system IP pool of this region |
+| Failed reason `AUTHORIZATION-CHECK` or `CERT-AUTH-CHECK` in the VPN log | The check that refused the connection: authorization (read the ISE logs) or certificate |
 
-Secure Access also has a RADIUS **connection test**, by server and by region.
+Secure Access also has a RADIUS **connection test**, by server and by region. It needs a connected tunnel, a provisioned test user, a RADIUS group assigned to the region and a VPN profile deployed there.
 
 <!-- section: key-points -->
 ## Key points
