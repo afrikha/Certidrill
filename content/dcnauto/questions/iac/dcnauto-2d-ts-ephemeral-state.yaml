@@ -1,0 +1,44 @@
+id: dcnauto-2d-ts-ephemeral-state
+objective: "2.5.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A pipeline runs `terraform init` and `terraform apply -auto-approve` in a new container for each job. The provider is `CiscoDevNet/aci`, with its default settings, and the configuration has no `backend` block. The exhibit shows two jobs. Between them, one of the three segments was removed from the code, but its bridge domain and its subnet are still on the APIC.
+
+    What should the engineer change?
+exhibits:
+  - id: ex1
+    title: { en: "Job logs (excerpts)" }
+    body: |
+      ```text
+      Job 41 (three segments)
+      Plan: 8 to add, 0 to change, 0 to destroy.
+      Apply complete! Resources: 8 added, 0 changed, 0 destroyed.
+
+      Job 42 (two segments)
+      Plan: 6 to add, 0 to change, 0 to destroy.
+      Apply complete! Resources: 6 added, 0 changed, 0 destroyed.
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Set `deletion_policy = \"delete\"` in the provider block." } }
+    - { id: b, text: { en: "Configure a remote backend, so that each job reads the same state." } }
+    - { id: c, text: { en: "Save the plan with `-out` and apply the saved file in the same job." } }
+    - { id: d, text: { en: "Replace `for_each` with `count` in the resources of the segments." } }
+answer:
+  optionId: b
+explanation:
+  correct:
+    en: |
+      Without a backend, the state is a local file, and it disappears with the container. Each job starts with an empty state: it plans to create everything, and the provider silently takes over the existing objects. Terraform doesn't know the removed segment any more, so it can't delete it. A remote backend keeps the state between the jobs. The current objects must then be imported, and the forgotten ones removed.
+  options:
+    a: { en: "This argument belongs to the provider for NX-OS. Terraform can't delete an object that its state doesn't contain." }
+    c: { en: "The plan would still be calculated with an empty state." }
+    d: { en: "The way to repeat the resources doesn't matter if the state is lost after each job." }
+references:
+  - title: "State | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/language/state
+  - title: "terraform-provider-aci/docs/index.md at main · CiscoDevNet/terraform-provider-aci · GitHub"
+    url: https://github.com/CiscoDevNet/terraform-provider-aci/blob/main/docs/index.md

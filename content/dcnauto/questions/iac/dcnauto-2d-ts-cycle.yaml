@@ -1,0 +1,54 @@
+id: dcnauto-2d-ts-cycle
+objective: "2.5.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    After a change, `terraform plan` stops with the error of the exhibit.
+
+    Which modification solves the problem?
+exhibits:
+  - id: ex1
+    title: { en: "main.tf (excerpt)" }
+    body: |
+      ```text
+      resource "aci_vrf" "prod" {
+        parent_dn   = aci_tenant.prod.id
+        name        = "PROD-VRF"
+        description = "Used by ${aci_bridge_domain.web.name}"
+      }
+
+      resource "aci_bridge_domain" "web" {
+        parent_dn       = aci_tenant.prod.id
+        name            = "WEB-BD"
+        relation_to_vrf = { vrf_name = aci_vrf.prod.name }
+      }
+      ```
+  - id: ex2
+    title: { en: "terraform plan" }
+    body: |
+      ```text
+      Error: Cycle:
+        aci_vrf.prod
+        aci_bridge_domain.web
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add `depends_on = [aci_vrf.prod]` to the bridge domain." } }
+    - { id: b, text: { en: "Move the VRF block after the bridge domain block." } }
+    - { id: c, text: { en: "Write the description of the VRF as plain text." } }
+    - { id: d, text: { en: "Set `create_before_destroy = true` in both resources." } }
+answer:
+  optionId: c
+explanation:
+  correct:
+    en: |
+      The bridge domain needs the name of the VRF, and the description of the VRF needs the name of the bridge domain. Terraform can't find an order for two resources that refer to each other. The relation to the VRF is necessary, and the reference in a description isn't, so the description must become plain text.
+  options:
+    a: { en: "This dependency already exists through the reference. The one in the other direction remains." }
+    b: { en: "The order of the blocks has no effect on the graph." }
+    d: { en: "This rule concerns replacements. The two references still form a loop." }
+references:
+  - title: "Dependency Graph | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/internals/graph

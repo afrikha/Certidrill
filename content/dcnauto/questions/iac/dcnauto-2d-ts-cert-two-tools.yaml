@@ -1,0 +1,40 @@
+id: dcnauto-2d-ts-cert-two-tools
+objective: "2.5.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An Ansible playbook with `cisco.nxos` modules and a Terraform configuration with the provider `CiscoDevNet/nxos` reach the same switch by HTTPS, on port 443, with the same account. Neither sets an option for certificates. Terraform works, and Ansible fails with the message of the exhibit.
+
+    What explains the difference?
+exhibits:
+  - id: ex1
+    title: { en: "Task result" }
+    body: |
+      ```text
+      fatal: [N9K-1]: FAILED! => {"changed": false, "msg": "Could not connect to
+      https://192.0.2.11:443/ins: [SSL: CERTIFICATE_VERIFY_FAILED] certificate
+      verify failed: self-signed certificate"}
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Ansible verifies the certificate by default, and the provider doesn't." } }
+    - { id: b, text: { en: "Terraform uses SSH for this switch, so it receives no certificate from it." } }
+    - { id: c, text: { en: "Terraform saved the certificate in its state during the first apply." } }
+    - { id: d, text: { en: "Ansible sends plain HTTP to the port, and the provider sends HTTPS." } }
+answer:
+  optionId: a
+explanation:
+  correct:
+    en: |
+      The `httpapi` connection has `validate_certs` set to `true` by default, so Ansible rejects the self-signed certificate. The provider has `insecure = true` by default, so Terraform accepts any certificate. The lasting solution is a certificate from a trusted authority on the switch, with `insecure = false` in Terraform.
+  options:
+    b: { en: "The provider uses NX-API REST over HTTPS." }
+    c: { en: "The state contains the managed resources. It isn't a store of trusted certificates." }
+    d: { en: "The URL in the message starts with `https://`, and the TLS session failed on the certificate." }
+references:
+  - title: "ansible.netcommon.httpapi connection – Use httpapi to run command on network appliances — Ansible Community Documentation"
+    url: https://docs.ansible.com/projects/ansible/latest/collections/ansible/netcommon/httpapi_connection.html
+  - title: "terraform-provider-nxos/docs/index.md at main · CiscoDevNet/terraform-provider-nxos · GitHub"
+    url: https://github.com/CiscoDevNet/terraform-provider-nxos/blob/main/docs/index.md

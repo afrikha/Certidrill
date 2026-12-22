@@ -1,0 +1,45 @@
+id: dcnauto-2d-tc-adopt-silently
+objective: "2.4.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The bridge domain `VLAN140-BD` exists on the APIC, was created by hand and has ARP flooding enabled. An engineer forgets it, writes the resource of the exhibit in a new configuration, and gets a plan that ends with `Plan: 1 to add, 0 to change, 0 to destroy.` The provider arguments have their default values.
+
+    What is the result of `terraform apply`?
+exhibits:
+  - id: ex1
+    title: { en: "New resource" }
+    body: |
+      ```text
+      resource "aci_bridge_domain" "vlan140" {
+        parent_dn    = "uni/tn-SHOP"
+        name         = "VLAN140-BD"
+        arp_flooding = "no"
+        relation_to_vrf = {
+          vrf_name = "SHOP-VRF"
+        }
+      }
+      ```
+body:
+  options:
+    - { id: a, text: { en: "It fails, because an object with the same DN already exists." } }
+    - { id: b, text: { en: "It creates a second bridge domain with the same name in the tenant." } }
+    - { id: c, text: { en: "It succeeds, and ARP flooding is disabled on the existing bridge domain." } }
+    - { id: d, text: { en: "It succeeds, and the existing settings are copied into the state without a change." } }
+answer:
+  optionId: c
+explanation:
+  correct:
+    en: |
+      The provider argument `allow_existing_on_create` is `true` by default. The create request reaches the existing distinguished name, so the APIC updates the object: ARP flooding is disabled, and Terraform records the bridge domain in its state. The plan gives no sign of this. With `allow_existing_on_create = false`, it stops with the error `Object Already Exists`.
+  options:
+    a: { en: "This happens only with `allow_existing_on_create = false`." }
+    b: { en: "A distinguished name is unique. Two bridge domains of a tenant can't have the same name." }
+    d: { en: "The provider sends the declared values. An import followed by a plan would show the difference first." }
+references:
+  - title: "terraform-provider-aci/docs/index.md at main · CiscoDevNet/terraform-provider-aci · GitHub"
+    url: https://github.com/CiscoDevNet/terraform-provider-aci/blob/main/docs/index.md
+  - title: "terraform-provider-aci/docs/resources/bridge_domain.md at main · CiscoDevNet/terraform-provider-aci · GitHub"
+    url: https://github.com/CiscoDevNet/terraform-provider-aci/blob/main/docs/resources/bridge_domain.md

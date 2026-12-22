@@ -1,0 +1,47 @@
+id: dcnauto-2d-tc-depends-on-domain
+objective: "2.4.2"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An EPG must have its physical domain before a static path is added to it. The exhibit shows two resources of the configuration. The order in which Terraform creates them isn't guaranteed.
+
+    What should the engineer add to `aci_relation_to_static_path.web`?
+exhibits:
+  - id: ex1
+    title: { en: "main.tf (excerpt)" }
+    body: |
+      ```text
+      resource "aci_relation_to_domain" "web" {
+        parent_dn = aci_application_epg.web.id
+        target_dn = data.aci_physical_domain.servers.id
+      }
+
+      resource "aci_relation_to_static_path" "web" {
+        parent_dn     = aci_application_epg.web.id
+        target_dn     = "topology/pod-1/paths-101/pathep-[eth1/5]"
+        encapsulation = "vlan-110"
+      }
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`parent_dn = aci_relation_to_domain.web.id`" } }
+    - { id: b, text: { en: "`depends_on = [aci_relation_to_domain.web]`" } }
+    - { id: c, text: { en: "`lifecycle { create_before_destroy = true }`" } }
+    - { id: d, text: { en: "`depends_on = [aci_application_epg.web]`" } }
+answer:
+  optionId: b
+explanation:
+  correct:
+    en: |
+      No argument of the static path contains a value of the domain relation, so Terraform sees two independent resources and can create them at the same time. `depends_on` states an order that no reference can express. When a value can be referenced, the reference is the better solution.
+  options:
+    a: { en: "This creates an order, but the parent of a static path is the EPG, not the relation to the domain." }
+    c: { en: "This changes the order of a replacement of the same resource, not the order between two resources." }
+    d: { en: "The reference in `parent_dn` already creates this dependency. The domain relation remains unordered." }
+references:
+  - title: "depends_on reference | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/language/meta-arguments/depends_on
+  - title: "terraform-provider-aci/docs/resources/relation_to_domain.md at main · CiscoDevNet/terraform-provider-aci · GitHub"
+    url: https://github.com/CiscoDevNet/terraform-provider-aci/blob/main/docs/resources/relation_to_domain.md
