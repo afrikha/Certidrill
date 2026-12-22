@@ -1,0 +1,482 @@
+chapter: 34-controller-ansible
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: enauto-qz-34-01
+    objective: "3.4.1"
+    difficulty: 1
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A new control node has only `ansible-core`, in a virtual environment. It will run a playbook that uses `cisco.meraki.networks_appliance_vlans`.
+
+        Which two commands install what this module needs? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "`pip install cisco.meraki`" }
+        - { id: b, text: "`ansible-galaxy collection install cisco.meraki`" }
+        - { id: c, text: "`ansible-galaxy collection install ansible.netcommon`" }
+        - { id: d, text: "`pip install meraki`" }
+        - { id: e, text: "`pip install ansible-pylibssh`" }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          A controller collection contains the modules, and each module calls the Python SDK of the product. Both are needed: the collection comes from Ansible Galaxy, and the `meraki` SDK is a Python package, installed in the environment that Ansible uses.
+      options:
+        a: { en: "`cisco.meraki` is the name of an Ansible collection. Collections are installed with `ansible-galaxy`, not with `pip`." }
+        c: { en: "`ansible.netcommon` provides connection plugins to network devices, such as `network_cli`. A controller module uses none of them." }
+        e: { en: "This SSH library is for connections to the devices. The Meraki modules call the Dashboard API over HTTPS." }
+    references:
+      - title: "cisco.meraki.networks_appliance_vlans module – Resource module for networks _appliance _vlans — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/meraki/networks_appliance_vlans_module.html
+
+  # ------------------------------------------------------------------ 2
+  - id: enauto-qz-34-02
+    objective: "3.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Catalyst Center runs release 2.3.7.9. A new task with `cisco.dnac.template_workflow_manager` gives the address and the account of the controller, but not `dnac_version`.
+
+        Which API version does the SDK use for this task?
+    body:
+      options:
+        - { id: a, text: { en: "2.3.7.9, which the module reads from the controller when it logs in" } }
+        - { id: b, text: { en: "The most recent version that the installed SDK supports" } }
+        - { id: c, text: { en: "2.2.3.3, which is the default value of the option" } }
+        - { id: d, text: { en: "None: the task is rejected, because the option is required" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `dnac_version` tells the SDK which API version to use. In this module, its default value is 2.2.3.3, which is much older than the controller. The value has to be set to match the controller, for example in `module_defaults`. Otherwise, methods can be unknown and parameters can be rejected.
+      options:
+        a: { en: "The module doesn't detect the release of the controller. It uses the value of the option, given or default." }
+        b: { en: "The version of the installed SDK doesn't choose the API version. The option does." }
+        d: { en: "The option isn't required, because it has a default value. The mistake is therefore easy to miss." }
+    references:
+      - title: "cisco.dnac.template_workflow_manager module – Resource module for Template functions — Ansible Community Documentation"
+        url: https://docs.ansible.com/ansible/11/collections/cisco/dnac/template_workflow_manager_module.html
+
+  # ------------------------------------------------------------------ 3
+  - id: enauto-qz-34-03
+    objective: "3.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A task with `cisco.ise.sgt` ends with a connection timeout. The firewall between the control node and ISE permits only TCP port 443, and this rule can't change. The API gateway is enabled in ISE. The exhibit shows the options of the task.
+
+        Which change lets the task reach ISE?
+    exhibits:
+      - id: task
+        title: { en: "Task" }
+        body: |
+          ```yaml
+          - cisco.ise.sgt:
+              ise_hostname: ise.example.com
+              ise_username: "{{ ise_user }}"
+              ise_password: "{{ vault_ise_password }}"
+              ise_verify: true
+              ise_uses_api_gateway: false
+              state: present
+              name: Printers
+              value: 140
+          ```
+    body:
+      options:
+        - { id: a, text: "`ise_uses_api_gateway: true`" }
+        - { id: b, text: "`ise_verify: false`" }
+        - { id: c, text: "`ise_uses_csrf_token: true`" }
+        - { id: d, text: "`ise_single_request_timeout: 300`" }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          With `ise_uses_api_gateway: false`, the SDK sends each request to the port of the service, which is 9060 for ERS. The firewall blocks this port. With `true`, the default value, all the requests go to `https://ise.example.com`, on port 443.
+      options:
+        b: { en: "This option stops the verification of the certificate. The connection fails before any certificate is received." }
+        c: { en: "This option makes the SDK handle the CSRF token of the ERS API. The requests would still go to port 9060." }
+        d: { en: "A longer wait changes nothing: the firewall never permits the connection to port 9060." }
+    references:
+      - title: "cisco.ise.sgt module – Resource module for SGt — Ansible Community Documentation"
+        url: https://docs.ansible.com/ansible/11/collections/cisco/ise/sgt_module.html
+
+  # ------------------------------------------------------------------ 4
+  - id: enauto-qz-34-04
+    objective: "3.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A playbook reads objects from a controller with `ansible.builtin.uri`. The task contains `url_username` and `url_password`, but the controller answers 401. The same account works with `curl -u`. A capture shows that the task sends one request, without an `Authorization` header, and that the 401 reply has no `WWW-Authenticate` header.
+
+        Which line should be added to the task?
+    body:
+      options:
+        - { id: a, text: "`status_code: [200, 401]`" }
+        - { id: b, text: "`body_format: json`" }
+        - { id: c, text: "`validate_certs: false`" }
+        - { id: d, text: "`force_basic_auth: true`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          By default, `uri` first sends the request without credentials, and sends them only if the server asks for them in a proper 401 reply. This controller doesn't ask, so the credentials are never sent. With `force_basic_auth: true`, the first request already contains the `Authorization` header, as with `curl -u`.
+      options:
+        a: { en: "The task would accept the 401 reply as a success, but the reply would still not contain the objects." }
+        b: { en: "This option describes the format of the request body. It has no effect on authentication, and this request only reads." }
+        c: { en: "The controller answers 401 over HTTPS, so the TLS session is already established. The certificate isn't the problem." }
+    references:
+      - title: "ansible.builtin.uri module – Interacts with webservices — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/uri_module.html
+
+  # ------------------------------------------------------------------ 5
+  - id: enauto-qz-34-05
+    objective: "3.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A playbook attaches a device template to 60 routers through SD-WAN Manager with `ansible.builtin.uri`. The next task reads the status of the job with `until`, `retries: 20` and `delay: 15`. It has just failed after its last attempt, while SD-WAN Manager shows that the job is still running. Such a job can last 25 minutes, and the token is valid for one hour.
+
+        What should the engineer do?
+    body:
+      options:
+        - { id: a, text: { en: "Set `delay` to 30 in the status task, then run the whole playbook again" } }
+        - { id: b, text: { en: "Set `retries` to 120 in the status task, and follow the current job by its ID before any new attach" } }
+        - { id: c, text: { en: "Add `ignore_errors: true` to the status task, then run the whole playbook again" } }
+        - { id: d, text: { en: "Move `until`, `retries` and `delay` to the attach task, so that it waits for the end of the job" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The current loop waits about 5 minutes (20 × 15 seconds). With 120 attempts, it waits about 30 minutes, which covers a job of 25 minutes and stays bounded. The failure only means that the playbook stopped waiting: the controller accepted the first request and still works on it, so this job must be followed, not started again.
+      options:
+        a: { en: "The loop would wait about 10 minutes, which is still too short. Running the playbook again would also send a second attach request during the first job." }
+        c: { en: "The play would go on without knowing the result of the job, and the new run would send a second attach request." }
+        d: { en: "`until` repeats the task that contains it. The attach request itself would be sent again at each attempt." }
+    references:
+      - title: "Loops — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_loops.html
+      - title: "Device Template - Cisco Catalyst SD-WAN Manager API, Release 26.2 - Cisco DevNet"
+        url: https://developer.cisco.com/docs/sdwan/device-template/
+
+  # ------------------------------------------------------------------ 6
+  - id: enauto-qz-34-06
+    objective: "3.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A playbook creates two security groups in ISE with one task, which loops over a list and registers its result in `sgts`. The exhibit shows the content of `sgts`, shortened. The next task uses `cisco.ise.egress_matrix_cell` to create the cell from `Printers` to `Print_Servers`.
+
+        Which value should this task give to `destinationSgtId`?
+    exhibits:
+      - id: var
+        title: { en: "Content of sgts (shortened)" }
+        body: |
+          ```yaml
+          sgts:
+            changed: true
+            results:
+              - item: {name: Printers, value: 140}
+                ise_response:
+                  id: 5f0c2e10-8c1a-11f1-a1b2-0242ac110002
+                  name: Printers
+                  value: 140
+              - item: {name: Print_Servers, value: 150}
+                ise_response:
+                  id: 61d7b3a0-8c1a-11f1-a1b2-0242ac110002
+                  name: Print_Servers
+                  value: 150
+          ```
+    body:
+      options:
+        - { id: a, text: "`\"{{ sgts.ise_response[1].id }}\"`" }
+        - { id: b, text: "`\"{{ sgts.results[1].item.value }}\"`" }
+        - { id: c, text: "`\"{{ sgts.results[1].ise_response.id }}\"`" }
+        - { id: d, text: "`\"{{ sgts.results | selectattr('item.name', 'equalto', 'Print_Servers') | map(attribute='ise_response.id') }}\"`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          When a task has a loop, the registered variable contains the list `results`, with one element for each item. The second element describes `Print_Servers`, and its `ise_response` contains the object that ISE returned. The cell refers to a group by its `id`, not by its name or its tag.
+      options:
+        a: { en: "Without a loop, `ise_response` would be directly under the registered variable. Here, it exists only inside the elements of `results`, so the expression fails." }
+        b: { en: "This is 150, the numeric tag of the group. `destinationSgtId` needs the identifier of the object in ISE." }
+        d: { en: "The selection is right, but `map` gives a list with one element, and the option needs a string. The filter `first` is missing at the end." }
+    references:
+      - title: "Loops — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_loops.html
+      - title: "cisco.ise.egress_matrix_cell module – Resource module for Egress Matrix Cell — Ansible Community Documentation"
+        url: https://docs.ansible.com/ansible/11/collections/cisco/ise/egress_matrix_cell_module.html
+
+  # ------------------------------------------------------------------ 7
+  - id: enauto-qz-34-07
+    objective: "3.4.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        The exhibits show the current state of two Meraki networks and five tasks of a playbook. The connection options come from `module_defaults`. The modules can send GET requests to read the current objects.
+
+        Which write request does each task send to the Dashboard API? Match each task with the right request. Each request can be used once, more than once or not at all.
+    exhibits:
+      - id: state
+        title: { en: "Current state in the dashboard" }
+        body: |
+          ```text
+          Network N_1 (Lyon), not bound to a template
+            VLAN 10   USERS   10.20.10.0/24   10.20.10.1
+            Switch Q2AA-AAAA-0001, port 5: access, VLAN 10
+          Network N_2 (Paris), bound to the template N_9
+          ```
+      - id: tasks
+        title: { en: "Tasks" }
+        body: |
+          ```yaml
+          - name: Task 1
+            cisco.meraki.networks_appliance_vlans: {state: present, networkId: N_1, vlanId: "10",
+              id: "10", name: USERS, subnet: 10.20.10.0/24}
+          - name: Task 2
+            cisco.meraki.networks_appliance_vlans: {state: present, networkId: N_1, vlanId: "120",
+              id: "120", name: CAMERAS, subnet: 10.20.120.0/24, applianceIp: 10.20.120.1}
+          - name: Task 3
+            cisco.meraki.devices_switch_ports: {state: present, serial: Q2AA-AAAA-0001, portId: "5",
+              type: access, vlan: 120}
+          - name: Task 4
+            cisco.meraki.networks_appliance_vlans: {state: absent, networkId: N_1, vlanId: "99"}
+          - name: Task 5
+            cisco.meraki.networks_bind: {networkId: N_2, configTemplateId: N_9}
+          ```
+    body:
+      reuse: true
+      items:
+        - { id: none, text: { en: "No write request" } }
+        - { id: post, text: "POST" }
+        - { id: put, text: "PUT" }
+        - { id: delete, text: "DELETE" }
+      targets:
+        - { id: t1, text: { en: "Task 1" } }
+        - { id: t2, text: { en: "Task 2" } }
+        - { id: t3, text: { en: "Task 3" } }
+        - { id: t4, text: { en: "Task 4" } }
+        - { id: t5, text: { en: "Task 5" } }
+    answer:
+      mapping: { t1: none, t2: post, t3: put, t4: none, t5: post }
+    explanation:
+      correct:
+        en: |
+          A resource module reads the object, then writes only if there is a difference. In task 1, all the given parameters already have the right value; `applianceIp` isn't given, so it isn't compared. VLAN 120 doesn't exist, so task 2 creates it with POST. A switch port always exists, so task 3 changes it with PUT. VLAN 99 doesn't exist, so task 4 has nothing to delete. `networks_bind` represents an action, not an object with a state: it sends its POST even though the network is already bound to this template.
+      options:
+        delete: { en: "`state: absent` sends DELETE only when the module finds the object. The network has no VLAN 99." }
+    references:
+      - title: "cisco.meraki.networks_appliance_vlans module – Resource module for networks _appliance _vlans — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/meraki/networks_appliance_vlans_module.html
+      - title: "cisco.meraki.networks_bind module – Resource module for networks _bind — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/meraki/networks_bind_module.html
+
+  # ------------------------------------------------------------------ 8
+  - id: enauto-qz-34-08
+    objective: "3.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The task in the exhibit creates or updates a template in Catalyst Center. The engineer runs the playbook twice, and both runs succeed:
+
+        - for Lyon, with `-e vlan_id=120 -e vlan_name=CAMERAS`
+        - for Paris, with `-e vlan_id=220 -e vlan_name=SENSORS`
+
+        What is the content of the latest version of the template in Catalyst Center after the second run?
+    exhibits:
+      - id: task
+        title: { en: "Task" }
+        body: |
+          ```yaml
+          - cisco.dnac.template_workflow_manager:
+              state: merged
+              config:
+                - configuration_templates:
+                    project_name: Campus
+                    template_name: access-vlan
+                    language: JINJA
+                    software_type: IOS-XE
+                    device_types:
+                      - product_family: Switches and Hubs
+                    template_content: |
+                      vlan {{ vlan_id }}
+                       name {% raw %}{{ vlan_name }}{% endraw %}
+          ```
+    body:
+      options:
+        - id: a
+          text:
+            en: |
+              ```text
+              vlan {{ vlan_id }}
+               name {{ vlan_name }}
+              ```
+        - id: b
+          text:
+            en: |
+              ```text
+              vlan 220
+               name {{ vlan_name }}
+              ```
+        - id: c
+          text:
+            en: |
+              ```text
+              vlan 220
+               name SENSORS
+              ```
+        - id: d
+          text:
+            en: |
+              ```text
+              vlan 120
+               name {{ vlan_name }}
+              ```
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Ansible renders `template_content` before it calls the module. `vlan_id` is defined for this run, so its value replaces the braces: there is no error, but the stored template now contains 220 for every site. A later deployment to Lyon would send VLAN 220. The `raw` block protects `vlan_name`, which stays a variable of the controller. The tag `!unsafe` on the whole value would protect both, without the `raw` block.
+      options:
+        a: { en: "This is the result that the engineer needs, but only `vlan_name` is protected. For `vlan_id`, Ansible does the rendering first." }
+        c: { en: "The extra variable `vlan_name` exists, but Ansible doesn't evaluate the content of a `raw` block." }
+        d: { en: "This is the content after the first run. With `state: merged`, the second run updates the existing template with the new content." }
+    references:
+      - title: "Advanced playbook syntax — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_advanced_syntax.html
+      - title: "cisco.dnac.template_workflow_manager module – Resource module for Template functions — Ansible Community Documentation"
+        url: https://docs.ansible.com/ansible/11/collections/cisco/dnac/template_workflow_manager_module.html
+
+  # ------------------------------------------------------------------ 9
+  - id: enauto-qz-34-09
+    objective: "3.4.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The exhibit shows the tasks of a playbook for SD-WAN Manager, without the headers and bodies. The headers of tasks 2 and 4 use `login.json`. In a normal run, the playbook works.
+
+        A run with `ansible-playbook --check` must show the differences between the current values and the wanted ones, and must not change any router. For now, this run fails.
+
+        Which two changes are needed? (Choose two.)
+    exhibits:
+      - id: tasks
+        title: { en: "Tasks (extract)" }
+        body: |
+          ```yaml
+          - name: 1. Log in
+            ansible.builtin.uri: {url: "{{ base }}/jwt/login", method: POST}
+            register: login
+          - name: 2. Read the current values
+            ansible.builtin.uri: {url: "{{ api }}/template/device/config/input", method: POST}
+            register: current
+          - name: 3. Show the differences
+            ansible.builtin.debug:
+              msg: "{{ current.json.data | symmetric_difference(wanted) }}"
+          - name: 4. Attach the template with the wanted values
+            ansible.builtin.uri: {url: "{{ api }}/template/device/config/attachfeature", method: POST}
+            when: current.json.data != wanted
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Add `check_mode: false` to task 1" } }
+        - { id: b, text: { en: "Add `changed_when: false` to task 2" } }
+        - { id: c, text: { en: "Add `check_mode: false` to task 4" } }
+        - { id: d, text: { en: "Add `check_mode: false` to task 2" } }
+        - { id: e, text: { en: "Add `check_mode: true` to task 3" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          `uri` doesn't support check mode, so Ansible skips it with `--check`, whatever the HTTP method. Without task 1, there is no token; without task 2, `current.json` doesn't exist and task 3 fails. `check_mode: false` makes these two tasks run normally. This is safe, because `config/input` only returns the current values, although it uses POST. Task 4 stays skipped, so no router changes.
+      options:
+        b: { en: "This only controls how the result is reported. The task would still be skipped in check mode, and `current.json` would be missing." }
+        c: { en: "The template would really be attached during the `--check` run, which must not change anything." }
+        e: { en: "`debug` already runs in check mode. Task 3 fails because the result of task 2 is missing." }
+    references:
+      - title: "Validating tasks: check mode and diff mode — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_checkmode.html
+      - title: "Device Template - Cisco Catalyst SD-WAN Manager API, Release 26.2 - Cisco DevNet"
+        url: https://developer.cisco.com/docs/sdwan/device-template/
+
+  # ------------------------------------------------------------------ 10
+  - id: enauto-qz-34-10
+    objective: "3.4.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A play on `localhost` creates a project in Catalyst Center, then deploys an existing template to four switches. In the first run, the project `Branch` doesn't exist, and the play ends with the error in the exhibit. The headers are omitted from the exhibit, and the handler calls a ticketing tool.
+
+        An hour later, the engineer adds `status_code: 202` to the task `Deploy the banner`, changes nothing else, and runs the playbook again. Catalyst Center completed all the work that it accepted during the first run.
+
+        Which three statements describe the second run? (Choose three.)
+    exhibits:
+      - id: tasks
+        title: { en: "Tasks of the first run" }
+        body: |
+          ```yaml
+          - name: Read the projects
+            ansible.builtin.uri: {url: "{{ projects_url }}"}
+            register: projects
+          - name: Create the project
+            ansible.builtin.uri: {url: "{{ projects_url }}", method: POST,
+              body_format: json, body: {name: Branch}, status_code: 202}
+            when: "'Branch' not in projects.json | map(attribute='name')"
+            changed_when: true
+            notify: Open a change record
+          - name: Deploy the banner
+            ansible.builtin.uri: {url: "{{ deploy_url }}", method: POST,
+              body_format: json, body: "{{ banner_deployment }}"}
+          ```
+      - id: error
+        title: { en: "End of the first run (shortened)" }
+        body: |
+          ```text
+          TASK [Deploy the banner]
+          fatal: [localhost]: FAILED! => {"changed": false,
+            "msg": "Status code was 202 and not [200]: OK (92 bytes)", "status": 202}
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "The handler runs, because its notification was kept from the first run." } }
+        - { id: b, text: { en: "The task that creates the project is skipped." } }
+        - { id: c, text: { en: "Catalyst Center receives a second request to deploy the banner." } }
+        - { id: d, text: { en: "The deployment task reports `changed`, because its request is a POST that succeeds." } }
+        - { id: e, text: { en: "The run ends without error, but no change record is opened." } }
+        - { id: f, text: { en: "The deployment task is skipped, because the switches already have the banner." } }
+    answer: { optionIds: [b, c, e] }
+    explanation:
+      correct:
+        en: |
+          The project exists since the first run, so `when` is false and the creation is skipped. The code 202 meant that Catalyst Center had accepted the first deployment: only Ansible called it a failure. As `uri` isn't idempotent and this task has no condition, the same deployment is requested again. In the first run, the handler was notified, but a later task failed, so it didn't run. In the second run, nothing notifies it: the change record is lost. The engineer should have checked the first deployment before the new run, and `force_handlers: true` would have opened the record.
+      options:
+        a: { en: "Notifications aren't kept between two runs. The handler needs a task that reports `changed` in the same run, and the creation is skipped." }
+        d: { en: "`uri` doesn't report a change after a POST. Without `changed_when`, the result is `ok`." }
+        f: { en: "`uri` is only an HTTP client: it doesn't compare anything with the switches. Only a `when` condition could skip the task." }
+    references:
+      - title: "Error handling in playbooks — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_error_handling.html
+      - title: "ansible.builtin.uri module – Interacts with webservices — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/uri_module.html
