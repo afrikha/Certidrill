@@ -60,6 +60,7 @@ Started 2026-12-22, while PR #61 (wave 7) was waiting for CI, on the owner's ins
 | Q-sncf-4a | OK : 52 questions (brouillon), validate 0 problème ; chapitre 41 à corriger (adresse IP des événements Secure Endpoint), 4 faits à ajouter aux chapitres 41 et 44 |
 | Q-ensld-5a | OK : 35 questions (brouillon), validate 0 problème ; deux questions NETCONF/RESTCONF (configuration candidate partagée) suivent la RFC 8040, non vérifiées sur IOS XE |
 | Q-ensld-5b | OK : 33 questions (brouillon), validate 0 problème ; échec de gNMI derrière un proxy HTTP/1.1 déduit |
+| Q-ensld-4c | OK : 55 questions (brouillon), validate 0 problème ; surcharge WAN de PIM bidirectionnel et indépendance DR/HSRP déduites |
 
 ## Review / FIX notes
 - ENSLD, à éviter dans les questions (sources en désaccord, anciennes ou déduites) : valeur par défaut d'auto-summary EIGRP ; préférence ULA ou IPv4 (RFC 10076) ; nombre de VRF en VRF-lite et de routeurs par VLAN WAN ; fenêtre anti-rejeu maximale et délai OMP ; multipath-relax sur IOS XE ; ICMP avec NAT64 à états ; NSR OSPF sur StackWise Virtual ; nombre maximal d'instances MST ; délai Fast PoE ; puissance UPOE à l'équipement.
@@ -79,3 +80,4 @@ Started 2026-12-22, while PR #61 (wave 7) was waiting for CI, on the owner's ins
 - SNCF, FIX : sncf-2b-nap-rule-needs-disabled-inspector (inspecteur désactivé mais utilisé quand même) à confirmer sur le texte de Cisco ; chapitre 27 : cas où la qualification par profil d'hôte est indisponible, à compléter.
 - ENSLD, FIX du domaine wan : les valeurs par défaut SD-WAN de la série 3c viennent d'un guide fondé sur Manager 20.6 ; les vérifier sur un guide récent.
 - SNCF, chapitre 41 à corriger en FIX : un événement de fichier de Secure Endpoint porte l'adresse du poste (Receiving IP) ; seuls les événements rétrospectifs n'ont pas d'adresse. docs.xdr.security.cisco.com (documentation publique de Cisco) sert WebFetch normalement, seul le navigateur sans interface avait été refusé : hôte accepté avec WebFetch seulement ; ne pas insister s'il refuse.
+- ENSLD : banque complète, 684 questions (171/171/137/137/68 ; les quotas par domaine arrondis donnent 684 et non 683).
