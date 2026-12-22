@@ -1,0 +1,46 @@
+id: autocor-1e-terraform-plan-drift
+objective: "1.5.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A team chose Terraform with the `CiscoDevNet/iosxe` provider partly because the business requires drift to be visible before any change. During a nightly job, `terraform plan` produces the exhibit. Nobody has edited the Terraform configuration since the last apply.
+
+    What does the output show?
+exhibits:
+  - id: plan
+    title: { en: "terraform plan output (extract)" }
+    body: |
+      ```text
+      Terraform will perform the following actions:
+
+        # iosxe_interface_ethernet.uplink will be updated in-place
+        ~ resource "iosxe_interface_ethernet" "uplink" {
+            ~ description = "TEMP-TEST" -> "Uplink to CORE1"
+              name        = "1/0/48"
+              type        = "GigabitEthernet"
+          }
+
+      Plan: 0 to add, 1 to change, 0 to destroy.
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The description was changed on the switch, and apply would set it back to the configured value" } }
+    - { id: b, text: { en: "The description was changed on the switch, and apply would copy it into the configuration file" } }
+    - { id: c, text: { en: "The interface will be destroyed and created again with the new description" } }
+    - { id: d, text: { en: "The plan has already changed the description on the switch to the configured value" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      Terraform compares the state with the real infrastructure whenever `terraform plan` runs. Since the configuration did not change, the difference comes from a change made outside Terraform (drift): the switch now has `TEMP-TEST`, and the in-place update (`~`) would restore the desired value `Uplink to CORE1` on apply.
+  options:
+    b: { en: "Terraform never rewrites configuration files; apply makes the infrastructure match the configuration, not the opposite." }
+    c: { en: "Destroy and re-create would be marked `-/+` and counted as an add and a destroy; the plan shows one in-place change." }
+    d: { en: "A plan only proposes changes; nothing is modified until `terraform apply` is run and approved." }
+references:
+  - title: "Manage resource drift"
+    url: https://developer.hashicorp.com/terraform/tutorials/state/resource-drift
+  - title: "What is Terraform | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/intro
