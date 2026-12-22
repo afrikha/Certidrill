@@ -1,0 +1,51 @@
+id: cbrcor-4e-cd-needs-skips-scan
+objective: "4.11.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A version with a high-severity flaw reached production, although the scan of the same pipeline found the flaw. The exhibit shows the GitLab CI/CD file and the times of the jobs.
+
+    Why was the version deployed?
+exhibits:
+  - id: ex1
+    title: { en: "Pipeline file and job times" }
+    body: |
+      ```text
+      stages: [build, scan, deploy]
+      build-image:
+        stage: build
+        script: [./ci/build.sh]
+      code-scan:
+        stage: scan
+        script: [./ci/scan.sh --fail-on high]
+      deploy-prod:
+        stage: deploy
+        needs: [build-image]
+        script: [./ci/deploy.sh production]
+
+      build-image   10:00 - 10:04   success
+      deploy-prod   10:04 - 10:06   success
+      code-scan     10:04 - 10:11   failed
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The `needs` list makes the deployment wait for the build only" } }
+    - { id: b, text: { en: "The failure of a job doesn't stop the later stages by default" } }
+    - { id: c, text: { en: "The three jobs run at the same time, because no job sets `when`" } }
+    - { id: d, text: { en: "The scan reports flaws, but its threshold is above this severity" } }
+answer:
+  optionId: a
+explanation:
+  correct:
+    en: "`needs` lets a job start as soon as the jobs in its list have succeeded, without waiting for the earlier stages. The deployment started at 10:04, when the build ended, seven minutes before the result of the scan. To make the scan a gate again, add `code-scan` to the list or remove `needs`."
+  options:
+    b: { en: "By default, a failed job stops the following stages. The scan job has no `allow_failure: true` that would change this." }
+    c: { en: "Without `needs`, the stages run one after the other. The deployment did wait for the end of the build, at 10:04." }
+    d: { en: "The threshold is `high`, which is the severity of the flaw, and the job did fail." }
+references:
+  - title: "CI/CD YAML syntax reference"
+    url: https://docs.gitlab.com/ci/yaml/
+  - title: "CI/CD pipelines"
+    url: https://docs.gitlab.com/ci/pipelines/
