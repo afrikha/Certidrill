@@ -67,7 +67,7 @@ oversubscription = server-facing bandwidth / uplink bandwidth
 32 x 400G down and 32 x 400G up  = 12.8 / 12.8 Tbps = 1:1 (non-blocking)
 ```
 
-So half of the ports of a leaf go to GPUs and half to spines. Compare bandwidth, not port counts: 64 × 400G down and 32 × 800G up is also 1:1.
+At 3:1, each GPU gets only a third of its port speed when all of them send to other leaves, so the exchange takes three times longer. In a non-blocking leaf, half of the ports go to GPUs and half to spines. Compare bandwidth, not port counts: 64 × 400G down and 32 × 800G up is also 1:1.
 
 For a two-tier fabric with one 400G port per GPU, and switches that all have P ports of 400G:
 
@@ -125,7 +125,7 @@ A **rail** is the set of GPUs with the same rank (the same position) in all serv
 
 The more leaves in the group, the more servers one rail can hold before traffic needs a spine. With 64-port leaves and 32 ports for GPUs, a 2-way group holds 32 / 4 = 8 servers (64 GPUs), and an 8-way group holds 32 servers (256 GPUs).
 
-What about GPUs of **different** ranks in different servers? Two paths exist. The traffic goes through the spines, or NCCL uses **PXN**: the sending GPU passes the data over NVLink to the GPU of the same server that sits on the right rail, and this GPU's adapter sends it through one leaf. PXN depends on NVLink between the GPUs, so it suits HGX servers.
+What about GPUs of **different** ranks in different servers? Two paths exist. The traffic goes through the spines, or NCCL uses **PXN**: the sending GPU passes the data over NVLink to the GPU of the same server that sits on the right rail, and this GPU's adapter sends it through one leaf. PXN depends on NVLink between the GPUs, so it suits HGX servers. It is on by default, and [`NCCL_PXN_DISABLE=1`](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html) turns it off.
 
 The NCCL variable `NCCL_CROSS_NIC` must match the cabling. Value 0 keeps each ring on the same adapter, for networks with one switch per rail and slow links between rails. Value 1 allows different adapters, for servers whose adapters all connect to the same switch. The default, 2, prefers the same adapter but can change it.
 

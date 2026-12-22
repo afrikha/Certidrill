@@ -14,7 +14,7 @@ A GPU can be dedicated, divided in space, or divided in time. The names are clos
 | MIG-backed vGPU | A MIG slice given to one VM, or time-shared by several | Yes | Yes, with one VM per slice | The same, between VMs |
 | Kubernetes time-slicing | Shared access to one GPU | **No** | **No** | Development, notebooks, light tests |
 
-Read the requirement for two words. **Isolation** or **quality of service** points to MIG. **Live migration** excludes passthrough: NVIDIA's [comparison](https://docs.nvidia.com/ai-enterprise/release-9/latest/infra-software/vgpu/reference/index.html) says that it is supported for vGPU on compatible hypervisors and vGPU types, and not supported for a GPU in passthrough. The destination host also needs the same type of GPU.
+Read the requirement for two words. **Isolation** or **quality of service** points to MIG. **Live migration** excludes passthrough: NVIDIA's [comparison](https://docs.nvidia.com/ai-enterprise/release-9/latest/infra-software/vgpu/reference/index.html) says that it is supported for vGPU on compatible hypervisors and vGPU types, and not supported for a GPU in passthrough. Plan the same GPU model on all the hosts: live migration is [not supported](https://docs.nvidia.com/ai-enterprise/release-9/latest/infra-software/vgpu/features/live-migration.html) between H100, H200 and H800 boards, or between the 80 GB PCIe and 94 GB NVL variants.
 
 > **Exam trap.** Passing a MIG-capable GPU through to a VM gives **all** of it to that VM. The VM can create MIG instances for its own containers, but the hypervisor cannot give two instances to two VMs that way. Distinct instances for distinct VMs require MIG-backed vGPU.
 
@@ -43,9 +43,9 @@ Choose the profile by memory first, then by compute. Example: a team serves copi
 
 Limits that decide questions:
 
-- **No large models across slices of several GPUs.** With driver R570, peer-to-peer access works only between instances of the same GPU. MIG serves small workloads and does not combine GPUs.
-- **Changes are disruptive.** The MIG Manager of the GPU Operator requires that no user workload runs on the GPUs being reconfigured, stops the GPU pods, and may reboot the node. Do not plan to resize instances every hour.
-- **Kubernetes strategy.** With `single`, all GPUs of the node use the same profile and appear as `nvidia.com/gpu`. With `mixed`, each profile is a separate resource such as `nvidia.com/mig-1g.18gb`.
+- **No large models across slices of several GPUs.** With driver R570, [peer-to-peer access](https://docs.nvidia.com/datacenter/tesla/mig-user-guide/latest/deployment-considerations.html) works only between instances of the same GPU, not between instances of two GPUs, or between an instance and a GPU without MIG mode. MIG serves small workloads and does not combine GPUs.
+- **Changes are disruptive.** The MIG Manager of the GPU Operator requires that no user workload runs on the GPUs being reconfigured, stops the GPU pods, and may reboot the node. The sequence is: cordon the node, remove its GPU workloads, set the label [`nvidia.com/mig.config`](https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-operator-mig.html), wait until `nvidia.com/mig.config.state` shows `success`, and uncordon. Do not plan to resize instances every hour.
+- **Kubernetes strategy.** With `single`, all GPUs of the node use the same profile and appear as `nvidia.com/gpu`. If this is not the case, the product label of the node ends in `MIG-INVALID`. With `mixed`, each profile is a separate resource such as `nvidia.com/mig-1g.18gb`.
 
 **Kubernetes time-slicing** needs no special hardware, and it also works on GPUs without MIG or on top of MIG instances. The administrator declares a number of replicas for each GPU. NVIDIA warns that replicas have neither memory nor fault isolation, and that requesting two replicas does **not** give twice the compute. One pod that fills the memory can bring the others down.
 
@@ -54,7 +54,7 @@ Limits that decide questions:
 <!-- section: virtualization-support | objectives: 2.2.2 -->
 ## When virtualization costs too much
 
-Virtual machines bring isolation of the operating system, live migration and existing operations tools. They also restrict the GPU interconnect. On systems with NVSwitch, NVIDIA AI Enterprise supports only full-size time-sliced vGPUs, which take the whole memory of the GPU, and no MIG-backed vGPU. All vGPUs that communicate with one another directly must belong to the same VM. On VMware vSphere, passthrough on these systems is a full-node configuration.
+Virtual machines bring isolation of the operating system, live migration and existing operations tools. They also restrict the GPU interconnect. On systems with NVSwitch, NVIDIA AI Enterprise [release 9](https://docs.nvidia.com/ai-enterprise/release-9/latest/infra-software/vgpu/features/nvswitch.html) supports only full-size time-sliced vGPUs, which take the whole memory of the GPU, and no MIG-backed vGPU. All vGPUs that communicate with one another directly must belong to the same VM. On VMware vSphere, passthrough on these systems is a full-node configuration.
 
 | Requirement | Evaluation |
 | --- | --- |
@@ -102,7 +102,13 @@ Placement counts as much as quantity. A service must deliver 12,000 tokens per s
 - **Two servers** with four replicas each: losing one leaves four replicas and 10,000 tokens per second. The requirement is not met.
 - **Three servers** with three, three and two replicas: losing the fullest leaves five replicas and 12,500 tokens per second. The requirement is met with the same 16 GPUs.
 
-> **Exam tip.** For N+1 questions, compute what is **left** after losing the largest failure domain, not the total installed. Smaller servers often win on availability with the same number of GPUs.
+> **Exam tip.** For N+1 questions, compute what is **left** after losing the largest failure domain, not the total installed. This domain can be a rack: two servers of the same rack can fail together. Smaller servers often win on availability with the same number of GPUs.
+
+On Kubernetes, three functions support this design:
+
+- [Topology spread constraints](https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/) distribute the replicas over the domains named by `topologyKey`. A spread by host name ignores the racks, which need a node label of their own. `DoNotSchedule` (default) is a hard rule, and `ScheduleAnyway` only a preference.
+- A [PodDisruptionBudget](https://kubernetes.io/docs/concepts/workloads/pods/disruptions/) limits **voluntary** disruptions, such as the drain of a node. It cannot prevent a hardware failure.
+- [Pod priority](https://kubernetes.io/docs/concepts/scheduling-eviction/pod-priority-preemption/) lets the scheduler evict pods of lower priority when an important replica finds no free GPU.
 
 <!-- section: redundancy-training | objectives: 2.2.2 -->
 ## Redundancy for training: checkpoints and spares
@@ -111,7 +117,7 @@ A synchronous job has no replicas. If one GPU, NIC or server fails, the whole jo
 
 - **Checkpoints.** The job restarts from the last one, and on average half an interval is lost. With one failure per day, a one-hour interval wastes about 30 minutes, or 2.1 % of the day. A 15-minute interval wastes 7.5 minutes, or 0.5 %. Shorter intervals load the storage more (chapter 25).
 - **Asynchronous checkpoints.** NVIDIA's [resiliency documentation](https://docs.nvidia.com/nemo/megatron-bridge/latest/training/resiliency.html) describes background workers that write while training continues, and local checkpoints on node storage, replicated to other nodes.
-- **Automatic restart.** The scheduler or launcher detects a hang and restarts the job. Straggler detection finds a slow GPU before it fails.
+- **Automatic restart.** The scheduler or launcher detects a hang and restarts the job. Straggler detection reports a slow GPU, but does not stop the training by default. Preemption handling saves a checkpoint when the job receives SIGTERM.
 - **Spare nodes.** A 32-node job on a 32-node cluster waits for the repair. With a 33rd identical node, it restarts at once.
 
 Hardware redundancy inside the server prevents some of these stops:

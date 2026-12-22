@@ -63,7 +63,7 @@ Three properties answer three different symptoms:
 | Memory **bandwidth** | The **decode** phase, which produces the tokens one after the other | Slow token rate with modest compute use |
 | Compute | The **prefill** phase, which reads the prompt, and training | Long time to first token with long prompts |
 
-NVIDIA's Dynamo documentation describes prefill as compute-bound and decode as memory-bound. This is the basis of **disaggregated serving**, which places the two phases on different GPU pools that scale separately. The KV cache must then move from one pool to the other, so the design needs NVLink inside a node, or RDMA between nodes.
+NVIDIA's Dynamo documentation describes prefill as compute-bound and decode as memory-bound. This is the basis of **disaggregated serving**, which places the two phases on different GPU pools that scale separately. The KV cache must then move from one pool to the other, so the design needs NVLink inside a node, or RDMA between nodes. It is [not automatically better](https://docs.nvidia.com/dynamo/kubernetes/disaggregated-serving/overview): with small models, short prompts, few simultaneous requests or no fast path for the cache, one pool is simpler and often faster.
 
 <!-- section: gpu-connectivity | objectives: 2.2.1 -->
 ## GPU connectivity inside the server
@@ -117,11 +117,11 @@ The CPU does not train the model, but it can starve the GPUs. It loads and decod
 | Cores per GPU (derived) | 12 | 14 |
 | Base clock | 2.1 GHz | |
 
-The C885A, with two 64-core processors, offers 16 cores per GPU. What moves the need up or down:
+The C885A, with two 64-core processors, offers 16 cores per GPU. For the PCIe GPUs of a C845A M8 or of an X-Series node, Cisco's [FlashStack AI POD guide](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/flashstack_aipod_secure_enterprise_ai_factories_design_guide.html) quotes another NVIDIA minimum: seven physical cores per GPU, plus two per GPU for the operating system or virtualization. What moves the need up or down:
 
 - **More cores**: image and video pipelines with decoding and augmentation on the CPU, many small inference containers, retrieval and vector search on the CPU in a RAG application.
 - **Higher clock**: work that depends on a few threads, such as launching GPU kernels.
-- **Fewer cores**: data prepared in advance, or GPUDirect Storage, which avoids the copy through a CPU buffer. GPUDirect Storage brings little if the CPU must still process the data.
+- **Fewer cores**: data prepared in advance, or [GPUDirect Storage](https://docs.nvidia.com/gpudirect-storage/design-guide/gpudirect-storage-benefits.html), which avoids the copy through a CPU buffer. GPUDirect Storage brings little if the CPU must still process the data.
 
 Low GPU utilization with the CPUs at 100 % is a CPU or data-pipeline problem. Adding GPUs makes it worse.
 
@@ -130,16 +130,24 @@ Low GPU utilization with the CPUs at 100 % is a CPU or data-pipeline problem. Ad
 <!-- section: host-memory | objectives: 2.2.1 -->
 ## Host memory
 
-Host memory holds the file cache, the data-loading buffers, model weights during loading, and KV cache moved out of the GPU. Two published rules exist, with different scopes:
+Host memory holds the file cache, the data-loading buffers, model weights during loading, and KV cache moved out of the GPU. The published rules have different scopes:
 
 | Source | Rule | Applied to |
 | --- | --- | --- |
-| Cisco AI POD [with FlashStack](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/flashstack_aipod_secure_enterprise_ai_factories_design_guide.html) (August 2026) | At least **three times** the combined memory of the server's GPUs | Eight 96 GB GPUs: 768 GB, so at least 2,304 GB |
+| Cisco AI POD [with FlashStack](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/flashstack_aipod_secure_enterprise_ai_factories_design_guide.html) (August 2026) | At least **three times** the combined memory of the GPUs assigned to the compute node | UCS X-Series compute nodes with an X580p. Four 96 GB GPUs: 384 GB, so at least 1,152 GB |
+| Same guide | A minimum for each GPU model and number of GPUs, in the table below | UCS C845A M8 |
 | NVIDIA HGX reference architecture | At least 1.5 TB, spread evenly over sockets and channels | An eight-GPU HGX server |
 
-The rules do not agree: eight 141 GB GPUs hold 1,128 GB, and three times that is 3,384 GB, more than the 3,072 GB of a C885A with 24 modules of 128 GB. Apply the rule that the requirement names.
+| GPUs in a C845A M8 | RTX PRO 6000 (96 GB) | H200 NVL (141 GB) |
+| --- | --- | --- |
+| 2 | 384 GB | 1 TB |
+| 4 | 768 GB | 2 TB |
+| 6 | 1 TB | 3 TB |
+| 8 | 2 TB | 4 TB |
 
-Capacity is not the only criterion. Bandwidth depends on the number of populated memory channels. Twenty-four modules of 96 GB give 2,304 GB with every slot used. The same capacity on fewer, larger modules leaves channels empty and slows the server down.
+Do not carry a rule over to another server. Eight RTX PRO 6000 GPUs hold 768 GB, and the C845A table asks for 2 TB, not for three times 768 GB (2,304 GB). Apply the rule that the requirement names.
+
+Capacity is not the only criterion. Memory bandwidth depends on the number of populated channels and on their speed, and the NVIDIA architecture asks for modules on **all** the channels. On a server with 24 channels, 24 modules of 128 GB give 3,072 GB at full bandwidth. Twelve modules of 256 GB give the same capacity, but half of the channels stay empty, and the theoretical bandwidth is halved.
 
 > **Exam tip.** Host memory never replaces GPU memory for a model that does not fit. Moving weights over PCIe at about 63 GB/s, when the GPU's own memory delivers terabytes per second, keeps the job alive but not its performance.
 
@@ -152,7 +160,7 @@ A hospital group wants to serve a 70B model on its own servers, in FP16 because 
 2. GPUs: 220 / 141 = 1.56, so **two** H200 NVL GPUs per instance. With 96 GB GPUs, 220 / 96 = 2.3, so three, and in practice four, because the split must divide the attention heads of the model evenly.
 3. Connectivity: the two GPUs exchange data for every token, so they need an NVLink bridge. No backend network is required for an instance that stays in one server.
 4. Server: a C845A with two or four GPUs. A C885A would work, but its NVSwitch and eight backend NICs would be paid for and not used.
-5. Host: three times 282 GB is 846 GB for one instance, on the socket that hosts the pair.
+5. Host: the C845A table asks for at least 1 TB of system memory with two H200 NVL GPUs, and 2 TB with four.
 
 If the same group later trains a model over 64 GPUs, every answer changes: 1:1 NICs, NVSwitch, lossless backend.
 
@@ -166,5 +174,5 @@ If the same group later trains a model over 64 GPUs, every answer changes: 1:1 N
 - Decode is bound by memory, prefill by compute.
 - NVLink at 900 GB/s bidirectional is 450 GB/s per direction, nine times a 400 Gb/s NIC (50 GB/s).
 - C885A: eight GPUs on a baseboard and 1:1 NICs. C845A: 2 to 8 PCIe GPUs, bridges only with some models, 2:1 NICs.
-- CPU: at least 12 cores per GPU and 14 recommended in NVIDIA's HGX design. Keep a GPU, its NIC and its memory in one NUMA domain.
-- Host memory: three times the GPU memory in Cisco's FlashStack AI POD guide, with every channel populated.
+- CPU: at least 12 cores per GPU and 14 recommended in NVIDIA's HGX design; seven, plus two for the system, for the PCIe GPUs of Cisco's FlashStack AI POD guide. Keep a GPU, its NIC and its memory in one NUMA domain.
+- Host memory: three times the GPU memory for X-Series compute nodes with an X580p, a table by GPU model for the C845A M8 (1 TB for two H200 NVL), at least 1.5 TB for an HGX server. Populate every channel.

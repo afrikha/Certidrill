@@ -29,7 +29,8 @@ The last line is the classic wrong answer. Synchronous training waits for its sl
 | Circuit with MACsec | Same | Only the link between your router and the provider's router | Line rate, in hardware | High rates and encryption of the physical link |
 | Circuit with IPsec on top | Same | Yes, from your gateway to the virtual network | Limited by the IPsec gateways | A rule that demands end-to-end encryption |
 
-- MACsec works at Layer 2 on one link and needs a port type that supports it. On Azure it is available only on ExpressRoute Direct ports, not on a circuit bought through a provider.
+- MACsec works at Layer 2 on one link and needs a port type that supports it. On Azure it is available only on ExpressRoute Direct ports, not on a circuit bought through a provider. On AWS it is [not supported on hosted connections](https://docs.aws.amazon.com/directconnect/latest/UserGuide/MACsec.html): use IPsec or TLS there.
+- Check what happens when MACsec fails. On AWS, `should_encrypt`, the default mode of new MACsec connections, falls back to clear text, and `must_encrypt` stops the traffic.
 - MACsec and IPsec can be combined, because they protect different segments.
 - IPsec adds headers. Lower the MTU or the TCP segment size of the tunnel path, or the packets are fragmented.
 - Application encryption (TLS to the object store) protects the data even if the network does not. Rules often ask for both.
@@ -81,7 +82,7 @@ The remedy is parallel streams or larger windows, not a faster circuit. A copy t
 Two documented examples show what to check:
 
 - In the [FlexPod hybrid cloud design](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/flexpod_cvo_ico_ntap.html), NetApp SnapMirror replicates blocks from on-premises storage to the cloud, incrementally, compressed and deduplicated, over a site-to-site VPN or a Direct Connect circuit. The schedule sets the recovery point.
-- [Amazon S3 live replication](https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication.html) copies objects automatically and asynchronously, but only those written **after** the rule is created. Existing objects need Batch Replication. S3 Replication Time Control replicates 99.99 % of new objects within 15 minutes.
+- [Amazon S3 live replication](https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication.html) copies objects automatically and asynchronously, but only those written **after** the rule is created. Existing objects need Batch Replication. S3 Replication Time Control adds a 15-minute target for new objects, with metrics and events for those that miss it.
 
 **The recovery point objective (RPO) must include the transfer time.** Example: a 1.5 TB checkpoint is replicated every hour over 10 Gbps at 70 %.
 
@@ -99,7 +100,7 @@ Rules that avoid most failures:
 - **Verify the copy** with checksums before you start a job that costs thousands of GPU hours.
 - **Classify before you copy.** Replication, caches, checkpoints, embeddings and logs all create copies. A residency rule applies to each of them, and encryption does not remove it.
 
-> **Exam trap.** Replication is not a backup. A deleted or corrupted file is replicated too. Keep snapshots or versions with their own retention.
+> **Exam trap.** Replication is not a backup. A copy that follows every change also receives a corrupted file or a deletion. S3 is a partial exception: it [does not replicate](https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication-what-is-isnot-replicated.html) the deletion of an object version, but a new, corrupted version is copied like any other. Keep snapshots or versions with their own retention.
 
 <!-- section: workload-mobility | objectives: 2.5.1 -->
 ## Workload mobility
@@ -110,8 +111,9 @@ A training or inference job moves if everything around it is portable:
 | --- | --- | --- |
 | Packaging | Container image in a registry both sites can reach, with a pinned version | Software installed by hand on the servers |
 | Orchestration | Kubernetes on both sides, with the same manifests | Scripts tied to one scheduler or one cloud API |
-| GPU | Same vendor, enough GPU memory, compatible driver | An image built for another GPU software stack or CPU architecture |
-| Data access | Same protocol and paths (S3 or NFS), name supplied by configuration | A local path written in the code |
+| GPU | Same vendor, enough GPU memory, compatible driver | An image built for another GPU software stack |
+| CPU | Same architecture, or a [multi-architecture image](https://kubernetes.io/docs/concepts/containers/images/) under one name | An amd64 image on arm64 nodes: the container stops with `exec format error` |
+| Data access | Same protocol and paths (S3 or NFS), address supplied by a [ConfigMap](https://kubernetes.io/docs/concepts/configuration/configmap/) of each cluster | A local path written in the code |
 | State | Checkpoints in shared storage | State kept only in GPU or local memory |
 
 Kubernetes makes the request portable, not the hardware. According to its [GPU documentation](https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/), the administrator installs the vendor's driver and device plugin on the nodes. The cluster then exposes a resource such as `nvidia.com/gpu`, and node labels direct a Pod to a type of GPU:
@@ -138,7 +140,7 @@ spec:
 
 The same manifest works on both sites if each cluster carries the label `accelerator: gpu-96gb` and holds the replica `v12`. If no node in the cloud cluster has the label, the Pod stays `Pending`: the image is portable, the placement rule was not prepared.
 
-**Moving a running training job** means stopping it: write a checkpoint, copy it, start the containers on the other side and load it. The interruption is the checkpoint time, plus the transfer, plus the work done since the checkpoint if the stop was not planned. Inference moves more easily: start replicas on the other side, then shift the user traffic.
+**Moving a running training job** means stopping it: write a checkpoint, copy it, start the containers on the other side and load it. The interruption is the checkpoint time, plus the transfer, plus the work done since the checkpoint if the stop was not planned. Inference moves more easily: start replicas on the other side, wait until their [readiness probes](https://kubernetes.io/docs/concepts/workloads/pods/probes/) succeed, then shift the user traffic.
 
 > **Exam tip.** When the image runs on-premises and fails in the cloud, look at what the container does not include: GPU driver and device plugin, node labels, data path, credentials.
 

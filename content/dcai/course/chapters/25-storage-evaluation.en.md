@@ -6,7 +6,7 @@ A GPU that waits for data costs as much as a GPU that computes. This chapter eva
 Most wrong answers in a storage calculation come from units, so convert before anything else:
 
 - Networks are rated in **bits**, storage in **bytes**. Divide by 8: 400 Gb/s is 50 GB/s, 200 Gb/s is 25 GB/s and 100 Gb/s is 12.5 GB/s, before protocol overhead.
-- Vendors sell **decimal** units and operating systems often show **binary** ones. 1 PB (10^15 bytes) is 909.5 TiB. 600 TB is 545.7 TiB.
+- Vendors sell **decimal** units and operating systems often show **binary** ones: [`df -h`](https://man7.org/linux/man-pages/man1/df.1.html) divides by powers of 1024. 1 PB (10^15 bytes) is 909.5 TiB. 600 TB is 545.7 TiB.
 - **Raw** capacity is what you buy, **usable** is what remains after protection, and **effective** also counts compression and deduplication. Media files and encrypted data hardly compress.
 
 > **Exam trap.** NVIDIA's enterprise designs allocate at least **12.5 Gb/s per GPU** for storage access. This is gigabits, or 1.56 GB/s. NVIDIA's DGX SuperPOD guide speaks of **4 GB/s per GPU** for the heaviest read workloads. This is gigabytes, or 32 Gb/s. The two values look inverted if you do not read the unit.
@@ -55,7 +55,7 @@ Useful calculations:
 
 The slowest element decides: drives, controllers, network, server NIC or CPU.
 
-> **Exam trap.** Throughput and IOPS are different needs. Large sequential files stress GB/s. Millions of small files stress IOPS and metadata. A system that delivers 100 GB/s with large files may starve GPUs on small images. Packing the samples into larger files often helps more than buying drives. A vector database for RAG is a third case: small random reads, where **latency** decides.
+> **Exam trap.** Throughput and IOPS are different needs. Large sequential files stress GB/s. Millions of small files stress IOPS and metadata. A system that delivers 100 GB/s with large files may starve GPUs on small images. Packing the samples into [tar archives](https://docs.nvidia.com/deeplearning/dali/user-guide/docs/operations/nvidia.dali.fn.readers.webdataset.html) reduces the number of I/O operations and lets the operating system read ahead, which faster drives alone do not do. A vector database for RAG is a third case: small random reads, where **latency** decides.
 
 <!-- section: checkpoint-writes | objectives: 2.3.1 -->
 ## Write performance: checkpoints
@@ -68,11 +68,13 @@ A checkpoint is typically synchronous: training stops while it is written. The w
 150 s every 30 minutes   -> 150 / 1,800      = 8.3 % of the time
 ```
 
-The SuperPOD guide recommends a write performance of at least **half the read performance** for LLMs and large models. Three levers exist when the pause is too long:
+The SuperPOD guide recommends a write performance of at least **half the read performance** for LLMs and large models. Check which write rate the vendor gives. A system can absorb a **burst** much faster than it writes for a long time: the [VAST Data on UCS data sheet](https://www.cisco.com/c/en/us/solutions/collateral/artificial-intelligence/vast-data-ucs-ds.html) lists both rates. A checkpoint may fit in the burst, a long import depends on the sustained rate.
+
+Three levers exist when the pause is too long:
 
 1. Increase write throughput. The pause falls in proportion.
 2. Lengthen the interval. The pause costs less, but a failure loses more work (chapter 24).
-3. Write asynchronously, or write to local NVMe first and copy afterwards. The checkpoint exists in only one place until it is copied or replicated to another node.
+3. Write asynchronously, or write to local NVMe first and copy afterwards. The checkpoint exists in only one place until it is copied or replicated to another node. If each copy must end before the next checkpoint, the shared storage still limits the interval: 6 TB at 10 GB/s take 600 s.
 
 An LLM training job may thus read little and write a lot: do not choose its storage by read throughput alone.
 
@@ -82,7 +84,8 @@ An LLM training job may thus read little and write a lot: do not choose its stor
 | Technique | What it brings | Condition |
 | --- | --- | --- |
 | **NFS over RDMA** | Higher throughput and less CPU use than NFS over TCP | RDMA support in server, storage and network |
-| `nconnect` mount option | Several parallel TCP sessions for one NFS mount | Client support |
+| `nconnect` mount option | Several parallel TCP connections for one NFS mount, [16 at most](https://man7.org/linux/man-pages/man5/nfs.5.html) | Client support |
+| `hard` mount option (default) | NFS requests are repeated until the server answers, so a job waits during a failover. With `soft`, the client returns an error, and data can be corrupted | The storage comes back |
 | **GPUDirect Storage** | Direct path between storage and GPU memory, without a copy in a CPU buffer | Supported storage and drivers; little gain if the CPU must process the data |
 | Local NVMe cache | Next epochs served from the node | The working set fits; data can be rebuilt from shared storage |
 | Jumbo frames | Fewer packets for the same data | MTU 9000 from server to storage, on every hop |
@@ -107,7 +110,7 @@ The Cisco AI POD design carries storage traffic on the **frontend** fabric, at 1
 
 **RAID** protects against drive failures inside a server or a controller. **Erasure coding** spreads data and parity fragments over nodes, so it also survives the loss of whole nodes. With 4+2, an object is cut into six fragments on six nodes, and any four are enough to read it. Compared with three copies, it takes half the raw capacity for the same tolerance of two failures: 900 TB instead of 1,800 TB for 600 TB usable. A Cisco [object storage design](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/ucs_cloudianhyperstore_c240m5.html) notes the price: somewhat longer latency than replication, and a best fit with large objects on a low-latency network.
 
-The number of nodes limits the choice. With six nodes, 8+2 cannot place each fragment on its own node, so the loss of one node could cost two fragments.
+The number of nodes limits the choice. With six nodes, 8+2 cannot place each fragment on its own node, so the loss of one node could cost two fragments. To return to full protection after the permanent loss of a node, without a replacement, a store that keeps one fragment per node needs one node more than the number of fragments: seven for 4+2.
 
 Match the protection to the value of the data. A local cache that can be rebuilt from the shared store may use RAID 0. The only copy of a checkpoint may not.
 
@@ -123,13 +126,15 @@ Protection keeps the data, and availability keeps the **access**. Check each ele
 | Storage controller or node | Two or more controllers, or a scale-out system, with a virtual address that moves |
 | Drive or blade | RAID or erasure coding, spare capacity for the rebuild |
 | Site | Replication to a second site |
-| Deletion, corruption, ransomware | Snapshots that an administrator account cannot erase, and backup |
+| Deletion, corruption, ransomware | Snapshots that an administrator account cannot erase, at least as frequent as the RPO, and backup |
 
-Two terms decide the last rows. The **recovery point objective (RPO)** is the amount of recent data you accept to lose, and the **recovery time objective (RTO)** is the time you accept to be down. Synchronous replication gives an RPO of zero, but each write waits for the second site, which restricts the distance and slows checkpoints. Asynchronous replication accepts an RPO of seconds to minutes and does not slow the writes.
+Two terms decide the last rows. The **recovery point objective (RPO)** is the amount of recent data you accept to lose, and the **recovery time objective (RTO)** is the time you accept to be down. Synchronous replication gives an RPO of zero, but each write waits for the second site, which restricts the distance and slows checkpoints. Asynchronous replication sends the data with a delay, so it accepts an RPO of seconds to minutes and does not slow the writes.
+
+Check both objectives with figures. A restore of 45 TB at 2.5 GB/s takes 18,000 s, or 5 hours, and misses an RTO of 4 hours. One copy every two hours cannot meet an RPO of one hour, however fast the restart is.
 
 Requirements differ by role. Training tolerates a short outage, since the job resumes from its last checkpoint. An online service that has its model in GPU memory continues without storage, but cannot start new replicas. A RAG service stops answering correctly as soon as its index is unavailable, so the index needs the highest availability.
 
-> **Exam trap.** RAID, erasure coding and replication are **not backup**. They copy a deletion or an encryption by ransomware faithfully. Only a snapshot or backup taken earlier, and protected against erasure, brings the data back.
+> **Exam trap.** RAID, erasure coding and replication are **not backup**. They apply a deletion or an encryption by ransomware like any other write. Only a snapshot or backup taken earlier, and protected against erasure, brings the data back. [NIST SP 800-209](https://csrc.nist.gov/pubs/sp/800/209/final) recommends that such recovery copies are isolated from production and, after an attack, restored to an isolated staging environment first.
 
 <!-- section: storage-scalability | objectives: 2.3.2 -->
 ## Scalability

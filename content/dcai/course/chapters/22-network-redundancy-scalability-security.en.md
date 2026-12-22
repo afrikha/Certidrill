@@ -20,6 +20,8 @@ Classic redundancy does not carry over to the backend. Cisco states that link ag
 
 A **multi-plane** backend is the exception. The GPU traffic is spread over several independent fabrics that are not connected to each other. If one plane fails, the others still carry traffic. Cisco presents this as a way to gain both availability and scale, on condition that it is correctly implemented and supported by the GPU nodes. Without that support in the NICs and the libraries, a second plane is only a second network.
 
+**Planned maintenance** follows the same logic. Graceful Insertion and Removal (GIR) [isolates a switch before its upgrade](https://www.cisco.com/c/en/us/products/collateral/switches/nexus-9000-series-switches/white-paper-c11-743245.html). Spines can be isolated one at a time while a job runs, at reduced capacity. A backend leaf cannot, because its GPUs have no other path: upgrade it between two jobs.
+
 <!-- section: spine-capacity | objectives: 2.1.2 -->
 ## Capacity after a failure
 
@@ -60,7 +62,7 @@ Types 1 and 2 use N9K-C9364D-GX2A spines and Type 3 uses N9364E-SG2 spines. Thre
 
 - **The spine sets the ceiling.** Types 1 and 2 stop at the same size because they share the same spine. A bigger leaf only means fewer leaves.
 - **Adding a scale unit is easy, adding spines is not.** A new unit needs free spine ports. A new spine pair needs **re-cabling**, because the uplinks of every leaf must be spread again over all spines. If the plan is 128 GPUs now and 256 next year, install the four spines from the start or accept a cabling outage.
-- **Non-blocking has a radix limit.** With switches of R ports at one speed, a two-tier non-blocking fabric connects at most R² / 2 endpoints: 2,048 with 64 ports and 8,192 with 128 ports. Beyond that, the choices are a third tier (super spine), which adds hops and latency, or several planes.
+- **Non-blocking has a radix limit.** With switches of R ports at one speed, a two-tier non-blocking fabric connects at most R² / 2 endpoints: 2,048 with 64 ports and 8,192 with 128 ports. Beyond that, the choices are a third tier (super spine), which adds switches on the path and latency, or several planes. Reserve spine ports for a future super spine from the start: they can no longer serve leaves, so the maximum size of the two-tier fabric is smaller.
 
 | Requirement | Better choice |
 | --- | --- |
@@ -76,7 +78,7 @@ The 4:1 value is the design guide's safe starting point for the **frontend**. It
 <!-- section: tenant-isolation | objectives: 2.1.2 -->
 ## Isolating tenants
 
-A single-tenant training cluster works well on a simple routed underlay. When several departments or customers share the GPUs, the validated answer is an **MP-BGP EVPN VXLAN** fabric: a VNI isolates each tenant at Layer 2 and a VRF gives it a separate routing table. The white paper [on GPU as a service](https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/building-aiml-dc-fabric-using-vxlan-evpn-for-gpuaas.html) gives customer A two servers (16 GPUs) in one VRF and customer B four servers (32 GPUs) in another.
+A single-tenant training cluster works well on a simple routed underlay. When several departments or customers share the GPUs, the validated answer is an **MP-BGP EVPN VXLAN** fabric: a VNI isolates each tenant at Layer 2 and a VRF gives it a separate routing table. Each VRF has [its own address space](https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/105x/unicast-routing-configuration/cisco-nexus-9000-series-nx-os-unicast-routing-configuration-guide/m_configuring_layer_3_virtualization.html), so two tenants can use the same prefix. To reach common storage, the training design guide leaks routes between each tenant VRF and a shared storage VRF. The white paper [on GPU as a service](https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/building-aiml-dc-fabric-using-vxlan-evpn-for-gpuaas.html) gives customer A two servers (16 GPUs) in one VRF and customer B four servers (32 GPUs) in another.
 
 The unit of allocation matters as much as the VRF:
 
@@ -92,23 +94,27 @@ The design guide is explicit on the second row: putting the GPU NICs into differ
 <!-- section: security-controls | objectives: 2.1.2 -->
 ## Placing the security controls
 
-RDMA transfers bypass the CPU and the kernel networking stack. That is why they are fast, and also why a filter running in the host's kernel does not see them. An inline firewall in the backend would add latency and become the slowest path that every GPU waits for. The backend is therefore protected by **isolation**: a dedicated fabric, no external connectivity, per-tenant VRFs. Inspection takes place in the frontend, where users, applications and data arrive.
+RDMA transfers bypass the CPU and the kernel networking stack. That is why they are fast, and why host controls must be checked interface by interface: Cisco's [FlashStack AI POD guide](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/flashstack_aipod_secure_enterprise_ai_factories_design_guide.html) warns that Cilium policies on the primary interface of a pod do not automatically protect its secondary interface, for example an SR-IOV virtual function used for RDMA. An inline firewall in the backend would add latency and become the slowest path that every GPU waits for. The backend is therefore protected by **isolation**: a dedicated fabric, no external connectivity, per-tenant VRFs. Inspection takes place in the frontend, where users, applications and data arrive.
 
 | Requirement | Control | Where |
 | --- | --- | --- |
 | Separate tenants on shared switches | VRF and VNI with EVPN VXLAN | Fabric |
 | Protect the perimeter of the AI environment | Cisco Secure Firewall | Frontend border |
 | Stateful Layer 4 segmentation between servers | Cisco Hypershield on Smart Switches | Frontend access layer |
-| Limit lateral movement between pods, see container traffic | Isovalent (Cilium, eBPF), default-deny policy with explicit allow rules | Kubernetes hosts |
+| Limit lateral movement between pods, see container traffic | Isovalent (Cilium, eBPF), default-deny policy with explicit allow rules | Kubernetes hosts, primary pod interface |
 | Block prompt injection and unsafe model output | Cisco AI Defense | Application and model |
 | Shield a switch from a known vulnerability before the upgrade | Cisco Live Protect | Supported Nexus switches |
-| Encrypt the links between two buildings | MACsec at line rate | Switch ports |
-| Protect switch, server and BMC management | Separate out-of-band network | Management |
+| Encrypt the links between two buildings | MACsec at line rate | Switch ports of links that do not use PFC |
+| Protect switch, server and BMC management | Separate out-of-band network, never used for inference or storage traffic | Management |
 | Limit who can mount a dataset | Subnet-scoped access to the exports | Storage and its VLAN |
 
 Two layers are easily confused. AI Defense works on **prompts, models and responses**. It does not segment a network. Isovalent and Hypershield segment **traffic**. They do not judge whether a prompt is malicious. A question that mentions "lateral movement" points to segmentation, and one that mentions "guardrails" or "red teaming of the model" points to AI Defense.
 
+Live Protect is an interim control. A shield in monitor mode only records the activity that matches it, and protect mode blocks this activity. Start with monitor mode, review the results, then change to protect mode. The software update is still needed.
+
 MACsec protects frames hop by hop on a physical link. VXLAN isolates but **does not encrypt**: a requirement for confidentiality on a link outside the data center is not met by adding a VNI.
+
+> **Exam trap.** The [NX-OS 10.6(x) security guide](https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/security/cisco-nexus-9000-series-nx-os-security-configuration-guide-release-106x/m-configuring-macsec.html) states that priority flow control (PFC) and link-level flow control are not supported with MACsec. A lossless RoCEv2 link that relies on PFC cannot use MACsec, whatever its speed.
 
 <!-- section: evaluation-method | objectives: 2.1.2 -->
 ## Evaluating a proposal
@@ -134,4 +140,4 @@ Example: a design for 128 GPUs in C885A servers proposes Type 1 units, two N9K-C
 - Scale units grow the cluster in blocks. The spine layer sets the maximum, and adding a spine pair means re-cabling.
 - 4:1 oversubscription is a starting point for the frontend, never for a training backend.
 - EVPN VXLAN with a VRF per tenant isolates the fabric, but not GPUs of one server connected by NVLink.
-- Inspect in the frontend and isolate the backend. AI Defense protects models, Isovalent and Hypershield segment traffic, MACsec encrypts links.
+- Inspect in the frontend and isolate the backend. AI Defense protects models, Isovalent and Hypershield segment traffic, MACsec encrypts links but does not work with PFC.

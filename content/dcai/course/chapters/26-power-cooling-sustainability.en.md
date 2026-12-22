@@ -13,7 +13,7 @@ A server that draws 12.5 kW for one hour uses 12.5 kWh and releases about 42,650
 
 AI workloads change the profile of the load as well as its size:
 
-- **Training** keeps all the GPUs of a job busy together for hours or days, so the servers rise and fall as one. Size for the maximum of the whole group, not for an average with some servers idle.
+- **Training** keeps all the GPUs of a job busy together for hours or days, so the servers rise and fall as one. NVIDIA's [multi-node tuning guide](https://docs.nvidia.com/multi-node-nvlink-systems/multi-node-tuning-guide/power-thermals.html) describes the large power swings of synchronous workloads. Size for the maximum of the whole group, not for an average with some servers idle.
 - **Inference** follows user demand. The peak decides the power and cooling capacity, the average decides the energy.
 - **Idle GPUs** draw power without results, so better sharing (chapter 24) saves energy too.
 
@@ -44,6 +44,8 @@ The [AI POD training design guide](https://www.cisco.com/c/en/us/td/docs/unified
 
 The rack space is far from full: **power is the limit, not rack units**. A 40 kW rack would take three servers (37.5 kW) and reduce the count to 11 racks. The network counts too: the same guide allows about 3 kW for each N9364E-SG2 spine and 1.5 kW for each 9364D-GX2A leaf.
 
+A room has several limits at once: the electrical supply divided by the PUE, the cooling capacity, and the racks. Calculate the number of servers for each limit, after you subtract the network and the storage. The smallest number decides.
+
 **Redundancy** must be read against the way the supplies are cabled:
 
 | Mode | Survives | Does not guarantee |
@@ -51,7 +53,7 @@ The rack space is far from full: **power is the limit, not rack units**. A 40 kW
 | N+1, N+2 | The failure of one or two PSUs | The loss of a whole power feed |
 | Grid (N+N) | The loss of one of two feeds, if each feed can carry the full load | A second failure, on the surviving feed |
 
-With 4+2 supplies split three and three between feeds A and B, the loss of one feed leaves three supplies, 9 kW, where four (12 kW) are needed for the full load. The same reasoning applies upstream: when racks have an A and a B feed, each feed must be able to carry the **whole** rack alone, so in normal operation neither may be loaded above half of its own rating.
+With 4+2 supplies split three and three between feeds A and B, the loss of one feed leaves three supplies, 9 kW, where four (12 kW) are needed for the full load. To keep four supplies after the loss of any feed, spread them over a third feed, or use a server with more supplies. The same reasoning applies upstream: when racks have an A and a B feed, each feed must be able to carry the **whole** rack alone, so in normal operation neither may be loaded above half of its own rating.
 
 When the feed cannot grow, the options are:
 
@@ -73,13 +75,13 @@ A cap set too low reduces performance. In synchronous training, one capped serve
 | Direct-to-chip liquid cooling | Cold plates on GPUs and CPUs, a liquid loop and a coolant distribution unit (CDU) | High GPU density and rack-scale systems |
 | Immersion | The servers sit in a dielectric fluid | Purpose-built sites with compatible hardware |
 
-Cisco's [rack-scale FAQ](https://www.cisco.com/c/en/us/solutions/collateral/artificial-intelligence/cisco-secure-ai-factory-nvidia-rackscale-faq.html) (October 2026) says that rack-scale systems such as NVIDIA NVL72 can exceed 200 kW per rack, and calls liquid cooling "a system-level requirement rather than an option". The [liquid-cooled HGX B300 server](https://www.cisco.com/site/us/en/solutions/global-partners/supermicro/nvidia-hgx-b300-liquid-cooled-ds.html) in Cisco's catalog fits eight GPUs in 4U instead of the 8U of its air-cooled equivalent. It needs a facility water loop, or a liquid-to-air sidecar where there is none.
+Cisco's [rack-scale FAQ](https://www.cisco.com/c/en/us/solutions/collateral/artificial-intelligence/cisco-secure-ai-factory-nvidia-rackscale-faq.html) (October 2026) says that rack-scale systems such as NVIDIA NVL72 can exceed 200 kW per rack, and calls liquid cooling "a system-level requirement rather than an option". The [liquid-cooled HGX B300 server](https://www.cisco.com/site/us/en/solutions/global-partners/supermicro/nvidia-hgx-b300-liquid-cooled-ds.html) in Cisco's catalog fits eight GPUs in 4U instead of the 8U of its air-cooled equivalent. It needs a facility water loop, or a liquid-to-air sidecar where there is none. A CDU [passes the heat of the server loop to facility water or to air](https://docs.nvidia.com/dsx-exchange/bms-integration). With the second type, the air handlers of the room must remove all this heat.
 
 Check these prerequisites before you recommend liquid cooling:
 
 - facility water or space for a sidecar, CDU capacity and CDU redundancy;
 - leak detection and maintenance procedures;
-- **residual air cooling**: direct-to-chip systems still have fans for the parts without a cold plate, so the room keeps some air cooling;
+- **residual air cooling**: direct-to-chip systems still have fans for the parts without a cold plate, so the room keeps some air cooling, and this share of the heat can limit the number of racks;
 - floor loading and pipe routes.
 
 Three air-side measures often come first because they are cheap:
@@ -114,7 +116,7 @@ Use PUE to turn an IT load into a facility load. For the 400 kW of servers above
 PUE has limits that exam scenarios use:
 
 - It measures the **building, not the computing**. Ten racks of idle GPUs have the same effect on PUE as ten racks of useful work.
-- **Reducing the IT load can raise the PUE.** A site at 1,000 MWh of IT and 300 MWh of overhead (1.30) consolidates to 800 MWh of IT and 280 MWh of overhead. Its PUE becomes 1,080 / 800 = 1.35, yet it uses 220 MWh less.
+- **Reducing the IT load can raise the PUE.** A site at 1,000 MWh of IT and 300 MWh of overhead (1.30) consolidates to 800 MWh of IT and 280 MWh of overhead. Its PUE becomes 1,080 / 800 = 1.35, yet it uses 220 MWh less. The opposite also happens: the same site adds 400 MWh of new servers and only 50 MWh of overhead. Its PUE falls to 1,750 / 1,400 = 1.25, and it uses 450 MWh more.
 - **Server fans count as IT energy.** Moving to liquid cooling removes much of that fan power from the denominator, so PUE can stay flat while the total falls. Compare total energy as well.
 - It says nothing about the **source** of the electricity or about water.
 - Compare annual values: a cold night with the economizer running flatters the site.
@@ -161,6 +163,7 @@ Cisco's own [data center sustainability paper](https://www.cisco.com/c/en/us/sol
 | Rack-scale system above 100 kW per rack | Direct-to-chip liquid cooling, with facility water and CDUs |
 | Hot spots in an air-cooled room with spare cooling capacity | Containment and blanking panels before new air handlers |
 | Lower the overhead of the building | Economizers, warmer supply air, efficient UPS and distribution: the PUE levers |
+| Lower the UPS losses of a cluster that will grow | Modular UPS: [efficiency generally drops](https://www.energystar.gov/products/data_center_equipment/16-more-ways-cut-energy-waste-data-center/reduce-energy-losses-uninterruptible-power-supply-ups-systems) below 50 % of the UPS capacity |
 | Lower the emissions of a training job that can wait | Low-carbon site or hours, then the total energy of the job |
 | Several X-Series chassis that share a PDU limit | Intersight Power Group |
 
