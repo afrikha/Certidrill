@@ -1,0 +1,405 @@
+chapter: 32-rocev2
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcai-qz-32-01
+    objective: "3.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A server administrator sees that RoCEv2 packets use UDP, and concludes that nobody notices when one of them is lost.
+
+        What detects a missing RoCEv2 packet?
+    body:
+      options:
+        - { id: a, text: { en: "The leaf switch, from the UDP checksum of the next packet" } }
+        - { id: b, text: { en: "The operating system, from its table of open UDP ports" } }
+        - { id: c, text: { en: "The receiving adapter, from the InfiniBand sequence numbers" } }
+        - { id: d, text: { en: "The spine switch, from the ECN bits of the IP header" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          UDP only carries the InfiniBand transport over the IP network. The InfiniBand header contains the destination queue pair and a sequence number. The receiving adapter sees a gap in the numbers, and the missing data is sent again. This takes time, which is why RoCE needs a lossless class.
+      options:
+        a: { en: "A switch forwards packets and does not follow the sequence of a connection. A checksum covers one packet only." }
+        b: { en: "The adapter processes RDMA traffic without the UDP sockets of the operating system." }
+        d: { en: "The ECN bits announce congestion. They say nothing about a lost packet." }
+    references:
+      - title: "RoCE Storage Implementation over NX-OS VXLAN Fabrics - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/roce-storage-implementation-over-nxos-vxlan-fabrics.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dcai-qz-32-02
+    objective: "3.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A server port carries RoCEv2, NFS and management traffic. To avoid the loss of RoCEv2 packets, an administrator enables global pause (IEEE 802.3x) on the adapter and on the switch port, instead of PFC.
+
+        What happens when the switch port sends a pause to the server?
+    body:
+      options:
+        - { id: a, text: { en: "The server stops all the traffic of the link for a moment" } }
+        - { id: b, text: { en: "The server stops only the RoCEv2 traffic for a moment" } }
+        - { id: c, text: { en: "The server slows down only the flow that causes the congestion" } }
+        - { id: d, text: { en: "The server moves the RoCEv2 traffic to the strict-priority queue" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Global pause works on the whole link, so NFS and management stop together with RoCEv2. PFC uses a similar mechanism, but for each priority separately. This is why PFC is recommended for RoCE.
+      options:
+        b: { en: "Stopping one class only is what PFC does, not IEEE 802.3x." }
+        c: { en: "Slowing down single flows is the role of ECN and the congestion notification packets." }
+        d: { en: "A pause frame does not change the queue of the packets. It only stops the transmission." }
+    references:
+      - title: "802.1Qbb – Priority-based Flow Control"
+        url: https://1.ieee802.org/dcb/802-1qbb/
+      - title: "RDMA over Converged Ethernet"
+        url: https://networking-docs.nvidia.com/doca/sdk/RDMA-over-Converged-Ethernet
+
+  # ------------------------------------------------------------------ 3
+  - id: dcai-qz-32-03
+    objective: "3.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Two Linux GPU servers in different racks have an Ethernet MTU of 9000. A plain `ping` and very short RDMA messages work between them, but large RDMA transfers fail. The engineer suspects that a switch on the path has a smaller MTU.
+
+        Which command verifies this most directly?
+    body:
+      options:
+        - { id: a, text: { en: "`ping -c 1000 10.20.7.24`" } }
+        - { id: b, text: { en: "`ping -M do -s 1400 10.20.7.24`" } }
+        - { id: c, text: { en: "`ping -s 8972 10.20.7.24`" } }
+        - { id: d, text: { en: "`ping -M do -s 8972 10.20.7.24`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The test must use the full packet size and must not allow fragmentation. With 8,972 bytes of data, 8 bytes of ICMP header and 20 bytes of IPv4 header, the packet has exactly 9,000 bytes. `-M do` sets the "don't fragment" flag, so the packet cannot pass a hop with a smaller MTU.
+      options:
+        a: { en: "The packets keep their small default size. They pass, as before, whatever their number." }
+        b: { en: "A packet of 1,428 bytes fits even in an MTU of 1500, so the test succeeds and shows nothing." }
+        c: { en: "Without `-M do`, the packets can be fragmented on the way, and the test can succeed although the MTU is too small." }
+    references:
+      - title: "ping(8) - Linux manual page"
+        url: https://man7.org/linux/man-pages/man8/ping.8.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dcai-qz-32-04
+    objective: "3.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An administrator prepared a new GPU server by hand: DSCP trust and PFC with `mlnx_qos`, and the traffic class of the RDMA device in `/sys/class/infiniband`. RoCEv2 worked for weeks. Since a planned reboot, the leaf switch drops RoCEv2 packets of this server during bursts. Neither the switch configuration nor the application has changed.
+
+        What should the administrator do to solve the problem permanently?
+    body:
+      options:
+        - { id: a, text: { en: "Configure the leaf port with a larger MTU for this server" } }
+        - { id: b, text: { en: "Let a service or an operator apply the host settings at each boot" } }
+        - { id: c, text: { en: "Enter the same commands once again, and avoid further changes" } }
+        - { id: d, text: { en: "Assign a new IP address, so that new GID entries are created" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The trust state, PFC and ToS are runtime settings. They disappear at the reboot, so the adapter no longer marks the packets or reacts to pauses as the design requires. A boot service, or an operator in a Kubernetes cluster, applies the settings each time.
+      options:
+        a: { en: "The MTU of the switch did not change, and a wrong MTU would not cause drops only during bursts." }
+        c: { en: "This works until the next reboot, so the solution is not permanent." }
+        d: { en: "The connections work, so the GID entries exist. The missing part is the marking and PFC." }
+    references:
+      - title: "Configuration Details"
+        url: https://docs.nvidia.com/networking/network-operator/nic-conf-operator/configuration-details
+
+  # ------------------------------------------------------------------ 5
+  - id: dcai-qz-32-05
+    objective: "3.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Yesterday, a network team changed the load balancing of its leaf switches. Today, the RoCEv2 jobs are slower. The exhibit compares the counters of one hour before and after the change.
+
+        What explains the slower jobs?
+    exhibits:
+      - id: cnt
+        title: { en: "Counters for one hour of the same job" }
+        body: |
+          ```text
+                                                 Before          After
+          Load balancing on the leaf switches    ECMP per flow   per packet
+          Drops on all the switch ports          0               0
+          CE marks on all the switch ports       12,400          11,900
+          out_of_sequence on the receivers       0               2,318,554
+          Adapters accept reordered packets      no              no
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The packets of one queue pair arrive in the wrong order" } }
+        - { id: b, text: { en: "The spine switches drop packets that the leaf switches mark" } }
+        - { id: c, text: { en: "The receivers no longer send CNPs to the senders" } }
+        - { id: d, text: { en: "The packets now use RoCE v1, which cannot be routed" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `out_of_sequence` counts packets that arrive out of order, because of a loss or of several paths. No switch port dropped a packet, so the paths are the reason: with per-packet balancing, the packets of one queue pair overtake each other. Adapters that do not accept this treat it as a loss and ask for the data again.
+      options:
+        b: { en: "The exhibit shows no drop on any switch port, and a marked packet is forwarded normally." }
+        c: { en: "Missing CNPs would increase the queues, the marks and the pauses, not `out_of_sequence`. The number of marks has hardly changed." }
+        d: { en: "Load balancing on a switch does not change the RoCE version, and RoCE v1 traffic would fail between routed racks." }
+    references:
+      - title: "DOCA Telemetry Service Guide"
+        url: https://networking-docs.nvidia.com/doca/archive/3-6-0/doca-telemetry-service-guide
+
+  # ------------------------------------------------------------------ 6
+  - id: dcai-qz-32-06
+    objective: "3.1.2"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Four jobs run in separate RoCEv2 clusters with the same design: ECN and PFC on the switches, and CNPs with DSCP 48. In each cluster, one receiver is the point of congestion. The exhibit shows how much the counters increased in one minute.
+
+        Match each job with its diagnosis. Each diagnosis can be used once or not at all.
+    exhibits:
+      - id: chain
+        title: { en: "Increase of the counters in one minute" }
+        body: |
+          ```text
+                                          Job A       Job B       Job C       Job D
+          Switches
+            CE marks, RoCEv2 queue        1,904,220   58,310      1,871,006   0
+            PFC pauses                    96,400      0           88,150      0
+            Drops, default queue          0           0           0           74,905
+          Receiver
+            np_ecn_marked_roce_packets    1,904,220   58,310      1,871,006   0
+            np_cnp_sent                   0           11,660      374,200     0
+          Senders
+            rp_cnp_handled                0           11,660      20,870      0
+            rp_cnp_ignored                0           0           0           0
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: rp, text: { en: "The reaction point is disabled on the senders" } }
+        - { id: lost, text: { en: "The CNPs are lost on the way back to the senders" } }
+        - { id: class, text: { en: "The hosts do not mark their traffic with the DSCP of the design" } }
+        - { id: np, text: { en: "The notification point is disabled on the receiver" } }
+        - { id: ok, text: { en: "ECN controls the senders, and no action is necessary" } }
+      targets:
+        - { id: ja, text: { en: "Job A" } }
+        - { id: jb, text: { en: "Job B" } }
+        - { id: jc, text: { en: "Job C" } }
+        - { id: jd, text: { en: "Job D" } }
+    answer:
+      mapping: { ja: np, jb: ok, jc: lost, jd: class }
+    explanation:
+      correct:
+        en: |
+          Follow the chain until a counter stops. Job A: the receiver sees the marks but sends no CNP. Job B: each CNP is handled and no pause is necessary, so ECN does its work. Job C: the receiver sends 374,200 CNPs, but only 20,870 reach the senders. Job D: nothing is in the RoCEv2 queue, and the packets are dropped in the default queue.
+      options:
+        rp: { en: "In that case the CNPs would reach the senders, and `rp_cnp_ignored` would increase. It stays at 0 in the four jobs." }
+    references:
+      - title: "DOCA Telemetry Service Guide"
+        url: https://networking-docs.nvidia.com/doca/archive/3-6-0/doca-telemetry-service-guide
+      - title: "Explicit Congestion Notification"
+        url: https://networking-docs.nvidia.com/doca/archive/3-6-0/explicit-congestion-notification
+
+  # ------------------------------------------------------------------ 7
+  - id: dcai-qz-32-07
+    objective: "3.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team installs the NVIDIA NIC configuration operator in a Kubernetes cluster and enables its RoCE optimization. The switches put DSCP 26 in a no-drop class with priority 3 and send CNPs to the strict-priority queue. The applications do not set a traffic class. After the installation, the RoCEv2 data packets are still in the default queue of the leaf switches. The exhibit shows the state of the adapters.
+
+        Which parameter should the team add to the configuration of the operator?
+    exhibits:
+      - id: nic
+        title: { en: "State of the adapters after the installation" }
+        body: |
+          ```text
+          Optional parameters given to the operator    none
+
+          Priority trust state                         dscp
+          PFC enabled on                               priority 3
+          CNPs                                         DSCP 48, 802.1p priority 6
+          DSCP 24 to 31                                priority 3
+          Frames toward the leaf switch                no VLAN tag
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "`tos` with the value 26" } }
+        - { id: b, text: { en: "`tos` with the value 104" } }
+        - { id: c, text: { en: "`trust` with the value `pcp`" } }
+        - { id: d, text: { en: "`pfc` with priority 6 enabled as well" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The RoCE optimization sets the DSCP trust state and PFC on priority 3, but its default ToS is 0. The data packets therefore leave with DSCP 0. The parameter takes the complete ToS byte, so DSCP 26 needs 26 x 4 = 104.
+      options:
+        a: { en: "The ToS byte 26 contains DSCP 6, because the last two bits belong to ECN. The packets would stay in the default queue." }
+        c: { en: "The frames have no VLAN tag, so they carry no 802.1p priority. The packets would also still have DSCP 0." }
+        d: { en: "Priority 6 is for the CNPs, which are already in the correct queue and do not need a no-drop class." }
+    references:
+      - title: "Configuration Details"
+        url: https://docs.nvidia.com/networking/network-operator/nic-conf-operator/configuration-details
+
+  # ------------------------------------------------------------------ 8
+  - id: dcai-qz-32-08
+    objective: "3.1.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A storage application opens its RDMA connections with the RDMA connection manager. It works between servers of the same rack. It fails between racks, which are different subnets connected by a routed fabric without VXLAN. The adapters support both RoCE versions. The exhibit shows the setting of all the servers and the access list that filters the traffic between the racks.
+
+        Which two changes are necessary? (Choose two.)
+    exhibits:
+      - id: state
+        title: { en: "Servers and access list between the racks" }
+        body: |
+          ```text
+          $ cma_roce_mode -d mlx5_0 -p 1
+          RoCE v1
+
+          ip access-list RACK-TO-RACK
+            10 permit icmp any any
+            20 permit tcp any any
+            30 deny ip any any
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "On the servers, set the mode with `cma_roce_mode -d mlx5_0 -p 1 -m 2`" } }
+        - { id: b, text: { en: "On the servers, write 104 to `/sys/class/infiniband/mlx5_0/tc/1/traffic_class`" } }
+        - { id: c, text: { en: "In the access list, add `25 permit udp any eq 4791 any`" } }
+        - { id: d, text: { en: "In the access list, add `25 permit udp any any eq 4791`" } }
+        - { id: e, text: { en: "On the fabric links, permit frames with EtherType `0x8915`" } }
+    answer: { optionIds: [ a, d ] }
+    explanation:
+      correct:
+        en: |
+          RoCE v1 has no IP header, so its frames stay in one Layer 2 domain. With mode 2, the connection manager uses RoCEv2, which the fabric can route. The access list then drops these packets, because it permits only ICMP and TCP. RoCEv2 is identified by the UDP destination port 4791.
+      options:
+        b: { en: "This value sets the marking, which selects the queue of the packets. It does not make RoCE v1 routable." }
+        c: { en: "This line matches 4791 as the source port. The adapter chooses the source port of RoCEv2 for each queue pair." }
+        e: { en: "`0x8915` identifies RoCE v1. A routed link cannot forward these frames to another subnet, whatever is permitted." }
+    references:
+      - title: "RDMA over Converged Ethernet"
+        url: https://networking-docs.nvidia.com/doca/sdk/RDMA-over-Converged-Ethernet
+      - title: "RoCE Storage Implementation over NX-OS VXLAN Fabrics - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/roce-storage-implementation-over-nxos-vxlan-fabrics.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dcai-qz-32-09
+    objective: "3.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        An engineer measures the RDMA bandwidth between two servers with 400 Gbps adapters. The adapter uses the highest RDMA MTU (1,024, 2,048 or 4,096 bytes) that is lower than the Ethernet MTU of its interface. The exhibit shows the result. The link is the only limit.
+
+        Which Ethernet MTU do the interfaces of the servers have?
+    exhibits:
+      - id: bw
+        title: { en: "Result of the test" }
+        body: |
+          ```text
+          Rate of the link                              400 Gbps
+          Average RDMA payload rate                     384.6 Gbps
+          Overhead of each packet on the wire,
+          with preamble and gap between frames          82 bytes
+          Drops, PFC pauses, CNPs, retransmissions      0
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "1500" } }
+        - { id: b, text: { en: "3000" } }
+        - { id: c, text: { en: "4200" } }
+        - { id: d, text: { en: "9000" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The payload rate is 400 x M / (M + 82), where M is the RDMA MTU. For 2,048 bytes, this gives 384.6 Gbps, the measured value. An RDMA MTU of 2,048 means that the Ethernet MTU is above 2,048 and not above 4,096, so 3000 is the only possible value.
+      options:
+        a: { en: "The RDMA MTU would be 1,024 bytes, and the payload rate 370.3 Gbps." }
+        c: { en: "The RDMA MTU would be 4,096 bytes, and the payload rate 392.1 Gbps." }
+        d: { en: "The RDMA MTU cannot exceed 4,096 bytes, so the result would be 392.1 Gbps, as with 4200." }
+    references:
+      - title: "Configuring SMB Direct with RoCEv2 in Windows"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/ucs-manager/GUI-User-Guides/RoCEv2-Configuration/4-1/b-RoCE-Configuration-Guide-4-1/b_RoCE_Config_Guide_Test_chapter_010.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dcai-qz-32-10
+    objective: "3.1.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        New servers join a RoCEv2 fabric and run an NCCL job. During bursts, their data packets are dropped on the leaf switches and also on the spine switches. The older servers have no problem. The switches follow the design in the exhibit.
+
+        Which two settings must change on the new servers? (Choose two.)
+    exhibits:
+      - id: cmp
+        title: { en: "Design of the fabric and settings of the new servers" }
+        body: |
+          ```text
+          Design
+            RoCEv2 data      DSCP 26, no-drop class, priority 3, ECN
+            CNPs             DSCP 48, strict-priority queue
+            Server ports     frames tagged with VLAN 30, class taken from 802.1p
+            Fabric links     routed, no tag, class taken from the DSCP
+            MTU              9216 on all switches
+          New servers
+            Ethernet MTU                   9000
+            NCCL_IB_TC                     26
+            802.1p priority in the tag     0
+            Trust state, DSCP 24 to 31     dscp, priority 3
+            PFC enabled on                 priority 3
+            ECN, np and rp                 enabled on priority 3
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The Ethernet MTU, from 9000 to 9216" } }
+        - { id: b, text: { en: "`NCCL_IB_TC`, from 26 to 104" } }
+        - { id: c, text: { en: "PFC, from priority 3 to priorities 3 and 6" } }
+        - { id: d, text: { en: "The 802.1p priority in the tag, from 0 to 3" } }
+        - { id: e, text: { en: "The trust state, from `dscp` to `pcp`" } }
+    answer: { optionIds: [ b, d ] }
+    explanation:
+      correct:
+        en: |
+          The two places of the drops have two different causes. The leaf switch classifies the tagged frames by their 802.1p priority, and 0 is not the no-drop priority. The spine switches receive untagged packets and look at the DSCP. `NCCL_IB_TC` takes the complete traffic class byte, so 26 gives DSCP 6, and DSCP 26 needs 26 x 4 = 104.
+      options:
+        a: { en: "The servers may use a lower MTU than the switches. The packets of 9,000 bytes fit in 9216." }
+        c: { en: "Priority 6 is for the CNPs. They need a fast queue, not a no-drop class." }
+        e: { en: "The adapter would then choose its internal priority from the tag. The DSCP and the tag of the packets on the wire would stay wrong." }
+    references:
+      - title: "Environment Variables — NCCL 2.32.3 documentation"
+        url: https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html
+      - title: "Cisco Nexus 9000 Series NX-OS Quality of Service Configuration Guide, Release 10.6(x) - Configuring Priority Flow Control [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/m-configuring-priority-flow-control.html
