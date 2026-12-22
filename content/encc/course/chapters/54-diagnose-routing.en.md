@@ -29,7 +29,7 @@ Neighbor        V    AS MsgRcvd MsgSent   TblVer  InQ OutQ Up/Down  State/PfxRcd
 169.254.10.1    4 64520     363     323        8    0    0 00:54:21        3
 ```
 
-The last column holds a **number** when the session is established: the count of prefixes received. A **word** (Idle, Active) means that there is no session. Here, Google Cloud is up with three prefixes and Azure has never been up.
+The last column holds a **number** when the session is established: the count of prefixes received. A **word** (Idle, Active) means that there is no session. Here, Azure has never been up.
 
 The log usually names the cause:
 
@@ -42,7 +42,7 @@ The log usually names the cause:
 | `%TCP-6-BADAUTH` | Password different or absent on one side | Same key at both ends |
 | Active, no message | TCP port 179 filtered, wrong peer address | Access lists, addresses |
 
-Case of the Azure neighbor. The peer 10.20.255.4 is inside the virtual network, not on the tunnel subnet. The router has only a default route toward the internet, and [**a default route is never used to establish a BGP session**](https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/13752-24.html). Give it a host route, and the TTL that a non-adjacent peer needs:
+The Azure peer, 10.20.255.4, is inside the virtual network, not on the tunnel subnet. The router has only a default route, and [**a default route is never used to establish a BGP session**](https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/13752-24.html). Give it a host route, and the TTL that a non-adjacent peer needs:
 
 ```text
 R1(config)# ip route 10.20.255.4 255.255.255.255 Tunnel1
@@ -51,13 +51,12 @@ R1(config-router)# neighbor 10.20.255.4 ebgp-multihop 255
 R1(config-router)# neighbor 10.20.255.4 update-source Loopback0
 ```
 
-Each cloud adds its own rule:
+Provider rules:
 
-- **Azure.** ASN 65515 belongs to the gateway by default and can't be reused on-premises. If the peers use APIPA addresses, the on-premises router must be able to **initiate** the session. The router's BGP address must not be its public address.
+- **Azure.** ASN 65515 belongs to the gateway by default and can't be reused on-premises. With APIPA peers, the on-premises router must be able to **initiate** the session. The router's BGP address must not be its public address.
 - **Google Cloud.** The tunnel must be Established before the session. The same ASN at both ends gives "Local ASN conflicts with peer ASN".
-- **AWS.** The peers are the inside addresses of the tunnel.
 
-> **Exam trap.** "Active" sounds healthy and isn't. A healthy neighbor shows a number; 0 means a session without any route received.
+> **Exam trap.** "Active" sounds healthy and isn't. A number is healthy; 0 means a session without any route received.
 
 <!-- section: bgp-flaps | objectives: 5.2.1, 5.2.2 -->
 ## The session comes and goes
@@ -69,7 +68,7 @@ Each cloud adds its own rule:
 | Session closed as soon as all the prefixes are sent | Provider's prefix limit | Summarize or filter |
 | `%TUN-5-RECURDOWN … recursive routing` | The route to the tunnel destination points into the tunnel | Host route through the physical interface |
 
-**Prefix limits** are a favorite cause, because the configuration hasn't changed: the campus has grown.
+**Prefix limits** are a favorite cause: the campus has grown.
 
 | Provider | Prefixes accepted from the router | Documented effect above the limit |
 | --- | --- | --- |
@@ -77,15 +76,15 @@ Each cloud adds its own rule:
 | [Google Cloud Router](https://docs.cloud.google.com/network-connectivity/docs/router/support/troubleshoot-bgp-sessions) | 5,000 per session | Session closed until somebody resets it: disable, then enable the peer |
 | [AWS Site-to-Site VPN](https://docs.aws.amazon.com/vpn/latest/s2svpn/vpn-limits.html) | 100 on a virtual private gateway, 1,000 on a transit gateway | Not stated on the quota page |
 
-Send the cloud a summary instead of the campus table. For Google Cloud, correct the advertisement **before** you enable the peer again.
+Send the cloud a summary. For Google Cloud, do it **before** you enable the peer again.
 
-**Recursive routing** appears when the cloud or the campus advertises a prefix that contains the tunnel destination. The router disables the interface for a few minutes, enables it, and learns the same route again, so the neighbors flap. The correction is a static host route to the tunnel destination by the internet next hop:
+**Recursive routing** appears when the cloud or the campus advertises a prefix that contains the tunnel destination. The router disables the interface for a few minutes, enables it, and learns the same route again, so the neighbors flap. Add a static host route to the tunnel destination:
 
 ```text
 R1(config)# ip route 198.51.100.4 255.255.255.255 203.0.113.1
 ```
 
-**Timers.** Azure uses fixed values, 60 seconds for the keepalive and 180 for the hold time, and doesn't support BFD on site-to-site connections.
+**Timers.** Azure uses fixed values (keepalive 60 s, hold time 180 s) and doesn't support BFD on site-to-site connections.
 
 <!-- section: missing-routes | objectives: 5.2.1 -->
 ## Session up, routes missing
@@ -105,7 +104,7 @@ A site with only 10.10.1.0/24 and 10.10.2.0/24 has no route 10.10.0.0/16, so the
 - the next hop is **(inaccessible)**: a second router of the site learned the route by iBGP with the cloud's address as next hop. Configure `next-hop-self` on the router that holds the tunnel;
 - **RIB-failure**: another route to the same prefix has a lower administrative distance, often a forgotten static route. `show ip bgp rib-failure` lists them.
 
-**The cloud received it and doesn't use it.** The Google Cloud answer is precise:
+**The cloud received it and doesn't use it.** In Google Cloud:
 
 ```text
 gcloud compute routers get-status cr-europe --region=europe-west1
@@ -117,9 +116,9 @@ gcloud compute routers get-status cr-europe --region=europe-west1
     routeType: BGP
 ```
 
-`DROPPED` marks a filtered route. Prefixes above the quota of learned routes are dropped too: summarize. In Azure, a prefix **identical** to one of the virtual network is rejected; advertise a larger one. In AWS, a static VPN route is preferred to the same prefix learned by BGP, and a more specific route always wins.
+`DROPPED` marks a filtered route. Prefixes above the quota of learned routes are dropped too: summarize. In Azure, a prefix **identical** to one of the virtual network is rejected; advertise a larger one. An AWS virtual private gateway takes the longest prefix first; for the same prefix, the [order](https://docs.aws.amazon.com/vpn/latest/s2svpn/vpn-route-priority.html) is BGP over Direct Connect, static VPN route, BGP over VPN. One exception: in the route table of the VPC, the local route beats a propagated route that overlaps it, even a more specific one.
 
-> **Exam trap.** Cloud Router doesn't pass the routes learned from one peer to its other peers by default. Two branches connected to the same Cloud Router can both reach the VPC and not each other.
+> **Exam trap.** Cloud Router doesn't pass the routes learned from one peer to its other peers by default. Two branches connected to the same Cloud Router can both reach the VPC and not each other. The solution is a Network Connectivity Center hub, with the tunnels as hybrid spokes and site-to-site data transfer enabled.
 
 <!-- section: wrong-path | objectives: 5.2.1 -->
 ## Traffic takes the wrong path
@@ -127,7 +126,7 @@ gcloud compute routers get-status cr-europe --region=europe-west1
 | Symptom | Cause | Correction |
 | --- | --- | --- |
 | Return traffic from Google Cloud uses the backup | Prepending compared only inside one Cloud Router task in the legacy mode; a route without MED counts as MED 0, the best | Set an explicit MED on **both** sessions |
-| Return traffic from AWS uses the wrong tunnel | Longest prefix, then type of route, then AS path, then MED | Compare the advertisements in this order |
+| Return traffic from AWS uses the wrong tunnel | Longest prefix, type of route, AS path, MED | Compare in this order |
 | One tunnel of two carries nothing toward the cloud | Only one best path installed | `maximum-paths`, identical attributes |
 | No ECMP from AWS | Virtual private gateway | ECMP needs a transit gateway |
 | A stateful firewall drops replies | Azure active-active doesn't guarantee the same tunnel in both directions | Prefer one tunnel with BGP attributes, or use active-standby |
@@ -143,10 +142,11 @@ Local preference and weight act on traffic that **leaves** the site, AS path and
 | --- | --- | --- |
 | Edge has the BGP route, the core doesn't | No `redistribute bgp` under OSPF, or the route map denies it | Correct the route map; type `subnets` |
 | Only routes learned from the second edge router by iBGP are missing | iBGP routes aren't redistributed into an IGP by default | Redistribute eBGP on each edge; `bgp redistribute-internal` only with strict filters |
-| Default route missing | `redistribute static` doesn't include 0.0.0.0/0 | `default-information originate` |
-| External LSA present, route absent | Forwarding address known through an external route, or a distribute list | Correct the route or the list |
+| Default route missing | `redistribute static` doesn't include 0.0.0.0/0; OSPF into BGP leaves it out too | `default-information originate`; in BGP, `network 0.0.0.0` also works |
+| External LSA present, route absent on the core | A distribute list | Correct the list |
+| Same symptom in another area | The [forwarding address](https://www.cisco.com/c/en/us/support/docs/ip/open-shortest-path-first-ospf/13682-10.html) isn't known through an **internal** route: a summary (`area range`) or a type 3 filter on the area border router hides it | Remove the summary or the filter |
 
-**The cloud doesn't know a campus prefix.** `redistribute ospf` into BGP takes only internal routes (intra-area and inter-area) by default. A subnet that entered OSPF as external, such as a merged company's network, stays behind. Add the types:
+**The cloud doesn't know a campus prefix.** `redistribute ospf` into BGP takes only internal routes (intra-area and inter-area) by default. A subnet that entered OSPF as external, such as a merged company's network, stays behind. Add the types, and keep `internal`: `match external` alone excludes the internal routes. The N1 and N2 routes of an NSSA need `nssa-external`.
 
 ```text
 R1(config)# router bgp 65010
@@ -154,21 +154,21 @@ R1(config-router)# address-family ipv4
 R1(config-router-af)# redistribute ospf 10 match internal external 1 external 2 route-map OSPF-TO-CLOUD
 ```
 
-**The path changes after an outage and doesn't come back.** With redistribution in both directions, the cloud prefix can return from OSPF into BGP. A route originated by redistribution has weight 32,768, a route received from a peer has weight 0, so the wrong one wins. Tag the routes when they enter OSPF and deny the tag on the way back; Cisco also gives a higher `weight` on the eBGP neighbor as a correction.
+**The path changes after an outage and doesn't come back.** With redistribution in both directions, the cloud prefix can return from OSPF into BGP. A route originated by redistribution has weight 32,768, a route received from a peer has weight 0, so the wrong one wins. Tag the routes when they enter OSPF and deny the tag on the way back, or give the eBGP neighbor a higher `weight`.
 
 **OSPF over a tunnel to a virtual router** stays in EXSTART or EXCHANGE when the MTU differs: set the same `ip mtu` at both ends. If the neighbor is FULL but the routes are absent and the database says that the advertising router is not reachable, the network types differ: set `ip ospf network` identically.
 
 <!-- section: static-routes | objectives: 5.2.2 -->
 ## Static routes
 
-A static route has no session to tell you that it is wrong. Check both ends, because a static VPN needs the site's prefixes on the cloud side too: AWS static routes on the connection, address space of the Azure local network gateway.
+A static VPN needs the site's prefixes on the cloud side too: static routes of the AWS connection, address space of the Azure local network gateway.
 
 | Symptom | Cause | Correction |
 | --- | --- | --- |
 | Tunnel interface up, cloud unreachable, no failover | The static route follows the interface, not the reachability of the cloud | IP SLA and `track` on the route |
-| Backup route used permanently | Its administrative distance isn't higher than that of the main route | Raise it above 20 for eBGP, 110 for OSPF |
+| Backup route used permanently | Its administrative distance isn't higher than that of the main route | Raise it above 20 for eBGP, 110 for OSPF; above 110 too if the prefix can return through OSPF from a second edge router |
 | New subnet unreachable from the cloud | Prefix missing on the cloud side | Add it to both ends |
-| After an outage, traffic stays on the floating static route | It is redistributed into BGP and keeps winning | Remove `redistribute static`, advertise the summary with `network` |
+| After an outage, traffic stays on the floating static route | It is redistributed into BGP, where its weight of 32,768 beats 0 | Remove `redistribute static`, advertise the summary with `network` |
 
 > **Exam trap.** A floating static route with distance 200 works against eBGP (20) and OSPF (110), but has the same value as iBGP (200).
 
@@ -176,10 +176,7 @@ A static route has no session to tell you that it is wrong. Check both ends, bec
 ## Key points
 
 - Follow the prefix in both directions: session, received, installed, campus, advertised, cloud table.
-- A number in `State/PfxRcd` means established; Active and Idle mean no session.
 - A default route never establishes a BGP session: add a host route to the peer.
-- Limits: 4,000 prefixes for Azure, 5,000 for Cloud Router (manual reset), 100 or 1,000 for AWS.
 - `network … mask` needs the exact route; RIB-failure means a better administrative distance elsewhere.
-- Return traffic obeys AS path and MED, not local preference.
-- OSPF into BGP takes internal routes only; iBGP doesn't enter OSPF by default.
+- By default, OSPF into BGP takes internal routes only, and iBGP doesn't enter OSPF.
 

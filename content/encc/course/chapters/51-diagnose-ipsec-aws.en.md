@@ -74,7 +74,7 @@ To see the exchange, use `debug crypto ikev2` limited to one peer (`debug crypto
 | Static routing | Tunnel up | Tunnel down |
 | BGP | BGP session **established** | Any other state |
 
-With BGP, a value of 0 may therefore hide a healthy IPsec tunnel whose BGP session is down. Read R1 before you touch the crypto configuration. `TunnelDataIn` counts what AWS receives from R1, `TunnelDataOut` what it sends.
+For a whole connection, a value between 0 and 1 means that at least one tunnel isn't up. With BGP, a value of 0 may hide a healthy IPsec tunnel whose BGP session is down: read R1 before you touch the crypto configuration. `TunnelDataIn` counts what AWS receives from R1, `TunnelDataOut` what it sends.
 
 **Tunnel logs.** Site-to-Site VPN can publish [tunnel activity logs](https://docs.aws.amazon.com/vpn/latest/s2svpn/monitoring-logs.html) to CloudWatch Logs. Each record gives the state of phase 1 and phase 2, whether DPD is enabled, whether NAT-T was detected, and a message:
 
@@ -86,7 +86,7 @@ With BGP, a value of 0 may therefore hide a healthy IPsec tunnel whose BGP sessi
 | `Traffic Selector: TS_UNACCEPTABLE` | The selectors do not match | Selectors at both ends (next section) |
 | `AWS tunnel DPD timed out after n retransmits` | AWS lost contact with R1 | Path, router, or one-way filtering |
 
-IKEv2 has no real phases, but the AWS console and logs keep the words: phase 1 is the IKE SA, phase 2 is the child SA that carries data.
+IKEv2 has no real phases, but AWS keeps the words: phase 1 is the IKE SA, phase 2 the child SA that carries data. A separate tunnel **BGP log** gives the state of the session and the routes accepted or denied, with the reason, such as a wrong remote AS.
 
 > **Exam tip.** The end that **refuses** knows why; the end that is refused only learns that it failed. If the router shows a vague failure, the AWS log often names the parameter.
 

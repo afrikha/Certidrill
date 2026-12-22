@@ -22,7 +22,7 @@ IKEv2 names its refusals. The notification, and **who sends it**, tell you which
 | `AUTHENTICATION_FAILED` | Key or identity refused | Keyring, identities |
 | `TS_UNACCEPTABLE` | Traffic selectors refused | VTI or crypto map, cloud selectors |
 
-Without any notification, the router repeats its request, and after five attempts the negotiation is abandoned and started again: packets are being dropped on the path. Check the access lists, then prove it with an embedded packet capture (`monitor capture`) on the WAN interface.
+Without any notification, the router repeats its request, then abandons the negotiation after five attempts and starts again: packets are dropped on the path. Check the access lists, then capture the packets (`monitor capture`) on the WAN interface.
 
 > **Exam tip.** Silence points to the path or to a wrong peer address. A refusal points to a parameter.
 
@@ -40,7 +40,7 @@ Tunnel-id Local              Remote             fvrf/ivrf  Status
       Life/Active Time: 86400/255 sec
 ```
 
-`READY` means that both ends agreed on the algorithms and authenticated each other. Port **4500** means that NAT was detected and that ESP travels inside UDP 4500. Then look at the session:
+`READY` means that both ends agreed on the algorithms and authenticated each other. Port **4500** means that NAT was detected. Then look at the session:
 
 ```text
 R1# show crypto session detail
@@ -62,7 +62,7 @@ Peer: 198.51.100.4 port 500 fvrf: (none) ivrf: (none)
 | `UP-ACTIVE`, encrypted rises, **decrypted stays at 0** | Nothing comes back | Cloud status, cloud routes and firewall rules |
 | `UP-ACTIVE`, encrypted stays at 0 | The router sends nothing into the tunnel | Local routing toward the tunnel |
 
-The output above is the fourth case: 412 packets sent, none received.
+The output above is the fourth case.
 
 `show crypto ipsec sa` adds the selectors (`local ident`, `remote ident`), the path MTU and PFS (`N` before the first rekey). For a negotiation that fails, limit the debug to one peer first:
 
@@ -71,7 +71,7 @@ R1# debug crypto condition peer ipv4 198.51.100.4
 R1# debug crypto ikev2
 ```
 
-After a correction, `clear crypto session remote 198.51.100.4` deletes the SAs of that peer only. Without a parameter, it deletes **all** sessions, healthy tunnels included.
+After a correction, `clear crypto session remote 198.51.100.4` deletes the SAs of that peer. Without a parameter, it deletes **all** sessions.
 
 <!-- section: azure-checks | objectives: 5.1.2 -->
 ## Azure: from the connection status to the logs
@@ -88,7 +88,7 @@ In Azure, the tunnel state is the status of the **connection** resource (portal,
 
 The gateway **doesn't answer ping** on its local address: test with a virtual machine. With a router **behind NAT**, the on-premises device must initiate the tunnel.
 
-Azure also offers two resets. Resetting the **connection** touches that connection only. Resetting the **gateway** reboots the active instance: VPN connectivity is briefly interrupted, and evidence for the root cause can be lost.
+Azure offers two resets. Resetting the **connection** touches that connection only. Resetting the **gateway** reboots the active instance: the tunnels are briefly interrupted, and evidence can be lost.
 
 The gateway's diagnostic logs say more than a status:
 
@@ -99,7 +99,7 @@ The gateway's diagnostic logs say more than a status:
 | `IKEDiagnosticLog` | What was sent and received during the negotiation? |
 | `RouteDiagnosticLog` | Did static routes or BGP sessions change? |
 
-In `TunnelDiagnosticLog`, a disconnection on one instance followed within seconds by a connection on the **other** instance is a gateway failover (maintenance or reset). A disconnection and a connection on the **same** instance indicate a network glitch, a dead peer detection timeout or a disconnection sent by the on-premises device.
+In `TunnelDiagnosticLog`, a disconnection on one instance followed within seconds by a connection on the **other** instance is a gateway failover (maintenance or reset). A disconnection and a connection on the **same** instance indicate a network glitch, a DPD timeout or a disconnection sent by the on-premises device.
 
 > **Exam trap.** A change of instance in the tunnel log is normal behavior of the service. The correction is a design that survives it (chapter 33), not a new IKE proposal.
 
@@ -121,7 +121,7 @@ In `TunnelDiagnosticLog`, a disconnection on one instance followed within second
 | PFS group | ECP384 | `set pfs group20` |
 | SA lifetime | 27,000 s | Local value, needn't match |
 
-**Second symptom.** The tunnel comes up, works, then drops when the child SA is rekeyed. The IKE_AUTH exchange carries no Diffie-Hellman exchange, so the first child SA is created without PFS. A PFS disagreement therefore appears only at the **rekey**. Compare the PFS group of the connection policy with `set pfs`. If the router doesn't use PFS, select None in the policy.
+**Second symptom.** The PFS groups differ. In IKEv2, IKE_AUTH creates the first child SA without its own Diffie-Hellman exchange, so a disagreement can stay hidden until the first **rekey**: the tunnel works, then drops. Azure's documentation describes both results, a tunnel that drops and, in the [FAQ](https://learn.microsoft.com/en-us/azure/vpn-gateway/vpn-gateway-vpn-faq), a connection that can't be established. In both cases, compare the PFS group of the policy with `set pfs`. If the router doesn't use PFS, select None.
 
 Check the DPD timeout too: 45 seconds by default. Values below 30 make the gateway rekey aggressively, and the connection seems to disconnect.
 
@@ -137,14 +137,16 @@ gcloud compute vpn-tunnels describe tunnel-0 \
   --region=europe-west1 --format='flattened(status,detailedStatus)'
 ```
 
-| Status | Reading | Where to act |
+| Status | Google's explanation | Next step |
 | --- | --- | --- |
-| Waiting for full config | The route configuration is still being prepared | Finish the Cloud Router interface and the BGP peer |
-| First handshake | IKE is starting, and may already have failed once | Peer address, key, IKE version |
-| Authorization error | The handshake failed | Shared secret |
-| Negotiation failure | The configuration was rejected | Ciphers |
+| Waiting for full config | The route configuration is being prepared | Cloud Router interface and BGP peer |
+| First handshake | IKE is in progress, and may have failed at least once | Tunnel logs, peer address |
+| Authorization error | The handshake failed | Tunnel logs |
+| Negotiation failure | The configuration was rejected, possibly because of a denylist | Tunnel logs, then Google Cloud support |
 | No incoming packets | Nothing arrives from the peer | Router, path, UDP 500 and 4500, ESP |
-| Established | "Tunnel is up and running." | Move on to BGP |
+| Established | The tunnel is up | BGP |
+
+Read the other messages on the [troubleshooting page](https://docs.cloud.google.com/network-connectivity/docs/vpn/support/troubleshooting): they rarely name the wrong parameter, the logs do.
 
 **Established says nothing about routes.** The VPN page shows a separate BGP session status, and HA VPN always needs BGP: without routes from the router, Google Cloud reaches nothing on-premises.
 
@@ -185,7 +187,7 @@ R1(config-ikev2-profile)# no config-exchange request
 
 **MTU.** Ping works, a large transfer hangs: large packets are lost.
 
-Neither provider supports ESP packets that are fragmented after encapsulation. For Google Cloud, the largest inner packet with AES-GCM is 1,406 bytes, or 1,398 with NAT-T. Test it with the DF bit, from the router to a virtual machine:
+Neither provider supports ESP packets that are fragmented after encapsulation. For Google Cloud, the largest inner packet with AES-GCM is 1,406 bytes, or 1,398 with NAT-T. Test it with the DF bit:
 
 ```text
 R1# ping 10.30.1.10 df-bit size 1406
@@ -193,15 +195,15 @@ R1# ping 10.30.1.10 df-bit size 1406
 
 Then correct the router: `ip mtu` on the tunnel interface, and `ip tcp adjust-mss` 40 bytes lower for IPv4. Both gateways also clamp the TCP MSS (Azure at 1,360 bytes over the internet), but UDP depends on `ip mtu` and on ICMP "fragmentation needed" messages, which the firewall rules must allow.
 
-**Filters.** Counters rise in both directions, but one virtual machine doesn't answer: check the network security group in Azure or the VPC firewall rules in Google Cloud. A ping needs a rule that allows ICMP.
+**Filters.** One virtual machine doesn't answer: check the network security group in Azure or the VPC firewall rules in Google Cloud. A ping needs a rule that allows ICMP, and a ping from the router uses the **tunnel address** as its source by default. It can fail while users succeed: add `source` with the LAN interface.
 
 <!-- section: key-points -->
 ## Key points
 
-- Diagnose from the bottom: path, IKE SA, IPsec SA, traffic. Silence is a path problem, a notification is a parameter problem.
+- Diagnose from the bottom: path, IKE SA, IPsec SA, traffic.
 - `READY` and `UP-ACTIVE` are the healthy states; encrypted packets without decrypted packets mean that nothing returns.
 - Azure's default policy uses group 2 for IKE: attach a custom policy, and match every algorithm. SA lifetimes needn't match.
-- A PFS mismatch shows at the rekey, not when the tunnel starts. Cloud VPN requires PFS.
+- In IKEv2, a PFS mismatch can stay hidden until the first rekey. Cloud VPN requires PFS.
 - Google's "No incoming packets" is a path problem; "Established" says nothing about BGP.
 - Large packets lost: `ip mtu` and `ip tcp adjust-mss` on the tunnel, 1,406 bytes for AES-GCM to Google Cloud.
 
