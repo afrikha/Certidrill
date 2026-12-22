@@ -35,6 +35,7 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 | Q-cbrfir-1a | 49 questions, 0 problème |
 | C-cbrfir-3 | 4 chapitres, 0 problème ; extraits de code relus : incomplets et inoffensifs |
 | C-cbrcor-2 | 4 chapitres, 0 problème |
+| C-cbrcor-4 | 4 chapitres, 0 problème |
 
 ## Review / FIX notes
 
