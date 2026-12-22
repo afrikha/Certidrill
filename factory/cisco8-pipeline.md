@@ -34,6 +34,7 @@ Started 2026-12-22, while PR #61 (wave 7) was waiting for CI, on the owner's ins
 | C-ensld-6 | OK : chapitres 41 à 44 (EN) ; cours ENSLD complet, check-cert 0 problème (65/65 objectifs) ; marquages CS3/CS5 inversés entre RFC 4594 et Cisco |
 | C-sncf-6 | OK : chapitres 32 à 35 (EN), check-cert 0 problème ; sorties CLI assemblées à partir d'extraits, à comparer aux originaux en FIX |
 | Q-ensld-1a | OK : 49 questions (brouillon), validate 0 problème ; deux scénarios IS-IS déduits des règles, à relire en FIX |
+| Q-ensld-1b | OK : 23 questions (brouillon), validate 0 problème ; retrait d'une route par défaut filtrée quand le hub perd le cœur : déduit, 2 questions à confirmer en FIX |
 
 ## Review / FIX notes
 - ENSLD, à éviter dans les questions (sources en désaccord, anciennes ou déduites) : valeur par défaut d'auto-summary EIGRP ; préférence ULA ou IPv4 (RFC 10076) ; nombre de VRF en VRF-lite et de routeurs par VLAN WAN ; fenêtre anti-rejeu maximale et délai OMP ; multipath-relax sur IOS XE ; ICMP avec NAT64 à états ; NSR OSPF sur StackWise Virtual ; nombre maximal d'instances MST ; délai Fast PoE ; puissance UPOE à l'équipement.
