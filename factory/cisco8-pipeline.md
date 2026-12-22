@@ -23,5 +23,6 @@ Started 2026-12-22, while PR #61 (wave 7) was waiting for CI, on the owner's ins
 | C-ensld-5 | OK : chapitres 32 à 35 (EN), check-cert 0 problème ; chiffres SD-WAN tirés du guide de conception (Manager 20.6 au plus) ; fenêtre anti-rejeu et délai OMP contradictoires, à éviter dans les questions |
 | C-ensld-4 | OK : chapitres 25, 26, 27, 31 (EN), check-cert 0 problème ; « environ 8 VRF » et « 25 routeurs par VLAN » viennent de guides anciens : aucune question ne doit demander ces nombres |
 | C-ensld-2 | OK : chapitres 14, 15, 16, 17 (EN), check-cert 0 problème ; profil corrigé : 6to4 et ISATAP ne sont pas « retirés » (RFC 7526 ne déprécie que le relais anycast) ; choix du cluster ID des route reflectors déduit de la RFC 4456 |
+| C-ensld-3 | OK : chapitres 21 à 24 (EN), check-cert 0 problème ; NSR OSPF sur une paire StackWise Virtual déduit et non écrit par Cisco : à relire en FIX, à éviter dans les questions |
 
 ## Review / FIX notes
