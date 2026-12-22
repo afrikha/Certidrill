@@ -101,7 +101,7 @@ Puis, pour l'ensemble :
 - `content:validate` : 0 problème et 0 avertissement (banque, cours, quiz) ; 683 fichiers pour SNCF, 684 pour ENSLD.
 - `check-cert` : 0 problème ; SNCF 45 objectifs sur 45 couverts, ENSLD 65 sur 65.
 - `check-quiz` : 0 problème, 0 avertissement ; 27 quiz et 270 questions pour SNCF, 26 quiz et 260 questions pour ENSLD.
-- Relecture : les 1 367 questions des banques et les 55 chapitres ont eu une passe de correction ; aucune bonne réponse de la banque n'a changé de lettre.
+- Relecture : les 1 367 questions des banques et les 53 chapitres numérotés ont eu une passe de correction (pas les deux chapitres d’accueil `00`) ; aucune bonne réponse de la banque n'a changé de lettre.
 - 10 examens simulés par certification :
   - aucune question répétée dans un examen, aucune manquante ;
   - 591 questions distinctes vues, sur 683 pour SNCF et sur 684 pour ENSLD.
