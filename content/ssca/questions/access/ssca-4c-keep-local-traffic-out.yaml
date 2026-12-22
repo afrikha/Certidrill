@@ -1,0 +1,46 @@
+id: ssca-4c-keep-local-traffic-out
+objective: "4.5.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A branch router sends the traffic of its users to Cisco Secure Access with policy-based routing. The users, in 10.31.10.0/24, reach the internet through the tunnel, but they can no longer open the servers of the branch in 10.31.50.0/24. The access list LOCAL exists and isn't used yet.
+
+    Which addition restores the access to the servers?
+exhibits:
+  - id: ex1
+    title: { en: "Configuration of the branch router (extract)" }
+    body: |
+      ```text
+      ip access-list extended TO-SSE
+       permit ip 10.31.10.0 0.0.0.255 any
+      ip access-list extended LOCAL
+       permit ip 10.31.10.0 0.0.0.255 10.31.50.0 0.0.0.255
+      !
+      route-map SSE permit 10
+       match ip address TO-SSE
+       set interface Tunnel1
+      !
+      interface GigabitEthernet0/0/1
+       ip policy route-map SSE
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`route-map SSE deny 20` with `match ip address LOCAL`" } }
+    - { id: b, text: { en: "`route-map SSE permit 20` with `match ip address LOCAL`" } }
+    - { id: c, text: { en: "`route-map SSE deny 5` with `match ip address LOCAL`" } }
+    - { id: d, text: { en: "`ip local policy route-map SSE` in global configuration" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "The entries of a route map are evaluated in the order of their numbers. A packet that matches a `deny` entry is not policy routed: the router forwards it with its normal routing table, so the traffic to 10.31.50.0/24 stays in the branch. The entry must come before entry 10, whose access list matches every destination."
+  options:
+    a: { en: "Entry 10 is evaluated first and matches the same packets, so entry 20 is never reached." }
+    b: { en: "Entry 10 already matches all traffic of the users and sends it to the tunnel." }
+    d: { en: "This command applies the route map to packets that the router itself generates, not to the traffic of the users." }
+references:
+  - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - Policy-Based Routing [Cisco IOS XE 17] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_iri-pbr.html
+  - title: "Configure Tunnels with Cisco ISR"
+    url: https://securitydocs.cisco.com/docs/csa/olh/121341.dita
