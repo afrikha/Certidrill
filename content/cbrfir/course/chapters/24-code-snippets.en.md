@@ -22,14 +22,14 @@ Ten lines of a script, no file name, no context: which language is it, what is i
 | --- | --- | --- |
 | PowerShell | `Verb-Noun` commands, `$name`, operators `-eq` `-like` `-join`, types in brackets such as `[Convert]::`, pipe of objects | PHP, Bash (both use `$`) |
 | Bash and other shells | `#!/bin/bash`, `if [ … ]; then … fi`, `$(command)`, assignment **without** spaces and without `$` | PowerShell |
-| Windows batch | `@echo off`, `%NAME%`, `rem`, `set`, `for /f`, `goto` | Nothing else uses `%NAME%` in this way |
+| Windows batch | `@echo off`, `%NAME%`, `rem`, `set`, `for /f`, `goto` | Another language with `%TEMP%` inside a string |
 | Python | `import`, `def name():`, blocks made by **indentation**, no braces | Pseudocode |
 | VBA, VBScript | `Sub … End Sub`, `Dim`, `Set x = CreateObject(…)`, strings joined with `&`, comment with `'` | Each other: `Dim x As String` is VBA, VBScript doesn't accept `As` |
 | JavaScript | `var`, `let`, `function () { }`, `===`, `//` | C, PHP |
 | PHP | `<?php`, `$name` **with** `;`, `$_GET`, `$_POST` | PowerShell |
 | SQL | `SELECT … FROM … WHERE`, `UNION`, comment with `--` | The language that builds the query |
 | C, C++ | `#include`, typed declarations, pointers `*` `&`, `->` | JavaScript, Java |
-| Assembly | One instruction per line: `push`, `mov`, `xor`, `call`, `jmp`, register names | Nothing: no variables, no blocks |
+| Assembly | One instruction per line: `push`, `mov`, `xor`, `call`, `jmp`, register names | Python bytecode: `LOAD_FAST`, `RETURN_VALUE` |
 
 The first line of a Unix script, [`#!` followed by an interpreter](https://man7.org/linux/man-pages/man2/execve.2.html), is the best clue when it is present, since the system uses it to choose the program.
 
@@ -48,7 +48,7 @@ A is PowerShell (`Get-ChildItem`, braces with `-gt`), B is Bash (no `$` on the l
 <!-- section: script-host | objectives: 2.4.1 -->
 ## The same language, another host
 
-JavaScript in a web page works on the page: `document`, `window`, forms, cookies. JavaScript run by Windows Script Host (`wscript.exe`, `cscript.exe`) uses Windows objects: `WScript`, `ActiveXObject`. The syntax is the same, and the risk isn't.
+JavaScript in a web page works on the page: `document`, `window`, forms, cookies. JavaScript run by Windows Script Host (`wscript.exe`, `cscript.exe`) uses Windows objects: `WScript`, `ActiveXObject`. The syntax is the same, and the risk isn't. A page can still deliver a file: with [HTML smuggling](https://attack.mitre.org/techniques/T1027/006/), the script builds it in the browser from a `Blob`, and the proxy log shows no separate download.
 
 ```text
 var sh = new ActiveXObject("WScript.Shell");
@@ -80,7 +80,7 @@ End Sub
 | Downloader | Contact a URL, write a file or a variable, execute it | Proxy and DNS logs, file created, child process |
 | Dropper | Decode **embedded** content, write it, execute it | File created without a matching download |
 | Script loader in memory | Decode, then evaluate a string or load an assembly, no file written | Event 4104, memory (chapter 21) |
-| Persistence installer | Create a service, a task, a Run value, a cron line | 4697, 4698, Sysmon 12 to 14, `/etc/cron.d/` |
+| Persistence installer | Create a service, a task, a Run value, a cron line, a copy in the Startup folder | 4697, 4698, Sysmon 12 to 14, `/etc/cron.d/` |
 | Reverse shell | Open a socket **to the outside**, connect a command interpreter's input and output to it | Shell process with a network connection |
 | Bind shell | Listen on a port, start an interpreter for whoever connects | New listening port |
 | Web shell | Read a request parameter, pass it to a system command, print the result | Web server process that starts a shell |
@@ -173,7 +173,7 @@ It lists services on many servers and writes a file: reconnaissance, or a normal
 | Removal of logs or of its own file | Writes a log of its actions |
 | Started by a document, a browser or a web server | Started by a known scheduler or management agent |
 
-No single row decides: attackers copy administration scripts, and administrators encode commands. Conclude in three sentences: the language and type, what the visible lines prove, and the evidence that would confirm execution. Then preserve the original with its hash, and work on a copy.
+No single row decides: attackers copy administration scripts, and administrators encode commands. Conclude in three sentences: the language and type, what the visible lines prove, and the evidence that would confirm execution. The recorded command line also shows which optional part ran: a PowerShell `[switch]` parameter is [false when it is absent](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_functions_advanced_parameters). Then preserve the original with its hash, and work on a copy.
 
 <!-- section: key-points -->
 ## Key points

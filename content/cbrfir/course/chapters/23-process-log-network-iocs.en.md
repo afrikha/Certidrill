@@ -3,7 +3,7 @@ One suspicious sign is a lead; three signs that agree on the same process, sessi
 <!-- section: method | objectives: 2.3.1, 2.3.2, 2.3.3 -->
 ## An anomaly is not yet an indicator
 
-An **anomaly** is a difference from what is normal here. An **indicator of compromise** is something you can search for on other systems: a hash, a path, a command line, an address, a pattern of behavior. The analysis turns the first into the second.
+An **anomaly** is a difference from what is normal here. An **indicator of compromise** is something you can search for on other systems: a hash, a path, a command line, an address, a pattern of behavior. The hash of an abused system program such as `rundll32.exe` isn't one: search its command line. The analysis turns the first into the second.
 
 | Step | Question | Join key |
 | --- | --- | --- |
@@ -12,7 +12,7 @@ An **anomaly** is a difference from what is normal here. An **indicator of compr
 | Connection | Which process talked to which address? | PID, source port, time |
 | Scope | Where else is it present? | Hash, path, name, address |
 
-Two precautions avoid most wrong correlations. A PID is **reused** after a process ends, so always join on the PID **and** the time. And check the clocks: Sysmon and CloudTrail write UTC, while an exported view may use local time.
+A PID is **reused** after a process ends, so always join on the PID **and** the time. Check the clocks too: Sysmon and CloudTrail write UTC, while an exported view may use local time.
 
 <!-- section: process-context | objectives: 2.3.1 -->
 ## Process analysis: name, path, parent, account, time
@@ -35,7 +35,7 @@ The stars show the depth in the tree. PID 7736 has a system name, but three thin
 - **Doesn't prove**: what `cmd.exe` did, or how the file arrived.
 - **Next step**: read the command lines, dump the file and hash it, then list the connections of PID 7736.
 
-A path in `System32` doesn't clear a process either. If name, path and signature are right but the behavior is not (a `notepad.exe` with network connections), suspect injected code and examine its memory (chapter 21).
+A path in `System32` doesn't clear a process either. If name, path and signature are right but the behavior is not (a `notepad.exe` with network connections), suspect injected code and examine its memory (chapter 21). The recorded parent can be false ([Parent PID Spoofing](https://attack.mitre.org/techniques/T1134/004/)). On Linux, a process can change the command line that `ps` shows: `/proc/<pid>/exe` gives the real program.
 
 > **Exam trap.** The most suspicious line isn't always the strangest name. An unknown name in `Program Files` with a valid signature and a known parent is usually an application you don't know. A **known** name in the wrong place is worse.
 
@@ -64,7 +64,7 @@ TCPv4  10.20.4.17  49790      10.20.1.12     445          CLOSED       4     Sys
 <!-- section: host-logs | objectives: 2.3.2 -->
 ## Host logs: follow the Logon ID
 
-No Windows event tells the whole story. Three Security events, joined, do:
+Three Security events, joined, tell the story:
 
 ```text
 08:49:55  4624  TargetUserName svc-print   LogonType 10   TargetLogonId 0x5d3a1f
@@ -76,7 +76,7 @@ No Windows event tells the whole story. Three Security events, joined, do:
                 Application \device\harddiskvolume3\programdata\halden\svchost.exe
 ```
 
-The logon and the process share the Logon ID `0x5d3a1f`. The process and the connection share the PID: 4688 writes it in hexadecimal, and `0x1e38` is 7736. The conclusion is a chain: a **service account** opened a Remote Desktop session (type 10) from 10.20.9.44, started the program and the program called out. The next host to examine is **10.20.9.44**, not only this one.
+The logon and the process share the Logon ID `0x5d3a1f`. The process and the connection share the PID: 4688 writes it in hexadecimal, here 5156 shows it in decimal, and `0x1e38` is 7736. The conclusion is a chain: a **service account** opened a Remote Desktop session (type 10) from 10.20.9.44, started the program and the program called out. The next host to examine is **10.20.9.44**, not only this one.
 
 It doesn't prove that the owner of `svc-print` is involved: the account was used. Recommend disabling or resetting it, and search all 4624 events for this account.
 
@@ -84,9 +84,12 @@ It doesn't prove that the owner of `svc-print` is involved: the account was used
 | --- | --- |
 | Interactive or RDP logon by a service account | A service account normally logs on as a service (type 5) |
 | Type 3 logons from one workstation to many hosts in a few minutes | Lateral movement, or a management server: identify the source |
-| Type 9 (NewCredentials) | Local identity unchanged, **other** credentials used for outbound connections |
-| 4697 or 4698 just after a remote logon | A service or a task was installed through that session |
+| Type 9 (NewCredentials) | Local identity unchanged, **other** credentials used for outbound connections: `TargetOutboundUserName` names them |
+| 4697 or 4698 just after a remote logon | A service or a task was installed through that session. With 4697, look for a program started by `services.exe` |
+| Sysmon event 10 with `lsass.exe` as the target | Treat the credentials of the logged-on accounts as exposed, although the theft isn't proved |
 | 1102, then silence | The log was cleared: read the forwarded copies |
+
+In 4688, `%%1937` is an elevated token and `%%1938` a limited one; in [4732](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4732), `MemberName` is often a dash, so read `MemberSid`; 4656 records a **request** for access to an object, 4663 its use.
 
 > **Exam trap.** Each event has a condition. 4688 needs process auditing, 5156 needs Filtering Platform auditing, and Sysmon event 3 is disabled by default. "No 5156 event" doesn't mean "no connection".
 
@@ -116,11 +119,11 @@ The identity is a role used by a **virtual machine**, but the address isn't one 
 | --- | --- | --- |
 | [CloudTrail](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-event-reference-record-contents.html) | API calls and console sign-ins | A trail logs management events by default, **not data events** such as reads of stored objects |
 | [Azure activity log](https://learn.microsoft.com/en-us/azure/azure-monitor/fundamentals/activity-log) | Control plane operations on resources | Kept 90 days, then deleted unless exported |
-| [Google Cloud audit logs](https://docs.cloud.google.com/logging/docs/audit) | Admin Activity, always written | Data Access logs are disabled by default, except for BigQuery |
+| [Google Cloud audit logs](https://docs.cloud.google.com/logging/docs/audit) | Admin Activity and System Event, always written | Data Access logs are disabled by default, except for BigQuery |
 | [VPC Flow Logs](https://docs.aws.amazon.com/vpc/latest/userguide/flow-log-records.html) | Addresses, ports, volumes, ACCEPT or REJECT | No content, no process; queries to the Amazon DNS server aren't logged |
 | Container output, `docker logs` | What the application wrote to its standard output | Lost with the container unless forwarded |
 
-Application logs add what the platform can't see: the user name inside the application, the request, the error. Join them on the time, the client address and a request or session identifier. Behind a proxy or a load balancer, the address in the application log may be the proxy's: check which field holds the original client.
+Application logs add what the platform can't see: the user name inside the application, the request, the error. Join them on the time, the client address and a request or session identifier. Behind a proxy or a load balancer, the address in the application log may be the proxy's: check which field holds the original client. An AWS Application Load Balancer [adds the client address at the end](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/x-forwarded-headers.html) of `X-Forwarded-For` by default: the values before it can be forged. In CloudTrail, `invokedBy` means that an AWS service made the call.
 
 <!-- section: network-anomalies | objectives: 2.3.3 -->
 ## Network traffic: the pattern that marks one host
@@ -137,15 +140,16 @@ version account-id interface-id srcaddr dstaddr srcport dstport protocol packets
 
 Subtract the start times: 302, 297 and 302 seconds. The size never changes. An almost **fixed interval** with a **constant small volume** is the shape of a beacon: a program that checks in and has nothing to do. The address is also the one that PID 7736 contacted on ACC-PC017, so the two hosts belong to the same incident.
 
-A beacon alone isn't proof of malware. Update clients, monitoring agents and keep-alives have the same shape. What decides is the destination, the number of hosts that contact it, and the process behind it.
+A beacon alone isn't proof of malware. What decides is the destination, the number of hosts that contact it, and the process behind it. If the traffic was already there while the "normal" profile was built, it looks normal.
 
 | Anomaly | What you see | Innocent explanation to exclude |
 | --- | --- | --- |
 | Beaconing | Regular interval, small and equal volumes | Update, monitoring, keep-alive |
 | Long connection | One session open for hours, in either direction | VPN, remote desktop |
-| Exfiltration | Outbound bytes far above the host's usual level, or to a new destination | Backup, file synchronization |
+| Exfiltration | Outbound bytes far above the host's usual level, or to a new destination; add up [small transfers](https://attack.mitre.org/techniques/T1030/) | Backup, file synchronization |
 | Hoarding | One host downloads unusual volumes from **internal** servers | Indexing, migration, backup |
 | Internal scan | One source, many destinations or ports, few complete sessions | Vulnerability scanner |
+| Large DNS answers sent to a host that asked nothing | An open resolver of yours is used to flood a victim ([RFC 5358](https://www.rfc-editor.org/rfc/rfc5358)) | Capture that missed the queries |
 | Protocol mismatch | A protocol on a port that isn't its own, or non-DNS content on port 53 | Badly configured application |
 
 Cisco Secure Network Analytics gives names to several of these: Beaconing Host, Suspect Long Flow, Suspect Data Hoarding, Suspect Data Loss. Its [documentation](https://www.cisco.com/c/dam/en/us/td/docs/security/stealthwatch/management_console/securit_events_alarm_categories/7_5_3_Security_Events_and_Alarm_Categories_DV_1_0.pdf) insists on the same caution: a long flow isn't malicious by itself. Hoarding followed by data loss on the same host is the sequence to escalate.
@@ -159,7 +163,7 @@ Cisco Secure Network Analytics gives names to several of these: Beaconing Host, 
 09:41:08.755127 IP 10.20.4.17.53122 > 10.20.1.10.53: 4123+ TXT? 0003.b6ta9e3u8mf5n2zc7hv4.sync.example.net. (60)
 ```
 
-A sequence number, a random label that never repeats, one parent domain, almost one query per second: this is the shape of DNS tunneling ([T1071.004](https://attack.mitre.org/techniques/T1071/004/)). It proves that data can leave **through your own resolver**, so blocking port 53 to the internet isn't enough: block the domain on the resolver. It doesn't prove what was sent. Content delivery and security products also generate long names, but in general for many clients, not for one.
+A sequence number, a random label that never repeats, one parent domain, almost one query per second: this is the shape of DNS tunneling ([T1071.004](https://attack.mitre.org/techniques/T1071/004/)). It proves that data can leave **through your own resolver**, so blocking port 53 to the internet isn't enough: block the domain on the resolver. It doesn't prove what was sent. Content delivery and security products also generate long names, but in general for many clients, not for one. Many random **domains** that don't exist, asked by one host, suggest a [domain generation algorithm](https://attack.mitre.org/techniques/T1568/002/) instead.
 
 The capture shows the resolver as destination. If you capture **behind** the resolver, all queries come from it, and you need its logs to find the client. The same applies to address translation and proxies: record the time and the source port, then find the internal host in the translation or proxy log.
 

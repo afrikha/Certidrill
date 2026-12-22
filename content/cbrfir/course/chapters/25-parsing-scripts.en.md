@@ -49,7 +49,7 @@ So `grep -wFf indicators.txt proxy.log` searches for every indicator of a list. 
 
 **What the count proves**: the server recorded four failures from 203.0.113.45. **What it doesn't prove**: that the attack failed. **Next step**: search the same address with `Accepted`, then follow the session.
 
-> **Exam trap.** [`uniq`](https://man7.org/linux/man-pages/man1/uniq.1.html) merges only **adjacent** identical lines. Without `sort` before it, the same address appears several times with small counts, and the main source can be missed.
+> **Exam trap.** [`uniq`](https://man7.org/linux/man-pages/man1/uniq.1.html) merges only **adjacent** identical lines. Without `sort` before it, the same address appears several times with small counts, and the main source can be missed. `uniq -d` prints only the repeated lines, `uniq -u` only those that appear once.
 
 <!-- section: python | objectives: 2.5.1 -->
 ## Python: named fields and lines you couldn't read
@@ -88,14 +88,15 @@ print(f"unparsed 106023 lines: {unparsed}")
 unparsed 106023 lines: 1
 ```
 
-The last line is the most useful one: one message was a denied ICMP packet, which has a type and a code instead of ports. Without this counter, the report would claim that all denials were TCP or UDP.
+The last line is the most useful one: one message was a denied ICMP packet, which has a type and a code instead of ports. A line with a user name after the port wouldn't match either, so read the unparsed lines, don't only count them. Without this counter, the report would claim that all denials were TCP or UDP.
 
 Points that a question can test:
 
 - The file is read **line by line**: memory use stays small, even with a 20 GB log.
-- [`re.search`](https://docs.python.org/3/library/re.html) finds the pattern anywhere in the line; `re.match` only tests the **start**. With `re.match`, this script would find nothing, because each line starts with a date.
+- [`re.search`](https://docs.python.org/3/library/re.html) finds the pattern anywhere in the line; `re.match` (also named `re.prefixmatch` since Python 3.15) only tests the **start**. With `re.match`, this script would find nothing, because each line starts with a date.
 - `int()` converts the port. As strings, `"3389" < "445"` is true, and a sort or a threshold gives a wrong result.
 - `errors="replace"` prevents one invalid byte from stopping the script in the middle of the file.
+- `json.load` expects **one** document. For a file with one object per line, call `json.loads` on each line.
 - `csv.DictReader` takes the first row as field names. If the export has no header, pass `fieldnames`; otherwise the first event disappears from the data.
 
 <!-- section: powershell | objectives: 2.5.1 -->
@@ -123,7 +124,7 @@ Get-WinEvent -FilterHashtable $filter | ForEach-Object {
 } | Group-Object Source | Sort-Object Count -Descending
 ```
 
-[`-FilterHashtable`](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.diagnostics/get-winevent) filters **while** the events are being retrieved. `Get-WinEvent ... | Where-Object` first retrieves every event, then filters: same result, much slower. The fields are read by **name** in the XML, not by position in the displayed message.
+[`-FilterHashtable`](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.diagnostics/get-winevent) filters **while** the events are being retrieved. `Get-WinEvent ... | Where-Object` first retrieves every event, then filters: same result, much slower. The fields are read by **name** in the XML, not by position: the source address isn't at the same place in 4624 and in 4625.
 
 | Cmdlet | Role | Trap |
 | --- | --- | --- |
@@ -148,9 +149,9 @@ Each product answers a different question, so the script starts from the field y
 
 Their behavior differs on the points where scripts fail:
 
-- **Umbrella**: the [activity endpoint](https://developer.cisco.com/docs/cloud-security/umbrella-api-api-reference-reports-reporting-api-activity-get-activity-dns/) is made for targeted searches. For all the logs of a month, use the [export to an S3 bucket](https://www.cisco.com/c/en/us/support/docs/security/umbrella/224937-guide-to-centralized-umbrella-log.html): compressed CSV files, uploaded every ten minutes. Read the column order in the documentation of your log format version; don't guess it.
-- **Secure Endpoint**: criteria of different types are combined with AND, several values of the same type with OR. One page contains at most 500 events. Follow `metadata.links.next` until it is missing, and slow down on HTTP 429.
-- **Secure Network Analytics**: the [flow search](https://developer.cisco.com/docs/stealthwatch/enterprise/reporting-api-version-2/) is asynchronous. The script sends the query, polls its status until `COMPLETED`, then reads the results. By default a query returns 1,000 records (10,000 at most), so narrow the period rather than trusting a full page.
+- **Umbrella**: the [activity endpoint](https://developer.cisco.com/docs/cloud-security/umbrella-api-api-reference-reports-reporting-api-activity-get-activity-dns/) is made for targeted searches. For all the logs of a month, use the [export to an S3 bucket](https://www.cisco.com/c/en/us/support/docs/security/umbrella/224937-guide-to-centralized-umbrella-log.html): compressed CSV files, uploaded every ten minutes. A bucket managed by Cisco keeps them 30 days at most. Read the column order in the documentation of your log format version; don't guess it.
+- **Secure Endpoint**: one page contains at most 500 events. Follow `metadata.links.next` until it is missing, and on HTTP 429 wait for the number of seconds given in [`X-RateLimit-Reset`](https://developer.cisco.com/docs/secure-endpoint/overview/).
+- **Secure Network Analytics**: the [flow search](https://developer.cisco.com/docs/stealthwatch/enterprise/reporting-api-version-2/) is asynchronous. The script sends the query, polls its status until `COMPLETED`, then reads the results. A query can carry a [maximum number of records](https://developer.cisco.com/docs/stealthwatch/enterprise/use-case/): narrow the period rather than trusting a full page.
 - **pxGrid**: it is an exchange of **context**, not a log store. The client is approved by an ISE administrator, finds the service (`com.cisco.ise.session`), obtains an access secret, then calls [`getSessionByIpAddress`](https://developer.cisco.com/docs/pxgrid/query-for-session-based-on-ip-address/). It can also subscribe to changes.
 
 Paging correctly, with the third-party `requests` library:
@@ -184,7 +185,7 @@ No single source tells the whole story. You join them on a common field, **with 
 | --- | --- | --- |
 | Umbrella and Secure Endpoint | Internal IP address | The address seen by Umbrella may be that of a NAT device |
 | Flow and user | IP address, through pxGrid | The session must cover the time of the flow (DHCP) |
-| Endpoint and other endpoints | SHA-256 | Compare in lowercase |
+| Endpoint and other endpoints | SHA-256 | Compare in lowercase: `Get-FileHash` writes uppercase |
 | Domain and flow | Address resolved at that time | One address may host thousands of domains |
 
 Result of a script that reads three saved JSON answers for 10.20.8.17, converts the times and sorts the rows:
@@ -196,7 +197,7 @@ Result of a script that reads three saved JSON answers for 10.20.8.17, converts 
 2026-12-14T02:17:02Z umbrella  blocked cdn.example.org
 ```
 
-The conversion matters: Secure Endpoint gives the `timestamp` in **seconds**, Umbrella in **milliseconds**, pxGrid as ISO 8601 text.
+The conversion matters: Secure Endpoint gives the `timestamp` in **seconds**, Umbrella in **milliseconds**, pxGrid as ISO 8601 text. In Python, `datetime.fromtimestamp` without `tz` returns the **local** time of the workstation.
 
 - **Proves**: the workstation behind this switch port, in a session opened by `nadia.roy`, detected a malicious file, then requested two domains. The first request was allowed.
 - **Doesn't prove**: that this user opened the file, or that `invoice.exe` made the requests. The order in time is not a cause.

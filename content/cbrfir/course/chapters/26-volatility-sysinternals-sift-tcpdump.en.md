@@ -1,4 +1,4 @@
-Four names, four moments of an investigation: Sysinternals looks at a Windows system that is **still running**, tcpdump records what **travels on the network**, Volatility 3 reads a **memory image** after the fact, and the SIFT Workstation is the **bench** on which disk images, memory and logs are analyzed. Most questions of this topic describe a need and a state of the system. Find the state first, and the tool follows.
+Four names, four moments of an investigation: Sysinternals looks at a Windows system that is **still running**, tcpdump records what **travels on the network**, Volatility 3 reads a **memory image** after the fact, and the SIFT Workstation is the **bench** on which disk images, memory and logs are analyzed. In a question, find the state of the system first, and the tool follows.
 
 <!-- section: volatility-syntax | objectives: 2.6.1 -->
 ## Volatility 3: command structure
@@ -18,6 +18,7 @@ python3 vol.py -f fin-pc017.raw -o dump/ windows.pslist --pid 7736 --dump
 | `-r` | Output format: `quick` by default, also `pretty`, `csv`, `json`, `jsonl` |
 | `-o` | Folder for the files that plugins extract |
 | `-s` | Folder with additional symbol tables |
+| `--single-swap-locations` | Page file to read together with the image |
 | `--offline` | Don't search for symbol tables online |
 | Plugin name | Operating system, then function: `windows.pslist`, `linux.pslist` |
 | After the plugin name | The options of **that plugin**: `--pid`, `--dump` |
@@ -65,7 +66,7 @@ A dumped process is **not** the original file. The content of memory differs fro
 <!-- section: sysinternals | objectives: 2.6.1 -->
 ## Sysinternals: examine a running Windows system
 
-[Sysinternals](https://learn.microsoft.com/en-us/sysinternals/) is a collection of Microsoft tools. They need no installer, which suits a response, but each answers one precise question.
+[Sysinternals](https://learn.microsoft.com/en-us/sysinternals/) is a collection of Microsoft tools that need no installer. Each answers one precise question.
 
 | Tool | Purpose | Choose it when |
 | --- | --- | --- |
@@ -73,11 +74,11 @@ A dumped process is **not** the original file. The content of memory differs fro
 | **Process Monitor** | **Real-time** record of file, registry and process activity | You must watch what a program does from now on |
 | **Autoruns**, Autorunsc | Everything that starts automatically | You look for persistence |
 | **TCPView**, Tcpvcon | TCP and UDP endpoints with the owning process | An address must be linked to a process, now |
-| **Sigcheck** | Signature, version, hashes, entropy of files | You triage a folder of executables |
+| **Sigcheck** | Signature, version, hashes, entropy of files | You triage a folder of executables (`-a` adds the entropy, in bits per byte) |
 | **ProcDump** | Memory of **one** process | You need the memory of a suspicious process, not of the machine |
-| **Handle**, **ListDLLs** | Command-line lists of open handles and loaded DLLs | You collect with a script |
+| **Handle**, **ListDLLs** | Command-line lists of open handles and loaded DLLs | You collect with a script. `listdlls -d` finds the processes that loaded one DLL; `handle -c` **closes** a handle and can make the system unstable |
 | **PsLogList** | Extracts event log records | You collect logs in text form |
-| **Streams** | Shows NTFS alternate data streams | You look for data hidden behind a file |
+| **Streams** | Shows NTFS alternate data streams | You look for data hidden behind a file; `-d` deletes the streams |
 | **Sysmon** | Service that **records** activity in an event log | You want history before the next incident |
 
 Some useful commands:
@@ -89,20 +90,20 @@ sigcheck.exe -a -h C:\Users\nadia.roy\Downloads\invoice.exe
 procdump.exe -ma 7736 E:\case-2417\
 ```
 
-The first lists all categories of [automatic starts](https://learn.microsoft.com/en-us/sysinternals/downloads/autoruns) (`-a *`), checks the signatures (`-s`), hides Microsoft entries (`-m`), adds hashes (`-h`) and writes CSV. The second shows **unsigned** executables in System32, whose purpose you must then explain. The last writes a **full** memory dump of the process.
+The first lists all categories of [automatic starts](https://learn.microsoft.com/en-us/sysinternals/downloads/autoruns) (`-a *`; without `-a`, only logon entries), checks the signatures (`-s`), hides Microsoft entries (`-m`), adds hashes (`-h`) and writes CSV; `-z` examines an offline Windows system. The second shows **unsigned** executables in System32, whose purpose you must then explain. The last writes a **full** memory dump of the process; `-mp` is smaller, but leaves out the largest private area above 512 MB.
 
 Three precautions:
 
-- **The tools change the system.** Starting a program writes to memory, disk and logs. Capture memory first when you need it, run the tools from your own media, save the results elsewhere, and note each command with its time.
+- **The tools change the system.** Starting a program writes to memory, disk and logs, and PsLoggedOn shows your own logon on the remote computer. Capture memory first when you need it, run the tools from your own media, save the results elsewhere, and note each command with its time.
 - **`-v` queries VirusTotal by hash; adding `s` uploads unknown files.** An upload shares the file with third parties: it may expose confidential data and warn the attacker. Don't upload without a decision.
-- **Hiding signed entries hides abuse of signed programs.** An entry that starts `rundll32.exe` with a malicious DLL is based on a Microsoft file. Read the arguments, not only the publisher.
+- **Hiding Microsoft entries can hide abuse of signed programs**, such as an entry that starts `rundll32.exe` with a malicious DLL. Read the arguments, not only the publisher.
 
 > **Exam trap.** Process Monitor doesn't show the past. If the program ran yesterday, look for Sysmon events, event 4688 or execution artifacts. Sysmon must have been installed **before** the incident, and it records without analyzing: it raises no alert by itself.
 
 <!-- section: sift | objectives: 2.6.1 -->
 ## SIFT Workstation: the analysis bench
 
-The [SIFT Workstation](https://www.sans.org/tools/sift-workstation) from SANS is a free collection of open-source forensic and incident response tools. It comes as a ready virtual machine, or is installed on Ubuntu, including under the Windows Subsystem for Linux. It isn't one tool and doesn't produce a verdict.
+The [SIFT Workstation](https://www.sans.org/tools/sift-workstation) from SANS is a free collection of open-source forensic and incident response tools. It comes as a ready virtual machine, or is installed on Ubuntu, including under the Windows Subsystem for Linux.
 
 | Need | Tools included |
 | --- | --- |
@@ -125,14 +126,14 @@ log2timeline.py --storage-file fin-pc017.plaso fin-pc017.raw
 psort.py -o dynamic -w fin-pc017.csv fin-pc017.plaso
 ```
 
-`log2timeline.py` extracts the events; `psort.py` sorts them and writes a readable file. A timeline puts a file, a registry key and a log entry side by side, but it also contains thousands of normal events. Start from a known time, such as the first alert, and move outward.
+`log2timeline.py` extracts the events; `psort.py` sorts them and writes a readable file. A timeline also contains thousands of normal events: start from a known time, such as the first alert, and move outward.
 
 Taking a snapshot of the virtual machine before a case, and restoring it afterwards, prevents evidence from one case from contaminating the next.
 
 <!-- section: tcpdump | objectives: 2.6.1 -->
 ## tcpdump: capture, then read
 
-[tcpdump](https://www.tcpdump.org/manpages/tcpdump.1.html) captures packets from the command line. This makes it the choice for a Linux server or a sensor without a graphical interface; the file can then be opened in Wireshark.
+[tcpdump](https://www.tcpdump.org/manpages/tcpdump.1.html) captures packets from the command line. It suits a Linux server or a sensor without a graphical interface; Wireshark can then open the file.
 
 ```bash
 tcpdump -D
@@ -146,7 +147,7 @@ tcpdump -nn -tttt -r case2417.pcap 'tcp port 8443'
 | `-n` | Don't convert addresses and port numbers to names (often written `-nn`) |
 | `-w`, `-r` | Write raw packets to a file, read a file |
 | `-c` | Stop after a number of packets |
-| `-C`, `-W` | Size of each file (in millions of bytes) and number of files: together, a rotating buffer |
+| `-C`, `-W` | Size of each file (in millions of bytes) and number of files: together, a rotating buffer. With `-G` (a new file every n seconds), `-W` **ends** the capture |
 | `-s` | Bytes kept per packet; the default, 262144, keeps whole packets |
 | `-A`, `-X` | Show the content in ASCII, or in hexadecimal and ASCII |
 | `-tttt` | Show the date and the time |
@@ -166,13 +167,13 @@ Reading the file, displayed in UTC (options of the SYN packets shortened):
 02:16:08.232331 IP 203.0.113.70.443 > 10.20.8.17.49815: Flags [R.], seq 0, ack 2, win 0, length 0
 ```
 
-The port follows the last dot of the address. In the flags, `S` is SYN, `F` FIN, `R` RST, `P` PUSH and the dot **ACK**, so `[S.]` is a SYN-ACK.
+The port follows the last dot of the address. In the flags, `S` is SYN, `F` FIN, `R` RST, `P` PUSH and the dot **ACK**, so `[S.]` is a SYN-ACK. After the first packet of each side, sequence numbers are relative. In `seq 1:518`, 518 isn't included: 517 bytes.
 
 - **Proves**: the workstation resolved a name, completed a TCP connection to the returned address on port 8443 and sent 517 bytes. One minute later, a second address refused a connection (`[R.]`).
 - **Doesn't prove**: which process did it, nor what the data contained.
 - **Next step**: link source port 49811 to a process with the memory image or the endpoint events, and search both addresses in the flows of the whole network.
 
-When a capture ends, read the statistics. **Packets dropped by kernel** means that the buffer was too small for the traffic: the file is incomplete, and an absent packet no longer proves anything. Narrow the filter, or write to a file instead of the screen.
+When a capture ends, read the statistics. **Packets dropped by kernel** means that the buffer was too small for the traffic: the file is incomplete, and an absent packet no longer proves anything. Enlarge the buffer (`-B`, in KiB), narrow the filter, or write to a file instead of the screen.
 
 > **Exam trap.** tcpdump uses **capture filter** syntax (`host 10.20.8.17 and tcp port 443`). `ip.addr == 10.20.8.17` is a Wireshark **display** filter and tcpdump rejects it. A capture filter also decides what is never recorded: if in doubt, capture more and filter when reading.
 
@@ -185,9 +186,7 @@ When a capture ends, read the statistics. **Packets dropped by kernel** means th
 | Only a `.raw` or `.vmem` file remains | Volatility 3 |
 | An E01 image and a request for a chronology | SIFT, with Plaso |
 | Suspicious traffic crosses a Linux sensor, no payload is stored | tcpdump with `-w` |
-| A program starts again after each reboot | Autoruns |
 | Observe a suspicious installer in an isolated machine | Process Monitor, with tcpdump on the side |
-| Keep the memory of one process before it is stopped | ProcDump |
 
 <!-- section: key-points -->
 ## Key points

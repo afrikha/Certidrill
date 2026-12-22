@@ -28,7 +28,7 @@ An image doesn't contain "the registry" as one object. It contains [hives](https
 | `SOFTWARE` | Same | Machine-wide Run keys, installed programs, task cache |
 | `SAM` | Same | Local accounts and groups |
 | `SECURITY` | Same | Local security policy |
-| `Ntuser.dat` | Root of **each** user profile | That user's Run keys, recent activity, RDP client history |
+| `Ntuser.dat` | Root of **each** user profile | That user's Run keys, recent activity, [RDP client history](https://learn.microsoft.com/en-us/troubleshoot/windows-server/remote/remove-entries-from-remote-desktop-connection-computer) (`Software\Microsoft\Terminal Server Client`, on the computer that **started** the connection) |
 
 `HKEY_CURRENT_USER` has no file of its own: it is the `Ntuser.dat` of the user who is logged on. If an examiner exports `HKCU` while logged on with an administrator account, the export shows the administrator's settings, not the victim's.
 
@@ -41,11 +41,11 @@ An image doesn't contain "the registry" as one object. It contains [hives](https
 | --- | --- | --- |
 | [Run and RunOnce](https://learn.microsoft.com/en-us/windows/win32/setupapi/run-and-runonce-registry-keys) | `Software\Microsoft\Windows\CurrentVersion\Run` and `RunOnce`, in `HKLM` and `HKCU` | A `RunOnce` value is deleted **before** its command runs, by default: an empty key proves nothing |
 | Startup folder | `%APPDATA%\Microsoft\Windows\Start Menu\Programs\StartUp`, and the common one under `%ALLUSERSPROFILE%` | A shortcut is enough |
-| Service | `HKLM\SYSTEM\CurrentControlSet\Services` | Event 4697 logs the installation, not a later change of path |
-| Scheduled task | `%SystemRoot%\System32\Tasks` and the `Schedule\TaskCache` key in `SOFTWARE` | Two stores: a task that is only in one of them deserves attention |
+| Service | `HKLM\SYSTEM\CurrentControlSet\Services` | [Event 4697](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4697) logs the installation, not a later change of path |
+| Scheduled task | `%SystemRoot%\System32\Tasks` and the `Schedule\TaskCache` key in `SOFTWARE` | Two stores: a task that is only in one of them deserves attention. A task whose `SD` value was deleted from the registry [still runs](https://attack.mitre.org/techniques/T1053/005/), but `schtasks /query` no longer shows it |
 | WMI subscription | `%SystemRoot%\System32\Wbem\Repository` | Invisible in the registry and in the task list (chapter 21) |
 
-[Autoruns](https://learn.microsoft.com/en-us/sysinternals/downloads/autoruns) and its command-line version Autorunsc read most of these places at once, can hide signed Microsoft entries and can examine an offline system. Hiding those entries speeds up the review, but it also hides a signed Microsoft program that is started with malicious arguments. Review the **full command line**, not only the publisher.
+[Autoruns](https://learn.microsoft.com/en-us/sysinternals/downloads/autoruns) and its command-line version Autorunsc read most of these places at once, can hide signed Microsoft entries and can examine an offline system. Hiding those entries speeds up the review, but it can also hide a signed Microsoft program that is started with malicious arguments. Review the **full command line**, not only the publisher.
 
 <!-- section: windows-execution | objectives: 2.2.1 -->
 ## Windows: traces of execution and origin
@@ -57,7 +57,7 @@ An image doesn't contain "the registry" as one object. It contains [hives](https
 | Event logs | `%SystemRoot%\System32\winevt\Logs`, `.evtx` | What the audit policy recorded | That nothing else happened |
 | PowerShell history | `%APPDATA%\Microsoft\Windows\PowerShell\PSReadLine\ConsoleHost_history.txt` | Lines typed in the console by that user | Scripts, and lines filtered as sensitive |
 | `Zone.Identifier` | Alternate data stream of the file | The file was marked as coming from another zone, such as the internet | That it was opened |
-| Hibernation and dump files | `Hiberfil.sys` at the root of the system drive, `%SystemRoot%\Memory.dmp`, `%SystemRoot%\Minidump` | Part of the memory at an earlier time | The state at the time of the alert |
+| Hibernation and dump files | `Hiberfil.sys` at the root of the system drive, `%SystemRoot%\Memory.dmp`, `%SystemRoot%\Minidump`; `%LOCALAPPDATA%\CrashDumps` if [dumps of crashed programs](https://learn.microsoft.com/en-us/windows/win32/wer/collecting-user-mode-dumps) are configured | Part of the memory at an earlier time | The state at the time of the alert. A kernel dump leaves out the memory of user programs |
 
 Microsoft Defender for Endpoint includes the [Prefetch folder in its investigation package](https://learn.microsoft.com/en-us/defender-endpoint/respond-machine-alerts) for exactly this reason: it can show applications that are gone from the disk. Its absence is weaker evidence, since the feature can be disabled and old entries are replaced.
 
@@ -91,15 +91,15 @@ Three facts about [file times](https://learn.microsoft.com/en-us/windows/win32/s
 
 | Item | Location | What to remember |
 | --- | --- | --- |
-| Accounts | `/etc/passwd`, `/etc/shadow` | A second account with user ID 0 has root's rights. Password hashes are in `shadow`, readable by root |
-| Remote access keys | `~/.ssh/authorized_keys` | An added key gives access that survives a password change |
+| Accounts | `/etc/passwd`, `/etc/shadow` | A second account with user ID 0 (third field) has root's rights; the sixth field is the home directory. Password hashes are in `shadow`, readable by root |
+| Remote access keys | `~/.ssh/authorized_keys` | An added key gives access that survives a password change. `~` is the home directory of `/etc/passwd`, not always under `/home`, and `AuthorizedKeysFile` in `sshd_config` can set another path |
 | Authentication | `/var/log/auth.log` or `/var/log/secure` | The name depends on the distribution |
 | Sessions | `/var/log/wtmp`, `/var/run/utmp`, `/var/log/lastlog` | Past sessions, current sessions, last logon of each user. Binary files: read a copy with `last -f` |
 | Journal | `/var/log/journal` or `/run/log/journal` | The second is **volatile**: it is lost at reboot |
 | Shell history | `~/.bash_history` | Written when the shell exits; time stamps only if `HISTTIMEFORMAT` was set |
 | Temporary files | `/tmp`, `/var/tmp`, `/dev/shm` | `/dev/shm` is in memory: copy it before power-off |
 
-The journal is the decision point. With `Storage=auto` in the [journald configuration](https://man7.org/linux/man-pages/man5/journald.conf.5.html), systemd writes to disk only if `/var/log/journal` exists; with `volatile`, never. Check the setting and the directory **before** you accept a reboot. On your station, `journalctl` reads the copied directory:
+The journal is the decision point. With `Storage=auto` in the [journald configuration](https://man7.org/linux/man-pages/man5/journald.conf.5.html), systemd writes to disk only if `/var/log/journal` exists; with `volatile`, never. Without a `Storage` line, the default set at compile time applies, `persistent` in the manual page: don't assume `auto`. Check the setting and the directory **before** you accept a reboot. On your station, `journalctl` reads the copied directory:
 
 ```bash
 # Read the collected journal, not the analyst's own one
@@ -113,7 +113,7 @@ journalctl -D /cases/web04/var/log/journal --since "2026-11-21 02:00" --until "2
 <!-- section: linux-persistence | objectives: 2.2.1 -->
 ## Linux: persistence and a live process
 
-Look at the system crontab `/etc/crontab`, the directory `/etc/cron.d/`, the users' tables in `/var/spool/cron/`, the units in `/etc/systemd/system/`, the shell startup files of each user, and any setting that preloads a library with `LD_PRELOAD`. Here is a comparison with the reference image of a web server:
+Look at the system crontab `/etc/crontab`, the directory `/etc/cron.d/` (in both, a user name [comes before the command](https://man7.org/linux/man-pages/man5/crontab.5.html)), the users' tables in `/var/spool/cron/`, the units in `/etc/systemd/system/`, the shell startup files of each user, and any setting that preloads a library: `LD_PRELOAD`, or [`/etc/ld.so.preload`](https://man7.org/linux/man-pages/man8/ld.so.8.html), which applies to every program without the variable. Here is a comparison with the reference image of a web server:
 
 ```text
 Host web04, compared with the reference image
