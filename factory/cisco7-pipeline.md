@@ -137,3 +137,4 @@ Started 2026-12-22, while PR #60 (wave 6) was waiting for CI, on the owner's ins
 - ENAUTO, enauto-2c-ans-backup-missing : l'explication de l'option d dit que la collecte de facts standard n'est pas adaptée à IOS XE ; à corriger avec le chapitre 24 dans FIX-enauto-course (rapport QZ-enauto-24).
 - CCNA Automation, ccnaauto-3b-ise-ers-enable : l'option a et l'explication disent que les services d'API d'ISE sont désactivés par défaut ; depuis ISE 3.4, seul ERS l'est (OpenAPI est activée). Réponse inchangée, texte à préciser à part.
 - `cisco.dnac` et `dnacentersdk` dans AUTOCOR, CCNA Automation et ENCOR : occurrences relues le 22/12/2026, aucune réponse fausse (les paquets existent toujours et l'ancien nom est signalé) ; ajout facultatif de la dépréciation dans AUTOCOR, à décider par le propriétaire (SPECS-CISCO-7, section 4).
+- FIX-enauto-course découpé en deux parties parallèles (chapitres 00 à 27, puis 31 à 53), comme à la vague 6.
