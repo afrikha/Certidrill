@@ -5,9 +5,9 @@ difficulty: 2
 status: draft
 stem:
   en: |
-    In pipelines on `main`, the `verify-production` job runs right after prevalidation, before anyone has started `deploy-production`, and the pipeline ends as passed although nothing was deployed.
+    A pipeline has the stages `build`, `prevalidation`, `deploy` and `post-validation`, in that order. In pipelines on `main`, the `verify-production` job runs right after prevalidation, before anyone has started `deploy-production`, and the pipeline ends as passed although nothing was deployed.
 
-    Which change makes post-validation wait for the deployment?
+    What is the cause?
 exhibits:
   - id: ci
     title: { en: ".gitlab-ci.yml (excerpt)" }
@@ -26,19 +26,21 @@ exhibits:
       ```
 body:
   options:
-    - { id: a, text: { en: "Add `allow_failure: true` to `deploy-production`, so that later stages wait for it." } }
-    - { id: b, text: { en: "Write `when: manual` inside a `rules` entry, or add `allow_failure: false` to the deploy job." } }
-    - { id: c, text: { en: "Add `when: on_success` to `verify-production`, so that it runs only after a deployment." } }
-    - { id: d, text: { en: "Add `resource_group: production` to `deploy-production`, so that it blocks the pipeline." } }
+    - { id: a, text: { en: "`verify-production` has no `needs`, so it starts without following the stage order." } }
+    - { id: b, text: { en: "A job-level `when: manual` is optional by default, so the unstarted job holds nothing back." } }
+    - { id: c, text: { en: "`verify-production` has no `rules`, so GitLab adds it to the first available stage." } }
+    - { id: d, text: { en: "`deploy-production` has no `resource_group`, so later stages do not wait for it." } }
 answer: { optionId: b }
 explanation:
   correct:
     en: |
-      A job-level `when: manual` defaults to `allow_failure: true`: the manual job is optional, an unstarted manual job counts as successful, and later stages run at once. With `when: manual` inside `rules` (default `allow_failure: false`) or an explicit `allow_failure: false`, the job is blocking and post-validation waits until the deployment has run and succeeded.
+      Outside `rules`, `when: manual` sets `allow_failure` to `true` by default. The manual job is then optional: while nobody has started it, it counts as successful, so the post-validation stage starts at once and tests a network that was never changed. A blocking manual job needs `allow_failure: false`, which is the default when `when: manual` is written inside `rules`.
   options:
-    a: { en: "That is already the behaviour of a job-level manual job, and the cause of the problem." }
-    c: { en: "`on_success` is the default; the unstarted manual job already counts as successful." }
-    d: { en: "`resource_group` stops two deployments from running at the same time; it does not block later stages." }
+    a: { en: "It is the opposite: a job without `needs` follows the stage order, and `needs` is what lets a job ignore it." }
+    c: { en: "A job without `rules` is added to the pipeline in the stage that its `stage` keyword names, here `post-validation`." }
+    d: { en: "`resource_group` stops jobs of the same group from running at the same time; it never makes later stages wait for a manual job." }
 references:
+  - title: "Control how jobs run | GitLab Docs"
+    url: https://docs.gitlab.com/ci/jobs/job_control/
   - title: "CI/CD YAML syntax reference | GitLab Docs"
     url: https://docs.gitlab.com/ci/yaml/

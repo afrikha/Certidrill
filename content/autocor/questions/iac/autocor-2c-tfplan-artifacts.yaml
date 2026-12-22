@@ -5,12 +5,12 @@ difficulty: 1
 status: draft
 stem:
   en: |
-    A pipeline manages IOS XE devices with Terraform with the jobs in the exhibit. The `apply` job in the deploy stage must run `terraform apply -input=false tfplan` with exactly the plan file that reviewers saw in the `plan` job.
+    The `plan` job in the exhibit passes the saved plan to the deploy stage. Because a saved Terraform plan can hold sensitive values in clear text, GitLab must delete `tfplan` automatically one day after the job has uploaded it. In this project, the option that keeps the artifacts of the most recent successful jobs is turned off.
 
     What should the team add to the `plan` job?
 exhibits:
   - id: ci
-    title: { en: "Part of .gitlab-ci.yml" }
+    title: { en: "plan job" }
     body: |
       ```text
       plan:
@@ -18,33 +18,27 @@ exhibits:
         script:
           - terraform init -input=false
           - terraform plan -input=false -out=tfplan
-
-      apply:
-        stage: deploy
-        script:
-          - terraform init -input=false
-          - terraform apply -input=false tfplan
-        rules:
-          - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-            when: manual
+        artifacts:
+          paths:
+            - tfplan
       ```
 body:
   options:
-    - { id: a, text: { en: "`cache:paths` with `tfplan`" } }
-    - { id: b, text: { en: "`artifacts:paths` with `tfplan`" } }
-    - { id: c, text: { en: "`variables` with `TF_PLAN: tfplan`" } }
-    - { id: d, text: { en: "`environment` with `name: tfplan`" } }
+    - { id: a, text: { en: "`timeout: 1 day`" } }
+    - { id: b, text: { en: "`artifacts:expire_in: 1 day`" } }
+    - { id: c, text: { en: "`start_in: 1 day`" } }
+    - { id: d, text: { en: "`artifacts:name: 1 day`" } }
 answer: { optionId: b }
 explanation:
   correct:
     en: |
-      Each job starts in a fresh environment, so a file created by one job must be passed explicitly. Declaring `tfplan` under `artifacts:paths` uploads it to GitLab, and jobs of later stages download it by default, so `apply` uses the reviewed plan.
+      `artifacts:expire_in` sets how long GitLab stores the artifacts of a job; the period starts when they are uploaded, and expired artifacts are deleted. The value must still leave enough time to start the manual deploy job, which needs the plan.
   options:
-    a: { en: "Cache is an optimization that is not guaranteed to be present; it is meant for downloaded dependencies, not for results that a later job must receive." }
-    c: { en: "A variable only passes a string; the plan file itself stays in the `plan` job's environment and is lost when the job ends." }
-    d: { en: "`environment` records deployments to a named target; it does not transfer files between jobs." }
+    a: { en: "`timeout` limits how long the job may run; it has no effect on stored artifacts." }
+    c: { en: "`start_in` delays the start of a job that has `when: delayed`; it does not set a lifetime for files." }
+    d: { en: "`artifacts:name` only names the archive that users download." }
 references:
-  - title: "Job artifacts | GitLab Docs"
-    url: https://docs.gitlab.com/ci/jobs/job_artifacts/
+  - title: "CI/CD YAML syntax reference | GitLab Docs"
+    url: https://docs.gitlab.com/ci/yaml/
   - title: "terraform plan command reference | Terraform | HashiCorp Developer"
     url: https://developer.hashicorp.com/terraform/cli/commands/plan

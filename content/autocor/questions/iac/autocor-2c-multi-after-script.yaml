@@ -5,26 +5,41 @@ difficulty: 3
 status: draft
 stem:
   en: |
-    A team uses `after_script` in its post-validation job to archive device outputs and to release a lock in the change management system.
+    The job in the exhibit takes about 40 minutes when the network converges normally. `release_lock.py` needs about 8 minutes. When a test hangs, the job reaches its timeout, `after_script` does not run, and the change lock is never released.
 
-    Which two statements about `after_script` are true? (Choose two.)
+    The job timeout must stay at 1 hour. Which two CI/CD variables should the team set in the job, so that `release_lock.py` runs to its end even when `script` hangs? (Choose two.)
+exhibits:
+  - id: ci
+    title: { en: "verify-production job" }
+    body: |
+      ```text
+      verify-production:
+        stage: post-validation
+        timeout: 1h
+        script:
+          - pyats run job tests/ospf_job.py --testbed-file testbed/production.yaml
+        after_script:
+          - python3 scripts/release_lock.py
+      ```
 body:
   choose: 2
   options:
-    - { id: a, text: { en: "It runs only when the commands of `script` have succeeded." } }
-    - { id: b, text: { en: "It runs in a separate shell, so a variable exported in `script` is not available in it." } }
-    - { id: c, text: { en: "A command that fails in `after_script` turns a successful job into a failed job." } }
-    - { id: d, text: { en: "By default, it also runs when the job is stopped because it exceeded its timeout." } }
-    - { id: e, text: { en: "It also runs when the job fails because a command of `script` returned a non-zero exit code." } }
+    - { id: a, text: { en: "`RUNNER_SCRIPT_TIMEOUT: 1h`" } }
+    - { id: b, text: { en: "`RUNNER_SCRIPT_TIMEOUT: 45m`" } }
+    - { id: c, text: { en: "`RUNNER_AFTER_SCRIPT_TIMEOUT: 5m`" } }
+    - { id: d, text: { en: "`AFTER_SCRIPT_IGNORE_ERRORS: false`" } }
+    - { id: e, text: { en: "`RUNNER_AFTER_SCRIPT_TIMEOUT: 12m`" } }
 answer: { optionIds: [b, e] }
 explanation:
   correct:
     en: |
-      `after_script` runs after `before_script` and `script`, also when the job is canceled or fails with a script failure. It runs in a new shell, separate from `before_script` and `script`, so changes made there, such as exported variables, are not visible.
+      By default, `after_script` does not run when the job itself times out. `RUNNER_SCRIPT_TIMEOUT` stops `script` earlier, while job time is left, and `RUNNER_AFTER_SCRIPT_TIMEOUT` replaces the default 5-minute limit of `after_script`. The sum of the two values, 57 minutes here, must not exceed the job timeout.
   options:
-    a: { en: "`after_script` also runs after a script failure, which is what makes it suitable for cleanup." }
-    c: { en: "`after_script` does not change the job's exit code: a failure or timeout in it leaves a successful job successful." }
-    d: { en: "For jobs that time out, `after_script` does not run by default." }
+    a: { en: "With 1 hour for `script`, a hanging test uses the whole job timeout again, and no time is left for `after_script`." }
+    c: { en: "5 minutes is already the default limit of `after_script`; it would stop the 8-minute script before its end." }
+    d: { en: "This variable makes the job fail when an `after_script` command fails; it gives `after_script` no time to run." }
 references:
+  - title: "Configuring runners | GitLab Docs"
+    url: https://docs.gitlab.com/ci/runners/configure_runners/
   - title: "CI/CD YAML syntax reference | GitLab Docs"
     url: https://docs.gitlab.com/ci/yaml/

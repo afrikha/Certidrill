@@ -5,37 +5,36 @@ difficulty: 3
 status: draft
 stem:
   en: |
-    `lab_up.py` prints the ID of the lab it created. In the job shown in the exhibit, `lab_down.py` always logs that it received an empty lab ID, and the labs are never removed.
+    `lab_up.py` imports a topology, starts the lab and writes the ID of the new lab to `lab_id.txt` in the project directory. `lab_down.py`, shown in the exhibit, runs in `after_script`. Other labs on the controller may have the same title.
 
-    Which change fixes the teardown?
+    Which line completes `lab_down.py`, so that it removes exactly the lab that this job created?
 exhibits:
-  - id: job
-    title: { en: ".gitlab-ci.yml (excerpt)" }
+  - id: code
+    title: { en: "ci/lab_down.py (excerpt)" }
     body: |
       ```text
-      lab-test:
-        stage: prevalidation
-        script:
-          - export LAB_ID=$(python3 ci/lab_up.py)
-          - ansible-playbook site.yml -i inventory/lab.yml
-        after_script:
-          - python3 ci/lab_down.py --lab-id "$LAB_ID"
+      client = ClientLibrary(ssl_verify=os.environ["CA_BUNDLE"])
+      lab_id = Path("lab_id.txt").read_text().strip()
+      <missing line>
+      lab.stop()
+      lab.wipe()
+      lab.remove()
       ```
 body:
   options:
-    - { id: a, text: { en: "Move the `export LAB_ID=...` command into `before_script`" } }
-    - { id: b, text: { en: "Declare `LAB_ID` with an empty value under the job's `variables:` keyword" } }
-    - { id: c, text: { en: "Add the lab ID to the job's `artifacts:` so that `after_script` can read it" } }
-    - { id: d, text: { en: "Write the lab ID to a file in the project directory and read that file in `after_script`" } }
+    - { id: a, text: { en: "`lab = client.create_lab(lab_id)`" } }
+    - { id: b, text: { en: "`lab = client.import_lab_from_path(lab_id)`" } }
+    - { id: c, text: { en: "`lab = client.find_labs_by_title(lab_id)[0]`" } }
+    - { id: d, text: { en: "`lab = client.join_existing_lab(lab_id)`" } }
 answer: { optionId: d }
 explanation:
   correct:
     en: |
-      `after_script` commands run in a new shell, separate from `before_script` and `script`, so a variable exported in `script` does not exist there. A file written to the job's working directory is still there when `after_script` runs. A lab title derived from `CI_PIPELINE_ID` is another way to find the lab without passing state.
+      `join_existing_lab()` takes a lab ID and returns the `Lab` object of a lab that already exists on the controller. The file is needed because `after_script` runs in a new shell and in a new Python process, where nothing remains of the variables of `lab_up.py`; files in the project directory are still there.
   options:
-    a: { en: "`before_script` shares its shell with `script`, not with `after_script`, so the variable would still be missing." }
-    b: { en: "A `variables:` entry is set when the job starts; the export in `script` changes only that shell, so `after_script` would still get the empty value." }
-    c: { en: "Artifacts pass files to later jobs and are uploaded at the end of the job; they are not a way to share shell variables with `after_script`." }
+    a: { en: "`create_lab()` creates a new, empty lab; its first argument is the title of that lab, so the job's lab would stay on the controller." }
+    b: { en: "`import_lab_from_path()` expects the path of a topology file and creates another lab from it; a lab ID is not a file." }
+    c: { en: "`find_labs_by_title()` searches by title, not by ID; it would return an empty list here, and titles are not unique on a controller." }
 references:
-  - title: "CI/CD YAML syntax reference | GitLab Docs"
-    url: https://docs.gitlab.com/ci/yaml/
+  - title: "virl2_client package — virl2_client  documentation"
+    url: https://pubhub.devnetcloud.com/media/virl2-client/docs/latest/api/virl2_client.html

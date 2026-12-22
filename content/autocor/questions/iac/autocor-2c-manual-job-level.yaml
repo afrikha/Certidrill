@@ -5,40 +5,37 @@ difficulty: 3
 status: draft
 stem:
   en: |
-    A team adds a manual approval to its pipeline with the jobs in the exhibit. A pipeline for the default branch reaches the deploy stage, and nobody runs `deploy-production`.
+    A team adds the job in the exhibit so that an engineer can start a rollback by hand from any pipeline of the default branch. Since then, every pipeline of the default branch stops at the deploy stage with the status **blocked**, and the post-validation stage never starts, although the rollback is rarely needed.
 
-    What happens next?
+    The job must stay manual, must exist only in pipelines of the default branch, and must not hold back the later stages. Which change meets the requirement?
 exhibits:
   - id: ci
-    title: { en: "Part of .gitlab-ci.yml" }
+    title: { en: "rollback-production job" }
     body: |
       ```text
-      deploy-production:
+      rollback-production:
         stage: deploy
         script:
-          - ansible-playbook site.yml -i inventory/production.yml
-        when: manual
-
-      verify-production:
-        stage: post-validation
-        script:
-          - pyats run job tests/ospf_job.py --testbed-file testbed/production.yaml
+          - ansible-playbook rollback.yml -i inventory/production.yml
+        rules:
+          - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+            when: manual
       ```
 body:
   options:
-    - { id: a, text: { en: "The pipeline is blocked at the deploy stage until someone runs `deploy-production`." } }
-    - { id: b, text: { en: "`verify-production` is skipped, and the pipeline ends as canceled." } }
-    - { id: c, text: { en: "The pipeline fails, because a manual job that does not run counts as failed." } }
-    - { id: d, text: { en: "`verify-production` starts without waiting, and the pipeline can succeed without a deployment." } }
+    - { id: a, text: { en: "Add `when: always` at job level, outside `rules`." } }
+    - { id: b, text: { en: "Remove `when: manual` from the rule." } }
+    - { id: c, text: { en: "Replace `when: manual` with `when: never` in the rule." } }
+    - { id: d, text: { en: "Add `allow_failure: true` to the rule, next to `when: manual`." } }
 answer: { optionId: d }
 explanation:
   correct:
     en: |
-      A job-level `when: manual` creates an optional manual job: its `allow_failure` defaults to `true`, so the pipeline does not wait for it. The post-validation job runs at once and validates a network that was never changed. To block the pipeline, write `when: manual` inside `rules` (where `allow_failure` defaults to `false`) or add `allow_failure: false`.
+      Inside `rules`, `when: manual` sets `allow_failure` to `false` by default, which makes the manual job blocking: the pipeline waits at its stage. With `allow_failure: true` in the same rule, the job becomes an optional manual job: it can still be started by hand, but the pipeline continues without waiting for it.
   options:
-    a: { en: "That is the behavior of a blocking manual job, which requires `when: manual` inside `rules` or `allow_failure: false`." }
-    b: { en: "An optional manual job that is not run does not stop the later stages, and nothing cancels the pipeline." }
-    c: { en: "A pipeline can succeed even if its optional manual jobs never run or fail, because `allow_failure` is `true` for them." }
+    a: { en: "`when` in a matching rule takes precedence over the job-level `when`, so the job stays a blocking manual job." }
+    b: { en: "The rule would then use the default `when: on_success`, and the rollback would run automatically in every pipeline of the default branch." }
+    c: { en: "A matching rule with `when: never` keeps the job out of the pipeline, so nobody could start the rollback." }
 references:
   - title: "Control how jobs run | GitLab Docs"
     url: https://docs.gitlab.com/ci/jobs/job_control/

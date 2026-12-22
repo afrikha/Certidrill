@@ -5,7 +5,7 @@ difficulty: 2
 status: draft
 stem:
   en: |
-    A post-validation job ends with the log in the exhibit, and GitLab marks the job as **passed**. A teammate thinks the runner lost the exit code of `curl`.
+    A post-validation job runs its tests in `script` and sends a notification in `after_script`. It ends with the log in the exhibit, and GitLab marks the job as **passed**. A teammate thinks the runner lost the exit code of `curl`.
 
     Which statement is correct?
 exhibits:
@@ -18,7 +18,6 @@ exhibits:
       Task-1: ospf_check.common_setup                                           PASSED
       Task-1: ospf_check.OspfNeighborsFull                                      PASSED
       Task-1: ospf_check.common_cleanup                                         PASSED
-      Running after_script
       $ curl --fail -X POST "$CHATOPS_WEBHOOK" -d @summary.json
       curl: (22) The requested URL returned error: 500
       ```
@@ -26,17 +25,19 @@ body:
   options:
     - { id: a, text: { en: "The status is wrong: a failing `after_script` command must fail the job, so the runner lost the code." } }
     - { id: b, text: { en: "The status is wrong: `curl --fail` exits with 0 on HTTP errors, so the failure went undetected." } }
-    - { id: c, text: { en: "The status is expected: when `script` succeeds, a failing `after_script` does not change the result." } }
+    - { id: c, text: { en: "The status is expected: when `script` succeeds, a failing `after_script` does not change the result by default." } }
     - { id: d, text: { en: "The status is expected: `after_script` failures are reported only in the pipeline's Tests tab." } }
 answer: { optionId: c }
 explanation:
   correct:
     en: |
-      If the `script` section succeeds and `after_script` fails or times out, the job still exits with code 0. The tests passed, so the job passed; the failed notification must be detected another way (for example, by moving the call into `script` if it must gate the pipeline).
+      By default, if the `script` section succeeds and `after_script` fails or times out, the job still exits with code 0. The tests passed, so the job passed. If the notification must decide the job result, move the call into `script`, or set the CI/CD variable `AFTER_SCRIPT_IGNORE_ERRORS` to `false`.
   options:
-    a: { en: "GitLab documents that a failing `after_script` does not change the job result; nothing was lost." }
+    a: { en: "GitLab documents that a failing `after_script` does not change the job result by default; nothing was lost." }
     b: { en: "`--fail` makes curl exit with an error code (22 here) on HTTP errors; the log shows that it did." }
     d: { en: "The Tests tab shows parsed unit test reports, not `after_script` results." }
 references:
   - title: "CI/CD YAML syntax reference | GitLab Docs"
     url: https://docs.gitlab.com/ci/yaml/
+  - title: "Configuring runners | GitLab Docs"
+    url: https://docs.gitlab.com/ci/runners/configure_runners/

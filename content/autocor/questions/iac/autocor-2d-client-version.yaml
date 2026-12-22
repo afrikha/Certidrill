@@ -5,7 +5,7 @@ difficulty: 2
 status: draft
 stem:
   en: |
-    The runner image of a pipeline installs the latest `virl2_client` from PyPI. The lab job now fails as shown in the exhibit. The CML controller cannot be upgraded this quarter.
+    A team upgrades its CML controller from release 2.10 to 2.11 to use the node CLI API. The runner image is unchanged and still contains `virl2-client` 2.10.1. R1 is booted, but the new script fails as shown in the exhibit.
 
     Which change fixes the job?
 exhibits:
@@ -13,27 +13,30 @@ exhibits:
     title: { en: "Job log" }
     body: |
       ```text
-      $ python3 ci/lab_up.py
+      $ python3 ci/check_ospf.py
       Traceback (most recent call last):
-        File "/builds/netops/ospf/ci/lab_up.py", line 9, in <module>
-          client = ClientLibrary(ssl_verify=os.environ["CA_BUNDLE"])
-      virl2_client.exceptions.InitializationError: Unsupported minor version (only last 3 minor versions are supported). Client 2.11.0, controller 2.8.1.
+        File "/builds/netops/ospf/ci/check_ospf.py", line 14, in <module>
+          output = r1.run_cli_command("show ip ospf neighbor")
+                   ^^^^^^^^^^^^^^^^^^
+      AttributeError: 'Node' object has no attribute 'run_cli_command'
       ```
 body:
   options:
-    - { id: a, text: { en: "Create the client with `ssl_verify=False`" } }
-    - { id: b, text: { en: "Install the client with `pip3 install \"virl2_client<2.9.0\"`" } }
-    - { id: c, text: { en: "Upgrade the Python interpreter in the runner image" } }
-    - { id: d, text: { en: "Authenticate with a JWT in `VIRL2_JWT` instead of a password" } }
+    - { id: a, text: { en: "Connect R1 to an external connector, so that the runner has an IP path to it" } }
+    - { id: b, text: { en: "Install a 2.11 release of `virl2-client` in the runner image" } }
+    - { id: c, text: { en: "Enable PATty on the controller and add a `serial:` tag to R1" } }
+    - { id: d, text: { en: "Call `r1.wait_until_converged()` before `run_cli_command()`" } }
 answer: { optionId: b }
 explanation:
   correct:
     en: |
-      The Python client library must be compatible with the controller: client 2.11 accepts only the last three controller minor versions (2.9 to 2.11) and refuses a 2.8 controller. Pinning the client below 2.9.0 installs a 2.8 client that matches the controller.
+      CML 2.11 introduced the node CLI API, and `Node.run_cli_command()` was added to the Python client with it. The `AttributeError` comes from the installed 2.10.1 library, whose `Node` class has no such method; upgrading the controller does not change the client in the image. The client version must be aligned with the controller.
   options:
-    a: { en: "TLS verification has nothing to do with the version check, and disabling it would weaken the connection to the controller." }
-    c: { en: "The error compares the client and controller versions; the Python version is not the cause." }
-    d: { en: "The authentication method does not change the client and controller versions that the check compares." }
+    a: { en: "The script fails before it sends a request, and the CLI API uses the node's console on the controller, so it needs no IP path to R1." }
+    c: { en: "PATty exposes the console on a port of the CML server; it does not add a method to the Python library." }
+    d: { en: "Waiting for the node does not help: R1 is booted, and the method is missing from the class whatever the node's state." }
 references:
-  - title: "virl2_client.models package — virl2_client  documentation"
-    url: https://pubhub.devnetcloud.com/media/virl2-client/docs/latest/api/virl2_client.models.html
+  - title: "CML 2.11 Release Notes - Cisco Modeling Labs v2.11 - Cisco DevNet"
+    url: https://developer.cisco.com/docs/modeling-labs/cml-release-notes/
+  - title: "virl2-client/virl2_client/models/node.py at main · CiscoDevNet/virl2-client · GitHub"
+    url: https://github.com/CiscoDevNet/virl2-client/blob/main/virl2_client/models/node.py

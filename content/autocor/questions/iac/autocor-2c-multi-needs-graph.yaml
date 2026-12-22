@@ -5,51 +5,47 @@ difficulty: 2
 status: draft
 stem:
   en: |
-    In the pipeline in the exhibit, `render` takes 1 minute and `build-docs` takes 15 minutes. Both jobs upload artifacts.
+    In the pipeline in the exhibit, `render` takes 1 minute, `lint` takes 2 minutes and `build-docs` takes 15 minutes. Enough runners are available, and every job succeeds.
 
-    Which two statements about the `lint` job are true? (Choose two.)
+    Which two statements about the order of the jobs are true? (Choose two.)
 exhibits:
   - id: ci
     title: { en: "Part of .gitlab-ci.yml" }
     body: |
       ```text
+      stages: [build, prevalidation, deploy]
+
       render:
         stage: build
-        script:
-          - ansible-playbook render.yml
-        artifacts:
-          paths: [build/]
-
+        script: [ansible-playbook render.yml]
       build-docs:
         stage: build
-        script:
-          - python build_docs.py --output docs-site
-        artifacts:
-          paths: [docs-site/]
-
+        script: [python build_docs.py --output docs-site]
       lint:
         stage: prevalidation
         needs: [render]
-        script:
-          - ansible-lint site.yml
+        script: [ansible-lint site.yml]
+      deploy-production:
+        stage: deploy
+        script: [ansible-playbook site.yml -i inventory/production.yml]
       ```
 body:
   choose: 2
   options:
-    - { id: a, text: { en: "`lint` starts as soon as `render` has finished, without waiting for `build-docs`." } }
-    - { id: b, text: { en: "`lint` downloads the artifacts of both `render` and `build-docs`." } }
-    - { id: c, text: { en: "`lint` downloads only the artifacts of `render`." } }
-    - { id: d, text: { en: "`lint` waits for `build-docs`, because `needs` only selects which artifacts are downloaded." } }
-    - { id: e, text: { en: "`dependencies: [render]` must be added to `lint` to stop the download of the `build-docs` artifacts." } }
+    - { id: a, text: { en: "`lint` starts as soon as `render` has finished, about 14 minutes before `build-docs` ends." } }
+    - { id: b, text: { en: "`deploy-production` starts as soon as `lint` has finished, because `lint` is the only prevalidation job." } }
+    - { id: c, text: { en: "`deploy-production` starts only after `build-docs` has also finished." } }
+    - { id: d, text: { en: "`lint` runs in the build stage, because `needs` moves a job to the stage of the job it names." } }
+    - { id: e, text: { en: "`lint` waits for the whole build stage, because `needs` only selects which artifacts are downloaded." } }
 answer: { optionIds: [a, c] }
 explanation:
   correct:
     en: |
-      `needs` lets a job run earlier than its stage order: `lint` starts when the jobs it needs have finished, not when the whole build stage has. A job that uses `needs` downloads artifacts only from the jobs listed in `needs`.
+      `needs` lets a job ignore the stage order: `lint` starts when `render`, the only job it names, has finished. `deploy-production` has no `needs`, so it follows the stage order and starts only when all the jobs of the earlier stages have finished, including the slow `build-docs`.
   options:
-    b: { en: "Downloading the artifacts of all earlier-stage jobs is the behavior without `needs` or `dependencies`." }
-    d: { en: "`needs` changes the start order as well as the artifact downloads; `dependencies` is the keyword that only filters artifacts." }
-    e: { en: "`needs` already limits the downloads, and GitLab documents that `dependencies` must not be combined with `needs` in the same job." }
+    b: { en: "Without `needs`, a job waits for every job of all earlier stages, not only for the previous stage; `build-docs` is still running when `lint` ends." }
+    d: { en: "`needs` changes when a job starts; the job stays in the stage that its `stage` keyword names." }
+    e: { en: "`needs` changes the start order as well as the artifact downloads; `dependencies` is the keyword that only selects artifacts." }
 references:
   - title: "CI/CD YAML syntax reference | GitLab Docs"
     url: https://docs.gitlab.com/ci/yaml/
