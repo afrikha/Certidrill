@@ -24,3 +24,5 @@ Current names and retired products: last bullet of `factory/profiles/enauto.md`.
 - pyang trees: RFC 8340 and the `pyang` package from PyPI (install it in your scratch folder with `pip install --target`), run on published YANG models; YANG Suite: developer.cisco.com and www.cisco.com pages.
 - XML and Jinja code blocks use `text` fences (the validator accepts neither `xml` nor `jinja`).
 Your private scratch folder: `/tmp/claude-0/s/941968283309/scratchpad/<task id>`. No git, no sub-agents, no model identifier in any file.
+
+**Exhibit format.** Put every fenced block (`show` output, configuration, payload, code, log, table of settings) in the `exhibits:` field, never inside `stem`, as every other Cisco certification does: `exhibits:` after `stem`, a list of `{ id, title: { en: … }, body: | }` whose body holds the fenced block (model: `content/ensdwi/questions/`, grep `^exhibits:`). The stem refers to it ("The exhibit shows…"). Multi stems end with "(Choose two.)" or "(Choose three.)" in parentheses.
