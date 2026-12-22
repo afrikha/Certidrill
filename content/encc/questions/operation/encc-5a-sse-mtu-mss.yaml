@@ -5,7 +5,7 @@ difficulty: 2
 status: draft
 stem:
   en: |
-    After router LIB-R1 starts sending traffic to Cisco Secure Access, some web pages load slowly and some UDP applications lose large packets. Secure Access supports inner packets of up to 1,390 bytes and clamps the TCP MSS to 1,350 bytes.
+    An engineer tuned router LIB-R1 for its tunnel to Cisco Secure Access, but some users still report packet loss. A review compares the configuration with the Cisco documentation. Secure Access supports inner packets of up to 1,390 bytes and clamps the TCP MSS to 1,350 bytes. The ISP supports an MTU of 1,500 bytes.
 
     Based on the exhibit, which two changes should the engineer make? (Choose two.)
 exhibits:
@@ -15,10 +15,12 @@ exhibits:
       ```text
       interface GigabitEthernet0/0/0
        description WAN
+       mtu 1390
+      interface GigabitEthernet0/0/1
+       description LAN
        mtu 1500
-      !
       interface Tunnel1
-       ip mtu 1480
+       ip mtu 1390
        ip tcp adjust-mss 1440
        tunnel source GigabitEthernet0/0/0
        tunnel mode ipsec ipv4
@@ -28,18 +30,18 @@ exhibits:
 body:
   choose: 2
   options:
-    - { id: a, text: { en: "Configure ip mtu 1390 on interface Tunnel1." } }
-    - { id: b, text: { en: "Configure mtu 1390 on interface GigabitEthernet0/0/0." } }
-    - { id: c, text: { en: "Configure ip mtu 1500 on interface Tunnel1." } }
-    - { id: d, text: { en: "Configure an ACL that drops ICMP received from Tunnel1." } }
-    - { id: e, text: { en: "Configure ip tcp adjust-mss 1350 on interface Tunnel1." } }
+    - { id: a, text: { en: "Set `mtu 1500` again on interface GigabitEthernet0/0/0." } }
+    - { id: b, text: { en: "Set `mtu 1390` on interface GigabitEthernet0/0/1 too." } }
+    - { id: c, text: { en: "Set `ip mtu 1500` on interface Tunnel1." } }
+    - { id: d, text: { en: "Drop the ICMP messages that arrive from Tunnel1." } }
+    - { id: e, text: { en: "Set `ip tcp adjust-mss 1350` on interface Tunnel1." } }
 answer: { optionIds: [a, e] }
 explanation:
   correct:
-    en: "The tunnel interface accepts inner packets of 1,480 bytes, above the 1,390 bytes that Secure Access supports, and larger packets are dropped. The MSS must be 1,350, like the value of Secure Access, or clamping must be disabled on the router."
+    en: "Cisco says never to reduce the MTU of the physical interfaces. With 1,390 bytes on the WAN interface, an inner packet of 1,390 bytes doesn't fit any more once the IPsec headers are added. The limit belongs on the tunnel interface, where it's already correct. If the router clamps the MSS, its value must match the 1,350 bytes of Secure Access."
   options:
-    b: { en: "Cisco says never to reduce the MTU of the physical interfaces. The limit is for the inner packets." }
-    c: { en: "This makes the inner packets larger still, and Secure Access drops those above its limit." }
+    b: { en: "This repeats the error of the WAN interface on the LAN side. The physical interfaces keep their MTU." }
+    c: { en: "Secure Access supports inner packets of up to 1,390 bytes, so this value would cause more loss." }
     d: { en: "Path MTU discovery needs the ICMP Fragmentation Needed messages, for UDP in particular." }
 references:
   - title: "Establish an IPsec Tunnel"

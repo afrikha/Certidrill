@@ -5,9 +5,9 @@ difficulty: 3
 status: draft
 stem:
   en: |
-    TANNERY-R9 doesn't install the cloud prefix 10.226.0.0/16, although the external LSA is in its OSPF database and no distribute list is configured. TANNERY-R1 originates this LSA. It redistributes both its BGP routes and its connected interfaces into OSPF.
+    TANNERY-R1, in area 1, redistributes BGP and connected routes into OSPF. Its next hop toward the cloud, 10.199.5.7, is on a LAN of area 1. TANNERY-R9, in area 0, doesn't install the cloud prefix 10.226.0.0/16, although the external LSA is in its OSPF database. TANNERY-R5 is the area border router.
 
-    Based on the exhibits, which change on TANNERY-R1 corrects the problem?
+    Based on the exhibits, which change corrects the problem?
 exhibits:
   - id: ex1
     title: { en: "OSPF database on TANNERY-R9 (extract)" }
@@ -28,20 +28,29 @@ exhibits:
       Routing entry for 10.199.5.0/24
         Known via "ospf 26", distance 110, metric 20, type extern 2
       ```
+  - id: ex3
+    title: { en: "TANNERY-R5 configuration (extract)" }
+    body: |
+      ```text
+      router ospf 26
+       area 1 range 10.199.0.0 255.255.0.0
+      ```
 body:
   options:
-    - { id: a, text: { en: "Redistribute BGP into OSPF with metric type 1" } }
-    - { id: b, text: { en: "Redistribute BGP into OSPF with a lower metric" } }
-    - { id: c, text: { en: "Summarize 10.226.0.0/16 with a shorter mask in OSPF" } }
-    - { id: d, text: { en: "Advertise 10.199.5.0/24 with a `network` command in OSPF" } }
+    - { id: a, text: { en: "Redistribute BGP with metric type 1 on TANNERY-R1" } }
+    - { id: b, text: { en: "Redistribute BGP with a lower metric on TANNERY-R1" } }
+    - { id: c, text: { en: "Clear the OSPF process on TANNERY-R9" } }
+    - { id: d, text: { en: "Remove the `area 1 range` command on TANNERY-R5" } }
 answer: { optionId: d }
 explanation:
   correct:
-    en: "The LSA contains a forwarding address, 10.199.5.7. OSPF installs the external route only if this address is reachable through an internal OSPF route, but TANNERY-R9 knows it through an external one. With a `network` command, 10.199.5.0/24 becomes an internal route."
+    en: "OSPF installs an external route only if its forwarding address is reachable through an intra-area or inter-area route. TANNERY-R5 advertises only the summary 10.199.0.0/16, so the longest match for 10.199.5.7 on TANNERY-R9 is the external route that comes from the redistribution. Without the summary, TANNERY-R9 receives 10.199.5.0/24 as an inter-area route, which OSPF prefers to the external one."
   options:
-    a: { en: "The metric type influences the choice between routes. The forwarding address would still be known through an external route." }
-    b: { en: "The LSA is rejected for its forwarding address, not for its metric." }
-    c: { en: "The mask doesn't matter here: the LSA is already in the database, and its forwarding address is the problem." }
+    a: { en: "The metric type influences the choice between external routes. The forwarding address would still be known through an external route." }
+    b: { en: "The route isn't installed because of its forwarding address, not because of its metric." }
+    c: { en: "The LSA is already in the database. The same LSAs and the same result would come back." }
 references:
+  - title: "Common Routing Problem with OSPF Forwarding Address - Cisco"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/open-shortest-path-first-ospf/13682-10.html
   - title: "Troubleshoot Open Shortest Path First Route Database Issues - Cisco"
     url: https://www.cisco.com/c/en/us/support/docs/ip/open-shortest-path-first-ospf/7112-26.html
