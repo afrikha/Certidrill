@@ -18,13 +18,15 @@ NGINX   $remote_addr - $remote_user [$time_local] "$request" $status $body_bytes
 | Client | `%h` | `$remote_addr` | The machine that opened the connection: a proxy or load balancer hides the real client |
 | Identity | `%l` | literal `-` | Almost always `-` |
 | User | `%u` | `$remote_user` | HTTP authentication only, not the application's login form. With a 401, Apache says not to trust it |
-| Time | `%t` | `$time_local` | Local time with its UTC offset. Apache notes when the request was **received**; NGINX writes its line at the **end** |
+| Time | `%t` | `$time_local` | Local time with its UTC offset. Apache notes when the request was **received**; NGINX writes its line at the **end**, so the start is `$msec` (time of the log write) minus `$request_time` |
 | Request | `%r` | `$request` | Method, path with query string, protocol. The body of a POST is not there |
 | Status | `%>s` | `$status` | `%s` alone gives the status before an internal redirect; `%>s` the final one |
 | Size | `%b` | `$body_bytes_sent` | Body only, **without the response headers**; Apache prints `-` for zero with `%b` and `0` with `%B` |
 | Referer, User-Agent | `%{...}i` | `$http_...` | Sent by the client: easy to forge |
 
 The common format is the same line without the last two fields. Useful additions are `%D` (duration in microseconds) and `%O` (bytes sent with headers, needs `mod_logio`) for Apache, and `$request_time` (seconds, with milliseconds), `$bytes_sent` (with headers) and `$request_length` for NGINX.
+
+Logging can be conditional: with `if=` in NGINX or `env=` in Apache, successful requests may never be written. Read the configuration before you conclude from an absence.
 
 Special characters are escaped in both. Apache writes `\"` for a quote in the request and `\xhh` for a non-printable byte; NGINX writes `\x22` for the quote. Percent-encoding, such as `%2f`, was sent by the client and appears as sent in the request line.
 
@@ -37,7 +39,7 @@ Special characters are escaped in both. Apache writes `\"` for a quote in the re
 | --- | --- | --- |
 | 200 | Success | The server answered. The application may still have shown an error page |
 | 301, 302 | Redirect | Often what a successful form login returns |
-| 401 | Authentication required or refused | A series is password guessing against HTTP authentication |
+| 401 | Authentication required or refused | A series is password guessing against HTTP authentication. One 401 without a user name, then a 200 with one, is the normal exchange |
 | 403 | Refused | The resource may exist; access is blocked |
 | 404 | Not found, or not disclosed | A burst with many different paths is a scan |
 | 500 | Unexpected error in the server | An unusual input may have broken the code: read the error log for the same second |
@@ -70,6 +72,8 @@ Read it as a sequence. One address first tries several paths within two seconds,
 | Pattern in the log | Probable activity |
 | --- | --- |
 | Many 404 on unrelated paths, one source, short time | Directory or vulnerability scan |
+| Many clients, one missing path, a referer of the site itself | A broken link, not a scan |
+| Consecutive identifiers (`/invoice/1041`, `/invoice/1042`) read by one client | Insecure direct object reference: the application does not check the owner |
 | `../`, `..%2f` or `%2e%2e` in a path or parameter | Path traversal |
 | Quotes, `UNION`, `SELECT`, comment marks in a parameter, sometimes followed by 500 | SQL injection attempt |
 | Script tags or event handlers in a parameter | Cross-site scripting attempt |
@@ -97,15 +101,16 @@ The access log says that a request came. The **error log** says what went wrong 
 It gives time, module and level, process and thread, client with port, then the message. It explains the 403 of the previous extract: a configuration rule refused the file. Two points for Apache:
 
 - Since version 2.4, "File does not exist" is logged at level `info`. With the default level, a scan full of 404 leaves **nothing** in the error log.
-- `%L` in both formats writes a common ID, so that an error can be matched with its request.
+- `%L` in both formats writes a common ID, so that an error can be matched with its request. In the access log, `-` means that the request wrote nothing in the error log.
 
 `mod_log_forensic` is an Apache module made for investigations. It writes two lines per request: one beginning with `+`, when the headers are received, with an ID, the request line and **all** headers; one beginning with `-` and the same ID when processing ends. A `+` without its `-` marks a request that never finished, perhaps the one that crashed the process. This log can contain credentials from `Authorization` headers, so protect it.
 
 **Modern applications** are often split into a reverse proxy, containers and an API:
 
-- **The real client.** Behind a proxy, every line shows the proxy's address. Apache `mod_remoteip` and NGINX `realip` replace it with the value of a header such as `X-Forwarded-For`, and must do so only for **trusted** proxies: any client can send this header with a false address.
+- **The real client.** Behind a proxy, every line shows the proxy's address. Apache `mod_remoteip` and NGINX `realip` replace it with the value of a header such as `X-Forwarded-For`, and must do so only for **trusted** proxies: any client can send this header with a false address. `mod_remoteip` trusts **every** host unless `RemoteIPInternalProxy` or `RemoteIPTrustedProxy` is set, and `set_real_ip_from 0.0.0.0/0` makes the same mistake in NGINX (`$realip_remote_addr` keeps the original address). Each proxy adds the address that connected to it at the **end** of the list, so read it from right to left and stop at the first address that is not a trusted proxy.
 - **Correlation.** NGINX `$request_id` is a unique identifier; passed to the application in a header, it links the two logs. `$upstream_addr` and `$upstream_status` tell which server behind the proxy answered, and how.
 - **JSON logs.** `log_format ... escape=json` gives events that a SIEM parses without a fragile regular expression.
+- **Forged lines.** If an application logs user input without a filter, a line break in the input starts a false line. Compare with the access log.
 - **Short-lived containers.** The file disappears with the container. Both servers can send logs elsewhere: to syslog, or for Apache to a program through a pipe.
 
 > **Exam trap.** The login page usually answers 200 or 302, whether the password was right or wrong. Failed logins of a web form are in the **application** log, not in `%u`.

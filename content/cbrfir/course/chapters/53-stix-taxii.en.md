@@ -28,7 +28,7 @@ Where to look for the topic's words:
 | `created_by_ref` | The identity that made the claim; only this creator may publish new versions |
 | `revoked` | `true`: withdrawn for good, stop using it |
 | `confidence` | 0–100, the creator's confidence in the object. Absent means **not specified**, not zero |
-| `object_marking_refs` | Sharing rules, such as TLP |
+| `object_marking_refs` | Sharing rules, such as TLP, for the whole object. `granular_markings` mark only the properties named in `selectors` |
 | `external_references` | Report, CVE, ATT&CK technique |
 
 If you disagree with somebody else's object, you don't modify it: you create your own object and can link it with `derived-from`, or publish an `opinion` or a `note`.
@@ -121,7 +121,7 @@ This is the most useful distinction of the topic:
 }
 ```
 
-The reporting organization saw the indicator three times. The raw connections are in the `observed-data` object, and `where_sighted_refs` names who saw it: remove or mark that reference if you must not reveal the victim. A `count` of **0** is valid and useful: "we looked and did not see it".
+The reporting organization saw the indicator three times. The raw connections are in the `observed-data` object, and `where_sighted_refs` names who saw it: remove or mark that reference if you must not reveal the victim. A `count` of **0** is valid and useful: "we looked and did not see it". Don't mix `count` with `number_observed`: one sighting can rest on thousands of observations.
 
 > **Exam trap.** A list of IP addresses in an `observed-data` object is not a block list. It can contain a public DNS resolver or an update server. Only an `indicator`, or your own analysis, gives the reason to act.
 
@@ -163,9 +163,9 @@ From known to unknown: your log matches the domain; the `indicates` relationship
 [ipv4-addr:value ISSUBSET '203.0.113.0/24']
 ```
 
-(The hash is shortened for reading.) The first pattern describes **beaconing**: one connection does not match, five in 30 minutes do. The second needs the file first, then the registry key, within 5 minutes; the same events in the reverse order don't match. The third covers a whole /24, with a high risk of false positives: monitor before you block. In the second, `'SHA-256'` is in quotes because the name contains a hyphen.
+(The hash is shortened for reading.) The first pattern describes **beaconing**: one connection does not match, five in 30 minutes do. The second needs the file first, then the registry key (or both at the same time), less than 300 seconds apart: exactly 300 is too late. The same events in the reverse order don't match. The third covers a whole /24, with a high risk of false positives: monitor before you block. In the second, `'SHA-256'` is in quotes because the name contains a hyphen.
 
-> **Exam trap.** `[A] AND [B]` can be satisfied by two different observations; `[A AND B]` needs both conditions in one. Moving a bracket changes the detection.
+> **Exam trap.** `[A] AND [B]` needs two **different** observations; `[A AND B]` needs both conditions in one. Moving a bracket changes the detection.
 
 <!-- section: taxii | objectives: 5.5.1 -->
 ## TAXII 2.1: how the data travels
@@ -203,10 +203,10 @@ A collection is request and response: the client asks. A **channel** is publish 
 
 | Code | Meaning | Check |
 | --- | --- | --- |
-| 401 | Not authenticated | Account, token |
+| 401 | Not authenticated (a collection may answer 404 instead) | Account, token |
 | 403 | No access to this resource | Rights, `can_read`, `can_write` |
 | 404 | Not found, **or** hidden because you have no access | Id, API root, then rights |
-| 406 | `Accept` header not valid | Media type and version |
+| 406 | `Accept` header not valid | Media type and version: often a STIX media type instead of `application/taxii+json;version=2.1` |
 | 415 | `Content-Type` of a POST not supported | Same |
 | 422 | The server can't process the objects | STIX version and content |
 

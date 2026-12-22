@@ -9,12 +9,12 @@ NIST SP 800-61 Rev. 2 states the team's primary goal in a few words: **minimizin
 | --- | --- | --- |
 | Respond quickly and in the same way each time | Policy, plan, tested procedures, known roles | Improvise, then document |
 | Confirm and prioritize | Validate the report; rank by scope, likely impact, time-critical nature and resources | First come, first served |
-| Limit damage | Contain before the attacker expands | Eradicate one host while others are still active |
+| Limit damage | Contain hosts, accounts and open sessions before the attacker expands. An earlier search does not clear a host that shows new activity | Eradicate one host while others are still active |
 | Establish what happened and why | Sequence of events, affected assets, root cause; look on hosts not known to be targeted | Stop at the first infected host |
 | Preserve evidence | Records and collected data keep their integrity and provenance | Rebuild first, investigate later |
 | Remove the cause and restore | Eradicate malware, persistence and the exploited weakness; restore from **checked** backups | Restore, then patch "when possible" |
 | Inform the right people | Coordination, notification, public communication, information sharing | Tell everyone everything |
-| Improve | Feed lessons learned back into plans, controls and detection | Close the ticket when service is back |
+| Improve | Feed lessons learned back into plans, controls and detection. Rev. 2: a small incident needs a limited analysis, unless it used a new attack method of widespread concern | Close the ticket when service is back |
 
 Two things are **not** primary goals. Identifying the attacking host or person can be useful, but Rev. 2 warns that it can be time-consuming and futile and can distract the team from containment, eradication and recovery. Punishing a user or a team is not a goal at all: it makes people report later.
 
@@ -46,9 +46,11 @@ Rev. 3 says that every response strategy has trade-offs, mainly between a quick 
 | Service availability | A clinic's only server: block one flow or switch to a standby before isolating it |
 | Time and resources needed | A firewall rule in minutes against a redesign in weeks |
 | Effectiveness | Partial or full containment: does the attacker have another way in? |
-| Duration of the solution | Emergency workaround of a few hours, temporary measure of two weeks, or permanent fix |
+| Duration of the solution | Emergency workaround of a few hours, temporary measure of two weeks, or permanent fix. Write down when a temporary measure ends and who removes it |
 
 Watching the attacker on purpose, by redirection to a sandbox, delays containment. NIST asks the team to discuss it **with the legal department first**, because the attacker could compromise other systems in the meantime.
+
+To **prioritize**, Rev. 2 combines three ratings. Functional impact: Low (all critical services work, less efficiently), Medium (a critical service is lost for some users), High (lost for all). Information impact: privacy breach, proprietary breach, integrity loss. Recoverability: regular, supplemented, extended, not recoverable. High functional impact with an easy recovery is the ideal candidate for immediate action. Data already posted in public is not recoverable: a more strategic team plans the outreach.
 
 > **Exam trap.** Disconnecting a host is not always the end of the damage: Rev. 2 gives the case of a malicious process that destroys data when its regular pings fail. Isolation is still often right, but the playbook must say what to check after it.
 
@@ -69,7 +71,7 @@ A playbook is one way to write procedures so that they are easier to use under p
 <!-- section: playbook-elements | objectives: 5.2.1 -->
 ## The elements to look for
 
-Neither NIST revision prints a mandatory list of playbook elements. The list below combines what SP 800-61 expects from procedures and communication with the parts of a CACAO 2.0 playbook, the OASIS specification for machine-readable playbooks. For complete examples, Rev. 3 points to the CISA incident and vulnerability response playbooks.
+Neither NIST revision prints a mandatory list of playbook elements. AWS suggests one of its own: scenario and goal, prerequisites, stakeholders and contacts, steps by phase, expected outcome. The list below combines what SP 800-61 expects from procedures and communication with the parts of a CACAO 2.0 playbook, the OASIS specification for machine-readable playbooks. For complete examples, Rev. 3 points to the CISA incident and vulnerability response playbooks.
 
 | Element | Evaluate it with this question | Weak wording |
 | --- | --- | --- |
@@ -78,9 +80,9 @@ Neither NIST revision prints a mandatory list of playbook elements. The list bel
 | Severity and priority | Which facts give which level? | "Use judgment" |
 | Roles and owners | Who leads, who does each step, who replaces them? | "The team isolates the host" |
 | Ordered steps and decisions | What next if the answer is yes, no or unknown? | A list with no branches |
-| Inputs and tools | Which logs, console, account and access are needed, and are they available? | "Check the logs" |
+| Inputs and tools | Which logs, console, account and access are needed, and are they available? Are the permissions granted and tested in advance? | "Check the logs" |
 | Evidence handling | What is collected **before** a destructive step, and where is it stored? | Missing |
-| Escalation | At which threshold, to whom, how fast? | "Escalate if needed" |
+| Escalation | At which threshold, to whom, how fast? How long to wait without an answer, and who is next? | "Escalate if needed" |
 | Communication | Who is told what, when, by which channel, including one the attacker can't read? | "Inform stakeholders" |
 | Exit criteria | What proves containment, eradication and return to service? | "Close when fixed" |
 | Failure path | What if a step fails or gets no answer in time? | Missing |
@@ -108,7 +110,7 @@ The trigger is good: two observable events. The rest fails:
 
 - **Order.** Isolation (step 2) comes after a rebuild, so the malware keeps spreading during the reimage. Isolation is the first action, then evidence, then scope, then the rebuild.
 - **Evidence.** The reimage destroys memory and disk before anything is collected, so the root cause can't be found.
-- **Scope.** The search for other hosts comes at the end. Restored files can be encrypted again through a share by a host that nobody has found.
+- **Scope.** The search for other hosts comes at the end. Restored files can be encrypted again through a share by a host that nobody has found. A file hash alone misses a variant: search for the addresses and the signs of persistence too.
 - **Backup.** Rev. 3 asks you to check restoration assets for indicators of compromise and corruption **before** use. "The latest backup" can hold encrypted files.
 - **Escalation.** No threshold. Better: "more than 3 hosts, any server, or any sign of data theft: incident lead within 15 minutes".
 - **Exit and lessons.** Closing after the user is informed skips the verification of the entry point and the after-action report.
@@ -140,7 +142,7 @@ In CACAO 2.0 a playbook is a JSON workflow. Every workflow has at least a start 
 
 The `timeout` is in milliseconds, so 900000 is 15 minutes. If nobody answers, the step has failed and the workflow follows `on_failure`; without that property, the playbook's exception handler runs. A playbook with neither can stop in silence during the night.
 
-CACAO types help to see what an extract covers: notification, detection, investigation, prevention, **mitigation** (limit the impact while a real fix isn't possible yet, such as a quarantine) and **remediation** (return to a known good state). Mitigation usually comes first and is then reversed. `impact` rates what **running the playbook** may do to the organization, not the incident: a read-only investigation is low, a playbook that changes firewall rules is higher.
+CACAO types help to see what an extract covers: notification, detection, investigation, prevention, **mitigation** (limit the impact while a real fix isn't possible yet, such as a quarantine) and **remediation** (return to a known good state). Mitigation usually comes first and is then reversed. `impact` rates what **running the playbook** may do to the organization, not the incident: a read-only investigation is low, a playbook that changes firewall rules is higher. `severity` rates the conditions that the playbook addresses, and `priority` is inverted: 1 is the highest. After a `parallel` step, the workflow waits for **all** the branches.
 
 | Step | Automate? |
 | --- | --- |
@@ -154,7 +156,7 @@ Rev. 3 recommends considering automatic containment **and** letting incident han
 <!-- section: test-maintain | objectives: 5.1.1, 5.2.1 -->
 ## Test and maintain
 
-Exercises (tabletop discussions, simulations) check people and decisions; a technical test checks that each command, account and integration works. Review the playbook periodically and after each use, when a tool, a contact or a legal duty changes. An exercise that ends with "the VPN account in step 4 no longer exists" is a success: the fault was found before the incident.
+Exercises check people and decisions: a **tabletop** exercise is discussion only, in a **functional** exercise the staff perform their duties in a simulated environment; a technical test checks that each command, account and integration works. Review the playbook periodically and after each use, when a tool, a contact or a legal duty changes. An exercise that ends with "the VPN account in step 4 no longer exists" is a success: the fault was found before the incident.
 
 Useful measures relate to the goals: time to detect, to contain and to recover, share of incidents with a confirmed root cause, steps that failed. The number of closed tickets measures activity, not impact.
 

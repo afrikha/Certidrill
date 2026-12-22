@@ -34,7 +34,7 @@ A practical order: copy and hash, identify the type from the header, look up the
 | `FF D8 FF` | not readable | JPEG |
 | `23 21` | `#!` | Script with an interpreter line |
 
-`file` compares the content with a magic database and ignores the name; `od` or `hexdump` shows the bytes.
+`file` compares the content with a magic database and ignores the name; `od` or `hexdump` shows the bytes. `od -x` prints two-byte numbers in the byte order of the station: on an Intel processor, `4d 5a` appears as `5a4d`. Use `od -t x1` as below.
 
 ```text
 $ file *
@@ -52,7 +52,7 @@ How to judge each line:
 - `invoice_q3.pdf` and `notes.txt` are executables with a document name: a strong sign of masquerading. Next: hash lookup, static analysis, search for the hash on other hosts.
 - `photo.png` is a JPEG with the wrong extension: a mismatch between two harmless formats is weak evidence and often a user error.
 - `scan_0412.jpg` is an archive: list and extract its members in the lab, then triage **each member**.
-- `plan.docm` matches its type, and `file` says nothing about macros. List the container: an Office file with macros holds a `vbaProject.bin` part.
+- `plan.docm` matches its type, and `file` says nothing about macros. List the container: an Office file with macros holds a `vbaProject.bin` part. The members are normally compressed, so `strings` on the document does not show the macro code.
 
 ```text
 $ python3 -m zipfile -l plan.docm
@@ -105,7 +105,7 @@ c3bbfc7dfd210672  2.94  MISMATCH  photo.png
 f590776b449af73e  3.80  ok        update.txt
 ```
 
-The middle column is the Shannon entropy in bits per byte, from 0 (one repeated value) to 8 (uniform). High entropy means compressed **or** encrypted: normal for a JPEG or a ZIP, unusual for the whole of an executable. Read the script's limits too: `ok` only means "no mismatch with the five signatures I know". `update.txt` is really a Bash script, which `file` reports and this script misses, and `blob.dat` has no known header at all.
+The middle column is the Shannon entropy in bits per byte, from 0 (one repeated value) to 8 (uniform). High entropy means compressed **or** encrypted: normal for a JPEG or a ZIP, unusual for the whole of an executable. The value of a whole file can mislead: compressed resources raise it, added zeros lower it, so measure the executable sections. Read the script's limits too: `ok` only means "no mismatch with the five signatures I know". `update.txt` is really a Bash script, which `file` reports and this script misses, and `blob.dat` has no known header at all.
 
 <!-- section: strings | objectives: 4.5.1 -->
 ## What strings shows
@@ -114,7 +114,7 @@ The middle column is the Shannon entropy in bits per byte, from 0 (one repeated 
 
 | Option | Use |
 | --- | --- |
-| `-n 8` | Minimum length 8: less noise |
+| `-n 8` | Minimum length 8: less noise. `-n 3` also finds shorter texts such as `cmd` |
 | `-a` | Scan the whole file; `-d` reads only initialized, loaded data sections |
 | `-t x` | Offset of each string in hexadecimal, to find it in a hex editor or a section |
 | `-e l` | 16-bit little-endian characters: the UTF-16LE strings of Windows programs |
@@ -166,6 +166,8 @@ The symbol table was stripped, so the program's own function names are gone. The
 
 > **Exam trap.** `-d` disassembles only the sections expected to hold code. `-D` also decodes data as if it were instructions, so nonsense instructions in `.data` or `.rodata` are an artifact of the option, not hidden code.
 
+Never run `ldd` on an untrusted file: it can execute code from it. `objdump -p file | grep NEEDED` lists the libraries without that risk.
+
 <!-- section: packed-binaries | objectives: 4.4.1, 4.5.1 -->
 ## Recognize a packed binary
 
@@ -189,7 +191,7 @@ Idx Name          Size      VMA               LMA               File off  Algn
 | Very short import list | `objdump -p` lists only `LoadLibraryA`, `GetProcAddress`, `VirtualProtect` and `ExitProcess` from KERNEL32.DLL |
 | High entropy, few strings | 7.26 in the triage list |
 
-`LoadLibraryA` and `GetProcAddress` let the program find its real functions at run time, so the short list hides its capabilities. An ELF file packed with UPX goes further: it has no section headers, `objdump -h` prints an empty list and `objdump -d` shows **nothing**. That is not an empty program: `readelf -l` still shows the segments that will be loaded.
+`LoadLibraryA` and `GetProcAddress` let the program find its real functions at run time, so the short list hides its capabilities. An ELF file packed with UPX goes further: it has no section headers, `objdump -h` prints an empty list and `objdump -d` shows **nothing** (nor does `-D`, which also works by section). That is not an empty program: `readelf -l` still shows the segments that will be loaded.
 
 Next step: unpack a copy with the packer's own tool if it is known (`upx -d`), otherwise let the sample unpack itself in an isolated sandbox and analyze the memory. Then repeat the triage on the unpacked file, which has a **new hash** to record.
 
@@ -212,6 +214,8 @@ The columns are the address, the instruction bytes and the instruction. In AT&T 
 
 Where is the encoded data? The strings listing had an unreadable text at `0x3010`. Its 18 bytes, XORed with `0x5a` by a one-line Python script, give `status.example.net`: a host name that `strings` could not show. The next step follows: search DNS and proxy logs for that name, and the other endpoints for the file hash.
 
+Two conversions help. An x86 processor stores a constant with the lowest byte first: `$0xa0200c0` becomes the bytes `c0 00 02 0a`, the address 192.0.2.10. A port is read in network order: `$0xbb01` becomes `01 bb`, port 443. And `objdump -h` turns a file offset into an address: offset, minus the `File off` of the section, plus its `VMA`.
+
 | Pattern | Usual meaning |
 | --- | --- |
 | `xor %eax,%eax` (same register twice) | Set the register to zero: ordinary compiler output |
@@ -232,7 +236,12 @@ Where is the encoded data? The strings listing had an unreadable text at `0x3010
 | Unknown hash, valid signature, unusual path | Keep analyzing: signatures can be stolen or abused, and the path is the anomaly |
 | Office file with a macro part, or a script | Extract and read the code without opening the document in Office |
 | Packed or encoded | Unpack or decode a copy, or run it in a sandbox; hash the result |
-| Archive, encrypted with a password | Find the password in the delivery message; the content cannot be judged from outside |
+| Archive, encrypted with a password | Find the password in the delivery message; the content cannot be judged from outside, but a ZIP can still show the member names: search the endpoints for them |
+| DLL | It cannot be run directly: find the process that loaded it, and the exported function that was called |
+| Very large file, zeros after the last section | Binary padding, made to escape scanners: analyze a reduced copy, record both hashes |
+| Office document without macros but with an external template | Look for the request in the proxy logs and get the template, which can hold macros |
+| Disk image (ISO) or shortcut (LNK) | Image: triage each member, which may have no Mark-of-the-Web. Shortcut: read the target and its arguments |
+| `U+202E` in the name | Right-to-left override: the text after it is displayed in reverse. Read the stored name, whose extension is the real one |
 | Sandbox shows nothing, static analysis shows network and decoding code | Don't close: change the environment or run time, then disassemble the conditions before the quiet part |
 | The file contains confidential data | Search by hash first; don't upload the file to a service that shares samples |
 

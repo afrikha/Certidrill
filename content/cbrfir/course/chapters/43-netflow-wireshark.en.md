@@ -3,7 +3,7 @@ Topic 4.3 names two tools that answer different questions. **NetFlow** tells who
 <!-- section: reading-flow-records | objectives: 4.3.1 -->
 ## Reading a flow record
 
-A flow is a set of packets with common properties that pass an observation point during a time interval. RFC 3954 (NetFlow version 9) sends the records from an exporter (router, switch, firewall) to a collector. On IOS XE, Flexible NetFlow shows its cache with `show flow monitor <name> cache format table`. The columns depend on the record that was configured. Names in **uppercase are key fields**, which separate one flow from another; names in **lowercase are nonkey fields**, collected as extra data.
+A flow is a set of packets with common properties that pass an observation point during a time interval. RFC 3954 (NetFlow version 9) sends the records from an exporter (router, switch, firewall) to a collector. On IOS XE, Flexible NetFlow shows its cache with `show flow monitor <name> cache format table`. The columns depend on the record that was configured. Names in **uppercase are key fields**, which separate one flow from another; names in **lowercase are nonkey fields**, collected as extra data ([command reference](https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9400/software/release/16-12/command_reference/b_1612_9400_cr/flexible_netflow_commands.html)).
 
 | Field | What to read in it |
 | --- | --- |
@@ -24,8 +24,8 @@ The flag values add up: FIN `0x01`, SYN `0x02`, RST `0x04`, PSH `0x08`, ACK `0x1
 
 Three limits come back in questions:
 
-- **One direction per record.** A conversation normally gives two records. Read both to compare the volume sent and received.
-- **Long flows are cut.** A record is exported at the end of the session, after an inactivity timeout, or regularly for a long flow. IOS XE defaults are 15 seconds inactive and 1,800 seconds active. A ten-hour session therefore appears as many records: add them before you judge duration or volume.
+- **One direction per record.** A conversation normally gives two records. Read both to compare the volume sent and received. If one is missing, the return path may cross a device that does not export. If two exporters are on the path, both report the same session: count it once.
+- **Long flows are cut.** A record is exported at the end of the session, after an inactivity timeout, or regularly for a long flow. The IOS XE defaults are 15 seconds inactive and 1,800 seconds active ([`cache` command](https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/fnetflow/command/fnf-cr-book/fnf-c1.html)). A ten-hour session therefore appears as many records: add them before you judge duration or volume.
 - **Sampling.** With one packet in N, short flows disappear. A scan can be invisible, and no record does not mean no connection.
 
 > **Exam trap.** NetFlow has no payload. It never proves which file was sent, which command ran or which user acted. It proves that a volume passed between two addresses at a given time, and it still works when the content is encrypted.
@@ -59,6 +59,7 @@ Read it line by line:
 | Long quiet connection | One session for hours, few bytes in both directions |
 | Exfiltration | Outgoing bytes far above incoming, new destination, unusual hour |
 | DNS tunneling | High volume on UDP 53, or port 53 to a server that is not the company's resolver |
+| ICMP channel | Large or continuous echo traffic to one outside address. In a capture, the replies do not return the data of the requests, as RFC 792 requires |
 | Denial of service | Many sources or a huge packet count to one target; many `0x02` for a SYN flood |
 
 Cisco Secure Network Analytics gives names to some of these. **Suspect Quiet Long Flow** is a two-way connection that stays open with little data; **Suspect Data Loss** is an upload to outside hosts above a threshold. Its guide warns that heartbeats and long flows can be legitimate, for example remote desktop or a web page that refreshes.
@@ -96,8 +97,9 @@ Details that decide an item:
 | Suspicion | Display filter |
 | --- | --- |
 | Scan from one host | `ip.src == 10.20.5.41 && tcp.flags.syn == 1 && tcp.flags.ack == 0` |
+| Open ports found by the scan | `ip.dst == 10.20.5.41 && tcp.flags.syn == 1 && tcp.flags.ack == 1` |
 | Closed ports that answer | `ip.dst == 10.20.5.41 && tcp.flags.reset == 1` |
-| Upload in clear HTTP | `http.request.method == "POST" && http.content_length > 1000000` |
+| Upload in clear HTTP | `http.request.method == "POST" && http.content_length > 1000000` (hides the smaller requests: remove the size condition to measure the volume) |
 | Rare or false user agent | `http.user_agent contains "scan-tool"` |
 | Failed logins on a web server | `http.response.code == 401` |
 | TLS destinations by name | `tls.handshake.type == 1 && tls.handshake.extensions_server_name` |
@@ -123,7 +125,7 @@ frame.time_relative  frame.time_delta_displayed  ip.dst        tls.handshake.ext
 
 The connections come every 300 seconds, give or take two. **It proves** an automatic process: no person clicks with that regularity. **It does not prove** malware, because update clients and monitoring agents do the same. The server name is written by the client and can be false. **Next step:** identify the process on the endpoint, check the reputation and age of the name, and look for the same destination on other hosts.
 
-Use `frame.time_delta_displayed` for this work: it measures the time since the previous **displayed** packet. `frame.time_delta` measures from the previous captured packet, whatever it was.
+Use `frame.time_delta_displayed` for this work: it measures the time since the previous **displayed** packet. Keep one destination in the filter, otherwise the column mixes the intervals of several servers. `frame.time_delta` measures from the previous captured packet, whatever it was.
 
 **DNS tunneling.** Data hidden in DNS needs many queries, long names and few repeated names:
 
@@ -152,7 +154,7 @@ A usual order: start from an indicator or an alert, search the flows for every h
 
 Capture early if the session is still active, because packets that nobody saved cannot be recovered. But weigh it against the damage. With 1.4 GB already sent and the transfer still running, containment comes first, and the flow records already keep the proof of the volume.
 
-> **Exam trap.** "The capture shows nothing" can mean that the sensor was in the wrong place or started too late. Check where and when it was made before you conclude that the traffic did not exist.
+> **Exam trap.** "The capture shows nothing" can mean that the sensor was in the wrong place, started too late or used a capture filter that rejected the packets. Outside a firewall that translates addresses, the sensor sees the translated address and port, not the internal ones. Check where, when and how it was made before you conclude that the traffic did not exist.
 
 <!-- section: key-points -->
 ## Key points

@@ -22,7 +22,7 @@ ATT&CK spreads the same actions over several tactics, among them Stealth, Defens
 
 Geography is used in three ways.
 
-**Hiding the origin.** With a multi-hop proxy, traffic crosses several relays. ATT&CK states the limit exactly: a defender can typically identify the last proxy before the network, and may not be able to identify those behind it. Relays can be Tor nodes, rented servers or compromised home routers, so an address in the victim's own country is no sign of innocence.
+**Hiding the origin.** With a multi-hop proxy, traffic crosses several relays. ATT&CK states the limit exactly: a defender can typically identify the last proxy before the network, and may not be able to identify those behind it. Relays can be Tor nodes, rented servers or compromised home routers, so an address in the victim's own country is no sign of innocence. A forged source address is unlikely once a connection was established; UDP and ICMP are easier to forge.
 
 ```text
 Sign-in record (UTC)   User     Source address   GeoIP country   Result
@@ -48,13 +48,13 @@ Obfuscation makes the content hard to read. Evasion makes the control fail to se
 | What you find | Why it misleads | Examiner's answer |
 | --- | --- | --- |
 | Extension that does not match the content | Reviews filtered by extension miss it | Read the file header, not the name |
-| Archive or volume protected by a password | The header may reveal the format, not the content | Collect memory before shutdown; look for the original files and the tool that made the archive |
+| Archive or volume protected by a password | The header may reveal the format, not the content | Collect memory before shutdown; look for the original files, the tool that made the archive and its command line (event 4688, if command lines are recorded) |
 | Image that hides other data (steganography) | The file opens normally | Look for several versions of the same image and for the tool; NIST warns that extraction is often unsuccessful |
 | NTFS alternate data stream | The directory listing and the visible size do not show it | Use a tool that lists streams, on a full image |
 | Program named like a system file, in another directory | The name reassures | Check the path, signature and parent process |
 | Sandbox report with no activity | The sample detected the virtual machine, slept, or waited for a condition | Read the report for the checks themselves, then rerun with a longer time or another environment |
 
-A sandbox that sees nothing is the classic item. ATT&CK separates two reasons. In **Virtualization/Sandbox Evasion**, the code looks for signs of an analysis environment and stops if it finds them. In **Execution Guardrails**, it looks for a value expected on the target (a domain name, a share, an address) and runs only if it finds it. A longer analysis can defeat a sleep; it does nothing against a guardrail that waits for the victim's domain name.
+A sandbox that sees nothing is the classic item. ATT&CK separates two reasons. In **Virtualization/Sandbox Evasion**, the code looks for signs of an analysis environment and stops if it finds them. In **Execution Guardrails**, it looks for a value expected on the target (a domain name, a share, an address) and runs only if it finds it. A longer analysis can defeat a sleep, unless the sandbox shortens the pauses: a sample that reads the clock before and after its pause notices it. More time does nothing against a guardrail that waits for the victim's domain name: supply the missing value (share, domain name, public address).
 
 For silent controls, look at the control itself before the malware. Did the agent stop reporting, and when? Did its configuration change? Sysmon records its own service state changes (event 4) and configuration changes (event 16). An endpoint that disappears from the console while it still answers on the network is a finding.
 
@@ -70,7 +70,7 @@ For silent controls, look at the control itself before the malware. Did the agen
 | Disk content or structure wipe | Sectors, or the boot record and partition structure, are overwritten | A damaged structure can leave content behind; wiped content is lost |
 | Encryption for impact | Files are unreadable without the key | Backups, or a key if one can be found |
 | Deletion of shadow copies and backup catalogs | Recovery functions are removed, often just before encryption | Offline or remote backups |
-| Deletion of cloud objects, images or virtual machines | The platform removes the resource | Provider versions and retention, if enabled; the audit log of the deletion |
+| Deletion of cloud objects, images or virtual machines | The platform removes the resource | Provider versions and retention, if enabled; the audit log of the deletion. In a versioned S3 bucket, a deletion without a version ID only adds a delete marker; with a version ID, it is permanent |
 
 What you do next decides how much survives:
 
@@ -94,7 +94,7 @@ Record Number  Attribute Type        Created                     Modified       
 * 48213        FILE_NAME             2026-11-16 22:41:37.518204  2026-11-16 22:41:37.518204  wuhelper.dll
 ```
 
-(Other columns omitted.) **It suggests** timestomping: the visible date is years older than the kernel's date, and its seconds are suspiciously round. **It does not prove** it alone. Installers and archive tools can set old dates, a move or rename updates `$FILE_NAME`, and an attacker can alter both sets. SP 800-86 also reminds you that a copy keeps the modification time, and that the clock itself may be wrong. **Next step:** look for an independent record of the same moment, such as Sysmon event 2 (a process changed a file creation time, with the process), a process creation event, or the first sighting in the endpoint console.
+(Other columns omitted.) **It suggests** timestomping: the visible date is years older than the kernel's date, and its seconds are suspiciously round. **It does not prove** it alone. Installers and archive tools can set old dates, a move or rename updates `$FILE_NAME`, and an attacker can alter both sets. SP 800-86 also reminds you that a copy keeps the modification time, and that the clock itself may be wrong. On Linux, a program can set the modification time (mtime), but the change time (ctime) records when the inode last changed. **Next step:** look for an independent record of the same moment, such as Sysmon event 2 (a process changed a file creation time, with the process), a process creation event, or the first sighting in the endpoint console.
 
 **Cleared logs.** Clearing the Windows Security log generates event 1102. It names the account and the logon ID:
 
@@ -109,19 +109,21 @@ Record Number  Attribute Type        Created                     Modified       
 <SubjectLogonId>0x7c41e9</SubjectLogonId>
 ```
 
-(Fields extracted from the event XML.) **It proves** that the log was cleared at that time in a session of `svc-backup`. **It does not prove** who was behind the account, nor what was erased. **Next step:** search for the logon ID in the forwarded copy of event 4624 to find the source of the session, then rebuild the missing period from the collector.
+(Fields extracted from the event XML.) **It proves** that the log was cleared at that time in a session of `svc-backup`. **It does not prove** who was behind the account, nor what was erased. **Next step:** search for the logon ID in the forwarded copy of event 4624 to find the source of the session, then rebuild the missing period from the collector. Old events that are missing **without** an event 1102 can simply have been overwritten, because the log reached its maximum size.
+
+**Changed clock.** Event 4616 records each change of the system time, with the previous and the new time. Use it to correct the events in between, and follow the record IDs, not the times.
 
 **Erased history and backups.** A missing `.bash_history`, or an empty PowerShell history file, removes the user's list of commands. It does not remove audit records, process creation events or endpoint telemetry.
 
 | Lost or doubtful on the host | Independent source |
 | --- | --- |
 | Local event log | Log collector, SIEM |
-| File times | Process events, backup of an earlier day, endpoint console |
+| File times | Process events, endpoint console, backups: the first one that contains the file gives its latest possible arrival date |
 | Command history | Process creation events with command line, if enabled; audit log |
 | Connections of a dead process | Flow records, firewall and DNS logs |
 | Deleted file | Backup, mail gateway, sandbox submission, hash seen by other hosts |
 
-> **Exam trap.** The best answer to cleared logs is prepared **before** the incident: forward logs in near real time to a server that host administrators cannot modify. Larger local logs or stricter local permissions do not resist an attacker who has administrator rights.
+> **Exam trap.** The best answer to cleared logs is prepared **before** the incident: forward logs in near real time to a server that host administrators cannot modify. A collector in the same domain needs administrators of its own, because a domain administrator could change it. Larger local logs or stricter local permissions do not resist an attacker who has administrator rights.
 
 <!-- section: key-points -->
 ## Key points
