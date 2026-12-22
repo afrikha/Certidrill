@@ -25,6 +25,7 @@ Started 2026-12-22, while PR #60 (wave 6) was waiting for CI, on the owner's ins
 | C-dcaci-4 | OK : chapitres 33, 34, 41, 42 (EN), check-cert 0 problème ; Export Route Control Subnet : guide 6.2(x) et livre blanc L3Out en désaccord, enseigné pour le transit seulement |
 | C-dcaci-2 | OK : chapitres 14, 15, 16, 17 (EN), check-cert 0 problème ; ESG : sources Cisco en désaccord (EPG externe, labels de contrat, sélecteur par nom de VM), à éviter dans les questions |
 | C-dcaci-1 | OK : chapitres 00, 11, 12, 13 (EN), check-cert 0 problème ; F0467 et Enforce Domain Validation : pages en désaccord, à éviter dans les questions |
+| C-enauto-2 | OK : chapitres 22, 23, 24, 25 (EN), check-cert 0 problème ; gestionnaire iosxe de ncclient : clé d'hôte inconnue acceptée même avec hostkey_verify=True (à corriger dans AUTOCOR, chapitre 14) |
 
 ## Review / FIX notes
 - DCCOR, chapitre 17 et questions liées : SCVMM et vPod présentés comme pris en charge, à vérifier (rapport A-dcaci).
