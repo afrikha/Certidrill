@@ -1,0 +1,46 @@
+id: encc-5b-ospf-default-into-bgp
+objective: "5.2.2"
+type: multi
+difficulty: 3
+status: draft
+stem:
+  en: |
+    LIBRARY-R2 must advertise a default route to an AWS transit gateway, so that the VPCs use the internet access of the campus. It learns the default route from OSPF. The other campus prefixes are advertised, but not 0.0.0.0/0. No outbound filter is configured.
+
+    Based on the exhibits, which two changes on LIBRARY-R2 can each solve the problem? (Choose two.)
+exhibits:
+  - id: ex1
+    title: { en: "LIBRARY-R2 routing table (extract)" }
+    body: |
+      ```text
+      O*E2     0.0.0.0/0 [110/1] via 10.244.0.1, 2d03h, GigabitEthernet2
+      O        10.244.8.0/24 [110/20] via 10.244.0.1, 2d03h, GigabitEthernet2
+      ```
+  - id: ex2
+    title: { en: "LIBRARY-R2 configuration (extract)" }
+    body: |
+      ```text
+      router bgp 65144
+       address-family ipv4
+        redistribute ospf 44 match internal external 1 external 2
+        neighbor 169.254.144.1 activate
+      ```
+body:
+  choose: 2
+  options:
+    - { id: a, text: { en: "Add `network 0.0.0.0` to the BGP address family" } }
+    - { id: b, text: { en: "Add `nssa-external 2` to the match types of the redistribution" } }
+    - { id: c, text: { en: "Add `default-information originate` to the BGP address family" } }
+    - { id: d, text: { en: "Add `bgp redistribute-internal` to the BGP process" } }
+    - { id: e, text: { en: "Add `default-information originate always` to the OSPF process" } }
+answer: { optionIds: [a, c] }
+explanation:
+  correct:
+    en: "The redistribution from OSPF into BGP leaves out the default route, even when the external types are included. Cisco documents two methods: `default-information originate` in BGP together with the redistribution, or `network 0.0.0.0`, which needs the default route in the routing table. LIBRARY-R2 has this route."
+  options:
+    b: { en: "The default route is an E2 route, not an N2 route." }
+    d: { en: "This command allows the redistribution of iBGP routes into an interior protocol." }
+    e: { en: "This sends a default route into OSPF, toward the campus. It adds nothing to BGP." }
+references:
+  - title: "Understand OSPF Route Redistribution into BGP - Cisco"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/5242-bgp-ospf-redis.html

@@ -1,0 +1,47 @@
+id: encc-5b-ospf-forwarding-address
+objective: "5.2.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    TANNERY-R9 doesn't install the cloud prefix 10.226.0.0/16, although the external LSA is in its OSPF database and no distribute list is configured. TANNERY-R1 originates this LSA. It redistributes both its BGP routes and its connected interfaces into OSPF.
+
+    Based on the exhibits, which change on TANNERY-R1 corrects the problem?
+exhibits:
+  - id: ex1
+    title: { en: "OSPF database on TANNERY-R9 (extract)" }
+    body: |
+      ```text
+      TANNERY-R9# show ip ospf database external 10.226.0.0
+        LS Type: AS External Link
+        Link State ID: 10.226.0.0 (External Network Number )
+        Advertising Router: 10.255.26.1
+              Metric Type: 2 (Larger than any link state path)
+              Forward Address: 10.199.5.7
+      ```
+  - id: ex2
+    title: { en: "Routing table on TANNERY-R9 (extract)" }
+    body: |
+      ```text
+      TANNERY-R9# show ip route 10.199.5.7
+      Routing entry for 10.199.5.0/24
+        Known via "ospf 26", distance 110, metric 20, type extern 2
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Redistribute BGP into OSPF with metric type 1" } }
+    - { id: b, text: { en: "Redistribute BGP into OSPF with a lower metric" } }
+    - { id: c, text: { en: "Summarize 10.226.0.0/16 with a shorter mask in OSPF" } }
+    - { id: d, text: { en: "Advertise 10.199.5.0/24 with a `network` command in OSPF" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "The LSA contains a forwarding address, 10.199.5.7. OSPF installs the external route only if this address is reachable through an internal OSPF route, but TANNERY-R9 knows it through an external one. With a `network` command, 10.199.5.0/24 becomes an internal route."
+  options:
+    a: { en: "The metric type influences the choice between routes. The forwarding address would still be known through an external route." }
+    b: { en: "The LSA is rejected for its forwarding address, not for its metric." }
+    c: { en: "The mask doesn't matter here: the LSA is already in the database, and its forwarding address is the problem." }
+references:
+  - title: "Troubleshoot Open Shortest Path First Route Database Issues - Cisco"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/open-shortest-path-first-ospf/7112-26.html

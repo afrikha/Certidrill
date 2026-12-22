@@ -1,0 +1,52 @@
+id: encc-5b-ibgp-next-hop-self-side
+objective: "5.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    NURSERY-R1 has an eBGP session with an AWS transit gateway (169.254.66.1). NURSERY-R2 learns the VPC prefix from NURSERY-R1 by iBGP, but can't install it.
+
+    Based on the exhibits, which change corrects the problem?
+exhibits:
+  - id: ex1
+    title: { en: "NURSERY-R2 BGP table" }
+    body: |
+      ```text
+      NURSERY-R2# show ip bgp 10.88.0.0
+      BGP routing table entry for 10.88.0.0/16, version 0
+      Paths: (1 available, no best path)
+        Not advertised to any peer
+        64512
+          169.254.66.1 (inaccessible) from 10.255.66.1 (10.255.66.1)
+            Origin IGP, metric 100, localpref 100, valid, internal
+      ```
+  - id: ex2
+    title: { en: "iBGP configuration of the two routers" }
+    body: |
+      ```text
+      ! NURSERY-R1
+       neighbor 10.255.66.2 remote-as 65066
+       neighbor 10.255.66.2 update-source Loopback0
+      ! NURSERY-R2
+       neighbor 10.255.66.1 remote-as 65066
+       neighbor 10.255.66.1 update-source Loopback0
+       neighbor 10.255.66.1 next-hop-self
+      ```
+body:
+  options:
+    - { id: a, text: { en: "On NURSERY-R1, add `next-hop-self` for neighbor 169.254.66.1" } }
+    - { id: b, text: { en: "On NURSERY-R1, add `next-hop-self` for neighbor 10.255.66.2" } }
+    - { id: c, text: { en: "On NURSERY-R1, add `ebgp-multihop 2` for neighbor 169.254.66.1" } }
+    - { id: d, text: { en: "On NURSERY-R2, add `ebgp-multihop 2` for neighbor 10.255.66.1" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "An iBGP speaker keeps the next hop of the eBGP route, here the tunnel address of the transit gateway, which NURSERY-R2 can't reach. The router that sends the route must replace it. The command on NURSERY-R2 changes only the routes that NURSERY-R2 sends."
+  options:
+    a: { en: "This would act on the routes sent to AWS, not on those sent to NURSERY-R2." }
+    c: { en: "The session with AWS works, and the option doesn't change the next hop of a route." }
+    d: { en: "This is an iBGP session, and it is already established, because the route is received." }
+references:
+  - title: "Troubleshoot Border Gateway Protocol Basic Issues - Cisco"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/218027-troubleshoot-border-gateway-protocol-bas.html

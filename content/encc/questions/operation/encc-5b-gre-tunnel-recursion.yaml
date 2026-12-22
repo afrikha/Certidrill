@@ -1,0 +1,51 @@
+id: encc-5b-gre-tunnel-recursion
+objective: "5.2.2"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A GRE tunnel connects BREWERY-R1 to a Catalyst 8000V in the cloud. OSPF comes up on the tunnel, then the tunnel goes down after a few seconds. The cycle repeats.
+
+    Based on the exhibits, which command on BREWERY-R1 corrects the problem?
+exhibits:
+  - id: ex1
+    title: { en: "BREWERY-R1 configuration (extract)" }
+    body: |
+      ```text
+      interface Tunnel0
+       ip address 10.254.20.1 255.255.255.252
+       tunnel source GigabitEthernet1
+       tunnel destination 203.0.113.140
+      !
+      ip route 0.0.0.0 0.0.0.0 198.51.100.1
+      ```
+  - id: ex2
+    title: { en: "While the tunnel is up" }
+    body: |
+      ```text
+      O     203.0.113.128/25 [110/1001] via 10.254.20.2, 00:00:04, Tunnel0
+      ```
+  - id: ex3
+    title: { en: "Log" }
+    body: |
+      ```text
+      %TUN-5-RECURDOWN: Tunnel0 temporarily disabled due to recursive routing
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`ip route 203.0.113.128 255.255.255.128 Tunnel0`" } }
+    - { id: b, text: { en: "`ip route 203.0.113.140 255.255.255.255 198.51.100.1`" } }
+    - { id: c, text: { en: "`ip route 10.254.20.2 255.255.255.255 198.51.100.1`" } }
+    - { id: d, text: { en: "`ip route 0.0.0.0 0.0.0.0 198.51.100.1 5`" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "OSPF teaches BREWERY-R1 a route to the tunnel destination, 203.0.113.140, through Tunnel0 itself. This route is more specific than the default route, so the tunnel packets would enter the tunnel again. A static host route through the ISP keeps the tunnel destination outside the tunnel."
+  options:
+    a: { en: "This route sends the tunnel destination into the tunnel permanently." }
+    c: { en: "10.254.20.2 is the address inside the tunnel. The tunnel destination still follows the OSPF route." }
+    d: { en: "The default route stays less specific than the /25 from OSPF, whatever its distance." }
+references:
+  - title: "The \"%TUN-5-RECURDOWN\" Error Message and Flapping EIGRP/OSPF/BGP Neighbors Over a GRE Tunnel"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/22327-gre-flap.html
