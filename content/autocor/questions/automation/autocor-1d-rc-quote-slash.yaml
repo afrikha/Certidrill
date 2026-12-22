@@ -1,0 +1,45 @@
+id: autocor-1d-rc-quote-slash
+objective: "1.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An engineer writes a Python function that updates interface descriptions on Catalyst 9300 switches through RESTCONF. Every call fails with an error status. The engineer prints `resp.request.url` and sees `https://192.0.2.21/restconf/data/ietf-interfaces:interfaces/interface=GigabitEthernet1/0/10`.
+
+    Which change fixes the request?
+exhibits:
+  - id: code
+    title: { en: "Python code" }
+    body: |
+      ```text
+      from urllib.parse import quote
+
+      BASE = "https://192.0.2.21/restconf/data"
+
+      def interface_url(name):
+          return f"{BASE}/ietf-interfaces:interfaces/interface={quote(name)}"
+
+      resp = session.patch(interface_url("GigabitEthernet1/0/10"),
+                           json=body, timeout=10)
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Pass the interface name in the query string with `params={'name': name}`" } }
+    - { id: b, text: { en: "Encode the name as bytes with `name.encode('utf-8')` before building the URL" } }
+    - { id: c, text: { en: "Call `quote(name, safe='')` so that the slashes become `%2F`" } }
+    - { id: d, text: { en: "Replace the slashes with hyphens so that the URL has no reserved characters" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      RFC 8040 requires reserved characters in a list key value to be percent-encoded, so `GigabitEthernet1/0/10` must appear as `GigabitEthernet1%2F0%2F10`. `urllib.parse.quote()` keeps `/` unencoded by default (`safe='/'`), because it is meant for URL paths; `safe=''` makes it encode the slashes too. The Cisco guide writes interface keys the same way (`GigabitEthernet=0%2F0%2F2`).
+  options:
+    a: { en: "A list entry is addressed in the path (`interface=<key>`), not by a query parameter; RESTCONF has no `name` query parameter." }
+    b: { en: "Encoding to bytes does not percent-encode anything: the slashes still split the path into extra segments." }
+    d: { en: "The key must match the interface name exactly; `GigabitEthernet1-0-10` is a different, non-existent key." }
+references:
+  - title: "RFC 8040: RESTCONF Protocol"
+    url: https://www.rfc-editor.org/rfc/rfc8040.html
+  - title: "urllib.parse — Parse URLs into components — Python 3.15.3 documentation"
+    url: https://docs.python.org/3/library/urllib.parse.html

@@ -1,0 +1,42 @@
+id: autocor-1d-rc-post-conflict
+objective: "1.4.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A script sets descriptions on access ports of `SW3` with the code in the exhibit. Every call fails with 409 Conflict.
+
+    What should the engineer change so that the script updates the existing ports?
+exhibits:
+  - id: code
+    title: { en: "Python code" }
+    body: |
+      ```text
+      url = "https://192.0.2.23/restconf/data/ietf-interfaces:interfaces"
+      for port in ports:
+          body = {"ietf-interfaces:interface": [{
+              "name": port["name"],
+              "type": "iana-if-type:ethernetCsmacd",
+              "description": port["description"],
+          }]}
+          session.post(url, json=body, timeout=10).raise_for_status()
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add `?depth=1` to the URI so that the device processes only the interface level" } }
+    - { id: b, text: { en: "Change `Content-Type` to `application/yang-data+xml` and send the body as XML" } }
+    - { id: c, text: { en: "Delete each interface first, then send the same POST again" } }
+    - { id: d, text: { en: "Send a PATCH to each interface URI, `interface=<encoded name>`, with the same entry" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      POST creates a new child resource; when the resource already exists, RFC 8040 requires the server to fail with 409 Conflict. Physical ports always exist, so the script must modify them: a PATCH on the interface URI merges the new description into the existing entry.
+  options:
+    a: { en: "`depth` limits what a GET returns; it does not change how the server processes a POST." }
+    b: { en: "The media type does not change the method's meaning: a POST of an existing resource fails in XML too." }
+    c: { en: "Deleting a physical interface's configuration to recreate it is disruptive and needless; the method is the problem." }
+references:
+  - title: "RFC 8040: RESTCONF Protocol"
+    url: https://www.rfc-editor.org/rfc/rfc8040.html

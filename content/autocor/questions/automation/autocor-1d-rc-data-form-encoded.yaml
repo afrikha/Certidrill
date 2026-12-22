@@ -1,0 +1,43 @@
+id: autocor-1d-rc-data-form-encoded
+objective: "1.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A RESTCONF script uses a session whose headers already include `Content-Type: application/yang-data+json`. The device rejects every PATCH. The engineer prints the prepared request body, shown in the exhibit.
+
+    What is the cause?
+exhibits:
+  - id: code
+    title: { en: "Python code and output" }
+    body: |
+      ```text
+      body = {"ietf-interfaces:interface": [
+          {"name": "GigabitEthernet1/0/7", "description": "AP-07"}
+      ]}
+      resp = session.patch(url, data=body, timeout=10)
+      print(resp.request.body)
+
+      ietf-interfaces%3Ainterface=name&ietf-interfaces%3Ainterface=description
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The session header overrides the body, so `requests` sent an empty payload" } }
+    - { id: b, text: { en: "The `name` key must not be in the body of a PATCH, so `requests` dropped the values" } }
+    - { id: c, text: { en: "`data=` form-encoded the dictionary; the script must pass it with `json=` instead" } }
+    - { id: d, text: { en: "The module prefix contains a colon, which `requests` cannot send in a JSON body" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      With `data=`, `requests` form-encodes a dictionary (`key=value&...`), here even losing the nested values, while the session still labels the body as YANG JSON. `json=` serializes the dictionary to JSON; because the session already sets `Content-Type`, the RESTCONF media type is kept.
+  options:
+    a: { en: "Headers and body are independent: the output shows a non-empty, form-encoded body." }
+    b: { en: "The key leaf belongs in the body of a list entry; the values were lost by form encoding, not removed because of the key." }
+    d: { en: "A colon is a normal character in a JSON member name; `json=` sends `\"ietf-interfaces:interface\"` without problems." }
+references:
+  - title: "Quickstart — Requests 2.34.2 documentation"
+    url: https://requests.readthedocs.io/en/latest/user/quickstart/
+  - title: "Advanced Usage — Requests 2.34.2 documentation"
+    url: https://requests.readthedocs.io/en/latest/user/advanced/

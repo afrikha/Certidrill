@@ -1,0 +1,43 @@
+id: autocor-1d-rc-put-lost-leaves
+objective: "1.4.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A script updated the description of an uplink on `SW2` with the code in the exhibit. The call returned 204 No Content, but the interface lost its IPv4 address and users behind it lost connectivity.
+
+    What explains the result?
+exhibits:
+  - id: code
+    title: { en: "Python code" }
+    body: |
+      ```text
+      url = f"{BASE}/ietf-interfaces:interfaces/interface=GigabitEthernet1%2F0%2F48"
+      body = {"ietf-interfaces:interface": [{
+          "name": "GigabitEthernet1/0/48",
+          "type": "iana-if-type:ethernetCsmacd",
+          "description": "Uplink to R1",
+      }]}
+      session.put(url, json=body, timeout=10).raise_for_status()
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The body lacks the `enabled` leaf, so the device shut down the interface and removed its address" } }
+    - { id: b, text: { en: "PUT replaced the whole interface entry with the body, so the omitted IPv4 configuration was deleted" } }
+    - { id: c, text: { en: "The `type` identity is module-qualified, so the device recreated the interface with default settings" } }
+    - { id: d, text: { en: "The 204 status shows that the device ignored the body and restored the startup configuration" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      PUT creates or replaces the target resource: after the call, the interface entry contains exactly what the body holds. The IPv4 address lives under the interface entry (the `ietf-ip` augmentation), so leaving it out removed it. A PATCH with the same body would have merged the description and kept the address.
+  options:
+    a: { en: "`enabled` defaults to true in `ietf-interfaces`; its absence does not shut the interface, and the address loss comes from the replace." }
+    c: { en: "An identity from another module must be written with its module prefix (`iana-if-type:ethernetCsmacd`); this part of the body is correct." }
+    d: { en: "204 No Content is the normal success status when PUT replaces an existing resource; nothing restores the startup configuration." }
+references:
+  - title: "RFC 8040: RESTCONF Protocol"
+    url: https://www.rfc-editor.org/rfc/rfc8040.html
+  - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - RESTCONF Protocol"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/restconf_protocol.html

@@ -1,0 +1,45 @@
+id: autocor-1d-rc-idempotent-rerun
+objective: "1.4.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An engineer runs the function in the exhibit for `GigabitEthernet1/0/10` with the description `Camera uplink`. The first run prints `changed`. Nobody touches the switch, and the engineer runs the same call again.
+
+    What happens on the second run?
+exhibits:
+  - id: code
+    title: { en: "Python code" }
+    body: |
+      ```text
+      def set_interface(name, description, enabled=True):
+          url = f"{BASE}/ietf-interfaces:interfaces/interface={quote(name, safe='')}"
+          current = session.get(url, timeout=10)
+          current.raise_for_status()
+          intf = current.json()["ietf-interfaces:interface"][0]
+          if intf.get("description") == description and intf.get("enabled") == enabled:
+              return "unchanged"
+          body = {"ietf-interfaces:interface": [
+              {"name": name, "description": description, "enabled": enabled}]}
+          session.patch(url, json=body, timeout=10).raise_for_status()
+          return "changed"
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The function sends the GET and the PATCH again and prints `changed`" } }
+    - { id: b, text: { en: "The PATCH fails with 409 Conflict because the description already exists" } }
+    - { id: c, text: { en: "The function sends only the GET and prints `unchanged`" } }
+    - { id: d, text: { en: "The GET fails because the interface is locked by the previous PATCH" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      The function reads the current state first and writes only when it differs from the desired state. On the second run, the description and `enabled` already match, so it returns `unchanged` without sending a PATCH. This read-compare-write pattern makes the script safe to rerun and its report meaningful.
+  options:
+    a: { en: "The comparison returns before the PATCH when the values already match." }
+    b: { en: "409 Conflict is the answer to a POST of an existing resource; a PATCH merges, and here no PATCH is sent at all." }
+    d: { en: "RESTCONF is stateless and a completed PATCH leaves no lock behind." }
+references:
+  - title: "RFC 8040: RESTCONF Protocol"
+    url: https://www.rfc-editor.org/rfc/rfc8040.html

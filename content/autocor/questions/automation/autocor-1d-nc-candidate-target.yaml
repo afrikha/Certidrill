@@ -1,0 +1,42 @@
+id: autocor-1d-nc-candidate-target
+objective: "1.4.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An ncclient script that sets interface descriptions on `R3` worked for months. Last week the team entered `netconf-yang feature candidate-datastore` on `R3`, and since then the call in the exhibit raises an `RPCError`.
+
+    How should the engineer change the script?
+exhibits:
+  - id: code
+    title: { en: "Python code" }
+    body: |
+      ```text
+      with manager.connect(host="192.0.2.13", port=830,
+                           username=os.environ["IOSXE_USER"],
+                           password=os.environ["IOSXE_PASSWORD"],
+                           hostkey_verify=True,
+                           device_params={"name": "iosxe"}) as m:
+          m.edit_config(target="running", config=CONFIG)
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Keep `target=\"running\"` and add `default_operation=\"replace\"`" } }
+    - { id: b, text: { en: "Lock the running datastore with `m.locked(\"running\")` before the edit" } }
+    - { id: c, text: { en: "Edit the candidate with `target=\"candidate\"`, then call `m.commit()`" } }
+    - { id: d, text: { en: "Send the change with `m.copy_config(source=\"startup\", target=\"running\")`" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      Once the candidate datastore is enabled on IOS XE, the running datastore is no longer writable through NETCONF sessions. Changes go to the candidate with `edit_config(target="candidate", ...)` and reach the running configuration only when the script sends `commit()`.
+  options:
+    a: { en: "The target is refused whatever the default operation; `replace` would also replace far more than the descriptions." }
+    b: { en: "A lock does not make the running datastore writable; NETCONF edits must go through the candidate." }
+    d: { en: "Copying the startup configuration over the running one would not apply the new descriptions and could undo other changes." }
+references:
+  - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - NETCONF Protocol"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/netconf_protocol.html
+  - title: "manager – High-level API — ncclient 0.7.1.dev3+gc024b8a4f documentation"
+    url: https://ncclient.readthedocs.io/en/latest/manager.html
