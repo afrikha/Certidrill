@@ -17,6 +17,7 @@ Set up on 2026-12-22, during the correction passes of wave 11, on the owner's in
 | R-cisco-25 (SDSI) | version v1.0 confirmée, aucune nouvelle version annoncée (révision possible en 2027) ; anglais ; 16 sujets, 7 sous-sujets ; hôtes ajoutés à lib/vendors.ts |
 | A-enna | 4 domaines, 35 objectifs, 31 chapitres (28 et 33 coupés en deux après relecture) ; 23 tâches de rédaction créées |
 | A-sdsi | 4 domaines, 36 objectifs, 30 chapitres ; tâches de rédaction créées |
+| C-enna-1 | chapitres 00, 11, 12, 13 (au plus 2 164 mots) ; la correspondance des types d'agents de 1.1 est notre lecture, dite dans le chapitre 11 |
 
 ## Review / FIX notes
 - A-sdsi, for the writers: no question on the difference between incident handling and incident response tools, on whether FedRAMP or CMMC is a regulatory or an industry document, or on signatures that could wait (NIST IR 8547 calls their migration urgent too: the stem gives the deciding fact). HIPAA, CMMC, ISO/IEC 27001 and the GDPR text have no page that can be read from here: scope only, given in the stem, or a distractor. A stem on Duo Push says which push (standard, or with proximity verification).
