@@ -1,6 +1,6 @@
 # QZ-ssca-24-endpoint-posture — end-of-chapter quiz, 2026-12-22
 
-10 questions, objective 2.4.1: 5 single, 2 multi, 2 dragdrop, 1 ordering. `check-quiz.ts`: 0 problem, 0 warning. The right answer is the longest option in none of the five `single` questions.
+10 questions, objective 2.4.1: 5 single, 2 multi, 2 dragdrop, 1 ordering. `check-quiz.ts`: 0 problem, 0 warning. The right answer is the longest option (a tie) in one of the five `single` questions.
 
 ## Sources
 
