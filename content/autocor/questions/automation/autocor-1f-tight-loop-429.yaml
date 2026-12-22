@@ -5,24 +5,34 @@ difficulty: 1
 status: draft
 stem:
   en: |
-    An inventory script calls a Meraki Dashboard API endpoint in a `while` loop and, when it receives a 429 response, sends the same request again at once. During large runs, the script and every other application of the organization receive more and more 429 responses.
+    A script updates objects through a REST API. Its helper repeats every failed request five times, with a growing delay. For one object, all five attempts return the response in the exhibit.
 
-    Which change addresses the problem?
+    What should the helper do when it receives this response?
+exhibits:
+  - id: http
+    title: { en: "Response to the PUT" }
+    body: |
+      ```text
+      HTTP/1.1 400 Bad Request
+      Content-Type: application/json
+
+      {"error": "vlan must be between 1 and 4094"}
+      ```
 body:
   options:
-    - { id: a, text: { en: "Run several copies of the script in parallel, so that each copy needs fewer retries." } }
-    - { id: b, text: { en: "Wait for `Retry-After` (or an exponential backoff with jitter if it is absent) and lower the request rate." } }
-    - { id: c, text: { en: "Raise the number of immediate retries, so that each request has more chances to get through." } }
-    - { id: d, text: { en: "Create a second API key for the same administrator, so that the script gets its own budget." } }
-answer: { optionId: b }
+    - { id: a, text: { en: "Increase the delay between the attempts, so that the server has time to recover." } }
+    - { id: b, text: { en: "Request a new access token, then repeat the request." } }
+    - { id: c, text: { en: "Send the same body with POST instead of PUT." } }
+    - { id: d, text: { en: "Stop after the first attempt, log the error body and report that the data must be corrected." } }
+answer: { optionId: d }
 explanation:
   correct:
     en: |
-      Retrying immediately after a 429 makes the throttling worse and consumes the budget that every application of the organization shares. The client must wait the `Retry-After` value, back off further when volume is high, and reduce its request rate or number of calls.
+      A 400 Bad Request means that the server cannot or will not process the request because of a client error. The same request fails in the same way each time, so repeating it only adds load. The error body names the faulty field, so it belongs in the log.
   options:
-    a: { en: "Parallel copies share the same organization limit, so they produce more 429 responses, not fewer." }
-    c: { en: "More immediate retries send even more requests into an exhausted budget." }
-    d: { en: "The limit applies to the organization and is shared by all applications, whatever the key." }
+    a: { en: "The server works: it reports an error in the request, which more time does not correct." }
+    b: { en: "Missing or expired credentials give a 401 response, not a 400." }
+    c: { en: "The faulty value would still be in the body, and another method changes the meaning of the request." }
 references:
-  - title: "Rate Limit - Meraki Dashboard API v1 - Cisco Meraki Developer Hub"
-    url: https://developer.cisco.com/meraki/api-v1/rate-limit/
+  - title: "RFC 9110: HTTP Semantics"
+    url: https://www.rfc-editor.org/rfc/rfc9110

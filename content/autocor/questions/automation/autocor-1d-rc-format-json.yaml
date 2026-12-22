@@ -5,24 +5,24 @@ difficulty: 2
 status: draft
 stem:
   en: |
-    An engineer must write a Python function that pushes an extended ACL to 40 IOS XE 17.18 routers through RESTCONF. The ACL is already configured by CLI on `R1`. The engineer has never built this payload and wants the exact JSON structure that IOS XE expects, with the least effort.
+    An intent file gives OSPF networks in prefix notation, such as `10.1.20.0/22`. The RESTCONF body that a Python script sends to IOS XE needs two separate leaves for each network: `ip` and `wildcard`. The script creates the object `net = ipaddress.ip_network("10.1.20.0/22")`.
 
-    What should the engineer do?
+    Which expression gives the value of the `wildcard` leaf?
 body:
   options:
-    - { id: a, text: { en: "Run `show running-config | format restconf-json` on `R1` and reuse the ACL part in the script" } }
-    - { id: b, text: { en: "Run `show access-lists` on `R1` and convert the output to JSON with `json.dumps()`" } }
-    - { id: c, text: { en: "Send a GET with `?depth=unbounded` to `/.well-known/host-meta` on `R1`" } }
-    - { id: d, text: { en: "Copy the ACL from the running configuration into a YAML file and send it as the PUT body" } }
-answer: { optionId: a }
+    - { id: a, text: { en: "`str(net.netmask)`" } }
+    - { id: b, text: { en: "`str(net.hostmask)`" } }
+    - { id: c, text: { en: "`str(net.prefixlen)`" } }
+    - { id: d, text: { en: "`str(net.broadcast_address)`" } }
+answer: { optionId: b }
 explanation:
   correct:
     en: |
-      Since IOS XE 17.7.1, `show running-config | format restconf-json` (and `| format netconf-xml`) translates the CLI configuration into the structured message RESTCONF uses. The ACL part gives the module-qualified names and nesting to rebuild in Python, without guessing from the YANG model.
+      The wildcard mask has a 1 for each host bit. `hostmask` returns exactly that value as an address object, here `0.0.3.255` for a /22, and `str()` turns it into the string that the JSON body needs. `str(net.network_address)` gives the `ip` leaf. The standard `ipaddress` module also rejects a prefix with host bits set, which catches typing errors in the intent file.
   options:
-    b: { en: "`show` output is unstructured text; turning it into a JSON string does not produce YANG-modeled data." }
-    c: { en: "`/.well-known/host-meta` only tells the client where the RESTCONF root is; it returns no configuration." }
-    d: { en: "CLI lines in a YAML file are not YANG-modeled JSON; the device would reject them as a RESTCONF body." }
+    a: { en: "This is the subnet mask, `255.255.252.0`; the wildcard is its inverse." }
+    c: { en: "This is the prefix length, `22`, which is not a dotted wildcard." }
+    d: { en: "This is the last address of the network, `10.1.23.255`, not a mask." }
 references:
-  - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - RESTCONF Protocol"
-    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/restconf_protocol.html
+  - title: "ipaddress — IPv4/IPv6 manipulation library — Python 3.15.3 documentation"
+    url: https://docs.python.org/3/library/ipaddress.html

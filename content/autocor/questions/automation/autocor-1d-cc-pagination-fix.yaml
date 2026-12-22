@@ -5,41 +5,39 @@ difficulty: 3
 status: draft
 stem:
   en: |
-    An asset report built with `dnacentersdk` must list every device managed by Cisco Catalyst Center, which manages 1,240 devices. The function in the exhibit fails or misses devices.
+    An asset script builds a report from the Cisco Catalyst Center inventory with the function in the exhibit. The report must have one row for each serial number. In this inventory, a two-member stack is one record whose `serialNumber` value is `FOC2201X0A1, FOC2201X0B2`, and two lab switches have the same hostname, `lab-sw`.
 
     Which two changes must the engineer make? Choose two.
 exhibits:
   - id: code
-    title: { en: "Python code" }
+    title: { en: "asset_report.py (extract)" }
     body: |
       ```text
-      def inventory(page_size=1000):
-          offset = 0
-          while True:
-              page = api.devices.get_device_list(offset=offset, limit=page_size)
-              for dev in page.response:
-                  yield dev.hostname, dev.managementIpAddress, dev.serialNumber
-              if len(page.response) < page_size:
-                  break
-              offset += page_size
+      def asset_rows(devices):
+          report = {}
+          for dev in devices:
+              report[dev.hostname] = (dev.platformId, dev.serialNumber)
+          return report
       ```
 body:
   choose: 2
   options:
-    - { id: a, text: { en: "Start with `offset = 1`" } }
-    - { id: b, text: { en: "Use a `page_size` of 500 or less" } }
-    - { id: c, text: { en: "Increase `offset` by 1 after each page instead of by `page_size`" } }
-    - { id: d, text: { en: "Pass `limit=api.devices.get_device_count().response` in a single call" } }
-    - { id: e, text: { en: "Read `dev.serial_number` instead of `dev.serialNumber`" } }
-answer: { optionIds: [a, b] }
+    - { id: a, text: { en: "Split `dev.serialNumber` at the commas and write one row for each part" } }
+    - { id: b, text: { en: "Read `dev.serial_number` instead of `dev.serialNumber`" } }
+    - { id: c, text: { en: "Sort the devices by `hostname` before the loop" } }
+    - { id: d, text: { en: "Append the rows to a list instead of using the hostname as a dictionary key" } }
+    - { id: e, text: { en: "Add the result of `api.devices.get_device_count()` to the report" } }
+answer: { optionIds: [a, d] }
 explanation:
   correct:
     en: |
-      `GET /dna/intent/api/v1/network-device` numbers records from 1 (`offset >= 1`) and accepts a `limit` from 1 to 500. With `offset` starting at 1 and pages of at most 500, the loop advances by the page size and stops on the first short page, after three calls for 1,240 devices.
+      A dictionary holds one value for each key, so the second `lab-sw` replaces the first one; a list keeps every device. The record of the stack holds two serial numbers in one string, so the script must split it (and strip the spaces) to write one row for each stack member.
   options:
-    c: { en: "Advancing by 1 would request overlapping pages and return most devices many times." }
-    d: { en: "The limit cannot exceed 500, so one call cannot return 1,240 devices." }
-    e: { en: "The response fields keep the API's camelCase names, such as `serialNumber` and `managementIpAddress`." }
+    b: { en: "The response keeps the camelCase field names of the API, such as `serialNumber`." }
+    c: { en: "Sorting changes the order of the rows; the second `lab-sw` still overwrites the first one." }
+    e: { en: "A count can reveal missing rows, but it does not add them, and it counts devices, not stack members." }
 references:
   - title: "Get Device list - Cisco Catalyst Center API 3.1.6 - Cisco DevNet"
-    url: https://developer.cisco.com/docs/dna-center/get-device-list/
+    url: https://developer.cisco.com/docs/catalyst-center/get-device-list/
+  - title: "Built-in Types — Python 3.15.3 documentation"
+    url: https://docs.python.org/3/library/stdtypes.html

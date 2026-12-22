@@ -5,39 +5,37 @@ difficulty: 2
 status: draft
 stem:
   en: |
-    A script updated the description of an uplink on `SW2` with the code in the exhibit. The call returned 204 No Content, but the interface lost its IPv4 address and users behind it lost connectivity.
+    A script pushes ACL entries to IOS XE routers through RESTCONF. When a router rejects a body, the log contains only `400 Client Error: Bad Request for url: ...`. The routers return JSON error bodies, and the operations team wants to see the reason that each router gives.
 
-    What explains the result?
+    What should the engineer log in the `except` block?
 exhibits:
   - id: code
-    title: { en: "Python code" }
+    title: { en: "push_acl.py (extract)" }
     body: |
       ```text
-      url = f"{BASE}/ietf-interfaces:interfaces/interface=GigabitEthernet1%2F0%2F48"
-      body = {"ietf-interfaces:interface": [{
-          "name": "GigabitEthernet1/0/48",
-          "type": "iana-if-type:ethernetCsmacd",
-          "description": "Uplink to R1",
-      }]}
-      session.put(url, json=body, timeout=10).raise_for_status()
+      resp = session.patch(url, json=body, timeout=10)
+      try:
+          resp.raise_for_status()
+      except requests.HTTPError as err:
+          log.error("%s: %s", router, err)
       ```
 body:
   options:
-    - { id: a, text: { en: "The body lacks the `enabled` leaf, so the device shut down the interface and removed its address" } }
-    - { id: b, text: { en: "PUT replaced the whole interface entry with the body, so the omitted IPv4 configuration was deleted" } }
-    - { id: c, text: { en: "The `type` identity is module-qualified, so the device recreated the interface with default settings" } }
-    - { id: d, text: { en: "The 204 status shows that the device ignored the body and restored the startup configuration" } }
-answer: { optionId: b }
+    - { id: a, text: { en: "`err.request.body`" } }
+    - { id: b, text: { en: "`err.response.headers`" } }
+    - { id: c, text: { en: "`repr(err)`" } }
+    - { id: d, text: { en: "`err.response.json()[\"ietf-restconf:errors\"][\"error\"]`" } }
+answer: { optionId: d }
 explanation:
   correct:
     en: |
-      PUT creates or replaces the target resource: after the call, the interface entry contains exactly what the body holds. The IPv4 address lives under the interface entry (the `ietf-ip` augmentation), so leaving it out removed it. A PATCH with the same body would have merged the description and kept the address.
+      The `HTTPError` raised by `raise_for_status()` keeps the response in its `response` attribute. RFC 8040 defines the error body as an `ietf-restconf:errors` structure whose `error` list holds the `error-type`, `error-tag` and, when present, the `error-path` and `error-message` of each error.
   options:
-    a: { en: "`enabled` defaults to true in `ietf-interfaces`; its absence does not shut the interface, and the address loss comes from the replace." }
-    c: { en: "An identity from another module must be written with its module prefix (`iana-if-type:ethernetCsmacd`); this part of the body is correct." }
-    d: { en: "204 No Content is the normal success status when PUT replaces an existing resource; nothing restores the startup configuration." }
+    a: { en: "This is the body that the script sent, which does not contain the router's reason." }
+    b: { en: "The headers describe the response, such as its media type; RESTCONF carries the error details in the body." }
+    c: { en: "This only formats the same exception message, with the status and the URL." }
 references:
   - title: "RFC 8040: RESTCONF Protocol"
     url: https://www.rfc-editor.org/rfc/rfc8040.html
-  - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - RESTCONF Protocol"
-    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/restconf_protocol.html
+  - title: "Developer Interface — Requests 2.34.2 documentation"
+    url: https://requests.readthedocs.io/en/latest/api/
