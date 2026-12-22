@@ -31,6 +31,7 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 | C-cbrfir-7 | 4 chapitres, 0 problème ; aucun seuil publié pour le score de Secure Malware Analytics |
 | C-cbrfir-6 | 4 chapitres, 0 problème |
 | C-cbrfir-5 | 4 chapitres, 0 problème |
+| C-cbrcor-1 | 4 chapitres, 0 problème ; hôtes ajoutés pour la conformité et la cyberassurance |
 
 ## Review / FIX notes
 
@@ -44,3 +45,4 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 - Secure Malware Analytics threat score: no range or verdict band on a page read; no question rests on a threshold (C-cbrfir-7). The 0-100 bands of A-cbrfir belong to the firewall.
 - CISA BOD 22-01 is revoked and replaced by BOD 26-04 (C-cbrfir-5): a question on the KEV catalog does not depend on a directive or its deadlines.
 - Isolate or power off during an active wipe: no source settles it; no question on it. Product "blind to" readings, mean packet size and flag combinations (ch. 37, 43) are deductions: a question gives the data that decides.
+- CBRCOR ch. 11 is long (about 2,400 words without table marks): shorten it in the course correction pass. Sources accepted for 1.1, 1.4, 1.5: AWS Well-Architected (playbook, runbook), learn.microsoft.com/en-us/compliance/ (GDPR, SOX, ISO/IEC 27001, SOC), www.ftc.gov/business-guidance/ (cyber insurance).
