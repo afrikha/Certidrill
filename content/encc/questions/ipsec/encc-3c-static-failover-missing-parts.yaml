@@ -1,0 +1,45 @@
+id: encc-3c-static-failover-missing-parts
+objective: "3.3.3"
+type: multi
+difficulty: 2
+status: draft
+stem:
+  en: |
+    R43 has two IPsec tunnel interfaces to the same cloud gateway. The traffic to 10.143.0.0/16 must move to Tunnel2 when 169.254.43.1 no longer answers through Tunnel1, even if the Tunnel1 interface stays up. It must return to Tunnel1 after the repair.
+
+    Which two changes complete the configuration? (Choose two.)
+exhibits:
+  - id: ex1
+    title: { en: "R43 configuration (extract)" }
+    body: |
+      ```text
+      ip sla 43
+       icmp-echo 169.254.43.1 source-interface Tunnel1
+       frequency 10
+      !
+      track 43 ip sla 43 reachability
+      !
+      ip route 10.143.0.0 255.255.0.0 Tunnel1
+      ip route 10.143.0.0 255.255.0.0 Tunnel2 50
+      ```
+body:
+  choose: 2
+  options:
+    - { id: a, text: { en: "Add `permanent` to the route through Tunnel1" } }
+    - { id: b, text: { en: "Add `ip sla schedule 43 life forever start-time now`" } }
+    - { id: c, text: { en: "Add `track 43` to the route through Tunnel2" } }
+    - { id: d, text: { en: "Remove the distance 50 from the route through Tunnel2" } }
+    - { id: e, text: { en: "Add `track 43` to the route through Tunnel1" } }
+answer: { optionIds: [b, e] }
+explanation:
+  correct:
+    en: "An IP SLA operation doesn't run until it is scheduled. The tracked object follows its result, but it has no effect on routing until a route uses it. With `track 43` on the first route, R43 removes this route when the probe fails, installs the route with the distance 50, and returns when the probe succeeds again."
+  options:
+    a: { en: "The route would stay in the routing table in all cases, so the failover would never occur." }
+    c: { en: "The backup route would be removed at the moment when it is needed." }
+    d: { en: "The two routes would have the same distance, and R43 would share the traffic between the tunnels in normal operation." }
+references:
+  - title: "IP Addressing Services Configuration Guide, Cisco IOS XE 17.14.x (Catalyst 9600 Switches) - Configuring Enhanced Object Tracking [Cisco Catalyst 9600 Series Switches]"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9600/software/release/17-14/configuration_guide/ip/b_1714_ip_9600_cg/configuring_enhanced___object_tracking.html
+  - title: "Cisco IOS IP Routing: Protocol-Independent Command Reference - IP Routing Protocol-Independent Commands: A through R [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_pi/command/iri-cr-book/iri-cr-a1.html
