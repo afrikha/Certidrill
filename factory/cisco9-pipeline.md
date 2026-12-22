@@ -44,6 +44,7 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 | Q-cbrfir-2a | 49 questions, 0 problème |
 | C-cbrfir-4 | 4 chapitres, 0 problème ; les 28 chapitres de CBRFIR sont écrits |
 | C-cbrcor-6 | 4 chapitres, 0 problème ; les 32 chapitres de CBRCOR sont écrits |
+| Q-cbrfir-2b | 45 questions, 0 problème |
 
 ## Review / FIX notes
 
