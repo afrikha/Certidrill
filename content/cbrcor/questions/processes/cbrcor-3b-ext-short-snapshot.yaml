@@ -5,39 +5,40 @@ difficulty: 1
 status: draft
 stem:
   en: |
-    An analyst can't extract any file from a capture of HTTP downloads. The filter was correct, and all the packets of the sessions are present.
+    An analyst wants to extract `reader.exe` from the packet capture of a workstation. The export of HTTP objects gives no file. The exhibit shows the whole exchange between the workstation and the server.
 
-    What must change in the next capture?
+    Why does the capture contain no copy of the file?
 exhibits:
   - id: ex1
-    title: { en: "Properties of the capture" }
+    title: { en: "Content of the TCP session" }
     body: |
       ```text
-      $ capinfos web.pcap                 (lines removed)
-      File encapsulation:  Ethernet
-      Packet size limit:   inferred: 96 bytes
-      Number of packets:   58
-      File size:           6268 bytes
-      Data size:           31 kB
-      Average packet size: 546.81 bytes
+      GET /d/reader.exe HTTP/1.1
+      Host: www.example.net
+      User-Agent: Mozilla/5.0
+      If-None-Match: "5a1-9c"
+
+      HTTP/1.1 304 Not Modified
+      ETag: "5a1-9c"
+      Date: Wed, 16 Dec 2026 08:52:18 GMT
       ```
 body:
   options:
-    - { id: a, text: { en: "The number of packets, which is too low for a file" } }
-    - { id: b, text: { en: "The capture duration, which is too short for a download" } }
-    - { id: c, text: { en: "The snapshot length, which cuts the end of each packet" } }
-    - { id: d, text: { en: "The capture format, which can't store HTTP content" } }
+    - { id: a, text: { en: "The server refused to give the file to this workstation" } }
+    - { id: b, text: { en: "The session is encrypted, so the file can't be read" } }
+    - { id: c, text: { en: "The workstation already had it, so it wasn't sent again" } }
+    - { id: d, text: { en: "The sensor lost the packets that contained the file" } }
 answer:
   optionId: c
 explanation:
   correct:
-    en: "`capinfos` infers a limit of 96 bytes per packet: the headers are kept and most of the content is discarded. What was not recorded can't be recovered. The next capture must record whole packets; the default of `tcpdump` is 262,144 bytes."
+    en: "The browser asks for the file only if it has changed since its stored copy. The answer 304 means that this copy is still valid, so the server sends no content. The analyst can look for the file in the browser's cache on the workstation, or in an older capture."
   options:
-    a: { en: "58 packets can carry several files. The number is not the limit here." }
-    b: { en: "The analyst has all the packets of the sessions." }
-    d: { en: "The format stores whatever part of the packet is recorded." }
+    a: { en: "A refusal has another status, for example 403. The status 304 tells the browser to use its own copy." }
+    b: { en: "The request and the answer are readable, so this session isn't encrypted." }
+    d: { en: "The exhibit shows the whole exchange. A 304 answer has no content that could be lost." }
 references:
-  - title: "capinfos(1)"
-    url: https://www.wireshark.org/docs/man-pages/capinfos.html
-  - title: "tcpdump(1) man page | TCPDUMP & LIBPCAP"
-    url: https://www.tcpdump.org/manpages/tcpdump.1.html
+  - title: "RFC 9110: HTTP Semantics"
+    url: https://www.rfc-editor.org/rfc/rfc9110.html
+  - title: "5.7. Exporting Data"
+    url: https://www.wireshark.org/docs/wsug_html_chunked/ChIOExportSection.html

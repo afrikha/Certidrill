@@ -5,40 +5,44 @@ difficulty: 3
 status: draft
 stem:
   en: |
-    An analyst wants to extract the program downloaded by 10.20.14.37. The HTTP export finishes without an error, but the folder is empty.
+    An analyst extracts a program from a capture in which no packet is missing. A colleague wants to discard the result: "The server announced 5,636 bytes, but the exported file has 14,848. The export has damaged the file."
 
-    Which interpretation leads to the right next step?
+    How should the analyst answer?
 exhibits:
   - id: ex1
-    title: { en: "Capture of the download (columns shortened)" }
+    title: { en: "Export of the download (some lines and columns removed)" }
     body: |
       ```text
-      $ tshark -r srv07.pcap -Y 'http or tcp.analysis.flags or tcp.ack == 14931'
-       4 10.20.14.37 → 203.0.113.80 HTTP GET /d/setup.exe HTTP/1.1
-      13 203.0.113.80 → 10.20.14.37 TCP  [TCP Previous segment not captured]
-                                         80 → 50112 [ACK] Seq=12601 Len=1400
-      15 10.20.14.37 → 203.0.113.80 TCP  50112 → 80 [ACK] Seq=78 Ack=14931
-      $ tshark -q -r srv07.pcap --export-objects http,out
-      $ ls out
-      $
+      $ tshark -r reader.pcap -Y http
+        4 10.20.14.37 → 203.0.113.80 HTTP GET /d/reader.exe HTTP/1.1
+       10 203.0.113.80 → 10.20.14.37 HTTP HTTP/1.1 200 OK
+      $ tshark -r reader.pcap -Y http.response -T fields -E header=y \
+          -e http.response.code -e http.content_encoding -e http.content_length
+      http.response.code   http.content_encoding   http.content_length
+      200                  gzip                    5636
+      $ tshark -q -r reader.pcap --export-objects http,out
+      $ ls -l out
+      14848 reader.exe
+      $ file out/reader.exe
+      out/reader.exe: PE32+ executable (console) x86-64, for MS Windows
       ```
 body:
   options:
-    - { id: a, text: { en: "The capture lost packets, so take the file from the workstation" } }
-    - { id: b, text: { en: "The server cut the transfer, so the workstation never held the file" } }
-    - { id: c, text: { en: "The session is encrypted, so ask the workstation for its session keys" } }
-    - { id: d, text: { en: "The file used another protocol, so repeat the export for SMB objects" } }
+    - { id: a, text: { en: "The server compressed the transfer, so the exported file can be used" } }
+    - { id: b, text: { en: "The export joined two responses, so the last 9,212 bytes must be cut" } }
+    - { id: c, text: { en: "The announced length is false, so the file must be downloaded again" } }
+    - { id: d, text: { en: "The file is encrypted, so its size and its hash have no meaning" } }
 answer:
   optionId: a
 explanation:
   correct:
-    en: "Wireshark reports a segment that is absent from the capture, while the client acknowledges the whole response. The loss is therefore in the recording, not in the transfer. The object can't be rebuilt from this capture, but the workstation had a complete copy."
+    en: "The response has the content encoding `gzip`, and `Content-Length` counts the bytes that were sent, after compression. The tool decompresses the content before it saves the object, so 14,848 bytes is the size of the original program. This is the file whose hash must be compared with the one on the workstation."
   options:
-    b: { en: "The workstation acknowledged byte 14931, after the missing part. It received data that the capture doesn't contain." }
-    c: { en: "The GET request is readable: this is HTTP without encryption." }
-    d: { en: "The capture shows the HTTP request for `setup.exe` and the packets of its response." }
+    b: { en: "The capture contains one request and one response. Cutting the file would destroy a complete program." }
+    c: { en: "The length is correct for the compressed content. A new download could warn the attacker and give another file." }
+    d: { en: "`gzip` is a compression, not an encryption. The `file` command recognizes a Windows program." }
 references:
-  - title: "5.7. Exporting Data"
-    url: https://www.wireshark.org/docs/wsug_html_chunked/ChIOExportSection.html
+  - title: "RFC 9110: HTTP Semantics"
+    url: https://www.rfc-editor.org/rfc/rfc9110.html
   - title: "tshark(1)"
     url: https://www.wireshark.org/docs/man-pages/tshark.html

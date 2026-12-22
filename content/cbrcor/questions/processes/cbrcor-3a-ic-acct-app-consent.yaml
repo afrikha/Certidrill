@@ -5,40 +5,39 @@ difficulty: 3
 status: draft
 stem:
   en: |
-    An attacker had access to the mailbox of s.brandt. At 11:00, the SOC disabled the account, revoked its sessions, changed the password and verified the MFA methods. The account was enabled again at 14:00. The exhibit shows the audit log of the following day.
+    The SOC has contained the account s.brandt. The next day, four other employees' accounts show sign-ins from the same outside address. The mail gateway inspects only the messages exchanged with the internet. Its log contains no suspicious message for these four employees.
 
-    Which action stops the access to the mailbox?
+    Where should the analyst look for the other employees who are at risk?
 exhibits:
   - id: ex1
-    title: { en: "Audit log, account s.brandt" }
+    title: { en: "Activity of s.brandt, 2026-12-14 (UTC)" }
     body:
       en: |
         ```text
-        Date and time (UTC)   Operation                Actor                Detail
-        2026-12-14 09:41      Consent to application   s.brandt             MailSync Helper: read mail,
-                                                                            keep access
-        2026-12-14 11:00      Sessions revoked         SOC                  s.brandt
-        2026-12-14 11:02      Password changed         SOC                  s.brandt
-        2026-12-15 02:10      Mail items read          MailSync Helper      312 items, 203.0.113.61
-        2026-12-15 02:40      Mail items read          MailSync Helper      288 items, 203.0.113.61
+        Time    Address         Event
+        08:31   10.20.14.22     Message sent: "Agenda for Tuesday", 4 colleagues
+        09:41   203.0.113.61    Sign-in, device never seen before
+        09:55   203.0.113.61    Message sent: "Updated holiday plan", 46 colleagues
+        09:57   203.0.113.61    Message deleted from Sent Items: "Updated holiday plan"
+        11:00   (SOC)           Account disabled, sessions revoked, password changed
         ```
 body:
   options:
-    - { id: a, text: { en: "Disable the application MailSync Helper in the directory" } }
-    - { id: b, text: { en: "Change the password of s.brandt again and end the sessions" } }
-    - { id: c, text: { en: "Register a new authentication method for s.brandt" } }
-    - { id: d, text: { en: "Block the address 203.0.113.61 for sign-ins of s.brandt" } }
+    - { id: a, text: { en: "In the internal mail records, for the recipients of the 09:55 message" } }
+    - { id: b, text: { en: "In the log of the mail gateway, for messages sent by 203.0.113.61" } }
+    - { id: c, text: { en: "In the Sent Items folder of s.brandt, for the recipients of all messages" } }
+    - { id: d, text: { en: "In the sign-in log of s.brandt, for the attempts that failed before 09:41" } }
 answer:
   optionId: a
 explanation:
   correct:
-    en: "Before the containment, the attacker used the account to grant an application permission to read the mail. This consent survives a change of password and MFA, because the application has its own access. The application must be disabled, and the audit log then shows what it read. Disabling is better than deleting: a deleted application can return with a new consent."
+    en: "The attacker used the mailbox of s.brandt to send a message to 46 colleagues, then deleted the copy. A message between two employees doesn't pass through this gateway, so its log can't show it. The internal mail records give the 46 recipients. The analyst then finds out who opened the message or gave a password."
   options:
-    b: { en: "The application doesn't use the password or a session of the user. The same actions already failed to stop it." }
-    c: { en: "No sign-in by the user takes place, so no MFA request is made." }
-    d: { en: "The application would continue from another address, and its access doesn't depend on a sign-in of the user." }
+    b: { en: "This gateway sees only the messages exchanged with the internet. The message of 09:55 stayed inside the company." }
+    c: { en: "The attacker deleted the message from this folder at 09:57. The message of 08:31 came from the user's own computer." }
+    d: { en: "These attempts could show how the attacker entered this account. They don't name the other targets." }
 references:
-  - title: "App consent grant investigation"
-    url: https://learn.microsoft.com/en-us/security/zero-trust/security-operations-playbook-app-consent
-  - title: "Token theft playbook"
-    url: https://learn.microsoft.com/en-us/security/zero-trust/security-operations-playbook-token-theft
+  - title: "Internal Spearphishing, Technique T1534 - Enterprise | MITRE ATT&CK®"
+    url: https://attack.mitre.org/techniques/T1534/
+  - title: "Phishing investigation playbook"
+    url: https://learn.microsoft.com/en-us/security/zero-trust/security-operations-playbook-phishing
