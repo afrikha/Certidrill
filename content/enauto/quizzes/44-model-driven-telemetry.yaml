@@ -1,0 +1,435 @@
+chapter: 44-model-driven-telemetry
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: enauto-qz-44-01
+    objective: "4.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Python script uses RESTCONF to configure a dial-out telemetry subscription on R1, which runs Cisco IOS XE.
+
+        How do the updates of this subscription travel to the collector?
+    body:
+      options:
+        - { id: a, text: { en: "Over HTTPS, encoded in JSON" } }
+        - { id: b, text: { en: "Over NETCONF, encoded in XML" } }
+        - { id: c, text: { en: "Over gRPC, encoded in kvGPB" } }
+        - { id: d, text: { en: "Over gNMI, encoded in JSON" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The protocol that configures a subscription isn't the one that carries its data. On IOS XE, a configured (dial-out) subscription always uses gRPC with the kvGPB encoding, whether it was created with the CLI, NETCONF or RESTCONF.
+      options:
+        a: { en: "HTTPS and JSON carry the request of the script. RESTCONF on IOS XE doesn't transport telemetry updates." }
+        b: { en: "NETCONF with XML carries the updates of dynamic subscriptions, inside the session of the collector." }
+        d: { en: "gNMI is also for dynamic subscriptions, which a client opens itself." }
+    references:
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - Model-driven telemetry [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/model-driven-telemetry.html
+
+  # ------------------------------------------------------------------ 2
+  - id: enauto-qz-44-02
+    objective: "4.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Subscription 101 is in the state `Invalid` on SW1. An engineer wants to read the reason that SW1 gives, such as an error in the XPath expression.
+
+        Which command shows it?
+    body:
+      options:
+        - { id: a, text: "`show telemetry ietf subscription all`" }
+        - { id: b, text: "`show telemetry ietf subscription 101 detail`" }
+        - { id: c, text: "`show telemetry ietf subscription 101 receiver`" }
+        - { id: d, text: "`show platform software yang-management process`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The detailed output of a subscription has a field named `Notes`. For an invalid subscription, this field contains the reason, for example an XPath parse error. The same output shows the stream, the filter and the update policy to correct.
+      options:
+        a: { en: "This table gives the ID, the type, the state and the filter type of each subscription, but not the reason for the state." }
+        c: { en: "This command describes the connection to the receiver. The error is in the subscription itself." }
+        d: { en: "This command shows whether the programmability processes, such as `pubd`, are running. It says nothing about one subscription." }
+    references:
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - Model-driven telemetry [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/model-driven-telemetry.html
+      - title: "Configure Model-driven Telemetry on Cisco IOS-XE Devices with YANG Suite - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ios-nx-os-software/ios-xe-17/217427-configure-model-driven-telemetry-on-cisc.html
+
+  # ------------------------------------------------------------------ 3
+  - id: enauto-qz-44-03
+    objective: "4.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Two independent collectors must both receive the memory statistics of R1. With the configuration in the exhibit, the subscription is valid and 198.51.100.20 receives the updates, but 198.51.100.21 receives nothing. Both collectors are reachable and listen on their port.
+
+        What should the engineer do?
+    exhibits:
+      - id: cfg
+        title: { en: "R1 configuration (extract)" }
+        body: |
+          ```text
+          telemetry ietf subscription 101
+           encoding encode-kvgpb
+           filter xpath /memory-ios-xe-oper:memory-statistics/memory-statistic
+           stream yang-push
+           update-policy periodic 6000
+           receiver ip address 198.51.100.20 57555 protocol grpc-tcp
+           receiver ip address 198.51.100.21 57555 protocol grpc-tcp
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Replace the two receivers of subscription 101 with two named receivers" } }
+        - { id: b, text: { en: "Give the second receiver of subscription 101 a port other than 57555" } }
+        - { id: c, text: { en: "Enter the receiver 198.51.100.21 before the receiver 198.51.100.20 in subscription 101" } }
+        - { id: d, text: { en: "Move the receiver 198.51.100.21 to a second subscription with the same filter and policy" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          IOS XE uses only one receiver per subscription: the first valid one. The others are ignored as long as that one exists. To feed two collectors, configure two subscriptions with the same content and a different receiver.
+      options:
+        a: { en: "Named receivers follow the same rule: a subscription uses only the first valid one." }
+        b: { en: "The two addresses are different, so the same port isn't a conflict. The second receiver would still be ignored." }
+        c: { en: "The order can only change which collector is served. One of the two would still receive nothing." }
+    references:
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - Model-driven telemetry [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/model-driven-telemetry.html
+
+  # ------------------------------------------------------------------ 4
+  - id: enauto-qz-44-04
+    objective: "4.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A collector opened a dynamic subscription on R1 in its NETCONF session. R1 gave it the ID 2147483650, and the updates arrive every 10 seconds. The collector must now receive the same data every minute, in the same session.
+
+        What should the collector do?
+    body:
+      options:
+        - { id: a, text: { en: "Delete the subscription with `delete-subscription`, then send `establish-subscription` with the period 6000" } }
+        - { id: b, text: { en: "Send `edit-config` with the model `Cisco-IOS-XE-mdt-cfg`, the ID 2147483650 and the period 6000" } }
+        - { id: c, text: { en: "Send `establish-subscription` with the ID 2147483650 and the period 60, to overwrite the first request" } }
+        - { id: d, text: { en: "Send `kill-subscription` with the ID 2147483650 and the period 6000, to restart it at the new rate" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A dynamic subscription can't be modified. The collector ends it and creates another one with the new period, and R1 chooses the ID of the new subscription. The period is in centiseconds, so one minute is 6000.
+      options:
+        b: { en: "This model describes configured subscriptions, which send their data over gRPC to a receiver. It doesn't modify a dynamic subscription." }
+        c: { en: "The device chooses the ID of a dynamic subscription, so this RPC can't target an existing one. A period of 60 centiseconds is also below the minimum of 100." }
+        d: { en: "`kill-subscription` ends a dynamic subscription. It has no parameter to change the period." }
+    references:
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - Model-driven telemetry [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/model-driven-telemetry.html
+
+  # ------------------------------------------------------------------ 5
+  - id: enauto-qz-44-05
+    objective: "4.5.1"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An engineer must remove the subscriptions 101 and 2147483649 from R1, by using the CLI. The two other subscriptions in the exhibit must continue without interruption.
+
+        Which two commands should the engineer use? (Choose two.)
+    exhibits:
+      - id: out
+        title: { en: "R1# show telemetry ietf subscription all" }
+        body: |
+          ```text
+          Telemetry subscription brief
+
+            ID               Type        State       Filter type
+            --------------------------------------------------------
+            101              Configured  Valid       xpath
+            102              Configured  Valid       xpath
+            2147483648       Dynamic     Valid       xpath
+            2147483649       Dynamic     Valid       xpath
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "`R1# clear telemetry subscription dynamic 101`" }
+        - { id: b, text: "`R1(config)# no telemetry ietf subscription 101`" }
+        - { id: c, text: "`R1(config)# no telemetry ietf subscription 2147483649`" }
+        - { id: d, text: "`R1(config)# no netconf-yang`" }
+        - { id: e, text: "`R1# clear telemetry subscription dynamic 2147483649`" }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          The type decides the method. Subscription 101 is configured, so it disappears only when its configuration is removed. Subscription 2147483649 is dynamic: it isn't in the running configuration, and the `clear` command ends it from the CLI.
+      options:
+        a: { en: "This command acts only on dynamic subscriptions, and 101 is a configured one." }
+        c: { en: "A dynamic subscription has no line in the running configuration, so there is nothing to remove there." }
+        d: { en: "This stops the NETCONF service that telemetry depends on, so the two subscriptions to keep would be affected too." }
+    references:
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - Model-driven telemetry [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/model-driven-telemetry.html
+
+  # ------------------------------------------------------------------ 6
+  - id: enauto-qz-44-06
+    objective: "4.5.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Four subscriptions on R1 become valid, with a connected receiver, at 10:00:00. R1 sends all the updates on time. The data selected by subscription 204 changes at 10:02:10, 10:05:40 and 10:08:05, and at no other time.
+
+        From 10:00:00 to 10:09:59, how many times does R1 send data for each subscription? Drag each number on the left to the right subscription. Each number can be used once or not at all.
+    exhibits:
+      - id: cfg
+        title: { en: "Update policies on R1" }
+        body: |
+          ```text
+          telemetry ietf subscription 201
+           update-policy periodic 1000
+          telemetry ietf subscription 202
+           update-policy periodic 6000
+          telemetry ietf subscription 203
+           update-policy periodic 30000
+          telemetry ietf subscription 204
+           update-policy on-change
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: n600, text: "600" }
+        - { id: n3, text: "3" }
+        - { id: n10, text: "10" }
+        - { id: n2, text: "2" }
+        - { id: n100, text: "100" }
+        - { id: n4, text: "4" }
+        - { id: n60, text: "60" }
+        - { id: n1, text: "1" }
+      targets:
+        - { id: s201, text: { en: "Subscription 201" } }
+        - { id: s202, text: { en: "Subscription 202" } }
+        - { id: s203, text: { en: "Subscription 203" } }
+        - { id: s204, text: { en: "Subscription 204" } }
+    answer:
+      mapping: { s201: n60, s202: n10, s203: n2, s204: n4 }
+    explanation:
+      correct:
+        en: |
+          Periods are in centiseconds, and the first update of a periodic subscription is sent at once. Subscription 201 sends every 10 seconds, from 10:00:00 to 10:09:50: 60 times. Subscription 202 sends every minute, from 10:00:00 to 10:09:00: 10 times. Subscription 203 sends every five minutes, at 10:00:00 and 10:05:00: 2 times. Subscription 204 sends the initial synchronization, then one update for each of the three changes: 4 times.
+      options:
+        n600: { en: "This is one update per second, the result if 1000 is read as milliseconds." }
+        n100: { en: "This is one update every six seconds, the result if 6000 is read as milliseconds." }
+        n3: { en: "This counts the three changes of subscription 204 but forgets the initial synchronization." }
+        n1: { en: "This forgets that subscription 203 sends its first update at once, before the one of 10:05:00." }
+    references:
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - Model-driven telemetry [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/model-driven-telemetry.html
+
+  # ------------------------------------------------------------------ 7
+  - id: enauto-qz-44-07
+    objective: "4.5.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        R1 is a new IOS XE router with a management address and a local account that HTTPS clients can use, but no programmability command. A script must create a telemetry subscription on R1 with RESTCONF for a gRPC collector that is already running. The subscription must survive a reload, but the script may save it only after R1 reports that it works.
+
+        Which four actions are needed, and in which order? To answer, move the appropriate actions from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 4
+      actions:
+        - { id: save, text: { en: "Call the RPC `cisco-ia:save-config` on R1." } }
+        - { id: est, text: { en: "Send the RPC `establish-subscription` to R1 in a RESTCONF POST request." } }
+        - { id: patch, text: { en: "Send a PATCH request to the model `Cisco-IOS-XE-mdt-cfg` with the subscription and its receiver." } }
+        - { id: cli, text: { en: "Enter `netconf-yang`, `restconf` and `ip http secure-server` on the console of R1." } }
+        - { id: state, text: { en: "Send a PATCH request to the model `Cisco-IOS-XE-mdt-oper-v2` to set the subscription to `sub-state-valid`." } }
+        - { id: get, text: { en: "Send a GET request to the model `Cisco-IOS-XE-mdt-oper-v2`, and check the states of the subscription and its receiver." } }
+    answer:
+      sequence: [cli, patch, get, save]
+    explanation:
+      correct:
+        en: |
+          RESTCONF needs `restconf` and the HTTPS server, and telemetry needs the programmability processes that `netconf-yang` starts. The script then writes the subscription with the configuration model `mdt-cfg` and reads its state with the operational model `mdt-oper-v2`. The write changes only the running configuration, so the last step saves it.
+      options:
+        est: { en: "This RPC creates a dynamic subscription, which ends with the session of its subscriber. IOS XE accepts it over NETCONF, not over RESTCONF." }
+        state: { en: "Operational data is read-only. R1 computes the state from the configuration of the subscription." }
+    references:
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - Model-driven telemetry [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/model-driven-telemetry.html
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - RESTCONF Protocol [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/restconf_protocol.html
+
+  # ------------------------------------------------------------------ 8
+  - id: enauto-qz-44-08
+    objective: "4.5.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A server at 198.51.100.20 opened a NETCONF session to the management address of SW1 and received memory statistics through a dynamic subscription. The team replaces this test with the configured subscription in the exhibit, for a gRPC collector on the same server. The subscription is `Valid`, but its receiver never leaves the state `Resolving`. SW1 has no other route to the server than the one in the exhibit.
+
+        Which change solves the problem?
+    exhibits:
+      - id: cfg
+        title: { en: "SW1 configuration (extract)" }
+        body: |
+          ```text
+          interface GigabitEthernet0/0
+           vrf forwarding Mgmt-vrf
+           ip address 192.0.2.11 255.255.255.0
+          !
+          ip route vrf Mgmt-vrf 0.0.0.0 0.0.0.0 192.0.2.1
+          !
+          telemetry ietf subscription 101
+           encoding encode-kvgpb
+           filter xpath /memory-ios-xe-oper:memory-statistics/memory-statistic
+           stream yang-push
+           update-policy periodic 6000
+           receiver ip address 198.51.100.20 57555 protocol grpc-tcp
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Point the receiver to port 830 of the server, the port that the dynamic subscription used" } }
+        - { id: b, text: { en: "Replace the receiver with a named receiver that contains the same address, port and protocol" } }
+        - { id: c, text: { en: "Add `source-vrf Mgmt-vrf` to the subscription, and keep its receiver as it is" } }
+        - { id: d, text: { en: "Replace the encoding with `encode-xml`, the encoding that the dynamic subscription used" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          With the dynamic subscription, the server opened the connection, and the updates came back in that session. With a configured subscription, SW1 opens the connection itself, from the default VRF if the subscription names no other one. The only route to the server is in `Mgmt-vrf`, so SW1 can't resolve the connection until `source-vrf` names this VRF.
+      options:
+        a: { en: "Port 830 is the NETCONF port of SW1, not a port of the gRPC collector. The missing route in the default VRF would remain." }
+        b: { en: "The source VRF comes from the subscription, even with a named receiver. The lookup would still use the default VRF." }
+        d: { en: "gRPC dial-out supports only kvGPB on IOS XE. The encoding has no effect on the search for a route." }
+    references:
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - Model-driven telemetry [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/model-driven-telemetry.html
+      - title: "Configure Model-driven Telemetry on Cisco IOS-XE Devices with YANG Suite - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ios-nx-os-software/ios-xe-17/217427-configure-model-driven-telemetry-on-cisc.html
+
+  # ------------------------------------------------------------------ 9
+  - id: enauto-qz-44-09
+    objective: "4.5.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        R1 restarts after the power failure in the exhibit. The network and the collectors A and B were not affected, and nobody else changed or saved the configuration of R1. The candidate datastore isn't enabled.
+
+        Which three statements describe the situation after the restart? (Choose three.)
+    exhibits:
+      - id: log
+        title: { en: "Change log of R1" }
+        body: |
+          ```text
+          08:00  CLI       telemetry ietf subscription 101 (receiver: collector A)
+          08:05  CLI       copy running-config startup-config
+          09:00  NETCONF   edit-config, target running, model Cisco-IOS-XE-mdt-cfg:
+                           subscription 102 (receiver: collector A)
+          09:30  NETCONF   establish-subscription, sent by collector B;
+                           reply: ok, subscription 2147483651
+          09:45  -         all three subscriptions valid, updates received
+          10:00  -         power failure
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "R1 opens a gRPC connection to collector A for subscription 101 without any action by the team" } }
+        - { id: b, text: { en: "Subscription 102 is restored, because NETCONF writes to `running` are also written to the startup configuration" } }
+        - { id: c, text: { en: "R1 opens a NETCONF session to collector B and resumes subscription 2147483651" } }
+        - { id: d, text: { en: "Collector B must open a new session and send `establish-subscription` again" } }
+        - { id: e, text: { en: "Subscription 2147483651 is listed as `Invalid` until collector B connects again" } }
+        - { id: f, text: { en: "Subscription 102 must be configured again before collector A receives its data" } }
+    answer: { optionIds: [a, d, f] }
+    explanation:
+      correct:
+        en: |
+          Two things decide: the type of the subscription and what was saved. Subscription 101 is in the startup configuration, so it comes back with its ID, and R1 dials its receiver. Subscription 102 is also a configured one, but it existed only in the running configuration, which was never saved after 09:00. The subscription of collector B was dynamic and disappeared with its session.
+      options:
+        b: { en: "An `edit-config` on `running` doesn't change the startup configuration. A separate save operation is needed." }
+        c: { en: "In a dynamic subscription, the collector opens the session. R1 keeps no trace of it after a reload." }
+        e: { en: "A dynamic subscription doesn't survive a reload, so R1 doesn't list it at all." }
+    references:
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - Model-driven telemetry [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/model-driven-telemetry.html
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - NETCONF Protocol [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/netconf_protocol.html
+
+  # ------------------------------------------------------------------ 10
+  - id: enauto-qz-44-10
+    objective: "4.5.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        SW1 sends the whole list `interface` to a gRPC collector every second, for 52 ports, and the collector drops updates. The team redesigns the telemetry with a NETCONF `edit-config` on `Cisco-IOS-XE-mdt-cfg`:
+
+        - The traffic counters must arrive every 30 seconds.
+        - A change of `oper-status` must be sent when it is detected, not at the end of a period.
+        - Everything else in the list is unnecessary, and SW1 must send as little data as possible.
+
+        SW1 supports on-change for the leaves directly under `interface`, but not for `statistics`. In the options, `PATH` stands for `/interfaces-ios-xe-oper:interfaces/interface`.
+
+        Which content of the subscriptions meets the requirements?
+    exhibits:
+      - id: tree
+        title: { en: "Tree of the module (shortened)" }
+        body: |
+          ```text
+          module: Cisco-IOS-XE-interfaces-oper
+            +--ro interfaces
+               +--ro interface* [name]
+                  +--ro name           string
+                  +--ro oper-status?   oper-state
+                  +--ro statistics
+                     ...  (traffic counters)
+          ```
+    body:
+      options:
+        - id: a
+          text:
+            en: |
+              201: `<period>30</period>` and `<xpath>PATH/statistics</xpath>`; 202: `<no-synch-on-start-v2>false</no-synch-on-start-v2>` and `<xpath>PATH/oper-status</xpath>`
+        - id: b
+          text:
+            en: |
+              201: `<period>3000</period>` and `<xpath>PATH/statistics</xpath>`; 202: `<no-synch-on-start-v2>false</no-synch-on-start-v2>` and `<xpath>PATH/oper-status</xpath>`
+        - id: c
+          text:
+            en: |
+              201: `<period>3000</period>` and `<xpath>PATH/statistics</xpath>`; 202: `<period>100</period>` and `<xpath>PATH/oper-status</xpath>`
+        - id: d
+          text:
+            en: |
+              201 only: `<period>3000</period>`, `<no-synch-on-start-v2>false</no-synch-on-start-v2>` and `<xpath>PATH</xpath>`
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The two kinds of data need two policies, so two subscriptions. Counters suit a periodic policy, and 30 seconds are 3000 centiseconds. The status suits on-change: in this model, `no-synch-on-start-v2` with the value `false` selects this policy, with an initial synchronization followed by the changes. The narrow filters exclude the rest of the list.
+      options:
+        a: { en: "The period is in centiseconds. The value 30 means 0.3 seconds, which is below the minimum of 100." }
+        c: { en: "The status would be sent at the end of a period, and a full copy for all the ports would leave SW1 every second, even without any change." }
+        d: { en: "A subscription is either periodic or on-change, never both. This filter also selects the whole list again." }
+    references:
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - Model-driven telemetry [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/model-driven-telemetry.html
+      - title: "Configure Model-driven Telemetry on Cisco IOS-XE Devices with YANG Suite - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ios-nx-os-software/ios-xe-17/217427-configure-model-driven-telemetry-on-cisc.html
