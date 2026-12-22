@@ -155,6 +155,7 @@ Started 2026-12-22, while PR #62 (wave 8) was waiting for CI, on the owner's ins
 | FIX-cbrcor-course-6 | OK : chapitres 36 à 39 corrigés (flux de la caméra rectifié, journaux AWS, CVSS et EPSS) ; 2 377 à 2 574 mots (wc -w) ; lots 3d à 3f lus en partie, non modifiés, leur passe reste en attente du propriétaire |
 | FIX-cbrcor-course-5 | OK : chapitres 41 à 45 corrigés, scripts exécutés (plages IPv6 et confiance invalide au chapitre 42, gather_facts au chapitre 45) ; 2 276 à 2 780 mots (wc -w) |
 | FIX-cbrcor-bank-processes-2 | OK : 175 questions relues, 72 fichiers modifiés, chapitres 35 et 38 complétés ; contrôles finaux 0 problème |
+| Orchestrator | vague 9 terminée : content:check 0 erreur, 561 tests réussis, seed deux fois sans changement ; rapport docs/SPECS-CISCO-9.md ; pas de PR sans demande |
 
 ## Review / FIX notes
 
