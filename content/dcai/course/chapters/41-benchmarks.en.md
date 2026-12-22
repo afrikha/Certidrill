@@ -20,7 +20,7 @@ Rules that make a result usable:
 
 - **Isolate.** Run on idle nodes. Another tenant's traffic or job turns the result into noise.
 - **Change one thing at a time**: load-balancing mode, MTU, thresholds or firmware, never two together.
-- **Repeat and discard outliers.** In its N9000 cluster paper, Cisco runs each MLPerf job ten times, drops the fastest and the slowest run, and averages the rest.
+- **Repeat and discard outliers.** The method of MLPerf Training is to run a benchmark several times, discard the lowest and the highest result, and average the others. Even then, results vary by roughly 2.5 % (imaging) to 5 %, so a smaller difference proves little.
 - **Record the context**: releases, drivers, NIC firmware, QoS policy, node list, command line.
 - **Keep the baseline** taken at acceptance, and run the same command after each change.
 
@@ -52,7 +52,7 @@ ib_write_bw -d mlx5_0 -a -F --report_gbits -q 1 10.10.1.11
 1048576    5000             92.40              92.40              0.011015
 ```
 
-This extract of an NVIDIA example shows the normal shape. Small messages are limited by the message rate, large messages by the link. The bandwidth reaches a **plateau** a little below the link speed, because headers use part of the wire. On a 400 Gb/s interface, Cisco measured an average of **391 Gb/s**, that is 97.75 % of line rate, and describes it as full utilization of the link. It reached that level once messages exceeded 64 KB.
+This extract of an NVIDIA example shows the normal shape. Small messages are limited by the message rate, large messages by the link. The bandwidth reaches a **plateau** a little below the link speed, because headers use part of the wire. On a 400 Gb/s interface, Cisco documents an average of **391 Gb/s**, that is 97.75 % of line rate, for messages above 64 KB, and describes it as full utilization of the link.
 
 How to read a poor result:
 
@@ -94,7 +94,7 @@ Four processes with eight GPUs each make **32 ranks**. Sizes run from 8 bytes (`
 
 **Which number to quote.** The "Avg bus bandwidth" line averages every size, including the tiny ones. In this run it says 94.9 while large messages reach about 295. Compare the **plateau at large sizes**, and use the average only against an identical command.
 
-**Which collective to run.** AllReduce is the usual acceptance test for training. **AlltoAll** loads the leaf-spine links much more, so it is the one that shows the effect of load balancing. Cisco used it to compare modes on a non-blocking fabric:
+**Which collective to run.** AllReduce is the usual acceptance test for training. **AlltoAll** loads the leaf-spine links much more, so it is the one that shows the effect of load balancing. Cisco publishes these results for a non-blocking fabric:
 
 | Load balancing | AlltoAll bus bandwidth | Gain over ECMP |
 | --- | --- | --- |
@@ -102,11 +102,11 @@ Four processes with eight GPUs each make **32 ranks**. Sizes run from 8 bytes (`
 | Dynamic, flowlet | 43.48 GB/s | 18.6 % |
 | Dynamic, per packet | 50.39 GB/s | 37.5 % |
 
-The same paper adds that when traffic stays within one leaf, plain ECMP is sufficient: the gain exists only where flows compete for uplinks.
+The gain exists only where flows compete for uplinks. In a **rail-optimized** design, most traffic between GPUs stays on the leaf switches, and Cisco considers the default ECMP sufficient there.
 
 Run the test on one node first, then on two nodes, then on all. A single-node test stays on NVLink, so it validates the server and **says nothing about the Ethernet fabric**. When the result falls as you add a specific node, you have found the straggler: remove it and run again to confirm.
 
-> **Exam tip.** One node good, two nodes bad: the problem is in the scale-out network or in GPUDirect RDMA, not in NVLink.
+> **Exam tip.** One node good, two nodes bad: the problem is in the scale-out network or in GPUDirect RDMA, not in NVLink. If `ib_write_bw` is good on every rail, check the job environment too: `NCCL_IB_DISABLE=1` makes NCCL use IP sockets instead of RDMA.
 
 <!-- section: storage-benchmark | objectives: 4.1.1 -->
 ## Testing storage with gdsio and fio
@@ -127,7 +127,7 @@ gdsio -D /mnt/train/gds -d 2 -w 8 -s 1G -i 1M -x 0 -I 0 -T 300
 gdsio -D /mnt/train/gds -d 2 -w 8 -s 1G -i 1M -x 2 -I 0 -T 300
 ```
 
-`-I 1` writes, 2 and 3 are random read and random write. Run the pair with **only `-x` changed**. If `-x 0` isn't faster, or doesn't use less CPU, GPUDirect Storage isn't bringing its benefit: check the driver, the file system support and the topology. Read the unit: `gdsio` prints **GiB/s**. A result of 6.32 GiB/s is about 6.79 GB/s, or 54.3 Gb/s on the wire before headers.
+`-I 1` writes, 2 and 3 are random read and random write. With `-D`, run a **write test first**: it creates the files that the read test needs. Run the pair with **only `-x` changed**. If `-x 0` isn't faster with large I/O, GPUDirect Storage isn't bringing its benefit: check the driver, the file system support and the topology. Read the unit: `gdsio` prints **GiB/s**. A result of 6.32 GiB/s is about 6.79 GB/s, or 54.3 Gb/s on the wire before headers.
 
 `fio` tests storage without a GPU. It suits local NVMe drives, or a storage array before the GPU software is installed:
 
@@ -137,7 +137,7 @@ fio --name=seqread --directory=/mnt/train --rw=read --bs=1M --size=20G \
     --runtime=120 --time_based --group_reporting
 ```
 
-- `--direct=1` bypasses the page cache. The default is buffered I/O, and a second run could then measure the memory of the server.
+- `--direct=1` bypasses the page cache. The default is buffered I/O. `fio` invalidates the cached pages of its files before it starts, but files smaller than the memory that are read again in a loop (`--time_based`) then come from the page cache, and the result can exceed the speed of the network interface.
 - `--iodepth` has **no effect beyond 1 with synchronous engines**, and the default engine on Linux, `psync`, is synchronous. Name an asynchronous engine such as `libaio`.
 - Defaults are small: 4 KiB blocks, depth 1, one job. A bare `fio --rw=read` doesn't represent a training load.
 
@@ -151,7 +151,7 @@ Match the pattern to the workload:
 
 The last point is often forgotten. Storage that reads fast can write much more slowly, and a synchronous checkpoint stops every GPU. One client doesn't prove the array either: increase the number of clients until the total stops growing.
 
-**MLPerf Storage** goes further without needing GPUs. It simulates accelerators and accepts a training result only if they stay busy: at least 90 % accelerator utilization for 3D U-Net, 85 % for RetinaNet. It also has checkpoint workloads for several model sizes.
+**MLPerf Storage** goes further without needing GPUs. It simulates accelerators and accepts a training result only if they stay busy: at least 90 % accelerator utilization for 3D U-Net, 85 % for RetinaNet. It also has checkpoint workloads for several model sizes. Its rules keep the client memory from hiding the storage: the dataset must be at least **five times** the total memory of the clients, and a checkpoint test must write more than three times the memory of each client, unless the caches are dropped before reading.
 
 <!-- section: job-benchmark | objectives: 4.1.1 -->
 ## Testing the whole job
@@ -162,7 +162,7 @@ The last point is often forgotten. Storage that reads fast can write much more s
 - Availability: Available, Preview, or Research, Development or Internal (RDI).
 - Compare results of the **same benchmark, division, version and scale** only. The suite changes with each round.
 
-Use **MLPerf Inference** for serving. It has its own scenarios: Offline is about throughput, while Server sends queries over time under a latency limit. A cluster with excellent training results isn't automatically good at serving.
+Use **MLPerf Inference** for serving. A load generator sends the requests in the pattern of a **scenario**, such as Offline or Server, and each scenario has its own metric, so compare results of the same scenario only. A cluster with excellent training results isn't automatically good at serving.
 
 On your own workload, measure **scaling efficiency**: the throughput obtained divided by the throughput expected from perfect scaling. If one node processes 1,000 samples per second and eight nodes process 7,040, the efficiency is 7,040 / 8,000 = **88 %**. A drop when you add nodes points to communication. A low figure on a single node points to the GPU, the CPU or the data pipeline.
 

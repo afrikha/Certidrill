@@ -42,15 +42,16 @@ Then follow the same order every time:
 | Interface analytics | Which interfaces have drops, CRC errors, RDMA NACKs or CNPs? |
 | Optics | Which transceiver is abnormal, and which GPU NIC is behind it? |
 
-Each anomaly explains what is wrong, its impact and how to fix it. For a path problem, use **Analyze > Analysis Hub > Connectivity**.
+Each anomaly explains what is wrong, its impact and how to fix it. For a path problem, use **Analyze > Analysis Hub > Connectivity**. Its ELAM option needs an **active flow** between the two hosts, and can't be combined with OAM.
 
 Sometimes the tool itself fails:
 
 | Missing in the view | Probable cause |
 | --- | --- |
 | Server NIC metrics; an anomaly after 15 minutes without data | DOCA Telemetry Service or Fluent Bit stopped on the server, or a TLS error |
-| GPU data for one server | DCGM Exporter stopped, or a hostname that differs between DCGM Exporter, Slurm and LLDP |
+| GPU data for one server | DCGM Exporter stopped, or a hostname that differs between DCGM Exporter, Slurm and LLDP. After a correction, run the fleet collector again |
 | Topology of last week's job looks wrong | The view shows the **current** topology |
+| GPU details of a very short job | It started and ended between two synchronizations with Slurm (5 minutes) |
 
 > **Exam trap.** No data is not the same as no fault. If only the NIC statistics disappear while the job continues, repair the telemetry agent before you touch the fabric.
 
@@ -72,9 +73,11 @@ Nexus 9000 Cloud Scale switches use cut-through switching by default: they start
 | CRC, **not** stomped | On **this link**: cable, transceiver or the transmitter of the neighbor |
 | **Stomped CRC** | **Further away**: the neighbor forwards frames that it received already damaged. Repeat the check on the neighbor |
 
-The [separate stomped CRC counter](https://www.cisco.com/c/en/us/support/docs/switches/nexus-9000-series-switches/216239-nexus-9000-cloud-scale-asic-crc-identifi.html) exists since NX-OS 10.2(1). The CRC counter includes both types.
+The [separate stomped CRC counter](https://www.cisco.com/c/en/us/support/docs/switches/nexus-9000-series-switches/216239-nexus-9000-cloud-scale-asic-crc-identifi.html) exists since NX-OS 10.2(1). The CRC counter includes both types, so CRC minus stomped CRC gives the frames damaged on this link: one port can reveal two faults.
 
-For the optics, `transceiver details` compares each value with its thresholds: `--` is below the low alarm, `-` below the low warning, `+` and `++` above the high ones. Low Rx power points to a dirty connector, a damaged fiber or a weak remote transmitter. On Cloud Scale switches with NX-OS 10.2(1) or later, [`show pie interface`](https://www.cisco.com/c/en/us/support/docs/switches/nexus-9000-series-switches/221572-troubleshoot-link-flap-issue-on-nexus-90.html) gives a root cause for a flap (`link-flap-rca`) or for a port that stays down (`link-down-rca`).
+For the optics, `transceiver details` compares each value with its thresholds: `--` is below the low alarm, `-` below the low warning, `+` and `++` above the high ones. Low Rx power points to a dirty connector, a damaged fiber or a weak remote transmitter. On Cloud Scale switches with NX-OS 10.2(1) or later, [`show pie interface`](https://www.cisco.com/c/en/us/support/docs/switches/nexus-9000-series-switches/221572-troubleshoot-link-flap-issue-on-nexus-90.html) gives a root cause for a flap (`link-flap-rca`) or for a port that stays down (`link-down-rca`). "No PCS alignment detected" means: compare the FEC, the speed and the autonegotiation with the peer.
+
+For a flapping link, work in this order: the system messages (port, time); the event history, which separates a link failure from a port that LACP initializes again; `show pie`; the replacement of the component it names; and, if the flaps continue, a swap test, **one component at a time**.
 
 <!-- section: congestion-source | objectives: 4.4.1 -->
 ## Congestion: find the source, not the victim
@@ -129,12 +132,14 @@ NVRM: Xid (PCI:0000:5a:00): 79, GPU has fallen off the bus.
 | Xid | Meaning | First action |
 | --- | --- | --- |
 | 13, 31 | GPU exception or memory page fault, usually an application bug | Restart the job and check its code. If it repeats on the same GPU, run a diagnostic |
+| 45 | Cleanup after an application stopped | With another Xid, follow the other one. Alone, restart the application |
 | 48 | Uncorrectable (double-bit) ECC error | Reset the GPU |
 | 63 | A memory row is being remapped | Reset at the next maintenance: the remapping needs it |
 | 64 | Row remapping **failed** | Reset the GPU, contact support |
-| 74 | NVLink error to another GPU or an NVSwitch | Decode the message; contact support if it persists |
+| 74 | NVLink error to another GPU or an NVSwitch | Decode the message; contact support if it persists. A healthy GPU logs it too when its **peer** fails |
 | 79 | The GPU is no longer reachable over PCIe | Contact support; check the PCI events in the system logs |
-| 94 / 95 | **Contained** / **uncontained** memory error | Restart the affected application / reset the GPU before any restart |
+| 94 / 95 | **Contained** / **uncontained** memory error | Restart the affected application / reset the GPU before any restart (without MIG, NVIDIA's triage guide asks for a reboot of the node) |
+| 154 | Summary of the recovery action for the other Xids: none, drain, GPU reset, node reboot | Follow it: it **overrides** the actions above |
 
 In Kubernetes, the device plugin removes a GPU from the allocatable list after a critical Xid. A node with eight GPUs then shows seven, and a pod that asks for eight stays Pending. Check with `kubectl describe node`, then the log of the device plugin. With Slurm, `scontrol show node` gives the reason why a node is down.
 
@@ -149,7 +154,7 @@ In Kubernetes, the device plugin removes a GPU from the allocatable list after a
 
 `dcgmi health` watches in the background without disturbing jobs. `dcgmi diag` is an active test that needs exclusive access to the GPUs: drain the node first.
 
-**All GPUs present, but CUDA does not start.** On servers with NVSwitch, "system not yet initialized" means that **Fabric Manager** is not running, or does not match the driver version. Check `systemctl status nvidia-fabricmanager` and `/var/log/fabricmanager.log`.
+**All GPUs present, but CUDA does not start.** On an NVSwitch server such as HGX A100, "system not yet initialized" (`cudaErrorSystemNotReady`) means that **Fabric Manager** is not running or could not initialize the system. With driver releases **earlier than 620**, its package version must match the driver version. From 620, Fabric Manager has its own version numbers. Check `systemctl status nvidia-fabricmanager` and `/var/log/fabricmanager.log`.
 
 > **Exam trap.** On such a server, `nvidia-smi` lists eight healthy GPUs and every CUDA program fails: suspect Fabric Manager, do not replace the GPUs.
 
@@ -174,10 +179,14 @@ When the hardware is healthy, read the job. `NCCL_DEBUG=INFO` shows the interfac
 | Symptom | Probable cause |
 | --- | --- |
 | Hang or failure at start, link up | NCCL chose an interface that cannot reach the other nodes: set `NCCL_SOCKET_IFNAME` |
-| `ibv_reg_mr failed` or `ibv_create_qp failed` | Locked memory limit too low: `ulimit -l` must be unlimited |
-| RDMA good from host memory, slow from GPU memory | GPUDirect RDMA: module `nvidia-peermem` or DMA-BUF missing, or PCIe ACS sends the traffic through the CPU |
-| Job frozen in the middle of a run, no error | `ncclras` lists the ranks that are late or do not answer, with their node |
+| `ibv_reg_mr failed` or `ibv_create_qp failed` | Locked memory limit too low: `ulimit -l` must be unlimited, also **inside a Slurm job** |
+| `ibv_modify_qp failed … Invalid argument` | Wrong GID index. Since NCCL 2.21 it is selected automatically: remove `NCCL_IB_GID_INDEX` |
+| `failed to extend /dev/shm/…` in a container | Shared memory too small: `--shm-size` |
+| RDMA good from host memory, slow from GPU memory | GPUDirect RDMA: module `nvidia-peermem` (to load at **each start** of the node) or DMA-BUF missing, or PCIe ACS sends the traffic through the CPU |
+| Job frozen in the middle of a run, no error | `ncclras` lists the ranks that are late or do not answer, with their node. A few late ranks are normal while the counts increase; counts that no longer change mean a stuck job |
 | Network error after about 30 seconds | Retries exhausted (4.096 µs × 2^20 × 7 by default): a cut path or a dead peer |
+
+Convert late ranks to a server, a GPU and an adapter: with eight GPUs per server, rank 14 is GPU 6 of the second server. Late ranks on one rail point to its leaf or to a host on it. `ncclras -D` compares the environment of the ranks (versions, variables, errors) but does not test the paths. When bandwidth is good and the tail latency poor, use `ib_write_lat`, and `rdma statistic` for retries and timeouts.
 
 > **Exam tip.** The rank that reports the timeout is often healthy: it waited for another one. Look for the rank that stopped first.
 
@@ -194,7 +203,9 @@ Then separate the paths with [gdsio](https://docs.nvidia.com/gpudirect-storage/t
 | `-x 2` | Storage to CPU, then GPU | The reference without GPUDirect Storage |
 | `-x 0` | Storage directly to GPU memory | No better than `-x 2`: GPUDirect Storage is probably not used |
 
-When compatibility mode is allowed, GPUDirect Storage **fails silently**. If the file system does not support it or the `nvidia-fs` driver is not loaded, the data takes the CPU path: the job works, only slower. `gdscheck -p` shows whether `allow_compat_mode` is true. To prove the fallback, set the log level to `TRACE` in `/etc/cufile.json` and look for `cufile IO mode: POSIX` in `cufile.log`.
+Compare the three results: only `-x 0` slow, the direct transfers between adapter and GPU, or GPUDirect Storage itself; `-x 0` and `-x 2` slow, the connection of the GPU, which both paths use; all three slow, the storage or its network.
+
+When compatibility mode is allowed, GPUDirect Storage **fails silently**. If the file system does not support it, the mount is in the **denylist** of `/etc/cufile.json`, or the `nvidia-fs` driver is not loaded, the data takes the CPU path: the job works, only slower. `gdscheck -p` shows whether `allow_compat_mode` is true. To prove the fallback, set the log level to `TRACE` in `/etc/cufile.json` and look for `cufile IO mode: POSIX` in `cufile.log`.
 
 | Other symptom | Check |
 | --- | --- |
@@ -211,7 +222,7 @@ When compatibility mode is allowed, GPUDirect Storage **fails silently**. If the
 - Follow growing RxPPP from switch to switch. The device that sends pauses and receives none is the source.
 - `BUFFER_THRESHOLD_EXCEEDED`: an oversubscribed output port, not certain loss.
 - Drops in QoS group 0 with an empty RoCEv2 group: a marking or classification error.
-- Xid 13 and 31: application first. 48, 64, 95: reset. 63: reset at the next maintenance. 79: PCIe or hardware.
+- Xid 13 and 31: application first. 48, 64, 95: reset. 63: reset at the next maintenance. 79: PCIe or hardware. 154: overrides the others.
 - "System not yet initialized" on an NVSwitch server: Fabric Manager.
 - `dcgmi diag` needs exclusive access to the GPUs, `dcgmi health` does not.
 - Storage: compare the measured rate with the design, then the gdsio paths. No gain from GPUDirect Storage: suspect compatibility mode.

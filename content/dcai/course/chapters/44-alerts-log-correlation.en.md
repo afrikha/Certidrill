@@ -37,7 +37,7 @@ Three different actions reduce noise, and exam questions like to swap them:
 | **Alarm suppression** (device level) | A server | Stops notifications during maintenance; an Info alarm records it |
 | **Suppression rule** | Account or organization, by severity, code, message, domain, tag... | Matching alarms go to the Suppressed tab, with no email; optional start and end dates, up to five conditions |
 
-A suppressed alarm still exists and is tracked, but it no longer counts: a server with one suppressed critical alarm can show **Healthy**. A suppression rule **without an end date stays active** until somebody disables it. Only an Account Administrator can create rules.
+A suppressed alarm still exists and is tracked, but it no longer counts: a server with one suppressed critical alarm can show **Healthy**. A suppression rule **without an end date stays active** until somebody disables it, and an end date in the past is refused. Only an Account Administrator can create rules.
 
 **Flapping**: for Intersight Managed Mode servers, when an alarm switches repeatedly between cleared and active within its flapping window, notifications pause until it is stable.
 
@@ -51,7 +51,7 @@ A suppressed alarm still exists and is tracked, but it no longer counts: a serve
 | Severity | Warning, Critical, or both |
 | Limits | 50 rules per account, 200 devices per rule, 500 active alarms per rule |
 
-Above 500 active alarms, the rule becomes **System Disabled** and its alarms are cleared. The alarm also stays active when the value is back to normal, as long as X points of the window are still above the threshold: "2 of 4 points, every hour" can keep it active for hours after the peak.
+Above 500 alarms, the rule becomes **System Disabled**: it stops evaluating, its alarms are cleared, and it stays so until somebody enables it again by hand. Active and suppressed alarms count toward the 500, acknowledged and cleared ones don't. The alarm also stays active when the value is back to normal, as long as X points of the window are still above the threshold: "2 of 4 points, every hour" can keep it active for hours after the peak.
 
 > **Exam trap.** GPU temperature and GPU utilization aren't in the list of metrics for alarm rules. For a threshold on a GPU, use the GPU anomalies of Nexus Dashboard, or an alert in the tool that collects the DCGM Exporter.
 
@@ -61,6 +61,8 @@ Notifications leave Intersight by **email**, by **webhook** (HTTPS on port 443 o
 (Severity eq 'Critical') and (Acknowledge eq 'None')
 ```
 
+If the endpoint stops answering, Intersight raises a Warning alarm and retries for **48 hours**. After that, the alarm is Critical and the delivery stops: validate the webhook, then enable it again.
+
 If you use both severities in a rule, subscribe to both. An alarm that goes from Critical to Warning and then clears may never send its "cleared" message to someone who subscribed only to Critical.
 
 <!-- section: nd-anomalies | objectives: 4.3.3 -->
@@ -69,7 +71,7 @@ If you use both severities in a rule, subscribe to both. An alarm that goes from
 Nexus Dashboard raises **anomalies** in categories such as hardware, capacity, connectivity, configuration, compliance, integrations and **GPU**, with a level (Critical, Major, Minor, Warning).
 
 - **Global alert thresholds** set the values for capacity, hardware, connectivity and GPU. They must respect Warning, then Major, then Critical, in increasing order. The value **0** disables a level. A change takes about 30 minutes to reach existing anomalies.
-- **Anomaly rules** act on matching anomalies: acknowledge, suppress, override the severity, add a recommendation. When several rules match, **only the first one by priority** applies.
+- **Anomaly rules** act on matching anomalies: acknowledge, suppress, override the severity, add a recommendation. When several rules match, **only the first one by priority** applies. Rules with the scope **All Fabrics** come first, and their only action is Suppress. A suppressed anomaly isn't generated again if you disable the rule. For planned maintenance, suspend the alerts of the fabric instead of writing rules.
 - **Correlated anomalies**: Nexus Dashboard groups the consequences under their probable root event, including, since 4.3.1, the update of a controller or a switch.
 - **Export**: syslog, Kafka or email, as chapter 42 explains.
 
@@ -87,6 +89,8 @@ N9K-1(config)# logging server 192.0.2.50 6 use-vrf management
 N9K-1(config)# logging origin-id hostname
 N9K-1(config)# logging timestamp milliseconds
 ```
+
+`logging origin-id` adds the hostname, an IP address or a text string to the messages sent to remote servers, so their origin stays known behind a relay.
 
 A message has a fixed structure:
 
@@ -111,7 +115,7 @@ Two traps here:
 
 In syslog the priority value combines both fields: facility × 8 + severity. With the default facility local7 (23), the message above has the priority 23 × 8 + 5 = **189**.
 
-Read the local file with `show logging last 50` or `show logging logfile`, which can be limited to a time range. `show logging nvram` keeps the most critical messages after a reload.
+Read the local file with `show logging last 50` or `show logging logfile`, which can be limited to a time range. `show logging nvram` shows the log kept in NVRAM: the last **100** messages of severities **0 to 2**. This can't be configured, so a link failure (5) is never there.
 
 <!-- section: other-logs | objectives: 4.3.4 -->
 ## The other sources of the time line
@@ -134,18 +138,18 @@ The value in parentheses is the PCI address of the GPU, and the number is the ty
 | --- | --- | --- |
 | 31 | Memory access fault, often a bug in the application | Check the application, then see if it follows the GPU |
 | 48 | Uncorrectable (double-bit) ECC error | Drain the node, reset the GPU, contact support if it returns |
-| 74 | NVLink error | Check the GPU, its peer and the NVSwitch |
+| 74 | NVLink error | Check the GPU, its peer and the NVSwitch: the failed device can be the peer |
 | 79 | GPU no longer reachable on the PCIe bus | Drain the node, check the PCIe events and the hardware |
 | 94 / 95 | Contained / uncontained memory error | 94: restart the affected application. 95: reset the GPU first |
 
 A number alone doesn't prove a hardware fault. An Xid 31 that appears on **every** GPU with the same code is an application problem. One that always comes back on the **same** GPU accuses the GPU.
 
-The **Historical Event Timeline** of Intersight deserves attention, because it correlates for you. In the topology of an Intersight Managed Mode domain whose servers have the Advantage license, it cuts the last 12 hours to 3 days into 48 slots. Choosing a slot rebuilds the topology as it was at the start of the slot, and shows the alarms, the workflows (firmware, profile deployment) and the error metrics of that slot. It has no data from before its collection began.
+The **Historical Event Timeline** of Intersight deserves attention, because it correlates for you. In the topology of an Intersight Managed Mode domain whose servers have the Advantage license, it cuts the last 12 hours to 3 days into 48 slots. The default is 24 hours, in slots of 30 minutes. Choosing a slot rebuilds the topology as it was **at the start** of the slot, but the counts of alarms, workflows (firmware, profile deployment) and error metrics cover the **complete** slot. A slot can therefore show a healthy topology and an alarm. It has no data from before its collection began.
 
 <!-- section: correlation-method | objectives: 4.3.4 -->
 ## Building the time line
 
-1. **Check the clocks first.** Is each source synchronized by NTP (`show ntp peer-status`), and in which **time zone** does it write? Convert everything to UTC.
+1. **Check the clocks first.** Is each source synchronized by NTP (`show ntp peer-status`), and in which **time zone** does it write? Convert everything to UTC. An RFC 5424 time stamp carries its offset from UTC (subtract a positive offset), and its parameter `isSynced` is "0" when the clock of the sender isn't synchronized: the time of this event is then unreliable. If the error of a clock is known, correct it before you sort.
 2. **Set the window** from the symptom: when did the job slow down or stop? Go back some minutes before it.
 3. **Limit the scope** to the devices of the job: its nodes, their leaf ports, the spines between them, the storage.
 4. **Sort by time**, and find the **first abnormal event**. What follows is often a consequence.

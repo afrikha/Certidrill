@@ -44,8 +44,8 @@ N9K-1(conf-tm-sub)# snsr-grp 20 sample-interval 60000
 N9K-1(conf-tm-sub)# snsr-grp 30 sample-interval 60000
 ```
 
-- `interface`, `environment` and `resources` are **path labels**: short names that cover all interface counters and status, all chassis sensors (fans, temperature, power, line cards), and CPU and memory. `counters=[detailed]` returns only the counters that aren't zero.
-- The **NX-API** source runs a `show` command and serves data that isn't in the DME. It accepts depth 0 only, and it costs more CPU than a DME path. Keep its interval long.
+- `interface`, `environment` and `resources` are **path labels**: short names that cover all interface counters and status, all chassis sensors (fans, temperature, power, line cards), and CPU and memory. `counters=[detailed]` returns only the counters that aren't zero. Only the label `interface` accepts such a filter, and no label accepts a depth.
+- The **NX-API** source runs a `show` command and serves data that isn't in the DME. It accepts depth 0 only, and it costs more CPU than a DME path. Set its interval to about **five times the processing time** of the command.
 - `sample-interval` is in **milliseconds**. The minimum is 5 seconds at depth 0. Telemetry can use up to 20 % of the CPU, and the switch accepts up to five receivers.
 - **Syslog can be streamed too**, with `data-source YANG`, the path `Cisco-NX-OS-Syslog-oper:syslog/messages`, and a sample interval of **0**.
 
@@ -58,7 +58,9 @@ Verify in the order of the data flow:
 | `show telemetry transport` | Is the session to the receiver connected? |
 | `show telemetry transport <session-id> errors` | Do transmissions fail? |
 
-If streaming a path takes longer than its interval, the queues fill and the collector receives **stale** data. Lengthen the interval, or reduce the path. After 20 errors, the client disables a gRPC receiver: remove its address from the configuration and add it again once the collector works.
+The collector details count four results. **Failed**: the path is invalid. **Skipped**: the interval is too short, or the switch lacks resources. **Dropped**: the payload was lost because of the transport or a lack of resources. **Successful**: the collection ended, but this doesn't mean that it returned data.
+
+The interval of a YANG path must be longer than the **total streaming time**, the sum of the streaming times of all the sensor groups. Otherwise, the queues fill and the collector receives **stale** data. Lengthen the interval, or reduce the paths. After 20 errors, the client disables a gRPC receiver: remove its address from the configuration and add it again once the collector works.
 
 > **Exam trap.** The transport is "Connected" but a graph is empty: the network path is fine. Check the collector details for a wrong sensor path, or a path that needs another data source.
 
@@ -76,7 +78,7 @@ The switch sees frames. It doesn't see a GPU that waits, nor a NIC that asks for
 
 Read the utilization metrics carefully. **GPU utilization** is the percentage of time during which the GPU was executing work, not how much of its capacity the work used. A GPU can show 100 % and still be far from its best throughput. The profiling metrics are more precise: `DCGM_FI_PROF_PIPE_TENSOR_ACTIVE` shows how busy the tensor cores are, and `DCGM_FI_PROF_DRAM_ACTIVE` the GPU memory interface.
 
-The exporter publishes only the fields listed in its **counters file** (CSV). The ECC fields, for example, aren't in NVIDIA's default list: if the alert you want depends on them, add them to the file and restart the exporter.
+The exporter publishes only the fields listed in its **counters file** (CSV). The ECC fields, for example, aren't active in NVIDIA's default list: if the alert you want depends on them, enable them in the file. The exporter watches this file and **reloads it automatically**; only a change to its YAML configuration needs a restart.
 
 Counters that make sense **together**:
 
@@ -100,7 +102,7 @@ A component is rarely just up or down. The dangerous state in an AI cluster is *
 | Switch hardware | Fan, power supply, failed diagnostic test | `show environment`, `show diagnostic result module all` |
 | Switch control plane | CPU or memory high for a long time | `show system resources` |
 | GPU | Temperature near its slowdown limit, clocks that fall, ECC errors, Xid events | DCGM, `nvidia-smi -q`, Intersight |
-| PCIe | Fewer lanes or lower generation than the maximum, replays | Intersight, DCGM |
+| PCIe | Under load, fewer lanes or lower generation than the maximum; replays that increase. An **idle** GPU may reduce both values, which is normal | Intersight, DCGM, `nvidia-smi -q` |
 | Server memory | Correctable ECC errors that increase | Intersight |
 | Power | One supply lost, or consumption at the budget limit | Intersight |
 | Time | NTP not synchronized | `show ntp peer-status` |
@@ -141,17 +143,19 @@ dcgmi diag -r 3
 ```
 
 - Health results: **Warning** means a problem that doesn't stop the current work but must be examined. **Error** means that the current work is probably compromised.
-- Diagnostic levels: `-r 1` (quick) checks the software in seconds; `-r 2` (medium) adds PCIe, NVLink and memory tests; `-r 3` (long) adds stress and power tests; `-r 4` (extended) adds the longest memory tests, and can take hours on a node with 8 GPUs.
+- Diagnostic levels: `-r 1` (quick) checks the software in seconds, so it suits a readiness check before a job; `-r 2` (medium) adds PCIe, NVLink and memory tests; `-r 3` (long) adds stress and power tests; `-r 4` (extended) adds the longest memory tests, and can take hours on a node with 8 GPUs.
+- When clocks fall, read the reason in `nvidia-smi -q`: **SW Power Cap** (power limit of the GPU), **SW or HW Thermal Slowdown** (temperature), **HW Power Brake** (external signal, for example from the server power supply).
+- A **pending row remapping** needs a GPU reset to take effect.
 
-The normal sequence for a suspect node is: **drain** it in Slurm or Kubernetes so that no new job arrives, wait for the current job or stop it, run the active diagnostic, repair, run the diagnostic and a short NCCL test again, then return it to service.
+The normal sequence for a suspect node is: **drain** it in Slurm or Kubernetes so that no new job arrives, wait for the current job or stop it, run the active diagnostic, repair, run the diagnostic and a short NCCL test again, then return it to service. Slurm can run a check on every node periodically (`HealthCheckProgram`), but the script itself must call `scontrol` to drain the node.
 
 > **Exam trap.** Never choose `dcgmi diag -r 3` to check a GPU "without interrupting the training job". The answer is the background health check.
 
 <!-- section: health-summary | objectives: 4.3.2, 4.3.1 -->
 ## Health in the management tools
 
-- **Intersight** calculates the health of a server **only from its known alarms**. Acknowledging or suppressing an alarm recalculates it, so a green server may hide a suppressed critical alarm. Slow performance with no alarm also leaves the server green.
-- **Nexus Dashboard** gives an anomaly level to each object: switch, interface, AI cluster, scalable unit, server, GPU and job. Start at the job, and go down to the worst member.
+- **Intersight** calculates the health of a server **only from its known alarms**. Acknowledging or suppressing an alarm recalculates it, so a green server may hide a suppressed critical alarm. Slow performance with no alarm also leaves the server green. The metric **Hardware Status** doesn't help either: it is 1 for `ok` and for `degraded`, and 0 only for `failed`.
+- **Nexus Dashboard** gives an anomaly level to each object: switch, interface, AI cluster, scalable unit, server, GPU and job. Start at the job, and go down to the worst member. The status of a scalable unit is calculated from its leaf switches and servers; the state of a single link doesn't count directly.
 - Both show the current state. To know whether a value is **normal**, compare it with the baseline: the same port last week, or the seven other GPUs of the same server.
 
 The three goals of topic 4.3 use the same data in different ways:
@@ -176,4 +180,4 @@ The three goals of topic 4.3 use the same data in different ways:
 - `dcgmi health` is passive; `dcgmi diag` needs exclusive access, on a drained node.
 - Intersight server health comes from alarms only.
 
-Sources: NX-OS 10.6(x): [Telemetry](https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/chapter-3.html), [Priority Flow Control](https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/m-configuring-priority-flow-control.html), [Online Diagnostics](https://www.cisco.com/c/en/us/td/docs/switches/datacenter/nexus9000/sw/106x/config-guides/sys-mgmt/cisco-nexus-9000-series-nx-os-system-management-configuration-guide-release-106x/m-configuring-online-diagnostics-10x.html); NVIDIA: [DCGM feature overview](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/feature-overview.html), [DCGM diagnostics](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/dcgm-diagnostics.html), [DCGM Exporter metrics](https://docs.nvidia.com/datacenter/dcgm/latest/reference/dcgm-exporter-metrics.html); Intersight: [GPU metrics](https://intersight.com/apidocs/introduction/hw-gpu/), [Servers](https://intersight.com/help/saas/operate/servers).
+Sources: NX-OS 10.6(x): [Telemetry](https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/chapter-3.html), [Priority Flow Control](https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/m-configuring-priority-flow-control.html), [Online Diagnostics](https://www.cisco.com/c/en/us/td/docs/switches/datacenter/nexus9000/sw/106x/config-guides/sys-mgmt/cisco-nexus-9000-series-nx-os-system-management-configuration-guide-release-106x/m-configuring-online-diagnostics-10x.html); NVIDIA: [DCGM feature overview](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/feature-overview.html), [DCGM diagnostics](https://docs.nvidia.com/datacenter/dcgm/latest/user-guide/dcgm-diagnostics.html), [DCGM Exporter metrics](https://docs.nvidia.com/datacenter/dcgm/latest/reference/dcgm-exporter-metrics.html), [Install DCGM Exporter](https://docs.nvidia.com/datacenter/dcgm/latest/installation/install-dcgm-exporter.html), [nvidia-smi](https://docs.nvidia.com/deploy/nvidia-smi/index.html); Slurm: [slurm.conf](https://slurm.schedmd.com/slurm.conf.html); Intersight: [GPU metrics](https://intersight.com/apidocs/introduction/hw-gpu/), [Servers](https://intersight.com/help/saas/operate/servers).
