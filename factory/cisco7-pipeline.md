@@ -42,6 +42,7 @@ Started 2026-12-22, while PR #60 (wave 6) was waiting for CI, on the owner's ins
 | Q-enauto-2a | OK : 50 questions (brouillon), validate 0 problème ; nc-save-config-handler : erreur IOS XE déduite, à relire en FIX |
 | Q-dcaci-5a | OK : 44 questions (brouillon), validate 0 problème ; portée de Common Policy pour les traps SNMP contradictoire, non testée |
 | Q-enauto-1b | OK : 40 questions (brouillon), validate 0 problème ; domaine 1 complet (68 questions) ; options de pyang et json2xml vérifiées en exécutant pyang 2.7.1 |
+| Q-enauto-2c | OK : 48 questions (brouillon), validate 0 problème ; question iPXE hors du chapitre 25, à couvrir en FIX |
 
 ## Review / FIX notes
 - DCCOR, chapitre 17 et questions liées : SCVMM et vPod présentés comme pris en charge, à vérifier (rapport A-dcaci).
