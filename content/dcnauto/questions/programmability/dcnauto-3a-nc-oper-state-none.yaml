@@ -1,0 +1,47 @@
+id: dcnauto-3a-nc-oper-state-none
+objective: "3.1.1"
+type: single
+difficulty: 1
+status: draft
+stem:
+  en: |
+    The exhibit shows a function that reads a port of N9K-1, and its result for Ethernet1/1. The port is connected and carries traffic.
+
+    Why is the second value `None`?
+exhibits:
+  - id: ex1
+    title: { en: "Function and result" }
+    body: |
+      ```text
+      def port_state(m, port):
+          f = f'''<System xmlns="{DEV}"><intf-items><phys-items>
+            <PhysIf-list><id>{port}</id><adminSt/>
+              <phys-items><operSt/></phys-items>
+            </PhysIf-list></phys-items></intf-items></System>'''
+          data = m.get_config(source="running",
+                              filter=("subtree", f)).data_ele
+          return data.findtext(".//{*}adminSt"), data.findtext(".//{*}operSt")
+
+      >>> port_state(m, "eth1/1")
+      ('up', None)
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The filter uses `phys-items` twice, and the second one is ignored." } }
+    - { id: b, text: { en: "`get_config` returns only configuration, and `operSt` is operational state." } }
+    - { id: c, text: { en: "NX-OS publishes `operSt` only through a subscription, never in a reply." } }
+    - { id: d, text: { en: "The value is read from the candidate, which holds no state before a commit." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      `get-config` returns the configuration data of one datastore. `operSt` is a state leaf (`config false`), so it is left out without any error, while `adminSt` is returned. The function must call `m.get(filter=...)`, which returns configuration and state.
+  options:
+    a: { en: "The nested `phys-items` container is the real path of `operSt` in the native model." }
+    c: { en: "A notification can carry `operSt`, but the `get` operation also returns it." }
+    d: { en: "The call names `running`. The candidate would not contain operational state after a commit either." }
+references:
+  - title: "RFC 6241: Network Configuration Protocol (NETCONF)"
+    url: https://www.rfc-editor.org/rfc/rfc6241
+  - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - NETCONF Agent"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/m-netconf-agent.html
