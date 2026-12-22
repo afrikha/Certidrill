@@ -48,7 +48,7 @@ When a WAN Edge router boots, onboarding runs in this order:
 
 1. The router opens a DTLS connection to the Validator. The Validator sees the outer, post-NAT address and maps it to the router's own address.
 2. The router authenticates the Validator: the organization name in the Validator's certificate must match its own, and the certificate chain must validate against the root CA.
-3. The Validator authenticates the router: the router signs a 256-bit random challenge and returns its serial number, chassis number and board ID certificate. The serial and chassis numbers must be on the authorized device list that the Manager pushed.
+3. In parallel with step 2, the Validator authenticates the router: the router signs a 256-bit random challenge and returns its serial number, chassis number and board ID certificate. The serial and chassis numbers must be on the authorized device list that the Manager pushed.
 4. The Validator sends the addresses and serial numbers of the Controllers and the Manager, and announces the new router to the Controllers.
 5. The router connects to the Manager and the Controllers, then tears down its Validator connection.
 
@@ -71,7 +71,7 @@ Any device may sit behind NAT without knowing it. The Validator acts as a STUN s
 
 Full-cone (one-to-one), restricted-cone and port-restricted-cone NAT all work. Symmetric NAT works on one side of a tunnel only: a router behind it can't build a BFD tunnel to a peer behind symmetric, address-restricted or port-restricted NAT. Its control connections must use TLS, because DTLS control connections don't work through symmetric NAT. Cisco recommends one-to-one NAT at hubs and data centers.
 
-Control connections use the base port 12346 plus a `port-offset` (0 to 19, default 0). When an attempt fails, an Edge router port-hops in steps of 20 through 12346, 12366, 12386, 12406 and 12426, then starts again. Port hopping is on by default on Edge routers and off on the Manager and Controllers. The Validator never hops. Cisco recommends turning it off on hub and data center routers, because a hop disrupts the tunnels of every site that uses them. Multi-core Managers and Controllers use one base port per core. For the Manager, DTLS uses 12346, 12446 and so on, and TLS uses 23456, 23556 and so on.
+Control connections use the base port 12346 plus a `port-offset` (0 to 19, default 0). When an attempt fails, an Edge router port-hops in steps of 20 through 12346, 12366, 12386, 12406 and 12426, then starts again. Port hopping is on by default on Edge routers and off on the Manager and Controllers. From IOS XE Catalyst SD-WAN 17.18.1a, the Port Hop field of the tunnel settings in SD-WAN Manager is deprecated: Full Port Hop, set per TLOC and off by default, replaces it. The Validator never hops. Cisco recommends turning it off on hub and data center routers, because a hop disrupts the tunnels of every site that uses them. Multi-core Managers and Controllers use one base port per core. For the Manager, DTLS uses 12346, 12446 and so on, and TLS uses 23456, 23556 and so on.
 
 > **Exam tip.** One router behind symmetric NAT can't keep its control connections up: the fix is TLS. Opening more ports or changing the color won't help.
 
@@ -101,7 +101,7 @@ OMP carries three kinds of routes:
 
 Connected, static, and OSPF or OSPFv3 intra-area and inter-area routes are redistributed into OMP automatically. BGP, EIGRP, LISP, IS-IS and external OSPF routes must be advertised explicitly, and OMP routes aren't redistributed into a site protocol automatically. On IOS XE, the administrative distance of OMP is 251, higher than iBGP (200), so a site protocol's route to the same prefix wins.
 
-Controllers also distribute the data plane keys. Each router generates a key per TLOC and sends it in its TLOC routes, and the Controllers reflect it. No IKE runs between Edge routers. If every Controller is lost, OMP graceful restart (on by default, 43,200 seconds, or 12 hours) lets routers keep forwarding with the last information they received.
+Controllers also distribute the data plane keys. Each router generates a key per TLOC and sends it in its TLOC routes, and the Controllers reflect it. By default, no IKE runs between Edge routers (chapter 12 covers the optional IKEv2 keying of Release 26.2.1). If every Controller is lost, OMP graceful restart (on by default, 43,200 seconds, or 12 hours) lets routers keep forwarding with the last information they received.
 
 > **Exam trap.** "Edge routers exchange routes over OMP" is always wrong. OMP runs between routers and Controllers, and between Controllers. User traffic flows directly between routers, but routes and keys always go through the Controllers.
 
@@ -119,7 +119,7 @@ A TLOC (transport locator) is where a router attaches to a transport. It is iden
 | Weight | Shares traffic among TLOCs of equal preference |
 | Site ID, tag | Identify the site and mark routes for policy |
 
-A vRoute is Cisco's other name for an OMP route: a prefix in a VPN whose next hop is a TLOC, not an IP address. It carries the TLOC, the originator (the advertising router's system IP), the origin protocol and metric, the OMP preference, the site ID, the tag and the VPN. A prefix advertised by a router with two transports therefore appears as two OMP paths, one per TLOC.
+A vRoute is Cisco's other name for an OMP route: a prefix in a VPN whose next hop is a TLOC, not an IP address. It carries the TLOC, the originator (the advertising router's system IP), the origin protocol and metric, the OMP preference, the site ID, the tag and the VPN. A prefix advertised by a router with two transports therefore appears as two OMP paths, one per TLOC. From IOS XE Catalyst SD-WAN 17.18.2, a Controller can instead send one advertisement per system IP to the peers that support it; it returns to one per TLOC for older peers, or when a control policy treats the TLOCs differently.
 
 Best-path selection checks validity and active over stale paths first, then the lower administrative distance and the higher OMP route preference. After the Multi-Region Fabric checks (chapter 13), it compares the higher TLOC preference, then the origin type (connected first, iBGP last among the protocols), the lower origin metric and finally the lower private IP address. Chapter 33 details the list. A path is installed only if the BFD session to its TLOC is up. By default, a router keeps up to four equal paths and a Controller sends up to four paths per prefix.
 

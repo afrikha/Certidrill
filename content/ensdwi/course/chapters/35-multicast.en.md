@@ -92,7 +92,7 @@ Without replication help, the router with a local source (or the RP) would send 
 
 Rules to remember:
 
-- At least one replicator is mandatory in an overlay multicast configuration.
+- At least one replicator is mandatory in an overlay multicast configuration. The role is set per VRF, and a replicator serves only its own VPN.
 - Replicators advertise themselves with multicast autodiscover routes; the Controllers pass their location to the PIM-enabled routers, and replicator selection can use geographic location (GPS).
 - Two IOS XE Catalyst SD-WAN devices at the same site must both be configured as replicators for traffic to flow.
 - With Auto-RP, the replicator should be the Auto-RP mapping agent.
@@ -113,7 +113,7 @@ For ASM, the root of the shared tree is a rendezvous point. In Catalyst SD-WAN, 
 | RP discovery | SD-WAN specifics |
 | --- | --- |
 | Static RP | RP address per group range (ACL); Override gives the static mapping precedence when a dynamic mapping conflicts |
-| Auto-RP and Auto-RP proxy | RP-to-group mappings are propagated to local PIM routers and across the overlay to remote sites of the same VPN; the replicator should be the mapping agent |
+| Auto-RP and Auto-RP proxy | RP-to-group mappings are propagated to local PIM routers and across the overlay to remote sites of the same VPN; the replicator should be the mapping agent; Cisco requires Auto-RP to be disabled in SPT-only mode |
 | PIM BSR (from 17.5.1a) | Every site needs its own RP; SPT-only mode is mandatory on all sites for streams that cross sites; not supported with hub-and-spoke multicast; cannot coexist with Auto-RP |
 
 SPT-only mode (`spt-only` under `sdwan multicast address-family ipv4 vrf 1`, or SPT Only in the Multicast feature) ensures that the RPs communicate with each other using the shortest-path tree. The PIM template also has an SPT Threshold (in kbps): configuring it keeps traffic on the shared tree through the RP until the rate is reached.
@@ -132,7 +132,7 @@ Multicast SDWAN Overlay Remote Nodes (* - Replicator):
 
 This output confirms that every remote multicast node runs in SPT-only mode and counts the joins and prunes exchanged with each of them; replicators are marked with an asterisk.
 
-MSDP (from 17.11.1a) lets a WAN Edge acting as RP exchange source information with RPs in non-SD-WAN PIM domains. MSDP and Anycast RP between SD-WAN routers are not supported.
+MSDP (from 17.11.1a) lets a WAN Edge acting as RP exchange source information with RPs in non-SD-WAN PIM domains. It converts Source Active messages to OMP routes and back, needs `spt-only` and `msdp-interworking` under `sdwan multicast address-family ipv4 vrf 1`, and is configured with a CLI template only. MSDP peers must be at the same site: the two WAN Edge routers of a dual-homed site do peer with each other, with a Source Active filter to prevent loops, but MSDP never runs between SD-WAN sites. Anycast RP on SD-WAN routers is not supported.
 
 <!-- section: service-side-config | objectives: 3.6.1 -->
 ## Service-side building blocks
@@ -165,7 +165,7 @@ PIM and IGMP must be configured in every VPN that carries multicast. ACLs that r
 | Bidirectional PIM | Not supported in hub-and-spoke or full-mesh deployments |
 | vEdge in roles other than last hop router | IOS XE devices can be first hop, last hop, RP and replicator |
 
-Multicast over a hub-and-spoke overlay (from 17.15.1a) has its own rules: RP and replicator on hub sites only, configuration through CLI add-on templates only, no on-demand tunnels between spokes, centralized control policy only, and no MSDP. Multicast over TLOC extension and multicast application-aware routing are supported from 17.3.2.
+Multicast over a hub-and-spoke overlay (from 17.15.1a) has its own rules: RP and replicator on hub sites only, the `spoke` command under the multicast address family of each spoke, configuration through CLI add-on templates only, no on-demand tunnels between spokes, centralized control policy only, and no MSDP. Multicast over TLOC extension and multicast application-aware routing are supported from 17.3.2.
 
 <!-- section: key-points -->
 ## Key points
@@ -174,5 +174,5 @@ Multicast over a hub-and-spoke overlay (from 17.15.1a) has its own rules: RP and
 - Multicast autodiscover routes advertise replicators and thresholds; multicast service routes carry joins toward the source or RP.
 - At least one replicator is mandatory; two IOS XE routers at one site must both be replicators; with Auto-RP, the replicator should be the mapping agent.
 - RP discovery: static, Auto-RP (and proxy) or BSR; BSR needs an RP per site and SPT-only everywhere, and cannot coexist with Auto-RP.
-- MSDP only toward non-SD-WAN domains; no Anycast RP, no IPv6, no Bidir PIM, no dynamic BFD tunnels for multicast.
+- MSDP connects non-SD-WAN domains and runs only between routers of one site, never between SD-WAN sites; no Anycast RP, no IPv6, no Bidir PIM, no dynamic BFD tunnels for multicast.
 - Data policies do not match multicast: keep `default-action accept`.

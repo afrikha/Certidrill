@@ -14,7 +14,7 @@ Cisco offers two hosted models, both ordered and managed through the Cisco Catal
 
 To build a Cisco SD-WAN Cloud fabric you need a Smart Account, a Virtual Account and the Smart Account administrator role. You create the fabric in the portal, then add devices with **Sync Smart Account**. Software follows a release category, Recommended or Early Adopter (Early Adopter is required for the 8000 Series Secure Routers, and you cannot move back). The portal enforces multifactor authentication by default.
 
-For Cloud-Pro, a new fabric can wait up to 24 hours for manual approval. Access to the hosted SD-WAN Manager is limited by **inbound rules** (up to 200, of type All, SSH, HTTPS or custom TCP/UDP). WAN Edge routers do not need an inbound rule: they reach the control components over DTLS or TLS and are accepted if their serial number is on the allowed list. A migration from Cloud-Pro to Cisco SD-WAN Cloud is done by Cisco TAC; plan a window of at least 8 hours.
+For Cloud-Pro, a new fabric can wait up to 24 hours for manual approval. Access to the hosted SD-WAN Manager is limited by **inbound rules** (up to 200, of type All, SSH, HTTPS or custom TCP/UDP). WAN Edge routers do not need an inbound rule: they reach the control components over DTLS or TLS and are accepted if their serial number is on the allowed list. A migration from Cloud-Pro to Cisco SD-WAN Cloud is requested through a Cisco TAC case and performed by the Cisco Cloud Operations team. It can take up to 6 hours; plan a window of at least 8 hours.
 
 > **Exam trap.** The inbound rules of a Cloud-Pro fabric protect the management GUI and SSH access. Adding a branch public address to them is not required for the branch to join the overlay.
 
@@ -42,11 +42,11 @@ Storage can be sized up to 10 TB on premises and in a customer cloud. Validator 
 The onboarding guide brings up the control components in this order: SD-WAN Manager, then the Validator, then the Controller, and only then the WAN Edge routers.
 
 1. **Create the virtual machine** from the OVA (ESXi) or the image (KVM). Add a second virtual disk for the database. Give it a tunnel interface (VPN 0), a management interface (VPN 512) and, for a cluster, a third interface for cluster traffic.
-2. **Choose the persona** at first boot: Compute+Data, Compute, or Data. The persona cannot be changed later.
-3. **Select and format the storage device**.
-4. **Log in** with the default user name and password (`admin` / `admin`) and change the password.
-5. **Minimal configuration**: system IP, site ID, organization name, Validator address, and a VPN 0 interface with a tunnel interface.
-6. **First-time settings in the GUI** (`https://` address on port 8443): under Administration > Settings, set the organization name, the Validator address, and the certificate settings.
+2. **First boot, on the console**: the default user name and password are `admin` / `admin`, and you change the password. Choose the persona (Compute+Data, Compute, or Data), which cannot be changed later, then select and format the storage device.
+3. **Minimal configuration** of each instance: system IP, site ID, organization name, Validator address, a VPN 0 interface with a tunnel interface, and VPN 512.
+4. **First-time settings in the GUI** (`https://` address on port 8443): under Administration > Settings, set the organization name, the Validator address, and the certificate settings.
+5. **Generate the SD-WAN Manager certificate**.
+6. **Create the cluster**, if the design has one: first the three Compute+Data nodes, then any Data nodes.
 
 The organization name must be identical on every control component and WAN Edge router, and it is case-sensitive. It also appears in the certificates.
 
@@ -123,7 +123,7 @@ Beyond these numbers, you build several overlays.
 | --- | --- |
 | Validator | Several Validators behind one DNS name that resolves to all their addresses; devices try them in turn (a DNS name is best practice even with one Validator). Validators do not talk to each other, and a Validator failure has no effect on the data plane |
 | Controller | Controllers keep a full mesh of DTLS or TLS control connections and OMP sessions, and each Controller keeps a permanent connection to every Validator. Each WAN Edge connects to two Controllers by default. Spread them geographically |
-| Manager | The only stateful component. A cluster gives scale and node redundancy inside one data center; disaster recovery uses a primary and a secondary cluster (same hypervisor type and same release), with failover triggered by an administrator or automated by an arbitrator. Controllers and Validators in both data centers connect only to the primary cluster |
+| Manager | The only stateful component. A cluster gives scale and node redundancy inside one data center; disaster recovery uses a primary and a secondary cluster (same hypervisor type and same release), with failover triggered by an administrator or, from Release 26.2.1, automated: a separate arbitrator node monitors both clusters and takes part in the switchover decision. Controllers and Validators in both data centers connect only to the primary cluster |
 
 Controller **affinity** decides which Controllers a WAN Edge prefers:
 
@@ -136,7 +136,7 @@ Edge1(config)# sdwan interface GigabitEthernet1 tunnel-interface max-control-con
 ```
 
 - `controller-group-list` should list every group in the overlay, for extra redundancy.
-- `max-omp-sessions` limits OMP sessions for the router (default 2). `max-control-connections` (0 to 100) limits control connections per tunnel; its default is the `max-omp-sessions` value.
+- `max-omp-sessions` limits OMP sessions for the router (default 2). `max-control-connections` (0 to 100) limits control connections per tunnel; its default is the `max-omp-sessions` value. When the two differ, the lower value applies to the tunnel.
 - `tunnel-interface exclude-controller-group-list` keeps one transport away from some groups; those groups must be a subset of the system list.
 - `show sdwan control affinity config` and `show sdwan control affinity status` show the result.
 

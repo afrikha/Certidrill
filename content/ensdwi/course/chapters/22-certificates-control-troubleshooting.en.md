@@ -7,7 +7,7 @@ The onboarding guide describes this sequence:
 
 1. The WAN Edge opens a DTLS session to the **SD-WAN Validator**. The Validator sees the outer (possibly translated) address and port of the edge.
 2. The edge checks the Validator certificate: it must chain to a trusted root and carry the **same organization name** as the edge.
-3. The Validator sends a 256-bit random challenge. The edge answers with its serial number, chassis number, board ID certificate and the signed challenge. The Validator checks the serial and chassis numbers against the **WAN Edge authorized list**.
+3. In parallel, the Validator sends a 256-bit random challenge. The edge answers with its serial number, chassis number, board ID certificate and the signed challenge. The Validator checks the serial and chassis numbers against the **WAN Edge authorized list**.
 4. The Validator gives the edge the addresses of the SD-WAN Manager and Controllers and the Controllers' serial numbers, tells the Controllers about the edge, then tears down the Validator session.
 5. The edge connects to **SD-WAN Manager**, which pushes its configuration. If no configuration (template or configuration group) is attached, the result is the `NOVMCFG` error.
 6. The edge connects to each **SD-WAN Controller**. It checks the Controller serial number against the list it received, and the organization name. The DTLS session stays up and OMP starts.
@@ -75,9 +75,9 @@ On the **WAN Edge List** tab, each device has a Validate state:
 
 After any change, click **Send to Controllers** so that the Validators and Controllers get the new list. On the Control Components tab, **Send to Validator** pushes the Controller serial numbers. After adding devices in the PnP portal, sync the Smart Account again, or upload a new file.
 
-An expired certificate can also put a device into staging: the quarantine applies to devices with hardware certificates and to software devices, not to TPM/SUDI devices or control components. Since 20.18.1, SD-WAN Manager stages a new edge certificate (`show sdwan certificate staged`) and tests it with the Validator before it installs it.
+An expired certificate can also put a device into staging, when the optional quarantine is enabled. Renewing the certificate takes the device out of it. The quarantine applies to devices with hardware certificates and to software devices, not to TPM/SUDI devices or control components. Since 20.18.1, SD-WAN Manager stages a new edge certificate (`show sdwan certificate staged`) and tests it with the Validator before it installs it.
 
-> **Exam tip.** "The device appears in SD-WAN Manager and has control connections but passes no user traffic" describes a device left in Staging. Set it to Valid and send the list to the Controllers.
+> **Exam tip.** "The device appears in SD-WAN Manager and has control connections but passes no user traffic" describes a device left in Staging. Set it to Valid and send the list to the Controllers. If an expired certificate put it there, renew the certificate.
 
 <!-- section: control-prerequisites | objectives: 2.4.1 -->
 ## Troubleshooting method and ports
@@ -115,6 +115,8 @@ vbond  dtls      0.0.0.0    0     0       203.0.113.10  12346    203.0.113.10  1
 ```
 
 Here the edge reaches the Validator but rejects it: the organization name in the Validator certificate differs from the one configured on the edge. The name is case-sensitive; fix `organization-name` on the edge.
+
+Read the two error columns separately. LOCAL ERROR is the error raised by the router itself, and REMOTE ERROR is the error reported by the control component. A local `CRTVERFL` means that the router could not verify the peer: check the root certificates it holds with `show sdwan certificate root-ca-cert`. A remote `CRTVERFL` means that the control component could not verify the router, so the missing root certificate is on its side.
 
 | Code | Meaning | Typical fix |
 | --- | --- | --- |

@@ -51,7 +51,7 @@ Rules that Cisco states for these commands:
 
 - The VRF-level configuration does not override the global configuration. To advertise BGP for only some VRFs, remove `advertise bgp` from the global address family and add it under each VRF.
 - `advertise aggregate` advertises the aggregate and all the more specific prefixes by default; `aggregate-only` advertises only the aggregate.
-- `overlay-as` under `omp` gives OMP its own AS number, added to the AS path of BGP updates; devices sharing that overlay AS do not forward routes that already contain it.
+- `overlay-as` under `omp` gives OMP its own AS number, added to the AS path of BGP updates; devices sharing that overlay AS do not forward routes that already contain it. It appears in the AS path only when `propagate-aspath` is configured under BGP on the router that redistributes OMP (chapter 34).
 
 In SD-WAN Manager, the Cisco OMP feature template (and the OMP feature of the System profile in configuration groups) exposes the same settings: advertised protocols per address family, overlay AS, number of paths advertised per prefix, ECMP limit, graceful restart and timers.
 
@@ -70,7 +70,7 @@ When several OMP routes exist for the same prefix, the WAN Edge router (and the 
 | 6 | Origin type: connected, static, EIGRP summary, eBGP, EIGRP internal, OSPF intra-area, OSPF inter-area, IS-IS level 1, EIGRP external, OSPF external, IS-IS level 2, iBGP, unknown |
 | 7 | Lower origin metric |
 | 8 | On the Controller: a path received from the edge beats the same path from another Controller |
-| 9 | Lower private TLOC address (on the WAN Edge) |
+| 9 | If the router IDs are equal, lower private IP address |
 
 If two routes from two different sites are equal at the end, the Controller selects both.
 
@@ -82,7 +82,7 @@ Two limits control how many equal paths travel and get installed:
 | `ecmp-limit` | WAN Edge | 4 | Number of OMP paths installed in the routing table (1 to 16) |
 | `send-backup-paths` | Controller | Off | Also advertises the first non-best path |
 
-A router with eight TLOCs and a dual-router site can produce many tuples for the same prefix; with the default limit of 4, the Controller advertises only the best four.
+A router with eight TLOCs and a dual-router site can produce many tuples for the same prefix; with the default limit of 4, the Controller advertises only the best four. From IOS XE Catalyst SD-WAN 17.18.2, a Controller can send one advertisement per system IP, instead of one per TLOC, to the peers that support it. It returns to one per TLOC when a control policy treats the TLOCs, colors or services differently.
 
 > **Exam tip.** Higher send-path-limit and ECMP limit values are a prerequisite for dynamic on-demand tunnels, because spokes must receive both the direct paths and the backup paths through the hub.
 
@@ -184,7 +184,7 @@ Edge1(config-tunnel-interface)# max-control-connections 1
 | `hello-interval`, `hello-tolerance` | 1000 ms, 12 s | Control connection hellos; tolerance at least twice the interval |
 | `last-resort-circuit` | Off | The circuit stays dormant and carries traffic only when the other tunnel interfaces fail; switching back waits 7 seconds |
 | `low-bandwidth-link` | Off | On a spoke with a link such as LTE, sends all BFD and control hellos at the same time to save radio use |
-| `port-hop` | On | Behind NAT, rotates through the base ports (12346, 12366, 12386, 12406, 12426) when a connection attempt fails |
+| `port-hop` | On | Behind NAT, rotates through the base ports (12346, 12366, 12386, 12406, 12426) when a connection attempt fails. From 17.18.1a, the Port Hop field of SD-WAN Manager is deprecated in favor of Full Port Hop (off by default) |
 | `vmanage-connection-preference` | 5 | Which TLOC carries the connection to SD-WAN Manager; 0 never |
 
 TLOC preference is set in SD-WAN Manager, with the IPSEC Preference and GRE Preference fields of the interface template or configuration group feature (range 0 to 4294967295).

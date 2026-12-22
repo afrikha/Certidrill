@@ -96,7 +96,7 @@ A Catalyst 8000V removed from a configuration group after deployment must also b
 Edge1# request platform software sdwan is-vmanaged disable
 ```
 
-The dual-router site type supports two designs between the two routers: a **TLOC extension**, which Cisco recommends for failure scenarios and redundancy (each router has one uplink, for example MPLS on one and internet on the other), or a **full mesh**, where each router has its own uplink.
+The dual-router site type supports two designs between the two routers: a **TLOC extension**, which Cisco recommends for failure scenarios and redundancy (each router has one uplink, for example MPLS on one and internet on the other), or a **full mesh**, where each router has its own uplink. When you combine a dual-router group with policy groups, give each router its own VPN value.
 
 <!-- section: policy-groups-topology | objectives: 3.7.1 -->
 ## Policy groups and topologies
@@ -116,7 +116,8 @@ Rules for policy groups:
 
 - Devices must be **managed by a configuration group** before a policy group can be deployed to them; a device managed by a device template cannot receive one.
 - The VPNs a policy group uses must exist in the Service or Transport profile of the configuration group, because policy groups identify VPNs by VPN name. VPNs configured only through a CLI template (identified by VPN ID) cannot be read by policy groups.
-- The Application Priority & SLA workflow does not support custom applications. Once you switch a policy to the advanced layout, you cannot switch back.
+- Policy groups do not support rewrite policies: add them with the CLI Add-On profile of the configuration group.
+- Once you switch an Application Priority & SLA policy to the advanced layout, you cannot switch back.
 - Changes to an Application Priority & SLA policy are pushed to **all** devices associated with the policy group and to the SD-WAN Controllers (formerly vSmart), whatever devices you select in the deployment workflow. Changes to NGFW, DNS Security and SIG policies go only to the selected devices.
 - Dissociating a policy from a policy group does **not** remove it from the devices: remove the policy from the group and redeploy, or move the device to an empty policy group.
 - Preview CLI shows the configuration difference for each device and for the Controller before deployment.

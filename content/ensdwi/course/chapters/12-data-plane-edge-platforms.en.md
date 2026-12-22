@@ -1,11 +1,11 @@
-The data plane is the only plane that carries user traffic. WAN Edge routers build tunnels between their TLOCs, encrypt them with IPsec (or use GRE where encryption isn't needed), and keep checking each tunnel with BFD. This chapter explains how the overlay protects data without IKE, when GRE fits, what BFD measures, and which hardware and virtual platforms can be WAN Edge routers. It also covers the controller mode that IOS XE needs to join the overlay. Chapter 32 configures the data plane; here the goal is to describe it.
+The data plane is the only plane that carries user traffic. WAN Edge routers build tunnels between their TLOCs, encrypt them with IPsec (or use GRE where encryption isn't needed), and keep checking each tunnel with BFD. This chapter explains how the overlay protects data without IKE by default, when GRE fits, what BFD measures, and which hardware and virtual platforms can be WAN Edge routers. It also covers the controller mode that IOS XE needs to join the overlay. Chapter 32 configures the data plane; here the goal is to describe it.
 
 <!-- section: ipsec-data-plane | objectives: 1.1.4 -->
 ## IPsec tunnels without IKE
 
 By default, every router tries to build a tunnel from each of its TLOCs to each TLOC of every remote site, which makes a full mesh. Control policy (chapter 41) can narrow that down. The tunnels are IPsec, and their security comes from the control plane: each device has already been authenticated by the Validator and the Controllers, so the routers don't authenticate each other again.
 
-A classic IPsec design runs IKE between every pair of peers. In a full mesh of n routers that means about n² key exchanges and n-1 keys per router, which doesn't scale. Catalyst SD-WAN drops IKE:
+A classic IPsec design runs IKE between every pair of peers. In a full mesh of n routers that means about n² key exchanges and n-1 keys per router, which doesn't scale. By default, Catalyst SD-WAN works without IKE:
 
 1. Each router generates an AES-256 key per TLOC.
 2. It sends the key to the Controllers in its TLOC routes, over the encrypted DTLS or TLS control connection.
@@ -13,18 +13,20 @@ A classic IPsec design runs IKE between every pair of peers. In a full mesh of n
 
 The default rekey timer is 24 hours. The previous key stays valid during the change, so no traffic is dropped. With the optional pairwise keys model, the Controllers distribute Diffie-Hellman public values instead of keys, and each pair of routers derives its own IPsec key with elliptic-curve Diffie-Hellman (ECDH) on the P-384 curve.
 
+From IOS XE Catalyst SD-WAN 26.2.1 and SD-WAN Manager 26.2.1, IKEv2 is available as an **optional** keying method. The routers then negotiate and refresh the data plane keys directly with each other, and the Controller supplies the pre-shared key that authenticates the peers. It is the basis for post-quantum protection (ML-KEM on Cisco 8000 Series Secure Routers, or post-quantum pre-shared keys), and changing the keying method requires a router reload.
+
 The packet itself uses an enhanced ESP, carried in UDP (RFC 3948):
 
 | Protection | How it works |
 | --- | --- |
 | Encryption | AES-256-GCM encrypts the inner packet. The design guide notes a fallback to AES-256-CBC where needed, for example for multicast |
 | Integrity | Standard ESP authenticates the inner headers and payload. The enhanced ESP also covers the outer IP and UDP headers, like AH would |
-| Anti-replay | Sequence numbers and a sliding window drop duplicated packets. The window is 512 packets by default, a power of 2 from 64 to 4096 |
+| Anti-replay | Sequence numbers and a sliding window drop duplicated packets. The window is 512 packets by default; `replay-window` sets another power of 2, from 64 upward |
 | Segmentation | A label after the ESP header identifies the service VPN of the packet at the remote router |
 
 The integrity methods a router supports travel in its TLOC properties. If two peers advertise different methods, they use the strongest one they share.
 
-> **Exam trap.** No IKE, no pre-shared keys and no crypto maps are involved between WAN Edge routers. If a stem asks how routers get each other's IPsec keys, the answer is "through OMP, reflected by the Controllers".
+> **Exam trap.** By default, no IKE, no pre-shared keys and no crypto maps are involved between WAN Edge routers. Unless the stem mentions the IKEv2 option of Release 26.2.1, keep that answer. If a stem asks how routers get each other's IPsec keys, the answer is "through OMP, reflected by the Controllers".
 
 Anti-replay explains a classic symptom. QoS queues packets after encryption, so low-priority packets can arrive outside the window and be dropped. A larger window or multiple sequence number spaces help (chapter 53).
 
@@ -129,9 +131,9 @@ To check the mode, `show version` displays `Router operating mode: Controller-Ma
 <!-- section: key-points -->
 ## Key points
 
-- Data tunnels run between TLOCs, as a full mesh by default. The control plane authenticates devices, so no IKE runs between routers.
+- Data tunnels run between TLOCs, as a full mesh by default. The control plane authenticates devices, so no IKE runs between routers by default (IKEv2 keying is an option from 26.2.1).
 - Each router generates an AES-256 key per TLOC and sends it through OMP. The Controllers reflect it, and the default rekey timer is 24 hours. Pairwise keys use ECDH P-384.
-- Enhanced ESP in UDP encrypts with AES-256-GCM and also authenticates the outer IP and UDP headers. Anti-replay uses a 512-packet window by default (64 to 4096, a power of 2).
+- Enhanced ESP in UDP encrypts with AES-256-GCM and also authenticates the outer IP and UDP headers. Anti-replay uses a 512-packet window by default (configurable, a power of 2).
 - GRE is unencrypted, works behind one-to-one NAT only, and has a default MTU of 1468 bytes (IPsec: 1442). Both encapsulations on one interface make two TLOCs, and the ends must match.
 - BFD always runs, in echo mode, at a 1-second hello with a multiplier of 7 and DSCP 48. Timers are set per color with `bfd color`. A down BFD session makes the TLOC unusable for routes.
 - Platforms: Cisco 8000 Series Secure Routers, Catalyst 8200, 8300 and 8500, ISR 1000, 1100 and 4000, ASR 1000, rugged IR models and Catalyst 8000V for the cloud. vEdge is history.

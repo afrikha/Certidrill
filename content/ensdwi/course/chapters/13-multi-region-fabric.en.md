@@ -72,7 +72,7 @@ Verification commands:
 | --- | --- |
 | `show sdwan omp summary` | `device-role` (Edge-Router or Border-Router). On a Controller, `region-id` lists the regions it serves |
 | `show sdwan control local-properties` | The region ID of each TLOC, in the REG ID column |
-| `show sdwan omp routes` | Region information for each route |
+| `show sdwan omp routes` | Region ID and region path of each route. The status `BR-R` marks a route re-originated by a border router, `TGW-R` one re-originated by a transport gateway |
 | `show sdwan bfd sessions region-access` and `region-core` | BFD sessions in the access region or in the core |
 
 > **Exam trap.** Configuring `role border-router` and a region isn't enough. Without `region core` on at least one tunnel interface, every TLOC stays in the access region, and the router can't build core tunnels.

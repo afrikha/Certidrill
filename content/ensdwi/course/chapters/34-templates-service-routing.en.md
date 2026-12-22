@@ -20,6 +20,8 @@ Each field has a scope: Default, Global (one value for all devices) or Device Sp
 | OMP into protocol by default | No | No | No |
 | How to add it | Redistribute OMP in the OSPF template | `redistribute omp` | `redistribute omp metric` |
 
+Connected and static routes also enter OMP by default.
+
 > **Exam trap.** Redistribution between OMP and a site protocol is configured in two places: the protocol (OMP into OSPF, BGP or EIGRP) and OMP (`advertise` for the protocol into OMP). Configuring only one side gives one-way reachability.
 
 <!-- section: vrrp | objectives: 3.5.1 -->
@@ -38,10 +40,12 @@ VRRP runs only on service-side interfaces (not in VPN 0 or VPN 512). The active 
 
 The SD-WAN problem VRRP must solve: a router that loses every WAN control connection still has its LAN interface up, so it would remain the gateway and black-hole overlay traffic. Track OMP waits for the OMP hold timer before failing over; Track Prefix List reacts as soon as the prefixes disappear, so Cisco prefers it. The Cisco Catalyst SD-WAN Design Guide recommends configuring Track OMP or Track Prefix List only on the primary router: on both, a site-wide control outage could disable the gateway on both routers. Cisco also warns that a 100 ms timer can make VRRP fail under heavy LAN traffic.
 
+From release 17.18.1a, Track OMP no longer shuts the VRRP group down: SD-WAN Manager sends `vrrp track omp decrement 10` instead of `vrrp track omp shutdown`. For the backup to take over, the priorities of the two routers must then differ by less than 10.
+
 From release 17.7.1a, VRRP can also track objects (a WAN interface, a tunnel interface or a Secure Internet Gateway tunnel) and combine them in a track list. With `tloc-change increase-preference`, the router that becomes VRRP primary raises the preference of its TLOCs, so return traffic from remote sites follows the new primary (traffic symmetry):
 
 ```text
-Edge1(config)# track 100 interface GigabitEthernet2 line-protocol
+Edge1(config)# track 100 interface GigabitEthernet1 line-protocol
 Edge1(config)# track 200 interface GigabitEthernet3 line-protocol
 Edge1(config)# track 400 list boolean and
 Edge1(config-track)# object 100
@@ -52,10 +56,10 @@ Edge1(config-if)# ip address 10.10.1.1 255.255.255.0
 Edge1(config-if)# vrrp 1 address-family ipv4
 Edge1(config-if-vrrp)# address 10.10.1.10 primary
 Edge1(config-if-vrrp)# track 400 decrement 10
-Edge1(config-if-vrrp)# tloc-change increase-preference 1
+Edge1(config-if-vrrp)# tloc-change increase-preference 333
 ```
 
-Restrictions: only a physical uplink or a tunnel interface can be tracked (not an IP prefix as an object), a track list holds up to 16 objects, and `tloc-change increase-preference` can be set on only one VRRP group. Cisco recommends the same base TLOC preference on both VRRP routers.
+Here GigabitEthernet2 is the LAN interface, and GigabitEthernet1 and GigabitEthernet3 are the uplinks. Restrictions: only a physical uplink or a tunnel interface can be tracked (not an IP prefix as an object), a track list holds up to 16 objects, and `tloc-change increase-preference` can be set on only one VRRP group. Cisco recommends the same base TLOC preference on both VRRP routers.
 
 ```text
 Edge1# show vrrp
@@ -126,7 +130,7 @@ Loop prevention specific to SD-WAN:
 | --- | --- |
 | Site of Origin (SoO) extended community | Carries the site ID; OMP does not redistribute a BGP route back into the site it came from |
 | `propagate-aspath` | AS path is not carried into OMP by default; this includes it so BGP routers can detect loops |
-| `overlay-as` (under OMP) | Gives the overlay its own AS number in the AS path; devices with the same overlay AS do not forward routes containing it |
+| `overlay-as` (under OMP) | Gives the overlay its own AS number in the AS path; devices with the same overlay AS do not forward routes containing it. It has no effect unless `propagate-aspath` is configured on the router that redistributes OMP into BGP |
 
 When BGP routes enter OMP, the origin protocol and the MED travel as the origin metric (lowest preferred). Propagate Community (from 17.3.1a) carries BGP communities through OMP.
 
@@ -177,8 +181,8 @@ In `show ip route vrf 1`, OMP routes appear with code `m` and distance 251, next
 ## Key points
 
 - Service-side protocols are additional templates of a service VPN; OSPF and BGP also exist for VPN 0. EIGRP is IOS XE only and service side only.
-- Into OMP by default: OSPF intra- and inter-area only. BGP, EIGRP and OSPF external need `advertise`. OMP enters no protocol by default.
-- VRRP: priority 1 to 254 (default 100), Track OMP waits for the OMP hold timer, Track Prefix List fails over immediately; configure tracking on the primary only.
+- Into OMP by default: connected, static, and OSPF intra- and inter-area routes. BGP, EIGRP and OSPF external need `advertise`. OMP enters no protocol by default.
+- VRRP: priority 1 to 254 (default 100), Track OMP waits for the OMP hold timer (decrement of 10 from 17.18.1a), Track Prefix List fails over immediately; configure tracking on the primary only.
 - `tloc-change increase-preference` keeps return traffic symmetric with the VRRP primary.
 - OMP to OSPF: external routes with the DN bit, AD 252 on the receiving WAN Edge; VRF routers need `capability vrf-lite`.
 - OMP to BGP: `redistribute omp`; loop prevention with SoO, `propagate-aspath` and `overlay-as`.

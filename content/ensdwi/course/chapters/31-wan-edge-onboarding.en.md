@@ -35,7 +35,7 @@ PnP also decides the operating mode. If the controller profile points to SD-WAN 
 
 | | Autonomous mode | Controller mode |
 | --- | --- | --- |
-| Configuration method | CLI, NETCONF, YANG-based configuration | SD-WAN Manager, NETCONF |
+| Configuration method | CLI, NETCONF | YANG-based configuration, through SD-WAN Manager or NETCONF |
 | Global configuration command | `configure terminal` | `config-transaction` |
 | Licensing | Cisco Smart Licensing | HSEC software licensing; no device licensing |
 | Dual IOSd and high availability | Supported | Not supported |
@@ -50,12 +50,12 @@ Edge1# controller-mode reset
 ```
 
 - `controller-mode enable` moves to Controller mode. It erases the startup configuration and NVRAM (certificates), like `write erase`, and needs free bootflash equal to the image size plus 100 MB to expand the image.
-- `controller-mode disable` moves to Autonomous mode, temporarily; the YANG-based configuration is kept for a return to Controller mode.
+- `controller-mode disable` moves to Autonomous mode. The Release 26.x guide states that this switch erases the Controller mode configuration database and does not restore the earlier IOS XE configuration, so save the configuration first.
 - `controller-mode reset` returns the device to its day-zero configuration.
 
 Verify with `show version | inc operating` (`Router operating mode: Controller-Managed`) or `show platform software device-mode`.
 
-At day zero, the bootstrap file decides the mode: `ciscosdwan.cfg` or `ciscosdwan_cloud_init.cfg` in the bootstrap location starts a change to Controller mode; `ciscortr.cfg` keeps Autonomous mode.
+At day zero, the bootstrap file decides the mode: `ciscosdwan.cfg` or `ciscosdwan_cloud_init.cfg` in the bootstrap location starts a change to Controller mode; `ciscortr.cfg` keeps Autonomous mode. On a router already in service (Day N), a bootstrap file found at reload does not change the mode.
 
 <!-- section: bootstrap | objectives: 3.1.1 -->
 ## Bootstrap files
@@ -116,7 +116,7 @@ In large deployments, routers are grouped by region. Inside a region, sites are 
 | Access region (1 to 63) | Edge routers that build direct tunnels only inside their region |
 | Core region (region 0) | Border routers of all regions, ideally fully meshed; can use a different transport (premium backbone or Cloud Interconnect) and even GRE instead of IPsec |
 | Border router | IOS XE Catalyst SD-WAN router with `role border-router`; serves one access region and has TLOCs in the core region |
-| Transport gateway | A router connected to two disjoint transports in one region (`transport-gateway enable`); it re-originates routes with its own TLOCs |
+| Transport gateway | A router connected to two disjoint transports in one region (`transport-gateway enable`); it re-originates routes with its own TLOCs. From 17.16.1a / 20.16.1, only border routers can take this role in a Multi-Region Fabric network |
 
 Inter-region traffic crosses three tunnels: edge to border router, border to border, border to edge. A border router in a CLI template:
 

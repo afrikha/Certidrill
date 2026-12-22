@@ -117,7 +117,7 @@ Prerequisites with the control policy method:
 
 | Where | Requirement |
 | --- | --- |
-| SD-WAN Controller | OMP send-path-limit higher than the default 4 (Cisco recommends the maximum, 32 from release 20.8.1; template field "Number of Paths Advertised per Prefix") |
+| SD-WAN Controller | OMP send-path-limit higher than the default 4, so that direct and backup paths are all advertised (16 recommended; maximum 32 in any fabric from release 20.9.x; template field "Number of Paths Advertised per Prefix") |
 | Hub | Traffic Engineering service in VPN 0 (`service TE vrf global` under `sdwan`) so that spokes accept the backup path through the hub |
 | Spokes | OMP ECMP limit higher than the default 4 (16 recommended) |
 | Control policy | Centralized control policy that accepts spoke routes and sets `tloc-action backup` with a TLOC list of the hub TLOCs, and accepts TLOC routes |
@@ -156,9 +156,9 @@ Restrictions to remember:
 - On-demand tunnels are not supported with Pair Wise Key, and enabling or disabling on-demand resets all TLOCs of the device.
 - The transport gateway itself cannot use on-demand tunnels.
 
-Monitoring: `show sdwan system on-demand` (with `remote-system` for the peers), the Real Time view of a device under Monitor > Devices (On Demand Local or On Demand Remote), and `show sdwan omp routes`. While the tunnel is inactive, the direct route shows status `I,U,IA` (installed, TLOC unresolved, on-demand inactive) and the backup route through the hub is `C,I,R`; once active, the direct route becomes `C,I,R`.
+Monitoring: `show sdwan system on-demand` (with `remote-system` for the peers), the Real Time view of a device under Monitor > Devices (On Demand Local or On Demand Remote), and `show sdwan omp routes`. While the tunnel is inactive, the direct route shows status `I,U,IA` (installed, TLOC unresolved, on-demand inactive) and the backup route through the hub is `C,I,R`; once active, the direct route becomes `C,I,R` and the backup route shows `R`.
 
-> **Exam trap.** On-demand is enabled on the spokes, never on the hub: the hub provides the always-up backup path. Every remote prefix needs a valid backup path through the hub, otherwise the first packets have no path to trigger the tunnel.
+> **Exam trap.** On-demand is enabled on the spokes, never on the hub: the hub provides the always-up backup path. Every remote prefix needs a valid backup path through the hub, otherwise the first packets have no path to trigger the tunnel. A less specific aggregate from the hub does not count: the hub must also advertise the specific prefix.
 
 <!-- section: underlay-overlay | objectives: 3.2.3 -->
 ## Underlay and overlay connectivity
@@ -183,7 +183,7 @@ Edge1(config-vrf-af)# route-replicate from vrf global unicast connected
 
 In the Cisco example, `global-address-family ipv4` with `route-replicate from vrf 103 unicast connected` leaks in the other direction, and leaked routes carry a `+` code in `show ip route`. OMP routes do not take part in leaking, IPv6 is not supported, and each service VRF accepts at most 1000 leaked routes.
 
-**Transport gateways.** A transport gateway (`transport-gateway enable` under `system`) re-originates the routes it learns with its own TLOCs, so sites on different transports can communicate through it. When BGP runs both in the overlay and in the underlay, `overlay-as` under OMP gives the overlay an AS number to prevent loops. Cisco recommends mixing underlay and overlay routing only at hubs and data centers, not at branches.
+**Transport gateways.** A transport gateway (`transport-gateway enable` under `system`) re-originates the routes it learns with its own TLOCs, so sites on different transports can communicate through it. When BGP runs both in the overlay and in the underlay, `overlay-as` under OMP, together with `propagate-aspath` under BGP, gives the overlay an AS number to prevent loops. Cisco recommends mixing underlay and overlay routing only at hubs and data centers, not at branches.
 
 > **Exam tip.** Ask which network a route serves. Reaching a remote TLOC or a Controller is underlay (VPN 0); reaching a user subnet at another site is overlay (OMP in a service VPN).
 

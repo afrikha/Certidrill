@@ -1,4 +1,4 @@
-Cloud OnRamp is the family of Cisco Catalyst SD-WAN features that extends the overlay toward applications that no longer live in your data center. Objective 1.3 lists four of them: SaaS, IaaS, Colocation and Multicloud (Cloud and Interconnect). For each one, the exam asks the same questions: what problem it solves, where the WAN Edge routers sit, what SD-WAN Manager automates, and which prerequisites or restrictions break it. The current Cloud OnRamp guide (Release 26.x and later) documents SaaS and Multicloud. IaaS and Colocation are no longer in it, so this chapter describes them from the Cisco IOS XE Release 17.x Cloud OnRamp guide, the most recent guide that covers them.
+Cloud OnRamp is the family of Cisco Catalyst SD-WAN features that extends the overlay toward applications that no longer live in your data center. Objective 1.3 lists four of them: SaaS, IaaS, Colocation and Multicloud (Cloud and Interconnect). For each one, the exam asks the same questions: what problem it solves, where the WAN Edge routers sit, what SD-WAN Manager automates, and which prerequisites or restrictions break it. The current Cloud OnRamp guide (Release 26.x and later) documents SaaS and Multicloud. IaaS and Colocation no longer have a chapter in it, so this chapter describes IaaS from the Cisco IOS XE Release 17.x Cloud OnRamp guide, and Colocation from its own solution guide, Release 20.10.1, the most recent ones that cover them.
 
 <!-- section: cor-family | objectives: 1.3.1, 1.3.2, 1.3.3, 1.3.4 -->
 ## Four Cloud OnRamp features at a glance
@@ -7,7 +7,7 @@ Cloud OnRamp is the family of Cisco Catalyst SD-WAN features that extends the ov
 | --- | --- | --- | --- |
 | Cloud OnRamp for SaaS (formerly CloudExpress service) | Picks the best-performing path from a site to a SaaS application (Microsoft 365, Webex, Salesforce and others) | Existing branch and gateway routers; nothing is deployed in the cloud | In the 26.x guide |
 | Cloud OnRamp for IaaS | Extends the overlay into public-cloud VPCs and VNets | A transit VPC or VNet with redundant pairs of virtual routers | Only in the 17.x guide; replaced by Multicloud |
-| Cloud OnRamp for Colocation | Moves routing and security services to a colocation facility close to the branches | A cluster of Cloud Services Platform (CSP) 5000 devices and Catalyst switches | Only in the 17.x guide; CSP 5000 is end-of-sale |
+| Cloud OnRamp for Colocation | Moves routing and security services to a colocation facility close to the branches | A cluster of Cloud Services Platform (CSP) 5000 devices and Catalyst switches | Described in the Colocation solution guide, Release 20.10.1; CSP 5000 is end-of-sale |
 | Cloud OnRamp for Multicloud | Automates cloud gateways in AWS, Azure and Google Cloud (Cloud) and virtual routers in a provider fabric such as Megaport or Equinix (Interconnect) | Catalyst 8000V instances deployed by SD-WAN Manager | In the 26.x guide |
 
 > **Exam tip.** SaaS optimizes the path to applications you do not host. IaaS and Multicloud extend the fabric into infrastructure you rent. Colocation moves your own service chains to a third-party facility. Classify the scenario first, then pick the feature.
@@ -28,7 +28,7 @@ How the best path is chosen:
 - **Path probing** runs for every enabled application on every possible exit.
 - For Microsoft 365, the router can also use **Application Response Time (ART)** metrics and **Microsoft telemetry**, if you enable them. Microsoft 365 traffic is split into the Microsoft categories Optimize, Allow and Default, and you choose which categories Cloud OnRamp acts on (Optimize only, Optimize and Allow, or all). This requires the SD-AVC Cloud Connector.
 - A **vQoE score** is shown per path for monitoring. It is not a threshold that you configure for failover.
-- A DIA exit is considered unavailable when probes fail, for example when more than 90 percent of the probe packets are lost. If no local DIA path is usable, the traffic follows normal routing.
+- A DIA exit is considered unavailable when probes fail, for example when more than 90 percent of the probe packets are lost. If no local DIA path is usable, and no gateway exit is configured for the application, the traffic follows the path set by the other routing features of the site.
 - **Load balancing** can spread an application across up to three DIA interfaces whose loss and latency stay within the deltas you configure.
 
 Probe-based failure detection takes 2 to 4 minutes. For faster failover, attach a DIA tracker to the interface. A tracker can be tied to a gateway site only over VPN 0. A **data prefix exclusion list** keeps chosen destinations out of Cloud OnRamp, for example an on-premises SharePoint server that shares a Microsoft 365 domain name.
@@ -94,20 +94,20 @@ The Cisco Catalyst SD-WAN Cloud OnRamp Configuration Guide, Cisco IOS XE Release
 | Prerequisites | SD-WAN Manager with internet access, DNS and NTP; AWS API keys and a subscription to the router image |
 | AWS resource needs (per the guide) | 1 VPC, 6 Elastic IP addresses per router pair, 1 virtual private gateway per host VPC, 4 VPN connections per host VPC |
 
-The guide's Azure chapter contrasts the two Azure designs: IaaS uses a transit VNet with CSR 1000v routers, while Cloud OnRamp for Multicloud places Catalyst 8000V routers in an Azure Virtual WAN hub (vHub). Multicloud is the current design; treat IaaS as its predecessor.
+The guide's Azure chapter contrasts the two Azure designs: IaaS uses a transit VNet with CSR 1000v routers, while Cloud OnRamp for Multicloud places Catalyst 8000V routers in an Azure Virtual WAN hub (vHub). Multicloud is the current design; treat IaaS as its predecessor. When a question asks how the fabric reaches IaaS workloads today, think of the cloud gateways that Cloud OnRamp for Multicloud creates in AWS, Azure and Google Cloud.
 
 <!-- section: colocation | objectives: 1.3.3 -->
-## Cloud OnRamp for Colocation (17.x guide)
+## Cloud OnRamp for Colocation (20.10.1 guide)
 
 Cloud OnRamp for Colocation regionalizes routing and security. Virtual network functions (VNFs) such as routers and firewalls run in a colocation facility close to the branches and the cloud providers, instead of in a distant data center.
 
-| Element | Description from the 17.x guide |
+| Element | Description from the 20.10.1 solution guide |
 | --- | --- |
-| Cluster | 2 to 8 Cloud Services Platform (CSP) 5000 devices plus two Catalyst 9500 switches (9500-40X or 9500-48Y4C); CSP-5444 and CSP-5456 cannot be mixed in one cluster |
+| Cluster | 2 to 8 Cloud Services Platform (CSP) 5000 devices plus two Catalyst 9500 switches (9500-40X or 9500-48Y4C) |
 | Cluster templates | Small (2 CSP), Medium (4), Large (6), X-Large (8) |
 | Software | NFVIS runs on each CSP; Cisco Colo Manager runs on the cluster |
-| Service group | One or more service chains of VNFs, with VLAN handoff to the branch and cloud sides |
-| Cluster states | Inactive, Init, Inprogress, Pending, then Active (or Failure); a cluster can also be Incomplete |
+| Service group | One or more service chains of VNFs, with VLAN handoff to the branch and cloud sides; it is attached to a cluster after the cluster is active |
+| High availability | Per VNF only, when the VNF has its own standby; none at the level of the service chain. When a CSP device fails, SD-WAN Manager sends an alert, and the operator creates the lost service chains again on another CSP device |
 
 The CSP 5000 reached end-of-sale on December 15, 2023, and its last date of support is December 31, 2028. The end-of-life notice names no replacement product.
 
@@ -162,5 +162,5 @@ Prerequisites: a provider account (for example a Megaport account), Catalyst 800
 - SaaS: three scenarios (DIA, gateway, hybrid); path probing for every application, plus ART and Microsoft telemetry for Microsoft 365; up to three DIA interfaces load-balanced; CLI keyword `cloudexpress`.
 - SaaS configuration: centralized AAR policy up to 20.14.x, workflow and policy groups from 20.15.1; probe failover takes 2 to 4 minutes, a tracker is faster.
 - IaaS (17.x guide): transit VPC or VNet with CSR 1000v pairs mapping host VPCs; superseded by Multicloud.
-- Colocation (17.x guide): cluster of 2 to 8 CSP 5000 plus two Catalyst 9500, NFVIS, service chains; CSP 5000 end-of-sale.
+- Colocation (20.10.1 guide): cluster of 2 to 8 CSP 5000 plus two Catalyst 9500, NFVIS, service chains; CSP 5000 end-of-sale.
 - Multicloud: accounts, settings, tags, gateway, intent mapping, audit; one AWS gateway per region; Azure gateway in the vHub; Interconnect Gateways in Megaport or Equinix.
