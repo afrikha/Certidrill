@@ -19,6 +19,7 @@ Set up on 2026-12-22, during the correction passes of wave 11, on the owner's in
 | A-sdsi | 4 domaines, 36 objectifs, 30 chapitres ; tâches de rédaction créées |
 | C-enna-1 | chapitres 00, 11, 12, 13 (au plus 2 164 mots) ; la correspondance des types d'agents de 1.1 est notre lecture, dite dans le chapitre 11 |
 | C-enna-4 | chapitres 26 à 29 (au plus 2 164 mots) ; les pages ThousandEyes divergent sur le certificat client dans les transactions |
+| C-enna-5 | chapitres 31 à 34 (au plus 2 178 mots) ; une lecture de www.cisco.com faite à côté d'une commande locale ; llms.txt téléchargé puis supprimé, non utilisé |
 
 ## Review / FIX notes
 - A-sdsi, for the writers: no question on the difference between incident handling and incident response tools, on whether FedRAMP or CMMC is a regulatory or an industry document, or on signatures that could wait (NIST IR 8547 calls their migration urgent too: the stem gives the deciding fact). HIPAA, CMMC, ISO/IEC 27001 and the GDPR text have no page that can be read from here: scope only, given in the stem, or a distractor. A stem on Duo Push says which push (standard, or with proximity verification).
