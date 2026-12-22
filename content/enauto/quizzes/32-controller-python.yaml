@@ -1,0 +1,465 @@
+chapter: 32-controller-python
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: enauto-qz-32-01
+    objective: "3.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Python program uses the `requests` library to read data from Catalyst Center all day. It obtains a token when it starts. After 60 minutes, Catalyst Center answers 401.
+
+        What must the program do to continue?
+    body:
+      options:
+        - { id: a, text: { en: "Send the expired token to `POST /jwt/refresh`." } }
+        - { id: b, text: { en: "Read a new token with `GET /dataservice/client/token`." } }
+        - { id: c, text: { en: "Send the credentials again to `POST /dna/system/api/v1/auth/token`." } }
+        - { id: d, text: { en: "Wait for the time given in the `Retry-After` header." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "A Catalyst Center token is valid for 60 minutes. After that, the API answers 401, and the client must authenticate again with Basic authentication to receive another token. The new token replaces the old one in the `X-Auth-Token` header."
+      options:
+        a: { en: "This request belongs to the JWT authentication of SD-WAN Manager. Catalyst Center has no refresh token." }
+        b: { en: "This request belongs to SD-WAN Manager. It returns the token for the `X-XSRF-TOKEN` header." }
+        d: { en: "This header comes with a 429 reply, when a client sends too many requests. Here, the token has expired, and waiting does not make it valid again." }
+    references:
+      - title: "Authentication - Cisco Catalyst Center API 3.1.6 - Cisco DevNet"
+        url: https://developer.cisco.com/docs/catalyst-center/authentication/
+
+  # ------------------------------------------------------------------ 2
+  - id: enauto-qz-32-02
+    objective: "3.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Python script calls the Meraki Dashboard API with the `requests` library, without the `meraki` package. The list that it reads is longer than one page.
+
+        Where does the script find the address of the next page?
+    body:
+      options:
+        - { id: a, text: { en: "In the `Link` header of the response" } }
+        - { id: b, text: { en: "In the `Retry-After` header of the response" } }
+        - { id: c, text: { en: "Under the `response` key of the JSON body" } }
+        - { id: d, text: { en: "Under the `data` key of the JSON body" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "The Meraki API sends its pagination links in the `Link` header. The script requests the address marked `rel=next` until the header no longer contains one. The `meraki` package does the same work with `total_pages=\"all\"`."
+      options:
+        b: { en: "This header gives a waiting time after a 429 reply. It contains no address." }
+        c: { en: "This key contains the result in the replies of Catalyst Center. It is not a pagination link." }
+        d: { en: "SD-WAN Manager puts its lists under this key. It is not a pagination link." }
+    references:
+      - title: "Pagination - Meraki Dashboard API v1 - Cisco Meraki Developer Hub"
+        url: https://developer.cisco.com/meraki/api-v1/pagination/
+
+  # ------------------------------------------------------------------ 3
+  - id: enauto-qz-32-03
+    objective: "3.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer wants to add an NTP server to 20 switches that Catalyst Center manages. The script in the exhibit sends the command with Command Runner, but no switch receives the new configuration.
+
+        What should the engineer do?
+    exhibits:
+      - id: code
+        title: { en: "Script (extract)" }
+        body: |
+          ```python
+          reply = api.command_runner.run_read_only_commands_on_devices(
+              commands=["ntp server 192.0.2.123"],
+              deviceUuids=switch_uuids)
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Put `configure terminal` before the command in the `commands` list." } }
+        - { id: b, text: { en: "Put the command in a template, commit the template and deploy it." } }
+        - { id: c, text: { en: "Send one Command Runner request for each switch." } }
+        - { id: d, text: { en: "Download the result file, which applies the command to the switches." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "Command Runner accepts read-only commands, for example `show` commands. A configuration change goes through a template: the script deploys a committed version of it and follows the task."
+      options:
+        a: { en: "`configure terminal` is not a read-only command either. Command Runner does not configure devices." }
+        c: { en: "The number of switches in the request is not the problem. One request can contain several device UUIDs." }
+        d: { en: "The file contains the outputs of the commands. Downloading it changes nothing on the switches." }
+    references:
+      - title: "Command Runner - Cisco Catalyst Center API 3.1.6 - Cisco DevNet"
+        url: https://developer.cisco.com/docs/catalyst-center/command-runner/
+      - title: "Deploy Template V2 - Cisco Catalyst Center API 3.1.6 - Cisco DevNet"
+        url: https://developer.cisco.com/docs/catalyst-center/deploy-template-v2/
+
+  # ------------------------------------------------------------------ 4
+  - id: enauto-qz-32-04
+    objective: "3.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The function in the exhibit opens a connection to SD-WAN Manager 26.2. With the returned `http` object, the program can read the device list, but SD-WAN Manager refuses its POST requests. The account has all the necessary permissions.
+
+        Which line must be added before `return http`?
+    exhibits:
+      - id: code
+        title: { en: "Login function" }
+        body: |
+          ```python
+          def connect(host, username, password, ca_bundle):
+              http = requests.Session()
+              http.verify = ca_bundle
+              reply = http.post(f"https://{host}/jwt/login", timeout=30,
+                                json={"username": username, "password": password})
+              reply.raise_for_status()
+              tokens = reply.json()
+              http.headers["Authorization"] = f"Bearer {tokens['token']}"
+              return http
+          ```
+    body:
+      options:
+        - { id: a, text: "`http.headers[\"X-Auth-Token\"] = tokens[\"token\"]`" }
+        - { id: b, text: "`http.headers[\"X-XSRF-TOKEN\"] = tokens[\"refresh\"]`" }
+        - { id: c, text: "`http.cookies[\"JSESSIONID\"] = tokens[\"token\"]`" }
+        - { id: d, text: "`http.headers[\"X-XSRF-TOKEN\"] = tokens[\"csrf\"]`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "The bearer token is sufficient to read. Write requests also need the token against cross-site request forgery, in the `X-XSRF-TOKEN` header. With JWT authentication, the login reply already contains it in the `csrf` field."
+      options:
+        a: { en: "`X-Auth-Token` is the header of Catalyst Center. SD-WAN Manager reads the access token in the `Authorization` header." }
+        b: { en: "The header is right, but not the value. The `refresh` token is used only to request a new access token." }
+        c: { en: "This cookie belongs to session-based authentication, where `/j_security_check` sets it. It never contains a JWT access token." }
+    references:
+      - title: "Authentication - Cisco Catalyst SD-WAN Manager API, Release 26.2 - Cisco DevNet"
+        url: https://developer.cisco.com/docs/sdwan/authentication/
+
+  # ------------------------------------------------------------------ 5
+  - id: enauto-qz-32-05
+    objective: "3.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A self-service tool changes the VLAN of 15 switch ports in a Meraki branch. Either all the ports change, or none. The tool must show the final result from the reply to its own request, without sending another one.
+
+        How should the Python code send the change?
+    body:
+      options:
+        - { id: a, text: { en: "As an action batch with `confirmed=True` and `synchronous=False`" } }
+        - { id: b, text: { en: "As an action batch with `confirmed=True` and `synchronous=True`" } }
+        - { id: c, text: { en: "As an action batch with `confirmed=False` and `synchronous=True`" } }
+        - { id: d, text: { en: "As 15 calls of `updateDeviceSwitchPort`, one for each port" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "An action batch applies all its actions or none. With `synchronous=True`, Meraki executes the batch before it answers, so the reply contains the final status. Fifteen actions are below the limit of 20 for this mode."
+      options:
+        a: { en: "The request returns at once and the batch runs in the background. The tool would have to read the batch again to know the result." }
+        c: { en: "A batch that is not confirmed is stored and not executed. A second request is necessary to start it." }
+        d: { en: "Each reply contains a final result, but the calls are independent. If one fails, the ports already updated stay changed." }
+    references:
+      - title: "Overview - Meraki Dashboard API v1 - Cisco Meraki Developer Hub"
+        url: https://developer.cisco.com/meraki/api-v1/action-batches-overview/
+
+  # ------------------------------------------------------------------ 6
+  - id: enauto-qz-32-06
+    objective: "3.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script must apply 780 port updates to a Meraki organization. It splits them into the list `groups`, which contains seven groups of 100 actions and one group of 80, then runs the loop in the exhibit. `post()` and `get()` send a request with the `requests` library and stop the script on an error.
+
+        The first five requests return 201. The sixth one, sent a few seconds later, is refused, and the script stops. At that moment, `status.completed` and `status.failed` are both `false` for the five batches.
+
+        Which change allows the script to apply all the updates?
+    exhibits:
+      - id: code
+        title: { en: "Loop of the script" }
+        body: |
+          ```python
+          url = f"{BASE}/organizations/{org_id}/actionBatches"
+          for actions in groups:
+              batch = post(url, {"confirmed": True,
+                                 "synchronous": False,
+                                 "actions": actions})
+              batch_ids.append(batch["id"])
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Create groups of 50 actions, so that each batch uses half of the capacity." } }
+        - { id: b, text: { en: "Set `synchronous` to `True`, so that each request waits for the end of its batch." } }
+        - { id: c, text: { en: "Read the batches with `get()`, and create the next one only when fewer than five are running." } }
+        - { id: d, text: { en: "Create the eight batches with `confirmed` set to `False`, then confirm them all in a second loop." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "Only five action batches can run at the same time in an organization. The five accepted batches are still running, so there is no place for the sixth. The script must follow their status and wait until one of them has completed or failed before it creates another one."
+      options:
+        a: { en: "The limit counts the batches, not their actions. The script would have 16 batches to create, and the sixth would meet the same limit." }
+        b: { en: "A synchronous batch accepts at most 20 actions, so even the first request, with 100 actions, would not be valid." }
+        d: { en: "A stored batch starts when it is confirmed. The second loop would try to start eight batches at almost the same time and meet the same limit." }
+    references:
+      - title: "Overview - Meraki Dashboard API v1 - Cisco Meraki Developer Hub"
+        url: https://developer.cisco.com/meraki/api-v1/action-batches-overview/
+
+  # ------------------------------------------------------------------ 7
+  - id: enauto-qz-32-07
+    objective: "3.2.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        The function in the exhibit returns the output of one `show` command from a switch that Catalyst Center manages. `get()` and `post()` send the request with a valid token, check the HTTP status and return the decoded JSON body. `wait_for_success()` returns when the task has ended with the status `SUCCESS`.
+
+        Match each letter in the code with the element that must replace it. Each element can be used once or not at all.
+    exhibits:
+      - id: code
+        title: { en: "Function to complete" }
+        body: |
+          ```python
+          API = "/dna/intent/api/v1"
+
+          def show(uuid, command):
+              reply = post(f"{API}/network-device-poller/cli/read-request",
+                           {"commands": [command], "deviceUuids": [uuid]})
+              task_id = reply["response"]["A"]
+              wait_for_success(task_id)
+              detail = get(f"{API}/tasks/{task_id}/detail")["response"]
+              file_id = B(detail["C"])["D"]
+              result = get(f"{API}/file/{file_id}")
+              return result[0]["commandResponses"]["SUCCESS"][command]
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: prog, text: "`progress`" }
+        - { id: dumps, text: "`json.dumps`" }
+        - { id: task, text: "`taskId`" }
+        - { id: fail, text: "`failureReason`" }
+        - { id: loads, text: "`json.loads`" }
+        - { id: file, text: "`fileId`" }
+      targets:
+        - { id: t1, text: "`A`" }
+        - { id: t2, text: "`B`" }
+        - { id: t3, text: "`C`" }
+        - { id: t4, text: "`D`" }
+    answer:
+      mapping: { t1: task, t2: loads, t3: prog, t4: file }
+    explanation:
+      correct:
+        en: |
+          Command Runner works in two steps. The POST request returns a `taskId`. When the task has succeeded, its `progress` field is a string that contains JSON: `json.loads` converts it to a dictionary, whose `fileId` key identifies the file with the outputs. The function then downloads this file.
+      options:
+        dumps: { en: "`json.dumps` does the opposite conversion, from a Python object to a string. Its result has no `fileId` key." }
+        fail: { en: "`failureReason` explains why a task failed. Here, the task has succeeded." }
+    references:
+      - title: "Command Runner - Cisco Catalyst Center API 3.1.6 - Cisco DevNet"
+        url: https://developer.cisco.com/docs/catalyst-center/command-runner/
+      - title: "Get task details by ID - Cisco Catalyst Center API 3.1.6 - Cisco DevNet"
+        url: https://developer.cisco.com/docs/catalyst-center/get-task-details-by-id/
+
+  # ------------------------------------------------------------------ 8
+  - id: enauto-qz-32-08
+    objective: "3.2.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        The script in the exhibit uses `catalystcentersdk`. The environment contains the URL and the credentials of Catalyst Center, and `request_for()` builds the arguments without sending a request.
+
+        Catalyst Center accepts all the requests, but `SW21` rejects a command of the template. The task fails after the script has read its status for the first time and before the second reading.
+
+        Which six requests does Catalyst Center receive, in order? To answer, move the appropriate requests from the list to the answer area and arrange them in the correct order.
+    exhibits:
+      - id: code
+        title: { en: "Script (extract)" }
+        body: |
+          ```python
+          api = CatalystCenterAPI()
+          device = api.devices.get_device_list(hostname="SW21").response[0]
+          reply = api.configuration_templates.deploy_template_v2(
+              **request_for(device.id))
+          task = reply.response.taskId
+          for _ in range(60):
+              status = api.task.get_tasks_by_id(task).response.status
+              if status != "PENDING":
+                  break
+              time.sleep(5)
+          if status == "SUCCESS":
+              print(api.devices.get_device_config_by_id(device.id).response)
+          else:
+              print(api.task.get_task_details_by_id(task).response.failureReason)
+          ```
+    body:
+      count: 6
+      actions:
+        - { id: detail, text: { en: "`GET /dna/intent/api/v1/tasks/{id}/detail`" } }
+        - { id: pend, text: { en: "`GET /dna/intent/api/v1/tasks/{id}`, answered with `PENDING`" } }
+        - { id: conf, text: { en: "`GET /dna/intent/api/v1/network-device/{id}/config`" } }
+        - { id: dep, text: { en: "`POST /dna/intent/api/v2/template-programmer/template/deploy`" } }
+        - { id: tok, text: { en: "`POST /dna/system/api/v1/auth/token`" } }
+        - { id: fail, text: { en: "`GET /dna/intent/api/v1/tasks/{id}`, answered with `FAILURE`" } }
+        - { id: stat, text: { en: "`GET /dna/intent/api/v1/template-programmer/template/deploy/status/{deploymentId}`" } }
+        - { id: dev, text: { en: "`GET /dna/intent/api/v1/network-device?hostname=SW21`" } }
+    answer:
+      sequence: [tok, dev, dep, pend, fail, detail]
+    explanation:
+      correct:
+        en: |
+          The SDK requests a token when the script creates the client, although the script never does it itself. The script then needs the device ID for the deployment, which returns a task ID. The first reading gives `PENDING`, the second one `FAILURE`, which ends the loop. The reason of the failure is not in the task itself but in its details, so this request is the last one.
+      options:
+        conf: { en: "The script reads the configuration only in the `SUCCESS` branch, which is not executed here." }
+        stat: { en: "This request follows version 1 of the deployment, which returns a `deploymentId`. The script uses version 2 and follows a task." }
+    references:
+      - title: "Quickstart — catalystcentersdk 3.2.3.0.5 documentation"
+        url: https://catalystcentersdk.readthedocs.io/en/latest/api/quickstart.html
+      - title: "Get task details by ID - Cisco Catalyst Center API 3.1.6 - Cisco DevNet"
+        url: https://developer.cisco.com/docs/catalyst-center/get-task-details-by-id/
+
+  # ------------------------------------------------------------------ 9
+  - id: enauto-qz-32-09
+    objective: "3.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An SD-WAN device template is made from a **CLI template**. It is already attached to 400 routers and has not been edited. The function in the exhibit must push new variable values to these routers, one job per router. The class `SdwanManager` logs in with `POST /j_security_check` when an object is created, and obtains the XSRF token. `body_for()` returns a body with the template ID, the complete row of the router, and `isEdited` and `isMasterEdited` set to `False`.
+
+        Two problems appear. All the routers end up in the list `failed`. In addition, while the function runs, SD-WAN Manager ends the sessions of other users.
+
+        Which two changes solve these problems? (Choose two.)
+    exhibits:
+      - id: code
+        title: { en: "Function" }
+        body: |
+          ```python
+          def push_all(rows):
+              jobs, failed = [], []
+              for row in rows:
+                  manager = SdwanManager(HOST, USER, PASSWORD, CA_BUNDLE)
+                  try:
+                      job = manager.call(
+                          "POST", "/template/device/config/attachfeature",
+                          json=body_for(row))
+                      jobs.append(job["id"])
+                  except requests.HTTPError:
+                      failed.append(row["csv-deviceId"])
+              return jobs, failed
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Set `isMasterEdited` to `True` in the body that `body_for()` returns." } }
+        - { id: b, text: { en: "Create one `SdwanManager` object before the loop, and send `POST /logout` after it." } }
+        - { id: c, text: { en: "Send `POST /jwt/refresh` at the end of each pass of the loop." } }
+        - { id: d, text: { en: "Send the body to `/template/device/config/attachcli`." } }
+        - { id: e, text: { en: "Read `/dataservice/client/token` again just before each attach request." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: "SD-WAN Manager has one attach operation for each kind of device template: `attachcli` for a template made from a CLI template, `attachfeature` for one made from feature templates. The loop also opens 400 sessions and closes none. The number of sessions is limited, and when the maximum is reached, a new login ends the least recently used session. One session is sufficient for all the requests, and the logout releases it."
+      options:
+        a: { en: "This flag announces a change in a device template made from feature templates. This template is made from a CLI template, and nobody has edited it." }
+        c: { en: "This request renews an access token of JWT authentication. The function uses sessions, and this request closes none of them." }
+        e: { en: "The XSRF token is valid as long as its session. Each new object already has the right one." }
+    references:
+      - title: "Device Template - Cisco Catalyst SD-WAN Manager API, Release 26.2 - Cisco DevNet"
+        url: https://developer.cisco.com/docs/sdwan/device-template/
+      - title: "Authentication - Cisco Catalyst SD-WAN Manager API, Release 26.2 - Cisco DevNet"
+        url: https://developer.cisco.com/docs/sdwan/authentication/
+
+  # ------------------------------------------------------------------ 10
+  - id: enauto-qz-32-10
+    objective: "3.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A change report marks a change as "done" when the function that made it returns `True`. "Done" must mean that the new configuration is in place: in the dashboard for Meraki, on the device for the other two platforms. A function that raises an exception is reported as "failed".
+
+        The exhibits show the six functions. Their helper functions work as follows:
+
+        - `wait_for_task()` follows a Catalyst Center task. It returns the details of the task after `SUCCESS`, and raises an exception after `FAILURE` or a timeout.
+        - `show()` returns the current output of a command, read with Command Runner.
+        - `device_ok()` follows an SD-WAN Manager job to its end and returns `True` only if the job succeeded on the given router.
+
+        Which three functions can return `True` although the new configuration is not in place? (Choose three.)
+    exhibits:
+      - id: meraki
+        title: { en: "Meraki" }
+        body: |
+          ```python
+          def rename_vlan(net, vlan_id, name):
+              vlan = dashboard.appliance.updateNetworkApplianceVlan(
+                  net, vlan_id, name=name)
+              return vlan["name"] == name
+
+          def change_ports(org, actions):
+              batch = dashboard.organizations.createOrganizationActionBatch(
+                  org, actions, confirmed=True, synchronous=False)
+              return "id" in batch
+          ```
+      - id: catalyst
+        title: { en: "Catalyst Center" }
+        body: |
+          ```python
+          def deploy(body):
+              reply = api.configuration_templates.deploy_template_v2(**body)
+              return wait_for_task(reply.response.taskId) is not None
+
+          def deploy_and_read(body, uuid, line):
+              deploy(body)
+              return line in show(uuid, "show running-config")
+          ```
+      - id: sdwan
+        title: { en: "SD-WAN Manager (the new values are already stored in the configuration group)" }
+        body: |
+          ```python
+          def attach(body):
+              job = manager.call(
+                  "POST", "/template/device/config/attachfeature", json=body)
+              return bool(job["id"])
+
+          def deploy_group(group, uuid):
+              job = manager.call("POST", f"/v1/config-group/{group}/device/deploy",
+                                 json={"devices": [{"id": uuid}]})
+              return device_ok(job["parentTaskId"], uuid)
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: "`rename_vlan()`" }
+        - { id: b, text: "`change_ports()`" }
+        - { id: c, text: "`deploy()`" }
+        - { id: d, text: "`deploy_and_read()`" }
+        - { id: e, text: "`attach()`" }
+        - { id: f, text: "`deploy_group()`" }
+    answer: { optionIds: [b, c, e] }
+    explanation:
+      correct:
+        en: "`change_ports()` and `attach()` only test that an ID was returned: the asynchronous batch or the push to the router can still fail later. `deploy()` waits for the end of the task, but this is not sufficient. If the device is not applicable for the template, Catalyst Center provisions nothing and the task still ends with `SUCCESS`."
+      options:
+        a: { en: "A direct update in Meraki is synchronous. The reply contains the stored settings of the VLAN, and the function compares the name with the intended one." }
+        d: { en: "This function reads the configuration from the device after the task. If nothing was provisioned, the line is missing and the result is `False`." }
+        f: { en: "This function follows the job to its end and uses the result of the router itself, not the existence of a job ID." }
+    references:
+      - title: "Deploy Template V2 - Cisco Catalyst Center API 3.1.6 - Cisco DevNet"
+        url: https://developer.cisco.com/docs/catalyst-center/deploy-template-v2/
+      - title: "Overview - Meraki Dashboard API v1 - Cisco Meraki Developer Hub"
+        url: https://developer.cisco.com/meraki/api-v1/action-batches-overview/
