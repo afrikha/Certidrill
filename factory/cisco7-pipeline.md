@@ -51,6 +51,7 @@ Started 2026-12-22, while PR #60 (wave 6) was waiting for CI, on the owner's ins
 | Q-enauto-2d | OK : 48 questions (brouillon), validate 0 problème ; domaine 2 complet (171 questions) ; ob-configure-result à relire en FIX |
 | Q-dcaci-1a | OK : 41 questions (brouillon), validate 0 problème ; extraits JSON convertis d'exemples Cisco, non testés sur un APIC |
 | C-enauto-6 | OK : chapitres 45, 51, 52, 53 (EN) ; cours ENAUTO complet, check-cert 0 problème (28/28 objectifs) |
+| Q-enauto-3d | OK : 34 questions (brouillon), validate 0 problème ; chapitre 34 trop large sur le mode check (les modules _info le prennent en charge), à corriger en FIX |
 
 ## Review / FIX notes
 - DCCOR, chapitre 17 et questions liées : SCVMM et vPod présentés comme pris en charge, à vérifier (rapport A-dcaci).
