@@ -114,6 +114,7 @@ Set up on 2026-12-23, during the correction passes of wave 14, on the owner's in
 | QZ-clcor-39 | 10 (dragdrop 2, multi 1, ordering 1, single 6), 0 problème |
 | QZ-clcor-310 | 10 (dragdrop 1, multi 3, ordering 1, single 5), 0 problème |
 | QZ-clcor-41 | 10 (dragdrop 1, multi 3, single 6), 0 problème |
+| Q-clhct-7a | 33 questions, 0 problème : banque CLHCT complète ; identifiants off renommés dans deux questions (clcor-5d, clhct-6b) |
 
 ## Review / FIX notes
 - CLCOR: 41 chapters accepted (telephony starts from zero). Chapter 11 owns the general vocabulary; the other chapters define a term in a few words and refer to it. The order of partitions as a tie-breaker, and the closest match with an urgent pattern, need a page that opens today (A-clcor, section 'Read today'): until then, no question rests on them. The SRND 12 pages open on a landing page: don't cite them.
@@ -159,3 +160,6 @@ Set up on 2026-12-23, during the correction passes of wave 14, on the owner's in
 - CLHCT ch. 35 et 36 : compléments listés dans factory/reports/Q-clhct-3c.md (exemple NTP d’Oslo à vérifier ou à remplacer par un téléphone de bureau, certificats d’un PAC en HTTPS, réseau d’un ATA, Cloud Connection Test, rôle Advanced Troubleshooting Access, anciennes politiques de messagerie, notifications manquantes), à reprendre au FIX.
 - CLHCT ch. 51 et 52 : compléments listés dans factory/reports/Q-clhct-5a.md (groupes d’un accord Directory Service, taux d’utilisation d’un trunk, suppression d’un groupe de clusters, licence au niveau de l’organisation), à reprendre au FIX. À relire par une personne : clhct-5a-ccuc-directory-remove-a-group (page Webex contradictoire).
 - CLHCT ch. 72 à 74 : compléments listés dans factory/reports/Q-clhct-7b.md (emails d’invitation, réunion ad hoc, changement d’hôte, participants d’une date, endpointId, divert et transfer, filtre id sans licences, statut 206, appId et attachmentActions), à reprendre au FIX.
+- CLCOR quiz (40 chapitres) : compléments et corrections listés dans la section « Chapter to complete / correct » de chaque factory/reports/QZ-clcor-<chapitre>.md. À CORRIGER en priorité : ch. 56 point clé « It doesn’t remove existing members » vrai seulement pour External Communication ; ch. 52 mode « No schedule » (page fozeml) ; ch. 51 Vidcast dans la suite (page jil5i) ; ch. 23 en-tête Via (paramètre received) ; ch. 25 et question clcor-2b-dtmf-debug-for-events : commande avec tiret « debug voip rtp session named-event » ; ch. 17 seuil de 75 % sans source ; ch. 15 liste de l’ITL (certificat CAPF).
+- CLCOR quiz : à relire d’abord QZ-clcor-22 question 07 (lien entre message d’erreur et réglage déduit du texte du message).
+- CLHCT ch. 71 et 73 : compléments listés dans factory/reports/Q-clhct-7a.md, à reprendre au FIX. À relire d’abord : clhct-7a-msg-spaces-of-one-employee.
