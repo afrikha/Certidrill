@@ -16,6 +16,10 @@ The frame carries a **user priority** (UP), from 0 to 7. Two values share each c
 
 The order isn't numerical. From lowest to highest: 1, 2, 0, 3, 4, 5, 6, 7.
 
+Voice and video have the same fixed wait before a transmission (AIFS, 2 slots). The random wait makes the difference: video draws it from a larger window (CWmin 7, CWmax 15) than voice (3 and 7).
+
+The UP also protects a call from **off-channel scans**. By default, an access point that has just seen UP 4, 5 or 6 delays its scan of the other channels, with a threshold of 100 ms. Audio sent with UP 2 doesn't delay the scan, so the call can have gaps.
+
 > **Exam trap.** UP 2 is **below** UP 0. A packet that a mapping table sends to UP 2 goes into the background queue and waits longer than ordinary web traffic, although its number is higher.
 
 <!-- section: packet-path | objectives: 2.1.1 -->
@@ -65,12 +69,13 @@ DSCP has 64 values and UP has 8, so a conversion loses information. The simplest
 | Transactions | AF21 (18) | 3 | 3 (exception) |
 | Bulk data | AF11 (10) | **0** | **2** (exception) |
 | Default | 0 | 0 | 0 |
+| Management (OAM) | CS2 (16) | **0** | **2** (block) |
 | Scavenger | CS1 (8) | 1 | 1 (block) |
 
 What the differences change:
 
 - AF41 stays in the video category in both cases, since UP 4 and UP 5 share AC_VI.
-- AF11 changes category: best effort with RFC 8325, **background** with the other table.
+- AF11 and CS2 change category: best effort with RFC 8325, **background** with the other table.
 - In RFC 8325, codes that aren't used go to UP 0. With blocks, each unknown value takes the UP of its block.
 
 **How to read a question.** Use the table of the exhibit, never the one that you remember. Look first for an exact value among the exceptions, and only then for the block. For example, 36 (AF42) isn't in the guide's exceptions; it belongs to the block 32–39, so UP 4, while 34 gives UP 5.
@@ -176,7 +181,19 @@ WLC-1# wireless autoqos policy-profile VOICE-POLICY mode voice
 | `enterprise-avc` | Input policy that recognizes applications, output policy | – |
 | `fastlane` | No SSID policy | EDCA parameters set to *fastlane* on the radios |
 
-Every mode also places an output policy on the controller's ports, with priority queues for CAPWAP control and voice. For voice WLANs, Cisco's best practices prefer `fastlane` to `voice`.
+Every mode also places an output policy on the controller's ports, with two priority queues: CAPWAP control (`priority level 1`, served first), then packets marked EF (`priority level 2`). For voice WLANs, Cisco's best practices prefer `fastlane` to `voice`.
+
+**Admission control.** With ACM, the phone asks for the voice queue with an **ADDTS** request before the call. The controller checks whether the radio has enough bandwidth, then accepts the call or not. At the end, a **DELTS** request releases the bandwidth. In `voice` mode, new ACM settings appear in the beacons only after the policy profile is shut down and enabled again.
+
+**EDCA by hand.** The profile is chosen for a band, with `ap dot11 5ghz edca-parameters`. Shut the radio network down first (`ap dot11 5ghz shutdown`), then enable it again. `show ap dot11 5ghz network` shows the result.
+
+| Keyword | Use |
+| --- | --- |
+| `wmm-default` | Default, no voice or video service |
+| `optimized-voice` | Voice, except SpectraLink phones |
+| `optimized-video-voice` | Voice and video |
+| `svp-voice` | SpectraLink phones |
+| `fastlane` | The fastlane parameters, also set by the Auto QoS mode |
 
 Three points matter afterwards:
 

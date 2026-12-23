@@ -54,6 +54,7 @@ Details that decide an answer:
 - `class-default` receives everything that no other class matched. In this policy, it is all the traffic.
 - Policing drops the excess. It doesn't keep it for later, as shaping does.
 - The policy profile is shut down during the change, so the clients of all WLANs mapped to it are disconnected. Plan it.
+- If the WLAN is tunneled from a foreign to an **anchor** controller, configure the same limits, in both directions, on the two controllers. Different settings can make the feature fail.
 
 **Metal and rate limit together.** Silver or Bronze gives a DSCP ceiling, not a bandwidth. For guests, a common design uses Bronze on the SSID and a rate limit on the client:
 
@@ -96,7 +97,7 @@ policy-map BRANCH-CLIENT
    exceed-action drop
 ```
 
-The class `CM-VOICE` seems harmless. But the policy map no longer contains `class-default` alone, so the access point polices **each flow** at 5 Mbps. A laptop that downloads with four parallel connections can reach 4 × 5 = 20 Mbps. Without `CM-VOICE`, the same laptop is limited to 5 Mbps in total.
+The class `CM-VOICE` seems harmless. But the policy map no longer contains `class-default` alone, so the access point polices **each flow** at 5 Mbps. A laptop that downloads with four parallel connections can reach 4 × 5 = 20 Mbps. Without `CM-VOICE`, the same laptop is limited to 5 Mbps in total. If you remove the class later, the limit per client comes back.
 
 Two conditions for a real per-client limit with local switching:
 

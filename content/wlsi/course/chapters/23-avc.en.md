@@ -70,7 +70,7 @@ WLC-1(config-wireless-policy)# no shutdown
 Read it from the bottom up:
 
 - The **policy profile** has the monitor in both directions: `input` is upstream, from the client; `output` is downstream, to the client. With only `input`, you would miss most of a download.
-- The **monitor** uses the ready-made record `wireless avc ipv4 basic`. IPv6 needs a second monitor, with `record wireless avc ipv6 basic`, attached with `ipv6 flow monitor`.
+- The **monitor** uses the ready-made record `wireless avc ipv4 basic`. IPv6 needs a second monitor, with `record wireless avc ipv6 basic`, attached with `ipv6 flow monitor`. FlexConnect and fabric modes don't support `record wireless avc ipv4 basic`: use `record wireless avc basic` there. In local mode, the two are the same.
 - Both cache timeouts are **60 seconds**. Cisco says that the default values don't give good AVC performance in local and FlexConnect modes.
 - The **exporter** says who receives the records.
 
@@ -127,14 +127,16 @@ WLC-1(config-wireless-policy)# no shutdown
 
 Four details decide whether it works:
 
-1. **`match-any`**. A flow is YouTube **or** Netflix. With `match-all`, one flow would have to be both, and the class would stay empty. A class map without a keyword is `match-all`.
+1. **`match-any`**. A flow is YouTube **or** Netflix. With `match-all`, one flow would have to be both, and the class would stay empty. A class map without a keyword is `match-all`. To match a whole family of applications, use `match protocol attribute` with `category`, `sub-category` or `application-group`.
 2. **Direction**. Video comes mainly downstream, so the `output` line does most of the work.
 3. **Target**. `service-policy client` applies to each client. `service-policy input` and `output`, without the word `client`, apply to the SSID on one AP.
 4. **The default class**. Traffic that matches no class ends there.
 
 To **block** an application, the GUI has a **Drop** box in an **AVC** class map. It writes a policer that drops both conforming and exceeding traffic. With **Drop** selected, the marking and policing fields are disabled, because there is nothing left to mark.
 
-Only one policy is possible per target and direction, and hierarchical policies aren't supported. If RADIUS returns a QoS policy and AAA override is enabled, it replaces the client policy of the policy profile (chapter 22).
+Cisco's pages disagree on this half. The restrictions of the AVC chapter (17.18) allow NBAR-based QoS policies on wired physical ports only, while the QoS chapter and a support note use `match protocol` in wireless policies, as here.
+
+Only one policy is possible per target and direction, and hierarchical policies aren't supported. A rate limit per client can exist beside the limits per application; the limit per client takes precedence. If RADIUS returns a QoS policy and AAA override is enabled, it replaces the client policy of the policy profile (chapter 22).
 
 <!-- section: flexconnect-limits | objectives: 2.3.1 -->
 ## What changes in FlexConnect local switching
@@ -160,11 +162,17 @@ The per-flow line surprises people. A policer of 2 Mbps in the class VIDEO-SITES
 <!-- section: selective-reanchoring | objectives: 2.3.1 -->
 ## Selective reanchoring
 
-After a Layer 3 roam between two controllers, the client stays anchored to the first one. Its traffic makes a detour, which voice doesn't like. **AVC-based selective reanchoring** uses the application to decide: a client that runs one of the listed voice or video applications is anchored again on the new controller when it roams.
+After a Layer 3 roam between two controllers, the client stays anchored to the first one. Its traffic makes a detour, which voice doesn't like. Anchored clients can also use up the available IP addresses. **AVC-based selective reanchoring** uses the application statistics to decide which clients move:
 
-- It works in **local mode only**.
-- The applications are listed in a class map with a fixed name, **`AVC-Reanchor-Class`**, with `match any` and `match protocol` lines.
-- It needs the flow monitor and the local exporter seen above.
+| While it roams between the controllers, the client | Result |
+| --- | --- |
+| Sends no traffic for the listed applications | It is **deauthenticated**, to be anchored again on the new controller |
+| Sends traffic for a listed voice or video application | Its reanchoring is deferred |
+
+- It works in **local mode only**, and not with guest tunneling or an export anchor.
+- The applications are listed in a class map with a fixed name, **`AVC-Reanchor-Class`**, with `match any` and `match protocol` lines. A class map with another name is ignored. If it doesn't exist at boot, the controller creates it with default applications.
+- It needs a flow monitor and the local exporter seen above.
+- After the reanchoring, the old IP address stays reserved until its lease ends.
 
 <!-- section: verify-troubleshoot | objectives: 2.3.1 -->
 ## Verify and troubleshoot
@@ -202,5 +210,6 @@ An example: at the branch, `show avc nbar statistics` on the AP lists YouTube, b
 - The flow monitor goes in the policy profile, input and output, with timeouts of 60 seconds.
 - Use `match-any` to put several applications in one class.
 - FlexConnect local switching: one AVC profile per AP, 23 rules, no policer on the SSID, no ACL in a class, per-flow policing outside the default class.
+- Selective reanchoring moves the clients that do **not** use the listed applications.
 - No multicast. Up to 30 % less throughput: avoid AVC on a controller that is almost full.
 - Wait 90 seconds, then use `show avc status wlan` and the `top` commands.

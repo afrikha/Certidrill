@@ -144,6 +144,7 @@ Set up on 2026-12-23, during the correction passes of wave 13, on the owner's in
 | QZ-wlsi-41 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | QZ-wlsi-42 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | QZ-wlsi-43 | 10 (dragdrop 1, multi 3, ordering 1, single 5), 0 problème |
+| FIX-wlsi-course-2 | chapitres 21 à 23 corrigés (réancrage sélectif remis dans le bon sens), cinq énoncés du quiz 23 précisés, 0 problème ; trois lectures de www.cisco.com avec une commande locale |
 
 ## Review / FIX notes
 - WLCOR: no question on a wrong clock or certificate that stops an access point from joining until a Cisco page says it. PMF with Wi-Fi 7 (required or optional) differs between the controller guide and the Meraki guide: no question on it. Wi-Fi 7: no page read says that WLAN settings must be equal on all links.
