@@ -13,7 +13,7 @@ The calls of a fraud are correct calls: Unified CM routes them because a rule al
 | Conference | An employee joins two outside parties, then hangs up; the call goes on | **Drop Ad Hoc Conference** |
 | Call forwarding | An employee forwards their desk phone abroad, then calls it from home at the local rate | CSS of the forwarding |
 | Voicemail | A caller uses the transfer functions of the voicemail system to go outside | Restriction tables in Unity Connection, rerouting CSS of its trunk |
-| Unknown phone that registers itself | Autoregistration gives it a number and the rights of its device pool | Device pool with a restricted CSS |
+| Unknown phone that registers itself | Autoregistration gives it a number and the rights of its device pool | Own partition, CSS and device pool, for internal calls only. Enable autoregistration while you add phones, then disable it |
 
 No single setting closes all these paths. For each one, find who starts the call, and which object gives it its rights.
 
@@ -43,7 +43,7 @@ With this list, an incoming call to an external number finds no match, and stops
 | Policy | CSS used for the forwarding |
 | --- | --- |
 | **With Configured CSS** | The Forward All CSS written on the line. With None, a forwarding to a number that is in a partition fails |
-| **With Activating Device/Line CSS** | The CSS of the line and of the phone from which the user activates the forwarding |
+| **With Activating Device/Line CSS** | The CSS of the line and of the phone from which the user activates the forwarding. Unified CM writes them in the Forward All fields at each activation, so a value entered by hand doesn't last |
 | **Use System Default** | The choice made for the cluster by the service parameter |
 
 With the second policy, a user who may dial abroad may also forward abroad. To refuse this, use a configured CSS without the international partition.
@@ -59,7 +59,7 @@ A CSS can't solve the transfer. The employee has the right to dial an external n
 
 | Object | Setting |
 | --- | --- |
-| Gateway or trunk | **Call Classification**: OnNet, OffNet or Use System Default |
+| Gateway or trunk | **Call Classification**: OnNet, OffNet or Use System Default. It also chooses the ring of incoming calls: inside for OnNet, outside for OffNet |
 | Whole cluster | Service parameter **Call Classification**, OffNet by default, for the devices set to Use System Default |
 | Route pattern | **Call Classification**, for outgoing calls |
 | Route pattern, **Allow Device Override** | When checked, the classification of the gateway or trunk replaces the one of the pattern |
@@ -80,9 +80,9 @@ Exhibit: the parameter is True, and an employee tries four transfers.
 
 The last line is the usual cause of "the parameter is True and the transfers still work": look at the classification of the trunk on which the call **arrived**.
 
-**Conferences.** An ad hoc conference is one that a user creates during a call. Set the service parameter **Drop Ad Hoc Conference** to **When No OnNet Parties Remain in the Conference**. When the last employee leaves, the conference ends, and two outside parties can't go on at the company's expense.
+**Conferences.** An ad hoc conference is one that a user creates during a call. Set the service parameter **Drop Ad Hoc Conference** to **When No OnNet Parties Remain in the Conference**. When the last employee leaves, the conference ends, and two outside parties can't go on at the company's expense. The default is **Never**, and the feature guide recommends it, because any other value can end a conference by accident. The change is a choice in favor of protection against fraud.
 
-> **Exam trap.** Block OffNet to OffNet Transfer doesn't stop a direct call or a forwarding abroad. It concerns transfers only.
+> **Exam trap.** Block OffNet to OffNet Transfer is a setting for **transfers**. Against a direct call or a forwarding abroad, use the CSS.
 
 <!-- section: fac-configuration | objectives: 3.3.6 -->
 ## Forced authorization codes: how they work
@@ -100,7 +100,7 @@ The call goes out if the level of the code is **equal to or greater than** the l
 | Sales (100) | Allowed | Allowed | Refused |
 | Director (250) | Allowed | Allowed | Allowed |
 
-**What the user sees.** The user dials the number, hears a tone, enters the code, and the call leaves. Unified CM knows that the code is complete when the user presses **#**; otherwise it waits for the end of the interdigit timer, T302, 15 seconds by default. T302 applies to ordinary dialing too, so changing it affects every call.
+**What the user sees.** The user dials the number, hears a tone, enters the code, and the call leaves. Unified CM knows that the code is complete when the user presses **#**; otherwise it waits for the end of the interdigit timer, T302, 15 seconds by default. T302 applies to ordinary dialing too, so changing it affects every call. An invalid code, or a code whose level is too low, gives the reorder tone (fast busy).
 
 **FAC or CMC.** The **client matter code** (CMC) uses the same tone for another purpose:
 
@@ -110,7 +110,7 @@ The call goes out if the level of the code is **equal to or greater than** the l
 | Level | Yes, compared with the route pattern | No |
 | Both on one pattern | Asked first | Asked second |
 
-Both are found in the call records, so a report can show the calls made with each code.
+Both are found in the call records. For a FAC, the record shows the name and the level of the code, so the name must identify a person.
 
 > **Exam trap.** A higher level is a stronger right. A code of level 50 fails on a pattern of level 100. Don't read the level as a rank in which 1 is the best.
 
@@ -135,6 +135,7 @@ The same idea adds the hour. `PT_Intl_Day`, open in office hours and without cod
 | --- | --- |
 | A call is **forwarded** to a pattern that requires a code | It fails: nobody is there to enter the code |
 | A call arrives from a trunk or gateway and reaches such a pattern | It fails, unless the caller is configured for Cisco Unified Mobility (office calls from a mobile phone) |
+| An application makes a **blind transfer** to such a pattern | No tone is played: the application must send the code itself |
 | **Allow Overlap Sending** on the route pattern | Not compatible: when you check one option, the other is unchecked |
 | Codes and failover calls | Not supported |
 
@@ -162,7 +163,7 @@ The edge has its own protections: call policy on Expressway-E (chapter 14), the 
 
 - Give each phone, trunk and forwarding the smallest CSS that works. A trunk from the PSTN never reaches PSTN route patterns.
 - **Block OffNet to OffNet Transfer** is False by default and needs a correct classification: trunk for incoming calls, route pattern or device for outgoing calls.
-- **Drop Ad Hoc Conference** ends a conference when no internal party remains.
+- **Drop Ad Hoc Conference** is Never by default. It can end a conference when no internal party remains.
 - FAC: the level of the code must be equal to or greater than the level of the route pattern.
 - FAC controls who may call; CMC says who pays. If both are required, FAC comes first.
 - The key # ends the code; without it, the user waits for T302.

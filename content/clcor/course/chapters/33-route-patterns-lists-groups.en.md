@@ -15,7 +15,7 @@ Digits dialed -> Route pattern -> Route list -> Route group 1 -> trunk A, trunk 
 | Route group | Puts gateways and trunks in order | Its members are devices |
 | Gateway or trunk | Carries the call outside | A gateway or trunk that a route pattern uses directly isn't available for a route group, and the reverse |
 
-A route pattern can also point **directly** to one gateway or trunk, but there is no second choice: if the device can't take the call, the call fails.
+A route pattern can also point **directly** to one gateway or trunk, but there is no second choice: if the device can't take the call, the call fails. In addition, each change of the pattern **resets** this device. That is why Cisco's validated design uses a route list even for a single trunk.
 
 You build the chain from the end: trunk, route group, route list, route pattern.
 
@@ -94,10 +94,11 @@ If the called person is busy, trying a second trunk only finds the same busy pho
 <!-- section: trunks | objectives: 3.3.1 -->
 ## The SIP trunk at the end of the chain
 
-A **SIP trunk** is the logical link from Unified CM to another system that speaks SIP: a CUBE router towards the provider, a voice gateway, another cluster, Unity Connection. Its destination is an address or a name. Three settings matter for routing.
+A **SIP trunk** is the logical link from Unified CM to another system that speaks SIP: a CUBE router towards the provider, a voice gateway, another cluster, Unity Connection. Its destination is an address or a name. Four settings matter for routing.
 
 - **Calling search space of the trunk**: for calls that **come in** through the trunk. It doesn't limit outgoing calls.
 - **Device pool**: it can adapt the numbers (chapter 34).
+- **Run On All Active Unified CM Nodes**: the trunk is active on every call processing node, so the node of the calling phone sends the call itself, without signaling between nodes. The validated design recommends it on all SIP trunks.
 - **SIP profile with OPTIONS ping**: Unified CM sends a SIP OPTIONS request to the destination at regular intervals and learns whether it answers.
 
 Without OPTIONS ping, Unified CM discovers that a destination is dead during a call: it sends the request, waits for a timeout or an error, and only then tries the next member of the route group. With it, Unified CM already knows the state of the trunk, and the trunk page shows it.
@@ -135,6 +136,8 @@ One pattern and one route list serve the three sites. The 40 sites need 5 route 
 3. In each device pool, associate each local route group name with a real route group.
 4. Add the local route groups to the route list.
 5. Point the route patterns to this route list.
+
+Give a value to **every** name in each device pool: a name left at None offers no exit, and calls can fail. As a safety net, the validated design ends its route lists with the Standard Local Route Group.
 
 **Emergency calls** often have their own route list, which starts with an emergency local route group: the call leaves by the gateway of the caller's site, even if ordinary calls leave by a central trunk.
 

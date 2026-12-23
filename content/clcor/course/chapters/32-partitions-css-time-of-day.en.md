@@ -72,7 +72,7 @@ For 9011 and a foreign number, the two `9011.!` patterns are equal, the line par
 
 The weak point: somebody adds `901144!` to `PT_PSTN` for one country. For its numbers, this pattern is a closer match than `9011.!`, so it wins although it is in the device CSS, and the call leaves. A block must be at least as precise as the pattern that it must stop.
 
-Cisco's validated design does it another way: the **line CSS alone** defines what the user may call, with one CSS per site and class. The device CSS keeps only what everybody needs, such as the emergency numbers.
+Cisco's validated design does it another way: the **line CSS alone** defines what the user may call, with one CSS per site and class. The device CSS keeps only what everybody needs, such as the emergency numbers. This also suits Extension Mobility (signing in on a shared phone): the line CSS follows the user, and the device CSS, with the local emergency numbers, stays with the phone.
 
 > **Exam tip.** To solve a CSS question, write one list: the line partitions, the device partitions, then the null partition. Cross out the partitions that are closed at that hour. Then look for the best match.
 
@@ -96,6 +96,8 @@ Other objects have a CSS too:
 - **Translation pattern**: its own CSS is used for the second search (chapter 34).
 - **Call forwarding**: each type of forwarding has its own CSS. A user can dial a mobile number, and the forwarding to the same number fails.
 
+A **pickup group** lets its members answer the ringing phone of a colleague. If the group number is in a partition, each member's CSS must contain this partition.
+
 <!-- section: time-of-day | objectives: 3.3.4 -->
 ## Time-of-day routing: periods, schedules, partitions
 
@@ -105,7 +107,10 @@ Time-of-day routing decides when a partition can receive calls. Three objects ar
 2. A **time schedule** groups one or more time periods. A period can be used in several schedules.
 3. The **partition** receives the schedule in its **Time Schedule** field.
 
-While the schedule is active, the partition is searched normally. Outside it, the partition is left out of the search, as if it weren't in the CSS. With **None**, the partition is always active.
+While the schedule is active, the partition is searched normally. Outside it, the partition is left out of the search, as if it weren't in the CSS. With **None**, the partition is always active. Two consequences:
+
+- for calls to a hunt pilot, only the schedule of the pilot's partition counts, not those of the member lines;
+- if a phone is forwarded to a number whose partition is now closed, the caller hears a fast busy tone.
 
 The end time of a period must be later than its start time, so a period can't cross midnight. A night from 22:00 to 06:00, Monday to Friday evenings, needs two periods: 22:00 to 24:00 from Monday to Friday, and 00:00 to 06:00 from **Tuesday to Saturday**, because the night that starts on Friday ends on Saturday.
 

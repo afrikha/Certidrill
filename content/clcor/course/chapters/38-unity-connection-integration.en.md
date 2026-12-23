@@ -21,7 +21,7 @@ Three facts travel with each call:
 | Number that forwarded the call | 2145 | None |
 | Reason | No answer | None |
 
-If the call was forwarded several times, Unity Connection can use the first or the last number that forwarded it: an advanced setting decides. In SIP, the second and third facts are in the **Diversion** header:
+If the call was forwarded several times, Unity Connection can use the first or the last number that forwarded it. The advanced setting **Use Last (Rather than First) Redirecting Number for Routing Incoming Call** decides. In SIP, the second and third facts are in the **Diversion** header:
 
 ```text
 INVITE sip:2999@cuc1.example.com:5060 SIP/2.0
@@ -61,7 +61,7 @@ The trunk also has several CSS, all able to reach the users' phones:
 
 Give them no more than necessary: with the outside patterns, a caller could use the voicemail system to call abroad at your expense (chapter 35).
 
-> **Exam trap.** The pilot is only a number. If the route pattern doesn't match it exactly, or if its partition isn't in the CSS, the messages key gives a fast busy tone, although the trunk is in service.
+> **Exam trap.** The pilot is only a number. If the route pattern doesn't match it exactly, or if its partition isn't in the CSS, calls to the pilot fail and never reach Unity Connection, although the trunk is in service.
 
 <!-- section: connection-side | objectives: 3.6.2 -->
 ## Settings on Unity Connection
@@ -102,11 +102,11 @@ After a change, **reset** the port group if the page asks for it, then run **Che
 
 For the encrypted mode:
 
-- on Unified CM: **Encrypted** in the security profile of the trunk, the name of the Unity Connection certificate in the subject name field, and **SRTP Allowed** on the trunk;
+- on Unified CM: **Encrypted** in the security profile of the trunk, the full name of the Unity Connection server, as in its certificate, in the field **X.509 Subject Name** (Secure Certificate Subject or Subject Alternate Name in the security guide), and **SRTP Allowed** on the trunk;
 - on Unity Connection: TLS transport, the matching security mode, and **Secure RTP** in the port group;
 - the cluster must be in mixed mode (chapter 15), and each side must trust the certificate of the other (chapter 16). The certificate of Unity Connection, or of its authority, goes into the **CallManager-trust** store of Unified CM.
 
-**Digest authentication** is another option: a name and a password. It proves who sends, but encrypts nothing.
+**Digest authentication** is another option: a name and a password. Check **Enable Digest Authentication** in the security profile of the trunk, and **Authenticate with SIP Server** in the port group. It proves who sends, but encrypts nothing.
 
 **Redundancy.** A Unity Connection cluster has two servers that both answer calls. Create **one SIP trunk per server**, put the two trunks in a route group with the **Top Down** order, the subscriber first, then a route list, and point the route pattern of the pilot at the route list. If one server is lost, the pilot number stays the same.
 
@@ -121,15 +121,15 @@ Unity Connection has its own users, separate from those of Unified CM.
 
 | Type | For whom |
 | --- | --- |
-| User **with** a mailbox | An employee: extension, greeting, messages, PIN for the phone, password for the web |
+| User **with** a mailbox | An employee: extension, greeting, messages, PIN for the phone, password for the web (the two aren't synchronized) |
 | User **without** a mailbox | An administrator: a role, no extension |
 
-A user is created from a **user template**, which gives the class of service (the rights), the phone system and the first PIN. A later change of the template doesn't change users who already exist.
+A user is created from a **user template**, which gives the class of service (the rights), the phone system and the first PIN. A later change of the template doesn't change users who already exist. A change in the **class of service** itself applies to all its members, present and future.
 
 Ways to create them:
 
 - **by hand**, for one person;
-- **import from Unified CM**, through AXL (chapter 37). Only users with a **primary extension** in Unified CM appear in the list;
+- **import from Unified CM**, through AXL (chapter 37). Only users with a **primary extension** in Unified CM appear in the list. Their alias, extension and names stay managed in Unified CM, and a **manual** synchronization refreshes them;
 - **import from the LDAP directory**. Synchronization updates imported users, but new people must still be imported;
 - a **CSV file**, for many users at once.
 
@@ -173,7 +173,7 @@ The lamp shows the state of the **mailbox**, not of the phone. A user has one MW
 
 | Symptom | First checks |
 | --- | --- |
-| Fast busy tone when a user presses the messages key | Route pattern of the pilot, CSS, trunk state |
+| The call fails when a user presses the messages key | Route pattern of the pilot, CSS, trunk state |
 | Every forwarded caller hears the company greeting | Diversion header options on the trunk |
 | **One** user's callers hear the company greeting | Extension or alternate extension of the mailbox |
 | **No** lamp works, calls are fine | **Accept unsolicited notification**; MWI enabled on the port group; ports that send MWI requests |

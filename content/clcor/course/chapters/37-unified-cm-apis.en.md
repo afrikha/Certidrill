@@ -69,7 +69,7 @@ The WSDL is in the AXL toolkit, which you download from the plugins page of your
 
 The queue of changes is shared: a bulk administration job started by a colleague can also cause the `503`.
 
-**Following changes.** An application that keeps a copy of the configuration, such as an inventory, needn't read everything every hour. The operation `listChange` returns the list of recent additions, updates and removals. The application calls it regularly, gives the number of the next change that it expects, and then reads only the objects that changed. AXL doesn't call the application: there is no webhook here.
+**Following changes.** An application that keeps a copy of the configuration, such as an inventory, needn't read everything every hour. The operation `listChange` returns the list of recent additions, updates and removals. The application calls it regularly, gives the number of the next change that it expects and the **queue ID** of the last answer, and then reads only the objects that changed. After a restart of the AXL service, the queue ID is different and changes may be lost: a complete read is necessary. AXL doesn't call the application: there is no webhook here.
 
 > **Exam trap.** "Show the phones that are unregistered now" isn't AXL, although the list of phones comes from AXL. The state comes from **RisPort70**.
 
@@ -90,7 +90,7 @@ curl --cacert ucm-ca.pem -u alopez https://ucm1.example.com:8443/cucm-uds/user/a
 What it offers:
 
 - search for users in the directory;
-- find the home cluster of a user, when a company has several clusters;
+- find the home cluster of a user, when a company has several clusters. This search needs no sign-in, and any cluster can answer: it also asks the remote ones;
 - read and change personal settings: call forwarding, speed dials, do not disturb, language, remote destinations (for example a mobile phone that rings with the desk phone);
 - subscribe to phone services, change a password or a PIN.
 
@@ -129,9 +129,14 @@ These SOAP interfaces give a program what the monitoring tool RTMT (chapter 36) 
 | **Log Collection** | Which log files exist? Send them to an SFTP server |
 | **CDRonDemand** | Which call detail records (CDR) files cover this hour? Send me this file |
 
-A **call detail record** describes a finished call: numbers, start, duration, cause of the end. Billing applications use them. For one missing file, CDRonDemand is right. To receive **all** the files **all** the time, configure Unified CM to push them to the billing server instead.
+A **call detail record** describes a finished call: numbers, start, duration, cause of the end. Billing applications use them. For one missing file, CDRonDemand is right. To receive **all** the files **all** the time, configure the **CDR Repository Manager** of Unified CM to push them to the billing server instead.
 
-RisPort70 limits the requests per minute. Ask for many phones in one request, with the wildcard `*`, rather than one at a time. The older RisPort is deprecated.
+RisPort70 limits the requests per minute. Ask for many phones in one request, with the wildcard `*`, rather than one at a time. Two traps in the answer:
+
+- it contains **2,000 devices** at most, and nothing says that it was cut. For more phones, send several requests with lists of names;
+- a phone that has registered with several nodes can appear once for each of them. Keep the element with the latest time stamp.
+
+The older RisPort is deprecated.
 
 <!-- section: call-control | objectives: 3.5.1, 3.5.3 -->
 ## Making calls: WebDialer and JTAPI
@@ -139,7 +144,9 @@ RisPort70 limits the requests per minute. Ask for many phones in one request, wi
 **WebDialer** places a call from the phone of the user: the user clicks a number on a page, and the desk phone dials it. It has two forms:
 
 - the **HTML** form opens a small page of Unified CM, which asks for the sign-in and the choice of the line. There is almost nothing to program;
-- the **SOAP** form is for an application that shows its own screens. The operation is `makeCallSoap`; `endCallSoap` ends the call.
+- the **SOAP** form is for an application that shows its own screens. The operation is `makeCallSoap`; `endCallSoap` ends the call. From release 15SU6, the WSDL has a new address, and the former ones are no longer supported.
+
+If the route pattern requires an authorization code (chapter 35) and the code is missing or wrong, the call fails, but WebDialer still reports a success.
 
 **JTAPI** goes further. It is a Java library that uses **CTI** (computer telephony integration), the service of Unified CM that lets an application watch and control phones. An application can receive call events, answer, transfer and end calls, and own virtual phones and entry points for incoming calls.
 
@@ -150,7 +157,7 @@ RisPort70 limits the requests per minute. Ask for many phones in one request, wi
 
 | API | How it signs in | What gives the right |
 | --- | --- | --- |
-| AXL | HTTP **Basic** | The role **Standard AXL API Access** (read and write), or **Standard AXL Read Only API Access** |
+| AXL | HTTP **Basic** | The role **Standard AXL API Access** (read and write). To read only: **Standard AXL API Users** and **Standard AXL Read Only API Access** together |
 | UDS | HTTP **Basic**, or single sign-on | Being this **end user**: personal data only |
 | RisPort70 | User name and password | A serviceability role; read-only is enough |
 | WebDialer | The user's credentials, or those of an application acting for users | The proxy role **Standard EM Authentication Proxy Rights** for an application |
@@ -167,9 +174,9 @@ RisPort70 limits the requests per minute. Ask for many phones in one request, wi
 3. Give the group the AXL role that it needs: read-only for an inventory, read and write for provisioning.
 4. Add the user to the group.
 
-Without the role, a correct password isn't enough. The **user rank** (chapter 310) also applies to the account: AXL refuses to remove a user who has a higher rank.
+Without the role, a correct password isn't enough. The **user rank** (chapter 310) also applies to the account: AXL refuses to remove a user who has a higher rank (1 is the highest). The answer is then a `500`, not a `401`.
 
-**Sessions.** The first answer contains the cookie `JSESSIONIDSSO`. Send it back in the next requests, in place of the password. Without it, the server authenticates every request again, and a fast script can receive `503`.
+**Sessions.** The first answer contains the cookie `JSESSIONIDSSO`. Send it back in the next requests, in place of the password. Without it, the server authenticates every request again, and a fast script can receive `503`. With UDS, the cookie is valid only for the node that returned it.
 
 **Reading an error:**
 

@@ -23,13 +23,13 @@ The examples use a company with two sites:
 <!-- section: digit-tools | objectives: 3.3.2 -->
 ## The tools that change digits
 
-Translation patterns, route patterns, route lists and transformation patterns use the same few tools.
+Translation patterns, route patterns, route lists and transformation patterns use the same few tools. If several are set, Unified CM applies them in the order of the table: discard, mask, prefix.
 
 | Tool | What it does | Example |
 | --- | --- | --- |
 | **Discard digits** | Removes a part of the number, usually what is before the dot of the pattern | `9.1[2-9]XX[2-9]XXXXXX`: 912125550123 becomes 12125550123 |
-| **Prefix digits** | Adds digits in front | Prefix `+`: 12125550123 becomes +12125550123 |
 | **Transform mask** | Rewrites the number, aligned **on the right**; each `X` keeps the digit in its place | Mask `+140855501XX` on 4142: +14085550142 |
+| **Prefix digits** | Adds digits in front | Prefix `+`: 12125550123 becomes +12125550123 |
 
 To read a mask, write the number under it, aligned on the right:
 

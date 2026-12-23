@@ -68,6 +68,8 @@ After the greeting, an **action** follows: take a message, hang up, go to anothe
 
 **One key or an extension?** After a key, Unity Connection waits for a moment: 2 can be the pharmacy, or the first digit of 2145. If you **lock** the key, the action starts at once. That is quicker, but if the extensions begin with 2, nobody can dial them during this greeting. Lock only keys that begin no extension.
 
+**Short extensions.** With **Prepend Digits to Dialed Extensions**, a handler adds digits in front of what the caller dials. Unity Connection tries the longer number first, then the number as dialed.
+
 A greeting can also ignore **all** keys, for example for a legal message that must be heard to the end.
 
 **Two ways to go to a handler or a user.** Choose between:
@@ -98,7 +100,7 @@ When a phone must ring, a second choice appears, the **transfer type**:
 | Phone busy or no answer | The forwarding rules of the **phone** decide | **Unity Connection** takes the call back and plays the greeting |
 | Voice port | Free at once | Occupied during the ringing |
 
-With a supervised transfer, **Rings to Wait For** gives the number of rings. Cisco asks for at least three, and for two fewer than the forwarding timer of the phone. If the phone forwards first, the caller can hear the opening greeting, or miss the beginning of the right one.
+With a supervised transfer, **Rings to Wait For** gives the number of rings. Cisco asks for at least three, and for two fewer than the forwarding timer of the phone. If the phone forwards first, the caller can hear the opening greeting, or miss the beginning of the right one. If the extension is busy, Unity Connection can send the caller to voicemail, put the call on hold, or ask the caller. These choices don't exist with a release.
 
 If somebody dials 2160 directly on a phone, Unity Connection isn't in the path, and no transfer rule is read.
 

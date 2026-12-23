@@ -7,7 +7,7 @@ An outside call has two parts. First Unified CM **decides** where to send it. Th
 
 | Tool | What it gives you | Real call needed? |
 | --- | --- | --- |
-| **Route Plan Report** | The list of patterns, directory numbers, partitions and route details; it can be exported to a CSV file | No |
+| **Route Plan Report** | The list of patterns, directory numbers, partitions and route details; it can be exported to a CSV file. It also finds, and can delete, the directory numbers left without a device | No |
 | **Dialed Number Analyzer** (DNA) | The decision of digit analysis for a caller and a number: patterns matched, new numbers, chosen trunk or gateway | No |
 | **RTMT**, Session Trace | What happened to calls already made: numbers, devices, cause of the end, SIP messages | Yes |
 | **RTMT**, device search and counters | Registration of phones and gateways, activity of trunks, alerts | No, but it shows the present state |
@@ -26,7 +26,7 @@ Start with this question: did the call **leave** Unified CM?
 <!-- section: dna | objectives: 3.4.1 -->
 ## Dialed Number Analyzer
 
-DNA is installed with Unified CM as a feature service. Before the first use, activate two services in Cisco Unified Serviceability: **Cisco Dialed Number Analyzer** and **Cisco Dialed Number Analyzer Server**. In a cluster, Cisco recommends one node only, the one that processes the fewest calls. The tool has its own web address on this node: `https://ucm1.example.com/dna`.
+DNA is installed with Unified CM as a feature service. Before the first use, activate two services in Cisco Unified Serviceability: **Cisco Dialed Number Analyzer** and **Cisco Dialed Number Analyzer Server**. In a cluster, Cisco recommends one node only, the one that processes the fewest calls. DNA synchronizes with the database by default. If somebody disabled this, enable it again, then stop and start the service. The tool has its own web address on this node: `https://ucm1.example.com/dna`.
 
 Use it to test a dial plan before it goes into service, or to find an error afterwards. Choose the entry point that looks like the real call:
 
@@ -96,7 +96,7 @@ Session Trace searches the calls that already took place. You can search by call
 Each line of the result contains:
 
 - the start time and the names of the two devices;
-- the **calling**, **original called** and **final called** numbers;
+- the **calling**, **original called** and **final called** numbers. The original called number is taken before any forwarding: if the final one differs, look at the forwarding first;
 - the **termination cause code**, a number followed by its meaning.
 
 Codes that help with a dial plan:
@@ -120,7 +120,7 @@ Limits to know: a call in progress has no cause code, and an **incomplete call**
 <!-- section: digit-by-digit | objectives: 3.4.1 -->
 ## Reading digit analysis in a trace
 
-When DNA doesn't reproduce the fault, the call trace shows the analysis after each digit. RTMT collects the files with **Trace & Log Central**: **Collect Files** takes the traces of a period on the nodes that you choose, and **Query Wizard** keeps only the files that contain a text, such as a phone number.
+When DNA doesn't reproduce the fault, the call trace shows the analysis after each digit. RTMT collects the files with **Trace & Log Central**: **Collect Files** takes the traces of a period on the nodes that you choose, and **Query Wizard** keeps only the files that contain a text, such as a phone number. For a rare fault, **Monitor User Event**, in Real Time Trace, watches a trace and can raise an alert when a text appears.
 
 ```text
 Digit analysis: match(fqcn="2104", cn="2104", pss="PT_Internal:PT_US_Dial", dd="")
@@ -145,7 +145,7 @@ RTMT also shows the present state of the system:
 
 | Display | What it tells you |
 | --- | --- |
-| Device search | Which phones, gateways and trunks are known, and their status |
+| Device search | Which phones, gateways and trunks are known, and their status. With **Any Status**, one device can appear several times: the latest time stamp gives the present state |
 | Trunk activity, gateway activity | Calls in progress and completed on each |
 | Call activity | Calls attempted, completed and in progress. Lifting a handset already counts as an attempt |
 | Alert **RouteListExhausted** | Unified CM found no available route in a route list |

@@ -14,7 +14,7 @@ Unified CM has two kinds of accounts.
 
 The **password** opens web pages and applications, such as the Self Care Portal, where people change the settings of their own phone. The **PIN** is typed on a phone, for example for Extension Mobility (signing in on a shared phone).
 
-An end user is either **local**, created in Unified CM, or **LDAP synchronized**, copied from the directory. A cluster can have both.
+An end user is either **local**, created in Unified CM, or **LDAP synchronized**, copied from the directory. A cluster can have both: the passwords of local users are always checked in the Unified CM database.
 
 <!-- section: sync-or-authentication | objectives: 3.7.1 -->
 ## Synchronization and authentication are not the same thing
@@ -31,11 +31,12 @@ Where each credential is checked:
 
 | Credential | LDAP authentication off | LDAP authentication on |
 | --- | --- | --- |
-| End user password | Unified CM database | **LDAP directory** |
+| Password of a synchronized end user | Unified CM database | **LDAP directory** |
+| Password of a local end user | Unified CM database | Unified CM database |
 | End user PIN | Unified CM database | Unified CM database |
 | Application user password | Unified CM database | Unified CM database |
 
-With LDAP authentication, the **credential policy** of Unified CM (minimum length, expiry, lockout) no longer applies to end user passwords: the rules of the directory do. The password of an end user can't be changed in Unified CM either, only in the directory.
+With LDAP authentication, the **credential policy** of Unified CM (minimum length, expiry, lockout) no longer applies to the passwords of synchronized users: the rules of the directory do. These passwords can't be changed in Unified CM either, only in the directory.
 
 > **Exam trap.** "After LDAP authentication was enabled, users sign in to the Self Care Portal with their Windows password, but Extension Mobility refuses it." Nothing is broken. Extension Mobility asks for the PIN, and the PIN is never checked in LDAP.
 
@@ -75,7 +76,11 @@ The agreement of step 5 holds these settings:
 (&(objectClass=user)(telephoneNumber=*))
 ```
 
-Use a filter when the people that you want are spread over several branches.
+Use a filter when the people that you want are spread over several branches. If several agreements search the same branch, their filters must not overlap: no user may match two of them.
+
+**Two fields.** The email addresses in the directory must be unique or empty. The **directory URI**, an address that can be dialed like a number, is filled from the attribute that you choose.
+
+**People who aren't imported.** With **LDAP Search**, UDS (chapter 37) sends the searches of the clients to the directory, without any import.
 
 **The mask** builds an extension from the phone number of the directory. The digits of the mask replace those of the number, and each `X` keeps one, counted from the right:
 
@@ -89,7 +94,7 @@ Use a filter when the people that you want are spread over several branches.
 
 Unified CM supports **LDAPS**, LDAP inside TLS from the first byte. It doesn't support **StartTLS**, where a clear connection is upgraded later.
 
-- Load the certificate chain of the LDAP server into the **tomcat-trust** store.
+- Load the certificate chain of the LDAP server into the **tomcat-trust** store. Cisco's technical note also loads it into CallManager-trust on the publisher.
 - Restart the Cisco Tomcat service. If synchronization on the secure port fails after this restart, restart Cisco DirSync.
 - Select **Use TLS** and set the secure port: 636, or 3269 for the global catalog of Active Directory, a server that knows the users of all the domains of a forest.
 - Enter the server by its **name**. By default, Unified CM compares the name that you typed with the name in the certificate, so an IP address fails.
@@ -124,7 +129,7 @@ Which function fails? "The user doesn't exist in Unified CM" is synchronization.
 | All synchronized users exist, all passwords are refused, PINs work | LDAP authentication page: server, port, search base, manager account |
 | An imported user can't open the Self Care Portal | Access control group: Standard CCM End Users |
 
-**Worked case.** A company has the search base `OU=Lyon,DC=example,DC=com` in its LDAP directory configuration. It opens an office in Nantes and creates a second agreement with `OU=Nantes,DC=example,DC=com`. The Nantes users appear in Unified CM, but none can sign in with a password. The authentication page has **one** search base, still the Lyon branch. It must cover the users of all agreements, here with `DC=example,DC=com`.
+**Worked case.** A company has the search base `OU=Lyon,DC=example,DC=com` in its LDAP directory configuration. It opens an office in Nantes and creates a second agreement with `OU=Nantes,DC=example,DC=com`. The Nantes users appear in Unified CM, but none can sign in with a password. The cluster has a single authentication configuration, with **one** search base, still the Lyon branch. It must cover the users of all agreements, here with `DC=example,DC=com`.
 
 <!-- section: rbac-model | objectives: 3.7.2 -->
 ## Role, access control group, user
@@ -134,7 +139,7 @@ Which function fails? "The user doesn't exist in Unified CM" is synchronization.
 - A **role** is a list of permissions on the pages (resources) of one application, for example Cisco Unified CM Administration. Each resource has the privilege **read**, **update**, or nothing. Read shows the settings; update changes them.
 - An **access control group** is a list of users, with one or more roles attached.
 
-Privileges go in a role, the role in a group, the user in the group. Changing the roles of a group changes the rights of all its members.
+A role covers one application: for a second one, create a second role. Privileges go in a role, the role in a group, the user in the group. Changing the roles of a group changes the rights of all its members.
 
 Standard groups to recognize:
 
@@ -144,7 +149,7 @@ Standard groups to recognize:
 | Standard CCM Read Only | Look at the configuration, without changing it |
 | Standard CCM End Users | Open the Self Care Portal |
 | Standard CCM Server Monitoring | Use the monitoring tools and Cisco Unified Serviceability |
-| Standard CTI Enabled | Let an application control phones (CTI, computer telephony integration) |
+| Standard CTI Enabled | Let an application control phones (CTI, computer telephony integration). Add **Standard CTI Allow Control of All Devices** to avoid an association for each phone |
 
 A **standard role** can't be edited, and the roles of a **standard group** can't either: you can only add or remove its users and change its rank. To adapt one, **copy** it, then edit the copy.
 
@@ -152,10 +157,10 @@ A **standard role** can't be edited, and the roles of a **standard group** can't
 
 1. Create a custom role for Cisco Unified CM Administration, with update on the phone and end user pages, and nothing on route patterns.
 2. Create an access control group, for example `Help Desk`.
-3. Attach the role to the group.
+3. Attach the role to the group, with the standard role **Standard CCM Admin Users**. According to Cisco's administration guide, this role grants the right to sign in to Unified CM Administration.
 4. Add the help desk users to the group.
 
-Without step 3, the group has members but gives no right.
+Without step 3, the group has members but gives no right. If the agents must not assign users to groups, remove this right in the **Advanced Role Configuration** of the custom role, before step 2. The same page can also stop them from changing their **own** permissions. If you use ranks (next section), define them before everything else, because each group receives one.
 
 <!-- section: rank-and-overlap | objectives: 3.7.2 -->
 ## User rank and overlapping rights
@@ -179,12 +184,12 @@ By default, everything has rank 1, so rank protects nothing until you configure 
 
 > **Exam trap.** Adding a person to Standard CCM Read Only doesn't make this person read-only if another group gives update. With the default value, the highest privilege wins. Remove the other group.
 
-The **User Privilege Report**, opened from the page of a user, lists the groups, roles and privileges of this user.
+The **User Privilege Report**, opened from the page of a user, lists the groups, roles and privileges of this user. The service parameter **Disable User Accounts unused for (days)** disables the accounts that nobody uses any more. The default, 0, turns it off.
 
 <!-- section: key-points -->
 ## Key points
 
-- Synchronization copies users; authentication checks end user passwords in the directory. PINs and application users always stay in Unified CM.
+- Synchronization copies users; authentication checks end user passwords in the directory. PINs, local users and application users always stay in Unified CM.
 - Order: groups and template, Cisco DirSync, LDAP System, filter, agreement, first synchronization, authentication.
 - After the first synchronization, the agreement can't be edited, and the template isn't applied again.
 - LDAPS yes, StartTLS no; the chain goes in tomcat-trust; use the server's name.

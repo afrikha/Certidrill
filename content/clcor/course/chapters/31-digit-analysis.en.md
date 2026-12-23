@@ -13,7 +13,7 @@ Three words are necessary first:
 
 The process:
 
-1. A call arrives with digits and with the CSS of the caller (phone, line, trunk or gateway).
+1. A call arrives with digits and with the CSS of the caller (phone, line, trunk or gateway). A trunk can first change the number received: **Significant Digits** keeps only the last digits, then **Prefix DN** adds digits in front.
 2. Unified CM keeps only the patterns whose partition is in this CSS. The others don't exist for this caller.
 3. It compares the digits received so far with these patterns.
 4. If a longer number is still possible, it waits for the next digit.
@@ -27,6 +27,7 @@ What happens after step 5 depends on the type of the entry:
 | Directory number | Rings the device or devices that have this line |
 | Route pattern | Sends the call out, to a gateway, a trunk or a route list (chapter 33) |
 | Translation pattern | Changes the numbers, then **starts digit analysis again** with the new number and with the CSS configured in the translation pattern (chapter 34) |
+| Hunt pilot | Distributes the call to a group of lines. The partitions of these member lines aren't checked: the caller needs access to the hunt pilot only |
 | Pattern configured to block | Refuses the call |
 
 So a call can go through digit analysis several times. For each pass, ask the same two questions: which digits, and which CSS?
@@ -159,9 +160,10 @@ Good uses:
 
 - an emergency number, which must never wait;
 - internal +E.164 directory numbers in a CSS that also contains `\+!`. This is the case that Cisco describes;
+- the national +E.164 route pattern, which has a fixed length and overlaps `\+!` too (chapter 33);
 - the number that results from a translation pattern. The second pass is a normal analysis, so the overlap can appear there. Cisco's example translates `666X` to 7770, and a pattern `777XX` exists. Because the directory number 7770 is urgent, the call doesn't wait.
 
-> **Exam trap.** Put urgent priority on the pattern that **should win without waiting**, not on the longer pattern that causes the overlap. If `\+!` were urgent, it could be routed as soon as it is the best match, thus after the first digits of an external number.
+> **Exam trap.** Put urgent priority on the pattern that **should win without waiting**, not on the longer pattern that causes the overlap. Unified CM reads the check box of the best match only.
 
 <!-- section: method | objectives: 3.1.1, 3.3.7 -->
 ## Solving a question on digit analysis
