@@ -1,4 +1,4 @@
-Users of one ward lose their calls every day at noon. Another day, an unknown access point announces the company's SSID. Both devices disturb the network, and neither belongs to it. The location engine of chapter 41 can show both on a map, but they come from two different detection systems, and their symbols don't mean the same thing. This chapter covers interferers and rogues **as tracked devices**: what feeds the map, how to read it, and how to walk to the right room. The rules, classes and containment of rogues are in chapter 72, and CleanAir settings and air quality in chapter 73.
+Users of one ward lose their calls every day at noon. Another day, an unknown access point announces the company's SSID. The location engine of chapter 41 can show both on a map, but they come from two different detection systems, and their symbols don't mean the same thing. This chapter covers interferers and rogues **as tracked devices**: what feeds the map, how to read it, and how to walk to the right room. The rules, classes and containment of rogues are in chapter 72, and CleanAir settings and air quality in chapter 73.
 
 <!-- section: three-devices | objectives: 4.2.3, 4.2.4 -->
 ## Three kinds of unwanted devices
@@ -14,7 +14,7 @@ Users of one ward lose their calls every day at noon. Another day, an unknown ac
 
 A neighbor's access point on your channel is a source of trouble too. But it speaks 802.11, so it appears as a **rogue**, not as an interferer on this map.
 
-> **Exam trap.** Cisco Catalyst Center uses the word *Interferer* for one **class of rogue access point**: a foreign access point heard loudly. It isn't a microwave oven. In a question, look at the evidence. An SSID and a BSSID mean a rogue. A device type and a duty cycle mean an RF interferer.
+> **Exam trap.** Cisco Catalyst Center uses the word *Interferer* for one **class of rogue access point**: a foreign access point heard above −75 dBm (otherwise, *Neighbor*). It isn't a microwave oven. In a question, look at the evidence. An SSID and a BSSID mean a rogue. A device type and a duty cycle mean an RF interferer.
 
 <!-- section: feeding-the-map | objectives: 4.2.3, 4.2.4 -->
 ## What must be on before the map can show them
@@ -50,7 +50,7 @@ AP Info            Subscription
 
 This command shows what the controller **can** send. What the engine **asked for** is in `show nmsp subscription summary`. If *Rogue* is absent there, the controller sends no rogue measurements to this engine.
 
-**3. Tracking.** On CMX, select **Rogue Access Points**, **Rogue Clients** and **Interferers** among the tracking parameters. They are three separate choices. Cisco Spaces: Detect and Locate has the same three types, and its eye icon then shows or hides each one on the map.
+**3. Tracking.** On CMX, select **Rogue Access Points**, **Rogue Clients** and **Interferers** among the tracking parameters. Cisco asks for both rogue parameters to follow rogue access points and their clients. Cisco Spaces: Detect and Locate has the same three types, and its eye icon then shows or hides each one on the map.
 
 A case: the controller lists 40 rogue access points, and the CMX map shows none. Clients and tags are visible on the same floor. The access points detect, the session works, the floor is on the map. The remaining cause is step 3: rogue tracking isn't selected on CMX.
 
@@ -83,11 +83,11 @@ The map shows a symbol and a circle, the **zone of impact**: the area where the 
 | **RSSI** | Power received by the access point that detected it | Strong: near this access point |
 | **Severity** | Calculated value; it lowers the air quality index | Higher is **worse** |
 
-One device heard by several access points must be one symbol, not four. The controller **merges** reports of the same type when the access points are RF neighbors, and gives the group a **cluster ID**. After a restart or a change of RF group, the neighbor relations are rebuilt. For a few minutes, one microwave oven can appear several times. Wait before you go and look for four ovens.
+One device heard by several access points should be one interferer, not four. The controller **merges** reports of the same type when the access points are RF neighbors, and gives the group a **cluster ID**. After a restart or a change of RF group, the neighbor relations are rebuilt. For a few minutes, one microwave oven can appear several times. Wait before you go and look for four ovens.
 
 When the device stops, its cluster is kept for some time. If it comes back, it finds the same cluster and its history. This is useful for an oven that works only at noon.
 
-**Filtering.** Short bursts would fill the map. CMX has two cutoffs, one on duty cycle and one on severity. An interferer whose duty cycle is below the cutoff isn't tracked. Cisco recommends setting them.
+**Filtering.** Short bursts would fill the map. CMX has two cutoffs, one on duty cycle and one on severity. An interferer below either one isn't tracked: it goes to the category **Not Tracked** of the tracking settings, although the controller still reports it. Cisco recommends setting them.
 
 Two surprises:
 
@@ -99,7 +99,7 @@ Two surprises:
 <!-- section: read-rogues | objectives: 4.2.4 -->
 ## Reading a rogue on the map
 
-CMX shows each rogue access point in the color of its class: **Unclassified**, **Malicious**, **Friendly** or **Custom**. The class comes from the rules of the controller (chapter 72). A new rogue is usually *Unclassified*, which means "nobody has decided yet", not "harmless".
+CMX shows each rogue access point in the color of its class: **Unclassified**, **Malicious**, **Friendly** or **Custom**. The class comes from the rules of the controller (chapter 72). By default no rule is active, so an unknown access point is *Unclassified* (*Malicious* if it is detected on your wired network). *Unclassified* means "nobody has decided yet", not "harmless".
 
 The circle around a rogue is a trap. CMX uses a **fixed zone of impact of 3.28 feet (1 meter)** for every rogue access point, because the controller doesn't send it the transmit power of the rogue. The circle says nothing about the real coverage.
 
@@ -108,7 +108,7 @@ The circle around a rogue is a trap. CMX uses a **fixed zone of impact of 3.28 f
 | Interferer | Estimated area of disturbance |
 | Rogue access point on CMX | **Nothing measured**: always the same size |
 
-**Rogue clients** are tracked separately. They answer another question: *who uses the rogue?* If a rogue has the MAC address of one of your laptops among its clients, an employee is probably connected to it. Unlike interferers, rogue clients do have a location history in Cisco Spaces.
+**Rogue clients** are tracked separately. They answer another question: *who uses the rogue?* If a rogue has the MAC address of one of your laptops among its clients, an employee is probably connected to it. On the controller, `show wireless wps rogue ap clients` with the MAC address of the rogue lists them. Unlike interferers, rogue clients do have a location history in Cisco Spaces.
 
 The history of rogues in CMX is kept for 30 days by default, with its own setting, separate from the history of clients.
 

@@ -1,4 +1,4 @@
-A wireless network already hears every Wi-Fi device: access points measure the signal of clients, tags, rogues and interferers. A **location engine** turns these measurements into positions on a floor map. Cisco has two. **CMX** (Connected Mobile Experiences) is a server that you run. **Cisco Spaces** is a cloud service. This chapter deploys both with a Catalyst 9800 (IOS XE 17.18): which protocol carries the data, how to connect the controller, how to bring the maps, and what to check. Chapters 42 and 43 use the result, and chapter 54 covers the connector itself and high availability.
+A wireless network already hears every Wi-Fi device: access points measure the signal of clients, tags, rogues and interferers. A **location engine** turns these measurements into positions on a floor map. Cisco has two. **CMX** (Connected Mobile Experiences) is a server that you run. **Cisco Spaces** is a cloud service. This chapter deploys both with a Catalyst 9800 (IOS XE 17.18). Chapters 42 and 43 use the result, and chapter 54 covers the connector itself and high availability.
 
 <!-- section: two-products | objectives: 4.1.1, 4.1.2 -->
 ## Two location engines, one source of data
@@ -55,7 +55,7 @@ RSSI Interval:
 
 In this output, tag positions are refreshed much less often than client positions, because their measurements leave the controller every 50 seconds. `nmsp strong-cipher` offers a stronger set of ciphers than the normal one.
 
-With several CMX servers, **CMX grouping** lets each server subscribe only to the data of chosen access points. The groups are defined on CMX, not on the controller, and they must not share access points. This is a way to split the load, and it is off by default.
+With several CMX servers, **CMX grouping** lets each server subscribe only to the data of chosen access points. The groups are defined on CMX, not on the controller, and they must not share access points. This is a way to split the load.
 
 > **Exam trap.** HTTPS isn't a transport between a controller and an on-premises CMX. If the firewall between them permits TCP 443 only, the NMSP connection can't come up. HTTPS is the transport of the *direct* connection between the controller and the Cisco Spaces cloud.
 
@@ -68,10 +68,10 @@ CMX 11.1 supports Catalyst 9800 controllers with IOS XE 17.15.2 or later. The or
 2. **Set the time.** Use the same NTP server for CMX and for the controller.
 3. **Open the ports** from CMX to the controller: TCP **22** (SSH) and TCP **16113** (NMSP).
 4. **Import the maps** (see "Bringing the maps").
-5. **Add the controller**: type, address of the wireless management interface, a user with **privilege 15**, its password and the enable password if there is one.
+5. **Add the controller**: type, address of the wireless management interface, a user with **privilege 15**, its password and the enable password if there is one. In CMX, a controller shown in green is active, in red inactive, and in **yellow** its credentials are missing.
 6. **Choose what to track** (chapters 42 and 43).
 
-Step 5 surprises people who come from older controllers. For a 9800, CMX doesn't use SNMP credentials. It **logs in with SSH** and writes the configuration that it needs:
+For a 9800, CMX doesn't use SNMP credentials. It **logs in with SSH** and writes the configuration that it needs:
 
 ```text
 nmsp enable
@@ -84,9 +84,11 @@ username <CMX mac address> mac aaa attribute list cmx_<mac>
 netconf-yang
 ```
 
-Read it as an authorization. The controller must know who may open an NMSP session. So CMX declares itself on the controller as a user whose name is its MAC address, with the **hash of its key**. CMX normally does this alone. To check or repair it by hand, read the right key on CMX with `cmxctl config authinfo get`.
+Read it as an authorization to open an NMSP session. CMX declares itself on the controller as a user whose name is its MAC address, with the **hash of its key**. CMX normally does this alone. To check or repair it by hand, read the right key on CMX with `cmxctl config authinfo get`.
 
 So a user named after a MAC address on a 9800 isn't an intruder. It is CMX: don't remove it.
+
+One limit of this SSH login: CMX doesn't support a 9800 whose message-of-the-day banner contains `>` or `#`.
 
 <!-- section: connect-spaces | objectives: 4.1.2 -->
 ## Connecting a Catalyst 9800 to Cisco Spaces
@@ -100,7 +102,7 @@ There are three methods. The choice is the main design question of topic 4.1:
 | Internet access for the controller | Not needed | **Needed** | Not needed |
 | Token entered on | The connector | The controller | CMX |
 | Recommended for | **Production, any large scale** | Small deployments only | Keeping an existing CMX during a move to the cloud |
-| Hyperlocation, FastLocate | Yes | **No** | No |
+| Hyperlocation, FastLocate | Yes | **No** | Depends on CMX, which computes the positions |
 | Detect and Locate | Full | Limited at best: associated clients only | Displays positions computed **by CMX** |
 
 Cisco recommends the connector. One connector accepts several controllers. In Cisco Spaces you give the address, the name and the type (**Catalyst WLC**) of the controller, then choose:
@@ -108,7 +110,7 @@ Cisco recommends the connector. One connector accepts several controllers. In Ci
 - give NETCONF credentials and the enable password: the connector pushes the configuration, and can repair it after a loss of NMSP;
 - or copy the commands that Spaces shows and enter them on the controller yourself.
 
-The connectivity test runs a ping and an SSH test. "Ping succeeds, SSH fails" means SSH disabled, port 22 filtered or wrong credentials.
+The connectivity test runs a ping and an SSH test. "Ping succeeds, SSH fails" means SSH disabled, port 22 filtered or wrong credentials. Check two more points: the address of the controller must not be in the **container (Docker) subnet** of the connector, and the certificate of the wireless management interface must be signed with **SHA-256** or stronger.
 
 A controller **can't use Direct Connect and the connector at the same time**. To move to a connector, disable Direct Connect first. Connecting one controller to CMX and to Cisco Spaces together requires the connector, and Cisco advises against it.
 
@@ -151,9 +153,13 @@ A map gives the engine the size of the floor and the place, height and orientati
 | What a new import does | Catalyst Center **overwrites** the maps in CMX. A file updates only the floors that it contains | Access points can move to the map-based hierarchy, which changes reports and rules |
 | Zones | Drawn in the CMX map editor only | Drawn in Cisco Spaces |
 
-Two points for CMX with Prime Infrastructure. The synchronization is **manual**: a change in Prime isn't seen until the next import. And keep the option **Include Calibration Information** at export, because positions and heatmaps are computed with it.
+**CMX with Catalyst Center.** CMX needs two matching accounts: its web administrator, and an API server user created with `cmxos apiserver user add`. When the password of the first changes, change the second too. Later changes to a floor are synchronized automatically. If CMX was down at that moment, start the synchronization by hand from the network hierarchy.
 
-Cisco Spaces can also build its **location hierarchy** without a map, from the **prefix of access point names**. Names such as `LYON-AP01` and `LYON-AP02` then give a network *LYON*. That method creates networks, groups and zones, but no campus, building or floor. It is enough to know in which site a visitor is. It can't put a dot on a floor. At least one access point must have joined the controller before the import.
+**CMX with Prime Infrastructure.** The synchronization is **manual**: a change in Prime isn't seen until the next import, and a floor deleted in Prime stays in CMX until you delete it there. Keep the option **Include Calibration Information** at export, because positions and heatmaps are computed with it.
+
+Cisco Spaces can also build its **location hierarchy** without a map, from the **prefix of access point names**. Names such as `LYON-AP01` and `LYON-AP02` then give a network *LYON*. That method creates networks, groups and zones, but no campus, building or floor. It tells in which site a visitor is, but it can't put a dot on a floor. At least one access point must have joined the controller before the import. You choose a primary controller and, optionally, a secondary one that takes over the same access points. An access point whose name matches no network goes under **Unconfigured**.
+
+Two rules of the hierarchy: an access point belongs to one zone only, and an access point removed from the controller leaves Cisco Spaces only after **48 hours**.
 
 <!-- section: verify | objectives: 4.1.1, 4.1.2 -->
 ## Verify, then find the broken link
@@ -177,13 +183,13 @@ Next the maps. In Cisco Spaces, the **Deployment Information** view of Detect an
 | Symptom | Likely cause |
 | --- | --- |
 | CMX can't add the 9800 | TCP 22 filtered, SSH disabled, or a user below privilege 15 |
-| SSH works, the NMSP session isn't active | TCP 16113 filtered, CMX key missing on the controller, or clocks not synchronized |
+| SSH works, the NMSP session isn't active | TCP 16113 filtered, or CMX user or key hash missing on the controller. Check the common NTP server too |
 | No session, address of the service port entered | NMSP uses only the wireless management interface |
 | `Connectivity` isn't up in the cloud summary | DNS, internet access, proxy, or root certificates not imported |
 | Session active, one floor empty | **APs Not Placed on Map** |
 | Access points on the map, "not connected to controller" | Old access points left on the map after a controller was removed |
 
-A case: a hospital connects two controllers to Cisco Spaces with a connector. Both are active. The dashboard shows 20 connected access points, 13 of them under **APs Not Placed on Map**. The clients of these 13 are missing. The session isn't the fault, so restarting the connector changes nothing. The new wing was never added to the map: place its access points in Catalyst Center, and send the map again.
+A case: a hospital connects two controllers to Cisco Spaces with a connector. Both are active. The dashboard shows 20 connected access points, 13 of them under **APs Not Placed on Map**. The clients of these 13 are missing. The session isn't the fault. The new wing was never added to the map: place its access points in Catalyst Center, and send the map again.
 
 > **Exam trap.** An access point shown as inactive in this view isn't always down. It sent no measurement in the last hour: maybe nobody was on its floor, or a filter excludes probing clients. Check its health in Catalyst Center before you replace it.
 
