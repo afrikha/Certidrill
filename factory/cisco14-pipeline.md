@@ -180,6 +180,7 @@ Set up on 2026-12-23, during the correction passes of wave 13, on the owner's in
 | FIX-wlsi-course-6a (ch. 61–63) | Trois chapitres et leurs quiz corrigés, 0 problème ; 2 285 à 2 468 mots ; un écart de lecture sur www.cisco.com |
 | FIX-wlsi-course-5b (ch. 54–55) | Deux chapitres et le quiz 55 corrigés (réponse de la question 6 modifiée), 0 problème ; un écart de lecture sur www.cisco.com |
 | FIX-wlsi-course-5a (ch. 51–53) | Trois chapitres et leurs quiz corrigés, une question de banque reformulée, 0 problème ; ch. 52 et 53 au-dessus de 2 200 mots ; trois écarts de lecture sur www.cisco.com |
+| FIX-wlsi-course-7a (ch. 71–73) et 7b (ch. 74–75) | Cinq chapitres et leurs quiz corrigés, aucune réponse modifiée, 0 problème ; deux écarts de lecture sur www.cisco.com ; tout le cours WLSI a sa passe de correction |
 
 ## Review / FIX notes
 - WLCOR: no question on a wrong clock or certificate that stops an access point from joining until a Cisco page says it. PMF with Wi-Fi 7 (required or optional) differs between the controller guide and the Meraki guide: no question on it. Wi-Fi 7: no page read says that WLAN settings must be equal on all links.
@@ -214,3 +215,4 @@ Set up on 2026-12-23, during the correction passes of wave 13, on the owner's in
 - Human review first for the WLSI course: ch. 62 (no VLAN change at the end, guest anchor paragraph), ch. 63 (order of the certificate commands, restart of the web service), quiz 62 questions 7 and 8.
 - Human review first for the WLSI course: quiz 55 question 6 (answer order changed: aWIPS is enabled right after the package install), ch. 54 (table of the three ways to double the connector), ch. 55 (forensic capture with custom join profiles: Cisco pages disagree).
 - Human review first for the WLSI course: ch. 51 and 5a-locked-room-on-cmx-map (regions in CMX: two pages of the 11.1.1 guide disagree), ch. 53 (filters before and after login, HTTPS interception), quiz 52 question 9.
+- Human review first for the WLSI course: ch. 71 (delivery table, attachment), ch. 73 (defaults of event-driven RRM and persistent device avoidance), ch. 74 (DHCP exhibit) and quiz 74 question 8, ch. 75 (section on a failure without a log line), quiz 72 question 4.

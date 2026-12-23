@@ -16,13 +16,13 @@ An ordinary Wi-Fi radio notices only "energy that I can't decode". To give it a 
 | | CleanAir | Spectrum Intelligence (SI) |
 | --- | --- | --- |
 | Works with | Dedicated spectrum hardware in the access point | Software, on the radios that serve clients |
-| Recognizes | A long list: microwave oven, video camera, jammer, continuous transmitter, DECT-like phone, Bluetooth, ZigBee... | Three families: microwave, continuous wave, frequency hopping |
+| Recognizes | A long list: microwave oven, video camera, jammer, continuous transmitter, DECT-like phone, Bluetooth, ZigBee... | Three families: microwave, continuous wave (such as a video bridge or a baby monitor), frequency hopping (Bluetooth, some DECT phones) |
 | Bands | 2.4, 5 and 6 GHz, depending on the access point | 2.4 and 5 GHz |
 | Cisco's advice | Leave it on: in general, no effect on performance | Leave it off, and turn it on where and when you need it |
 
 `show ap dot11 5ghz cleanair summary` answers the first practical question: what can this access point do? Its type column says **CA-Pro**, **CA** (CleanAir) or **SI**, next to the administrative and operational states.
 
-> **Exam trap.** "The controller lists no interferer" is not "there is no interferer". The access point may have only SI, which can't name a video camera or a jammer. Or the interferer may be on a channel that this radio doesn't serve.
+> **Exam trap.** "The controller lists no interferer" is not "there is no interferer". The access point may have only SI, which has no type for a video camera or a jammer: at best, it reports a continuous wave. Or the interferer may be on a channel that this radio doesn't serve.
 
 <!-- section: enable-cleanair | objectives: 7.3.1 -->
 ## Enabling detection and choosing what to report
@@ -46,6 +46,8 @@ WLC-1(config)# snmp-server enable traps wireless SI
 | `cleanair alarm device <type>` | This type raises an **alarm** |
 | `alarm air-quality threshold` | Alarm on the air quality index, from 1 to 100 |
 | `snmp-server enable traps wireless SI` | Sends the air quality traps to the SNMP server |
+
+Two types reveal modified Wi-Fi equipment that ordinary radios can't decode: `inv` (inverted spectrum) and `nonstd` (non-standard channels).
 
 Cisco advises removing BLE beacons in one case only: so many beacons that performance suffers.
 
@@ -111,13 +113,13 @@ You can't always remove the device. RRM can then move the access point. Two func
 
 | | Event-driven RRM (ED-RRM) | Persistent device avoidance |
 | --- | --- | --- |
-| For | A sudden, severe interferer | A source that comes back regularly: microwave oven, outdoor bridge |
+| For | A sudden, severe interferer | A source that comes back: microwave ovens, outdoor Ethernet bridges, WiMAX, Motorola Canopy |
 | Reacts | In about 30 seconds, without waiting for the normal channel calculation | In the channel plan: the channel becomes less attractive |
 | Trigger | Air quality falls below a threshold | The device is marked **PD** |
-| Default | **Off** | Check it on your controller |
+| Default | **Off**, sensitivity Low | **Off** |
 | Command | `ap dot11 24ghz rrm channel cleanair-event` | `ap dot11 24ghz rrm channel device` |
 
-Persistent device avoidance is local: only the access points around the source avoid the channel.
+Persistent device avoidance is local: only the access points around the source avoid the channel. In the web interface, the option is **Avoid Persistent Non-WiFi Interference**. The line `Device Aware` of `show ap dot11 24ghz channel` shows its state.
 
 ED-RRM has a sensitivity. The number is the air quality below which the access point leaves its channel:
 
@@ -146,9 +148,9 @@ Apply it to `PACK-AP1`: its air quality is 58, with a minimum of 52. With **Low*
 
 The access points detect; Catalyst Center adds history, comparison and a live view. Three screens answer three questions.
 
-**Which access points suffer, and since when?** In the **Device 360** window of an access point, the **RF** tab gives charts for each radio: channel utilization, interference, noise and air quality. Choose 3 hours, 24 hours, 7 days or your own period. A drop every day from 14:00 to 17:00 gives the working hours of the device.
+**Which access points suffer, and since when?** In the **Device 360** window of an access point, the **RF** tab gives charts for each radio: channel utilization, interference, noise and air quality. Choose 3 hours, 24 hours or 7 days. A drop every day from 14:00 to 17:00 gives the working hours of the device. The **Event Viewer** gives the time of each channel change. To see whether one corner or the whole floor suffers, **Map and Comparison View** compares up to **five** radios.
 
-The health score of the access point uses the same measurements. Its value is the **lowest** of its sub-scores.
+The health score of the access point uses the same measurements. Each sub-score is 10 (good) or 1, and the radio values are averaged between the radios. The score of the access point is the **lowest** of its sub-scores.
 
 | Sub-score | 2.4 GHz: good if | 5 and 6 GHz: good if |
 | --- | --- | --- |
@@ -161,13 +163,13 @@ The health score of the access point uses the same measurements. Its value is th
 
 | Chart | Shows |
 | --- | --- |
-| **Persistence** | Which signal levels are frequent on each frequency |
+| **Persistence** | Which signal levels are frequent on each frequency. Blue: few signals overlap. Red: many. The older the data, the more transparent |
 | **Waterfall** | The same spectrum over time |
 | **Interference and Duty Cycle** | Each interferer as a circle: position = frequency and severity (0 to 100), radius = its bandwidth |
 
-A session lasts **10 minutes**, and at most 10 sessions run at the same time. The access point must support the function. It uses its own link to Catalyst Center: a firewall between them must allow TCP **32626**.
+A session lasts **10 minutes**, and at most 10 sessions run at the same time. The timeline shows the data of the last **two weeks**. The access point must support the function. It uses its own link to Catalyst Center: a firewall between them must allow TCP 443 and TCP **32626**. If the message "GRPC link is not ready (CONNECTING)" appears, check this firewall, and the Intelligent Capture port on the controller, which must also be 32626.
 
-**Where is it?** On the 2D floor map, the view options have an **Interferers** switch, with **Show Zone of Impact** below it, off by default. This needs an integrated **CMX** or **Cisco Spaces**.
+**Where is it?** In the 3.1 guide of Catalyst Center, the view options of the 2D floor map have an **Interferers** switch, with **Show Zone of Impact** below it, off by default. This needs an integrated **CMX** or **Cisco Spaces**.
 
 > **Exam trap.** In the rogue management application of Catalyst Center, *Interferer* is a class of **rogue access point** (chapter 72). If the question shows an SSID, it isn't the subject of this chapter.
 
@@ -194,5 +196,5 @@ Then verify: the camera leaves the list, the air quality of `PACK-AP1` rises abo
 - CleanAir uses dedicated hardware and names many types. SI is software and knows three families.
 - Local and FlexConnect access points report on their current channel only. No CleanAir at 160 MHz.
 - ISI: 100 is the worst. Air quality: 100 is the best, above 85 is good.
-- ED-RRM: off by default, about 30 seconds, thresholds 35, 50 and 60. Persistent device avoidance: for sources that come back.
-- Catalyst Center: RF tab for history, spectrum analysis for 10 minutes of live view, map with CMX or Cisco Spaces.
+- ED-RRM: about 30 seconds, thresholds 35, 50 and 60. Persistent device avoidance: for sources that come back. Both are off by default.
+- Catalyst Center: RF tab for history, spectrum analysis for 10 minutes of live view, kept for two weeks, map with CMX or Cisco Spaces.

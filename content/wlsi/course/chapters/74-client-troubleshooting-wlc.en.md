@@ -12,7 +12,9 @@ Before you type a command, write down two settings of the WLAN: the **switching 
 | DHCP and data packets | Cross the controller: trace and capture | Go straight to the **switch of the site** |
 | Client state, association, exclusion | On the controller | On the controller |
 
-Two lines of the client detail confirm the modes of a FlexConnect client:
+With local authentication, declare each access point as a network device in the RADIUS server; CoA isn't supported. The controller receives little information about these clients: an empty access VLAN, VLAN name or cipher in the client detail is **normal**.
+
+Three lines of the client detail confirm the modes of a FlexConnect client:
 
 ```text
 WLC-1# show wireless client mac-address 0000.5e00.5311 detail | include FlexConnect
@@ -68,11 +70,13 @@ MAC Address      Description    Exclusion Reason     Time Remaining
 | **IP address theft** | The address already belongs to another device | See below |
 | Manually excluded | An administrator blocked it | Remove the entry |
 
-**IP theft** isn't always an attack. The controller ranks the ways to learn an IPv4 address: **DHCP** is more credible than **ARP**, and ARP more than data packets. Wired devices win against wireless ones. Typical innocent cases are a device with a static address inside the DHCP range, and an old entry in the device tracking database.
+**IP theft** isn't always an attack. The controller ranks the ways to learn an IPv4 address: **DHCP** is more credible than **ARP**, and ARP more than data packets. **Wired** devices always win against wireless ones, even if the wireless client has its address from DHCP. Typical innocent cases are a device with a static address inside the DHCP range, and an old entry in the device tracking database.
 
-A third case concerns chains: two FlexConnect sites use the **same** subnet. The controller sees one address twice. The answer is `ip overlap` in the flex profile, not a longer exclusion time.
+Some devices use a new MAC address on each WLAN, but keep the same **IPv6 link-local** address. If one leaves a WLAN out of range and comes back on another, its old session looks like the owner of the address. Cisco advises a **shorter idle timeout**.
 
-The duration is in the policy profile (`exclusionlist timeout`). Attention: **0** means *no end*, not *no exclusion*. The remaining time can show a small negative value for a few seconds; this isn't a fault.
+Another case concerns chains: two FlexConnect sites use the **same** subnet. The controller sees one address twice. The answer is `ip overlap` in the flex profile (conditions in chapter 12), not a longer exclusion time.
+
+Exclusion is enabled by default, for **60 seconds**. The duration is in the policy profile (`exclusionlist timeout`). Attention: **0** means *no end*, not *no exclusion*. The `no` form of the command disables exclusion. The remaining time can show a small negative value for a few seconds; this isn't a fault.
 
 <!-- section: read-trace | objectives: 7.4.1 -->
 ## Reading a radioactive trace
@@ -117,13 +121,23 @@ ISE said **Accept**. The controller refused, because the VLAN in the answer does
 
 > **Exam trap.** "Authentication failed" on the user's screen doesn't prove a RADIUS failure. If the trace shows Access-Accept, then an exclusion, the fault is in **authorization**: a VLAN or an ACL that the controller doesn't know.
 
-Three other signatures:
+Four other signatures:
 
 | Line | Cause |
 | --- | --- |
 | `Failed to validate eapol mic. MIC mismatch` | Wrong pre-shared key |
 | `Authentication failed for client ... reason (Timeout)` | The **client** stopped answering EAP: often it doesn't trust the certificate |
-| `Unable to get active_feature_ctx for vlan group name` | The VLAN of the **policy profile** isn't valid |
+| `Unable to get active_feature_ctx for vlan group name` | The VLAN of the **policy profile** isn't valid. VLAN names are case-sensitive |
+| `Authc failure from WebAuth, Auth event no-response` | The user didn't finish the web login in the allowed time |
+
+Some reasons for a deleted client are **normal**. Change a timer only if users complain:
+
+| Delete reason | What happened |
+| --- | --- |
+| Session timeout | The session reached its maximum duration |
+| Idle timeout | The client sent nothing. With an **idle threshold**, it sent fewer bytes than this value during the timeout |
+| WLAN change | The client moved to another SSID |
+| Radio reset, channel change | The access point changed its channel or power. All its clients leave together: a longer DCA interval makes this less frequent |
 
 <!-- section: capture | objectives: 7.4.1 -->
 ## When the trace isn't enough: capture
@@ -131,11 +145,11 @@ Three other signatures:
 A trace shows what the controller decided. A capture shows whether a packet passed. For a **centrally switched** client, the trace already gives a first answer about DHCP:
 
 ```text
-RX: DHCPv4 from interface capwap_90000005 on VLAN 20 Src MAC: 0000.5e00.5340
-TX: DHCPv4 relay src_ip: 10.30.20.1, dst_ip: 10.20.1.40, BOOTPREQUEST, SISF_DHCPDISCOVER
+RX: DHCPv4 from interface capwap_90000005 on vlan 20 Src MAC: 0000.5e00.5340 ... SISF_DHCPDISCOVER
+TX: DHCPv4 from interface capwap_90000005 on vlan 20 Src MAC: 0000.5e00.5340 ... SISF_DHCPDISCOVER
 ```
 
-The request arrived in the tunnel (**RX**), and the controller sent it to the server (**TX**). If no answer comes back, look beyond the controller. An **embedded packet capture** on the uplink with `inner mac` proves it, because this filter reads the client address inside CAPWAP.
+The request arrived in the tunnel (**RX**), and the controller sent it on (**TX**). The answer should follow: `SISF_DHCPOFFER`, received from a **wired** interface such as `Tw0/0/0`. If it never comes, look beyond the controller. An **embedded packet capture** on the uplink with `inner mac` proves it, because this filter reads the client address inside CAPWAP.
 
 For a **locally switched** client, these lines and this capture are of no use. Ask the access point:
 
@@ -189,7 +203,7 @@ Afterwards, run `clear platform condition all`. Forgotten debug conditions produ
 
 - Switching and authentication modes decide where the evidence is. Local switching: DHCP and data never cross the controller.
 - A state count that stays high names the step. Repeat the command.
-- Exclusion hides the first failure. VLAN or ACL failure: ISE accepted, the controller doesn't have the object. Timeout 0 means without end.
+- Exclusion hides the first failure. VLAN or ACL failure: ISE accepted, the controller doesn't have the object. Default 60 seconds; 0 means without end.
 - Trace: search by process, pair the RADIUS `id` numbers, read the last state.
 - Always-on traces for the past, radioactive trace for a failure that you can reproduce.
 - Central switching: embedded capture with `inner mac`. Local switching: AP packet capture, then the switch port.

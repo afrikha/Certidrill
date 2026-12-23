@@ -32,6 +32,7 @@ A report starts from a **template**, inside a category. These are the ones that 
 | | AP RRM Events | RRM events by access point | CSV, TDE, JSON |
 | **Client** | Client Summary | Number and health of clients | PDF |
 | | Client Trend | Number of clients and traffic over time | PDF |
+| | Top N Summary | Locations with the most clients, and with the most clients in poor health | PDF |
 | | Unique Clients and Users Summary | Distinct clients and users, by protocol, vendor, SSID and VLAN | PDF |
 | | Client Detail, Client Session | One line per client, or per wireless session | CSV, TDE, JSON |
 | | Busiest Client | Clients sorted by traffic | CSV, TDE, JSON |
@@ -40,14 +41,14 @@ A report starts from a **template**, inside a category. These are the ones that 
 | **Rogue and aWIPS** | Threat Detail, New Threat | All threats, or the newly seen ones | CSV, TDE, JSON |
 | | Rogue Additional Detail | Details by BSSID, with the switch port of a rogue on wire | CSV, TDE, JSON |
 
-TDE means Tableau Data Extract. Look at the pattern of the client reports: a **summary or trend** is a PDF, and a **list** is a CSV, TDE or JSON file. So "a PDF with one line per client session" isn't possible.
+TDE means Tableau Data Extract. Look at the pattern of the client reports: a **summary or a trend** is a PDF, and a **list** is a CSV, TDE or JSON file. So "a PDF with one line per client session" isn't possible.
 
 Four pairs are easy to confuse:
 
 - **Client Session or Unique Clients.** One phone that connects ten times is ten sessions and one client.
 - **AP or AP Radio.** The channel and the load belong to a radio. An access point has several.
 - **AP RRM Events or Channel Change Count.** The first lists the events. The second counts the channel changes of the radios.
-- **Worst Interferers or Threat Detail.** Microwave ovens are in the first; foreign access points are in the second. The Worst Interferers template works with Catalyst 9800 controllers, and filters out some Bluetooth devices.
+- **Worst Interferers or Threat Detail.** Microwave ovens are in the first; foreign access points are in the second. The Worst Interferers template works with Catalyst 9800 controllers, and filters out three types: BT Link, BT Discovery and BLE Beacon.
 
 Other categories exist for the whole network: Inventory, SWIM (software images), Compliance, Configuration Archive, Audit Log, License, End of Life, Security Advisories and ROI.
 
@@ -71,12 +72,14 @@ In the menu, open **Reports**, choose a category and a template. The header of e
 | --- | --- | --- |
 | **None** | Download it yourself in the list of generated reports | – |
 | **Email, link** | Up to 20 addresses | SMTP server in the system settings |
-| **Email, attachment** | **PDF only**, up to 20 MB, up to 10 addresses | The same |
+| **Email, attachment** | For a **PDF** report: up to 20 MB, up to 10 addresses | The same |
 | **Webhook** | Sends the **status**: in queue, in progress, success | Webhook destination in the system settings |
+
+With email, Catalyst Center can send three messages for each run: queued, in progress and completed. Clear the check boxes of the messages that nobody needs.
 
 A person who receives a link must still open Catalyst Center. For an auditor without an account, send a PDF as an attachment, or download the file and send it yourself.
 
-> **Exam trap.** "Email the CSV of all client sessions as an attachment" can't be done: only a PDF can be attached. Choose the link. And if no email arrives at all, check the SMTP server before the report: the report may be ready in the list.
+> **Exam trap.** "Attach the monthly PDF for 14 managers" can't be done with one report: an attachment stops at 10 addresses. Choose the link. For a list in CSV, plan the link too: the guide describes the attachment of a template report for PDF only. And if no email arrives at all, check the SMTP server before the report: the report may be ready in the list.
 
 <!-- section: limits | objectives: 7.1.1 -->
 ## Limits: time, rows and copies
@@ -114,9 +117,9 @@ The page of generated reports shows each report with its schedule, last run, for
 | Action | Effect |
 | --- | --- |
 | **Run Now** | One more run, outside the schedule. If seven copies exist, the oldest one goes |
-| **Edit** | Changes the settings, and **deletes all the previous copies** |
+| **Edit** | Changes the settings. **Save** then **deletes all the previous copies**, even if you changed nothing |
 | **Duplicate** | New report with the same settings; the original doesn't change |
-| **View Config** | Shows the settings, without changing them |
+| **View Config** | Shows the settings and the schedule, read-only |
 
 So when a manager asks for one more site in the monthly report, use **Duplicate** if the old files still matter, or download them before you use **Edit**.
 
@@ -167,15 +170,15 @@ A second reading rule concerns **location**. In the rogue and aWIPS report, a lo
 | The interface refuses the scope | Too many rows: narrow the site, SSID or period |
 | Report ready, no email | SMTP server, address, or delivery set to None |
 | CSV without the column that you need | **Fields**, in the file type step |
-| All old copies disappeared | Somebody edited the report |
+| All old copies disappeared | Somebody opened the report with **Edit** and saved it |
 
 <!-- section: key-points -->
 ## Key points
 
 - Report: a period, a file, a schedule. Dashboard: now, one device or one client.
 - Client reports: summaries and trends in PDF, lists in CSV, TDE or JSON.
-- Attachment: PDF only, 20 MB, 10 addresses. Link: 20 addresses. A webhook sends the status.
+- PDF attachment: 20 MB, 10 addresses. Link: 20 addresses. A webhook sends the status.
 - 180 days for four client reports; 90 days for the other client reports and the access point reports.
-- Seven copies are kept. *Edit* deletes them; *Duplicate* doesn't.
+- Seven copies are kept. Saving after *Edit* deletes them; *Duplicate* doesn't.
 - Flexible report: your own entity and type, CSV only.
 - Rogue report: an empty location filter includes the access points without a site.

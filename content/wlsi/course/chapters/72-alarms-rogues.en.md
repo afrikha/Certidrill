@@ -42,7 +42,11 @@ Too many alarms are as bad as none. Reduce them at the source, in the AP join pr
 
 Cisco recommends these four values for a controller that reports to Catalyst Center. They are a compromise: a rogue that is used for five minutes is no longer reported.
 
-**Security level.** `wireless wps rogue security-level` sets several values together. The default level is **custom**, where you choose each one. The best practices guide recommends at least **high**: minimum RSSI −80 dBm, and removal after 1,200 seconds.
+**Security level.** `wireless wps rogue security-level` sets several values together. The default level is **custom**, where you choose each one. The best practices guide recommends at least **high**: minimum RSSI −80 dBm, and removal after 1,200 seconds. The values of **low**, **high** and **critical** are fixed. To change one of them, go back to custom and set each value.
+
+**Entries that stay.** The timeout removes rogues in the states Alert and Threat. The states Internal, External, Contained and Contained Pending never expire.
+
+**Rogue clients.** `wireless wps rogue client client-threshold 20` sends a trap when a rogue has 20 clients. `wireless wps rogue client aaa` checks the MAC address of each rogue client on the AAA server, which shows the company's own devices on a foreign network.
 
 <!-- section: classification-rules | objectives: 7.2.1 -->
 ## Classification on the controller
@@ -85,14 +89,14 @@ WLC-1(config)# wireless wps rogue ap malicious 0200.5e10.0a01 state alert
 
 | Class | States |
 | --- | --- |
-| Friendly | **Internal**: yours, such as a lab. **External**: a neighbor's |
-| Malicious | **Alert**, **Threat** (on the wired network), **Contained** |
-| Unclassified | **Alert**, **Contained** |
-| Custom | Given by a rule only, never by hand |
+| Friendly | **Internal**: yours, such as a lab. **External**: a neighbor's. **Alert** |
+| Malicious | **Alert**, **Threat** (on the wired network), **Contained**, **Contained Pending** |
+| Unclassified | **Alert**, **Contained**, **Contained Pending** |
+| Custom | **Alert**, **Contained**. Given by a rule only, never by hand |
 
-After detection, a rogue stays about **three minutes** in a waiting state. Rules don't apply to rogues that were classified by hand, to rogue clients, or to ad hoc networks.
+After detection, a rogue stays about **three minutes** in a waiting state. When you add or change a rule, the controller classifies the rogues in the state **Alert** again. Rules don't apply to rogues that were classified by hand, to rogue clients, or to ad hoc networks. The clients of a *Friendly* rogue are no longer tracked.
 
-> **Exam trap.** The rule is correct, and rogues remain *Unclassified*. Check that the rule was enabled with `no shutdown`, and that a rule with a better priority doesn't match first.
+> **Exam trap.** The rule is correct, and rogues remain *Unclassified*. Check that the rule was enabled with `no shutdown`, and that a rule with a better priority doesn't match first. To change a priority, disable the rule first.
 
 <!-- section: catalyst-center-types | objectives: 7.2.2 -->
 ## Classification on Catalyst Center
@@ -106,7 +110,7 @@ The **Rogue and aWIPS** application is a separate package. For an access point t
 | Heard **above** −75 dBm? | **Interferer** | Potential |
 | Heard at **−75 dBm or below**? | **Neighbor** | Informational |
 
-*Rogue on wire* needs Cisco switches that are **managed by Catalyst Center**. Otherwise, the personal router in the meeting room, heard loudly, is only an *Interferer*.
+*Rogue on wire* needs Cisco switches that are **managed by Catalyst Center**. When the proof is the MAC address of a rogue client or of the gateway, the type stays for **seven days** after the client has gone. Otherwise, the personal router in the meeting room, heard loudly, is only an *Interferer*.
 
 You can adapt the result in three ways:
 
@@ -116,7 +120,7 @@ You can adapt the result in three ways:
 | **Allowed vendor list** | A vendor's devices are no longer *High*: choose *Potential* or *Informational* | The vendor name is case sensitive |
 | **Rogue rule** | A threat level of your choice for interferers and neighbors | Conditions: SSID, RSSI, encryption, channel width, minimum number of clients |
 
-A rule does nothing alone. It belongs to a **rule profile** (five rules at most), and the profile is assigned to a **site**. A site has one profile. Floors inherit it, and a profile assigned directly to a floor wins. New rules apply to **new** data: a rogue that was already classified doesn't change.
+A rule does nothing alone. It belongs to a **rule profile** (five rules at most), and the profile is assigned to a **site**. A site has one profile. Floors inherit it, and a profile assigned directly to a floor wins. New rules apply to **new** data: a rogue that was already classified doesn't change. The controller does the opposite for its rogues in the state Alert. If an allowed vendor and a rule profile apply to the same site, the **vendor** wins.
 
 > **Exam trap.** *Interferer* on Catalyst Center is a **rogue access point** heard loudly, with a BSSID. A microwave oven is an RF interferer, and belongs to chapter 73.
 
@@ -146,7 +150,7 @@ Manual containment uses one to four access points and has the highest priority. 
 
 | Cause | Explanation |
 | --- | --- |
-| **PMF** on the rogue | Its clients refuse forged frames, so the controller doesn't start |
+| **PMF** on the rogue | Its clients refuse forged frames, so by default the controller doesn't start. Since IOS XE 17.12.1, `rogue detection containment pmf-denial` is an option for access points in local mode with centrally switched WLANs |
 | **DFS channel** | Containment isn't allowed there; it starts if the rogue changes channel |
 | **No free resource** | A radio that serves clients contains three BSSIDs at most, a monitor mode radio six |
 
@@ -168,7 +172,7 @@ Rogues have their own dashboard. Other alarms are **issues** of Assurance, such 
 
 For each issue, you can change the priority, the threshold (when there is one), or disable it. In the list, choose **Resolve** when it is corrected, or **Ignore** for a number of hours, for example during planned work. Disabling an issue to hide one night of work would hide the real failure of the next week too.
 
-To be informed, subscribe to **events**, with a destination such as email, webhook or syslog. Rogue events are sent only for the **High** level: a new threat, a deleted one, or a change of level or type. A *Neighbor* never sends one.
+To be informed of rogues, subscribe to **rogue events**. The destinations are webhook, PagerDuty, Webex and syslog; the guide doesn't name email. These events concern the **High** level only: a new threat, a deleted one, a change to or from High, or a change of type while the level stays High. A new *Neighbor* sends none.
 
 > **Exam trap.** "We receive no notification for the access point of the shop next door." It is *Informational*, so this is normal. If it must alert you, a rogue rule has to give it the level *High*.
 
@@ -184,7 +188,7 @@ MAC Address     Classification  State   #APs  #Clients  Highest-RSSI-Det-AP  RSS
 0200.5e10.0c03  Malicious       Threat  2     1         0200.5e20.0020       -47   11
 ```
 
-(Some columns are removed.)
+(Some columns are removed. This controller has a lower minimum RSSI than the −75 dBm above, so it still reports the second rogue.)
 
 | Rogue | Reading | Action |
 | --- | --- | --- |
