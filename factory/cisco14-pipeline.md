@@ -18,3 +18,4 @@ Set up on 2026-12-23, during the correction passes of wave 13, on the owner's in
 | A-wlcor | 7 domaines, 51 objectifs, 36 chapitres (4.1, 5.2 et 6.3 partagés en deux chapitres par l'orchestrateur) ; banque 1 103 ; une lecture de www.cisco.com avec une commande locale |
 
 ## Review / FIX notes
+- WLCOR: no question on a wrong clock or certificate that stops an access point from joining until a Cisco page says it. PMF with Wi-Fi 7 (required or optional) differs between the controller guide and the Meraki guide: no question on it. Wi-Fi 7: no page read says that WLAN settings must be equal on all links.
