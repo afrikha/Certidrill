@@ -1,0 +1,56 @@
+id: spri-3c-and-condition-side-effect
+objective: "3.2.10"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    R1 (IOS XR) applies policy DC-IN to a route received with local preference 100 and MED 0. The route belongs to prefix set DC and carries no community.
+
+    What is the result?
+exhibits:
+  - id: ex1
+    title: { en: "Child policies on R1, IOS XR" }
+    body: |
+      ```text
+      route-policy IS-DC
+        if destination in DC then
+          set local-preference 150
+        endif
+      end-policy
+      !
+      route-policy IS-GOLD
+        if community matches-any (64496:100) then
+          pass
+        endif
+      end-policy
+      ```
+  - id: ex2
+    title: { en: "Parent policy on R1, IOS XR" }
+    body: |
+      ```text
+      route-policy DC-IN
+        if apply IS-DC and apply IS-GOLD then
+          set med 10
+        else
+          set med 90
+        endif
+      end-policy
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Accepted with local preference 150 and MED 90" } }
+    - { id: b, text: { en: "Accepted with local preference 100 and MED 90" } }
+    - { id: c, text: { en: "Accepted with local preference 150 and MED 10" } }
+    - { id: d, text: { en: "Refused, because IS-GOLD doesn't accept it" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "IS-DC changes the local preference, so its answer is true, and the change stays on the route. IS-GOLD does nothing for a route without community, so its answer is false. The `and` is then false, and the `else` branch sets the MED to 90."
+  options:
+    b: { en: "The change made by IS-DC isn't cancelled when the complete condition is false." }
+    c: { en: "The `then` branch needs both children to be true. IS-GOLD changes nothing and passes nothing, so it is false." }
+    d: { en: "A child without `pass` and without a change gives the answer false. Only `drop` would refuse the route here." }
+references:
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing Routing Policy [Cisco ASR 9000 Series Aggregation Services Routers]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-routing-policy.html

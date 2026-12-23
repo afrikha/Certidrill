@@ -1,0 +1,60 @@
+id: spri-3c-order-nested-actions
+objective: "3.2.10"
+type: ordering
+difficulty: 2
+status: draft
+stem:
+  en: |
+    R1 (IOS XR, AS 64496) receives a route from AS 64500 with AS path `64500 64505`. Its prefix isn't in BOGONS. R1 applies policy PEER-IN.
+
+    Which four actions run for this route, from first to last? To answer, move the appropriate actions to the answer area and arrange them in the correct order.
+exhibits:
+  - id: ex1
+    title: { en: "Parent policy on R1, IOS XR" }
+    body: |
+      ```text
+      route-policy PEER-IN
+        if destination in BOGONS then
+          drop
+        endif
+        prepend as-path 64500 1
+        apply SET-LP(150)
+        if as-path length ge 3 then
+          set med 500
+        endif
+        set origin igp
+      end-policy
+      ```
+  - id: ex2
+    title: { en: "Child policies on R1, IOS XR" }
+    body: |
+      ```text
+      route-policy MARK
+        set community (64496:1000) additive
+      end-policy
+      !
+      route-policy SET-LP($LP)
+        apply MARK
+        set local-preference $LP
+      end-policy
+      ```
+body:
+  count: 4
+  actions:
+    - { id: origin, text: { en: "`set origin igp`" } }
+    - { id: comm, text: { en: "`set community (64496:1000) additive`" } }
+    - { id: med, text: { en: "`set med 500`" } }
+    - { id: lp, text: { en: "`set local-preference 150`" } }
+    - { id: prep, text: { en: "`prepend as-path 64500 1`" } }
+    - { id: dropit, text: { en: "`drop`" } }
+answer:
+  sequence: [prep, comm, lp, origin]
+explanation:
+  correct:
+    en: "An applied policy runs at the place of the `apply` statement, as if its text were pasted there. After the `prepend`, PEER-IN calls SET-LP, which first calls MARK and then sets the local preference. The condition on the length reads the original path, with two AS numbers, so the MED isn't changed. The last action sets the origin."
+  options:
+    med: { en: "The condition uses the length on arrival, 2. The number added by `prepend` isn't counted." }
+    dropit: { en: "The prefix isn't in BOGONS, so this branch isn't used." }
+references:
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing Routing Policy [Cisco ASR 9000 Series Aggregation Services Routers]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-routing-policy.html

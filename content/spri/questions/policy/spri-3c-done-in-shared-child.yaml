@@ -1,0 +1,53 @@
+id: spri-3c-done-in-shared-child
+objective: "3.2.10"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Customer 7 announces 198.51.100.0/24 by mistake. The prefix is in neither BOGONS nor CUST-7, but R1 (IOS XR) accepts it, with community 64496:1000. R1 must refuse it and keep the mark on the valid routes of the customer.
+
+    Which change corrects the policies?
+exhibits:
+  - id: ex1
+    title: { en: "Child policy on R1, IOS XR" }
+    body: |
+      ```text
+      route-policy COMMON-IN
+        if destination in BOGONS then
+          drop
+        endif
+        set community (64496:1000) additive
+        done
+      end-policy
+      ```
+  - id: ex2
+    title: { en: "Parent policy on R1, IOS XR" }
+    body: |
+      ```text
+      route-policy CUST-7-IN
+        apply COMMON-IN
+        if destination in CUST-7 then
+          set local-preference 200
+        else
+          drop
+        endif
+      end-policy
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add `pass` before `done` in COMMON-IN" } }
+    - { id: b, text: { en: "Move `set community` after `done` in COMMON-IN" } }
+    - { id: c, text: { en: "Replace `drop` with `done` in CUST-7-IN" } }
+    - { id: d, text: { en: "Remove `done` from COMMON-IN" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "`apply` works as if the text of COMMON-IN were pasted into CUST-7-IN. `done` accepts the route and stops everything, so the test on CUST-7 never runs. Without `done`, the child ends normally, CUST-7-IN continues, and its `else` branch refuses the prefix."
+  options:
+    a: { en: "The route was already accepted by the change of community. `done` still ends both policies." }
+    b: { en: "`done` stops the policy, so the mark would never be written, and the prefix would still be accepted." }
+    c: { en: "This branch is never read today. If it were, `done` would accept the prefix." }
+references:
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing Routing Policy [Cisco ASR 9000 Series Aggregation Services Routers]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-routing-policy.html
