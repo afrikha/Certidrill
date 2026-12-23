@@ -23,7 +23,7 @@ The NIST AI Risk Management Framework (AI RMF 1.0) organizes the work in four fu
 
 | Function | Question | Policies that result |
 | --- | --- | --- |
-| **Govern** | Who decides, under which rules? | Roles, inventory of AI systems, rules for suppliers, legal requirements |
+| **Govern** | Who decides, under which rules? | Roles, inventory of AI systems, rules for suppliers, a contingency plan if a high-risk AI system of a third party fails, legal requirements |
 | **Map** | In which context, with which impacts? | Purpose of the system, data used, limits, human oversight, decision to go on or stop |
 | **Measure** | How do we know that it works and stays safe? | Tests before deployment **and** regularly in operation, attack simulations |
 | **Manage** | What do we do about the risks? | Priorities, treatment, incident response, retirement of the system |
@@ -75,6 +75,8 @@ Machine learning adds targets that traditional applications don't have: the trai
 
 What the model learned can come out in an answer: **remove or mask personal data before training**.
 
+A model from outside deserves its own tests. Hidden behavior planted in it can [persist after fine-tuning](https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-2e2025.pdf), and a good score on a public benchmark proves little: [OWASP](https://genai.owasp.org/llmrisk/llm032025-supply-chain/) warns that a model can be tuned to pass it.
+
 > **Exam trap.** Poisoning attacks the **learning or the sources**, evasion attacks the **input at the time of use**. Verifying the origin of data answers the first, not the second.
 
 <!-- section: prompt-injection | objectives: 2.3.1 -->
@@ -89,7 +91,7 @@ OWASP warns that no foolproof prevention is known. Filters reduce the risk. The 
 
 | Policy | Effect |
 | --- | --- |
-| **Fewest tools, fewest rights** | An assistant that only reads can't delete |
+| **Fewest tools, fewest rights** | An assistant that only reads can't delete. Tasks that need different levels of access go to separate agents |
 | **Act with the user's rights**, not with a powerful technical account | It can't obtain more than the user could |
 | **Authorization outside the model**, in the target system | A persuaded model still receives a refusal |
 | **Human approval** for actions with serious effects | A payment or a deletion waits |
@@ -97,7 +99,7 @@ OWASP warns that no foolproof prevention is known. Filters reduce the risk. The 
 | **Filters on prompts and responses** (guardrails) | Known attempts and personal data are stopped |
 | **Attack tests** before launch and after changes | Weak points are found first |
 
-Two false solutions appear often. The **system prompt** ("never reveal...") guides the model, but OWASP states that it is neither a secret nor a security control. And a **network firewall** controls connections: a malicious instruction travels in an allowed request, in normal language.
+Two false solutions appear often. The **system prompt** ("never reveal...") guides the model, but [OWASP](https://genai.owasp.org/llmrisk/llm072025-system-prompt-leakage/) states that it is neither a secret nor a security control: put no password or key in it. And a **network firewall** controls connections: a malicious instruction travels in an allowed request, in normal language.
 
 > **Exam trap.** If the stem says "must be impossible", a filter isn't the answer, because it works by probability. Remove the right or the tool, or enforce the rule in the target system.
 

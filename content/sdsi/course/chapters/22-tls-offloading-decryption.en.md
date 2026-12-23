@@ -24,6 +24,7 @@ Each design meets a different requirement:
 ## What offloading changes for the application
 
 - **The client's address disappears.** The server sees the address of the load balancer. The proxy can add a header with the original address, but any client can write that header too. The proxy must remove what it receives and write its own value, and the server must accept connections from the proxy only.
+- **The original protocol disappears too.** The server receives HTTP and may redirect to HTTPS a visitor who already uses it, without end. A header such as [X-Forwarded-Proto](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/x-forwarded-headers.html) tells it which protocol the visitor used.
 - **Client certificates stop at the device.** With mutual TLS, the client proves that it holds a private key, and the proof is valid for that session only. The device can check the certificate itself and pass the result to the application in a header, or let the session pass unopened so that the application checks it.
 - **The device becomes a target.** It holds private keys and sees clear text. Protect its administration (chapter 19), and plan a second unit, because all the traffic depends on it.
 - **The way around must be closed.** If servers also accept direct connections, an attacker avoids the inspection.
@@ -57,7 +58,7 @@ The passive method is disappearing. TLS 1.3 removed the static RSA exchange: eve
 | Servers that ask for a **client certificate** | The device doesn't have the client's private key | Passthrough; for your own servers, the device can also check the certificate |
 | Services whose supplier advises against inspection | Slow or broken service | Narrow exception, plus controls in the service |
 
-Some traffic is a technical limit: a product may not decrypt QUIC, which runs over UDP. [AWS Network Firewall](https://docs.aws.amazon.com/network-firewall/latest/developerguide/tls-inspection-considerations.html), for example, doesn't, and AWS describes a rule that blocks QUIC for those who don't want it. Encrypted Client Hello hides the real server name, so rules based on that name lose their input.
+Some limits are technical, and depend on the product. [AWS Network Firewall](https://docs.aws.amazon.com/network-firewall/latest/developerguide/tls-inspection-considerations.html) doesn't decrypt QUIC, which runs over UDP; AWS describes a rule that blocks it, so that browsers use TLS over TCP. [Cisco Secure Firewall 7.7](https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/management-center/device-config/770/management-center-device-config-77/encrypted-traffic-overview.html) can decrypt it, but the function is experimental in that release and disabled by default. Encrypted Client Hello hides the real server name, so rules based on that name lose their input.
 
 An exception isn't an "allow everything". Without decryption you still have the destination address, reputation, the visible server name, volume and time, the fingerprint of the client in the handshake, and the endpoint, which sees the file before encryption.
 
@@ -71,7 +72,7 @@ An exception isn't an "allow everything". Without decryption you still have the 
 - **The device lowers security.** It negotiates its own session with the server. If it accepts expired certificates or old versions, all users inherit the weakness, and their browsers no longer see it.
 - **An expired certificate** on the device stops every site at once. Automate renewal and alert before the date.
 - **The authority for outbound decryption** can sign a certificate for any name. Whoever steals its key can impersonate any site to your users. Keep the key in protected hardware and use an authority made for this purpose only.
-- **Privacy.** Decrypted content must not end up in logs that many administrators can read. Inform the users as your legal team requires.
+- **Privacy.** Decrypted content must not end up in logs that many administrators can read. [Mask or remove](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html) passwords, session identifiers, health and payment data. Inform the users as your legal team requires.
 
 <!-- section: decision-table | objectives: 2.1.2 -->
 ## Decision table

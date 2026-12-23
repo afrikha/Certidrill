@@ -31,7 +31,7 @@ A Kubernetes **namespace** groups resources and gives a scope to other rules. Ac
 | **Admission rules on pods** | Dangerous pods are refused at creation | A privileged pod acts almost as part of the host |
 | **Quotas** | A team can't use up the cluster | One tenant starves the others |
 
-Access rights come first: a tenant who can modify the resources of others can disable every other protection.
+Access rights come first: a tenant who can modify the resources of others can disable every other protection. Two rights are [wider than they look](https://kubernetes.io/docs/concepts/security/rbac-good-practices/). Whoever may **create pods** in a namespace gets indirect access to its secrets and service accounts. Whoever may **change the labels of a namespace** may enter a policy that trusts them.
 
 > **Exam trap.** "Put each team in its own namespace" sounds like segmentation. If the requirement is to block traffic between teams, the namespace needs a default deny policy, and a network plugin that enforces it.
 
@@ -57,11 +57,13 @@ Several tools can enforce such a table:
 | --- | --- | --- |
 | **Firewall at the edge of the cluster** | Control what enters and leaves the cluster | See or block pod-to-pod traffic inside |
 | **Standard network policy** | Allow by label, address, port and protocol | Log blocked connections, filter HTTP, write a deny rule |
-| **Identity-based policy with eBPF** (Cilium is one example) | The same, plus HTTP methods and paths, and outside destinations by domain name | Control what a process does inside its container |
+| **Identity-based policy with eBPF** (Cilium is one example) | The same, plus HTTP methods and paths, outside destinations by domain name, [deny rules](https://docs.cilium.io/en/stable/security/policy/deny/) and rules for the whole cluster | Control what a process does inside its container |
 | **Workload microsegmentation platform** (Cisco Secure Workload is one example) | One policy across containers, virtual machines and physical servers | Work without an agent or another enforcement point |
 | **Service mesh** (chapter 24) | Mutual authentication and encryption between services | Come without extra complexity |
 
 **Why identity matters.** With address filters, whenever a pod starts or stops, the rules of every node concerned must change. If the policy names an identity derived from labels, a new copy of the portal changes nothing on the nodes that host the calculation service. In return, whoever may change a label may change the access.
+
+**An older firewall outside the cluster** needs a stable source address, which pods don't have. An [egress gateway](https://docs.cilium.io/en/stable/network/egress-gateway/egress-gateway/) sends the traffic of selected pods out through chosen nodes, with a predictable address.
 
 **How fine?** SP 800-190 is pragmatic. Segmentation per application is possible, but for most organizations, networks separated by **sensitivity level**, joined by a few defined interfaces, reduce the risk enough and stay manageable. Choose a rule for each service only if the stem asks for it, as in "each service reaches only its dependencies".
 
@@ -81,6 +83,8 @@ SP 800-190 recommends grouping containers with the **same purpose, sensitivity a
 
 The difference between the second and the third row decides many questions. Dedicated nodes separate **groups**. A sandbox separates **each pod**. When customers upload their own code, two customers in the same group are still a danger to each other.
 
+Reserving nodes in Kubernetes takes [two settings](https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/). A **taint** keeps other pods away. The matching toleration only permits the group's pods to use these nodes: without a **required node selection**, they can also start elsewhere.
+
 Kubernetes lets you choose a runtime for each pod, so you pay the overhead of the sandbox only where the code isn't trusted.
 
 > **Exam trap.** Dedicated nodes reduce the damage of an escape, but don't end it. An attacker on a node may use the rights of its agent to go further.
@@ -88,7 +92,7 @@ Kubernetes lets you choose a runtime for each pod, so you pay the overhead of th
 <!-- section: admission-runtime | objectives: 2.2.2 -->
 ## Before and after the start of the pod
 
-**At creation: admission control.** Kubernetes defines three levels of pod security: Privileged (no restriction), Baseline (blocks known ways to gain privileges) and Restricted (current hardening practice). Refusing privileged pods, and pods that use the network of the host, protects segmentation itself. With most plugins, traffic from a pod in **host network** mode is treated as traffic of the node, so rules based on labels don't match it.
+**At creation: admission control.** Kubernetes defines three levels of pod security: Privileged (no restriction), Baseline (blocks known ways to gain privileges, such as privileged mode, the network of the host and directories of the node) and Restricted (current hardening practice, which also refuses root inside the container). Refusing the first two protects segmentation itself. With most plugins, traffic from a pod in **host network** mode is treated as traffic of the node, so rules based on labels don't match it.
 
 **While it runs: runtime security.** Nothing refused at creation tells you what a process does an hour later. A tool such as Tetragon watches processes, files and connections in the kernel, with the name of the pod, and can stop a process.
 

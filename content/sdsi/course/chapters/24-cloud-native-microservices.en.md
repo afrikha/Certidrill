@@ -29,12 +29,14 @@ The first tier can stay stable while the upper ones change with each release. A 
 
 Labels deserve attention. In the fine network tier, the label **is** the identity. Whoever can change labels can change access, so control who deploys and reviews them (chapter 44).
 
+In the service identity tier, give **each service its own identity**. Common platforms issue one per namespace by default, notes [NIST SP 800-204A](https://csrc.nist.gov/pubs/sp/800/204/a/final): all the services of the namespace then look the same, and no identity rule can separate them.
+
 <!-- section: gateway-and-mesh | objectives: 2.2.1 -->
 ## API gateway and service mesh
 
 | | API gateway | Service mesh |
 | --- | --- | --- |
-| Main traffic | **North-south**: clients to services | **East-west**: service to service |
+| Main traffic | **North-south**: clients to services. It can also control the east-west calls that cross it | **East-west**: service to service |
 | Typical functions | Single entry point, authentication of clients, rate limits, routing | Mutual TLS, authorization between services, retries, circuit breaking, telemetry |
 | Enforcement point | The gateway | A proxy beside or near each service |
 | If it is alone | A caller inside the network can avoid it | Clients on the internet still need an entry point with authentication and limits |
@@ -66,9 +68,9 @@ A mesh isn't always the answer. If the requirement is only "service A may open a
 <!-- section: egress-and-sites | objectives: 2.2.1 -->
 ## Outbound calls, older systems and several clouds
 
-**Egress.** A compromised service often needs an outbound path to load tools or send data. NIST recommends refusing access outside the mesh by default and allowing named destinations only, through an **egress gateway**. The gateway also gives the outside firewall one stable source address, which older rules need. Combine it with a network rule that blocks direct exits; otherwise a workload that ignores the proxy goes around it.
+**Egress.** A compromised service often needs an outbound path to load tools or send data. NIST recommends refusing access outside the mesh by default, declaring the outside resources in the mesh like services, and allowing named destinations only, through an **egress gateway**. The gateway also gives the outside firewall one stable source address, which older rules need. Combine it with a network rule that blocks direct exits; otherwise a workload that ignores the proxy goes around it.
 
-**Systems outside the mesh.** A database on a virtual machine or a mainframe can't always present a mesh identity. Reach it through a gateway, and add a network or host firewall that accepts only that gateway.
+**Systems outside the mesh.** A database on a virtual machine or a mainframe can't always present a mesh identity. Reach it through a gateway, and add a network or host firewall that accepts only that gateway. A mesh policy then says which service may use this destination.
 
 **Several clouds.** Cloud security groups differ between providers and don't know the services of the others. An identity policy moves with the application. It needs a common naming scheme and a trust root that all sites accept. Keep simple network rules between the gateways of each site.
 
@@ -77,7 +79,7 @@ A mesh isn't always the answer. If the requirement is only "service A may open a
 
 | Requirement in the stem | Choice | Why not the neighbor |
 | --- | --- | --- |
-| Only some services may open a connection to the database, any protocol | Network policy on workload labels | An API gateway sees client traffic only |
+| Only some services may open a connection to the database, any protocol | Network policy on workload labels | An API gateway sees only the API calls that cross it |
 | Same port, but reading is allowed and deleting refused | L7 rule on method and path | A port rule can't tell them apart |
 | Prove the identity of both services and encrypt | Mutual TLS, usually by a mesh | Labels aren't a cryptographic proof |
 | Customers authenticate once and are limited in rate | API gateway | A mesh is made for internal calls |
@@ -98,8 +100,8 @@ Introduce segmentation in this order:
 
 | Failure | Effect | Design answer |
 | --- | --- | --- |
-| The mesh control plane stops | Policies and certificates can no longer be renewed or changed | Highly available and distributed control plane |
-| The certificate authority of the mesh is stolen | False identities | Root in the company's own key infrastructure, restricted signing keys |
+| The mesh control plane stops | Policies and certificates can no longer be renewed or changed | Highly available control plane, [one for each cluster](https://csrc.nist.gov/pubs/sp/800/207/a/final), with a central layer for the common policies |
+| The certificate authority of the mesh is stolen | False identities | Root in the company's own key infrastructure, a separate intermediate certificate for each domain, restricted signing keys |
 | The external authorization service doesn't answer | Open access or refused calls | Refuse protected operations; run several instances |
 | Tokens are checked locally only | A revoked token works until it expires | Short lifetime, or an online check for sensitive actions |
 | A transition mode is never closed | Clear, anonymous calls are still accepted | End date and a report of remaining callers |
@@ -141,7 +143,7 @@ any           any        any               deny
 - Microservices need a policy on service identity; addresses and ports no longer say who calls or what is asked.
 - Combine tiers: stable network rules, microsegmentation, service identity, and business checks in the application.
 - API gateway for north-south, mesh for east-west. A gateway alone leaves the internal path open.
-- Mutual TLS authenticates and encrypts; an authorization policy with default deny segments.
+- One identity for each service. Mutual TLS authenticates and encrypts; an authorization policy with default deny segments.
 - Standard network policies stop at address, label and port. Method and path need L7 rules.
 - Sidecars for critical services, shared proxies where only L4 is needed.
 - Outbound calls through an egress gateway, with the direct exits closed.

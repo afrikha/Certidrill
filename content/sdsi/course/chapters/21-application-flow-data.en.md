@@ -25,7 +25,7 @@ Encryption hides content, not flow. Addresses, ports, volumes and times stay vis
 
 A rule built on incomplete data blocks something useful or leaves a path open. Check five points:
 
-- **Where was it collected?** A router reports only what crosses it. Two servers of the same subnet can exchange data that no router sees. Cloud flow logs have gaps too: [AWS](https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs-limitations.html) doesn't log queries of instances to the Amazon DNS server, for example.
+- **Where was it collected?** A router reports only what crosses it. Two servers of the same subnet can exchange data that no router sees. Cloud flow logs have gaps too: [AWS](https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs-limitations.html) doesn't log queries of instances to the Amazon DNS server, nor traffic between two pods that share a network interface.
 - **Who opened the connection?** Exporters can write one record per direction. The larger byte count doesn't show the client: a download sends more bytes **to** the client. Pair the two records and find the initiator before you write "allow A to B".
 - **Is the address real?** Behind a load balancer, a proxy or address translation, the record shows the address of the intermediary, not that of the user.
 - **Was it sampled?** With sampling, some packets aren't observed, so a short flow may be missing. Absence in the table isn't proof of absence.
@@ -63,6 +63,8 @@ No  Client (initiator)      Server                   Port  Application  GB to se
 
 **Line 7: a known external service.** Allow this destination only, from the application tier only. An egress rule to "any on 443" would also carry line 6.
 
+**A path that the table doesn't show: DNS.** A server without any direct connection to the internet can hide data in the names that it asks the internal resolver, which queries the internet for it. The sign is a huge number of queries under one unknown domain. [Filter the names](https://attack.mitre.org/mitigations/M1037/) on the resolver: it answers only those that the zone needs.
+
 > **Exam trap.** Line 6 uses port 443 and the application name is "TLS". Neither makes it safe. Unknown destination, unusual initiator and volume decide, not the port.
 
 <!-- section: evidence-to-solution | objectives: 2.1.1 -->
@@ -76,6 +78,7 @@ No  Client (initiator)      Server                   Port  Application  GB to se
 | Traffic between zones that a router or gateway sees | **Internal segmentation firewall** | Servers inside the same zone | Inner rules that rely on the outer firewall become wrong when it changes |
 | Traffic between servers of one subnet, or workloads that move | **Distributed or host-based firewall** | A host where the attacker is administrator: the host firewall can be disabled | Agent missing or stopped |
 | A server that opens connections outward | **Egress allow list** at a firewall or proxy | Theft through an allowed destination | Forgotten update servers stop working |
+| An internet link full of attack traffic | **[Filtering upstream](https://attack.mitre.org/techniques/T1498/)**, by the provider or a mitigation service | Attacks inside a few normal requests | A firewall behind the full link acts too late |
 | Odd volumes or times, no permission to block | **Flow analytics** | Nothing is blocked | Alerts without a team to read them |
 
 Two answers often compete:
@@ -90,7 +93,8 @@ A stem can also give an existing design and new flow data. Look for the line tha
 
 | New data | Contradiction | Change |
 | --- | --- | --- |
-| Internet addresses reach the web servers without passing through the WAF | The WAF protects only traffic that crosses it | Accept connections from the WAF only |
+| Internet addresses reach the web servers without passing through the WAF | The WAF protects only traffic that crosses it | Accept connections from the WAF only. If other customers share a cloud WAF, its addresses don't prove that the request crossed **your** rules: also require, if the service allows it, [a client certificate](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/origin-mtls-authentication.html) installed in your account only |
+| Attacks target a form that nobody uses any more | It has no business reason | [Remove it](https://cheatsheetseries.owasp.org/cheatsheets/Attack_Surface_Analysis_Cheat_Sheet.html) instead of filtering it |
 | Public traffic moves to an API used by partners | The rules were written for a web site with browsers | Inspection adapted to APIs, and authentication of the calling partner |
 | 90 % of internal traffic is now between containers | The internal firewall sees only a small part | Segmentation at the workload (chapters 24 and 25) |
 | A nightly backup of 8 TB crosses the IPS | Capacity spent on a known, trusted flow | Precise exception for the two addresses and the port, after a risk decision |
@@ -131,5 +135,5 @@ The backup line needs care. An exception saves capacity, but whatever uses the s
 - Check the collection point, sampling, translated addresses and the length of the period before you write rules.
 - Observe, validate with the owner, monitor, then enforce. What was seen isn't always legitimate.
 - Public web requests: WAF. Unexpected applications and known exploits: next-generation firewall with IPS. Between zones: internal firewall. Same subnet: host-based or distributed firewall.
-- Flow analytics detects; it doesn't block.
+- Flow analytics detects; it doesn't block. A full internet link needs filtering upstream.
 - A control protects only the traffic that crosses it: close the paths around it.

@@ -56,10 +56,10 @@ Medical records are first even though their migration is short: the life of the 
 <!-- section: migration-policy | objectives: 2.3.2 -->
 ## The migration policy, step by step
 
-NIST describes a repeated cycle in its guide on crypto agility. For a design, keep five steps:
+NIST describes a repeated cycle in its [guide on crypto agility](https://nvlpubs.nist.gov/nistpubs/CSWP/NIST.CSWP.39-upd1.pdf). For a design, keep five steps:
 
 1. **Govern.** Name a responsible person, write the cryptographic policy, include suppliers.
-2. **Inventory.** Find where cryptography is used: applications, libraries, protocols, certificates, hardware, firmware. Note the algorithm, the data protected and its life.
+2. **Inventory.** Find where cryptography is used: applications, libraries, protocols, certificates, hardware, firmware. Note the algorithm, the data protected and its life. Then identify what your management tools can't discover or follow, and close these gaps before you rank.
 3. **Prioritize** by the life and value of the data, exposure, and the possibility of an update.
 4. **Migrate or compensate.** Replace what can be replaced; protect the rest in another way.
 5. **Measure and repeat.** Verify what is really negotiated, and look for forgotten systems.
@@ -84,7 +84,7 @@ Outside the technical work, authorities publish transition schedules. NIST will 
 | --- | --- | --- |
 | **Hybrid key establishment** (a classical exchange and ML-KEM together) | Protect traffic against recording, and keep protection if one of the two is broken | Both ends must support it; more complexity; larger messages |
 | **ML-KEM alone** | Simpler final state, with only quantum-resistant algorithms | Depends on one recent algorithm; incompatible with old peers |
-| **Additional preshared key in IKEv2** (RFC 8784) | Protect an IPsec tunnel without a new public-key algorithm | A long random secret to distribute and protect for each pair |
+| **Additional preshared key in IKEv2** (RFC 8784) | Protect an IPsec tunnel without a new public-key algorithm | A random secret to distribute and protect for each pair: at least 256 bits of entropy, never derived from a password ([RFC 8784](https://www.rfc-editor.org/rfc/rfc8784.txt), section 6) |
 | **Cryptographic gateway** in front of an old system | Protect a system that can't change | Traffic between the system and its gateway remains as before |
 | **Less data, kept or sent for less time** | Reduce what an attacker can record | Doesn't suit records that must circulate |
 
@@ -100,7 +100,7 @@ A hybrid exchange protects **confidentiality**. It doesn't make the authenticati
 - **Silent return to the old method.** During a migration, new and old equipment must talk, so protection is often negotiated as **optional**. One peer without support, and the session uses the classical exchange, without any visible error. Monitor what is negotiated. When all peers are ready, make it **mandatory**, and accept that an old peer no longer connects.
 - **Larger messages.** The new keys and signatures are bigger. In IKEv2, the exchange can exceed the size of a packet; Cisco recommends the fragmentation provided by IKEv2 itself. Test the paths and the filters that block fragments.
 - **The chain has one old link.** If a proxy or a load balancer ends the TLS session (chapter 22), each side of it is a separate session. A post-quantum client side with a classical server side leaves half of the path exposed.
-- **Order of the upgrade.** In a star network, upgrade the hub first, with optional protection, then the sites, then make it mandatory.
+- **Order of the upgrade.** In a star network, upgrade the hub first, with optional protection, then the sites, then make it mandatory. RFC 8784 describes the same two phases for its additional key.
 - **The past stays exposed.** Migration protects future traffic. What was recorded before remains decryptable later.
 
 <!-- section: worked-example | objectives: 2.3.2 -->

@@ -12,7 +12,9 @@ A firewall knows where data goes. It doesn't know that the file contains 40,000 
 
 **Device control** is a third function: it allows or refuses USB devices, whatever the file. [NIST SP 800-53](https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final) describes it as a restriction of media use, for example to devices that the organization provides. It answers "no personal USB drives". It doesn't answer "ordinary files may be copied, customer records may not", which needs DLP on the endpoint.
 
-Storage encryption is a fourth. It protects a lost or stolen computer, not a file that a logged-in user sends.
+**Application control** is a fourth: only approved programs can start, even if nothing recognizes the others as malicious ([SP 800-167](https://csrc.nist.gov/pubs/sp/800/167/final)). It suits servers whose programs rarely change.
+
+Storage encryption is a fifth. It protects a lost or stolen computer, not a file that a logged-in user sends.
 
 > **Exam trap.** "The laptops have EDR, so data can't leak" is wrong. A browser that uploads a spreadsheet to a file-sharing site is normal behavior for EDR. Look at the subject of the requirement: **records, files, content** point to DLP; **malware, process, ransomware** point to endpoint protection.
 
@@ -25,12 +27,14 @@ Data moves through the network, rests in a store, or is in use on a computer. Ea
 | --- | --- | --- | --- |
 | **Network DLP** (web gateway, proxy, firewall) | Uploads and forms that cross it | USB, printing; traffic from outside that avoids the gateway | Clear text, so decryption for HTTPS |
 | **SaaS DLP through the provider's API** | Files stored in the company's cloud tenant, and their sharing, whatever the device | Personal accounts and services without a connection | Authorization on the tenant |
-| **Endpoint DLP** | Copy to USB, printing, clipboard, network shares, on or off the network | Computers without the agent | Agent and policy on the device |
+| **Endpoint DLP** | Copy to USB, printing, clipboard, network shares, uploads and pastes in a browser, on or off the network | Computers without the agent | Agent and policy on the device |
 | **Email DLP** | Outgoing messages and attachments | Webmail in a browser | Integration with the mail service |
 
-The combination follows from the paths, not from the product list. Count the ways out that the requirement mentions, then check that each one has a control.
+The combination follows from the paths, not from the product list. Count the ways out that the requirement mentions, then check that each one has a control. Uploading a file and pasting its text into a web form are [two separate actions](https://learn.microsoft.com/en-us/purview/endpoint-dlp-learn-about): a rule for the first doesn't stop the second.
 
 The API control works **after** the event: it reacts when a file or its sharing changes. If the stem says "must never be uploaded", choose an inline control. If it says "find what is already shared publicly", only the API control looks at files at rest in the tenant.
+
+**Connected applications** are another path. A user allows an outside application to read the files of the tenant, and it copies them from cloud to cloud, past every gateway and laptop. Require [an administrator's approval](https://attack.mitre.org/techniques/T1528/) for such permissions.
 
 > **Exam trap.** A user at home shares a file from the company's cloud storage, on a private computer. No company gateway and no agent is on this path. Only the control in the tenant can act.
 
@@ -59,11 +63,12 @@ No  Source                     Application or channel        GB in 30 days  Mana
 <!-- section: protect-in-the-application | objectives: 2.1.3 -->
 ## Protecting the data inside the application
 
-DLP at the exit is a late barrier. Four measures nearer to the source reduce what can leave:
+DLP at the exit is a late barrier. Five measures nearer to the source reduce what can leave:
 
 | Measure | Requirement it meets | Limit |
 | --- | --- | --- |
 | **Don't store or show it**: mask, shorten or replace values | Staff need the last four digits only | The full value must be kept somewhere if the business uses it |
+| **Use fictitious data in tests** ([SP 800-53](https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final), SA-3) | Developers need realistic formats, not real persons | Replace the values before the copy leaves production |
 | **Encrypt fields in the application**, with keys kept apart from the database | A copy of the database reveals nothing | The application, and whoever controls it, can decrypt |
 | **Encrypt the disk or the database files** | A stolen disk is unreadable | No help against queries on a running system |
 | **Limit queries**: number, size, alerts on unusual access | One account can't export the whole customer table | Needs a baseline of normal use |
@@ -75,9 +80,14 @@ The OWASP guidance on [cryptographic storage](https://cheatsheetseries.owasp.org
 <!-- section: policy-and-failure | objectives: 2.1.3 -->
 ## Policy, limits and failure modes
 
-**Describe the data precisely.** A pattern, such as sixteen digits, finds card numbers and many other things. A fingerprint of your own records or documents finds only those. Precise identification allows blocking; a broad pattern suits monitoring.
+**Describe the data precisely.** Precise identification allows blocking; a broad pattern suits monitoring.
 
-**Introduce the action in steps**: monitor, tune, warn the user and ask for a reason, then block. A first day in blocking mode stops legitimate work, and the business asks for the control to be removed.
+- A **pattern**, such as sixteen digits, finds card numbers and many other things.
+- [**Exact data match**](https://learn.microsoft.com/en-us/purview/sit-learn-about-exact-data-match-based-sits) compares the content with the values of your own table.
+- A [**document fingerprint**](https://learn.microsoft.com/en-us/purview/sit-document-fingerprinting) recognizes a standard form or template, whatever was filled in.
+- A **label**, set by the author, suits texts without common features.
+
+**Introduce the action in steps**: agree with the data owner on the data and the approved destinations, monitor, tune, warn the user, then block. The final state can be a [block that the user may override](https://learn.microsoft.com/en-us/purview/dlp-learn-about-dlp) with a recorded reason. A first day in blocking mode stops legitimate work, and the business asks for the control to be removed.
 
 | Limit or failure | Effect | Design answer |
 | --- | --- | --- |
@@ -123,19 +133,19 @@ DLP events can contain extracts of the data that you protect. Restrict who can r
 | C. Endpoint DLP on all computers, plus EDR | **Fails R4**: contractors can't install the agent. **Fails R3**: an agent doesn't search the cloud tenant |
 | **D. On laptops: EDR and endpoint DLP for USB, web gateway DLP on and off the network. In the tenant: API control. For contractors: isolated browser session without download** | **Meets the five** |
 
-**Choice: D.** Each exit has its control: USB on the laptop, uploads at the gateway, sharing in the tenant, and no file at all for contractors. One classification, built from fingerprints of the customer table, serves the three DLP points, so that the same record gets the same decision.
+**Choice: D.** Each exit has its control: USB on the laptop, uploads at the gateway, sharing in the tenant, and no file at all for contractors. One classification, an exact match with the customer table, serves the three DLP points, so that the same record gets the same decision.
 
 **What remains open.** A contractor can photograph the screen: show only the fields needed. A claims system administrator can still query the database, which calls for query limits and alerts.
 
-**Order of work.** Start with the public links, because the exposure already exists. Then EDR, then DLP in monitoring mode, then blocking for the fingerprints only.
+**Order of work.** Start with the public links, because the exposure already exists. Then EDR, then DLP in monitoring mode, then blocking for the exact matches only.
 
 <!-- section: key-points -->
 ## Key points
 
-- DLP judges the content and its destination; endpoint protection judges programs and behavior; device control judges the USB device; storage encryption protects a lost machine.
+- DLP judges the content and its destination; endpoint protection judges programs and behavior; device control judges the USB device; application control decides which programs start; storage encryption protects a lost machine.
 - Network DLP needs traffic that crosses it and can be read. Endpoint DLP covers USB, printing and clipboard, also outside the office. The API control covers files and sharing in the company's tenant.
 - Unmanaged computers: keep the data off them.
 - Flow data shows where to look, not what the file contained.
 - Encryption at rest doesn't stop an authorized query: use field encryption, rights and query limits.
-- Precise data identification first, then monitor, warn and block.
+- Precise data identification with the owner first, then monitor, warn and block.
 - A database server with an unknown destination is an incident and an egress problem before it is a DLP question.

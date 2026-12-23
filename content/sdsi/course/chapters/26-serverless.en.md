@@ -54,11 +54,13 @@ A function has many doors: a web address, a storage service, a queue, a timer, a
 | **Cloud service that sends an event** | A policy on the function that names the service **and** the exact source, such as one storage bucket of one account | Check the content of the event |
 | **Queue or stream that the function reads** | Rights on the queue: who writes, who reads | Prove that a message is honest |
 | **Web address of the function** | Authentication by the platform, or an API gateway in front that authenticates | Decide which record the caller may see |
-| **Another function** | The right to call, given to the identity of the caller | Filter its parameters |
+| **Another function** | The right to call, given to the identity of the caller | Filter its parameters, or the data that it returns |
 
-Two rules follow.
+Three rules follow.
 
-**Name the source, not only the service.** "The storage service may call this function" is wide. "This bucket of this account may call it" is a boundary.
+**Name the source, not only the service.** "The storage service may call this function" is wide. "This bucket of this account may call it" is a boundary. The account counts: [on AWS](https://docs.aws.amazon.com/lambda/latest/dg/permissions-function-services.html), the identifier of a bucket contains no account number, and another account can take the name of a deleted bucket.
+
+**Count the right to call as a right on the data.** A function that may call another one receives what it returns, even if its own role can't read that data.
 
 **Validate every event.** Microsoft says it plainly: triggers and bindings don't validate data. A file name, a message or a field in a record can carry an injection as well as a web form can. A web application firewall protects the web address. It doesn't see the event that arrives through storage or a queue.
 
@@ -75,8 +77,8 @@ By default, a Lambda function has access to the public internet, and not to your
 | --- | --- |
 | The function reads a private database | Connect it to the virtual network; the rules of the database accept only the segment of the function |
 | The function must have no way to the internet | Connect it to a network without internet access |
-| The function needs both | Connect it, and give the network a controlled exit |
-| Internal systems call the function without crossing the internet | A **private endpoint** for incoming calls |
+| The function needs both | Connect it, and give the network a controlled exit. For AWS Lambda, this is a [NAT gateway](https://docs.aws.amazon.com/lambda/latest/dg/configuration-vpc-internet.html): a public subnet alone gives no internet access |
+| Internal systems call the function without crossing the internet | A **private endpoint** for incoming calls, and [public access disabled](https://learn.microsoft.com/en-us/azure/app-service/overview-private-endpoint), because the two can coexist |
 
 A connection to your network answers "where can the function go?". It doesn't answer "who may call it?". The Azure documentation says so directly: integration with a virtual network concerns outgoing traffic and provides no private incoming access. Incoming access needs its own controls: private endpoint, access restrictions, authentication.
 
@@ -90,7 +92,7 @@ An outgoing filter also reduces theft of data: a compromised function that can r
 ## Limits and failure modes
 
 - **Reuse of the environment.** The platform keeps an environment for later calls of the same function. Files and variables left there survive from one call to the next. Don't keep one user's data for the next one.
-- **Runaway scaling.** The platform answers a flood with more copies. The bill or the database behind it may not survive. A **concurrency limit** or a usage quota protects both. Its failure mode: legitimate calls are refused as well.
+- **Runaway scaling.** The platform answers a flood with more copies. The bill or the database behind it may not survive. A **concurrency limit** or a usage quota protects both. Its failure mode: legitimate calls are refused as well. When a queue starts the function, set the maximum [at the event source](https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-scaling.html), so that messages wait in the queue; a lower limit on the function itself can refuse them.
 - **Refused rights look like bugs.** A role that is too narrow makes the function fail. Asynchronous events are tried again, then discarded. Send failed events to a separate queue and raise an alert, or business data disappears in silence.
 - **Rights grow.** Developers add a wide right "to make it work". Review them with the analysis tools of the provider, and block wildcards in the pipeline (chapter 44).
 - **The chain hides the path.** An attack may cross five functions. Without central logs and an identifier for each transaction, nobody sees it whole.
@@ -139,7 +141,7 @@ R4  Three developers, no operations team: no servers, no cluster
 | The function reads a database without a public address | Connection to the virtual network, rules by segment | Public address with a list of allowed sources |
 | Partners call the function over the web | API gateway with authentication | An address that is hard to guess |
 | Internal callers only, no internet path | Private endpoint for incoming calls | Outgoing network integration |
-| A flood must not overwhelm the database | Concurrency limit | More powerful functions |
+| A flood must not overwhelm the database | Concurrency limit, at the event source for a queue | More powerful functions |
 | No password in the code | Managed identity, or a secrets store | Variable in the function's settings |
 
 <!-- section: key-points -->
