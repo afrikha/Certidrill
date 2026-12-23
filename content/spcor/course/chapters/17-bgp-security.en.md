@@ -35,9 +35,9 @@ Two gains follow. First, **security**: an address without a route on the Interne
 1. **Originate with precision.** Announce the public block with a `network` statement or an aggregate. A redistribution of connected or IGP routes into BGP takes the links of the core with it.
 2. **Set the next hop to yourself.** With `next-hop-self` toward iBGP, the border router replaces the external next hop with its loopback. The other routers then don't need the prefix of the external link.
 3. **Filter on output.** The policy toward each eBGP neighbor lists what may leave. What isn't in the list stays inside.
-4. **Filter on input.** RFC 7454 recommends that you refuse your own prefixes from a peer. Otherwise, a false route could attract internal traffic. Take care with multihomed customers, whose routes you may need by another path.
+4. **Filter on input.** RFC 7454 recommends that you refuse your own prefixes from a peer. Otherwise, a false route could attract internal traffic. Refuse the more specific ones too: `198.51.100.0/24 le 32` in a prefix set, because an entry without `le` matches one length only. Take care with multihomed customers, whose routes you may need by another path.
 
-An output filter on IOS XR, with the two policies of the rule "only the public block, never the core":
+An output filter on IOS XR for the rule "only the public blocks, never the core":
 
 ```text
 prefix-set PUBLIC
@@ -157,7 +157,7 @@ flowspec
   service-policy type pbr STOP-FLOOD
 ```
 
-Each client needs two things: the FlowSpec address family with the neighbor, and the local installation of the rules. On PE1 (IOS XR), then on PE2 (IOS XE):
+Each client needs the FlowSpec address family with the neighbor. `local-install interface-all` then installs the rules on all the interfaces; Cisco's IOS XR guide marks this command as optional. On PE1 (IOS XR), then on PE2 (IOS XE):
 
 ```text
 router bgp 64500
@@ -185,7 +185,7 @@ flowspec
   local-install interface-all
 ```
 
-**Validation.** By default, a client doesn't believe every rule. A rule received from outside must contain a destination prefix, its sender must also be the one that announces the best route to this destination, and no more specific route may come from another AS. So a customer can ask you to filter its own traffic, not the traffic of another. A rule created inside the AS, with an empty AS path, is accepted for any destination (RFC 9117): this is the case of P1.
+**Validation.** By default, a client doesn't believe every rule. A rule received from outside must contain a destination prefix, its sender must also be the one that announces the best route to this destination, and no more specific route may come from another AS. So a customer can ask you to filter its own traffic, not the traffic of another. The check is repeated when the unicast routes change (RFC 8955). A rule created inside the AS, with an empty AS path, is accepted for any destination (RFC 9117): this is the case of P1.
 
 Verify in the order of the rule's journey:
 
@@ -197,7 +197,7 @@ Verify in the order of the rule's journey:
 | Evidence | Conclusion |
 | --- | --- |
 | Unicast routes arrive from 10.0.0.5, no rule does | The FlowSpec address family is missing on one side |
-| The rule is in BGP, no interface applies it | `local-install` is missing |
+| The rule is in BGP, no interface applies it (IOS XE) | `local-install` is missing |
 | The rule is applied, the matched counter stays at 0 | The conditions are wrong, or the flood enters elsewhere |
 | Matched increases, dropped doesn't | The action isn't a drop |
 

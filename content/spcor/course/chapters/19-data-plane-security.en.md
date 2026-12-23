@@ -10,7 +10,7 @@ A router normally reads only the destination address. With **unicast reverse pat
 | **Strict** | `rx` | The route back to the source uses the **interface where the packet arrived** | Customer with one connection |
 | **Loose** | `any` | A route to the source exists, through any interface | Peers, transit, any place where routing isn't symmetric |
 
-A **default route** doesn't count unless you add `allow-default`. A source whose route points to **Null0** fails, in loose mode too: source-based RTBH uses this fact.
+A **default route** doesn't count unless you add `allow-default`; in strict mode, the packet must then arrive on the interface of the default route. A source whose route points to **Null0** fails, in loose mode too: source-based RTBH uses this fact.
 
 PE1 has these routes:
 
@@ -31,7 +31,7 @@ Four packets arrive on the **customer's** interface:
 
 The second line shows the weakness of loose mode: a spoofed address that exists somewhere in the table passes.
 
-> **Exam trap.** Loose mode with `allow-default`, on a router that has a default route, accepts almost every source. The check is still configured, but it no longer filters.
+> **Exam trap.** Loose mode with `allow-default`, on a router that has a default route, accepts almost every source.
 
 <!-- section: urpf-configuration | objectives: 1.7.1 -->
 ## Configuring uRPF, and asymmetric routing
@@ -47,6 +47,8 @@ interface GigabitEthernet0/0/0/2
  ipv4 verify unicast source reachable-via any
 ```
 
+The two protocols are checked separately. Cisco's ASR 9000 guide contradicts itself on IPv6 uRPF for some line cards: check yours.
+
 On IOS XE:
 
 ```text
@@ -61,14 +63,14 @@ Now the customer buys a second link, to PE2, and asks for its incoming traffic t
 | Packet from 203.0.113.7 arrives on GigabitEthernet0/0/0/1 | Lookup of 203.0.113.7 |
 | Best route: toward PE2, another interface | Strict mode drops a **legitimate** packet |
 
-Three repairs are possible: loose mode, an ACL with the customer's prefixes, or a routing policy that makes PE1 prefer its own link. The IOS XE command also accepts an access list at its end. It is read only when the check fails, and a `permit` saves the packet.
+Three repairs are possible: loose mode, an ACL with the customer's prefixes, or a policy that makes PE1 prefer its own link (weight). The IOS XE command also accepts an access list at its end. It is read only when the check fails, and a `permit` saves the packet.
 
 > **Exam tip.** The words "multihomed", "asymmetric" or "another provider" next to `rx` announce dropped legitimate packets. For the same reason, don't use strict mode on core interfaces.
 
 <!-- section: acls | objectives: 1.7.2 -->
 ## ACLs at the edge of a provider
 
-You know the rules from the CCNA: entries are read in order, the first match decides, and everything else is denied at the end. A provider uses ACLs for a precise goal: an **infrastructure ACL** protects the provider's own addresses and lets the customers' transit traffic pass.
+Entries are read in order, the first match decides, and everything else is denied at the end. A provider uses ACLs for a precise goal: an **infrastructure ACL** protects the provider's own addresses and lets the customers' transit traffic pass.
 
 The order of its entries is always the same:
 
@@ -103,7 +105,8 @@ Points that cause faults on IOS XR:
 
 - A group that names an ACL that **doesn't exist** filters nothing: all packets pass.
 - An IPv6 ACL permits neighbor discovery (`nd-na`, `nd-ns`) implicitly before its final deny. If you write your own `deny ipv6 any any`, it matches first: permit neighbor discovery before it.
-- An entry with `fragments` matches only the fragments after the first. They carry no port number, so an entry with ports can't select them by port.
+- An entry typed without a number goes to the end of the list, so after a final `deny`.
+- An entry with `fragments` matches only the fragments after the first. They carry no port number, so the keyword can't be combined with a port.
 
 The line cards filter the packets, so ask them for the counters. On some of them, IPv4 counting must be turned on with `hardware-count`, as above.
 
@@ -175,7 +178,9 @@ route-map BLACKHOLE permit 20
 
 On PE1, `show route 203.0.113.10/32` then gives a BGP route through Null0. To end the action, remove the static route on T1.
 
-The network is saved, but the victim is unreachable for **everybody**: the attack on this address has succeeded. So use a /32, never the customer's /24. `no-export` keeps the route inside AS 64500; a filter toward the neighbors is a second safety.
+The network is saved, but the victim is unreachable for **everybody**. So use a /32, never the customer's /24. `no-export` keeps the route inside AS 64500; an output filter is a second safety.
+
+RFC 5635 describes two extensions. With one community for each group of routers, the black hole covers only a part of the network. A customer can also start it by announcing a /32 with the community: accept only addresses of this customer, and add `no-export`.
 
 | Symptom | Cause |
 | --- | --- |
@@ -186,7 +191,7 @@ The network is saved, but the victim is unreachable for **everybody**: the attac
 <!-- section: rtbh-source | objectives: 1.7.3 -->
 ## Source-based RTBH
 
-If the attack comes from a few addresses, drop the **sources** and keep the victim online. The mechanism is the same, with two changes: T1 announces the address of the attacker, and the edge interfaces run **uRPF in loose mode**. The source now has a route to Null0, so the check fails.
+If the attack comes from a few addresses, drop the **sources** and keep the victim online. The mechanism is the same, with two changes: T1 announces the address of the attacker, with another community (RFC 5635), and the edge interfaces run **uRPF in loose mode**. The source now has a route to Null0, so the check fails.
 
 | | Destination-based | Source-based |
 | --- | --- | --- |
@@ -196,7 +201,7 @@ If the attack comes from a few addresses, drop the **sources** and keep the vict
 | Also lost | All the legitimate traffic to the victim | All the traffic to **and** from that source |
 | Bad choice when | The service must stay online | The sources are spoofed or too many |
 
-> **Exam trap.** A source announced with the right community, on an edge without uRPF, blocks only the traffic **toward** the attacker. The attack continues.
+> **Exam trap.** A source announced with the right community, on an edge without uRPF, blocks only the traffic **toward** the attacker.
 
 <!-- section: macsec | objectives: 1.7.4 -->
 ## MACsec: encrypting a link
@@ -229,15 +234,18 @@ interface HundredGigE0/0/0/5
 
 On IOS XE, the parts are `key chain ... macsec`, `mka policy`, then `mka pre-shared-key key-chain` and `macsec` on the interface.
 
-`show macsec mka summary` must show the status `Secured`. If it doesn't:
+`show macsec mka summary` must show the status `Secured` and one peer. If a problem remains:
 
 | Cause | Check |
 | --- | --- |
 | Different CKN or CAK | Key identifier and key string on both sides |
-| No active key | `lifetime`, and the clocks. Overlap two keys to change them without loss |
-| Large packets lost | MACsec adds 32 bytes: raise the interface MTU |
+| No active key | `lifetime`, and the clocks. Overlap two keys by at least one minute to change them without loss |
+| `Secured`, but zero peers | Only the local side is secured: no MKA packet arrives from the neighbor |
+| Large packets lost | MACsec adds 32 bytes: raise the interface MTU, for example from 1514 to 1546 |
 
 **Must-secure**, the default, accepts only encrypted traffic: if MKA fails, the link carries no data. **Should-secure** lets clear traffic pass, which helps a migration but not confidentiality. A **fallback keychain** keeps the link up when the main key doesn't match.
+
+If the link is a carrier's Ethernet service, IOS XE can leave the VLAN tag in the clear (`macsec dot1q-in-clear`), so that the carrier can tell the services apart.
 
 > **Exam trap.** MACsec protects against someone on the cable. It doesn't stop a DDoS attack, and doesn't replace IPsec across a network that you don't control.
 

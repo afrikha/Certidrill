@@ -92,6 +92,8 @@ A **bearer token** works for whoever holds it. RFC 6750 therefore demands TLS an
 | `403` | Known, but not allowed | Change the role |
 | `429` | Too many requests | Wait, then try again |
 
+These are the general HTTP meanings. With RESTCONF, `401` can also mean that a known user isn't authorized. RFC 8040 says so for a read and in its security section, but gives `403` for a refused change.
+
 > **Exam trap.** TLS protects the path. It doesn't decide what the user may do.
 
 <!-- section: ddos-types | objectives: 1.6.4 -->

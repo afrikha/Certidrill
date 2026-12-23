@@ -109,7 +109,7 @@ A virtual machine carries a complete operating system. A **container** doesn't: 
 | Size and start | Large; a system must boot | Small; a process starts |
 | Different system from the host | Possible | No: a Linux container needs a Linux kernel |
 
-On Linux, two kernel mechanisms do the work. **Namespaces** give each container its own view: its processes, its interfaces, its routing table. **Control groups** limit what it can consume: processor, memory.
+On Linux, two kernel mechanisms do the work. **Namespaces** give each container its own view: its processes, its interfaces, its routing table. **Control groups** limit what it can consume: processor, memory. By default, a Docker container has no limit.
 
 A container starts from an **image**: a read-only package made of layers, with the application and its files. One image can start many containers, and each one adds a thin writable layer. To update, you start a new container from a new image, so the data that must survive is stored outside the container.
 
@@ -140,10 +140,10 @@ A hosted application can use the router's interfaces and routes, because it has 
 | Step | State after the step | Meaning |
 | --- | --- | --- |
 | Install | DEPLOYED | The package is on the device |
-| Activate | ACTIVATED | The resources are reserved |
+| Activate | ACTIVATED | The resources are reserved; if they aren't available, the activation fails |
 | Start | RUNNING | The application works |
 
-To remove it, go back through the same steps: stop, deactivate, uninstall. An application in the state DEPLOYED is present, but it doesn't run.
+To remove it, go back through the same steps: stop, deactivate, uninstall. A configuration change doesn't reach a running application: stop, deactivate, activate and start it again. An application in the state DEPLOYED is present, but it doesn't run.
 
 **The rule to remember is protection.** The router's first job is to route. A hosted application must have limits, so that a defect in it doesn't take the processor from the routing protocols.
 

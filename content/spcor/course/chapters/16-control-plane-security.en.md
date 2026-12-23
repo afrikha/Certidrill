@@ -1,4 +1,4 @@
-A PE router forwards hundreds of gigabits per second without effort, because specialized chips do the work. Its route processor is only a computer. If an attacker sends it a flood of packets, the BGP sessions and the IGP adjacencies suffer, and the whole site can disappear from the network. This chapter protects the processor first, then the BGP and LDP sessions that it maintains. Chapter 17 protects the routes themselves.
+A PE router forwards hundreds of gigabits per second without effort, because specialized chips do the work. Its route processor is only a computer. If an attacker floods it, the BGP sessions and the IGP adjacencies suffer. This chapter protects the processor first, then the BGP and LDP sessions that it maintains. Chapter 17 protects the routes themselves.
 
 Situation: PE1 runs IOS XR, PE2 runs IOS XE. Both are in AS 64500, with the loopbacks 10.0.0.1 and 10.0.0.2. PE1 has the customer AS 64496 behind it, at 192.0.2.2.
 
@@ -7,7 +7,7 @@ Situation: PE1 runs IOS XR, PE2 runs IOS XE. Both are in AS 64500, with the loop
 
 Most packets only cross the router. Some are for the router itself: a routing protocol message, an SSH session, a ping to its loopback. They are sent to the processor: the usual word is **punted**.
 
-An interface access list can block many of them (chapter 19), but it must be placed on every interface. The two mechanisms of this section are placed on the way to the processor:
+The two mechanisms of this section are placed on the way to the processor:
 
 | | **LPTS** (local packet transport services) | **CoPP** (control plane policing) |
 | --- | --- | --- |
@@ -29,10 +29,10 @@ Each **flow type** has its own policer. BGP alone has three:
 | Flow type | Packets | Interest |
 | --- | --- | --- |
 | BGP-known | From an established session | An attack on the other two doesn't consume its rate |
-| BGP-cfg-peer | From a configured neighbor, for example while the session opens | A neighbor can come up during an attack |
+| BGP-cfg-peer | From a configured neighbor while the session opens | A neighbor can come up during an attack |
 | BGP-default | From a source that isn't configured, or only just | The place where a flood from strangers ends |
 
-LDP and OSPF are divided in the same way. The verification command shows one line per flow type. Extract, some columns removed:
+LDP, OSPF and SSH are divided in a similar way. The verification command shows one line per flow type. Extract, some columns removed:
 
 ```text
 RP/0/RP0/CPU0:PE1#show lpts pifib hardware police location 0/2/CPU0
@@ -53,7 +53,7 @@ lpts pifib hardware police
 !
 ```
 
-With `lpts pifib hardware police location 0/2/CPU0`, it applies to one line card only. If drops increase on BGP-known, the problem is different: legitimate traffic exceeds the policer. Find out why before you raise the rate.
+With `lpts pifib hardware police location 0/2/CPU0`, it applies to one line card only. If drops increase on BGP-known, the problem is different: legitimate traffic exceeds the policer.
 
 <!-- section: copp | objectives: 1.5.1 -->
 ## CoPP on IOS XE
@@ -95,7 +95,7 @@ Four rules explain most of the faults:
 - In these access lists, `permit` means "belongs to this class", not "is allowed". A `deny` line sends the packet to the next class, and doesn't drop it.
 - The classes are read in order, and `class-default` takes the rest. LDP, OSPF and ICMP aren't in a class above, so they share 500 packets per second here. A forgotten protocol fails during an attack, not on the day of the change.
 - The BGP access list needs both directions of the port: the neighbor can be the client or the server of the TCP session.
-- For the routing class, the first version transmits the excess too: you count before you drop. Set the real rate from the counters.
+- For the routing class, the first version transmits the excess too: you count before you drop.
 
 `show policy-map control-plane` gives for each class the packets that conform and those that exceed:
 
@@ -108,6 +108,8 @@ Four rules explain most of the faults:
 
 If the LDP sessions of PE2 fall while this counter rises, LDP is a victim of `class-default`: add a class for it.
 
+With `service-policy output`, a policy limits what the control plane **sends**, for example ICMP messages.
+
 <!-- section: ttl-security | objectives: 1.5.2 -->
 ## TTL security for eBGP
 
@@ -116,16 +118,15 @@ A TTL starts at 255 at most and loses one at each router. So a packet that arriv
 | | IOS XR | IOS XE |
 | --- | --- | --- |
 | Command, under BGP | `ttl-security` for the neighbor | `neighbor 192.0.2.6 ttl-security hops 1` |
-| Effect on what the router sends | TTL 255, instead of 1 for ordinary eBGP | Same principle |
 | Lowest TTL accepted | 255 from a direct neighbor | 255 minus the number of hops |
 
-On IOS XE, `hops 1` accepts 254 and more, and `hops 3` accepts 252 and more. A larger number is a wider door. The command replaces `ebgp-multihop`: IOS XE doesn't accept both for the same neighbor.
+On IOS XE, `hops 1` accepts 254 and more, and `hops 3` accepts 252 and more. The command replaces `ebgp-multihop`: IOS XE doesn't accept both for the same neighbor.
 
-**Both sides must be configured.** Suppose that PE1 has `ttl-security` and the customer doesn't. The customer's router sends its eBGP packets with TTL 1, and PE1 drops them without a message. The ping works, the AS numbers are correct, and the session never establishes.
+**Configure both sides.** Ordinary eBGP sends TTL 1, and RFC 5082 asks a router that uses the mechanism to send 255. Cisco's IOS XE guide describes only the check of the packets that arrive and recommends the command on both routers. Suppose that PE1 has `ttl-security` and the customer doesn't. PE1 receives TTL 1 and drops the packets without a message. The ping works, the AS numbers are correct, and the session never establishes.
 
 On IOS XE, `show ip bgp neighbors` confirms the setting with a line such as `External BGP neighbor may be up to 2 hops away` for `hops 2`.
 
-> **Exam trap.** TTL security proves the distance, not the identity. It stops neither an attacker on the same link nor a wrong route. It completes authentication and doesn't replace it.
+> **Exam trap.** TTL security proves the distance, not the identity. It stops neither an attacker on the same link nor a wrong route.
 
 <!-- section: bgp-authentication | objectives: 1.5.2 -->
 ## Authentication of BGP
@@ -160,22 +161,24 @@ router bgp 64500
   ttl-security
 ```
 
-The extract doesn't show the `key-string` lines, which hold the secrets. On 1 July, both keys are valid during one day: the two routers can change without losing the session. The `keychain` command is the IOS XR form without TCP-AO options; for TCP-AO, a `tcp ao` block gives each key a send ID and a receive ID, and the neighbor uses `ao`.
+The `key-string` lines, which hold the secrets, aren't shown. On 1 July, both keys are valid during one day: the two routers can change without losing the session. The `keychain` command is the IOS XR form without TCP-AO options; for TCP-AO, a `tcp ao` block gives each key a send ID and a receive ID, and the neighbor uses `ao`. The send ID of one router is the receive ID of the other.
+
+IOS XR rejects a key without a lifetime. `accept-tolerance` accepts a key for some seconds before and after its period.
 
 Three checks for a session that fails after a key change: the **clocks** (use NTP), the overlap of the periods, and `show key chain` on both sides, where IOS XR marks the current period with `[Valid now]`.
 
 <!-- section: ldp-authentication | objectives: 1.5.4 -->
 ## Authentication of LDP
 
-LDP distributes the labels of the core (chapter 31). It finds its neighbors with UDP hello messages, then opens a **TCP session on port 646**. A false neighbor could attract traffic by announcing labels. The TCP session is protected with an MD5 code.
+LDP distributes the labels of the core (chapter 31). It finds its neighbors with UDP hello messages, then opens a **TCP session on port 646**. The TCP session is protected with an MD5 code.
 
 | | IOS XR, under `mpls ldp` | IOS XE |
 | --- | --- | --- |
 | One neighbor | `neighbor 10.0.0.2:0 password`, then the secret | `mpls ldp neighbor 10.0.0.1 password`, then the secret |
 | A group, with a key chain | | `mpls ldp password option 1 for 10 key-chain LDP-KEYS` |
-| Refuse a neighbor without a password | | `mpls ldp password required for 10` |
+| Refuse a neighbor without a password | | `mpls ldp password required for 10`; its hellos are ignored |
 
-The neighbor is named by its **LDP router ID**, not by the address of the link. On IOS XE, 10 is an access list that permits the router IDs concerned.
+The neighbor is named by its **LDP router ID**, not by the address of the link. On IOS XE, 10 is an access list that permits the router IDs concerned. IOS XE looks for the password in this order: the one of the neighbor, the options by ascending number, then `mpls ldp password fallback`.
 
 The log of IOS XE separates two faults:
 
@@ -184,7 +187,7 @@ The log of IOS XE separates two faults:
 | `%TCP-6-BADAUTH: No MD5 digest from` … | The router named after "from" sends no code: it has no password |
 | `%TCP-6-BADAUTH: Invalid MD5 digest from` … | It sends a code, but the two secrets differ |
 
-> **Exam trap.** The password protects the TCP session, not the UDP hellos. So the discovery can look healthy while the session never comes up.
+> **Exam trap.** The password protects the TCP session, not the UDP hellos. With two different secrets, the discovery looks healthy, but the session never comes up.
 
 <!-- section: ldp-label-filters | objectives: 1.5.4 -->
 ## Label allocation and label filters
@@ -197,9 +200,9 @@ By default, LDP creates a label for every prefix that isn't a BGP route, announc
 | **Advertisement** (outbound) | Do I announce it, and to whom? | `label local advertise to 10.0.0.2:0 for PE-LOOPBACKS` | `mpls ldp advertise-labels` |
 | **Acceptance** (inbound) | Do I keep what a neighbor announces? | `label remote accept from 10.0.0.2:0 for PE-LOOPBACKS` | `mpls ldp neighbor 10.0.0.1 labels accept 10` |
 
-`PE-LOOPBACKS` is an access list. Allocation filtering saves the most: a label that doesn't exist uses no memory and is announced to nobody. The outbound filter hides an existing label from some neighbors. The inbound filter protects you from what others send. If both sides can filter, Cisco recommends the outbound filter.
+On IOS XR, `PE-LOOPBACKS` is an access list. The allocation filter of IOS XE accepts only a prefix list, and a list that isn't defined lets every prefix through. Allocation filtering saves the most: a label that doesn't exist uses no memory and is announced to nobody. The outbound filter hides an existing label from some neighbors. The inbound filter protects you from what others send. If you widen it on IOS XR, reset the session with `clear mpls ldp neighbor` to receive the labels refused before. If both sides can filter, Cisco recommends the outbound filter.
 
-**The fault to recognize.** A new PE, 10.0.0.9, is added. Its loopback answers to ping from PE1, but no VPN packet arrives. On a P router in the middle, `show mpls ldp bindings 10.0.0.9/32` shows `No local binding`. The IGP knows the route, so the ping passes as an IP packet. The P router has no local label for this prefix: the access list of the allocation doesn't contain the new loopback. The VPN needs a complete label path, and it is cut here.
+**The fault to recognize.** A new PE, 10.0.0.9, is added. Its loopback answers to ping from PE1, but no VPN packet arrives. On a P router in the middle, `show mpls ldp bindings 10.0.0.9/32` shows `No local binding`. The IGP knows the route, so the ping passes as an IP packet. The P router has no local label for this prefix: the access list of the allocation doesn't contain the new loopback. The label path of the VPN is cut here.
 
 <!-- section: key-points -->
 ## Key points
@@ -207,7 +210,7 @@ By default, LDP creates a label for every prefix that isn't a BGP route, announc
 - LPTS (IOS XR) works by itself, and its rates can be changed; CoPP (IOS XE) exists only when you configure it.
 - LPTS separates established, configured and unknown BGP sources, so a flood from strangers doesn't touch open sessions.
 - In a CoPP access list, `permit` classifies. What you forget goes to `class-default`.
-- TTL security: 255 from a direct neighbor on IOS XR, 255 minus the hops on IOS XE; configure both ends.
+- TTL security accepts 255 from a direct neighbor on IOS XR, 255 minus the hops or more on IOS XE; configure both ends.
 - TCP-AO replaces MD5; a key chain changes keys without a cut if the periods overlap and the clocks agree.
 - LDP authentication protects the TCP session on port 646, by LDP router ID.
 - Allocation creates the label, advertisement shows it, acceptance keeps it. A PE loopback without a label breaks the VPN, not the ping.

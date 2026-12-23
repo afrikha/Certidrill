@@ -68,7 +68,7 @@ RFC 6437 adds two cautions. A router must not use the flow label alone for load 
 <!-- section: mpls-marking | objectives: 1.4.1 -->
 ## The mark inside MPLS
 
-A P router doesn't look at the IP header. The label header has its own field, the **traffic class** (TC) of 3 bits. Older texts and the commands call it **EXP**, the experimental bits. It has eight values, so 64 DSCP values must be grouped.
+A P router doesn't look at the IP header. The label header has its own field, the **traffic class** (TC) of 3 bits. Older texts and the commands call it **EXP** (experimental). It has eight values, so 64 DSCP values must be grouped.
 
 So a packet in the core carries two marks: the customer's DSCP and the provider's EXP. Two questions follow. When the last router removes the labels, which mark decides the queue toward the customer? And does a change made in the core reach the customer's packet? The three **tunneling models** of RFC 3270 answer them.
 
@@ -90,9 +90,9 @@ Work through one packet. CE1 sends DSCP AF31 (26), whose IP precedence is 3. In 
 | PE2 chooses the queue with | EXP 2 | EXP 2 | DSCP 26 |
 | CE2 receives | Precedence 2: the customer's mark has changed | DSCP 26 | DSCP 26 |
 
-With pipe and short pipe, the customer receives its own mark: Cisco calls this **QoS transparency**.
+With pipe and short pipe, Cisco speaks of **QoS transparency**.
 
-**Penultimate hop popping.** Pipe has one more need. PE2 must see the EXP, but the router before it normally removes the transport label. RFC 3270 says that pipe works only without this early removal. Cisco's answer is the **explicit null** label: the header stays until the end, with no other role than to carry the EXP. Short pipe doesn't need this, because PE2 reads the DSCP.
+**Penultimate hop popping.** Pipe has one more need. PE2 must see the EXP, but the router before it normally removes the transport label. RFC 3270 says that pipe works only without this early removal. One answer is the **explicit null** label: the header stays until the end, with no other role than to carry the EXP. Short pipe doesn't need this, because PE2 reads the DSCP. In uniform mode, the router that removes the top label copies its EXP into the label below.
 
 > **Exam trap.** Pipe and short pipe are identical in the core, and both preserve the customer's DSCP. The only difference is the queue on the **egress PE toward the customer**: provider's mark for pipe, customer's mark for short pipe.
 
@@ -118,7 +118,7 @@ Example: a link with 10 Gb/s reservable. Existing tunnels use 6 Gb/s in CT0 and 
 | First, 2 Gb/s of data (CT0) | 6 + 2 = 8, above 6: **refused** | 6 + 1 + 2 = 9, within 10: accepted |
 | Then, 3 Gb/s of voice (CT1) | 1 + 3 = 4 and 6 + 4 = 10: accepted | CT1: 4, correct. Total: 9 + 3 = 12, above 10: accepted **only if** it preempts data |
 
-MAM wasted 3 Gb/s until voice arrived. RDM used 2 of them, and voice had to push a data tunnel away. All the routers of the domain must use the same model and the same table of TE classes, which are pairs of class type and preemption priority.
+MAM left 3 Gb/s empty until voice arrived. RDM used 2 of them, but voice needed preemption. All the routers of the domain must use the same model and the same table of TE classes, which are pairs of class type and preemption priority.
 
 > **Exam trap.** DS-TE decides at the **setup** of a tunnel. It doesn't police and doesn't queue. The queues still need the QoS policy of the interface.
 
@@ -130,11 +130,11 @@ Several tunnels now lead to the same egress router. Two features let the headend
 | | **CBTS**, class-based tunnel selection | **PBTS**, policy-based tunnel selection |
 | --- | --- | --- |
 | System | IOS XE | IOS XR |
-| Decides with | The EXP that the headend writes in the label | A policy on the input interface puts the packet in a **forward class** |
+| Decides with | The EXP that the headend writes in the label, after its input policy; a change by the output policy is ignored | A policy on the input interface puts the packet in a **forward class** |
 | Link with the tunnel | Each member tunnel of a bundle carries some EXP values | Each tunnel has a forward class |
 | Traffic without a tunnel for its class | The default member tunnel | The default tunnels |
 
-Example: on PE1, tunnel 1 follows the fast path and is reserved for voice, and tunnel 2 follows the wide path. Voice has EXP 5. On IOS XE, the bundle gives EXP 5 to tunnel 1 and the default to tunnel 2. On IOS XR, a policy sends voice to a forward class that only tunnel 1 has.
+Example: on PE1, tunnel 1 is reserved for voice, and tunnel 2 takes the rest. Voice has EXP 5. On IOS XE, the bundle gives EXP 5 to tunnel 1 and the default to tunnel 2. On IOS XR, a policy sends voice to a forward class that only tunnel 1 has. If a CBTS tunnel goes down, the default tunnel takes over its EXP values.
 
 DS-TE **reserves** by class on the links; CBTS or PBTS **puts** the right packets in the right tunnel.
 

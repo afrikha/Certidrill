@@ -41,14 +41,14 @@ On IOS XE, a **Linux** kernel runs the device. IOS becomes one of many Linux pro
 
 This separation is the point to remember: the control plane and the data plane no longer live in one program. Cisco gives two benefits: responsibility is spread over separate processes, which makes the network more resilient, and memory is better allocated. On some routers with one route processor, a second IOS process can even wait in standby and take over from the first.
 
-The software is delivered as a **consolidated package**: one file that contains several subpackages, among them the one with IOS. The router can start from this single file, or from the extracted subpackages. In the second case, a **provisioning file**, named `packages.conf` in most cases, tells it which ones to load.
+The software is delivered as a **consolidated package**: one file that contains several subpackages, among them the one with IOS. Before release 17.5, the router can start from this single file, or from the extracted subpackages. In the second case, a **provisioning file**, named `packages.conf` in most cases, tells it which ones to load. This file and the subpackages must stay in the same directory. From IOS XE 17.5, Cisco's ASR 1000 guide describes one monolithic package.
 
 > **Exam trap.** On IOS XE, all the routing protocols still run inside the IOS process. A restart of OSPF alone as an operating system process is the IOS XR model, not the IOS XE one.
 
 <!-- section: ios-xr-architecture | objectives: 1.2.3 -->
 ## IOS XR: a process for each function
 
-IOS XR divides the control plane itself. BGP, IS-IS, OSPF and the routing table run as separate processes. When one ends abnormally, the system writes a core dump for analysis and starts the process again, without bringing down the router. An operator can also restart one process. If a process is declared mandatory and can't be restarted, the node reboots.
+IOS XR divides the control plane itself. BGP, IS-IS, OSPF and the routing table run as separate processes. When one ends abnormally, the system writes a core dump for analysis and starts the process again, without bringing down the router. An operator can also restart one process. After a restart, `show processes` displays the same job ID, a new process ID (PID) and a higher respawn count. If a process can't be restarted, it stays down; if it is declared mandatory, the node reboots.
 
 The layers, from top to bottom:
 
@@ -134,6 +134,8 @@ SNo. Label/ID    User    Line        Client  Time Stamp
 | `rollback configuration last 1` | 12 | 10, 11 |
 | `rollback configuration to 1000000011` | 11 and 12 | 10 |
 | `rollback configuration last 3` | 10, 11 and 12 | What existed before 10 |
+
+To undo only commit 1000000010 and keep the later ones, enter `load rollback changes 1000000010` in configuration mode. It puts the reverse of this commit into the target, and `commit` applies it.
 
 Before you choose, `show configuration commit changes 1000000012` displays what that commit changed. A rollback applies its result at once and creates a commit of its own, so it can be undone too.
 
