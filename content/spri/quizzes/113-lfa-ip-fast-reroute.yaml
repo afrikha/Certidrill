@@ -1,0 +1,448 @@
+chapter: 113-lfa-ip-fast-reroute
+questions:
+- id: spri-qz-113-01
+  objective: "1.7.6"
+  difficulty: 1
+  status: draft
+  type: single
+  stem:
+    en: |
+      A link of R1 fails, and R1 sends the packets to a loop-free alternate, R3. The network uses plain IP, without remote LFA and without segment routing.
+
+      How does R3 forward these packets?
+  body:
+    options:
+    - id: a
+      text: { en: "With a backup table that R1 sent before the failure" }
+    - id: b
+      text: { en: "With a tunnel that R1 opens to the destination" }
+    - id: c
+      text: { en: "With a label that tells R3 which link failed" }
+    - id: d
+      text: { en: "With its own normal routing table" }
+  answer:
+    optionId: d
+  explanation:
+    correct:
+      en: |
+        R1 adds nothing to the packets and signals nothing. R3 doesn't know that a link failed: it uses its normal routes. This is why R1 must check, before the failure, that the normal route of R3 doesn't come back through R1.
+    options:
+      a:
+        en: "R1 calculates and stores the backup for itself. It sends nothing to R3."
+      b:
+        en: "A tunnel to another router is the idea of remote LFA, which the stem excludes."
+      c:
+        en: "A repair with labels belongs to segment routing (TI-LFA). Plain LFA doesn't change the packet."
+  references:
+  - title: "RFC 5286: Basic Specification for IP Fast Reroute: Loop-Free Alternates"
+    url: https://www.rfc-editor.org/rfc/rfc5286.txt
+- id: spri-qz-113-02
+  objective: "1.7.6"
+  difficulty: 1
+  status: draft
+  type: single
+  stem:
+    en: |
+      R1 forwards the traffic for a server network on the path R1–R2–R4–R6. LFA is enabled on R1 only, and R1 has a backup next hop for this network.
+
+      For which failure does R1 activate this backup?
+  body:
+    options:
+    - id: a
+      text: { en: "The failure of the link R2–R4" }
+    - id: b
+      text: { en: "The failure of the link R1–R2" }
+    - id: c
+      text: { en: "The failure of the link R4–R6" }
+    - id: d
+      text: { en: "The failure of the router R6" }
+  answer:
+    optionId: b
+  explanation:
+    correct:
+      en: |
+        LFA is a local repair. The router next to the failure detects it and switches to its own backup. R1 is attached to the link R1–R2 only.
+    options:
+      a:
+        en: "R2 is the router next to this link. LFA should be enabled on R2 to repair it. R1 waits for the IGP."
+      c:
+        en: "Two routers separate R1 from this link. R4 would have to make the repair."
+      d:
+        en: "R6 leads to the servers. R1 isn't a neighbor of R6 and doesn't detect its failure locally."
+  references:
+  - title: "RFC 5286: Basic Specification for IP Fast Reroute: Loop-Free Alternates"
+    url: https://www.rfc-editor.org/rfc/rfc5286.txt
+- id: spri-qz-113-03
+  objective: "1.7.6"
+  difficulty: 2
+  status: draft
+  type: single
+  stem:
+    en: |
+      R1 reaches prefix P with a distance of 25, through R2. The exhibit gives the shortest IGP distances of its other neighbors. The metrics are the same in both directions.
+
+      Which neighbor is a loop-free alternate, but not a downstream path?
+  exhibits:
+  - id: e1
+    title:
+      en: "Shortest distances"
+    body:
+      en: |
+        ```text
+        Neighbor   To R1   To P
+        R3         10      25
+        R4         12      20
+        R5         15      40
+        R6         10      35
+        ```
+  body:
+    options:
+    - id: a
+      text: { en: "R3" }
+    - id: b
+      text: { en: "R4" }
+    - id: c
+      text: { en: "R5" }
+    - id: d
+      text: { en: "R6" }
+  answer:
+    optionId: a
+  explanation:
+    correct:
+      en: |
+        Loop-free means that the distance of the neighbor to P is less than its distance to R1 plus 25. For R3, 25 < 10 + 25 is true. Downstream means less than 25, the distance of R1 itself. For R3, 25 < 25 is false: the sign is strict.
+    options:
+      b:
+        en: "20 < 12 + 25 and 20 < 25: R4 is loop-free and also downstream."
+      c:
+        en: "40 < 15 + 25 is false. The two values are equal, so R5 may send the packet back through R1."
+      d:
+        en: "35 < 10 + 25 is false. R6 can reach P through R1, so it isn't loop-free."
+  references:
+  - title: "RFC 5286: Basic Specification for IP Fast Reroute: Loop-Free Alternates"
+    url: https://www.rfc-editor.org/rfc/rfc5286.txt
+- id: spri-qz-113-04
+  objective: "1.7.6"
+  difficulty: 2
+  status: draft
+  type: single
+  stem:
+    en: |
+      A regional network is a ring of eight IOS XR routers with the same metric on every link. All the routers run LDP. Segment routing isn't deployed, and the metrics must not change. LFA is enabled, but R1 has no backup for the prefixes of its direct neighbors. A router farther away in the ring could reach them without the failed link.
+
+      Which function gives R1 a backup?
+  body:
+    options:
+    - id: a
+      text: { en: "Per-link LFA" }
+    - id: b
+      text: { en: "TI-LFA" }
+    - id: c
+      text: { en: "Remote LFA" }
+    - id: d
+      text: { en: "BFD echo mode" }
+  answer:
+    optionId: c
+  explanation:
+    correct:
+      en: |
+        In a ring, a direct neighbor often sends the packet back. Remote LFA sends it in a tunnel to a router farther away, which reaches the destination without the failed link. On IOS XR, this tunnel uses LDP, which already runs here.
+    options:
+      a:
+        en: "Per-link LFA uses one direct neighbor for all the destinations of the link. It covers less than per-prefix LFA, not more."
+      b:
+        en: "TI-LFA would cover this ring, but it needs segment routing, which isn't deployed."
+      d:
+        en: "BFD detects a failure. It doesn't calculate a backup path."
+  references:
+  - title: "RFC 7490: Remote Loop-Free Alternate (LFA) Fast Reroute (FRR)"
+    url: https://www.rfc-editor.org/rfc/rfc7490.txt
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing IP Fast Reroute Loop-Free Alternate"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/ipv4-ipv6-loop-free-alternate-fast-reroute.html
+- id: spri-qz-113-05
+  objective: "1.7.6"
+  difficulty: 2
+  status: draft
+  type: single
+  stem:
+    en: |
+      R1 (IOS XR) reaches R2 through the Ethernet switch of another operator. IS-IS has its default hello timers, and `show isis fast-reroute` shows a node-protecting backup for every prefix behind R2. In a test, R2 is powered off. The interface of R1 stays up, and the traffic is lost for about 30 seconds.
+
+      What should the engineer add between R1 and R2?
+  body:
+    options:
+    - id: a
+      text: { en: "Remote LFA, to find more backup paths" }
+    - id: b
+      text: { en: "BFD, to detect the failure earlier" }
+    - id: c
+      text: { en: "A shorter SPF wait, to calculate earlier" }
+    - id: d
+      text: { en: "Per-link LFA, to switch all the prefixes at once" }
+  answer:
+    optionId: b
+  explanation:
+    correct:
+      en: |
+        The backup exists, but R1 uses it only after it detects the failure. The interface stays up, so R1 waits for the end of the IS-IS hold time: 3 × 10 seconds. BFD detects the loss of R2 in less than a second, and the stored backup is then used at once.
+    options:
+      a:
+        en: "Every prefix already has a backup, and it is node-protecting."
+      c:
+        en: "The SPF calculation starts after the detection. It can't remove the 30 seconds of the hold time."
+      d:
+        en: "The mode changes how the backup is chosen, not when the failure is seen."
+  references:
+  - title: "RFC 5714: IP Fast Reroute Framework"
+    url: https://www.rfc-editor.org/rfc/rfc5714.txt
+  - title: "IP Routing Configuration Guide for Cisco Routing Platforms, IOS XE Releases - Bidirectional Forwarding Detection"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/ip-routing/b-ip-routing/m_irb-bi-fwd-det-0.html
+- id: spri-qz-113-06
+  objective: "1.7.6"
+  difficulty: 3
+  status: draft
+  type: ordering
+  stem:
+    en: |
+      R1 protects prefix P with per-prefix LFA. The network is stable, then the link to the primary next hop fails. R3 is the backup next hop.
+
+      Which five events take place for P, and in which order? To answer, move the appropriate events from the list to the answer area and arrange them in the correct order.
+  body:
+    count: 5
+    actions:
+    - id: s1
+      text: { en: "R1 installs R3 in its forwarding table, next to the primary next hop" }
+    - id: s2
+      text: { en: "R3 confirms to R1 that it accepts the repaired traffic" }
+    - id: s3
+      text: { en: "R1 detects the failure of the link" }
+    - id: s4
+      text: { en: "R1 replaces the backup with the best path of its new SPF calculation" }
+    - id: s5
+      text: { en: "R1 tests the distances of its other neighbors to P" }
+    - id: s6
+      text: { en: "R1 forwards the packets for P to R3" }
+    - id: s7
+      text: { en: "R1 floods a new LSP to ask R3 for a repair path" }
+  answer:
+    sequence: [s5, s1, s3, s6, s4]
+  explanation:
+    correct:
+      en: |
+        The calculation and the installation of the backup come before the failure: this is what makes the repair fast. After the detection, R1 only switches to the stored next hop. The IGP then converges as usual, and its new best path takes the place of the backup.
+    options:
+      s2:
+        en: "Nothing is negotiated. R3 receives ordinary packets and doesn't know that it is a backup."
+      s7:
+        en: "The new LSP announces the topology change for the normal convergence. It doesn't ask for a repair path, which is already stored in R1."
+  references:
+  - title: "RFC 5286: Basic Specification for IP Fast Reroute: Loop-Free Alternates"
+    url: https://www.rfc-editor.org/rfc/rfc5286.txt
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing IP Fast Reroute Loop-Free Alternate"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/ipv4-ipv6-loop-free-alternate-fast-reroute.html
+- id: spri-qz-113-07
+  objective: "1.7.6"
+  difficulty: 3
+  status: draft
+  type: multi
+  stem:
+    en: |
+      R1 (IOS XR) runs IS-IS with `fast-reroute per-prefix` on the five interfaces in the exhibit. Each interface is the primary path of a different group of prefixes. For each group, the exhibit gives the only neighbor that meets the loop-free condition.
+
+      Which two interfaces does LFA protect? (Choose two.)
+  exhibits:
+  - id: e1
+    title:
+      en: "Interfaces of R1"
+    body:
+      en: |
+        ```text
+        Interface       Type                 IS-IS network    Level   Loop-free neighbor
+        Gi0/0/0/1       physical             point-to-point   2       in level 2
+        Gi0/0/0/2       physical             broadcast        2       in level 2
+        Gi0/0/0/3.100   subinterface         point-to-point   2       in level 2
+        BE10            bundle of 2 links    point-to-point   2       in level 2
+        Gi0/0/0/5       physical             point-to-point   2       in level 1 only
+        ```
+  body:
+    options:
+    - id: a
+      text: { en: "Gi0/0/0/1" }
+    - id: b
+      text: { en: "Gi0/0/0/2" }
+    - id: c
+      text: { en: "Gi0/0/0/3.100" }
+    - id: d
+      text: { en: "BE10" }
+    - id: e
+      text: { en: "Gi0/0/0/5" }
+    choose: 2
+  answer:
+    optionIds: [a, d]
+  explanation:
+    correct:
+      en: |
+        For IS-IS, the IOS XR guide protects physical interfaces and physical bundles, if they are point-to-point. Gi0/0/0/1 and BE10 meet the two conditions, and their loop-free neighbor is in the same level.
+    options:
+      b:
+        en: "A broadcast interface isn't protected. If the LAN has one neighbor only, declare it `point-to-point`."
+      c:
+        en: "Subinterfaces aren't protected, even in point-to-point mode."
+      e:
+        en: "The calculation stays inside a level. A neighbor in level 1 can't be the backup of a path of level 2."
+  references:
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing IP Fast Reroute Loop-Free Alternate"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/ipv4-ipv6-loop-free-alternate-fast-reroute.html
+- id: spri-qz-113-08
+  objective: "1.7.6"
+  difficulty: 3
+  status: draft
+  type: single
+  stem:
+    en: |
+      R1 reaches three prefixes through the link to R2. In per-link mode, one neighbor must be loop-free for all the prefixes of the link. In per-prefix mode, each prefix can have its own backup. The exhibit gives the shortest IGP distances, the same in both directions.
+
+      Which prefixes have a backup in each mode?
+  exhibits:
+  - id: e1
+    title:
+      en: "Shortest distances"
+    body:
+      en: |
+        ```text
+        Router   To R1   To P1   To P2   To P3
+        R1       -       20      30      40
+        R3       10      25      40      45
+        R4       10      30      35      48
+        R5       15      35      44      55
+        ```
+  body:
+    options:
+    - id: a
+      text: { en: "Per-link: all three. Per-prefix: all three." }
+    - id: b
+      text: { en: "Per-link: none. Per-prefix: P1 and P3 only." }
+    - id: c
+      text: { en: "Per-link: P3 only. Per-prefix: all three." }
+    - id: d
+      text: { en: "Per-link: none. Per-prefix: all three." }
+  answer:
+    optionId: d
+  explanation:
+    correct:
+      en: |
+        A neighbor is loop-free if its distance to the prefix is less than its distance to R1 plus the distance of R1. The limits are 30, 40, 50 for R3 and R4, and 35, 45, 55 for R5. R3 passes for P1 and P3, R4 for P2 and P3, R5 for P2. No neighbor passes for the three prefixes, but each prefix has at least one candidate.
+    options:
+      a:
+        en: "Each neighbor fails for at least one prefix, always by equality: R3 for P2, R4 for P1, R5 for P1 and P3."
+      b:
+        en: "P2 has two candidates: R4 (35 < 40) and R5 (44 < 45)."
+      c:
+        en: "In per-link mode, the choice is the same for all the prefixes. A neighbor that suits P3 only isn't accepted."
+  references:
+  - title: "RFC 5286: Basic Specification for IP Fast Reroute: Loop-Free Alternates"
+    url: https://www.rfc-editor.org/rfc/rfc5286.txt
+- id: spri-qz-113-09
+  objective: "1.7.6"
+  difficulty: 3
+  status: draft
+  type: dragdrop
+  stem:
+    en: |
+      R1 sends the traffic for R8 to R2. The exhibit lists all the links, with the same metric in both directions. An engineer classifies the other neighbors of R1 with the conditions of RFC 5286.
+
+      Drag the neighbors on the left to their descriptions on the right. Each neighbor is used once.
+  exhibits:
+  - id: e1
+    title:
+      en: "Links and metrics"
+    body:
+      en: |
+        ```text
+        R1-R2   10        R2-R8   10
+        R1-R3   10        R3-R8   18
+        R1-R4   10        R4-R8   24
+        R1-R5   20        R5-R2   5
+        R1-R6   10        R6-R8   30
+        ```
+  body:
+    reuse: false
+    items:
+    - id: n3
+      text: { en: "R3" }
+    - id: n4
+      text: { en: "R4" }
+    - id: n5
+      text: { en: "R5" }
+    - id: n6
+      text: { en: "R6" }
+    targets:
+    - id: t1
+      text: { en: "Not a loop-free alternate" }
+    - id: t2
+      text: { en: "Protects against the failure of the link R1–R2 only" }
+    - id: t3
+      text: { en: "Protects against the failure of R2; not a downstream path" }
+    - id: t4
+      text: { en: "Protects against the failure of R2; also a downstream path" }
+  answer:
+    mapping:
+      t1: n6
+      t2: n5
+      t3: n4
+      t4: n3
+  explanation:
+    correct:
+      en: |
+        R1 is at 20 from R8, and R2 at 10. R3 is at 18: 18 < 10 + 20, 18 < 20 and 18 < 20 + 10, all three conditions are true. R4 is at 24: loop-free (24 < 30) and node-protecting (24 < 20 + 10), but 24 < 20 is false. R5 is at 15, through R2: loop-free, but 15 < 5 + 10 is false. R6 is at 30: 30 < 10 + 20 is false.
+  references:
+  - title: "RFC 5286: Basic Specification for IP Fast Reroute: Loop-Free Alternates"
+    url: https://www.rfc-editor.org/rfc/rfc5286.txt
+- id: spri-qz-113-10
+  objective: "1.7.6"
+  difficulty: 3
+  status: draft
+  type: single
+  stem:
+    en: |
+      R1 protects the prefixes of R5 with per-prefix LFA. It can use only plain LFA, and it knows only the links in the exhibit, with the same metric in both directions. The router R2 loses its power, and the interface of R1 to R2 goes down at once.
+
+      What happens to the packets that R1 receives for R5, until the IGP converges?
+  exhibits:
+  - id: e1
+    title:
+      en: "Links and metrics"
+    body:
+      en: |
+        ```text
+        R1-R2   10        R3-R2   5
+        R2-R5   10        R3-R4   10
+        R1-R3   15        R4-R5   20
+        R1-R6   10        R6-R5   40
+        ```
+  body:
+    options:
+    - id: a
+      text: { en: "R1 sends them to R3, which forwards them to R4. They reach R5." }
+    - id: b
+      text: { en: "R1 sends them to R6, which forwards them to R5. They reach R5." }
+    - id: c
+      text: { en: "R1 sends them to R3, which forwards them to R2. They are lost." }
+    - id: d
+      text: { en: "R1 sends them to R6, which sends them back to R1. They loop." }
+  answer:
+    optionId: c
+  explanation:
+    correct:
+      en: |
+        R3 reaches R5 at 15, through R2 (5 + 10); by R4 it would be 30. R3 is loop-free (15 < 15 + 20), so it is the backup of R1. But 15 < 5 + 10 is false: R3 isn't node-protecting. R3 still has its normal route, so it sends the packets toward the router that has failed.
+    options:
+      a:
+        en: "This is the path of R3 after the convergence. Before it, R3 uses its shortest path, through R2."
+      b:
+        en: "R6 has a link to R5, but its shortest path goes through R1, for 30. R6 isn't a loop-free alternate."
+      d:
+        en: "R1 calculates that R6 would send the packets back (30 < 10 + 20 is false). It never installs R6 as a backup."
+  references:
+  - title: "RFC 5286: Basic Specification for IP Fast Reroute: Loop-Free Alternates"
+    url: https://www.rfc-editor.org/rfc/rfc5286.txt
