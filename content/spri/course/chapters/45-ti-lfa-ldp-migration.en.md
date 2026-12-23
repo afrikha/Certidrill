@@ -27,21 +27,21 @@ Two sets of routers are enough, for a protected link:
 - **Q-space**: the routers that can reach the **destination** without using the link.
 
 ```text
-R1 ----10---- R2        Protected link: R1-R2
-|             |         Destination: R2, 10.0.0.2, index 2
-10            10        R3 has index 3, R4 has index 4
+R1 ----10---- R2 ----10---- R5      Protected link: R1-R2
+|             |                     Destination: R5, 10.0.0.5, index 5
+10            10                    R3 has index 3, R4 has index 4
 |             |
 R3 ----M----- R4
 ```
 
-**Case A, M = 10.** R3 costs 20 to R2 by both sides, so it can send the packet back: 20 is not less than 10 + 10, and there is no LFA. R3 reaches R4 directly (10): R4 is in the extended P-space. R4 reaches R2 directly: it is in the Q-space. R4 is in both, a **PQ node**. One segment is enough.
+**Case A, M = 10.** R3 costs 30 to R5 by both sides, so it can send the packet back: 30 is not less than 10 + 20, and there is no LFA. R3 reaches R4 directly (10): R4 is in the extended P-space. R4 reaches R5 through R2: it is in the Q-space. R4 is in both, a **PQ node**. One segment is enough.
 
-**Case B, M = 40.** R3 now reaches R4 through R1 and R2 (30), so R4 leaves the P-space. R3 reaches R2 through R1, so it isn't in the Q-space. No router is in both sets: remote LFA has no solution. TI-LFA goes to the P node, R3, then forces the link to R4 with the **adjacency SID** of R3, here 24034.
+**Case B, M = 40.** R3 now reaches R4 through R1 and R2 (30), so R4 leaves the P-space. R3 reaches R5 through R1, so it isn't in the Q-space. No router is in both sets: remote LFA has no solution. TI-LFA goes to the P node, R3, then forces the link to R4 with the **adjacency SID** of R3, here 24034.
 
 | Case | Repair | Labels sent by R1 to R3 | What happens |
 | --- | --- | --- | --- |
-| A | Node SID of R4 | 16004, 16002 | R3 pops 16004 and sends to R4. R4 pops 16002 and sends to R2 |
-| B | Adjacency SID R3–R4 | 24034, 16002 | R3 pops 24034 and must use the link to R4. R4 pops 16002 |
+| A | Node SID of R4 | 16004, 16005 | R3 pops 16004 and sends to R4. R4 sends to R2 with 16005. R2 pops it and sends to R5 |
+| B | Adjacency SID R3–R4 | 24034, 16005 | R3 pops 24034 and must use the link to R4. Then, as in case A |
 
 In case B, the node SID of R3 isn't needed on the wire, because R3 is the direct neighbor.
 
@@ -95,10 +95,10 @@ On IOS XE, the interface setting wins over the process in IS-IS, and the area se
 
 | To see | Command |
 | --- | --- |
-| The backup in the routing table, IOS XR | `show route ipv4 10.0.0.2/32 detail`: `Backup (TI-LFA)` and the repair node |
-| The backup labels, IOS XR | `show mpls forwarding labels 16002`: a second line for the backup |
+| The backup in the routing table, IOS XR | `show route ipv4 10.0.0.5/32 detail`: `Backup (TI-LFA)` and the repair node |
+| The backup labels, IOS XR | `show mpls forwarding labels 16005`: a second line for the backup |
 | The repair tunnels, IOS XE | `show isis fast-reroute ti-lfa tunnel`, `show ip ospf fast-reroute ti-lfa tunnels` |
-| The backup of one prefix, IOS XE | `show ip route 10.0.0.2`: `Repair Path`, with an `MPLS-SR-Tunnel` |
+| The backup of one prefix, IOS XE | `show ip route 10.0.0.5`: `Repair Path`, with an `MPLS-SR-Tunnel` |
 
 | Symptom | Cause to check |
 | --- | --- |
