@@ -92,16 +92,17 @@ The server returns Access-Accept with a VLAN or an ACL **name**, and the control
 
 ```text
 L2 Authentication of station is successful
-EPM Vlan PLUG-IN Status: Conflict
+EPM Vlan PLUG-IN Status: Activate Failure
+Add client to exclusionlist ... reason: VLAN failure, timeout: 60
 ```
 
 | Trace | Cause | Fix |
 |---|---|---|
-| `EPM Vlan PLUG-IN Status: Conflict` | The VLAN from RADIUS doesn't exist on the controller | Create it, or correct the RADIUS rule |
+| `EPM Vlan PLUG-IN Status: Conflict` or `Activate Failure`, then `reason: VLAN failure` | The VLAN from RADIUS doesn't exist on the controller | Create it, or correct the RADIUS rule |
 | `EPM ACL PLUG-IN Status: Activate Failure` | The ACL from RADIUS doesn't exist on the controller | Create it, or correct the name |
 | `Unable to get active_feature_ctx for vlan group name` | The VLAN of the **policy profile** isn't valid | Correct the policy profile |
 
-In the first two cases, the client is **excluded**. The user sees a failure, the server shows a success. VLAN names must match exactly, including upper and lower case.
+In the first two cases, the client is **excluded**. The user sees a failure, the server shows a success. For a missing VLAN only, `aaa-override vlan fallback` in the policy profile changes this: the client gets the VLAN of the profile instead. A VLAN **name** in a policy profile is case-sensitive, so write names the same way everywhere.
 
 The opposite case also exists. If **AAA override** is missing in the policy profile, the controller ignores the VLAN from RADIUS. The client connects, but in the default VLAN of the profile.
 
@@ -117,12 +118,14 @@ The controller gives a client **120 seconds** in IP Learn. This value is fixed. 
 | Trunk to check | Controller to switch | **Access point** to switch | Access point to switch |
 | Relay | On the client VLAN interface, or the policy profile | On the local router or switch | On the local router or switch |
 
+When the controller relays, the client VLAN needs an interface with an address. Three details can stop the relay: only the **first two** `ip helper-address` lines are used; an uplink switch with a reverse path check can drop the request, until `ip dhcp relay source-interface` sets the right source; a server that reads only the standard option 82 needs `ip dhcp compatibility suboption link-selection standard`.
+
 Then read the packets:
 
-- **Discover, no Offer.** VLAN not allowed on a trunk, relay missing, server stopped, or no free address left in the scope. On the dashboard, the event log shows `no_offers_received`.
+- **Discover, no Offer.** VLAN not allowed on a trunk, relay missing, server stopped, or no free address left in the scope. On the dashboard, the event log shows `no_offers_received`. A small scope with long leases runs out during the day: enlarge it, or shorten the lease. An SSID tagged with the **native VLAN** of the trunk fails too, if the switch drops frames tagged with its native VLAN: remove the tag.
 - **Request, then NAK.** The client asks for the address that it had on another SSID. Enable `ipv4 dhcp required` in the policy profile, so the client must do a full DHCP exchange. Side effect: devices with a **static** address no longer work. Don't use it on voice or video WLANs.
 - **An address of the wrong subnet.** With FlexConnect, compare the native VLAN of the flex profile and of the switch port. If they differ, clients can receive addresses of the management VLAN.
-- **Excluded with an IP theft reason.** Two devices use one address: a static address, a rogue DHCP server, or an old entry on the controller. Two branches with the same FlexConnect subnets give the same symptom; `ip overlap` in the flex profile solves it.
+- **Excluded with an IP theft reason.** Two devices use one address: a static address, a rogue DHCP server, or an old entry on the controller, which you clear. Two branches with the same FlexConnect subnets give the same symptom; `ip overlap` in the flex profile solves it.
 
 `show wireless vlan details` tells whether the controller has marked a VLAN **dirty** after DHCP failures.
 
@@ -164,16 +167,16 @@ The delete reason says who ended the session. Most of these are normal:
 | `CO_CLIENT_DELETE_REASON_SESSION_TIMEOUT` | The session lasted as long as the policy profile allows | Lengthen the timeout if it disturbs users |
 | `CO_CLIENT_DELETE_REASON_MN_IDLE_TIMEOUT` | The client was silent too long | Normal for a device that sleeps |
 | `CO_CLIENT_DELETE_REASON_WLAN_CHANGE` | The device moved to another SSID | Remove the extra saved network |
-| `CO_CLIENT_DELETE_REASON_BSSID_DOWN` | The WLAN or its policy profile was changed | Do it in a maintenance window |
+| `CO_CLIENT_DELETE_REASON_BSSID_DOWN` | The WLAN or its policy profile was changed or disabled, or the radio was reset | Change profiles in a maintenance window |
 | `CO_CLIENT_DELETE_REASON_ADMIN_RESET` | An administrator removed the client | None |
-| `Interface UP for Channel Change` | The radio changed channel | Look at RRM and DFS events (chapter 23) |
+| `Interface UP for Channel Change`, with `BSSID_DOWN` | The radio was reset to change channel | Look at RRM and DFS events (chapter 23) |
 
 **A final exercise.** Three clients can't work on SSID `CORP`:
 
 | Client | State | Other evidence | Fault |
 |---|---|---|---|
 | A | Authenticating | Server log: session started, never finished | Client doesn't trust the server certificate |
-| B | Excluded | Server log: Accept, VLAN `Finance`; controller has VLAN `finance` | VLAN name, upper and lower case |
+| B | Excluded | Server log: Accept, VLAN `FINANCE`; the controller only has `ACCOUNTING` | VLAN from RADIUS missing on the controller |
 | C | IP Learn | Capture: Discover, no Offer; other VLANs work | Trunk, relay or scope of this VLAN |
 
 <!-- section: key-points -->
@@ -181,7 +184,7 @@ The delete reason says who ended the session. Most of these are normal:
 
 - Association succeeds before the key exchange: a wrong passphrase appears later, as `MIC mismatch`.
 - 802.1X: start with the RADIUS log. Nothing = path or registration; Reject = read the reason; Timeout = client, often certificate trust.
-- An Accept isn't the end: a VLAN or ACL unknown to the controller excludes the client.
+- An Accept isn't the end: a VLAN or ACL unknown to the controller excludes the client. `aaa-override vlan fallback` avoids it for a VLAN.
 - IP Learn: 120 seconds. Central switching: check the controller trunk. Local switching: check the access point trunk and the flex profile.
 - Webauth Pending: address, DNS, redirect, HTTP, change of authorization, in this order.
 - Session, idle and administrator delete reasons are normal events, not faults.

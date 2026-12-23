@@ -16,14 +16,14 @@ An APDP lets a new model join, but the model gets only the features that the cur
 
 A single controller goes down for a cold patch. An SSO pair doesn't: the standby is patched and reloaded first, a switchover follows, then the other one is patched.
 
-An APSP can be limited to some sites with a **site filter**, and it concerns only the models that it contains. Test it on one site, then extend it. All sites must be back at the same level before you roll out the next service pack to a subset.
+An APSP can be limited to some sites with a **site filter**, and it concerns only the models that it contains. Test it on one site, then extend it: the keyword `clear` of `ap image site-filter` opens the pack to all sites. All sites must be back at the same level before you roll out the next service pack to a subset. A **deactivation ignores the filter** and removes the pack everywhere. During a test, give each access point a primary controller. Otherwise it can move back and forth between a controller with the pack and one without it.
 
 > **Exam trap.** Read what is broken. "Access points of one model restart" calls for an APSP. "A new model doesn't join, and the release can't change" calls for an APDP. "A controller process has a defect" calls for an SMU. A full upgrade would also work in many cases, but it doesn't meet a "smallest impact" requirement.
 
 <!-- section: install-mode | objectives: 6.1.1 -->
 ## Install mode and the add, activate, commit cycle
 
-A 9800 starts in one of two modes. In **bundle mode**, it runs from a single `.bin` file. In **install mode**, the file is expanded into packages, and the controller boots from `bootflash:packages.conf`. Install mode is the recommended one, and pre-download and ISSU **require** it.
+A 9800 starts in one of two modes. In **bundle mode**, it runs from a single `.bin` file. In **install mode**, the file is expanded into packages, and the controller boots from `bootflash:packages.conf`. Install mode is the recommended one. Pre-download, patches (SMU) and ISSU **require** it. Before you add a file, `verify /sha512` lets you compare its hash with the value that Cisco publishes.
 
 Every operation follows the same cycle:
 
@@ -33,7 +33,7 @@ Every operation follows the same cycle:
 | Activate | `install activate` | New software runs, **not permanent** |
 | Commit | `install commit` | The change survives later reloads |
 
-After activation, an **auto-abort timer** runs, six hours by default. Without a commit in that time, the controller goes back to the last committed software. This protects you if the new release cuts your access.
+After activation, an **auto-abort timer** runs, six hours by default. Without a commit in that time, the controller goes back to the last committed software. The same rule applies to `install deactivate`: a patch that you deactivate without a commit comes back. This protects you if the new release cuts your access.
 
 `show install summary` shows the state of each package. This output comes some 18 minutes after an activation:
 
@@ -80,14 +80,14 @@ Number of APs
         Failed to Predownload      : 2
 ```
 
-Don't activate yet. Seven access points are still copying and two have failed (7 + 111 + 2 = 120). Those nine would have to download the image after the restart. Wait, look at the failures, and check in the detailed list that the backup image is the target version.
+Don't activate yet. Seven access points are still copying and two have failed (7 + 111 + 2 = 120). Those nine would have to download the image after the restart. Wait, look at the failures, and check in the detailed list that the backup image is the target version. If it isn't, reload that access point and repeat its pre-download.
 
 The counters add up over several attempts: `clear ap predownload statistics` before a new pre-download keeps them readable.
 
 <!-- section: issu | objectives: 6.1.1 -->
 ## ISSU: upgrading an SSO pair in service
 
-In an **SSO** pair, two controllers act as one: an active controller, and a standby that holds the state of access points and clients. After a switchover, access points keep their CAPWAP tunnels, and clients in the **RUN** state stay connected. Clients that were still authenticating start again.
+In an **SSO** pair, two controllers act as one: an active controller, and a standby that holds the state of access points and clients. After a switchover, access points keep their CAPWAP tunnels, and clients in the **RUN** state stay connected. Clients that were still authenticating start again. If a replaced standby arrives with another release, the active controller can upgrade it automatically, but only when its own image is **committed**.
 
 **ISSU** (in-service software upgrade) uses the pair to replace the software one controller at a time:
 
@@ -115,7 +115,9 @@ Conditions to check first:
 | An upgrade, between releases that Cisco lists as compatible | **Downgrade isn't supported** |
 | No configuration change meanwhile, stable power | The two controllers must stay in step |
 
-Before the commit, `install abort issu` returns to the old release, also one controller at a time. After the commit, a **rollback** is no longer in service: the access points reload all at once.
+Without the word `issu`, `install activate` reloads **both** controllers of the pair at the same time: Wi-Fi is down.
+
+Before the commit, `install abort issu` returns to the old release, also one controller at a time. While the access points restart in groups, use this form: `install abort` alone isn't accepted. After the commit, a **rollback** is no longer in service: the access points reload all at once.
 
 `install auto-abort-timer stop` gives more than six hours for tests. The commit remains necessary.
 
@@ -131,13 +133,15 @@ Without an SSO pair, or for a change of release that ISSU doesn't support, a sec
 3. Activate and commit the new image on WLC-1, which now carries no access point.
 4. Bring the access points back: `ap image move destination WLC-1 10.10.0.5`, entered on WLC-2. The version is the same, so no image is copied.
 
-With the `fallback` keyword in step 2, the return is automatic after WLC-1 has restarted.
+Two keywords change step 2. With `fallback`, you still activate the image on WLC-1 yourself, and the access points return after its restart. With `reset`, WLC-1 activates the new image and reloads by itself. Neither works with a site filter.
 
 The same **rolling** mechanism serves ISSU, N+1 and service packs:
 
 - `ap upgrade staggered` sets the share of access points in each round: 5, 15 or 25 percent, with 15 by default. A smaller share means better coverage and a longer job.
 - The controller picks the access points from the neighbor information of RRM, so that neighbors don't restart together.
-- Clients are first steered away with 802.11v. By default, those that stay are deauthenticated before the restart.
+- Clients are first steered away with 802.11v. Those that stay are deauthenticated before the restart, unless you enter `no ap upgrade staggered client-deauth`.
+- In N+1, an iteration succeeds if enough access points join the destination, 90 percent by default in the web interface. If not, **Terminate** ends the upgrade with a syslog message, and **Ignore** continues.
+- **Mesh** access points aren't in the groups: they restart all together after the last iteration.
 - `show ap upgrade summary` shows the progress.
 
 | Situation | Method |
@@ -150,7 +154,9 @@ The same **rolling** mechanism serves ISSU, N+1 and service packs:
 <!-- section: dashboard-firmware | objectives: 6.1.1 -->
 ## Firmware on the Meraki dashboard
 
-The cloud delivers firmware to the access points; there is no image to copy. The administrator decides **when** and **how**. An automated upgrade is announced by email, usually one to two weeks ahead, and takes place in the **maintenance window** of the network. It can be moved to another date, but you can't opt out of upgrades as such.
+The cloud delivers firmware to the access points; there is no image to copy. The administrator decides **when** and **how**. An automated upgrade is announced by email, usually one to two weeks ahead, and takes place in the **maintenance window** of the network. It can be moved to another date, but you can't opt out of upgrades as such. With a template, each network is upgraded at the chosen hour in its own time zone.
+
+Releases have three stages: **Beta** for tests, **Generally Available** for production, and **Recommended Release**, the most proven one. The firmware status is **Good**, **Warning** (end of maintenance in less than six months) or **Critical** (date passed).
 
 For a wireless network, the **upgrade strategy** is the main choice:
 
@@ -159,7 +165,7 @@ For a wireless network, the **upgrade strategy** is the main choice:
 | **Minimize total upgrade time** (generally the default) | All access points download and restart at almost the same time; clients lose the network for part of it |
 | **Minimize client downtime** | The dashboard forms groups by itself and upgrades one after another; longer |
 
-The dashboard forms the groups from its own data. It doesn't consider AP tags or the VLANs of the SSIDs, and you don't choose the groups.
+The dashboard forms the groups from its own data. It doesn't consider AP tags or the VLANs of the SSIDs, and you don't choose the groups. An access point that can't reach the cloud after its restart returns to the old firmware by itself.
 
 **Rollback**: within 14 days, a network can return to the version that it ran before. Later, it goes to the last production-ready version. Beta firmware is installed only if the network accepts it (or already runs an older beta); try it on a small test network with your own devices.
 
@@ -171,7 +177,8 @@ A short checklist:
 | When | Check |
 | --- | --- |
 | Before | Release notes: every access point model in service is still supported. A new release can drop old models, which then can't join |
-| Before | Copy of the configuration outside the controller, and enough free space in flash (`install remove inactive` deletes packages no longer used) |
+| Before | Copy of the configuration outside the controller. If it uses password encryption, configure this encryption on a new controller **before** you import the copy |
+| Before | Enough free space in flash (`install remove inactive` deletes packages no longer used) |
 | Before | Number of access points and clients, to compare afterwards (`show ap summary`, `show wireless client summary`) |
 | Before | Secondary controllers run the same release, otherwise an access point that changes controller downloads an image again |
 | After | Same number of access points, test clients of each type connected, then `install commit` |

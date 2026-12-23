@@ -10,7 +10,7 @@ A wireless network is rarely one product. The controller connects clients, ISE d
 | ISE and Catalyst 9800 | **RADIUS**, change of authorization | Authentication, VLAN, ACL, security group, accounting |
 | ISE and Catalyst Center | **ERS** (REST) and **pxGrid** | Network devices toward ISE; user and device context toward Catalyst Center |
 | Catalyst 9800 and Spaces | HTTPS, directly or through a **connector** | Positions and presence of clients |
-| Catalyst Center and Spaces | Token | Sites and maps toward Spaces; device locations toward Catalyst Center |
+| Catalyst Center and Spaces | Token | Sites and maps toward Spaces |
 | Dashboard and Spaces | Authorization from the dashboard, or API key | Networks, maps, access points, client locations |
 | Dashboard and Catalyst 9800 | **Meraki tunnel**, TCP 443 | Cloud Monitoring |
 | Dashboard and ISE | RADIUS from the access points | The same decisions as with a controller |
@@ -32,7 +32,7 @@ Index Peer Address  Port  VRF Source Address  State       State Description
 A healthy connection is **Active**. Here it stays in **Connecting**: the controller tries, but the session doesn't come up. Clients still work, since they don't need Catalyst Center. Only Assurance is empty. Check in this order:
 
 1. The controller is reachable and managed in the inventory, with valid credentials.
-2. No firewall blocks TCP 25103 from the controller to Catalyst Center.
+2. No firewall blocks TCP 25103 from the controller to Catalyst Center. The [port list of Catalyst Center](https://www.cisco.com/c/en/us/td/docs/cloud-systems-management/network-automation-and-management/catalyst-center/3-1-x/install_guide/3rdgen/b_cisco_catalyst_center_31x_3rdgen_install_guide/g_plan_deployment_2_x_x_3rdgen/r_communication_ports.html) gives this direction. The 17.18.5 release notes of the controller print the opposite one, but the output above shows who connects: the source is the controller.
 3. `show clock`: the time is inside the validity dates of the certificate.
 4. The certificate of the trustpoint `sdn-network-infra-iwan` is the one that Catalyst Center issued for this device.
 5. If all is correct, use **Update Telemetry Settings** in the inventory to push the subscriptions again.
@@ -51,15 +51,15 @@ A healthy connection is **Active**. Here it stays in **Connecting**: the control
 | Requirement | Detail |
 |---|---|
 | Node | The **primary PAN** in a distributed deployment |
-| ERS | Read/write, enabled on the PAN |
+| ERS | Read/write, enabled on the PAN, without the CSRF check |
 | pxGrid | Enabled on at least one node of the deployment, not necessarily the PAN |
 | Account | Member of **Super Admin**; ERS Admin isn't enough |
 | Certificate | The ISE admin certificate contains its IP address or FQDN |
 | Ports | 443, 5222, 8910 and 9060, open between the two |
 
-The result: when Catalyst Center provisions a device in a site that uses ISE as its AAA server, it **creates the device in ISE**. Nobody types the controller and its secret a second time. In the other direction, ISE gives context, such as the user name and the operating system of wired clients.
+The result: when Catalyst Center provisions a device in a site that uses ISE as its AAA server, it **creates the device in ISE**. Nobody types the controller and its secret a second time. A device that is only assigned to the site, and not provisioned, isn't created. In the other direction, ISE gives context, such as the user name and the operating system of wired clients.
 
-**With the dashboard.** There is no controller, so each access point sends RADIUS requests with its own address, and ISE must know all of them, for example as a subnet. From release 3.2 patch 1, ISE can also synchronize its security groups and their policies to the dashboard, through the dashboard API. The dashboard applies them with its **Adaptive Policy** feature.
+**With the dashboard.** There is no controller, so each access point sends RADIUS requests with its own address, and ISE must know all of them, for example as a subnet. From release 3.2 patch 1, ISE can also synchronize its security groups and their policies to the dashboard, through the dashboard API. The dashboard applies them with its **Adaptive Policy** feature. If you type the groups by hand, each one must have the same **value** on both sides, because RADIUS sends the value, not the name. A group from RADIUS replaces the static group of the SSID.
 
 > **Exam trap.** ERS and pxGrid don't do the same work. ERS is a REST interface: one platform creates or reads objects. pxGrid is a publish and subscribe bus: subscribers receive session information when it changes. RADIUS is neither: it stays between the network device and ISE.
 
@@ -71,7 +71,7 @@ Spaces is a cloud service. It calculates locations and offers applications on to
 | | WLC Direct Connect | Spaces Connector |
 |---|---|---|
 | What it is | The controller talks to the cloud itself | A virtual machine on your site, between network and cloud |
-| Transport to the cloud | HTTPS | HTTPS, a proxy is possible |
+| Transport to the cloud | HTTPS, a proxy is possible | HTTPS, a proxy is possible |
 | Scale | Small deployments only | Recommended for large production |
 | Several controllers | Each one connects | One connector serves several |
 | Applications | Fewer | More, such as OpenRoaming and IoT services |
@@ -90,7 +90,7 @@ WLC-1# show nmsp cloud-services summary
 
 The last command shows whether the service is enabled, whether the connection is up and whether the heartbeat is good.
 
-**With Catalyst Center**, you create a token in Spaces and paste it in Catalyst Center. Sites and maps go to Spaces, and client locations return to the floor maps of Catalyst Center. You draw the maps once.
+**With Catalyst Center**, you create a token in Spaces and paste it in Catalyst Center within **five minutes**. The network must already be connected through the connector. Catalyst Center then exports its maps, and the site hierarchy stays synchronized: you draw the maps once.
 
 **With the dashboard**, an organization administrator with full rights, who doesn't sign in through SAML, connects Spaces from the integrations page. All networks are synchronized by default. To limit this, add the tag `CiscoSpaces` to the networks that you want: only those are then synchronized. Spaces can also change some settings, such as the scanning API or the splash page of an SSID. If you remove the integration, **these settings stay**, and you must remove them by hand.
 
@@ -120,11 +120,19 @@ The controller registers, gets a **Cloud ID**, then opens a tunnel to the cloud 
 - The tunnel uses the **global VRF** only.
 - No web proxy, and no TLS inspection on this traffic.
 
-The dashboard writes the commands that it needs (NETCONF, a user, access lists, telemetry) and puts them back if you delete them. Your WLANs and policies stay on the controller.
+The dashboard writes the commands that it needs (NETCONF, a user, access lists, telemetry) and puts them back if you delete them. Your WLANs and policies stay on the controller. Roaming and client events also need `network-assurance enable`. For an SSO pair, claim both Cloud IDs; only the active controller has a tunnel.
 
-**Global Overview** joins several organizations and several Catalyst Centers in one page. From an alert, single sign-on opens the right Catalyst Center.
+**Global Overview** joins several organizations and several Catalyst Centers in one page. From an alert, single sign-on opens the right Catalyst Center, if the same user name exists on both sides (the passwords can differ) and the browser can reach it.
 
 **The reverse direction** uses the dashboard API. In the Catalyst Center inventory, add a device of type **Meraki Dashboard**, enter the API key and choose the organizations.
+
+**Toward other tools.** Three functions send data out by themselves:
+
+| Function | What it sends |
+|---|---|
+| **Webhook** | Dashboard alerts, or Catalyst Center events, to a web address, for example to open a ticket. The Meraki cloud needs a reachable HTTPS receiver with a publicly signed certificate |
+| **Scanning API** (dashboard) | Wi-Fi devices seen by the access points. Version 3 gives a position only if at least three of them hear the device |
+| **Device analytics** (9800, per WLAN) | On by default. With `device-analytics export`, the controller shares its details and the access point model with compatible clients |
 
 > **Exam trap.** Cloud Monitoring doesn't move access points to the cloud. They stay joined to the controller by CAPWAP. To manage them from the dashboard, you change their **management mode** (chapter 44), and they leave the controller.
 

@@ -79,6 +79,8 @@ What to remember:
 - The same tool follows an access point, with its radio and Ethernet MAC addresses, or a mobility peer, with its IP address.
 - Finish with `clear platform condition all`.
 
+For a support case, the **client debug bundle** (`debug wireless bundle client`) collects the trace, `show` outputs, access point logs and, as an option, a packet capture in one archive. It isn't supported on an SSO pair.
+
 A shortened example:
 
 ```text
@@ -127,7 +129,7 @@ WLC-1# monitor capture DHCP1 stop
 WLC-1# monitor capture DHCP1 export flash:DHCP1.pcap
 ```
 
-**Why `inner mac`?** Between access point and controller, client frames travel inside CAPWAP. The outer header carries the addresses of the access point and the controller. A filter on the outer header never matches a client; `inner mac` looks inside. You can give several addresses, up to ten. They can't be changed while the capture runs: stop, change, start.
+**Why `inner mac`?** Between access point and controller, client frames travel inside CAPWAP. The outer header carries the addresses of the access point and the controller. A filter on the outer header never matches a client; `inner mac` looks inside. You can give up to ten addresses, five at most on one command line. They can't be changed while the capture runs: stop, change, start. The **packet trace** of the data plane has no such option: its MAC or IP filter reads only the outer header.
 
 In the web interface, the same tool is **Packet Capture**. For a rare fault, a **circular** buffer keeps the most recent packets: let it run, and stop it just after the failure.
 
@@ -145,7 +147,7 @@ For packets, **Packet capture** (or **Intelligent Capture**) offers two interfac
 | Discover | Discover, no Offer | Switch port, VLAN, relay or DHCP server |
 | Discover, no Offer | Discover **and** Offer | The answer is lost between the access point and the client |
 
-In **NAT mode**, the access point answers DHCP itself, so nothing on the wire is normal. Start both captures at the same time and compare the same attempt. Useful display filters in Wireshark are `eapol`, `dhcp`, `dns`, `arp`, and the MAC address of the client. The administrator needs full rights on the network: a read-only account can't capture.
+In **NAT mode**, the access point answers DHCP itself, so no DHCP on the wire is normal. It is also the DNS proxy of its clients: their queries leave with the address of the access point. Start both captures at the same time and compare the same attempt. Useful display filters in Wireshark are `eapol`, `dhcp`, `dns`, `arp`, and the MAC address of the client. The administrator needs full rights on the network: a read-only account can't capture.
 
 A **proactive capture** can start by itself when a client fails. It solves the classic problem of the fault that never happens when you look.
 

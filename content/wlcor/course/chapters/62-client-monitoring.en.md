@@ -11,7 +11,7 @@ A user says "Wi-Fi was bad on Monday". Good monitoring lets you answer three que
 | **Data comes from** | The controller itself | The access points, or a 9800 in Cloud Monitoring | Telemetry pushed by the controller, captures from access points |
 | **What you prepare** | Time, syslog, classification, exclusion | Alerts, recipients, syslog | Discovery, site, telemetry |
 
-One rule applies everywhere: **time must be right**. You compare a user's story, a controller trace and a RADIUS log by their timestamps. Configure NTP on the controller, and check the time zone of the dashboard network: its event log uses it.
+One rule applies everywhere: **time must be right**. You compare a user's story, a controller trace and a RADIUS log by their timestamps. Configure NTP on the controller. Set the time zone of the access points in the AP join profile (`timezone use-controller`), and check the time zone of the dashboard network: its event log uses it.
 
 <!-- section: controller-view | objectives: 6.2.1 -->
 ## Reading client states on the controller
@@ -88,7 +88,9 @@ WLC-1(config)# wireless profile policy CORP-POLICY
 WLC-1(config-wireless-policy)# exclusionlist timeout 60
 ```
 
-**Syslog.** Messages of the controller go to the server that you name. Access points have their own syslog setting, in the AP join profile. By default they send to the broadcast address 255.255.255.255, so give them a **unicast** server.
+**Syslog.** Messages of the controller go to the server that you name. `wireless client syslog-detailed` adds a message when a client enters Run, gets a new address in Run, or is deleted from Run. The 17.18 guide shows these messages with severity 7, so the server receives them only with `logging trap debugging`. Access points have their own syslog setting, in the AP join profile. By default they send to the broadcast address 255.255.255.255, so give them a **unicast** server.
+
+**SNMP traps.** Only the access point traps are on by default. For clients, three things are necessary: a host (`snmp-server host`), the type (`snmp-server enable traps wireless bsnMobileStation`) and the events, such as `trapflags client dot11 authfail` or `trapflags client excluded`.
 
 **Device classification.** Enable it once for the controller (**Device Classification**, wireless global settings). The controller then guesses the device type from three sources: the vendor part of the MAC address, DHCP options such as the host name, and the browser name in HTTP requests. A randomized MAC address has no vendor part, so only DHCP and HTTP help.
 
@@ -134,9 +136,9 @@ The problem is authentication: 49 clients stopped there. DHCP at 100 % says noth
 
 Next, filter by SSID, then by access point. All failures on one SSID point to its security settings or its RADIUS server. All failures on one access point point to its switch port or to its registration on the RADIUS server.
 
-**Network Service Health** looks from the other side: success and failure reasons of each RADIUS, DHCP and DNS server.
+**Network Service Health** looks from the other side: success and failure reasons of each RADIUS, DHCP and DNS server. The **roaming** pages sort roams into good (under 250 ms, signal at most 5 dB weaker), suboptimal and bad (3 seconds or more, or a signal more than 10 dB weaker). **Disconnect client** can free a client that stays on a distant access point, but the client chooses the next one itself, perhaps the same.
 
-The **event log** keeps the raw events. Filter it by client and by event type. An access point that loses the cloud stores its events and uploads them later, with the original time. "802.11 disassociation, unknown reason" means that the client left without telling the access point: sleep, loss of coverage or interference.
+The **event log** keeps the raw events. Filter it by client and by event type. Events older than 3 months, up to 12, appear only for a client that you name in the search. An access point that loses the cloud stores its events and uploads them later, with the original time. "802.11 disassociation, unknown reason" means that the client left without telling the access point: sleep, loss of coverage or interference.
 
 <!-- section: dashboard-config | objectives: 6.2.1 -->
 ## Alerts and exports on the dashboard
@@ -144,9 +146,9 @@ The **event log** keeps the raw events. Filter it by client and by event type. A
 Monitoring that nobody opens is useless. Under the network **Alerts** settings, two wireless alerts concern clients:
 
 - **Clients fail to connect to the wireless network**: you choose the SSID, a sensitivity and a duration. The alert covers association, authentication, DHCP and DNS.
-- **Clients have poor signal strength**: SSID, signal quality level and duration.
+- **Clients have poor signal strength**: SSID, signal quality level and duration. At least five clients must be under the level.
 
-Then choose who receives them. An alert that is on, but has no recipient, reaches nobody.
+Then choose who receives them. An alert that is on, but has no recipient, reaches nobody. **All network admins** doesn't include the administrators of the organization.
 
 | Need | Use |
 |---|---|
@@ -154,6 +156,7 @@ Then choose who receives them. An alert that is on, but has no recipient, reache
 | A ticket system must react | **Webhook**: the cloud sends JSON to your HTTP server |
 | A log platform must keep events and URLs | **Syslog**, with the roles that you select |
 | A tool asks for data at regular times | **SNMP** or the dashboard API |
+| An SNMP platform must receive the alerts | **SNMP traps**, sent by the cloud to a **public** address, with `snmp` as a recipient of the alert |
 
 > **Exam trap.** A webhook and the API go in opposite directions. The webhook is sent **by** the cloud when an alert is raised, so your server must be reachable from the internet. With the API, **your** script asks. Administrators who sign in through SAML don't receive email alerts, because the dashboard has no address for them.
 
