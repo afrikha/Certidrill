@@ -13,5 +13,6 @@ Set up on 2026-12-23, during the correction passes of wave 16, on the owner's in
 | Run | Result |
 |---|---|
 | Orchestrator | wave 17 set up |
+| Orchestrator (tâches R) | tâches R-cisco-34 et R-cisco-35 écrites et lancées |
 
 ## Review / FIX notes
