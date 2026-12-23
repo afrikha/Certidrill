@@ -1,0 +1,444 @@
+chapter: 112-bfd-timers-nsf-nsr
+questions:
+- id: spri-qz-112-01
+  objective: "1.7.1"
+  difficulty: 1
+  status: draft
+  type: single
+  stem:
+    en: |
+      A single-hop BFD session is created between two routers that run IS-IS.
+
+      How does BFD learn the address of the neighbor to monitor?
+  body:
+    options:
+    - id: a
+      text: { en: "It sends multicast hello packets on the link." }
+    - id: b
+      text: { en: "The client protocol, IS-IS, gives it the address." }
+    - id: c
+      text: { en: "It reads the addresses of the ARP table of the interface." }
+    - id: d
+      text: { en: "The route processor of the neighbor sends it in an LSP." }
+  answer:
+    optionId: b
+  explanation:
+    correct:
+      en: |
+        BFD has no discovery of its own. A client protocol, here IS-IS, finds the neighbor and asks BFD to monitor its address. When the packets of the neighbor stop, BFD informs the client.
+    options:
+      a:
+        en: "IS-IS sends the hello packets that find neighbors. BFD packets go to an address that is already known."
+      c:
+        en: "An entry in the ARP table doesn't create a BFD session. A client must ask for it."
+      d:
+        en: "LSPs describe the topology. They don't create BFD sessions."
+  references:
+  - title: "RFC 5880: Bidirectional Forwarding Detection (BFD)"
+    url: https://www.rfc-editor.org/rfc/rfc5880.txt
+  - title: "RFC 5882: Generic Application of Bidirectional Forwarding Detection (BFD)"
+    url: https://www.rfc-editor.org/rfc/rfc5882.txt
+- id: spri-qz-112-02
+  objective: "1.7.3"
+  difficulty: 1
+  status: draft
+  type: single
+  stem:
+    en: |
+      With nonstop routing (NSR), the neighbors of a router don't notice the switchover of its route processor, although they support no special function.
+
+      What makes this possible?
+  body:
+    options:
+    - id: a
+      text: { en: "The neighbors keep the routes and mark them as stale." }
+    - id: b
+      text: { en: "The line cards answer the hellos during the switchover." }
+    - id: c
+      text: { en: "The new processor asks the neighbors for their database." }
+    - id: d
+      text: { en: "The standby processor already has the protocol state." }
+  answer:
+    optionId: d
+  explanation:
+    correct:
+      en: |
+        With NSR, the active route processor copies the state of the protocol to the standby one all the time. After the switchover, the standby continues the same sessions, so the neighbors have nothing to do and nothing to see.
+    options:
+      a:
+        en: "This is BGP graceful restart: the neighbors take part in it and must support it."
+      b:
+        en: "NSR doesn't move the hellos to the line cards. This is why very short hold times are still a risk during a switchover."
+      c:
+        en: "This is the principle of NSF with the IETF method. The neighbors must understand the request."
+  references:
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing OSPF"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-ospf.html
+- id: spri-qz-112-03
+  objective: "1.7.1"
+  difficulty: 2
+  status: draft
+  type: single
+  stem:
+    en: |
+      R1 (IOS XR) has an IS-IS adjacency with R2 on GigabitEthernet0/0/0/1. BFD is ready on R2. On R1, `show bfd session` displays no session.
+
+      Based on the exhibit, what should the engineer add?
+  exhibits:
+  - id: e1
+    title:
+      en: "R1 (IOS XR)"
+    body:
+      en: |
+        ```text
+        router isis CORE
+         interface GigabitEthernet0/0/0/1
+          bfd minimum-interval 100
+          bfd multiplier 3
+          point-to-point
+          address-family ipv4 unicast
+        ```
+  body:
+    options:
+    - id: a
+      text: { en: "`bfd fast-detect ipv4` under the interface" }
+    - id: b
+      text: { en: "`bfd all-interfaces` under `router isis CORE`" }
+    - id: c
+      text: { en: "`echo disable` under `bfd` in global configuration" }
+    - id: d
+      text: { en: "`hello-interval 1` under the interface" }
+  answer:
+    optionId: a
+  explanation:
+    correct:
+      en: |
+        On IOS XR, the interval and the multiplier only tune BFD. `bfd fast-detect`, under the client protocol, asks for the session, and it is off by default.
+    options:
+      b:
+        en: "This is the form of IOS XE. On IOS XR, BFD for IS-IS is enabled with `bfd fast-detect`."
+      c:
+        en: "Echo packets are an option of an existing session. Without a client request, there is no session at all."
+      d:
+        en: "Shorter hellos make IS-IS itself faster. They don't start BFD."
+  references:
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing BFD"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-bfd.html
+- id: spri-qz-112-04
+  objective: "1.7.4"
+  difficulty: 2
+  status: draft
+  type: single
+  stem:
+    en: |
+      R1 and R4 (IOS XR) are in the same IS-IS level. After an isolated failure of a link of R1, an engineer measures the times in the exhibit. Flooding between R1 and R4 takes less than 20 ms.
+
+      Which setting should the engineer check first?
+  exhibits:
+  - id: e1
+    title:
+      en: "Time after the failure"
+    body:
+      en: |
+        ```text
+           30 ms   R1: the interface is down, the adjacency is removed
+        5,030 ms   R1: sends its new LSP
+        5,045 ms   R4: receives the LSP
+        5,095 ms   R4: starts its SPF calculation
+        5,210 ms   R4: the new routes are in the forwarding table
+        ```
+  body:
+    options:
+    - id: a
+      text: { en: "The `spf-interval` command on R4" }
+    - id: b
+      text: { en: "The `hello-interval` command on R1" }
+    - id: c
+      text: { en: "The `lsp-gen-interval` command on R1" }
+    - id: d
+      text: { en: "The `lsp-refresh-interval` command on R4" }
+  answer:
+    optionId: c
+  explanation:
+    correct:
+      en: |
+        Detection is fast, and R4 calculates 50 ms after it receives the LSP. The five seconds are lost on R1, between the end of the adjacency and the new LSP. The timer of this step is `lsp-gen-interval`, and its initial wait is probably too long.
+    options:
+      a:
+        en: "R4 starts its calculation 50 ms after the LSP arrives. This is not where the time is lost."
+      b:
+        en: "Hellos matter for the detection. Here the interface went down and R1 reacted after 30 ms."
+      d:
+        en: "This timer controls the periodic refresh of the LSPs of R4, not the reaction to a change on R1."
+  references:
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing IS-IS"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-is-is.html
+- id: spri-qz-112-05
+  objective: "1.7.2"
+  difficulty: 2
+  status: draft
+  type: single
+  stem:
+    en: |
+      R1 (IOS XR) has a single route processor and runs OSPFv2. All its neighbors come from another vendor. They support graceful restart as RFC 3623 describes it, and no proprietary extension. R1 must keep forwarding the traffic when its OSPF process restarts.
+
+      Which command should be configured under `router ospf` on R1?
+  body:
+    options:
+    - id: a
+      text: { en: "`nsr`" }
+    - id: b
+      text: { en: "`nsf ietf`" }
+    - id: c
+      text: { en: "`nsf cisco`" }
+    - id: d
+      text: { en: "`bfd fast-detect`" }
+  answer:
+    optionId: b
+  explanation:
+    correct:
+      en: |
+        RFC 3623 is the IETF method of graceful restart. `nsf ietf` makes R1 use it, and the neighbors act as helpers: they keep announcing the adjacency while R1 rebuilds its database.
+    options:
+      a:
+        en: "NSR needs a standby route processor that holds a copy of the state. R1 has only one processor."
+      c:
+        en: "For OSPF, the Cisco method also needs neighbors that know it. These neighbors support only the IETF method."
+      d:
+        en: "BFD detects failures. It doesn't preserve anything during a restart."
+  references:
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing OSPF"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-ospf.html
+  - title: "RFC 3623: Graceful OSPF Restart"
+    url: https://www.rfc-editor.org/rfc/rfc3623.txt
+- id: spri-qz-112-06
+  objective: "1.7.1"
+  difficulty: 3
+  status: draft
+  type: single
+  stem:
+    en: |
+      R1 and R2 have an asynchronous BFD session without echo packets. Each router calculates its detection time as RFC 5880 describes. The exhibit shows the values that each router announces to the other. Both routers must detect a failure in 500 ms or less.
+
+      Which single change meets the requirement?
+  exhibits:
+  - id: e1
+    title:
+      en: "BFD parameters"
+    body:
+      en: |
+        ```text
+        Router   Desired min TX   Required min RX   Detect multiplier
+        R1       100 ms           100 ms            3
+        R2       400 ms           200 ms            3
+        ```
+  body:
+    options:
+    - id: a
+      text: { en: "On R1, set the multiplier to 1" }
+    - id: b
+      text: { en: "On R2, set the multiplier to 1" }
+    - id: c
+      text: { en: "On R2, set both intervals to 100 ms" }
+    - id: d
+      text: { en: "On R1, set both intervals to 50 ms" }
+  answer:
+    optionId: c
+  explanation:
+    correct:
+      en: |
+        Detection time = multiplier of the peer × the larger of (my required RX, desired TX of the peer). Today, R1 needs 3 × max(100, 400) = 1,200 ms and R2 needs 3 × max(200, 100) = 600 ms. With 100 ms for both intervals on R2, the two results are 3 × 100 = 300 ms.
+    options:
+      a:
+        en: "R2 uses the multiplier of R1: it falls to 200 ms. R1 stays at 1,200 ms."
+      b:
+        en: "R1 falls to 1 × 400 = 400 ms, but R2 stays at 600 ms, because it uses the multiplier of R1."
+      d:
+        en: "The slower side decides. R1 stays at 3 × 400 = 1,200 ms and R2 at 3 × 200 = 600 ms."
+  references:
+  - title: "RFC 5880: Bidirectional Forwarding Detection (BFD)"
+    url: https://www.rfc-editor.org/rfc/rfc5880.txt
+- id: spri-qz-112-07
+  objective: "1.7.4"
+  difficulty: 3
+  status: draft
+  type: multi
+  stem:
+    en: |
+      R1 (IOS XR) has two route processors and IS-IS with `nsr`; the standby is ready. Its neighbors are behind Ethernet switches and support no restart extension. All the routers use `hello-interval 1` and `hello-multiplier 3`. During a switchover, R1 sends no hello for up to 4 seconds. BFD isn't used yet; the line cards of R1 would process its packets, also during a switchover.
+
+      A failure behind a switch must be detected in less than a second, and a switchover must not break an adjacency. Which two changes are needed on the routers? (Choose two.)
+  body:
+    options:
+    - id: a
+      text: { en: "Configure `hello-multiplier 2`" }
+    - id: b
+      text: { en: "Replace `nsr` with `nsf ietf` on R1" }
+    - id: c
+      text: { en: "Set the hello interval back to 10 seconds" }
+    - id: d
+      text: { en: "Set the initial wait of `spf-interval` to 1 ms" }
+    - id: e
+      text: { en: "Enable BFD with 100 ms and a multiplier of 3" }
+    choose: 2
+  answer:
+    optionIds: [c, e]
+  explanation:
+    correct:
+      en: |
+        With hellos every second, the hold time is 3 seconds: too long for the detection, and shorter than the 4 seconds of silence of a switchover. The two needs must be separated. BFD detects the failure in 300 ms. The default hello interval gives a hold time of 30 seconds, which the switchover doesn't exceed.
+    options:
+      a:
+        en: "A hold time of 2 seconds is still over a second, and it makes the loss of adjacencies during a switchover more certain."
+      b:
+        en: "`nsf ietf` needs neighbors that support the restart. These ones don't."
+      d:
+        en: "The SPF calculation starts after the detection. This timer changes nothing in the detection or the switchover."
+  references:
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing IS-IS"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-is-is.html
+  - title: "IP Routing Configuration Guide for Cisco Routing Platforms, IOS XE Releases - Bidirectional Forwarding Detection"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/ip-routing/b-ip-routing/m_irb-bi-fwd-det-0.html
+- id: spri-qz-112-08
+  objective: "1.7.2"
+  difficulty: 3
+  status: draft
+  type: dragdrop
+  stem:
+    en: |
+      Four IOS XR routers run IS-IS. Each one uses a single function of the list. An engineer observes an event on each router.
+
+      Drag the functions on the left to the observations on the right. Each function can be used once or not at all.
+  body:
+    reuse: false
+    items:
+    - id: v1
+      text: { en: "`nsr`" }
+    - id: v2
+      text: { en: "`nsf cisco`" }
+    - id: v3
+      text: { en: "`nsf ietf`" }
+    - id: v4
+      text: { en: "`bfd fast-detect ipv4`" }
+    - id: v5
+      text: { en: "`spf-interval`" }
+    targets:
+    - id: t1
+      text: { en: "Process restart: the neighbors receive a restart TLV and send their database again" }
+    - id: t2
+      text: { en: "Process restart: the router reads the state that it saved; the neighbors know no restart method" }
+    - id: t3
+      text: { en: "Processor switchover: the new active processor already had the adjacencies before the event" }
+    - id: t4
+      text: { en: "Path failure: the adjacency goes down after 300 ms, although the interface is up and the hold time is 30 s" }
+  answer:
+    mapping:
+      t1: v3
+      t2: v2
+      t3: v1
+      t4: v4
+  explanation:
+    correct:
+      en: |
+        The IETF method asks the neighbors for help: the restart TLV of RFC 8706 is in the hellos. The Cisco method reads the adjacencies and LSP information saved on the router itself. NSR keeps the standby processor synchronized before the event. BFD is the only one of these functions that shortens the detection of a path failure.
+    options:
+      v5:
+        en: "This timer delays the SPF calculation. It neither detects a failure nor preserves anything during a restart."
+  references:
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing IS-IS"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-is-is.html
+  - title: "RFC 8706: Restart Signaling for IS-IS"
+    url: https://www.rfc-editor.org/rfc/rfc8706.txt
+- id: spri-qz-112-09
+  objective: "1.7.2"
+  difficulty: 3
+  status: draft
+  type: ordering
+  stem:
+    en: |
+      R1 and R2 negotiated BGP graceful restart for IPv4 unicast. R1 is the only peer of R2. The BGP process of R2 restarts, and R2 preserves its forwarding table. No timer expires during the recovery.
+
+      According to RFC 4724, which five events follow, and in which order? To answer, move the appropriate events from the list to the answer area and arrange them in the correct order.
+  body:
+    count: 5
+    actions:
+    - id: s1
+      text: { en: "R2 selects its best paths, sends its routes, then an End-of-RIB marker" }
+    - id: s2
+      text: { en: "R1 withdraws the routes of R2 from its other peers" }
+    - id: s3
+      text: { en: "R1 marks the routes of R2 as stale and keeps using them" }
+    - id: s4
+      text: { en: "R1 deletes the routes of R2 that are still stale" }
+    - id: s5
+      text: { en: "R2 opens a new session with the Forwarding State bit set" }
+    - id: s6
+      text: { en: "R2 empties its forwarding table to avoid old routes" }
+    - id: s7
+      text: { en: "R1 sends its routes, then an End-of-RIB marker" }
+  answer:
+    sequence: [s3, s5, s7, s1, s4]
+  explanation:
+    correct:
+      en: |
+        R1 loses the session, but keeps the routes as stale. The new OPEN message says that R2 preserved its forwarding state. R2 has no route yet, so it waits for the End-of-RIB marker of R1 before it selects its best paths and announces them. The marker of R2 tells R1 that everything was sent: what is still stale no longer exists.
+    options:
+      s2:
+        en: "Graceful restart exists to avoid this. R1 continues to use the stale routes like the others."
+      s6:
+        en: "R2 must keep its forwarding table during the restart. It updates it after the selection of the best paths."
+  references:
+  - title: "RFC 4724: Graceful Restart Mechanism for BGP"
+    url: https://www.rfc-editor.org/rfc/rfc4724.txt
+- id: spri-qz-112-10
+  objective: "1.7.3"
+  difficulty: 3
+  status: draft
+  type: single
+  stem:
+    en: |
+      R1 (IOS XR) has two route processors, and the standby is ready for BGP and IS-IS. BGP NSR is active. The failure of a process doesn't cause a switchover, because this option isn't configured. The exhibit shows the IS-IS configuration and the neighbors. All the timers have their default values.
+
+      Which adjacency or session goes down in one of these events?
+  exhibits:
+  - id: e1
+    title:
+      en: "R1 (IOS XR) and its neighbors"
+    body:
+      en: |
+        ```text
+        router isis CORE
+         nsr
+         nsf ietf
+
+        Neighbor   Protocol   Restart extensions supported
+        R2         IS-IS      IETF restart
+        R3         IS-IS      none
+        CUST       eBGP       none
+        ```
+  body:
+    options:
+    - id: a
+      text: { en: "The adjacency with R3, if the IS-IS process restarts" }
+    - id: b
+      text: { en: "The adjacency with R2, if the IS-IS process restarts" }
+    - id: c
+      text: { en: "The adjacency with R3, if the route processor switches over" }
+    - id: d
+      text: { en: "The session with CUST, if the route processor switches over" }
+  answer:
+    optionId: a
+  explanation:
+    correct:
+      en: |
+        For IS-IS, NSR covers the switchover, not the restart of the process. NSF covers the restart, and with `nsf ietf` each neighbor must help. R2 can, R3 can't: its adjacency flaps. `nsf cisco` would keep both, because it uses the state saved on R1.
+    options:
+      b:
+        en: "R2 supports the IETF restart. It keeps the adjacency and sends its database again."
+      c:
+        en: "The standby processor has the adjacency, thanks to `nsr`. R3 needs no extension in this case."
+      d:
+        en: "BGP NSR keeps the session on the standby processor. The customer needs no graceful restart."
+  references:
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing IS-IS"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-is-is.html
