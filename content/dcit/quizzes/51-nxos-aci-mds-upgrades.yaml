@@ -1,0 +1,369 @@
+chapter: 51-nxos-aci-mds-upgrades
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcit-qz-51-01
+    objective: "5.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer starts a nondisruptive upgrade of N9K-1. The installer stops with the output of the exhibit.
+
+        Which command names the service that stopped the upgrade?
+    exhibits:
+      - id: out
+        title: { en: "N9K-1, console (extract)" }
+        body:
+          en: |
+            ```text
+            Notifying services about the upgrade.
+            [# ] 0% -- FAIL. Return code 0x401E0066 (request timed out).
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "`show system reset-reason`" } }
+        - { id: b, text: { en: "`show install committed`" } }
+        - { id: c, text: { en: "`show install all failure-reason`" } }
+        - { id: d, text: { en: "`show file bootflash:<image> sha512sum`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "At the start of a nondisruptive upgrade, NX-OS asks all the services whether the upgrade can continue. A service that refuses or doesn't answer aborts it, and `show install all failure-reason` names this service. The switch still runs the old release, without an outage."
+      options:
+        a: { en: "This command lists the resets of the modules. Here nothing was reset." }
+        b: { en: "This command lists the committed packages, such as an SMU. It doesn't explain an aborted upgrade." }
+        d: { en: "This command calculates the checksum of the image. The output shows a service that didn't answer, not a bad image." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Troubleshooting Guide, Release 10.6(x) - Troubleshooting Installations, Upgrades, and Reboots [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/troubleshooting/cisco-nexus-9000-series-nx-os-troubleshooting-guide-106x/m-troubleshooting-installations-upgrades-and-reboots.html
+  # ------------------------------------------------------------------ 2
+  - id: dcit-qz-51-02
+    objective: "5.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The three controllers of an ACI fabric run the new release. The engineer starts the first switch update group, and all its switches stay queued. The controller page shows the state **Data Layer Partially Diverged**.
+
+        What should the engineer repair first?
+    body:
+      options:
+        - { id: a, text: { en: "The images in the bootflash of the queued switches" } }
+        - { id: b, text: { en: "The APIC cluster, until it is **Fully Fit**" } }
+        - { id: c, text: { en: "The vPC pairs of the switches in this group" } }
+        - { id: d, text: { en: "The spines, which must be upgraded before the leaves" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The switches wait for a healthy controller cluster before they start their upgrade. The state shown means that the cluster isn't Fully Fit, so the queue is only a consequence. `acidiag cluster` on the APICs helps to find the cause."
+      options:
+        a: { en: "Nothing points to the images. The cluster state already explains the queue." }
+        c: { en: "The vPC pairs decide which switches may reload together. They don't make a whole group wait." }
+        d: { en: "The fixed order is controllers first, then switches. No rule asks for the spines before the leaves." }
+    references:
+      - title: "Best practice: general failure considerations for ACI switch upgrades | Troubleshoot Failures During the Upgrade and Downgrade Process | Cisco APIC Installation and ACI Upgrade and Downgrade Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/all/apic-installation-aci-upgrade-downgrade/Cisco-APIC-Installation-ACI-Upgrade-Downgrade-Guide/g-troubleshooting-failures-during-the-upgrade-process/general-failure-considerations.html
+      - title: "Cisco APIC Installation and ACI Upgrade and Downgrade Guide - Pre-Upgrade Checklists [Cisco Application Policy Infrastructure Controller (APIC)] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/all/apic-installation-aci-upgrade-downgrade/Cisco-APIC-Installation-ACI-Upgrade-Downgrade-Guide/m-pre-upgrade-checklists.html
+  # ------------------------------------------------------------------ 3
+  - id: dcit-qz-51-03
+    objective: "5.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The servers behind N9K-3 must not lose traffic during its upgrade. Before the work, an engineer asks the switch for the impact. The exhibit shows the result.
+
+        What should the engineer do next?
+    exhibits:
+      - id: imp
+        title: { en: "N9K-3, impact of the upgrade" }
+        body:
+          en: |
+            ```text
+            N9K-3# show install all impact nxos bootflash:nxos64-cs.10.6.4.M.bin
+            ...
+            Module  bootable          Impact  Install-type  Reason
+            ------  --------  --------------  ------------  ------
+                 1       yes      disruptive         reset  default upgrade is not hitless
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Check the impact again with the keyword `non-disruptive`" } }
+        - { id: b, text: { en: "Copy the image again and compare its checksum" } }
+        - { id: c, text: { en: "Look for an intermediate release that supports ISSU" } }
+        - { id: d, text: { en: "Start the upgrade, because the module is bootable" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "By default, the upgrade is disruptive. This reason only says that nobody asked for an ISSU. The engineer adds the keyword `non-disruptive` and reads the new result. Only the reason \"Incompatible image for ISSU\" would show that this path doesn't support an ISSU."
+      options:
+        b: { en: "The module is bootable with this image, and the reason doesn't mention the file." }
+        c: { en: "The output says nothing about the path yet, because an ISSU wasn't requested." }
+        d: { en: "Bootable means that the image can start on the module. The column Impact still announces a reset." }
+    references:
+      - title: "Upgrade the NX-OS software | Upgrade or Downgrade the N9000 Series NX-OS Software | Cisco Nexus 9000 Series NX-OS Software Upgrade and Downgrade Guide, Release 10.6(x) - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/upgrade/cisco-nexus-9000-series-nx-os-software-upgrade-and-downgrade-guide-106x/upgrade-or-downgrade-the-n9000-series-nx-os-software/upgrade-the-nx-os-software.html
+  # ------------------------------------------------------------------ 4
+  - id: dcit-qz-51-04
+    objective: "5.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        MDS-2, a 32-Gbps fabric switch, was upgraded to NX-OS 9.4(5) with an ISSU. No path was lost, and `show version` shows the new release. This upgrade also contained a new supervisor BIOS, but MDS-2 still runs the old BIOS version.
+
+        What should the engineer do to run the new BIOS?
+    body:
+      options:
+        - { id: a, text: { en: "Enter `install all` again with the same two images" } }
+        - { id: b, text: { en: "Install the EPLD bundle of the same release" } }
+        - { id: c, text: { en: "Commit the pending CFS changes of the fabric" } }
+        - { id: d, text: { en: "Plan a disruptive reload of the switch" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "The BIOS update is installed during the ISSU, but the processor loads it only at a disruptive reload. On a 32-Gbps fabric switch, this reload is a separate operation, which can be planned later in a maintenance window."
+      options:
+        a: { en: "The update is already installed. A second installation doesn't make the processor load it." }
+        b: { en: "The EPLD bundle updates programmable logic devices, not the supervisor BIOS." }
+        c: { en: "A pending CFS change would have aborted the upgrade before the start. It has no effect on the BIOS." }
+    references:
+      - title: "Cisco MDS 9000 NX-OS Software and Firmware Upgrade and Downgrade Guide, Release 9.x - Upgrading Cisco MDS NX-OS Release 9.x [Cisco MDS 9000 NX-OS and SAN-OS Software]"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/upgrade/cisco-mds-9000-software-upgrade-downgrade-guide-9x/upgrading-mds-nxos-release-9x.html
+  # ------------------------------------------------------------------ 5
+  - id: dcit-qz-51-05
+    objective: "5.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An ACI update group contains six leaves. Three are upgraded, Leaf104 has failed, and two still wait. The APICs run the new release and are **Fully Fit**. The scheduler has its default settings.
+
+        What should the engineer do?
+    body:
+      options:
+        - { id: a, text: { en: "Resume the group now, and repair Leaf104 after the last leaf is upgraded" } }
+        - { id: b, text: { en: "Repair the cause of the failure on Leaf104, then resume the paused group" } }
+        - { id: c, text: { en: "Return the APICs to the old release, so that they match the waiting leaves" } }
+        - { id: d, text: { en: "Wait, because the scheduler starts the two last leaves after a time limit" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "By default, the scheduler pauses the group when the upgrade of a switch fails, so that the same fault doesn't reach the other switches. It expects someone to find the cause. After the repair, the engineer resumes the paused scheduler."
+      options:
+        a: { en: "The pause protects the two waiting leaves. Without the cause, they could fail in the same way." }
+        c: { en: "Controllers that are newer than the switches are normal during an upgrade. They don't block the leaves." }
+        d: { en: "The scheduler doesn't continue by itself. It waits for a manual action." }
+    references:
+      - title: "Best practice: general failure considerations for ACI switch upgrades | Troubleshoot Failures During the Upgrade and Downgrade Process | Cisco APIC Installation and ACI Upgrade and Downgrade Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/all/apic-installation-aci-upgrade-downgrade/Cisco-APIC-Installation-ACI-Upgrade-Downgrade-Guide/g-troubleshooting-failures-during-the-upgrade-process/general-failure-considerations.html
+  # ------------------------------------------------------------------ 6
+  - id: dcit-qz-51-06
+    objective: "5.1.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Five Nexus 9000 upgrades to the same NX-OS release have a problem. The engineer must choose the next action for each one.
+
+        Drag each action on the left to the finding on the right. Each action can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: reason, text: { en: "Read the failure reason of the installer" } }
+        - { id: epld, text: { en: "Repeat the installation of the EPLD image" } }
+        - { id: reload, text: { en: "Plan a reload of the switch" } }
+        - { id: wait, text: { en: "Wait at least 10 seconds, then enter the command again" } }
+        - { id: tech, text: { en: "Collect the console output and `show tech-support issu`" } }
+        - { id: active, text: { en: "Enter the command on the other supervisor" } }
+      targets:
+        - { id: t1, text: { en: "The installer stopped while it notified the services. The switch never reloaded." } }
+        - { id: t2, text: { en: "A module failed in the middle of an ISSU, and the whole switch rebooted by itself." } }
+        - { id: t3, text: { en: "The new release runs. For the IO FPGA, `Flashed-Version` is newer than `Running-Version`." } }
+        - { id: t4, text: { en: "The upgrade ended with an error. It was entered in slot 28, whose state is `ha-standby`." } }
+        - { id: t5, text: { en: "A colleague's installation has just ended. A new one is rejected, because one is in progress." } }
+    answer:
+      mapping: { t1: reason, t2: tech, t3: reload, t4: active, t5: wait }
+    explanation:
+      correct:
+        en: "A service that blocks the upgrade before the start is named by `show install all failure-reason`. After the start, the changes can't be rolled back: the switch reboots disruptively, and the evidence is in the console output and the ISSU tech-support. Two different versions of an FPGA mean that the new one is programmed and waits for a reload. `install all` runs on the active supervisor only, and a new attempt less than 10 seconds after another one is rejected."
+      options:
+        epld: { en: "The new FPGA version is already in the flash memory. A second installation would not activate it." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Troubleshooting Guide, Release 10.6(x) - Troubleshooting Installations, Upgrades, and Reboots [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/troubleshooting/cisco-nexus-9000-series-nx-os-troubleshooting-guide-106x/m-troubleshooting-installations-upgrades-and-reboots.html
+      - title: "Cisco Nexus 9000 Series FPGA/EPLD Upgrade Release Notes, Release 10.6(4)M - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/epld/nxos-n9k-epld-1064M.html
+  # ------------------------------------------------------------------ 7
+  - id: dcit-qz-51-07
+    objective: "5.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Leaf101 will be upgraded tonight. The pre-upgrade validation reports the fault of the exhibit, which nobody has corrected since June. A backup server on port 1/7 of Leaf101 works today through the EPG BACKUP. The L3Out named OSPF is not used by any application yet.
+
+        Which two statements are correct? (Choose two.)
+    exhibits:
+      - id: flt
+        title: { en: "Fault on Leaf101 (extract)" }
+        body:
+          en: |
+            ```text
+            code      : F0467
+            changeSet : configQual:port-configured-as-l2, configSt:failed-to-apply
+            created   : 2026-06-18T14:02:11.417+00:00
+            descr     : Configuration failed for uni/tn-PROD/out-OSPF node 101 eth1/7
+                        due to Interface Configured as L2
+            severity  : minor
+            ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The upgrade can start without risk, because the fault is minor and existed before" } }
+        - { id: b, text: { en: "The backup server can lose its connection after the reload of Leaf101" } }
+        - { id: c, text: { en: "Leaf101 has refused the L3Out on port 1/7, which works as a Layer 2 port" } }
+        - { id: d, text: { en: "The new release will run the EPG and the routed interface on port 1/7 together" } }
+        - { id: e, text: { en: "The EPG BACKUP must be removed, because port 1/7 leads to a controller" } }
+    answer: { optionIds: [b, c] }
+    explanation:
+      correct:
+        en: "A port is either Layer 2 or Layer 3. The EPG was deployed first, so the leaf refuses the routed interface of the L3Out. After a reload, the leaf receives all its policies again, and the L3Out may be deployed first. The EPG would then be the refused configuration, and the server would stop working. The unused interface of the L3Out should be corrected or deleted before the upgrade."
+      options:
+        a: { en: "The severity describes the present state. The reload can change which of the two configurations is accepted." }
+        d: { en: "The upgrade doesn't change the rule: one port can't be Layer 2 and Layer 3 at the same time." }
+        e: { en: "A port that leads to an APIC gives the reason `port-configured-for-apic`. Here a backup server is connected." }
+    references:
+      - title: "Cisco APIC Installation and ACI Upgrade and Downgrade Guide - Pre-Upgrade Checklists [Cisco Application Policy Infrastructure Controller (APIC)] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/all/apic-installation-aci-upgrade-downgrade/Cisco-APIC-Installation-ACI-Upgrade-Downgrade-Guide/m-pre-upgrade-checklists.html
+  # ------------------------------------------------------------------ 8
+  - id: dcit-qz-51-08
+    objective: "5.1.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        During an ACI upgrade, APIC1 is finished. APIC2 has booted the new release but can't rejoin the cluster, so APIC3 and the switches wait. An old fault, raised weeks ago, says that an EPG couldn't be configured on the leaf port of APIC2, because a controller was connected to it. When APIC2 is back, the upgrade of APIC3 continues by itself.
+
+        Which five actions should the engineer perform, in which order? Each action after the first one needs the result of the previous one.
+    body:
+      count: 5
+      actions:
+        - { id: grp, text: { en: "Start the first switch update group" } }
+        - { id: fit, text: { en: "Wait until the three controllers run the new release and are **Fully Fit**" } }
+        - { id: decom, text: { en: "Decommission APIC2, then commission it again" } }
+        - { id: del, text: { en: "Remove the configuration of this EPG from the port" } }
+        - { id: val, text: { en: "Run the validation for the switches and correct what it finds" } }
+        - { id: look, text: { en: "Check that this EPG is now deployed on the port of APIC2" } }
+        - { id: boot, text: { en: "Reload the leaf with the new switch image" } }
+    answer:
+      sequence: [look, del, fit, val, grp]
+    explanation:
+      correct:
+        en: "While APIC2 was connected, the leaf refused the EPG. The link went down during the reboot of APIC2, so the leaf could deploy the EPG on the port and block the controller. The engineer confirms this, then removes the EPG. When the cluster is complete and Fully Fit, the state of the fabric is checked again before the switches start, because the validation has separate checks for the controllers and for the switches."
+      options:
+        decom: { en: "A controller must not be decommissioned or reloaded in the middle of a failed upgrade. APIC2 itself has no fault here." }
+        boot: { en: "The switches are upgraded after the controllers, in their update groups. The wrong EPG would still be configured after the reload." }
+    references:
+      - title: "Cisco APIC Installation and ACI Upgrade and Downgrade Guide - Pre-Upgrade Checklists [Cisco Application Policy Infrastructure Controller (APIC)] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/all/apic-installation-aci-upgrade-downgrade/Cisco-APIC-Installation-ACI-Upgrade-Downgrade-Guide/m-pre-upgrade-checklists.html
+      - title: "Troubleshoot upgrade resume | Troubleshoot Failures During the Upgrade and Downgrade Process | Cisco APIC Installation and ACI Upgrade and Downgrade Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/all/apic-installation-aci-upgrade-downgrade/Cisco-APIC-Installation-ACI-Upgrade-Downgrade-Guide/g-troubleshooting-failures-during-the-upgrade-process/troubleshoot-upgrade-resume.html
+  # ------------------------------------------------------------------ 9
+  - id: dcit-qz-51-09
+    objective: "5.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        MDS-4 is a fabric switch with one supervisor. Its ISSU started normally, but the control plane stayed down for three minutes, and the upgrade became disruptive. The exhibit shows the state of MDS-4 just before the work. MDS-5, with the same settings, must be upgraded tomorrow.
+
+        What should the engineer change on MDS-5 before the upgrade?
+    exhibits:
+      - id: st
+        title: { en: "MDS-4 before the upgrade" }
+        body:
+          en: |
+            ```text
+            Item                          Value
+            ----------------------------  ----------------------------------
+            Upgrade path                  Supported, nondisruptive
+            Kickstart and system images   Same release, checksums correct
+            FSPF hello / dead interval    20 s / 80 s on all ISLs
+            show cfs lock                 No lock
+            /var/volatile/tmp             4% used
+            SAN Analytics                 Disabled
+            Logging levels                fspf 7, port 7, zone 7
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Raise the FSPF dead interval to 240 seconds on all the ISLs, to cover the longer interruption" } }
+        - { id: b, text: { en: "Return the logging levels to their defaults, and restore them after the work" } }
+        - { id: c, text: { en: "Delete old files until `/var/volatile/tmp` is empty, because the upgrade needs all this space" } }
+        - { id: d, text: { en: "Enable SAN Analytics, so that the state of the flows survives the restart of the services" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "An ISSU of a fabric switch interrupts the control plane for about 80 seconds. Raised logging levels can produce so many messages that the interruption becomes longer, and the upgrade can turn disruptive. Level 7 is a debugging level, left here on three facilities. All the other values of the exhibit meet the conditions. The engineer saves the logging configuration, enters `no logging level all`, upgrades, then restores it."
+      options:
+        a: { en: "The guide asks for the default FSPF timers, 20 and 80 seconds. A change would break a condition that is met today." }
+        c: { en: "The limit is 9 percent, and 4 percent are used." }
+        d: { en: "SAN Analytics must be disabled before an ISSU. Enabled, it would add a problem." }
+    references:
+      - title: "Cisco MDS 9000 NX-OS Software and Firmware Upgrade and Downgrade Guide, Release 9.x - Upgrading Cisco MDS NX-OS Release 9.x [Cisco MDS 9000 NX-OS and SAN-OS Software]"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/upgrade/cisco-mds-9000-software-upgrade-downgrade-guide-9x/upgrading-mds-nxos-release-9x.html
+  # ------------------------------------------------------------------ 10
+  - id: dcit-qz-51-10
+    objective: "5.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Four teams send their plans for nondisruptive upgrades tonight. All the upgrade paths support an ISSU, the images are verified, and no change is pending on any switch. The exhibit shows the plans.
+
+        Which plan can run exactly as it is written, without a refused or disruptive upgrade?
+    exhibits:
+      - id: plan
+        title: { en: "Upgrade plans" }
+        body:
+          en: |
+            ```text
+            Plan  Switches and link                 Start             Relevant settings
+            ----  --------------------------------  ----------------  --------------------------
+            1     N9K-1, N9K-2: vPC peers           Both at 22:00     Same boot mode, LACP normal
+            2     MDS-1, MDS-2: FCIP ISL            Both at 22:00     Default FSPF timers
+            3     MDS-3, MDS-4: Fibre Channel ISL   Both at 22:00     Default FSPF timers
+            4     N9K-7, N9K-8: no link             N9K-8 after       LACP fast rate on the port
+                                                    the end of N9K-7  channels to the servers
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Plan 1" } }
+        - { id: b, text: { en: "Plan 2" } }
+        - { id: c, text: { en: "Plan 3" } }
+        - { id: d, text: { en: "Plan 4" } }
+    shuffle: false
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "Two MDS switches that are connected by Fibre Channel ISLs may run their ISSU at the same time. With the default FSPF timers, the ISL survives the short interruption of the control plane. Each of the other plans breaks a condition of its platform."
+      options:
+        a: { en: "vPC peers are upgraded one at a time. The first peer that starts locks the other one until it has finished." }
+        b: { en: "Switches connected by FCIP ISLs must not run an ISSU at the same time. One must finish before the other starts." }
+        d: { en: "The order is right, but the LACP fast rate isn't supported with a nondisruptive ISSU." }
+    references:
+      - title: "Cisco MDS 9000 NX-OS Software and Firmware Upgrade and Downgrade Guide, Release 9.x - Upgrading Cisco MDS NX-OS Release 9.x [Cisco MDS 9000 NX-OS and SAN-OS Software]"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/upgrade/cisco-mds-9000-software-upgrade-downgrade-guide-9x/upgrading-mds-nxos-release-9x.html
+      - title: "NX-OS software upgrade guidelines | Upgrade or Downgrade the N9000 Series NX-OS Software | Cisco Nexus 9000 Series NX-OS Software Upgrade and Downgrade Guide, Release 10.6(x) - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/upgrade/cisco-nexus-9000-series-nx-os-software-upgrade-and-downgrade-guide-106x/upgrade-or-downgrade-the-n9000-series-nx-os-software/nx-os-software-upgrade-guidelines.html
