@@ -75,6 +75,7 @@ Set up on 2026-12-23, during the correction passes of wave 13, on the owner's in
 | Q-wlsi-8a | 27 questions, 0 problème ; chapitre 81 à corriger (listes AAA nommées de NETCONF depuis 17.9.1) |
 | Q-wlsi-6b | 44 questions, 0 problème ; quelques symptômes BYOD déduits de règles documentées ; chapitres 63 et 64 à compléter ; une lecture de www.cisco.com avec une commande locale |
 | Q-wlsi-7a | 49 questions, 0 problème ; règle « PDF seulement » du chapitre 71 à vérifier ; chapitres 71, 72 et 73 à compléter ; deux lectures de www.cisco.com dans un même message, git status et git log en lecture seule |
+| Q-wlsi-6c | 50 questions, 0 problème ; question 6a phones-keep-the-old-address à vérifier ; cinq lectures de www.cisco.com avec une commande locale |
 
 ## Review / FIX notes
 - WLCOR: no question on a wrong clock or certificate that stops an access point from joining until a Cisco page says it. PMF with Wi-Fi 7 (required or optional) differs between the controller guide and the Meraki guide: no question on it. Wi-Fi 7: no page read says that WLAN settings must be equal on all links.
