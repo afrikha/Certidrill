@@ -112,6 +112,8 @@ The colors of a definition belong to the IGP: `affinity-map RED bit-position 23`
 
 > **Exam trap.** A router that doesn't participate is never on the path, even if it is the best way. Not every router has to participate, but those that do must form a connected topology to the destination.
 
+Between areas or levels, a router sees only the first part of the path. With `prefix-metric` in the definition, the border routers announce the metric of the algorithm with each prefix, and the ingress compares complete paths.
+
 <!-- section: flex-algo-srv6 | objectives: 4.4.3 -->
 ## One locator per algorithm
 
@@ -157,7 +159,7 @@ route-policy SELECT-LOCATOR
 end-policy
 ```
 
-This policy is used with `alloc mode route-policy SELECT-LOCATOR` in the BGP address family.
+This policy is used with `alloc mode route-policy SELECT-LOCATOR` in the BGP address family. `203.0.113.0/24` matches this exact prefix only: write `203.0.113.0/24 le 32` to include the longer ones.
 
 RFC 9352 says that a Flexible Algorithm locator should **not** be advertised as an ordinary IPv6 prefix: routers would then forward it on algorithm 0. A router without the algorithm has no route to the locator and drops the packet, unless a default or summary route covers it. To summarize on IOS XR: `summary-prefix 2001:db8:80::/44 algorithm 128 explicit`, where `explicit` accepts only contributors of the same algorithm.
 

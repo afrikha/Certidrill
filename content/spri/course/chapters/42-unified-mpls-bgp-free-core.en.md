@@ -122,9 +122,9 @@ On IOS XE the same three ideas have other names:
 | Need | IOS XR | IOS XE |
 | --- | --- | --- |
 | Send labels with IPv4 routes | `address-family ipv4 labeled-unicast` on the neighbor, and `allocate-label` | `neighbor 10.0.0.3 send-label` in `address-family ipv4` |
-| Change the next hop of reflected iBGP routes | `next-hop-self` and `ibgp policy out enforce-modifications` | `neighbor 10.0.0.1 next-hop-self all` |
+| Change the next hop of reflected iBGP routes | `next-hop-self` and `ibgp policy out enforce-modifications` | `neighbor 10.0.0.1 next-hop-self all`, or an outbound route map with `set ip next-hop` |
 
-> **Exam trap.** On an IOS XE reflector, `next-hop-self` without `all` changes only the routes learned from eBGP. On IOS XR, `next-hop-self` alone does nothing to the reflected labeled routes.
+> **Exam trap.** On an IOS XE reflector, `next-hop-self` without `all` doesn't change the reflected routes. On IOS XR, `next-hop-self` alone does nothing to the reflected labeled routes.
 
 <!-- section: unified-faults | objectives: 4.1.3 -->
 ## Locate the fault: where does the route stop?
@@ -191,6 +191,7 @@ The fix is to enable LDP on the link.
 | Loopbacks answer, all customer prefixes behind one PE fail | The LSP to that PE's loopback, router by router |
 | One prefix fails, the others behind the same PE work | BGP, not the core: the route or its next hop |
 | Prefixes with one next hop fail, and this address is an external link | `next-hop-self` missing on the egress PE |
+| Only a new PE fails, and the core gives labels to a list of loopbacks | The BGP next hop: with `next-hop-self`, it is the source address of the session. It must be in the list |
 | Failure begins the day that BGP is removed from the core | A hop that was forwarding on IP, without anyone noticing |
 
 The last line gives the order of a migration: check the labels of each PE loopback on each core router first, then remove BGP.

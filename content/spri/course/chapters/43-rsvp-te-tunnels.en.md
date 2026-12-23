@@ -93,7 +93,7 @@ Two lines decide. `Path: not valid` says that the fault is at the headend's comp
 | A link without TE, or TE missing from the IGP on one router | The link is absent from the TE topology |
 | Tail in another area or level | The tail isn't in the TE topology of the headend |
 | `destination` isn't the TE router ID of the tail | Compare it with the `MPLS TE Id` of the topology |
-| Explicit path with an address that no longer exists | `Explicit path has unknown address` in the last error |
+| Explicit path with an address that no longer exists | `Explicit path has unknown address` in the last error (IOS XE) |
 | No destination configured (IOS XR) | `Reason for the tunnel being down: No destination is configured` |
 
 For a tail in another area, the documented form is an explicit path with **loose** hops (`next-address loose`) through the area border routers.
@@ -163,13 +163,13 @@ The tunnel is healthy, and nothing points to it. **A tunnel that is up attracts 
 | Static route: `router static`, `address-family ipv4 unicast`, `172.16.0.1/32 tunnel-te 1` | That prefix | Headend only |
 | Forwarding adjacency | What the SPF of any router sends over the "link" | The whole IGP area: the tunnel is announced as a link |
 
-By default, autoroute gives the tunnel the metric of the shortest IGP path to the tail, even if the tunnel takes a longer one. `autoroute metric relative` (from -10 to 10) or `absolute` changes it.
+By default, autoroute gives the tunnel the metric of the shortest IGP path to the tail, even if the tunnel takes a longer one. `autoroute metric relative` (from -10 to 10) or `absolute` changes it. The metric only compares the route through the tunnel with other routes to the same prefix.
 
 Three cases to separate:
 
 - Traffic to a prefix behind R4 uses the tunnel, traffic to R2 doesn't. This is normal: R2 isn't behind the tail.
 - Another router, R5, should prefer the tunnel of R1, and ignores it. Autoroute stays inside R1. This requirement needs a forwarding adjacency.
-- The forwarding adjacency is configured on R1 and no router uses it. The IGP needs a tunnel in **both** directions, R1 to R4 and R4 to R1, each with a forwarding adjacency. Otherwise it is announced and not used.
+- The forwarding adjacency is configured on R1 and no router uses it. The IGP needs a tunnel in **both** directions, R1 to R4 and R4 to R1, each with a forwarding adjacency. Otherwise it is announced and not used. On IOS XE, don't add `autoroute announce` to such a tunnel. The IOS XR guide names IS-IS as the supported IGP.
 
 > **Exam trap.** For a tunnel that is up with `AutoRoute: disabled`, more bandwidth, a new path option or a check of LDP changes nothing. The fix is a steering method.
 
@@ -190,7 +190,7 @@ mpls traffic-eng
   backup-path tunnel-te 2
 ```
 
-If one of the two is missing, the tunnel is up and unprotected, and nobody notices before the failure. Check with `show mpls traffic-eng fast-reroute database`. The backup tunnel must avoid the link that it protects. BFD (chapter 112) can detect the failure faster.
+If one of the two is missing, the tunnel is up and unprotected, and nobody notices before the failure. Check with `show mpls traffic-eng fast-reroute database`. The backup tunnel can't pass through the interface that it protects, and a tunnel with `fast-reroute` can't be a backup tunnel. BFD (chapter 112) can detect the failure faster.
 
 A tunnel can also stay on a long path after the repair of the link. The headend looks for a better path at intervals: the IOS XR output shows `Periodic reoptimization: every 3600 seconds`. Affinity and shared risk link groups (SRLG) are only further constraints here; chapters 46 and 47 use them in segment routing.
 

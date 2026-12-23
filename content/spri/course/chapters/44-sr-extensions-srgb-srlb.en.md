@@ -56,7 +56,7 @@ router ospf 1
 - In OSPF, `segment-routing mpls` can be set for the process or for one area. In IS-IS, it belongs to the address family.
 - `prefix-sid absolute 16004` gives the same SID with the default SRGB. The value must be inside the SRGB.
 - IS-IS needs **wide metrics**: the old TLVs have no place for these fields.
-- Dynamic adjacency SIDs need no configuration. They change after a reload. A manual one survives it: `adjacency-sid index 10` or `adjacency-sid absolute 15010`, under the interface. It is **unprotected** unless you add `protected`.
+- Dynamic adjacency SIDs need no configuration. They change after a reload. A manual one survives it: `adjacency-sid index 10` or `adjacency-sid absolute 15010`, under the interface. It is **unprotected** unless you add `protected`, and it is supported on point-to-point interfaces: a LAN interface between two routers needs `point-to-point` first.
 
 IOS XE works in another order. Segment routing is enabled globally first, and the SID is written in a global map, not under the loopback:
 
@@ -96,6 +96,8 @@ The first line belongs to the router, the second to its prefix.
 | V and L | A label value with local meaning, not an index. Both 0 for an index | Automatic |
 
 By default P is 0: the penultimate router removes the label. `explicit-null` keeps a label up to the last router, for example to preserve the traffic class marking. When P is 0, the E flag is ignored.
+
+A border router that announces the SID of **another** router into the next area or level sets P and clears E (RFC 8665, RFC 8667). It isn't the end of the path, so it must receive the label. In IS-IS it also sets R. OSPF calls the P flag NP.
 
 Algorithm 0 is the normal shortest path. Values 128 to 255 are flexible algorithms (chapter 49).
 
@@ -139,6 +141,8 @@ Two points are particular to IOS XR:
 
 - The SRGB must be configured **explicitly** for BGP, even if it is the default range.
 - If BGP was configured first and segment routing after it, BGP doesn't know the SRGB. It keeps giving labels from the dynamic range, until the BGP process is restarted.
+
+A **BGP peer SID** is another object, with a local meaning. With `egress-engineering` on an eBGP neighbor, the border router gives this neighbor a label: a packet that arrives with it leaves towards the neighbor, whatever the best path is. A manual value, `peer-node-sid index 120`, comes from the **SRLB**: 15120.
 
 > **Exam trap.** The index is visible in the BGP route, but the local label is 24017. The route is good. The router doesn't derive the label: look for a missing explicit `global-block`, or a BGP process that is older than it.
 

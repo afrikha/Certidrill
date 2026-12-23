@@ -190,7 +190,7 @@ In a per-flow policy, forward class 0 is the default class unless another is con
    path-invalidation drop
 ```
 
-The policy then stays up in the control plane and drops its traffic while no path is valid.
+The policy then stays up in the control plane and drops its traffic while no path is valid. A second candidate path without the constraint is still valid: it takes the traffic, over RED links if they are shorter.
 
 <!-- section: verify-troubleshoot | objectives: 4.3.1, 4.3.2 -->
 ## Verifying and finding the fault

@@ -109,7 +109,7 @@ On IOS XE, the interface setting wins over the process in IS-IS, and the area se
 
 On IOS XR, the IGP programs a backup of up to three labels itself, the label of the destination included. For more, up to ten, it creates an SR policy automatically.
 
-**Microloops** appear when routers converge at different speeds. They concern other routers, or the moment after the repair. Microloop avoidance is a separate function, which completes TI-LFA.
+**Microloops** appear when routers converge at different speeds. They concern other routers, or the moment after the repair. Microloop avoidance is a separate function, which completes TI-LFA. On IOS XR, it is `microloop avoidance segment-routing`, under the IS-IS address family or the OSPF process.
 
 On IOS XE, TI-LFA in OSPF protects both LDP and IP traffic. So its benefit can come **before** the services leave LDP.
 
@@ -152,7 +152,7 @@ The range counts prefixes and SIDs together: 10.0.0.5 has index 5, 10.0.0.6 inde
 - Two steps are necessary: **write** the map, and **announce** it with `advertise-local`. In OSPF, the second line is under the process.
 - The other routers are clients by default. `segment-routing prefix-sid-map receive disable` stops this.
 - The server works in the control plane only. It can be anywhere in the IGP area or level, outside the path of the traffic.
-- Between IS-IS levels, add `domain-wide`.
+- Between IS-IS levels, add `domain-wide`. Each IS-IS instance needs its own server.
 - Use two servers with the **same** map for redundancy.
 - If a prefix has a SID in its **own** advertisement and another from a server, the first one wins.
 

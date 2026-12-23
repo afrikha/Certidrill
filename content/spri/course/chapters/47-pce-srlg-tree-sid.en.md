@@ -60,7 +60,9 @@ segment-routing
 - **Precedence**: 0 to 255, the **lowest** value is the best PCE. With equal values, the highest address wins.
 - **`report-all`** reports every policy to the PCE, including those that R1 computed itself.
 - **Security**: a `keychain` on the PCC, TCP-AO on the SR-PCE. TCP-AO and MD5 can't be used together.
-- **`state-sync`** makes two SR-PCEs exchange what their clients report.
+- **`state-sync`** makes two SR-PCEs exchange what their clients report. Configure it on both: on one only, the state passes in one direction.
+- **`timers delegation-timeout`**, under `pcc`: how long a delegated policy stays up without a PCE (60 seconds by default).
+- **`maximum-sid-depth`**: if the path needs more SIDs, the PCE answers "no path".
 
 The topology. A router of the domain that the SR-PCE doesn't belong to exports its link-state database:
 
@@ -98,7 +100,7 @@ Peer address: 10.0.0.101, Precedence: 200
   Capabilities: Stateful, Update, Segment-Routing, Instantiation
 ```
 
-If the best PCE is lost, the PCC can delegate its policies to the other one. `Instantiation` is the capability that PCE-initiated policies need.
+If the best PCE is lost, the PCC can delegate its policies to the other one. `Instantiation` is the capability that PCE-initiated policies need, on both sides.
 
 **IOS XE** uses other words for the same client. The guide shows `mpls traffic-eng pcc peer 10.0.0.100 source 10.0.0.2 precedence 100`, a tunnel with `path-option 10 dynamic pce segment-routing`, and `show pce client peer`. The lowest precedence wins there too; the default is 255.
 
@@ -111,7 +113,7 @@ If the best PCE is lost, the PCC can delegate its policies to the other one. `In
 <!-- section: disjoint-paths | objectives: 4.3.3, 4.3.4 -->
 ## Disjoint paths
 
-A customer buys two circuits that must not fail together. Each policy joins the same **disjoint group**, and the SR-PCE computes the pair. The two policies may start on different head-ends.
+Two circuits must not fail together. Each policy joins the same **disjoint group**, and the SR-PCE computes the pair. The two policies may start on different head-ends.
 
 ```text
 segment-routing
@@ -147,7 +149,7 @@ In **strict** mode the computation stops, no new path is returned, and the exist
 <!-- section: srlg | objectives: 4.3.4 -->
 ## SRLG: declaring what fails together
 
-Routing sees R1–R2 and R1–R3 as independent links, but one digger cuts both. An **SRLG** is a number that you give to every link that shares a risk: a duct, a fiber, an optical shelf. A link can belong to several groups. The value comes from your knowledge of the physical network.
+Routing sees R1–R2 and R1–R3 as independent links, but one digger cuts both. An **SRLG** is a number that you give to every link that shares a risk: a duct, a fiber, an optical shelf. A link can belong to several groups.
 
 On IOS XR, membership is global configuration:
 
@@ -162,9 +164,9 @@ srlg
  name DUCT-A value 100
 ```
 
-OSPF and IS-IS flood the values with the other traffic engineering attributes, and BGP-LS has a TLV for them (RFC 9552). The computing node therefore needs two things: the group configured on **every** link concerned, and the attribute in its topology.
+OSPF and IS-IS flood the values with the other TE attributes, and BGP-LS has a TLV for them (RFC 9552). The computing node therefore needs two things: the group configured on **every** link concerned, and the attribute in its topology.
 
-Back to the case, with two policies in one group:
+With two policies in one group:
 
 | Type | Best pair | Total cost | Why |
 | --- | --- | --- | --- |
@@ -188,7 +190,7 @@ The standard TI-LFA option looks only at **directly connected** links. A backup 
 <!-- section: tree-sid-concept | objectives: 4.3.5 -->
 ## Tree SID: a multicast tree without a tree protocol
 
-**Tree SID** carries multicast over segment routing. The core runs neither PIM nor mLDP: the SR-PCE computes a point-to-multipoint (P2MP) tree and programs each node through PCEP. Every node of the tree, transit routers included, must therefore be a **PCC**. On Cisco routers it exists on IOS XR only.
+**Tree SID** carries multicast over segment routing. The core runs neither PIM nor mLDP: the SR-PCE computes a point-to-multipoint (P2MP) tree and programs each node through PCEP. Every node of the tree, transit routers included, must therefore be a **PCC**. On Cisco routers: IOS XR only.
 
 RFC 9524 calls the state on each node a **replication segment**: an incoming SID, and a list of branches. A packet arrives with the Tree SID label, and the node sends one copy per branch.
 
@@ -234,7 +236,7 @@ The label comes from the **SRLB** (15000 to 15999 by default). The edge routers 
 | Root | `router pim`, `vrf`, `address-family ipv4`: `sr-p2mp-policy TV`, then `static-group <group> <source>` |
 | Leaf | `multicast-routing`, `vrf`, `address-family ipv4`: `static sr-policy TV` |
 
-A static tree is controlled by one SR-PCE: give its nodes a single PCE. SR-PCE high availability isn't supported for static trees entered in the CLI.
+SR-PCE high availability isn't supported for static trees entered in the CLI: give their nodes a single PCE.
 
 **Dynamic tree.** For multicast VPN, the PEs find each other with BGP. Under `multicast-routing`, in the VRF address family, they need `bgp auto-discovery segment-routing` and a tree type:
 

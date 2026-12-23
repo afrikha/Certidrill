@@ -25,7 +25,7 @@ The function value says nothing by itself: `00d4` on R6 and `00d4` on R5 can be 
 | End.DT6 | The same for IPv6 | Per-VRF VPN label |
 | End.DT46 | The same for both | Per-VRF VPN label |
 
-A SID isn't an interface address. A packet whose destination is an ordinary interface address isn't processed as a segment.
+A SID isn't an interface address. A packet whose destination is an ordinary interface address isn't processed as a segment: if other segments are left, the router discards it (RFC 8754).
 
 > **Exam trap.** Locator against function: if a remote router has no route, look at the locator in the IGP. If the packet reaches the right node and is then handled wrongly, look at the function.
 
@@ -174,6 +174,8 @@ Overhead, with 40 bytes for the IPv6 header, 8 for the fixed part of the SRH and
 With a single segment, the SRH may be omitted. A service without traffic engineering is therefore a plain IPv6 packet to the service SID: no SRH at all. IOS XE supports only H.Encaps.Red as head-end behavior.
 
 The core MTU must allow for this overhead, since the head-end adds it to every packet.
+
+**Protect the SIDs.** Anyone who can send a packet to a SID activates it, even without an SRH. RFC 8754 therefore asks for a filter on each external interface of the domain, which drops the incoming packets with a destination in the SID block.
 
 <!-- section: troubleshooting | objectives: 4.4.1, 4.4.2 -->
 ## Finding the fault

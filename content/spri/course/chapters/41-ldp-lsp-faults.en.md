@@ -48,6 +48,8 @@ The transport address with the higher value opens the TCP connection to port 646
 
 Two links between the same routers share one session, so they must announce the same transport address. The option that uses the interface address (`discovery transport-address interface`) breaks this rule on parallel links.
 
+LDP can't be enabled on a loopback. On a `tunnel-te` interface it uses **targeted** hellos, which IOS XR refuses by default: the tail needs `discovery targeted-hello accept`.
+
 The repair for P2:
 
 ```text
@@ -66,11 +68,13 @@ To avoid a forgotten interface, `mpls ldp auto-config` under `router ospf` enabl
 
 By default, IOS XR gives a label to every IGP prefix, announces all of them and accepts all of them. Three filters can change this, and each leaves its own trace.
 
-| Filter on IOS XR, under `mpls ldp` | Configured on | Trace for the prefix |
+| Filter on IOS XR, under `mpls ldp`, `address-family ipv4` | Configured on | Trace for the prefix |
 | --- | --- | --- |
 | `label local allocate for` | The router that should give the label | **No local binding** on that router |
 | `label local advertise` | The router that should give the label | Local binding there, no remote binding on the neighbor |
 | `label remote accept` | The router that receives | The same trace: compare the two configurations |
+
+The command reference calls them `label allocate`, `label advertise` and `label accept`. There, `label advertise disable` stops the labels of every prefix that no other `label advertise` line covers. After a change that accepts a prefix refused before, reset the session with `clear mpls ldp neighbor`.
 
 A typical story: an access list permits the loopbacks of the existing PEs, to keep the tables small. A new PE has a loopback outside the list. The IGP knows it, no router gives a label for it, and only the services of the new PE fail.
 
@@ -109,7 +113,7 @@ The command belongs to the IGP, for the whole process, an area or an interface i
 
 Without another path, the link is still used, even at the maximum metric: a worse link is better for IP than no link. The labeled traffic is still lost there. Synchronization avoids a bad link; it doesn't repair LDP.
 
-**Session protection** answers another need. With `session protection` under `mpls ldp`, targeted hellos keep the session alive through another path while the link is down. The labels are still there when it returns, so LDP converges sooner.
+**Session protection** answers another need. With `session protection` under `mpls ldp`, targeted hellos keep the session alive through another path while the link is down. The labels are still there when it returns, so LDP converges sooner. A configured `duration` limits this protection: after a longer failure, the session is closed.
 
 > **Exam trap.** A link that suddenly has a metric of 65535 isn't an OSPF fault, and changing the OSPF cost isn't the repair. Look at `show mpls ldp igp sync`, then find out why the session isn't up.
 
