@@ -1,0 +1,353 @@
+chapter: 15-vlan-central-switching-flex-acl
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: wlsi-qz-15-01
+    objective: "1.2.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer wants to use VLAN-based central switching for some users of an 802.1X WLAN, on FlexConnect access points. Which switching mode must the policy profile of this WLAN have?
+    body:
+      options:
+        - { id: a, text: { en: "Central switching, because some of the users need it" } }
+        - { id: b, text: { en: "Central switching, with a split tunnel ACL for the others" } }
+        - { id: c, text: { en: "Local switching, because central is the exception" } }
+        - { id: d, text: { en: "Either of them, because the returned VLAN replaces the mode" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The feature is made for a locally switched WLAN. Clients stay local, except those whose VLAN, returned by the RADIUS server, is missing on the access point and exists on the controller.
+      options:
+        a: { en: "With central switching in the policy profile, the data of all the clients goes to the controller. There is no exception to make." }
+        b: { en: "A split tunnel ACL chooses by destination, not by user. It doesn't make some users local." }
+        d: { en: "The returned VLAN doesn't replace the mode. A centrally switched WLAN remains central for everybody." }
+    references:
+      - title: "Cisco Catalyst 9800 FlexConnect Branch Deployment Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/technical-reference/cat-9800-flexconnect-branch-deployment-guide-og.html
+
+  # ------------------------------------------------------------------ 2
+  - id: wlsi-qz-15-02
+    objective: "1.2.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A WLAN uses FlexConnect local switching. An ACL created on the Catalyst 9800 must filter its clients. Why must this ACL also be in the flex profile of the site?
+    body:
+      options:
+        - { id: a, text: { en: "The access point filters this traffic, so it needs the list" } }
+        - { id: b, text: { en: "The branch switch filters this traffic and reads the flex profile" } }
+        - { id: c, text: { en: "The controller filters this traffic only for ACLs of a flex profile" } }
+        - { id: d, text: { en: "The RADIUS server reads the entries of the list in the flex profile" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          With local switching, client data leaves the access point directly into the local network and never reaches the controller. The access point must therefore filter it. The flex profile pushes the ACL, defined on the controller, to the access points of the site.
+      options:
+        b: { en: "The switch receives frames, not the configuration of the controller. It doesn't know the flex profile." }
+        c: { en: "The controller can't filter packets that it doesn't receive. It filters the data of centrally switched WLANs." }
+        d: { en: "The RADIUS server can return the name of an ACL. It doesn't read the entries on the controller." }
+    references:
+      - title: "Understand FlexConnect on Catalyst 9800 Wireless Controller"
+        url: https://www.cisco.com/c/en/us/support/docs/wireless/catalyst-9800-series-wireless-controllers/213945-understand-flexconnect-on-9800-wireless.html
+
+  # ------------------------------------------------------------------ 3
+  - id: wlsi-qz-15-03
+    objective: "1.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Tablets of a locally switched WLAN receive the ACL of the exhibit from the FlexConnect access points. The web application works. What happens to a ping that a tablet sends to the server 10.30.8.5?
+    exhibits:
+      - id: acl
+        title: { en: "ACL of the tablets" }
+        body: |
+          ```text
+          ip access-list extended TABLET
+           10 permit udp any eq bootpc any eq bootps
+           20 permit udp any eq bootps any eq bootpc
+           30 permit tcp any host 10.30.8.5 eq 443
+           40 permit tcp host 10.30.8.5 eq 443 any
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The access point sends it to the controller, which filters it" } }
+        - { id: b, text: { en: "The access point drops it, because no entry permits it" } }
+        - { id: c, text: { en: "The access point forwards it, because no entry denies it" } }
+        - { id: d, text: { en: "The server receives it, but its answer is dropped" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          An extended ACL ends with an implicit deny. The entries permit DHCP and HTTPS only. A ping uses ICMP and matches none of them, so the access point drops it before it reaches the local network.
+      options:
+        a: { en: "This would be the meaning of an unmatched packet in a split tunnel ACL. This list filters clients of a locally switched WLAN." }
+        c: { en: "A packet needs a `permit` entry to pass. The absence of a `deny` entry doesn't permit anything." }
+        d: { en: "This would be true if the list permitted ICMP toward the server only. Here, the request itself has no `permit` entry." }
+    references:
+      - title: "Cisco Catalyst 9800 Series Wireless Controller Software Configuration Guide, Cisco IOS XE 17.18.x - IPv4 ACLs"
+        url: https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/17-18/config-guide/b_wl_17_18_cg/m_conf_ipv4_acl_ewlc.html
+
+  # ------------------------------------------------------------------ 4
+  - id: wlsi-qz-15-04
+    objective: "1.2.3"
+    difficulty: 2
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Three ACLs on a Catalyst 9800 contain the same entry, `deny ip any 10.9.0.0 0.0.255.255`. Each ACL has a different use on FlexConnect access points. Drag the effects of this entry on the left to the uses on the right. Each effect can be used once or not at all.
+    body:
+      items:
+        - { id: drop, text: { en: "Traffic to 10.9.0.0/16 is dropped" } }
+        - { id: tunnel, text: { en: "Traffic to 10.9.0.0/16 goes to the controller" } }
+        - { id: noredir, text: { en: "Traffic to 10.9.0.0/16 isn't sent to the portal" } }
+        - { id: local, text: { en: "Traffic to 10.9.0.0/16 is switched locally" } }
+      targets:
+        - { id: t1, text: { en: "`ipv4 acl` in the policy profile of a locally switched WLAN" } }
+        - { id: t2, text: { en: "`flex split-mac-acl` in the policy profile of a centrally switched WLAN" } }
+        - { id: t3, text: { en: "Redirect ACL for central web authentication, as written on the controller" } }
+    answer:
+      mapping: { t1: drop, t2: tunnel, t3: noredir }
+    explanation:
+      correct:
+        en: |
+          The use of an ACL gives its meaning to `deny`. A WLAN ACL filters, so the packets are dropped. A split tunnel ACL chooses a path, and `deny` means "not local", so the packets go to the controller. A redirect ACL says which traffic is redirected to the portal, and `deny` means "no redirection".
+      options:
+        local: { en: "This is the effect of `permit` in a split tunnel ACL. No use of `deny` in the list has it." }
+    references:
+      - title: "Configure CWA on Catalyst 9800 WLC and ISE - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/wireless/catalyst-9800-series-wireless-controllers/213920-central-web-authentication-cwa-on-cata.html
+      - title: "Cisco Catalyst 9800 Series Wireless Controller Software Configuration Guide, Cisco IOS XE 17.18.x - Access Points Modes"
+        url: https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/17-18/config-guide/b_wl_17_18_cg/m-sniffer-cg.html
+
+  # ------------------------------------------------------------------ 5
+  - id: wlsi-qz-15-05
+    objective: "1.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A user of a FlexConnect branch is connected, but in the wrong VLAN. Before changing the configuration of the Catalyst 9800, the engineer wants to see which VLAN and which ACL name ISE returned for this client. ISE isn't accessible to the engineer. Which check gives this information?
+    body:
+      options:
+        - { id: a, text: { en: "`show ip access-lists` on the access point of the client" } }
+        - { id: b, text: { en: "`show wireless profile flex detailed`, for the flex profile of the branch" } }
+        - { id: c, text: { en: "`show ap tag summary`, for the access points of the branch" } }
+        - { id: d, text: { en: "`show wireless client mac-address` with `detail`, *Server Policies*" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The detail of a client has a part *Server Policies*, which contains what the RADIUS server returned for this client, such as the VLAN and the name of the ACL. The engineer can then compare it with the VLANs and ACLs of the flex profile.
+      options:
+        a: { en: "This command shows the lists that the access point holds. It doesn't say which one ISE returned for the client." }
+        b: { en: "This command shows the VLANs and ACLs that the site can use, not the answer for one client." }
+        c: { en: "This command shows the tags of the access points. It helps to find the flex profile, not the answer of the server." }
+    references:
+      - title: "Understand FlexConnect on Catalyst 9800 Wireless Controller"
+        url: https://www.cisco.com/c/en/us/support/docs/wireless/catalyst-9800-series-wireless-controllers/213945-understand-flexconnect-on-9800-wireless.html
+
+  # ------------------------------------------------------------------ 6
+  - id: wlsi-qz-15-06
+    objective: "1.2.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Three branches use the same 802.1X WLAN and the same policy profile: local switching, AAA override, VLAN-based central switching and VLAN 20. Each branch has its own flex profile. The Catalyst 9800 has the VLANs 20, 130 and 140. Based on the exhibit, which two clients are switched centrally? (Choose two.)
+    exhibits:
+      - id: clients
+        title: { en: "Branches and clients" }
+        body: |
+          ```text
+          Branch  VLANs on the access points  State of the access points
+          P       20, 30                      Connected
+          Q       20, 130                     Connected
+          R       20                          Standalone, RADIUS server on site
+
+          Client  Branch  VLAN returned by the RADIUS server
+          1       P       130
+          2       Q       130
+          3       R       130
+          4       Q       140
+          5       P       150
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Client 1" } }
+        - { id: b, text: { en: "Client 2" } }
+        - { id: c, text: { en: "Client 3" } }
+        - { id: d, text: { en: "Client 4" } }
+        - { id: e, text: { en: "Client 5" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          Central switching needs three conditions: the access point is connected, it doesn't know the returned VLAN, and the controller has this VLAN. Client 1 meets them with VLAN 130, which the access points of P don't know. Client 4 meets them with VLAN 140, which only the controller has.
+      options:
+        b: { en: "The access points of Q know VLAN 130, although the controller has it too. The VLAN of the access point takes precedence, so the client is switched locally." }
+        c: { en: "The access points of R can't reach the controller. The client is placed in VLAN 20, the VLAN of the policy profile, and switched locally." }
+        e: { en: "VLAN 150 exists neither on the access points nor on the controller. The client is excluded with a VLAN failure." }
+    references:
+      - title: "Cisco Catalyst 9800 FlexConnect Branch Deployment Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/technical-reference/cat-9800-flexconnect-branch-deployment-guide-og.html
+
+  # ------------------------------------------------------------------ 7
+  - id: wlsi-qz-15-07
+    objective: "1.2.3"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A FlexConnect branch uses VLAN-based central switching with central authentication. Its access points are connected to `WLC-1`, a Catalyst 9800, and know VLANs 20 and 30. `WLC-1` has VLANs 20 and 130. An auditor connects, and ISE is configured to return VLAN 130 for auditors. Which four events happen, in this order? To answer, move the appropriate events from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 4
+      actions:
+        - { id: found, text: { en: "VLAN 130 is found on `WLC-1`." } }
+        - { id: excl, text: { en: "The client is excluded with a VLAN failure." } }
+        - { id: isereq, text: { en: "`WLC-1` sends the authentication request to ISE." } }
+        - { id: data, text: { en: "The client's data goes to `WLC-1` and enters VLAN 130 there." } }
+        - { id: notap, text: { en: "VLAN 130 isn't found among the VLANs of the access point." } }
+        - { id: trunk, text: { en: "The access point puts the client's data into VLAN 130 on its trunk." } }
+    answer:
+      sequence: [isereq, notap, found, data]
+    explanation:
+      correct:
+        en: |
+          Authentication is central, so `WLC-1` contacts ISE, which returns VLAN 130. The first question is whether the access point knows this VLAN: it doesn't. The second one is whether the controller has it: it does. The client is accepted in VLAN 130, and its data travels in the CAPWAP tunnel to the controller.
+      options:
+        excl: { en: "Exclusion happens only when the VLAN is missing on the access point and on the controller." }
+        trunk: { en: "An access point uses only the VLANs that it knows. VLAN 130 would have to be in the flex profile." }
+    references:
+      - title: "Cisco Catalyst 9800 FlexConnect Branch Deployment Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/technical-reference/cat-9800-flexconnect-branch-deployment-guide-og.html
+
+  # ------------------------------------------------------------------ 8
+  - id: wlsi-qz-15-08
+    objective: "1.2.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The machines of a workshop use a locally switched WLAN on FlexConnect access points. The access points apply the ACL of the exhibit to them. The maintenance server 10.50.2.8, in the wired network, must now open SSH sessions (TCP port 22) to the machines. The machines must not be able to open SSH sessions to any device. Which two entries should the engineer add to the ACL? (Choose two.)
+    exhibits:
+      - id: acl
+        title: { en: "Current ACL" }
+        body: |
+          ```text
+          ip access-list extended MACHINES
+           10 permit udp any eq bootpc any eq bootps
+           20 permit udp any eq bootps any eq bootpc
+           30 permit tcp any host 10.50.2.20 eq 8883
+           40 permit tcp host 10.50.2.20 eq 8883 any
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "`permit tcp any host 10.50.2.8 eq 22`" }
+        - { id: b, text: "`permit tcp host 10.50.2.8 any eq 22`" }
+        - { id: c, text: "`permit tcp host 10.50.2.8 eq 22 any`" }
+        - { id: d, text: "`permit tcp any eq 22 host 10.50.2.8`" }
+        - { id: e, text: "`permit tcp any any eq 22`" }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          A FlexConnect ACL applies in both directions, so the request and the answer each need an entry. The server opens the session: its packets go from 10.50.2.8 to port 22 of a machine. The answers come from port 22 of the machine and go to 10.50.2.8. In both cases, port 22 is on the side of the machines.
+      options:
+        a: { en: "This entry permits a session from a machine to port 22 of the server, the direction that is forbidden." }
+        c: { en: "This entry permits the answers of an SSH service on the server. The server is the client here, and its source port isn't 22." }
+        e: { en: "This entry permits the requests of the server, but also SSH sessions from the machines to every device." }
+    references:
+      - title: "Understand FlexConnect on Catalyst 9800 Wireless Controller"
+        url: https://www.cisco.com/c/en/us/support/docs/wireless/catalyst-9800-series-wireless-controllers/213945-understand-flexconnect-on-9800-wireless.html
+      - title: "Cisco Catalyst 9800 Series Wireless Controller Software Configuration Guide, Cisco IOS XE 17.18.x - IPv4 ACLs"
+        url: https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/17-18/config-guide/b_wl_17_18_cg/m_conf_ipv4_acl_ewlc.html
+
+  # ------------------------------------------------------------------ 9
+  - id: wlsi-qz-15-09
+    objective: "1.2.3"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Four companies use VLAN-based central switching on a WLAN with local switching and central authentication. Their access points are connected to a Catalyst 9800. Each company has one error, and ISE returns the planned values. Based on the exhibit, drag the corrections on the left to the companies on the right. Each correction can be used once or not at all.
+    exhibits:
+      - id: tickets
+        title: { en: "One client of each company" }
+        body: |
+          ```text
+                     Planned for the client      Observed
+          Company 1  VLAN 210, central           Excluded, VLAN failure
+          Company 2  VLAN 220, central           VLAN 220, switched locally
+          Company 3  VLAN 30, local              VLAN 20, the VLAN of the policy
+                                                 profile; the access points know 30
+          Company 4  VLAN 20, ACL FIELD, local   Excluded, ACL failure
+          ```
+    body:
+      items:
+        - { id: create, text: { en: "Create the VLAN on the controller" } }
+        - { id: remove, text: { en: "Remove the VLAN from the flex profile" } }
+        - { id: aaa, text: { en: "Enter `aaa-override` in the policy profile" } }
+        - { id: aclflex, text: { en: "Enter `acl-policy` in the flex profile" } }
+        - { id: aclwlan, text: { en: "Enter `ipv4 acl` in the policy profile" } }
+      targets:
+        - { id: t1, text: { en: "Company 1" } }
+        - { id: t2, text: { en: "Company 2" } }
+        - { id: t3, text: { en: "Company 3" } }
+        - { id: t4, text: { en: "Company 4" } }
+    answer:
+      mapping: { t1: create, t2: remove, t3: aaa, t4: aclflex }
+    explanation:
+      correct:
+        en: |
+          Company 1: a VLAN failure means that the returned VLAN is missing on the access point, as planned, but also on the controller. Company 2: the access points know VLAN 220, which takes precedence over the VLAN of the controller. Company 3: ISE returns VLAN 30 and the access points know it, but the policy profile ignores the answer without `aaa-override`. Company 4: the access points don't have the ACL that ISE names, and the flex profile must send it.
+      options:
+        aclwlan: { en: "This command applies one ACL to all the clients of the WLAN. The ACL of company 4 is meant for the clients that ISE designates." }
+    references:
+      - title: "Cisco Catalyst 9800 FlexConnect Branch Deployment Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/technical-reference/cat-9800-flexconnect-branch-deployment-guide-og.html
+      - title: "Cisco Catalyst 9800 Series Wireless Controller Software Configuration Guide, Cisco IOS XE 17.18.x - Access Points Modes"
+        url: https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/17-18/config-guide/b_wl_17_18_cg/m-sniffer-cg.html
+
+  # ------------------------------------------------------------------ 10
+  - id: wlsi-qz-15-10
+    objective: "1.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company has two FlexConnect branches, each with its own flex profile, on the Catalyst 9800 `WLC-1`. The policy profile of the WLAN has local switching, AAA override, `flex vlan-central-switching` and VLAN 20, which both branches use. For researchers, ISE returns VLAN 60. A researcher must work locally in branch 1, where the laboratory is, but through `WLC-1` in branch 2. Each branch has a RADIUS server that returns the same VLANs during a WAN failure. Where must VLAN 60 be configured, and what happens to a researcher who connects in branch 2 during a WAN failure?
+    body:
+      options:
+        - { id: a, text: { en: "Flex profile of branch 1 and `WLC-1`; excluded until the link returns" } }
+        - { id: b, text: { en: "Flex profile of branch 1 and `WLC-1`; placed in VLAN 20 of the branch" } }
+        - { id: c, text: { en: "Both flex profiles and `WLC-1`; placed in VLAN 60 of the branch" } }
+        - { id: d, text: { en: "Flex profile of branch 2 and `WLC-1`; placed in VLAN 20 of the branch" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The same returned VLAN gives two paths, according to what the access points know. In branch 1, VLAN 60 is in the flex profile, so the researcher is switched locally. In branch 2, it is missing, but `WLC-1` has it, so the data goes to the controller. During a WAN failure, central switching is impossible: the access points of branch 2 place the client in the VLAN of the policy profile, 20.
+      options:
+        a: { en: "The places are right. Exclusion for a missing VLAN is the behavior of connected access points when the controller doesn't have the VLAN either. A standalone access point uses the VLAN of the policy profile." }
+        c: { en: "With VLAN 60 in the flex profile of branch 2, its access points would switch researchers locally every day, against the requirement." }
+        d: { en: "The two branches are exchanged: researchers would be local in branch 2 and central in branch 1." }
+    references:
+      - title: "Cisco Catalyst 9800 FlexConnect Branch Deployment Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/technical-reference/cat-9800-flexconnect-branch-deployment-guide-og.html
