@@ -38,6 +38,7 @@ Set up on 2026-12-23, during the correction passes of wave 16, on the owner's in
 | C-wlsd-7 | 4 chapitres (36, 37, 41, 42), 0 problème ; calculs refaits ; une lecture www.cisco.com non isolée |
 | Cours WLSD | 31 chapitres, contrôle d'ensemble à 0 problème, durées de lecture calculées |
 | Q-aitech-2b | 44 questions, 0 problème ; relues en entier |
+| Q-aitech-6c | 33 questions, 0 problème ; relues en entier |
 
 ## Review / FIX notes
 - R-cisco-34 (AITECH) : aucun nom de modèle ou d'assistant du commerce ; MCP : outils, ressources et prompts seulement (roots, sampling, logging et sessions retirés ou obsolètes depuis la révision 2026-07-28) ; OWASP édition 2026, jamais de numéro ; aucune date de l'AI Act ; AI RMF 1.0 ; à revoir juste avant publication (aucun cycle de révision publié).
@@ -64,3 +65,4 @@ Set up on 2026-12-23, during the correction passes of wave 16, on the owner's in
 - WLSD 28, 29, 210, 31 : clients par radio, surface couverte par faisceau, débit par saut de mesh et réglages d'un WGB : valeurs dans l'énoncé ; WPA2-Enterprise et WGB : portée peu claire dans le guide, pas de question ; 802.11r adaptatif et WGB : seulement si l'énoncé nomme les deux ; deux racines dans le même VLAN et multicast in-out : ne pas opposer ; paire SSO : ne pas la compter dans les 24 membres ; entre deux groupes de mobilité, nommer 802.1X dans l'énoncé.
 - WLSD 36, 37, 41, 42 : tunnel de données seul en panne : donner le symptôme ; port de redondance SSO : ne pas demander par quel switch il passe (deux pages divergent), seulement qu'une panne ne coupe pas RP et RMI ; pas de durée exacte de bascule ; contrôle de la passerelle : dire s'il est activé ; équilibrage RF : seulement « réseau neuf : site tags bien dessinés » ; en mode local, deux site tags voisins ne sont pas une faute ; LACP et 9800-CL : modèles physiques seulement ; PMTU : pas de seuil.
 - Q-aitech-2b : 44 questions lues, calculs refaits, aucune erreur ; contrôles hors du prompt et proximité avec 2a-rule-never-broken : décisions différentes, on garde ; inj-tuned-classifier (données empoisonnées contre injection) à comparer avec le lot de 3.3.1 à la passe de correction.
+- Q-aitech-6c : 33 questions lues, calculs refaits, aucune erreur ; agent coupé par la limite d'usage après son rapport ; à comparer à la passe de correction avec les questions MCP et orchestration de 6b.
