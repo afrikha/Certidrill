@@ -1,0 +1,384 @@
+chapter: 31-iscsi-design
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcid-qz-31-01
+    objective: "3.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A design document lists the network portals of an iSCSI **target**.
+
+        What identifies each of these portals?
+    body:
+      options:
+        - { id: a, text: { en: "A worldwide port name and a VSAN" } }
+        - { id: b, text: { en: "An IP address and a TCP port" } }
+        - { id: c, text: { en: "A MAC address and a VLAN number" } }
+        - { id: d, text: { en: "An iSCSI name and a LUN number" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "iSCSI runs over TCP/IP. A portal of a target is identified by its IP address and its TCP port. Each controller of an array usually has several portals, so that a host has several paths."
+      options:
+        a: { en: "Worldwide names and VSANs belong to Fibre Channel." }
+        c: { en: "A frame uses a MAC address and a VLAN to reach the interface, but the host connects to an IP address and a TCP port." }
+        d: { en: "The iSCSI name identifies the target, and the LUN identifies a volume. Neither says where to connect." }
+    references:
+      - title: "RFC 7143: Internet Small Computer System Interface (iSCSI) Protocol (Consolidated)"
+        url: https://www.rfc-editor.org/rfc/rfc7143.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dcid-qz-31-02
+    objective: "3.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Each host of a design has one iSCSI interface on each fabric. Each interface reaches portals on both controllers of the array, and the host sees four paths to its volumes.
+
+        Which element spreads the commands over these paths and stops using a path that fails?
+    body:
+      options:
+        - { id: a, text: { en: "The peer link between the two switches" } }
+        - { id: b, text: { en: "The IP pools of the two iSCSI VLANs" } }
+        - { id: c, text: { en: "The iSCSI name of the initiator" } }
+        - { id: d, text: { en: "The multipathing software of the host" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "The multipathing software sees each path from a host interface to a portal. With a round robin policy, it spreads the commands over the paths, and it uses the remaining ones when a path is lost."
+      options:
+        a: { en: "The peer link joins the two switches of a vPC pair. It doesn't know the paths of a host to its volumes." }
+        b: { en: "The pools give addresses to the interfaces. They have no part in the choice of a path." }
+        c: { en: "The name identifies the host to the array. It is the same for all the paths." }
+    references:
+      - title: "FlashStack Virtual Server Infrastructure with Cisco UCS X-Series and VMware 7.0 U2 Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/flashstack_vsi_xseries_70u2_design.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dcid-qz-31-03
+    objective: "3.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Each host has one iSCSI interface in VLAN A (fabric A) and one in VLAN B (fabric B). The VLANs aren't routed. The exhibit shows the portals of the array.
+
+        Which combination of two failures cuts the storage?
+    exhibits:
+      - id: ex1
+        title: { en: "Portals of the array" }
+        body: |
+          ```text
+                          VLAN A      VLAN B
+          Controller 1    1 portal    1 portal
+          Controller 2    2 portals   none
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Fabric A and controller 1" } }
+        - { id: b, text: { en: "Fabric A and controller 2" } }
+        - { id: c, text: { en: "Fabric B and controller 1" } }
+        - { id: d, text: { en: "Fabric B and controller 2" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "Without controller 1, only the two portals of controller 2 remain, and both are in VLAN A. If fabric A is also lost, no portal can be reached. Controller 2 needs a portal in VLAN B."
+      options:
+        b: { en: "Controller 1 still has its portal in VLAN B, on fabric B." }
+        c: { en: "The two portals of controller 2 in VLAN A remain." }
+        d: { en: "Controller 1 still has its portal in VLAN A, on fabric A." }
+    references:
+      - title: "FlashStack Virtual Server Infrastructure with Cisco UCS X-Series and VMware 7.0 U2 Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/flashstack_vsi_xseries_70u2_design.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dcid-qz-31-04
+    objective: "3.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An iSCSI path crosses an old switch that can't forward frames larger than 1,500 bytes of data. This switch stays in service for two more years. The other switches accept 9,216 bytes. The hosts and the array are planned with an MTU of 9,000.
+
+        What should the design specify until the old switch is replaced?
+    body:
+      options:
+        - { id: a, text: { en: "An MTU of 9,000 on the hosts and 1,500 on the array ports" } }
+        - { id: b, text: { en: "An MTU of 9,216 on the hosts and on the array ports" } }
+        - { id: c, text: { en: "An MTU of 1,500 on the hosts and on the array ports" } }
+        - { id: d, text: { en: "An MTU of 9,000 on all the switches except the old one" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "Every hop must accept the frames that the hosts and the array send. One hop is limited to 1,500 bytes and can't change, so both ends must use 1,500. The other switches can keep 9,216, because they accept smaller frames."
+      options:
+        a: { en: "The hosts would still send frames that the old switch can't forward." }
+        b: { en: "Larger frames make the problem worse at the old switch." }
+        d: { en: "The other switches aren't the limit, and the hosts would still send 9,000 bytes to the old switch." }
+    references:
+      - title: "FlashStack Virtual Server Infrastructure with Cisco UCS X-Series and VMware 7.0 U2 Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/flashstack_vsi_xseries_70u2_design.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dcid-qz-31-05
+    objective: "3.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        During a pilot, each host opens a session from each of its interfaces to every portal that it can reach. The exhibit shows the sessions of the interface in VLAN A. The iSCSI networks should have as few network hops as possible, and an interface should reach only the portals of its own VLAN.
+
+        What should the design change?
+    exhibits:
+      - id: ex1
+        title: { en: "Sessions of the host interface 10.31.0.21 (VLAN A, 10.31.0.0/24)" }
+        body: |
+          ```text
+          Portal          Controller   VLAN
+          10.31.0.11      1            A
+          10.31.0.12      2            A
+          10.32.0.11      1            B
+          10.32.0.12      2            B
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Put the portals of both controllers in VLAN A" } }
+        - { id: b, text: { en: "Give the host another iSCSI name for VLAN B" } }
+        - { id: c, text: { en: "Remove the portals of controller 2 in VLAN B" } }
+        - { id: d, text: { en: "Stop the routing between the two iSCSI VLANs" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "The interface in VLAN A reaches the portals of VLAN B, which is another subnet, so its traffic passes through a gateway. Cisco's guide recommends few hops and no routing for the iSCSI LAN. Without routing, each interface has only the two portals of its VLAN."
+      options:
+        a: { en: "All the paths would then depend on one VLAN, and the interface in VLAN B would have no portal in its subnet." }
+        b: { en: "The name identifies the host. It doesn't decide which addresses an interface can reach." }
+        c: { en: "The session to 10.32.0.11 would remain, and controller 2 would lose its path on fabric B." }
+    references:
+      - title: "FlashStack Virtual Server Infrastructure with Cisco UCS X-Series and VMware 7.0 U2 Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/flashstack_vsi_xseries_70u2_design.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dcid-qz-31-06
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    shuffle: false
+    stem:
+      en: |
+        A cluster of 100 hosts needs 1.8 Gbps of iSCSI traffic for each host at peak. The requirements are:
+
+        - The full traffic still passes after the loss of **one** fabric or of **one** controller.
+        - A path remains if a fabric is lost **during** the upgrade of a controller, with any bandwidth.
+
+        The array ports are the only limit. Based on the exhibit, which two designs meet the requirements? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Array ports" }
+        body: |
+          ```text
+                    Controller 1                Controller 2
+          Design    Fabric A      Fabric B      Fabric A      Fabric B
+          1         1 x 100G      1 x 100G      1 x 100G      1 x 100G
+          2         2 x 25G       2 x 25G       2 x 25G       2 x 25G
+          3         2 x 100G      none          none          2 x 100G
+          4         4 x 25G       4 x 25G       4 x 25G       4 x 25G
+          5         2 x 100G      2 x 25G       2 x 100G      2 x 25G
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: d1, text: { en: "Design 1" } }
+        - { id: d2, text: { en: "Design 2" } }
+        - { id: d3, text: { en: "Design 3" } }
+        - { id: d4, text: { en: "Design 4" } }
+        - { id: d5, text: { en: "Design 5" } }
+    answer: { optionIds: [d1, d4] }
+    explanation:
+      correct:
+        en: "The hosts need 100 x 1.8 = 180 Gbps. In designs 1 and 4, each controller has 100 Gbps on each fabric. The loss of a fabric or of a controller leaves 200 Gbps, and after both losses one group of ports remains."
+      options:
+        d2: { en: "The loss of a fabric or of a controller leaves 4 x 25 = 100 Gbps, less than 180." }
+        d3: { en: "One loss leaves 200 Gbps, but during the upgrade of controller 1, the loss of fabric B cuts all the paths." }
+        d5: { en: "After the loss of fabric A, only 4 x 25 = 100 Gbps remain on fabric B." }
+    references:
+      - title: "FlashStack Virtual Server Infrastructure with Cisco UCS X-Series and VMware 7.0 U2 Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/flashstack_vsi_xseries_70u2_design.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dcid-qz-31-07
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        Diskless hosts will use two iSCSI VLANs, one on each fabric, with the same plan. The address plan and the array are fixed. After the loss of one fabric, every host must keep its peak bandwidth.
+
+        Based on the exhibit, how many hosts can the design support at most?
+    exhibits:
+      - id: ex1
+        title: { en: "Plan for each iSCSI VLAN" }
+        body: |
+          ```text
+          Subnet                              /24, no gateway
+          Addresses for each host             1 for the boot, 1 for the
+                                              running hypervisor
+          Portals of the arrays               8
+          Addresses reserved                  10
+
+          Array ports on each fabric          2 x 100 Gbps
+          Peak bandwidth of a host            1.6 Gbps
+          ```
+    body:
+      options:
+        - { id: a, text: "118" }
+        - { id: b, text: "125" }
+        - { id: c, text: "127" }
+        - { id: d, text: "236" }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "A /24 has 254 usable addresses. After the 8 portals and the 10 reserved addresses, 236 remain, or 118 hosts with two addresses each. The bandwidth allows 200 / 1.6 = 125 hosts after the loss of a fabric. The lower value decides."
+      options:
+        b: { en: "This is the limit of the bandwidth. The subnet is full before: 125 hosts need 250 addresses, and only 236 are free." }
+        c: { en: "This is 254 / 2. It forgets the portals and the reserved addresses, and it exceeds the bandwidth." }
+        d: { en: "This counts one address for each host. It also needs 378 Gbps on the remaining fabric." }
+    references:
+      - title: "FlashStack Virtual Server Infrastructure with Cisco UCS X-Series and VMware 7.0 U2 Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/flashstack_vsi_xseries_70u2_design.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dcid-qz-31-08
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Four proposals for the iSCSI storage of 120 hosts each fail **exactly one** requirement of the exhibit. Every host has two iSCSI interfaces, one on each fabric, with one address each. The array has two controllers.
+
+        Drag the requirements on the left to the proposals that fail them on the right. Each requirement can be used once or not at all.
+    exhibits:
+      - id: ex1
+        title: { en: "Requirements" }
+        body: |
+          ```text
+          R1  Every host interface and portal has an address
+          R2  A loop in one VLAN leaves a working path
+          R3  A path remains if a fabric is lost during the
+              upgrade of a controller
+          R4  The storage traffic isn't routed
+          R5  1.5 Gbps per host remain after the loss of a fabric
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: r1, text: { en: "R1" } }
+        - { id: r2, text: { en: "R2" } }
+        - { id: r3, text: { en: "R3" } }
+        - { id: r4, text: { en: "R4" } }
+        - { id: r5, text: { en: "R5" } }
+      targets:
+        - { id: t1, text: { en: "One VLAN per fabric, each with a /24. Controller 1 has 2 x 100G on fabric A, and controller 2 has 2 x 100G on fabric B" } }
+        - { id: t2, text: { en: "One VLAN per fabric, each with a /25. Each controller has one portal and 2 x 25G on each fabric" } }
+        - { id: t3, text: { en: "One VLAN for both fabrics, with a /23. Each controller has one portal and 1 x 100G on each fabric" } }
+        - { id: t4, text: { en: "One VLAN per fabric for the hosts, each with a /24. Each controller has 1 x 100G on each fabric, with portals in two other subnets" } }
+    answer:
+      mapping: { t1: r3, t2: r5, t3: r2, t4: r4 }
+    explanation:
+      correct:
+        en: "First proposal: without controller 1, all the paths are on fabric B, so its loss cuts the storage. Second: a fabric keeps 4 x 25 = 100 Gbps, but the hosts need 120 x 1.5 = 180. Third: a loop in the only VLAN touches every path. Fourth: hosts and portals are in different subnets, so a gateway must route the traffic."
+      options:
+        r1: { en: "All the subnets are large enough. Even the /25 has 126 usable addresses, for 120 hosts and 2 portals." }
+    references:
+      - title: "FlashStack Virtual Server Infrastructure with Cisco UCS X-Series and VMware 7.0 U2 Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/flashstack_vsi_xseries_70u2_design.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dcid-qz-31-09
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        Two fabric interconnects connect to a vPC pair, switches S1 and S2, which both carry the two iSCSI VLANs. Each array port connects to one switch and belongs to one VLAN. After the loss of S1 or of S2, the hosts must still reach **both** controllers and have a portal in **both** VLANs.
+
+        Based on the exhibit, which cabling plan meets the requirement?
+    exhibits:
+      - id: ex1
+        title: { en: "Array ports (C1-A = controller 1, VLAN A)" }
+        body: |
+          ```text
+          Plan   Connected to S1       Connected to S2
+          1      C1-A, C2-A            C1-B, C2-B
+          2      C1-A, C1-B            C2-A, C2-B
+          3      C1-A, C2-B            C1-B, C2-A
+          4      C1-A, C1-B, C2-A      C2-B
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Plan 1" } }
+        - { id: b, text: { en: "Plan 2" } }
+        - { id: c, text: { en: "Plan 3" } }
+        - { id: d, text: { en: "Plan 4" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "In plan 3, each switch has one port of each controller and one port in each VLAN. After the loss of S1, C1-B and C2-A remain. After the loss of S2, C1-A and C2-B remain."
+      options:
+        a: { en: "After the loss of S1, both controllers remain, but only in VLAN B. The host interfaces in VLAN A have no portal." }
+        b: { en: "After the loss of S1, both VLANs remain, but only controller 2 can be reached." }
+        d: { en: "After the loss of S1, only C2-B remains: one controller and one VLAN." }
+    references:
+      - title: "FlashStack Virtual Server Infrastructure with Cisco UCS X-Series and VMware 7.0 U2 Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/flashstack_vsi_xseries_70u2_design.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dcid-qz-31-10
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        At four sites, each host has one iSCSI interface on each fabric, and all the storage traffic must fit on one fabric when the other one is lost. The traffic passes through the uplinks, then through the array ports.
+
+        Based on the exhibit, put the sites in order, from the lowest to the highest load on their busiest stage **after the loss of one fabric**.
+    exhibits:
+      - id: ex1
+        title: { en: "Storage traffic and capacity" }
+        body: |
+          ```text
+                                          Capacity on each fabric
+          Site   Hosts   Peak per host    Uplinks     Array ports
+          N      40      2.0 Gbps         200 Gbps    100 Gbps
+          P      60      1.5 Gbps         100 Gbps    200 Gbps
+          Q      50      2.4 Gbps         200 Gbps    300 Gbps
+          R      100     1.4 Gbps         400 Gbps    200 Gbps
+          ```
+    body:
+      count: 4
+      actions:
+        - { id: sn, text: { en: "Site N" } }
+        - { id: sp, text: { en: "Site P" } }
+        - { id: sq, text: { en: "Site Q" } }
+        - { id: sr, text: { en: "Site R" } }
+    answer: { sequence: [sq, sr, sn, sp] }
+    explanation:
+      correct:
+        en: "The stage with the lowest capacity has the highest load. Site Q: 120 Gbps on uplinks of 200, or 60 %. Site R: 140 on array ports of 200, or 70 %. Site N: 80 on array ports of 100, or 80 %. Site P: 90 on uplinks of 100, or 90 %."
+    references:
+      - title: "FlashStack Virtual Server Infrastructure with Cisco UCS X-Series and VMware 7.0 U2 Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/flashstack_vsi_xseries_70u2_design.html
