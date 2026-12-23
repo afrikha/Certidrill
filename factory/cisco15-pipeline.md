@@ -57,6 +57,7 @@ Set up on 2026-12-23, during the correction passes of wave 14, on the owner's in
 | Q-clcor-5e | 37 questions, 0 problème ; règle des groupes imbriqués tirée d’un texte Cisco mal rédigé, l’exemple est clair |
 | Q-clcor-6a | 35 questions, 0 problème ; quelques faits lus dans des pages anciennes (12.5, 2006) ; deux écarts de lecture sur www.cisco.com |
 | Q-clcor-6b | 31 questions, 0 problème ; une affirmation du chapitre 62 à corriger au FIX ; un écart de lecture sur www.cisco.com |
+| Q-clhct-1c | 28 questions, 0 problème ; alias-of-the-proxy à relire en priorité ; une phrase du chapitre 14 à corriger au FIX |
 
 ## Review / FIX notes
 - CLCOR: 41 chapters accepted (telephony starts from zero). Chapter 11 owns the general vocabulary; the other chapters define a term in a few words and refer to it. The order of partitions as a tie-breaker, and the closest match with an urgent pattern, need a page that opens today (A-clcor, section 'Read today'): until then, no question rests on them. The SRND 12 pages open on a landing page: don't cite them.
@@ -85,3 +86,4 @@ Set up on 2026-12-23, during the correction passes of wave 14, on the owner's in
 - CLCOR ch. 57 et 58 : compléments listés dans factory/reports/Q-clcor-5e.md (Call Controls Members pour les service apps, 451, secret régénéré, double rôle pour spark-compliance, ownedBy non modifiable, groupes imbriqués, casse des adresses), à reprendre au FIX.
 - CLCOR ch. 61 : compléments listés dans factory/reports/Q-clcor-6a.md (pas de repli TCP pour Webex Calling, validation de la source RTP sur IOS XE, MTP matériel, taux de dissimulation, CMR, media statistics), à reprendre au FIX.
 - CLCOR ch. 62, section markings : À CORRIGER, les plages de ports audio et vidéo séparées de l’application Webex ne sont pas une option documentée de Control Hub (réglage sur le poste Windows ou demande à l’équipe de compte). Compléments pour ch. 61 et 62 dans factory/reports/Q-clcor-6b.md.
+- CLHCT ch. 14 : À CORRIGER, phrase sur Dual Identity Support et la facturation (avec asserted-id pai dans le tenant, le fournisseur reçoit la ligne directe dans les deux en-têtes) ; compléments dans factory/reports/Q-clhct-1c.md. À relire en priorité par une personne : clhct-1c-alias-of-the-proxy (nom contrôlé par cn-san-validate server).
