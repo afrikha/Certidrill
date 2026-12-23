@@ -1,0 +1,378 @@
+chapter: 33-npv-npiv-fcid
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcit-qz-33-01
+    objective: "3.1.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        MDS-2 runs in NPV mode, and its uplink ends on an F port of the core switch MDS-1. The core doesn't accept the uplink. `show feature` on MDS-1 lists NPIV as disabled. `show npv status` on MDS-2 starts with "npiv is enabled".
+
+        Which command solves the problem?
+    body:
+      options:
+        - { id: a, text: { en: "`feature npv` on MDS-1" } }
+        - { id: b, text: { en: "`feature npiv` on MDS-1" } }
+        - { id: c, text: { en: "`feature npiv` on MDS-2" } }
+        - { id: d, text: { en: "`feature fport-channel-trunk` on MDS-2" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The core must give several FCIDs on one F port: one for the uplink and one for each server behind it. That is the NPIV feature, and it is needed on the core, MDS-1."
+      options:
+        a: { en: "NPV is the mode of the edge switch. On MDS-1, the command would erase the configuration and restart the core." }
+        c: { en: "NPIV is already enabled on MDS-2. There, it lets one server port log in several times. It changes nothing on the core." }
+        d: { en: "This feature is for F port channels and trunks, and the core needs it. Here a single uplink is refused because NPIV is disabled." }
+    references:
+      - title: "Cisco MDS 9000 Series Interfaces Configuration Guide, Release 9.x - Configuring N Port Virtualization [Cisco MDS 9000 NX-OS and SAN-OS Software] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/interfaces/cisco-mds-9000-nx-os-interfaces-configuration-guide-9x/configuring_npv.html
+  # ------------------------------------------------------------------ 2
+  - id: dcit-qz-33-02
+    objective: "3.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        In VSAN 10, a storage port has the FCID 0x150203. No switch of the fabric runs in NPV mode.
+
+        What does the first byte, 0x15, identify?
+    body:
+      options:
+        - { id: a, text: { en: "The interface to which the storage port is connected" } }
+        - { id: b, text: { en: "The VSAN in which the storage port has logged in" } }
+        - { id: c, text: { en: "The vendor that made the adapter of the storage port" } }
+        - { id: d, text: { en: "The switch that accepted this storage login" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "An FCID contains the domain, the area and the port. The domain is the domain ID, in this VSAN, of the switch that accepted the login. Here it is 0x15, or 21."
+      options:
+        a: { en: "The FCID is given by the switch and doesn't name an interface. `show flogi database` gives the interface." }
+        b: { en: "The FCID doesn't contain the VSAN. The same FCID can exist in two VSANs." }
+        c: { en: "The vendor is part of the port WWN, not of the FCID." }
+    references:
+      - title: "Cisco MDS 9000 Series System Management Configuration Guide, Release 9.x - Configuring Domain Parameters [Cisco MDS 9000 NX-OS and SAN-OS Software] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/system-management/cisco-mds-9000-nx-os-system-management-configuration-guide-9x/configuring_domain_parameters.html
+  # ------------------------------------------------------------------ 3
+  - id: dcit-qz-33-03
+    objective: "3.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An MDS switch in NPV mode has two separate uplinks to the same core switch, in the same VSAN. When one of them failed last night, half of the servers were logged out for a moment and then logged in again through the other uplink.
+
+        Which change avoids these logouts at the next failure of one link?
+    body:
+      options:
+        - { id: a, text: { en: "Bundle the two uplinks in an F port channel" } }
+        - { id: b, text: { en: "Enable the disruptive automatic load balancing" } }
+        - { id: c, text: { en: "Map each server interface to the two uplinks" } }
+        - { id: d, text: { en: "Enable persistent FCIDs in the VSAN of the core" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "Each server login belongs to one uplink. When a separate uplink fails, the NPV switch logs out its servers, and they log in again on another one. In a port channel, the login belongs to the bundle, which stays up while one member works."
+      options:
+        b: { en: "This feature reinitializes server interfaces to balance them. It adds logouts." }
+        c: { en: "A traffic map limits the choice of the uplink. The login would still be on one of the two uplinks and would be lost with it." }
+        d: { en: "Persistent FCIDs can give the same address at the next login. They don't avoid the logout." }
+    references:
+      - title: "Cisco MDS 9000 Series Interfaces Configuration Guide, Release 9.x - Configuring N Port Virtualization [Cisco MDS 9000 NX-OS and SAN-OS Software] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/interfaces/cisco-mds-9000-nx-os-interfaces-configuration-guide-9x/configuring_npv.html
+  # ------------------------------------------------------------------ 4
+  - id: dcit-qz-33-04
+    objective: "3.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        An engineer enters `purge fcdomain fcid vsan 10` on MDS-1. The exhibit shows the persistent FCIDs just before the command.
+
+        Which FCID does the command free?
+    exhibits:
+      - id: ex1
+        title: { en: "Persistent FCIDs of MDS-1" }
+        body: |
+          ```text
+          MDS-1# show fcdomain fcid persistent vsan 10
+          VSAN              WWN                FCID         Mask        Used    Assignment
+          ----    -----------------------    --------    -----------    ----    ----------
+          10      21:00:00:24:ff:4a:10:07    0x210100    SINGLE FCID     YES    DYNAMIC
+          10      21:00:00:24:ff:4a:10:08    0x210200    SINGLE FCID      NO    STATIC
+          10      21:00:00:24:ff:4a:10:09    0x210300    SINGLE FCID      NO    DYNAMIC
+          10      21:00:00:24:ff:4a:10:0a    0x210400    SINGLE FCID     YES    STATIC
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "0x210100" } }
+        - { id: b, text: { en: "0x210200" } }
+        - { id: c, text: { en: "0x210300" } }
+        - { id: d, text: { en: "0x210400" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "A purge deletes only the dynamic entries that aren't in use. 0x210300 is the only one that meets both conditions."
+      options:
+        a: { en: "This entry is dynamic, but a device uses it now." }
+        b: { en: "Nobody uses this entry, but it is static. An administrator must remove it by hand." }
+        d: { en: "This entry is static and in use. Each of the two reasons is enough to keep it." }
+    references:
+      - title: "Cisco MDS 9000 Series System Management Configuration Guide, Release 9.x - Configuring Domain Parameters [Cisco MDS 9000 NX-OS and SAN-OS Software] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/system-management/cisco-mds-9000-nx-os-system-management-configuration-guide-9x/configuring_domain_parameters.html
+  # ------------------------------------------------------------------ 5
+  - id: dcit-qz-33-05
+    objective: "3.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer prepares an MDS switch for its new role as an edge switch. The engineer configures the VSANs and the interfaces, saves the configuration, enters `feature npv` as the last command, and confirms. The switch restarts, and all the settings entered before are gone.
+
+        What explains this result?
+    body:
+      options:
+        - { id: a, text: { en: "The core switch replaced the settings with its own configuration" } }
+        - { id: b, text: { en: "The change to NPV mode erases the configuration of the switch" } }
+        - { id: c, text: { en: "The switch loaded an older configuration at its restart" } }
+        - { id: d, text: { en: "The switch found no uplink and returned to its default values" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "When NPV is enabled, the switch erases its configuration and restarts in NPV mode. The VSANs, the interfaces and the uplinks must be configured after this restart, not before."
+      options:
+        a: { en: "The core gives fabric services, such as the FCIDs, to the edge. It doesn't send its configuration." }
+        c: { en: "The engineer saved the new settings before the command. A normal restart would have loaded them." }
+        d: { en: "A missing uplink prevents the logins of the servers. It doesn't erase a configuration." }
+    references:
+      - title: "Cisco MDS 9000 Series Interfaces Configuration Guide, Release 9.x - Configuring N Port Virtualization [Cisco MDS 9000 NX-OS and SAN-OS Software] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/interfaces/cisco-mds-9000-nx-os-interfaces-configuration-guide-9x/configuring_npv.html
+  # ------------------------------------------------------------------ 6
+  - id: dcit-qz-33-06
+    objective: "3.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        MDS-2 runs in NPV mode. Its uplinks are separate links without trunking to the core MDS-1. Two new servers in VSAN 20 send their logins, but MDS-2 reports that their interfaces wait for an external interface. The storage of these servers is in VSAN 20 on MDS-1. The exhibit gives the state of MDS-2. One uplink is enough for each VSAN.
+
+        Which change lets the new servers log in?
+    exhibits:
+      - id: ex1
+        title: { en: "Interfaces of MDS-2" }
+        body: |
+          ```text
+          Interface    Role        VSAN    State
+          ----------   ---------   -----   ----------------------------------
+          fc1/1        uplink      10      up
+          fc1/2        uplink      10      up
+          fc1/7        server      10      up, uplink fc1/1
+          fc1/8        server      10      up, uplink fc1/2
+          fc1/9        server      20      waits for an external interface
+          fc1/10       server      20      waits for an external interface
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Enable NPIV on MDS-1, which accepts one login only per F port" } }
+        - { id: b, text: { en: "Map fc1/9 and fc1/10 to fc1/2 with an NPV traffic map on MDS-2" } }
+        - { id: c, text: { en: "Enable the disruptive load balancing of the servers on MDS-2" } }
+        - { id: d, text: { en: "Move fc1/2, and the core port at its other end, to VSAN 20" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "An NPV switch assigns a server only to an uplink of the same VSAN. The two uplinks are in VSAN 10, so the servers in VSAN 20 have none. With fc1/2 in VSAN 20 at both ends, each VSAN has one uplink. The server on fc1/8 logs in again through fc1/1."
+      options:
+        a: { en: "The servers on fc1/7 and fc1/8 are logged in behind the uplinks, so MDS-1 already accepts several logins per port." }
+        b: { en: "A traffic map restricts a server to some uplinks. It can't give it an uplink of another VSAN." }
+        c: { en: "Load balancing distributes the servers over the uplinks of their own VSAN. VSAN 20 has none." }
+    references:
+      - title: "Cisco MDS 9000 Series Interfaces Configuration Guide, Release 9.x - Configuring N Port Virtualization [Cisco MDS 9000 NX-OS and SAN-OS Software] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/interfaces/cisco-mds-9000-nx-os-interfaces-configuration-guide-9x/configuring_npv.html
+  # ------------------------------------------------------------------ 7
+  - id: dcit-qz-33-07
+    objective: "3.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        SRV-A, on fc1/5 of MDS-1, lost its storage at 11:20. SRV-B was cloned from SRV-A and started at 11:20 on fc1/9 of MDS-2. `no fcns reject-duplicate-pwwn vsan 10` is configured on both switches. The exhibits were collected at 11:30.
+
+        Which two conclusions are correct? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Logins of the two servers" }
+        body: |
+          ```text
+          MDS-1# show flogi database interface fc1/5
+          INTERFACE  VSAN    FCID            PORT NAME               NODE NAME
+          fc1/5      10    0x210500  21:00:00:24:ff:4a:10:30  20:00:00:24:ff:4a:10:30
+
+          MDS-2# show flogi database interface fc1/9
+          INTERFACE  VSAN    FCID            PORT NAME               NODE NAME
+          fc1/9      10    0x220900  21:00:00:24:ff:4a:10:30  20:00:00:24:ff:4a:10:30
+          ```
+      - id: ex2
+        title: { en: "Name server of VSAN 10 (extract)" }
+        body: |
+          ```text
+          FCID        TYPE  PWWN                    (VENDOR)        FC4-TYPE:FEATURE
+          0x220900    N     21:00:00:24:ff:4a:10:30                 scsi-fcp:init
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "One HBA has moved from MDS-1 to MDS-2 and kept its address" } }
+        - { id: b, text: { en: "The login of SRV-B replaced the name server entry of SRV-A" } }
+        - { id: c, text: { en: "The two switches have the same domain ID in VSAN 10" } }
+        - { id: d, text: { en: "The default setting would have refused the login of SRV-B" } }
+        - { id: e, text: { en: "Persistent FCIDs gave the address of SRV-A to SRV-B" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: "The clone uses the pWWN of SRV-A. With `no fcns reject-duplicate-pwwn`, a login of the same pWWN on another switch succeeds, and the earlier name server entry is deleted. The FLOGI database of MDS-1 still shows the first login. By default, the new login is rejected and the first entry is kept. The lasting correction is a unique pWWN for SRV-B."
+      options:
+        a: { en: "Two servers run at the same time, and both logins are present. The FCIDs are also different." }
+        c: { en: "The first bytes of the FCIDs are 0x21 and 0x22, so the domain IDs are different." }
+        e: { en: "SRV-B received 0x220900, an address of MDS-2. SRV-A had 0x210500." }
+    references:
+      - title: "Cisco MDS 9000 Series Fabric Configuration Guide, Release 9.x - Managing FLOGI, Name Server, FDMI, and RSCN Databases [Cisco MDS 9000 NX-OS and SAN-OS Software] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/fabric/cisco-mds-9000-nx-os-fabric-configuration-guide-9x/managing_flogi.html
+  # ------------------------------------------------------------------ 8
+  - id: dcit-qz-33-08
+    objective: "3.1.3"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Several servers behind the NPV switch MDS-2 have problems. The uplinks to the core MDS-1 are separate links, and NPIV is enabled on the core. For each case, an engineer notes one finding.
+
+        Match each cause to the finding that it explains. Each cause can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: vsan, text: { en: "No uplink is in the VSAN of the servers" } }
+        - { id: zone, text: { en: "The zoning on the core is wrong or missing" } }
+        - { id: hba, text: { en: "The server doesn't send any login" } }
+        - { id: domain, text: { en: "MDS-2 has no domain ID in this VSAN" } }
+        - { id: map, text: { en: "A traffic map limits the server to one uplink" } }
+        - { id: balance, text: { en: "Disruptive load balancing is configured" } }
+      targets:
+        - { id: t1, text: { en: "One server is absent from the logins, MDS-2 still waits for its FLOGI, and the other servers of its VSAN work" } }
+        - { id: t2, text: { en: "All servers of VSAN 30 are absent, and the servers of VSAN 10 work" } }
+        - { id: t3, text: { en: "One server has no uplink since fc1/1 failed. The others moved to fc1/2, in the same VSAN" } }
+        - { id: t4, text: { en: "Servers are logged out for a moment each time an uplink is added" } }
+        - { id: t5, text: { en: "A server is in the FLOGI database of the core, in the right VSAN, and sees no storage" } }
+    answer:
+      mapping: { t1: hba, t2: vsan, t3: map, t4: balance, t5: zone }
+    explanation:
+      correct:
+        en: "A switch that waits for a FLOGI has received nothing from the server: check the HBA, the cable and the port. When a whole VSAN is absent, look for an uplink in this VSAN. A traffic map is a constraint, even when the uplinks that it names are down. Disruptive load balancing reinitializes server interfaces to balance them again. A server that is logged in on the core has finished its login, so the next subject is the zoning, which exists only on the core."
+      options:
+        domain: { en: "This is true for every NPV switch and is normal. The core gives all the FCIDs from its own domain." }
+    references:
+      - title: "Cisco MDS 9000 Series Interfaces Configuration Guide, Release 9.x - Configuring N Port Virtualization [Cisco MDS 9000 NX-OS and SAN-OS Software] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/interfaces/cisco-mds-9000-nx-os-interfaces-configuration-guide-9x/configuring_npv.html
+  # ------------------------------------------------------------------ 9
+  - id: dcit-qz-33-09
+    objective: "3.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        MDS-2 runs in NPV mode. Its uplink fc1/1 leads to the core MDS-1, and its uplink fc1/2 to the core MDS-4, in the same fabric and in VSAN 10. The cable of fc1/1 was replaced last night. This morning, a tool that identifies devices by FCID no longer recognizes the servers of MDS-2. A host that is cabled to MDS-1 kept its FCID, 0x210020. Persistent FCIDs are enabled on the two cores.
+
+        What explains the new addresses?
+    exhibits:
+      - id: ex1
+        title: { en: "Logins on MDS-2 before and after the work" }
+        body: |
+          ```text
+          Before:
+          SERVER    VSAN FCID      PORT NAME               EXTERNAL INTERFACE
+          fc1/7     10   0x210101  21:00:00:24:ff:4a:10:41 fc1/1
+          fc1/8     10   0x210102  21:00:00:24:ff:4a:10:42 fc1/1
+
+          After:
+          SERVER    VSAN FCID      PORT NAME               EXTERNAL INTERFACE
+          fc1/7     10   0x240101  21:00:00:24:ff:4a:10:41 fc1/2
+          fc1/8     10   0x240102  21:00:00:24:ff:4a:10:42 fc1/2
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The servers logged in through a core with another domain" } }
+        - { id: b, text: { en: "MDS-2 restarted and received a new domain ID in VSAN 10" } }
+        - { id: c, text: { en: "MDS-1 received another domain ID while the cable was replaced" } }
+        - { id: d, text: { en: "The replacement of the cable emptied the FCID table of the core" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "When fc1/1 went down, MDS-2 logged out its servers, and they logged in again through fc1/2. MDS-4 gives FCIDs from its own domain, 0x24. The servers don't move back by themselves. Persistence keeps an FCID on the same switch and in the same VSAN, not on another switch."
+      options:
+        b: { en: "A switch in NPV mode has no domain ID. The FCIDs of its servers always come from a core." }
+        c: { en: "The host cabled to MDS-1 kept 0x210020, so the domain ID of MDS-1 is still 0x21." }
+        d: { en: "Persistent FCIDs survive much more than a link failure, even a restart. The first byte also shows another domain." }
+    references:
+      - title: "Cisco MDS 9000 Series Interfaces Configuration Guide, Release 9.x - Configuring N Port Virtualization [Cisco MDS 9000 NX-OS and SAN-OS Software] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/interfaces/cisco-mds-9000-nx-os-interfaces-configuration-guide-9x/configuring_npv.html
+      - title: "Cisco MDS 9000 Series System Management Configuration Guide, Release 9.x - Configuring Domain Parameters [Cisco MDS 9000 NX-OS and SAN-OS Software] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/system-management/cisco-mds-9000-nx-os-system-management-configuration-guide-9x/configuring_domain_parameters.html
+  # ------------------------------------------------------------------ 10
+  - id: dcit-qz-33-10
+    objective: "3.1.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The core switch of VSAN 10 failed, and a new switch replaces it under the same name, MDS-1. MDS-2, an NPV switch that wasn't changed, is connected to fc1/5 by a single link without trunking. Its uplink and all its servers are in VSAN 10. The servers run AIX, and each of them must get the FCID that it had with the old core, for example 0x210101. The zones contain pWWNs only and are already active on the new switch.
+
+        Which three changes are needed? (Choose three.)
+    exhibits:
+      - id: ex1
+        title: { en: "State of the new switch" }
+        body: |
+          ```text
+          MDS-1# show feature | include npiv
+          npiv                  1          disabled
+          MDS-1# show vsan membership interface fc1/5
+          fc1/5
+                  vsan:1
+                  allowed list:1-4093
+          MDS-1# show fcdomain domain-list vsan 10
+          Number of domains: 1
+          Domain ID              WWN
+          0x2c(44)    20:0a:00:0d:ec:3b:12:81 [Local] [Principal]
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Assign fc1/5 of MDS-1 to VSAN 10" } }
+        - { id: b, text: { en: "Enable NPIV on MDS-2" } }
+        - { id: c, text: { en: "Give MDS-1 the domain ID 0x21 in VSAN 10, then add static FCID entries" } }
+        - { id: d, text: { en: "Give MDS-2 the domain ID 0x21 in VSAN 10, then add static FCID entries" } }
+        - { id: e, text: { en: "Enable NPIV on MDS-1" } }
+        - { id: f, text: { en: "Activate the zone set of VSAN 10 on MDS-2" } }
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: "The uplink of MDS-2 is in VSAN 10, so the core port must be in VSAN 10 too. NPIV on the core lets the servers log in behind the uplink. The FCIDs come from the domain of the core: with domain ID 0x2c, they can't start with 0x21, and a static entry for 0x210101 would be rejected. After the change of the domain ID, with a disruptive restart of the domain, static entries bind each pWWN to its old FCID."
+      options:
+        b: { en: "On the edge, NPIV lets one server port log in several times. The core must accept the logins of the uplink." }
+        d: { en: "A switch in NPV mode doesn't join the fabric and has no domain ID. It has no FCID to give." }
+        f: { en: "An NPV switch has no zoning. The zones are enforced on the core, where they are already active." }
+    references:
+      - title: "Cisco MDS 9000 Series Interfaces Configuration Guide, Release 9.x - Configuring N Port Virtualization [Cisco MDS 9000 NX-OS and SAN-OS Software] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/interfaces/cisco-mds-9000-nx-os-interfaces-configuration-guide-9x/configuring_npv.html
+      - title: "Cisco MDS 9000 Series System Management Configuration Guide, Release 9.x - Configuring Domain Parameters [Cisco MDS 9000 NX-OS and SAN-OS Software] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/system-management/cisco-mds-9000-nx-os-system-management-configuration-guide-9x/configuring_domain_parameters.html
