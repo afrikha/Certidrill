@@ -22,6 +22,7 @@ Set up on 2026-12-23, during the correction passes of wave 16, on the owner's in
 | C-aitech-2 | 4 chapitres (14, 15, 16, 21), 0 problème ; calculs de 14 et 16 vérifiés |
 | C-aitech-7 | 4 chapitres (55, 61, 62, 63), 0 problème ; durées et calculs vérifiés |
 | C-aitech-6 | 4 chapitres (51 à 54), 0 problème ; tous les calculs de 53 et 54 refaits |
+| C-aitech-3 | 4 chapitres (22 à 25), 0 problème ; tableaux de mesures vérifiés |
 
 ## Review / FIX notes
 - R-cisco-34 (AITECH) : aucun nom de modèle ou d'assistant du commerce ; MCP : outils, ressources et prompts seulement (roots, sampling, logging et sessions retirés ou obsolètes depuis la révision 2026-07-28) ; OWASP édition 2026, jamais de numéro ; aucune date de l'AI Act ; AI RMF 1.0 ; à revoir juste avant publication (aucun cycle de révision publié).
@@ -33,3 +34,4 @@ Set up on 2026-12-23, during the correction passes of wave 16, on the owner's in
 - AITECH 14-16, 21 : pas de « composant obligatoire » du RAG ; un code voisin renvoyé est montré dans l'énoncé ; ni ordre ni liste « officielle » des parties d'un prompt d'image ou audio ; aucun effet d'un format strict sur la qualité ; ne pas écrire que le fine-tuning ne peut pas apporter de faits ; modèle de raisonnement : donner les mesures.
 - AITECH 55, 61-63 : ne jamais demander le nom d'un degré d'autonomie ni d'un schéma d'orchestration (termes du cours) : décrire le comportement ; l'orchestrateur : l'énoncé dit si l'ordre est fixe ou varie ; un calcul de fiabilité par étape dit « independent steps, no correction ». Chapitre 55 : 22 mots de marge.
 - AITECH 51-54 : déploiement (5.1.3) : tester le contrôle, pas une liste ; un test généré faux est montré avec l'exigence et le code ; mise en cache : la règle est dans l'énoncé ; ne pas opposer « workflow » et « agent » par le mot ; dire qui choisit l'étape suivante ; pas de « data drift » contre « concept drift » ; ne pas réutiliser les chiffres du cours.
+- AITECH 22-25 : effets de l'ordre et de l'équilibre des exemples : montrer les réponses mesurées ; ne pas opposer règles positives et interdictions ; un accord entre plusieurs réponses n'est ni une preuve ni inutile ; ne pas dire qu'un modèle ne peut pas améliorer son propre texte ; document piégé : dire s'il donne un ordre ou un fait faux.
