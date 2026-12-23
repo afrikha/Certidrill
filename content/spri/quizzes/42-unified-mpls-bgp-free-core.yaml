@@ -1,0 +1,497 @@
+chapter: 42-unified-mpls-bgp-free-core
+questions:
+- id: spri-qz-42-01
+  objective: "4.1.3"
+  difficulty: 1
+  status: draft
+  type: single
+  stem:
+    en: |
+      In a unified MPLS network, ABR1 receives the loopback of PE2 in BGP labeled unicast. It propagates this route to PE1 and sets itself as the next hop.
+
+      What must ABR1 also change in the route?
+  body:
+    options:
+    - id: a
+      text:
+        en: "The label: it sends its own for the prefix"
+    - id: b
+      text:
+        en: "The prefix: it sends its own loopback instead"
+    - id: c
+      text:
+        en: "The AS path: it adds its own AS number to it"
+    - id: d
+      text:
+        en: "Nothing: the label of PE2 stays valid to the end"
+  answer:
+    optionId: a
+  explanation:
+    correct:
+      en: |
+        A BGP label has a meaning only for the router in the next-hop field. When the next hop changes, the new next hop must send a label that it has bound to the prefix. ABR1 then swaps this label for the one that it received.
+    options:
+      b:
+        en: "PE1 must learn the loopback of PE2. This is the purpose of the route."
+      c:
+        en: "The session is iBGP. The AS path is extended towards eBGP neighbors only."
+      d:
+        en: "This is the rule for an unchanged next hop. ABR1 wouldn't understand a label that another router has chosen."
+  references:
+  - title: "RFC 8277: Using BGP to Bind MPLS Labels to Address Prefixes"
+    url: https://www.rfc-editor.org/rfc/rfc8277.txt
+- id: spri-qz-42-02
+  objective: "4.1.4"
+  difficulty: 1
+  status: draft
+  type: single
+  stem:
+    en: |
+      A provider removes BGP from its core routers. The provider edge (PE) routers keep their iBGP sessions, and every customer packet crosses the core with a label.
+
+      Which routes does a core router still need?
+  body:
+    options:
+    - id: a
+      text:
+        en: "The loopbacks of the PE routers and the customer prefixes"
+    - id: b
+      text:
+        en: "A default route to the nearest route reflector"
+    - id: c
+      text:
+        en: "The customer prefixes, summarized by the PE routers"
+    - id: d
+      text:
+        en: "The loopbacks of the PE routers, learned from the IGP"
+  answer:
+    optionId: d
+  explanation:
+    correct:
+      en: |
+        The PE pushes the label of the BGP next hop, which is the loopback of the other PE. A core router needs a route and a label for this loopback, and forwards on the label. It never looks up the customer's destination.
+    options:
+      a:
+        en: "The customer prefixes are exactly what the design keeps out of the core."
+      b:
+        en: "A route reflector passes routes between the PE routers. The customer traffic doesn't go to it."
+      c:
+        en: "Even summarized, these routes aren't necessary: the label leads the packet to the right PE."
+  references:
+  - title: "RFC 4364: BGP/MPLS IP Virtual Private Networks (VPNs)"
+    url: https://www.rfc-editor.org/rfc/rfc4364.txt
+- id: spri-qz-42-03
+  objective: "4.1.3"
+  difficulty: 2
+  shuffle: false
+  status: draft
+  type: single
+  stem:
+    en: |
+      In a unified MPLS network, the last domain contains ABR2, P3 and PE2, in this order. LDP runs on both links. PE2 announces its loopback, 10.0.0.7/32, to ABR2 in BGP labeled unicast with implicit null. ABR2 sets itself as the next hop towards the core.
+
+      A VPN packet for a customer of PE2 arrives at ABR2 with the BGP label of 10.0.0.7/32 on top. How many labels does it carry on the link from ABR2 to P3?
+  body:
+    options:
+    - id: a
+      text:
+        en: "1"
+    - id: b
+      text:
+        en: "2"
+    - id: c
+      text:
+        en: "3"
+    - id: d
+      text:
+        en: "4"
+  answer:
+    optionId: b
+  explanation:
+    correct:
+      en: |
+        With implicit null, PE2 asks ABR2 to remove the BGP label. ABR2 then pushes the LDP label of P3 for 10.0.0.7/32 above the service label: two labels. P3, the penultimate router, removes the LDP label, and PE2 receives the service label only.
+    options:
+      a:
+        en: "This is the number on the next link, from P3 to PE2. P3 still needs a label to forward the packet."
+      c:
+        en: "Three labels are normal in the other domains, where the BGP label is still present. Here, ABR2 removes it."
+      d:
+        en: "ABR2 removes one label and pushes one. Nothing in this design adds a fourth."
+  references:
+  - title: "Configure Unified MPLS in Cisco IOS XR"
+    url: https://www.cisco.com/c/en/us/support/docs/multiprotocol-label-switching-mpls/multiprotocol-label-switching-mpls/119191-config-unified-mpls-00.html
+  - title: "RFC 8277: Using BGP to Bind MPLS Labels to Address Prefixes"
+    url: https://www.rfc-editor.org/rfc/rfc8277.txt
+- id: spri-qz-42-04
+  objective: "4.1.3"
+  difficulty: 2
+  status: draft
+  type: single
+  stem:
+    en: |
+      ABR1 reflects two kinds of routes in a unified MPLS network: the PE loopbacks in labeled unicast, and the VPN routes of the customers. No router between the PE routers may hold a label per VPN route. PE1 must reach the loopbacks of the other domains through ABR1.
+
+      For which routes should ABR1 set itself as the next hop?
+  body:
+    options:
+    - id: a
+      text:
+        en: "For the VPN routes only"
+    - id: b
+      text:
+        en: "For both kinds of routes"
+    - id: c
+      text:
+        en: "For the PE loopbacks only"
+    - id: d
+      text:
+        en: "For neither kind of route"
+  answer:
+    optionId: c
+  explanation:
+    correct:
+      en: |
+        The labeled loopbacks are the transport: ABR1 must be in the path, because PE1 doesn't know the routers of the other domains. The VPN routes keep the loopback of the egress PE as next hop, since this PE gave the service label. ABR1 then has no state for each customer route.
+    options:
+      a:
+        en: "It is the opposite. ABR1 would need its own label for each VPN route, and PE1 couldn't resolve the loopbacks."
+      b:
+        en: "With a new next hop, the VPN routes would need labels of ABR1, which the requirement forbids."
+      d:
+        en: "PE1 would receive the loopback of PE2 with a next hop of another domain, which its IGP doesn't know."
+  references:
+  - title: "RFC 8277: Using BGP to Bind MPLS Labels to Address Prefixes"
+    url: https://www.rfc-editor.org/rfc/rfc8277.txt
+  - title: "Configure Unified MPLS in Cisco IOS XR"
+    url: https://www.cisco.com/c/en/us/support/docs/multiprotocol-label-switching-mpls/multiprotocol-label-switching-mpls/119191-config-unified-mpls-00.html
+- id: spri-qz-42-05
+  objective: "4.1.4"
+  difficulty: 2
+  status: draft
+  type: multi
+  stem:
+    en: |
+      PE1, P1, P2 and PE2 are IOS XR routers in a BGP-free core with LDP. The core routers have no default route. PE2 announces the customer prefix 203.0.113.0/24 to PE1 with its own loopback, 10.0.0.7, as next hop. A new engineer reports five observations.
+
+      Which two are normal in this design? (Choose two.)
+  body:
+    options:
+    - id: a
+      text:
+        en: "P1 has no route to 203.0.113.0/24"
+    - id: b
+      text:
+        en: "P1 shows `Unlabelled` for 10.0.0.7/32"
+    - id: c
+      text:
+        en: "P2 shows `Pop` for 10.0.0.7/32"
+    - id: d
+      text:
+        en: "PE1 marks the next hop 10.0.0.7 as inaccessible"
+    - id: e
+      text:
+        en: "P2 has no route to 10.0.0.7/32"
+    choose: 2
+  answer:
+    optionIds:
+    - a
+    - c
+  explanation:
+    correct:
+      en: |
+        The customer routes exist on the PE routers only, so P1 doesn't know 203.0.113.0/24. P2 is the penultimate router for 10.0.0.7/32, and PE2 asks it to remove the label: `Pop` is the expected entry.
+    options:
+      b:
+        en: "P1 is in the middle of the path and must have a label from P2. Without it, the customer traffic is lost."
+      d:
+        en: "PE1 can't use the customer route while its next hop has no route in the IGP."
+      e:
+        en: "Each core router needs the loopback of the PE in its IGP. Without the route, it can't use a label for it either."
+  references:
+  - title: "RFC 4364: BGP/MPLS IP Virtual Private Networks (VPNs)"
+    url: https://www.rfc-editor.org/rfc/rfc4364.txt
+  - title: "MPLS Command Reference for Cisco ASR 9000 Series Routers - MPLS Forwarding Commands [Cisco ASR 9000 Series Aggregation Services Routers]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/mpls/command/reference/b-mpls-cr-asr9000/mpls-forwarding-commands.html
+- id: spri-qz-42-06
+  objective: "4.1.3"
+  difficulty: 3
+  status: draft
+  type: dragdrop
+  stem:
+    en: |
+      The exhibit shows a unified MPLS network of IOS XR routers. Each part has its own IGP. The loopback of PE2 should reach PE1 through ABR2 and ABR1, both route reflectors that set themselves as next hop. A PE loopback must never enter the IGP of another domain. On five different days, one line is missing in one place, and PE1 can't use the route.
+
+      Drag the repairs on the left to the evidence on the right. Each repair can be used once or not at all.
+  exhibits:
+  - id: e1
+    title:
+      en: "Domains and loopbacks"
+    body:
+      en: |
+        ```text
+        PE1 ------ P1 ------ ABR1 ------ P2 ------ ABR2 ------ P3 ------ PE2
+        10.0.0.1   .2        .3          .4        .5          .6        10.0.0.7
+        |   aggregation 1    |          core       |    aggregation 2    |
+        ```
+  body:
+    reuse: false
+    items:
+    - id: v1
+      text:
+        en: "`ibgp policy out enforce-modifications` on ABR1"
+    - id: v2
+      text:
+        en: "`ibgp policy out enforce-modifications` on ABR2"
+    - id: v3
+      text:
+        en: "`allocate-label all` on ABR1"
+    - id: v4
+      text:
+        en: "`network 10.0.0.7/32` in BGP on PE2"
+    - id: v5
+      text:
+        en: "The loopback of ABR1 in the IGP of aggregation 1"
+    - id: v6
+      text:
+        en: "The loopback of PE2 in the IGP of aggregation 1"
+    targets:
+    - id: t1
+      text:
+        en: "ABR1 has the route with next hop 10.0.0.7, inaccessible; PE1 has no route"
+    - id: t2
+      text:
+        en: "PE1 has the route with next hop 10.0.0.5, inaccessible"
+    - id: t3
+      text:
+        en: "PE1 has the route with next hop 10.0.0.3, inaccessible"
+    - id: t4
+      text:
+        en: "ABR1 has the route as best, with a received label and no local label"
+    - id: t5
+      text:
+        en: "ABR2 has other labeled routes from PE2, but not 10.0.0.7/32"
+  answer:
+    mapping:
+      t1: v2
+      t2: v1
+      t3: v5
+      t4: v3
+      t5: v4
+  explanation:
+    correct:
+      en: |
+        The next hop names the router that should have changed it. ABR1 sees 10.0.0.7 if ABR2 left it unchanged, and PE1 sees 10.0.0.5 if ABR1 did. The next hop 10.0.0.3 is right, but PE1 needs an IGP route to it. Without `allocate-label`, ABR1 has no label of its own to send. If the session carries other labeled routes and not this one, PE2 doesn't originate it.
+    options:
+      v6:
+        en: "The stem forbids it: the IGP of a domain must not carry the PE loopbacks of the others. Such a route would go around the fault, not repair it."
+  references:
+  - title: "Configure Unified MPLS in Cisco IOS XR"
+    url: https://www.cisco.com/c/en/us/support/docs/multiprotocol-label-switching-mpls/multiprotocol-label-switching-mpls/119191-config-unified-mpls-00.html
+- id: spri-qz-42-07
+  objective: "4.1.3"
+  difficulty: 3
+  status: draft
+  type: ordering
+  stem:
+    en: |
+      In a unified MPLS network, PE1, ABR1 (10.0.0.3), ABR2 (10.0.0.5) and PE2 (10.0.0.7) exchange the PE loopbacks in BGP labeled unicast. PE2 has only a session with ABR2, and PE1 only one with ABR1. Both ABRs set themselves as next hop. The local label for 10.0.0.7/32 is 24005 on ABR1 and 24003 on ABR2.
+
+      Which five events bring the route 10.0.0.7/32 to PE1, in order? To answer, move the appropriate events from the list to the answer area and arrange them in the correct order.
+  body:
+    count: 5
+    actions:
+    - id: s1
+      text:
+        en: "ABR1 announces the prefix with next hop 10.0.0.3 and label 24005."
+    - id: s2
+      text:
+        en: "ABR1 announces the prefix with next hop 10.0.0.5 and label 24005."
+    - id: s3
+      text:
+        en: "ABR2 receives the route and binds its local label 24003 to the prefix."
+    - id: s4
+      text:
+        en: "PE2 announces the prefix with next hop 10.0.0.7 and implicit null."
+    - id: s5
+      text:
+        en: "ABR1 receives the route and binds its local label 24005 to the prefix."
+    - id: s6
+      text:
+        en: "ABR2 announces the prefix with next hop 10.0.0.5 and implicit null."
+    - id: s7
+      text:
+        en: "ABR2 announces the prefix with next hop 10.0.0.5 and label 24003."
+  answer:
+    sequence:
+    - s4
+    - s3
+    - s7
+    - s5
+    - s1
+  explanation:
+    correct:
+      en: |
+        The route goes from PE2 to PE1, and each ABR gives its own label with its own next hop. A label is bound to the prefix before it is announced: 24003 on ABR2, then 24005 on ABR1. The packets go in the other direction: they reach ABR1 with 24005 and leave it with 24003, below the LDP label to ABR2.
+    options:
+      s2:
+        en: "24005 is a label of ABR1. With the next hop 10.0.0.5, the packets would carry it to ABR2, which gave another label."
+      s6:
+        en: "Implicit null asks the previous router to remove the label. ABR2 must see its own label to know that the packet is for PE2."
+  references:
+  - title: "RFC 8277: Using BGP to Bind MPLS Labels to Address Prefixes"
+    url: https://www.rfc-editor.org/rfc/rfc8277.txt
+  - title: "Configure Unified MPLS in Cisco IOS XR"
+    url: https://www.cisco.com/c/en/us/support/docs/multiprotocol-label-switching-mpls/multiprotocol-label-switching-mpls/119191-config-unified-mpls-00.html
+- id: spri-qz-42-08
+  objective: "4.1.4"
+  difficulty: 3
+  status: draft
+  type: single
+  stem:
+    en: |
+      All the routers of a provider ran BGP. Last month, a technician added a second link between the core routers P1 and P2, with the best IGP metric, and forgot LDP on it. Nobody noticed. Tonight, the provider removed BGP from P1 and P2, and all the customer traffic between PE1 and PE2 was lost.
+
+      All the routers run IOS XR, and the customer routes have the PE loopbacks as next hops. Which check, made before the change, would have revealed the fault?
+  body:
+    options:
+    - id: a
+      text:
+        en: "The state of the iBGP session between PE1 and PE2"
+    - id: b
+      text:
+        en: "The outgoing label of each PE loopback on P1 and P2"
+    - id: c
+      text:
+        en: "A ping from the loopback of PE1 to the loopback of PE2"
+    - id: d
+      text:
+        en: "The next hop and the imposed label in the CEF table of PE1"
+  answer:
+    optionId: b
+  explanation:
+    correct:
+      en: |
+        `show mpls forwarding` on P1 and P2 displays `Unlabelled` for the loopbacks behind the new link. As long as the core routers had the customer routes, the missing label had no visible effect. Without these routes, every packet needs a complete labeled path. The labels must therefore be checked on each core router before BGP is removed.
+    options:
+      a:
+        en: "The session runs between loopbacks that the IGP knows. It stays up without any label."
+      c:
+        en: "The core has an IGP route to both loopbacks, so this ping works on a broken LSP too."
+      d:
+        en: "PE1 gets its label from P1, over a link where LDP works. Its table is correct and doesn't show a break further on."
+  references:
+  - title: "MPLS Command Reference for Cisco ASR 9000 Series Routers - MPLS Forwarding Commands [Cisco ASR 9000 Series Aggregation Services Routers]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/mpls/command/reference/b-mpls-cr-asr9000/mpls-forwarding-commands.html
+  - title: "RFC 4364: BGP/MPLS IP Virtual Private Networks (VPNs)"
+    url: https://www.rfc-editor.org/rfc/rfc4364.txt
+- id: spri-qz-42-09
+  objective: "4.1.4"
+  difficulty: 3
+  status: draft
+  type: single
+  stem:
+    en: |
+      In a BGP-free core of IOS XR routers, all the core routers allocate LDP labels only for the prefixes of an access list, 10.0.0.0/24. PE3 is new. Traffic from PE1 to the customers of PE3 is lost, while traffic to the customers of PE2 passes. PE1 can ping all the loopbacks. The exhibit describes the two routers.
+
+      The configuration of the core routers must not change. What should the engineer do?
+  exhibits:
+  - id: e1
+    title:
+      en: "PE2 and PE3"
+    body:
+      en: |
+        ```text
+                                               PE2           PE3
+        Loopback0, in the IGP                  10.0.0.7/32   10.0.0.9/32
+        Loopback1, in the IGP                  none          10.0.1.9/32
+        iBGP update-source                     Loopback0     Loopback1
+        next-hop-self towards PE1              yes           yes
+        Next hop of the customer routes, PE1   10.0.0.7      10.0.1.9
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "Use Loopback0 for the iBGP session of PE3"
+    - id: b
+      text:
+        en: "Remove `next-hop-self` from the session of PE3"
+    - id: c
+      text:
+        en: "Add an iBGP session between PE3 and each core router"
+    - id: d
+      text:
+        en: "Enable LDP–IGP synchronization on the links of PE3"
+  answer:
+    optionId: a
+  explanation:
+    correct:
+      en: |
+        PE1 needs the label of the BGP next hop, 10.0.1.9. This address is outside 10.0.0.0/24, so the core routers have no label for it, although their IGP has the route. With Loopback0 as the source of the session, the next hop becomes 10.0.0.9, which the access list covers. PE1 changes the address of its neighbor accordingly.
+    options:
+      b:
+        en: "The next hop would then be the customer's router or an external link. It isn't in 10.0.0.0/24 either."
+      c:
+        en: "The core would no longer be free of BGP, and its configuration would change."
+      d:
+        en: "This feature moves the traffic away from a link without LDP. LDP works on the links, and the label of one prefix is missing."
+  references:
+  - title: "MPLS Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing MPLS Label Distribution Protocol [Cisco ASR 9000 Series Aggregation Services Routers]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/mpls/configuration/guide/b-mpls-cg-asr9000-26xx/implementing-mpls-ldp.html
+  - title: "RFC 4364: BGP/MPLS IP Virtual Private Networks (VPNs)"
+    url: https://www.rfc-editor.org/rfc/rfc4364.txt
+- id: spri-qz-42-10
+  objective: "4.1.3"
+  difficulty: 3
+  status: draft
+  type: single
+  stem:
+    en: |
+      In a unified MPLS network of IOS XR routers, PE1 is in aggregation 1 and PE2 (10.0.0.7) in another domain. By mistake, ABR1 (10.0.0.3) redistributes the PE loopbacks from BGP into the OSPF of aggregation 1. The exhibit shows what PE1 knows. OSPF has distance 110 and iBGP 200.
+
+      The engineer removes the redistribution. PE1 then sends a VPN packet with the service label 24044 to PE2. Which label stack leaves PE1, from top to bottom?
+  exhibits:
+  - id: e1
+    title:
+      en: "PE1, before the correction"
+    body:
+      en: |
+        ```text
+        Prefix        Source                    Next hop   Label from the next hop
+        10.0.0.3/32   OSPF                      P1         24000 (LDP)
+        10.0.0.7/32   OSPF, external            P1         24017 (LDP)
+        10.0.0.7/32   iBGP, labeled unicast     10.0.0.3   24005 (BGP)
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "24017, 24044"
+    - id: b
+      text:
+        en: "24005, 24000, 24044"
+    - id: c
+      text:
+        en: "24017, 24005, 24044"
+    - id: d
+      text:
+        en: "24000, 24005, 24044"
+  answer:
+    optionId: d
+  explanation:
+    correct:
+      en: |
+        With the redistribution, the OSPF route wins (110 against 200), and PE1 uses the LDP label 24017. Afterwards, only the BGP route remains. PE1 pushes the service label, then the BGP label 24005 that ABR1 gave, then the LDP label 24000 that leads to ABR1. Such a stack of three labels is normal in unified MPLS.
+    options:
+      a:
+        en: "This is the stack before the correction, while the OSPF route and its LDP label are in use."
+      b:
+        en: "The order is wrong. P1 must find its own label, 24000, on top, and ABR1 finds 24005 when the first label is gone."
+      c:
+        en: "24017 belongs to the route 10.0.0.7/32 in OSPF, which disappears. The path to the BGP next hop 10.0.0.3 has the label 24000."
+  references:
+  - title: "Configure Unified MPLS in Cisco IOS XR"
+    url: https://www.cisco.com/c/en/us/support/docs/multiprotocol-label-switching-mpls/multiprotocol-label-switching-mpls/119191-config-unified-mpls-00.html
+  - title: "RFC 8277: Using BGP to Bind MPLS Labels to Address Prefixes"
+    url: https://www.rfc-editor.org/rfc/rfc8277.txt
