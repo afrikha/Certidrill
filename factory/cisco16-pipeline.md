@@ -132,6 +132,7 @@ Set up on 2026-12-23, during the correction passes of wave 15, on the owner's in
 | QZ-spcor-210 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | QZ-spcor-211 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | Quiz SPCOR 11 à 211 | 20 quiz sur 43 relus et poussés, 0 problème ; cinq écarts de lecture www.cisco.com consignés dans les rapports |
+| QZ-spcor-34 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 
 ## Review / FIX notes
 - spri 46 à 49 (rapport C-spri-9, « Doubts ») : aucune question sur le choix entre plusieurs couleurs sur IOS XR seul (RFC 9256 ou IOS XE à nommer), sur le mot `name` d'une affinité, sur la commande de disjonction stricte, sur l'annonce des SRLG par IS-IS pour SR-TE ni sur la limite de saut par défaut de l'en-tête SRv6 ; donner la preuve dans l'énoncé pour Tree SID et pour les pannes SRv6 ; H.Insert.Red est propre à l'implémentation, pas à la RFC 8986.
