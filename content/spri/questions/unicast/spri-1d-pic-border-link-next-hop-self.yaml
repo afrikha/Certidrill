@@ -5,23 +5,25 @@ difficulty: 3
 status: draft
 stem:
   en: |
-    PE2 and PE3 connect AS 64500 to the same upstream provider, and both use next-hop-self toward iBGP. PE1 prefers PE2 and has a backup path through PE3 in its forwarding table. The external link of PE2 is cut, and PE2 stays up. For several seconds, the traffic from PE1 reaches PE2 and is dropped there.
+    PE2 and PE3 connect AS 64500 to the same upstream provider. PE1 prefers PE2 and has a backup path through PE3 in its forwarding table. PE2 has no backup path of its own.
 
-    What would have saved this traffic before BGP withdraws the routes?
+    At first, PE2 and PE3 kept the external next hop, and the IGP carried the subnets of their external links. When the link of PE2 was cut, PE1 moved its traffic to PE3 at once. An engineer then configured `next-hop-self` on PE2 and PE3. Now the same failure costs several seconds of traffic.
+
+    What explains the difference?
 body:
   options:
-    - { id: a, text: { en: "An IP fast reroute path on PE1 for the loopback of PE2" } }
-    - { id: b, text: { en: "A second backup path on PE1, through another border router" } }
-    - { id: c, text: { en: "A backup path through PE3, installed on PE2 itself" } }
-    - { id: d, text: { en: "A shorter SPF initial wait on all the core routers" } }
+    - { id: a, text: { en: "PE3 no longer announces its path to PE1 after the change." } }
+    - { id: b, text: { en: "PE1 can't install a backup whose next hop is a loopback." } }
+    - { id: c, text: { en: "The next hop on PE1 is now PE2, which stays reachable." } }
+    - { id: d, text: { en: "PE2 no longer withdraws its routes when its link is cut." } }
 answer: { optionId: c }
 explanation:
   correct:
-    en: "With next-hop-self, the next hop is the loopback of PE2, which stays in the IGP. PE1 can't see the loss of the external link. Only PE2 sees it, so PE2 must hold a repair path toward PE3 and activate it at once."
+    en: "Before the change, the subnet of the cut link left the IGP. PE1 lost its BGP next hop and used the backup. With next-hop-self, the next hop is the loopback of PE2, which stays in the IGP, so PE1 waits for the BGP withdrawal. A backup path installed on PE2 itself would cover this failure."
   options:
-    a: { en: "The core path to PE2 works. The failure is behind PE2, where this repair has no effect." }
-    b: { en: "PE1 already has a backup, but nothing tells it to use it. Another one would stay unused as well." }
-    d: { en: "Nothing changes in the IGP during this failure, so no calculation takes place." }
+    a: { en: "PE1 still has the backup path through PE3 in its forwarding table." }
+    b: { en: "A loopback is a normal BGP next hop. The backup needs a next hop that differs from the one of the best path." }
+    d: { en: "PE2 still withdraws them. This withdrawal ends the loss after several seconds." }
 references:
   - title: "IP Routing Configuration Guide for Cisco Routing Platforms, IOS XE Releases - BGP PIC Edge for IP and MPLS-VPN [Cisco IOS XE 26] - Cisco"
     url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/ip-routing/b-ip-routing/m_irg-bgp-mp-pic-0.html

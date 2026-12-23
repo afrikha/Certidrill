@@ -158,6 +158,7 @@ Set up on 2026-12-23, during the correction passes of wave 15, on the owner's in
 | QZ-spcor-55 | 10 (dragdrop 1, multi 3, ordering 1, single 5), 0 problème |
 | Quiz SPCOR complets ; FIX-spri-bank-unicast-1, FIX-spri-bank-mplssr | 43 quiz, 430 questions ; 292 questions SPRI relues, 0 problème ; un écart de lecture www.cisco.com |
 | FIX-spri-course-2 (chapitres 21 à 25) | cinq chapitres et le quiz 23 corrigés, 0 problème ; un écart de lecture www.cisco.com |
+| FIX-spri-bank-unicast-2 | 118 questions relues, 58 fichiers modifiés (11 dans le contenu), 0 problème ; un écart de lecture www.cisco.com ; banque SPRI entièrement relue |
 
 ## Review / FIX notes
 - spri 46 à 49 (rapport C-spri-9, « Doubts ») : aucune question sur le choix entre plusieurs couleurs sur IOS XR seul (RFC 9256 ou IOS XE à nommer), sur le mot `name` d'une affinité, sur la commande de disjonction stricte, sur l'annonce des SRLG par IS-IS pour SR-TE ni sur la limite de saut par défaut de l'en-tête SRv6 ; donner la preuve dans l'énoncé pour Tree SID et pour les pannes SRv6 ; H.Insert.Red est propre à l'implémentation, pas à la RFC 8986.
@@ -226,3 +227,4 @@ Set up on 2026-12-23, during the correction passes of wave 15, on the owner's in
 - Précision `eq 32` : la référence RPL du Cisco 8000 donne la plage 0 à 32 pour `ge` et `le` en IPv4 et présente `eq` comme une longueur exacte ; la syntaxe l'admet donc, mais aucun exemple ne la montre et une autre phrase de la page prête à confusion. La décision reste : écrire `le 32` ou `ge 25` dans les cours et les quiz.
 - Quiz SPCOR complets (43 sur 43). Relecture humaine en premier : `spcor-qz-42-09`, `42-10`, `44-10`, `45-08`, `46-10`, `52-10`, `54-03`, `54-07`. Passe FIX : ch. spcor 48, phrase sur plusieurs flux dans un même data MDT, source non trouvée.
 - Correction SPRI, unicast 1a–1b et mplssr : 292 questions relues ; `spri-4b-choose-the-release-node` (nouvelles métriques, recalculées) et `spri-4b-border-router-changes-next-hop` réécrites, option fausse corrigée dans `spri-4a-ldp-advertise-disable-scope`. Titres de pages : suffixe « - Cisco » présent dans mplssr, absent ailleurs ; à uniformiser par script à la clôture.
+- Correction de la banque SPRI terminée (683 questions relues). Réécrites dans unicast 1c–1d : `spri-1c-dyn-persistent-restart-timer` (unité du temporisateur absente de la page) et `spri-1d-pic-border-link-next-hop-self`.
