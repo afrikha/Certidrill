@@ -36,6 +36,7 @@ Set up on 2026-12-23, during the correction passes of wave 14, on the owner's in
 | Q-clcor-3a | 52 questions, 0 problème ; quelques règles de routage trouvées seulement dans des guides anciens encore en ligne ; un écart de lecture sur www.cisco.com |
 | Q-clcor-2a | 56 questions, 0 problème ; priorité des réglages limitée aux cas montrés dans l’énoncé |
 | Q-clcor-2b | 54 questions, 0 problème ; motifs d’alarme et règles des appareils SIP tiers lus dans des pages 14 et 12.0 ; un écart de lecture sur www.cisco.com |
+| C-clhct-3 (ch. 21–23, 31) | Quatre chapitres, 0 problème ; les seuils de Control Hub diffèrent des cibles de conception de CLCOR 61 : toujours dans l’énoncé |
 
 ## Review / FIX notes
 - CLCOR: 41 chapters accepted (telephony starts from zero). Chapter 11 owns the general vocabulary; the other chapters define a term in a few words and refer to it. The order of partitions as a tie-breaker, and the closest match with an urgent pattern, need a page that opens today (A-clcor, section 'Read today'): until then, no question rests on them. The SRND 12 pages open on a landing page: don't cite them.
