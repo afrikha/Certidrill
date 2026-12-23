@@ -219,6 +219,8 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       // Security design (SDSI): CAPEC (3.4), CWE and ATLAS, API security, supply chain (SLSA, SBOM formats, Trivy), IEC 62443, NIS2 and DORA (3.5).
       "capec.mitre.org", "cwe.mitre.org", "atlas.mitre.org", "api-security.owasp.org", "slsa.dev", "spdx.dev", "cyclonedx.org", "trivy.dev",
       "www.isa.org", "digital-strategy.ec.europa.eu", "commission.europa.eu", "www.eiopa.europa.eu",
+      // Data center design (DCID): InfiniBand and RoCE (1.2), Fibre Channel speeds (3.3).
+      "infinibandta.org", "fibrechannel.org",
     ],
     // Shared hosts are not Cisco's: only the references these exams need count as documentation here
     // (learn.microsoft.com stays Microsoft's and docs.aws.amazon.com AWS's for vendorOfUrl, which localizes them).
@@ -250,6 +252,8 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "cloud.google.com": ["/security/compliance/"],
       "docs.cloud.google.com": ["/network-connectivity/docs/", "/logging/docs/", "/vpc/docs/", "/firewall/docs/", "/nat/docs/", "/architecture/", "/armor/docs/", "/kms/docs/", "/docs/security/", "/security-command-center/docs/", "/iam/docs/", "/monitoring/docs/", "/vpc-service-controls/docs/", "/run/docs/"],
       "tetragon.io": ["/docs/"],
+      "infinibandta.org": ["/ibta-specification/", "/about-infiniband/"],
+      "fibrechannel.org": ["/roadmap/"],
       "techdocs.broadcom.com": ["/us/en/vmware-cis/"],
       "fidoalliance.org": ["/specifications/"],
       "opentelemetry.io": ["/docs/"],
@@ -303,7 +307,7 @@ export const VENDORS: Record<VendorKey, Vendor> = {
     // Cisco publishes no partial credit.
     scoring: { multi: "all_or_nothing", dragdrop: "all_or_nothing", command: "per_check", manifest: "per_check" },
     glossary: null,
-    catalogOrder: ["ccst-it", "ccst-net", "ccst-cyber", "ccna", "ccna-auto", "ccna-cyber", "encor", "enarsi", "ensdwi", "ensld", "encc", "enna", "scor", "sise", "sncf", "ssca", "sdsi", "cbrcor", "cbrfir", "dccor", "dcaci", "dcai", "autocor", "enauto", "dcnauto"],
+    catalogOrder: ["ccst-it", "ccst-net", "ccst-cyber", "ccna", "ccna-auto", "ccna-cyber", "encor", "enarsi", "ensdwi", "ensld", "encc", "enna", "scor", "sise", "sncf", "ssca", "sdsi", "cbrcor", "cbrfir", "dccor", "dcaci", "dcai", "dcit", "dcid", "autocor", "enauto", "dcnauto"],
   },
 };
 

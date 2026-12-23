@@ -13,5 +13,6 @@ Set up on 2026-12-23, during the correction passes of wave 12, on the owner's in
 | Run | Result |
 |---|---|
 | Orchestrator | wave 13 set up |
+| R-cisco-27 (DCID) | version v1.2 confirmée, aucune nouvelle version annoncée (révision possible au 3e trimestre 2027) ; anglais seulement ; 21 sujets, 46 sous-sujets ; hôtes ajoutés à lib/vendors.ts ; une lecture de www.cisco.com faite à côté d'une commande locale, et une page GitHub refusée à curl (403) ouverte avec un autre navigateur, sans effet sur les faits |
 
 ## Review / FIX notes
