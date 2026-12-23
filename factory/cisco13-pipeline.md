@@ -31,6 +31,7 @@ Set up on 2026-12-23, during the correction passes of wave 12, on the owner's in
 | C-dcid-6 | chapitres 31 à 34 (au plus 2 174 mots) ; aucune page n'interdit un port channel à la place du multipathing iSCSI : la question doit donner l'exigence qui tranche |
 | C-dcid-8 | chapitres 44 à 47 (au plus 2 078 mots) ; ce qu'un domaine UCS peut encore faire sans UCS Central : aucune page ne le décrit ; deux lectures de www.cisco.com à côté d'une recherche, sans effet |
 | Q-dcid-1a | 50 questions, 0 problème ; les faits qu'aucune page ne tranche sont donnés dans l'énoncé ; compléments proposés aux chapitres 11, 12, 13 ; une lecture de www.cisco.com à côté d'une autre page, sans effet |
+| Q-dcid-1b | 46 questions, 0 problème ; recoupements avec les lots 1c, 1d et 1e à vérifier à la correction |
 
 ## Review / FIX notes
 - DCID, points not settled, so no question may depend on them until a page settles them: Ethernet mode needed by an FCoE storage port; default resolution (global or local) of a UCS Central policy; a port channel in place of iSCSI multipathing; split brain and distance of synchronous replication (chapter 112 must cite a source); SCSI and NVMe sharing one Fibre Channel fabric.
