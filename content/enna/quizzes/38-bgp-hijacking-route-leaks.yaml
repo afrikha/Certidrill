@@ -1,0 +1,376 @@
+chapter: 38-bgp-hijacking-route-leaks
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: enna-qz-38-01
+    objective: "3.4.3"
+    difficulty: 1
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        A BGP monitor reports the AS path `64508 64502 64496 64500` for a prefix.
+
+        Which AS originates the prefix?
+    body:
+      options:
+        - { id: a, text: { en: "AS 64496" } }
+        - { id: b, text: { en: "AS 64500" } }
+        - { id: c, text: { en: "AS 64502" } }
+        - { id: d, text: { en: "AS 64508" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Each AS adds its own number at the left of the path when it passes the route on. The rightmost number, 64500, is therefore the origin. This is the first value to compare with the expected state.
+      options:
+        a: { en: "AS 64496 received the route from the origin. It is the network next to it." }
+        c: { en: "AS 64502 is a transit network in the middle of the path." }
+        d: { en: "The leftmost AS is the network next to the monitor, at the other end of the path." }
+    references:
+      - title: "RFC 4271: A Border Gateway Protocol 4 (BGP-4)"
+        url: https://www.rfc-editor.org/rfc/rfc4271
+
+  # ------------------------------------------------------------------ 2
+  - id: enna-qz-38-02
+    objective: "3.4.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company owns AS 64500. For its prefix, a monitor reports the AS path `64502 64500 64500 64500`.
+
+        What does the repetition of 64500 show?
+    body:
+      options:
+        - { id: a, text: { en: "A route leak through the network of the company" } }
+        - { id: b, text: { en: "A forwarding loop inside the network of the company" } }
+        - { id: c, text: { en: "A hijack of the prefix behind a forged origin" } }
+        - { id: d, text: { en: "A longer path made on purpose by the company" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          This is AS path prepending. The origin adds its own number several times to make this path less attractive than another one, for example through its other provider. The origin and the path are normal.
+      options:
+        a: { en: "In a leak, an unexpected AS stands between the networks. No foreign AS appears here." }
+        b: { en: "The AS path describes the route announcement, not the travel of packets inside a network." }
+        c: { en: "A forged origin has the number of another AS next to the origin. Here, only the known provider 64502 is present." }
+    references:
+      - title: "RFC 4271: A Border Gateway Protocol 4 (BGP-4)"
+        url: https://www.rfc-editor.org/rfc/rfc4271
+      - title: "Visualizing BGP Routes | ThousandEyes Documentation"
+        url: https://docs.thousandeyes.com/product-documentation/tests/bgp-tests/viewing-and-analyzing-bgp-data/using-the-bgp-route-visualization-view
+
+  # ------------------------------------------------------------------ 3
+  - id: enna-qz-38-03
+    objective: "3.4.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        AS 64500 buys transit from AS 64501 and AS 64502. It has a peering with AS 64503, and AS 64509 is its customer. The networks follow the usual rules between customers, peers and providers.
+
+        Which announcement by AS 64500 is normal?
+    body:
+      options:
+        - { id: a, text: { en: "The routes of AS 64509 to AS 64503" } }
+        - { id: b, text: { en: "The routes of AS 64501 to AS 64502" } }
+        - { id: c, text: { en: "The routes of AS 64503 to AS 64501" } }
+        - { id: d, text: { en: "The routes of AS 64502 to AS 64503" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A route learned from a customer can be announced to everybody: the customer pays to be reachable. A route learned from a provider or a peer may be announced only to customers. Any other propagation goes beyond the intended scope and is a leak.
+      options:
+        b: { en: "This is a leak from one transit provider to another, the \"hairpin turn\" of RFC 7908." }
+        c: { en: "This is a leak from a peer to a transit provider." }
+        d: { en: "This is a leak from a transit provider to a peer." }
+    references:
+      - title: "RFC 7908: Problem Definition and Classification of BGP Route Leaks"
+        url: https://www.rfc-editor.org/rfc/rfc7908
+
+  # ------------------------------------------------------------------ 4
+  - id: enna-qz-38-04
+    objective: "3.4.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company (AS 64500) announces its prefix 203.0.113.0/24 to its two providers, AS 64501 and AS 64502. An alert reports that the path has changed for all the monitors. The exhibit shows one of them. The others changed in the same way, and the network tests show no loss.
+
+        What do the data show?
+    exhibits:
+      - id: ex1
+        title: { en: "Route to 203.0.113.0/24, monitor in Paris" }
+        body: |
+          ```text
+          Time   AS path                  RPKI status
+          10:00  64505 64501 64500        Valid
+          10:15  64505 64502 64500        Valid
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "A hijack of the prefix by AS 64502" } }
+        - { id: b, text: { en: "A route leak caused by AS 64505" } }
+        - { id: c, text: { en: "A move to the company's other provider" } }
+        - { id: d, text: { en: "A diversion through a DDoS mitigation provider" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The prefix and the origin are unchanged, and the only new AS is the second provider of the company. This is what a failover or a change of traffic engineering looks like. The team should check the link or the session to AS 64501, not open a security incident.
+      options:
+        a: { en: "In a hijack, AS 64502 would be the origin, at the right end of the path. The origin is still AS 64500." }
+        b: { en: "AS 64505 is next to the monitor before and after the change. No unexpected AS stands in transit." }
+        d: { en: "No mitigation provider appears in the path. AS 64502 is a known transit provider." }
+    references:
+      - title: "BGP Monitoring | ThousandEyes Documentation"
+        url: https://docs.thousandeyes.com/product-documentation/tests/bgp-tests
+      - title: "Visualizing BGP Routes | ThousandEyes Documentation"
+        url: https://docs.thousandeyes.com/product-documentation/tests/bgp-tests/viewing-and-analyzing-bgp-data/using-the-bgp-route-visualization-view
+
+  # ------------------------------------------------------------------ 5
+  - id: enna-qz-38-05
+    objective: "3.4.3"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        AS 64500 owns 203.0.113.0/24. AS 64510 begins to announce exactly the same prefix. Five networks receive both announcements. None of them checks the RPKI, and all of them simply choose the shortest AS path.
+
+        Which two networks send their traffic to AS 64510? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Length of the AS paths received by each network" }
+        body: |
+          ```text
+          Network   To origin 64500   To origin 64510
+          N1        2                 4
+          N2        3                 2
+          N3        1                 3
+          N4        4                 3
+          N5        2                 3
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "N1" } }
+        - { id: b, text: { en: "N2" } }
+        - { id: c, text: { en: "N3" } }
+        - { id: d, text: { en: "N4" } }
+        - { id: e, text: { en: "N5" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          Both announcements have the same prefix length, so the choice depends on the path. N2 (2 against 3) and N4 (3 against 4) are closer to the false origin. An exact-prefix hijack therefore has a partial effect, and the monitors disagree about the origin.
+      options:
+        a: { en: "N1 needs 2 AS to reach the owner and 4 to reach AS 64510. It keeps the right route." }
+        c: { en: "N3 is next to the owner. It keeps the right route." }
+        e: { en: "N5 needs 2 AS to reach the owner and 3 to reach AS 64510. It keeps the right route." }
+    references:
+      - title: "RFC 4271: A Border Gateway Protocol 4 (BGP-4)"
+        url: https://www.rfc-editor.org/rfc/rfc4271
+
+  # ------------------------------------------------------------------ 6
+  - id: enna-qz-38-06
+    objective: "3.4.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        AS 64510 announces the prefix of a company, 203.0.113.0/24. The company is AS 64500 and has no other prefix. Its two providers, and most of the large networks, reject Invalid routes and accept all the others. In spite of this, the exhibit shows that the false route spreads.
+
+        Which measure makes these networks reject the false route and keep the right one?
+    exhibits:
+      - id: ex1
+        title: { en: "Routing data for 203.0.113.0/24" }
+        body: |
+          ```text
+          Monitor     AS path              Origin AS  RPKI status
+          Paris       64505 64510          64510      NotFound
+          Dallas      64508 64502 64500    64500      NotFound
+          Singapore   64507 64510          64510      NotFound
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Enable the option **Include covered prefixes** in the BGP test" } }
+        - { id: b, text: { en: "Ask these networks to reject the NotFound routes as well" } }
+        - { id: c, text: { en: "Create a ROA for 203.0.113.0/24 with the origin AS 64500" } }
+        - { id: d, text: { en: "Repeat AS 64500 several times in the company's own announcement" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          NotFound means that no ROA covers the prefix, so these networks have nothing to compare the origin with. With a ROA for the /24 and AS 64500, the route of AS 64510 becomes Invalid, and the networks that reject Invalid routes drop it. The company's own route becomes Valid.
+      options:
+        a: { en: "The option shows more-specific prefixes to the team. It changes nothing in the networks, and the false prefix has the same length." }
+        b: { en: "The company's own route is NotFound too. These networks would reject both routes." }
+        d: { en: "Prepending makes the right route longer, so even more networks would choose the false one." }
+    references:
+      - title: "RFC 6811: BGP Prefix Origin Validation"
+        url: https://www.rfc-editor.org/rfc/rfc6811
+      - title: "Monitoring RPKI Status | ThousandEyes Documentation"
+        url: https://docs.thousandeyes.com/product-documentation/tests/bgp-tests/bgp-alerts/rpki
+
+  # ------------------------------------------------------------------ 7
+  - id: enna-qz-38-07
+    objective: "3.4.3"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A company (AS 64500) announces only 203.0.113.0/24, through its two providers AS 64501 and AS 64502. Its ROA authorizes this prefix for AS 64500 with maximum length 24. The company has no session with any other AS, and it has ordered no mitigation service. On four different days, a monitor reports a new route.
+
+        Drag the events on the left to the routes that reveal them on the right. Each event can be used once or not at all.
+    body:
+      items:
+        - { id: lek, text: { en: "Route leak" } }
+        - { id: exa, text: { en: "Exact-prefix hijack" } }
+        - { id: fai, text: { en: "Failover to the other provider" } }
+        - { id: sub, text: { en: "Sub-prefix hijack" } }
+        - { id: frg, text: { en: "Hijack with a forged origin" } }
+      targets:
+        - { id: t1, text: { en: "203.0.113.0/24, path 64505 64510 64500, Valid; the packets end in AS 64510" } }
+        - { id: t2, text: { en: "203.0.113.128/25, path 64508 64510, Invalid; the packets end in AS 64510" } }
+        - { id: t3, text: { en: "203.0.113.0/24, path 64508 64511 64501 64500, Valid; the packets reach the company late" } }
+        - { id: t4, text: { en: "203.0.113.0/24, path 64505 64510, Invalid; the packets end in AS 64510" } }
+      reuse: false
+    answer:
+      mapping:
+        t1: frg
+        t2: sub
+        t3: lek
+        t4: exa
+    explanation:
+      correct:
+        en: |
+          A path that shows AS 64510 directly next to AS 64500 can't be genuine, because the company has no session with it: the origin was forged, and the status stays Valid. A /25 that the company never announces is a sub-prefix hijack. In the third route, the origin and the provider 64501 are right, but AS 64511 stands in transit and the packets make a detour: a leak. In the fourth one, the prefix is the same and the origin is foreign. A failover would show AS 64502 in place of AS 64501, without any other AS next to it.
+    references:
+      - title: "RFC 6811: BGP Prefix Origin Validation"
+        url: https://www.rfc-editor.org/rfc/rfc6811
+      - title: "RFC 7908: Problem Definition and Classification of BGP Route Leaks"
+        url: https://www.rfc-editor.org/rfc/rfc7908
+
+  # ------------------------------------------------------------------ 8
+  - id: enna-qz-38-08
+    objective: "3.4.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        AS 64511 is a small customer of the two providers AS 64501 and AS 64508. Since 15:30, AS 64508 reaches the prefix of a company (AS 64500) by the path `64508 64511 64501 64500`, and 22% of the packets are lost in AS 64511. The company is a customer of AS 64501. Its ROA is correct, and the status of the route is Valid.
+
+        Which two actions stop this path without removing a legitimate route? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Ask AS 64511 to correct the routes that it announces to its providers" } }
+        - { id: b, text: { en: "Reduce the maximum length in the ROA of the company's prefix" } }
+        - { id: c, text: { en: "Create a second ROA that authorizes AS 64511 for the prefix" } }
+        - { id: d, text: { en: "Ask AS 64508 to filter the routes that it accepts from AS 64511" } }
+        - { id: e, text: { en: "Ask AS 64501 to stop announcing the company's prefix to its customers" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          AS 64511 passes a route of one provider on to the other: it is a route leak. The network that leaks must announce only its own prefixes and those of its customers. The provider that accepted the route must filter what this customer may announce. Each of the two filters stops the leak at one end of the same session.
+      options:
+        b: { en: "The prefix and the origin of the leaked route are genuine. A ROA with another length doesn't concern the path." }
+        c: { en: "AS 64511 isn't the origin of the route. The ROA would only let it originate the prefix, which is dangerous." }
+        e: { en: "This announcement is legitimate: a provider announces the routes of a customer to its other customers. They would lose this route to the company." }
+    references:
+      - title: "RFC 7908: Problem Definition and Classification of BGP Route Leaks"
+        url: https://www.rfc-editor.org/rfc/rfc7908
+      - title: "RFC 7454: BGP Operations and Security"
+        url: https://www.rfc-editor.org/rfc/rfc7454
+
+  # ------------------------------------------------------------------ 9
+  - id: enna-qz-38-09
+    objective: "3.4.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        AS 64508 is a large provider. It prefers the routes of its customers to those of its peers, and those of its peers to those of its own providers. It compares the length of the AS paths only between routes of the same kind. AS 64508 received the second route of the exhibit at 15:30, and its traffic to the company AS 64500 has been slow since then. A colleague says that BGP must be broken, because the path is longer than before.
+
+        Why does AS 64508 use the new route?
+    exhibits:
+      - id: ex1
+        title: { en: "Routes of AS 64508 to 203.0.113.0/24" }
+        body: |
+          ```text
+          Received  Neighbor  Relation to 64508  AS path             RPKI status
+          Monday    64502     Peer               64502 64500         Valid
+          15:30     64511     Customer           64511 64501 64500   Valid
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The leaked route comes from a customer, and this decides first" } }
+        - { id: b, text: { en: "The leaked route is more specific than the route of the peer" } }
+        - { id: c, text: { en: "The route of the peer has lost its RPKI status since 15:30" } }
+        - { id: d, text: { en: "The leaked route is the most recent one, and replaces the other" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The policy of AS 64508 looks at the relation before the length of the path. A route from a customer wins against a route from a peer, even with one more AS. This is why a leak by a small customer of two providers often succeeds. BGP works as configured: what is missing is a filter on the routes accepted from AS 64511.
+      options:
+        b: { en: "Both routes are for 203.0.113.0/24. The leak hasn't changed the prefix." }
+        c: { en: "Both routes are Valid, because their prefix and origin match the ROA." }
+        d: { en: "The date isn't part of the policy in the stem. A route from another neighbor doesn't replace the first one: both stay available." }
+    references:
+      - title: "RFC 7908: Problem Definition and Classification of BGP Route Leaks"
+        url: https://www.rfc-editor.org/rfc/rfc7908
+
+  # ------------------------------------------------------------------ 10
+  - id: enna-qz-38-10
+    objective: "3.4.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company (AS 64500) owns 203.0.113.0/24, with a ROA for this prefix, AS 64500 and maximum length 24. During a hijack, the customers of the network AS 64505 reach a false server instead of 203.0.113.20. AS 64505 rejects Invalid routes. Its only provider is AS 64508, which accepts all routes. The exhibit shows the routing tables during the hijack.
+
+        Why does the traffic of AS 64505 go to the attacker?
+    exhibits:
+      - id: ex1
+        title: { en: "Routes to the company during the hijack" }
+        body: |
+          ```text
+          Network    Prefix            Next AS   Origin AS
+          AS 64505   203.0.113.0/24    64508     64500
+          AS 64508   203.0.113.0/24    64501     64500
+          AS 64508   203.0.113.0/25    64510     64510
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "AS 64505 has accepted the /25, because the ROA covers this prefix" } }
+        - { id: b, text: { en: "AS 64505 has chosen the false origin, because its AS path is shorter" } }
+        - { id: c, text: { en: "The /24 is Invalid during the hijack, so AS 64505 no longer uses it" } }
+        - { id: d, text: { en: "AS 64508 forwards the packets by its own table, where the /25 wins" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          AS 64505 has rejected the /25 and sends the packets along the right route, the /24, to AS 64508. But each network forwards with its own table. In AS 64508, 203.0.113.20 matches both prefixes, and the longest one, the /25, leads to AS 64510. Origin validation protects the choice of the network that applies it, not the decisions of the next networks on the way.
+      options:
+        a: { en: "The table of AS 64505 contains only the /24. The /25 is covered by the ROA, but its origin and its length don't match, so it is Invalid." }
+        b: { en: "The only route of AS 64505 has the origin AS 64500." }
+        c: { en: "The /24 with the origin AS 64500 matches the ROA. It stays Valid and in use." }
+    references:
+      - title: "RFC 6811: BGP Prefix Origin Validation"
+        url: https://www.rfc-editor.org/rfc/rfc6811
+      - title: "RFC 4271: A Border Gateway Protocol 4 (BGP-4)"
+        url: https://www.rfc-editor.org/rfc/rfc4271
