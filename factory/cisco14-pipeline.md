@@ -33,6 +33,7 @@ Set up on 2026-12-23, during the correction passes of wave 13, on the owner's in
 | C-wlsi-9 (82, 83) | 2 chapitres (2 173 et 2 138 mots), 0 problème ; CoPP et ACL de l'interface de gestion : rien de documenté pour le 9800 ; une lecture de www.cisco.com avec une commande locale |
 | C-wlsi-5 (52 à 55) | 4 chapitres (2 025 à 2 168 mots), 0 problème ; capture aWIPS : pages en désaccord ; deux écarts de lecture sur www.cisco.com |
 | C-wlsi-6 (61 à 64) | 4 chapitres (2 043 à 2 166 mots), 0 problème ; ACL de pré-authentification LWA : pages en désaccord ; une lecture de www.cisco.com avec une commande locale |
+| Q-wlcor-1a | 48 questions, 0 problème ; trois définitions tirées d'un ancien cours Cisco ; recoupements avec les lots 1b, 1c et 1d à vérifier à la correction ; deux écarts de lecture sur www.cisco.com |
 
 ## Review / FIX notes
 - WLCOR: no question on a wrong clock or certificate that stops an access point from joining until a Cisco page says it. PMF with Wi-Fi 7 (required or optional) differs between the controller guide and the Meraki guide: no question on it. Wi-Fi 7: no page read says that WLAN settings must be equal on all links.
