@@ -1,0 +1,532 @@
+chapter: 25-mldp-multicast-faults
+questions:
+- id: spri-qz-25-01
+  objective: "2.2.5"
+  difficulty: 1
+  status: draft
+  type: single
+  stem:
+    en: |
+      R4 is a leaf that wants to join a point-to-multipoint (P2MP) tree built by mLDP. R5 is its next hop toward the root of the tree.
+
+      What does R4 send to R5?
+  body:
+    options:
+    - id: a
+      text:
+        en: "A PATH message with the address of the root and a reserved bandwidth"
+    - id: b
+      text:
+        en: "A label mapping with the root address, an opaque value and a label"
+    - id: c
+      text:
+        en: "A PIM join with the address of the root, the group and a label"
+    - id: d
+      text:
+        en: "A label request with the addresses of all the other leaves of the tree"
+  answer:
+    optionId: b
+  explanation:
+    correct:
+      en: |
+        mLDP builds the tree from the leaves toward the root. Each router sends its upstream neighbor a label mapping: the root address and the opaque value identify the tree, and the label is the one that the sender expects on the packets.
+    options:
+      a:
+        en: "PATH belongs to RSVP-TE, where the head end signals toward the leaves. mLDP reserves no bandwidth."
+      c:
+        en: "mLDP uses the LDP session. The routers of the label tree need no PIM between them."
+      d:
+        en: "A leaf knows only the root and the opaque value of the tree. It doesn't know the other leaves."
+  references:
+  - title: "RFC 6388: Label Distribution Protocol Extensions for Point-to-Multipoint and Multipoint-to-Multipoint Label Switched Paths"
+    url: https://www.rfc-editor.org/rfc/rfc6388.txt
+- id: spri-qz-25-02
+  objective: "2.4.1"
+  difficulty: 1
+  status: draft
+  type: single
+  stem:
+    en: |
+      An IPv4 multicast stream reaches all the hosts of a LAN except one. The other hosts of this LAN watch the stream without interruption.
+
+      What should the engineer check first?
+  body:
+    options:
+    - id: a
+      text:
+        en: "The mapping between the group and the RP on the last-hop router"
+    - id: b
+      text:
+        en: "The Register messages between the source's router and the RP"
+    - id: c
+      text:
+        en: "The RPF interface of the last-hop router toward the source"
+    - id: d
+      text:
+        en: "The IGMP reports of this host and its connection to the LAN"
+  answer:
+    optionId: d
+  explanation:
+    correct:
+      en: |
+        The number of victims shows where to look. The router already sends the stream onto the LAN, so the RP, the source and the RPF check work. Only what belongs to this host remains: its report, its IGMP version and its access port.
+    options:
+      a:
+        en: "A wrong mapping would stop the group for all the hosts of the LAN."
+      b:
+        en: "The registers concern the source. A fault there would affect all the receivers."
+      c:
+        en: "An RPF failure stops the stream on the router, so no host of the LAN would have it."
+  references:
+  - title: "Troubleshoot Multicast Networks with CLI Tools"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/ip-multicast/13726-57.html
+  - title: "RFC 7761: Protocol Independent Multicast - Sparse Mode (PIM-SM): Protocol Specification (Revised)"
+    url: https://www.rfc-editor.org/rfc/rfc7761.txt
+- id: spri-qz-25-03
+  objective: "2.2.5"
+  difficulty: 2
+  status: draft
+  type: single
+  stem:
+    en: |
+      An IOS XR core has the routers R1, R5 and R4 in line. R4 must join an mLDP tree whose root is R1, but the tree stops at R4. All LDP sessions are up, and unicast MPLS traffic between R1 and R4 works. On R4, the output of `show mpls mldp neighbors` doesn't contain R5. The multicast configuration of the edge routers R1 and R4 is correct.
+
+      What is missing?
+  body:
+    options:
+    - id: a
+      text:
+        en: "PIM on the core links of R5"
+    - id: b
+      text:
+        en: "`mldp` under `mpls ldp` on R5"
+    - id: c
+      text:
+        en: "`mdt source Loopback0` on R5"
+    - id: d
+      text:
+        en: "An LDP session between R4 and R1"
+  answer:
+    optionId: b
+  explanation:
+    correct:
+      en: |
+        Unicast LDP and mLDP use the same session, but mLDP must be enabled on each router of the path. Without it, R5 doesn't announce the point-to-multipoint capability, so R4 has no mLDP neighbor to which it can send its label mapping. Unicast labels are not affected.
+    options:
+      a:
+        en: "The core routers of a label tree see only labels. They need no PIM."
+      c:
+        en: "This command belongs to the edge routers, which connect PIM to the label tree."
+      d:
+        en: "mLDP uses the sessions between neighbors on the path. R4 sends its mapping to R5, not directly to R1."
+  references:
+  - title: "Multicast Configuration Guide for Cisco NCS 5500 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing Layer 3 Multicast"
+    url: https://www.cisco.com/c/en/us/td/docs/iosxr/ncs5500/multicast/26xx/configuration/guide/b-multicast-cg-ncs55k-26xx/implementing-multicast.html
+  - title: "RFC 6388: Label Distribution Protocol Extensions for Point-to-Multipoint and Multipoint-to-Multipoint Label Switched Paths"
+    url: https://www.rfc-editor.org/rfc/rfc6388.txt
+- id: spri-qz-25-04
+  objective: "2.4.1"
+  difficulty: 2
+  status: draft
+  type: single
+  stem:
+    en: |
+      R4 runs IOS XE. Its receivers have no picture for 239.1.1.1, and the exhibit shows why. A static route for 198.51.100.10 serves a unicast application and must stay as it is. The stream arrives from R3 (10.1.34.3), which is a PIM neighbor.
+
+      Which command corrects the fault?
+  exhibits:
+  - id: e1
+    title:
+      en: "R4 (IOS XE)"
+    body:
+      en: |
+        ```text
+        R4# show ip mroute 239.1.1.1 count
+        Group: 239.1.1.1, Source count: 1, Packets forwarded: 0, Packets received: 812
+          Source: 198.51.100.10/32, Forwarding: 0/0/0/0, Other: 812/812/0
+
+        R4# show ip rpf 198.51.100.10
+          RPF interface: GigabitEthernet0/0/2
+          RPF neighbor: ? (0.0.0.0)
+          RPF type: unicast (static)
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "`ip route 198.51.100.10 255.255.255.255 10.1.34.3`"
+    - id: b
+      text:
+        en: "`ip mroute 239.1.1.1 255.255.255.255 10.1.34.3`"
+    - id: c
+      text:
+        en: "`ip mroute 198.51.100.10 255.255.255.255 10.1.34.3`"
+    - id: d
+      text:
+        en: "`ip pim rp-address 10.1.34.3` for the group 239.1.1.1"
+  answer:
+    optionId: c
+  explanation:
+    correct:
+      en: |
+        The second number after `Other` counts the RPF failures: all 812 packets failed. The static route points the RPF check to GigabitEthernet0/0/2, but the stream arrives from R3. A static mroute for the source corrects the RPF check only, and unicast keeps its route.
+    options:
+      a:
+        en: "This command adds a unicast route for the same address. It changes the unicast forwarding, which must stay as it is."
+      b:
+        en: "A static mroute gives the way back to a source. Its address is that of the source, not that of the group."
+      d:
+        en: "The packets reach R4, so the RP is not the problem. All of them fail the RPF check on the source."
+  references:
+  - title: "Troubleshoot IP Multicast Guide"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/ip-multicast/16450-mcastguide0.html
+- id: spri-qz-25-05
+  objective: "2.4.2"
+  difficulty: 2
+  status: draft
+  type: single
+  stem:
+    en: |
+      R2 is the RP of AS 64496. Its SA cache contains the entry (203.0.113.10, 233.252.0.1), learned from the RP of AS 64497. The viewers of AS 64496 have no picture. The operator of AS 64497 answers: "The entry in your cache proves that our stream reaches your network, so the fault is behind your RP."
+
+      What does the entry really prove?
+  body:
+    options:
+    - id: a
+      text:
+        en: "R2 knows that the source is active, but the stream may never have been asked for"
+    - id: b
+      text:
+        en: "R2 receives the stream, but the last-hop routers of AS 64496 don't join its tree"
+    - id: c
+      text:
+        en: "R2 has a route to the source, because the message passed the peer-RPF check"
+    - id: d
+      text:
+        en: "R2 has receivers for the group, because it keeps only the sources that they want"
+  answer:
+    optionId: a
+  explanation:
+    correct:
+      en: |
+        The source-active message travels over TCP between the RPs, apart from the stream. The stream arrives only if R2 has receivers, sends an (S,G) join toward the source, and every router on this path has PIM and a correct RPF route. These points remain to be checked.
+    options:
+      b:
+        en: "The entry says nothing about the stream. R2 must first send a join toward the source."
+      c:
+        en: "The peer-RPF check concerns the RP that originated the message, not the source."
+      d:
+        en: "An RP keeps the valid messages with or without receivers."
+  references:
+  - title: "RFC 3618: Multicast Source Discovery Protocol (MSDP)"
+    url: https://www.rfc-editor.org/rfc/rfc3618.txt
+  - title: "Multicast Command Reference for Cisco ASR 9000 Series Routers - Multicast Source Discovery Protocol Commands"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/multicast/command/reference/b-multicast-cr-asr9000/m_mr_msdp.html
+- id: spri-qz-25-06
+  objective: "2.2.5"
+  difficulty: 3
+  status: draft
+  type: ordering
+  stem:
+    en: |
+      AS 64496 uses mLDP with in-band signaling. The routers R1, R5 and R4 are in line: R1 is the router of the source, R5 is a core router, and R4 is the last-hop router. The route to the source is a BGP route whose next hop is the loopback of R1. No receiver has asked for the channel yet. A host behind R4 sends an IGMPv3 report for (198.51.100.10, 232.1.1.1).
+
+      Which five events follow, in order? To answer, move the appropriate events from the list to the answer area and arrange them in the correct order.
+  body:
+    count: 5
+    actions:
+    - id: a
+      text:
+        en: "R1 reads the source and the group in the opaque value and adds the tree to its outgoing list."
+    - id: b
+      text:
+        en: "R4 sends R5 a label mapping with the pair (S,G) in the opaque value."
+    - id: c
+      text:
+        en: "R5 creates an (S,G) entry and sends a PIM join to R1."
+    - id: d
+      text:
+        en: "R5 allocates its own label and sends a label mapping to R1."
+    - id: e
+      text:
+        en: "R1 sends a label mapping to R5 to announce the source to the leaves."
+    - id: f
+      text:
+        en: "R4 takes the BGP next hop of the source as the root of the tree."
+    - id: g
+      text:
+        en: "R4 receives the packets of the channel with the label that it announced."
+  answer:
+    sequence:
+    - f
+    - b
+    - d
+    - a
+    - g
+  explanation:
+    correct:
+      en: |
+        The leaf starts: it looks up the source, takes the BGP next hop R1 as the root, writes the pair in the opaque value and sends a label mapping to its upstream neighbor. R5 repeats the operation with its own label. Only the root reads the pair and connects the tree to its (S,G) entry. The packets then follow the labels in the other direction.
+    options:
+      c:
+        en: "R5 is a core router. It carries the opaque value without reading it, and it has no multicast state."
+      e:
+        en: "The mappings go from the leaves toward the root. The root doesn't announce sources with labels."
+  references:
+  - title: "RFC 6826: Multipoint LDP In-Band Signaling for Point-to-Multipoint and Multipoint-to-Multipoint Label Switched Paths"
+    url: https://www.rfc-editor.org/rfc/rfc6826.txt
+  - title: "RFC 6388: Label Distribution Protocol Extensions for Point-to-Multipoint and Multipoint-to-Multipoint Label Switched Paths"
+    url: https://www.rfc-editor.org/rfc/rfc6388.txt
+- id: spri-qz-25-07
+  objective: "2.2.5"
+  difficulty: 3
+  status: draft
+  type: single
+  stem:
+    en: |
+      Three IOS XR routers use mLDP with in-band signaling: R4 (last hop), R5 (core) and R1 (edge, loopback 10.0.0.1). The channel (198.51.100.10, 232.1.1.1) comes from a customer router, 192.0.2.9, which is an eBGP neighbor of R1. R1 sends the customer's prefix to R4 with iBGP. R4 can ping the source, but the channel never arrives. The exhibit shows what the engineer finds.
+
+      Which change makes the tree complete?
+  exhibits:
+  - id: e1
+    title:
+      en: "Facts collected in AS 64496"
+    body:
+      en: |
+        ```text
+        Router   Check                                  Result
+        R4       BGP route to 198.51.100.0/24           next hop 192.0.2.9
+        R4       IS-IS route to 192.0.2.8/30            announced by R1
+        R4       mLDP neighbor R5                       Up, P2MP capability
+        R5       mLDP neighbors R1 and R4               Up, P2MP capability
+        R4, R5   Root of the tree for this channel      192.0.2.9
+        R1       Upstream neighbor for this tree        None
+        R1       (S,G) entry for the channel            None
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "`next-hop-self` on R1 for its iBGP neighbor R4"
+    - id: b
+      text:
+        en: "`mldp` under `mpls ldp` on R5, for its neighbors R1 and R4"
+    - id: c
+      text:
+        en: "PIM on R5, on the links toward R1 and R4"
+    - id: d
+      text:
+        en: "A static RPF entry on R4 for 198.51.100.10 through R5"
+  answer:
+    optionId: a
+  explanation:
+    correct:
+      en: |
+        R4 took the BGP next hop as the root, and this is the customer router. R1 receives the mapping, but it doesn't own the address 192.0.2.9: it isn't the root, doesn't read the source and the group, and has no mLDP neighbor to continue. With `next-hop-self`, the next hop becomes 10.0.0.1, so R1 is the root: it reads the pair and joins the source.
+    options:
+      b:
+        en: "R5 already announces the capability to both neighbors, and its state has a root."
+      c:
+        en: "R5 only switches labels. In-band signaling lets the core work without PIM."
+      d:
+        en: "R4 found the way: the tree goes through R5 up to R1. The address of the root is the problem."
+  references:
+  - title: "RFC 6826: Multipoint LDP In-Band Signaling for Point-to-Multipoint and Multipoint-to-Multipoint Label Switched Paths"
+    url: https://www.rfc-editor.org/rfc/rfc6826.txt
+  - title: "RFC 6388: Label Distribution Protocol Extensions for Point-to-Multipoint and Multipoint-to-Multipoint Label Switched Paths"
+    url: https://www.rfc-editor.org/rfc/rfc6388.txt
+- id: spri-qz-25-08
+  objective: "2.4.1"
+  difficulty: 3
+  status: draft
+  type: dragdrop
+  stem:
+    en: |
+      The source 198.51.100.10 sends to the ASM group 239.1.1.1, whose RP is R2. The viewers behind most routers have a good picture. The operator collects the state of four other last-hop routers.
+
+      Drag what to examine next on the left to the evidence on the right. Each element can be used once or not at all.
+  body:
+    reuse: false
+    items:
+    - id: m1
+      text:
+        en: "The Register messages between the source's router and R2"
+    - id: m2
+      text:
+        en: "The IGMP reports of the hosts, and a filter on their LAN"
+    - id: m3
+      text:
+        en: "The RP that this router uses for the group"
+    - id: m4
+      text:
+        en: "The route and the PIM neighbor of this router toward the source"
+    - id: m5
+      text:
+        en: "The interfaces of the (*,G) entry, before looking for a fault"
+    targets:
+    - id: t1
+      text:
+        en: "R6: no picture. It has neither a (*,G) nor an (S,G) entry for the group."
+    - id: t2
+      text:
+        en: "R7: no picture. (*,G) has an outgoing interface, but no packet has ever arrived and no (S,G) entry exists."
+    - id: t3
+      text:
+        en: "R8: no picture. The (S,G) entry exists, and its counter of RPF failures increases."
+    - id: t4
+      text:
+        en: "R9: good picture. The (S,G) entry has no interface in its immediate list."
+  answer:
+    mapping:
+      t1: m2
+      t2: m3
+      t3: m4
+      t4: m5
+  explanation:
+    correct:
+      en: |
+        Without any entry, the router has not accepted a request from its hosts. With (*,G) alone, the request went toward an RP that sends nothing, although R2 has the source: compare the RP of R7 with R2. RPF failures mean that the packets arrive on another interface than the route to the source. An empty immediate list is normal when the interfaces are in (*,G).
+    options:
+      m1:
+        en: "The viewers behind most routers have a picture through the same RP, so R2 knows the source. The registers are not the problem."
+  references:
+  - title: "RFC 7761: Protocol Independent Multicast - Sparse Mode (PIM-SM): Protocol Specification (Revised)"
+    url: https://www.rfc-editor.org/rfc/rfc7761.txt
+  - title: "Troubleshoot Multicast Networks with CLI Tools"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/ip-multicast/13726-57.html
+- id: spri-qz-25-09
+  objective: "2.4.2"
+  difficulty: 3
+  status: draft
+  type: single
+  stem:
+    en: |
+      R2 is the RP and border router of AS 64496. B1 is the border router of AS 64497, and both run IOS XR. The viewers of AS 64496 don't get the ASM stream (203.0.113.10, 233.252.0.1), whose source is in AS 64497. The viewers of AS 64497 have it. The two operators put their results together in the exhibit.
+
+      What should be corrected?
+  exhibits:
+  - id: e1
+    title:
+      en: "State of the two border routers"
+    body:
+      en: |
+        ```text
+        Router  Check                                    Result
+        R2      MSDP peer in AS 64497                    Up
+        R2      (203.0.113.10, 233.252.0.1) in SA cache  Yes, flag PI
+        R2      (S,G) join                               Sent to 192.0.2.2 (B1)
+        R2      Packets received for (S,G)               0
+        B1      PIM neighbor 192.0.2.1 (R2)              Up
+        B1      (S,G) entry, outgoing interface          Link to R2
+        B1      RPF interface for 203.0.113.10           GigabitEthernet0/0/0/2
+        B1      PIM neighbors on GigabitEthernet0/0/0/2  None
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "The MSDP filter of R2, to accept the messages for 233.252.0.0/24"
+    - id: b
+      text:
+        en: "The RPF route of R2 to 203.0.113.10, received in the wrong address family"
+    - id: c
+      text:
+        en: "The boundary on the link between R2 and B1, which blocks the group"
+    - id: d
+      text:
+        en: "PIM on the link of B1 toward the source, with the router at the other end"
+  answer:
+    optionId: d
+  explanation:
+    correct:
+      en: |
+        Follow the join. R2 has receivers and sent the join, and B1 has created the entry. B1 must then send its own join through GigabitEthernet0/0/0/2, but no PIM neighbor exists there, so the tree stops at B1. The viewers of AS 64497 use another branch of the network.
+    options:
+      a:
+        en: "The source is already in the SA cache of R2, with the flag PI. MSDP did its work."
+      b:
+        en: "R2 has an RPF route: it sent its join to B1, and B1 received it."
+      c:
+        en: "The join of R2 reached B1, which has the entry with the link to R2 as the outgoing interface."
+  references:
+  - title: "RFC 7761: Protocol Independent Multicast - Sparse Mode (PIM-SM): Protocol Specification (Revised)"
+    url: https://www.rfc-editor.org/rfc/rfc7761.txt
+  - title: "Multicast Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing Layer-3 Multicast Routing on Cisco IOS XR Software"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/multicast/configuration/guide/b-multicast-cg-asr9k-26xx/Implementing-layer3-multicast.html
+- id: spri-qz-25-10
+  objective: "2.4.2"
+  difficulty: 3
+  status: draft
+  type: multi
+  stem:
+    en: |
+      R2 (IOS XR) is the RP of AS 64496 for 233.252.0.0/24 and the border router toward AS 64497. PIM, the MSDP session and the RPF routes to all the sources of 203.0.113.0/24 are correct, and other streams from AS 64497 work. The viewers behind R4 miss three streams. The exhibit gives the real sources and the state found for each stream.
+
+      Which three corrections are needed? (Choose three.)
+  exhibits:
+  - id: e1
+    title:
+      en: "Missing streams"
+    body:
+      en: |
+        ```text
+        Stream  Real source     Group         State
+        A       203.0.113.20    232.1.1.1     R4 and R2: (203.0.113.200, 232.1.1.1)
+                                              SA cache of R2: no entry
+        B       203.0.113.10    233.252.0.9   R4: (*,G), RP 10.0.0.3. R2: no (*,G)
+                                              SA cache of R2: entry without PI
+        C       203.0.113.140   233.252.0.5   R4 and R2: (*,G), RP 10.0.0.2 (R2)
+                                              SA cache of R2: no entry
+        ```
+  - id: e2
+    title:
+      en: "MSDP filter of R2, inbound, for AS 64497"
+    body:
+      en: |
+        ```text
+        10 permit ipv4 203.0.113.0 0.0.0.127 233.252.0.0 0.0.0.255
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "Stream A: permit 232.1.1.0/24 in the MSDP filter of R2"
+    - id: b
+      text:
+        en: "Stream A: give the viewers the source address 203.0.113.20"
+    - id: c
+      text:
+        en: "Stream B: ask AS 64497 to announce the source with MSDP"
+    - id: d
+      text:
+        en: "Stream B: correct the RP that R4 uses for the group"
+    - id: e
+      text:
+        en: "Stream C: permit the source 203.0.113.140 in the MSDP filter"
+    - id: f
+      text:
+        en: "Stream C: correct the RP that R4 uses for the group"
+    choose: 3
+  answer:
+    optionIds:
+    - b
+    - d
+    - e
+  explanation:
+    correct:
+      en: |
+        Stream A is an SSM channel, and the viewers ask for the wrong source, .200 instead of .20. For stream B, R4 joins toward 10.0.0.3, so R2 knows the source but has no receiver. For stream C, the receivers are on the right RP, but the filter permits only the sources .0 to .127, so the message for .140 is refused.
+    options:
+      a:
+        en: "SSM doesn't use MSDP, so an empty SA cache is normal for this group."
+      c:
+        en: "The source is already in the SA cache of R2. The flag PI is missing because no receiver has joined on R2."
+      f:
+        en: "R4 uses 10.0.0.2, which is R2, and R2 has the (*,G) entry."
+  references:
+  - title: "RFC 3618: Multicast Source Discovery Protocol (MSDP)"
+    url: https://www.rfc-editor.org/rfc/rfc3618.txt
+  - title: "RFC 4607: Source-Specific Multicast for IP"
+    url: https://www.rfc-editor.org/rfc/rfc4607.txt
+  - title: "Multicast Command Reference for Cisco ASR 9000 Series Routers - Multicast Source Discovery Protocol Commands"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/multicast/command/reference/b-multicast-cr-asr9000/m_mr_msdp.html
