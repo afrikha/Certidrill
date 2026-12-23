@@ -3,7 +3,7 @@ A bank moves its meetings to Webex. In the first week, three complaints arrive. 
 <!-- section: site-accounts | objectives: 5.5.1 -->
 ## The site and the accounts
 
-Webex Meetings is organized around a **Webex site**, with its own address, such as `example.webex.com`. A company can have several, for example one for each region. The administrator adds a site in Control Hub and gives its name, its time zone and the way its users are managed. The name must be unique in the whole of Webex. It contains letters, digits and hyphens: no space, no underscore.
+Webex Meetings is organized around a **Webex site**, with its own address, such as `example.webex.com`. A company can have several, for example one for each region. The administrator adds a site in Control Hub and gives its name, its time zone and the way its users are managed. The name must be unique in the whole of Webex. It contains letters, digits and hyphens: no space, no underscore, and no hyphen at the beginning or the end.
 
 > **Exam trap.** Deleting a site isn't a cleaning operation. Its recordings are lost, its scheduled meetings no longer work, and the action can't be undone. Download the recordings first, and tell the users.
 
@@ -14,7 +14,7 @@ Then each user needs an account on the site:
 | **Host** | Schedule and start meetings, manage them | Uses a host license |
 | **Attendee** | Join meetings; the host may make this user presenter | Doesn't use one |
 
-An account is assigned to one user, with a CSV file, or automatically. An **automatic license assignment** gives the chosen services to new users of the organization or of a group. It can also be applied to existing users. A user who belongs to two groups, one with host and one with attendee for the same site, becomes a host, as long as licenses remain.
+An account is assigned to one user, with a CSV file, or automatically. An **automatic license assignment** gives the chosen services to new users of the organization or of a group. It can also be applied to existing users. A user who belongs to two groups, one with host and one with attendee for the same site, becomes a host. If no host license is left, this user becomes an attendee.
 
 > **Exam trap.** A user can join every meeting but can't schedule one. The network and the client are fine: this user has an attendee account on that site. A person can also be host on one site and attendee on another.
 
@@ -41,7 +41,7 @@ A user belongs to a group whose template allows chat. The company has two sites:
 
 A template can remove a feature from a group, but it can't give back what the site removes.
 
-When a user belongs to several groups with templates, only one meeting template applies: the one with the best **rank**. Rank 1 is the highest. Put the most restrictive template at the top, so that it wins a conflict. A change through a template or a user setting isn't immediate: it can take up to 8 hours.
+When a user belongs to several groups with templates, only one meeting template applies: the one with the best **rank**. Rank 1 is the highest. Put the most restrictive template at the top, so that it wins a conflict. Templates apply to security groups, not to distribution groups. A change through a template or a user setting isn't immediate: it can take up to 8 hours.
 
 Session types are the older tool, and apply only when the user is the **host**. A template applies to hosts and to participants, in internal and external meetings.
 
@@ -72,7 +72,7 @@ Other settings of the site:
 | The title of a meeting must not appear on the public page | **All meetings must be unlisted** |
 | A phone or a video system must give a password | **Enforce meeting password when joining by phone**, and the same for video conferencing systems |
 | Nobody uses a meeting before the host arrives | Clear **Allow attendees or panelists to join before host** |
-| Only people with an account on the site | **Require login before site access**; a separate box covers people who join by phone |
+| Only people with an account on the site | **Require login before site access**; a separate box covers people who join by phone. They then need a phone number and a PIN in their profile |
 | Stop robots that try Personal Rooms | CAPTCHA for guests |
 
 > **Exam trap.** A meeting has a password, but someone joined by phone without it. The password of the web client doesn't protect the phone on its own: the option for phone callers must be on. Webex then puts a numeric password in the invitation.
@@ -91,9 +91,9 @@ The first list contains **email domains**, such as `supplier.example`. The secon
 
 The administrator also chooses the tools available in internal and in external meetings: chat, file transfer, screen sharing, remote control, annotation, recording. A company can allow file transfer at home and forbid it in the meetings of others.
 
-If the **host** has a feature turned off, nobody has it in that meeting. If the host has it, each participant still depends on their own settings.
+If the **host** has a feature turned off, nobody has it in that meeting. If the host has it, each participant still depends on their own settings. In internal meetings, the template option **Override participant settings when hosting** gives all participants the settings of the host.
 
-> **Exam trap.** These restrictions follow the account. An employee who joins as a guest, or with a private address, escapes them. To prevent this, the administrator places the **organization ID** of the company on the managed computers, phones and browsers. The policy then applies to the device too.
+> **Exam trap.** These restrictions follow the account. An employee who joins as a guest, or with a private address, escapes them. To prevent this, the administrator places the **organization ID** of the company on the managed computers, phones and browsers. The policy then applies to the device too. In Webex Meetings, if the account and the device have two different organization IDs, the most restrictive policy applies.
 
 <!-- section: audio-video | objectives: 5.5.1 -->
 ## Audio, callback and video systems
@@ -104,7 +104,7 @@ If the **host** has a feature turned off, nobody has it in that meeting. If the 
 | **Call-in** | The participant dials a number of Webex | **Global call-in** adds local numbers in other countries |
 | **Call-back** | Webex calls the participant | The company may pay for this call |
 
-The site chooses the default, and the user can choose another option that the site offers. The site also sets the tone played when someone joins or leaves: a beep, the spoken name, or nothing.
+The site chooses the default, and the user can choose another option that the site offers. The site also sets the tone played when someone joins or leaves: a beep, the spoken name, or nothing. A person who is called back normally presses 1 to enter. The site can remove this step, for telephone systems that don't send keypad tones.
 
 Call-back brings its own **toll fraud**: someone enters a meeting and asks Webex to call an expensive number abroad. Three settings limit it:
 
@@ -114,7 +114,7 @@ Call-back brings its own **toll fraud**: someone enters a meeting and asks Webex
 
 Outgoing call permissions of Webex Calling (chapter 54) are the wrong tool here: the call comes from the meeting service, not from a user's line.
 
-With **Edge Audio**, calls between Webex and the company's own call control travel over the internet instead of the PSTN. If such a callback fails, Webex tries again through the PSTN by default. The call works, but it is charged. The retry can be turned off for the site.
+With **Edge Audio**, calls between Webex and the company's own call control travel over the internet instead of the PSTN. If such a callback fails, Webex tries again through the PSTN by default. The call works, but it is charged. The retry can be turned off for the site. For one suspicious call, the company's call control answers with the SIP code `608`: Webex doesn't retry it.
 
 Video systems, such as a room device, need a right too: **Join meetings from video systems**, set for the **host** account. If everybody can join a meeting from the app but no video system can, check the host, not the room.
 

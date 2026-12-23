@@ -35,10 +35,12 @@ Two types exist:
 **For a certificate-based trunk**, prepare three things:
 
 - a name or SRV address that no other trunk of the organization uses. A different port isn't enough to make it unique;
-- a certificate signed by an authority that Webex accepts, not expired, with this name in its common name or subject alternative name;
+- a certificate signed by an authority that Webex accepts, not expired, with this name in its common name or subject alternative name. Wildcard certificates aren't supported, and a host name must resolve to an A record, not to a CNAME;
 - the answer to the SIP OPTIONS messages, with which each side checks that the other is alive.
 
-To change the address of a certificate-based trunk, create a new trunk and delete the old one.
+To change the address of a certificate-based trunk, create a new trunk, replace the old one everywhere, then delete it: a trunk in use can't be deleted.
+
+**Dual Identity Support**, a setting of the trunk, lets the SIP headers `From` (number shown) and `P-Asserted-Identity` (the user's own number) differ in calls to the gateway. When it is off, both carry the value of `From`.
 
 > **Exam trap.** The location of the trunk must have a **main number**, even if it has no user. Without it, the trunk isn't usable.
 
@@ -71,7 +73,7 @@ San Jose's two trunks share the calls. New York receives calls only if both fail
 
 **What makes Webex Calling try another trunk?** A trunk that doesn't answer, or an error such as a SIP 5xx response. A certificate-based trunk already known as unavailable is skipped at once. On the other hand, `486 Busy Here` (the called person is busy), `404` and `403` don't cause a new attempt: another trunk would change nothing.
 
-A trunk can be in several route groups. Cisco advises choosing a route group everywhere, even with one trunk in it. When a second gateway arrives, you add it to the group, without touching the dial plans or the locations.
+A trunk can be in several route groups. Cisco advises choosing a route group everywhere, even with one trunk in it. When a second gateway arrives, you add it to the group, without touching the dial plans or the locations. A **route list** (chapter 51) also points to a route group.
 
 **A route group or a trunk is used in three places:**
 
@@ -111,11 +113,13 @@ Patterns   +121255501XX  full numbers (+E.164)
            8121XXXX      location prefix and extension (ESN)
 ```
 
-These patterns have a second use. When a call **arrives** by the trunk, Webex Calling compares the caller's number with them to know if the caller is a colleague (*Premises*) or somebody outside (*External*). If the pattern is missing, calls from Unified CM to extensions are rejected (chapter 51).
+Call forwarding also uses the dial plans, but single number reach doesn't: it treats its destination as an outside number.
+
+These patterns have a second use. When a call **arrives** by the trunk, Webex Calling compares the caller's number with them to know if the caller is a colleague (*Premises*) or somebody outside (*External*). If the pattern is missing, calls from Unified CM to extensions are rejected (chapter 51). A setting of the organization chooses the format of the caller's number in calls with the premises: ESN or +E.164.
 
 > **Exam trap.** Don't put public numbers, such as the whole national range, in a dial plan. Outside callers would be taken for colleagues, and outside calls for internal ones. The public network is the **PSTN connection of the location**, not a dial plan.
 
-**A location in the cloud PSTN can use a dial plan.** Example: the PSTN of San Jose is a Cloud Connected PSTN provider, and New York is on Unified CM. Calls to New York numbers match the dial plan and go to the trunk; outside calls go to the provider. But without a **route list**, Unified CM users can't use the cloud PSTN of Webex Calling: they keep their own PSTN access.
+**A location in the cloud PSTN can use a dial plan.** Example: the PSTN of San Jose is a Cloud Connected PSTN provider, and New York is on Unified CM. Calls to New York numbers match the dial plan and go to the trunk; outside calls go to the provider. But Unified CM users keep their own PSTN access. They can use the cloud PSTN of Webex Calling only with a **route list** that contains their numbers (chapter 51).
 
 **Two telephone systems.** With one dial plan for each, Webex Calling can also connect them: a call that arrives by one trunk and matches the other dial plan leaves by the other trunk.
 
@@ -135,7 +139,7 @@ The answer is a setting of the **location**: route unknown extensions to the pre
 <!-- section: translation-patterns | objectives: 5.4.4 -->
 ## Translation patterns
 
-A **translation pattern** has a matching pattern and a replacement pattern. It changes the number of **outbound** calls, and of calls that are transferred or forwarded, before the route is chosen. It doesn't apply to emergency calls.
+A **translation pattern** has a matching pattern and a replacement pattern. It changes the number of **outbound** calls, and of calls that are transferred or forwarded, before the route is chosen. It doesn't apply to emergency calls, repair calls and the callbacks of a call center. Its level, organization or location, can't be changed after creation.
 
 | Symbol | In the matching pattern | In the replacement |
 | --- | --- | --- |
@@ -154,7 +158,7 @@ A **translation pattern** has a matching pattern and a replacement pattern. It c
 
 After a replacement, the search starts again **with the new number**, which can match another translation pattern. Webex Calling applies at most 10 translations to one call. So this limit also stops two patterns that send to each other.
 
-**Which pattern wins?** Patterns of the **location** come before those of the **organization**. Then the best match is the pattern with the fewest possible numbers. Count 1 for a fixed digit, the size of the range for `[ ]`, 10 for `X`, and 10 for each digit covered by `!`. For the dialed number `84120`:
+**Which pattern wins?** Patterns of the **location** come before those of the **organization**. Then the best match is the pattern with the fewest possible numbers. Count 1 for a fixed digit, the size of the range for `[ ]`, 10 for `X`, and 10 for each digit covered by `!`. With equal counts, an exact digit comes before a range, a range before `X`, and `X` before `!`. For the dialed number `84120`:
 
 | Pattern | Calculation | Possible numbers |
 | --- | --- | --- |

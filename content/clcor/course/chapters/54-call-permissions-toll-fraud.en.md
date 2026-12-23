@@ -32,7 +32,7 @@ Webex Calling puts each outgoing call in a **call type**. The administrator open
 | **Special Services I and II** | Special destinations of a carrier | Allow | Yes |
 | **Premium Services I and II** | Information or entertainment with a fee | **Block** | **No** |
 
-Remember the logic: International and Premium are closed at the start, and the rest is open. Two points are often misunderstood.
+Remember the logic: International and Premium are closed at the start, and the rest is open. **Reset All** restores these values. Two points are often misunderstood.
 
 - **National** is one type. Older pages show separate local and long-distance permissions: they were merged. To allow the city and block the rest of the country, use digit patterns.
 - Calls between the United States, Canada and Puerto Rico aren't treated as international. **Block** on International doesn't stop a call from Chicago to Toronto.
@@ -102,6 +102,8 @@ Permissions exist at the location, and can be changed for one user, one **worksp
 | Permissions by type, auto-transfer numbers | **Location settings** or **Custom settings** |
 | Permissions by digit pattern, authorization codes | **Location and custom settings**, or **Custom settings only** |
 
+**Incoming call permissions** are another page. They control the types of calls received, such as collect calls (paid by the called person). All types are allowed by default.
+
 With **Location and custom settings**, the custom patterns are tried first. If none matches, the patterns of the location apply. With **Custom settings only**, the location's patterns are ignored for this person.
 
 Cisco documents two rules of precedence:
@@ -128,13 +130,13 @@ Go from the wide setting to the narrow one. Then test, and keep watching the rep
 | Nobody forwards a line abroad | **Allow transfer/forwards** unchecked |
 | Stop one compromised user now | **Call intercept** of the user, outgoing calls |
 
-**Call intercept** is the emergency brake. For outgoing calls, it can stop all of them, leave only national calls, or send them to a chosen number. It exists for a location, a user and a workspace; the intercept of a user overrides that of the location.
+**Call intercept** is the emergency brake. For outgoing calls, it can stop all of them, leave only national calls, or send them to a chosen number. When it stops all of them, the user hears that the line is out of service. It exists for a location, a user and a workspace; the intercept of a user overrides that of the location.
 
 **Verify Call Routing**, in Control Hub, simulates a call without placing it. Choose the source (a user, a workspace, a virtual line or a trunk), enter a number and read the result. It shows the permissions, digit patterns, call intercept and translation patterns applied. Test one number that must pass and one that must fail.
 
 The **Detailed Call History** report shows what really happened: the call type (`SIP_INTERNATIONAL`, `SIP_PREMIUM`), the country of an international number and the reason for a redirection.
 
-**Bulk manage** adds, replaces or removes patterns and codes with a CSV file. An empty cell means "no change", not "delete".
+**Bulk manage** adds, replaces or removes patterns and codes with a CSV file. The action `ADD` keeps the existing patterns, but `REPLACE` deletes all those that aren't in the file. An empty cell means "no change", not "delete". Never remove a column or the header.
 
 Two protections are treated elsewhere: the trusted address list of a Local Gateway (chapter 41) and the fraudulent callback of meetings (chapter 55).
 

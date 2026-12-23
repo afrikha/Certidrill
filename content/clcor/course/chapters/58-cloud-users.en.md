@@ -37,7 +37,7 @@ It can also synchronize groups, room information and avatars (the user's picture
 
 Once it is enabled, users can't be added by hand in Control Hub any more. A new employee is created in Active Directory, then synchronized.
 
-> **Exam trap.** Two connectors don't always mean redundancy. Two connectors for one domain: high availability. Two connectors for two domains: each does its own work, and neither replaces the other.
+> **Exam trap.** Two connectors don't always mean redundancy. Two connectors for one domain: high availability. Two connectors for two domains: each does its own work, and neither replaces the other. If both domains contain the same email address, the data of the domain with the higher **priority** wins.
 
 <!-- section: connector-configuration | objectives: 5.8.1 -->
 ## Configuring it in a safe order
@@ -56,9 +56,9 @@ Once it is enabled, users can't be added by hand in Control Hub any more. A new 
 (&(sAMAccountName=*)(memberOf=cn=WebexUsers,ou=Groups,dc=corp,dc=example,dc=com))
 ```
 
-It selects **users**, so it belongs in the user filter, not in the group filter.
+It selects **users**, so it belongs in the user filter, not in the group filter. It doesn't bring the members of a group inside this one: write one `memberOf` condition for each group, combined with the OR operator `|`.
 
-**The mapping** pairs each Active Directory attribute with a Webex attribute. The only required one is **uid**, the identity of the user in the cloud. It must have the form of an email address. It comes from `mail` by default, and can come from `userPrincipalName`.
+**The mapping** pairs each Active Directory attribute with a Webex attribute. The only required one is **uid**, the identity of the user in the cloud. It must have the form of an email address. It comes from `mail` by default, and can come from `userPrincipalName`. Other attributes, such as the display name, can come from an expression that joins several Active Directory attributes.
 
 > **Exam trap.** On Unified CM, the user ID usually comes from `sAMAccountName`, such as `mbaker`. In Webex, `uid` must look like `mbaker@example.com`: `sAMAccountName` doesn't fit.
 
@@ -72,9 +72,9 @@ To be added                                    1139
 Mismatched (in Webex, not in the filter)          5
 ```
 
-The figures agree: 1180 - 41 = 1139 and 46 - 41 = 5. The important line is the last one. The administrator chooses to **retain** the mismatched users or to **delete** them. One may be a contractor, another an employee whose address is written differently. If you choose to delete, their cloud accounts go.
+The figures agree: 1180 - 41 = 1139 and 46 - 41 = 5. The important line is the last one. The administrator chooses to **retain** the mismatched users or to **delete** them. One may be a contractor, another an employee whose address is written differently: `User1@example.com` and `user1@example.com` are different for the connector. If you choose to delete, their cloud accounts go.
 
-With several domains, the first connector sees the people of the second domain as mismatched. **Retain** them until all domains are synchronized.
+With several domains, the first connector sees the people of the second domain as mismatched. **Retain** them until all domains are synchronized: dry run and full synchronization of the first domain, then of the second, and only then the automatic mode.
 
 <!-- section: full-incremental | objectives: 5.8.1 -->
 ## Full or incremental synchronization
@@ -92,7 +92,7 @@ What happens to a user who leaves?
 
 | Action in Active Directory | In Webex after synchronization |
 | --- | --- |
-| Account **disabled** | **Inactive**, and stays so |
+| Account **disabled** | **Inactive**, and stays so: the account isn't removed |
 | Account **deleted**, or moved out of the filter | **Inactive**, then removed after a short period |
 | Deleted account put back during this period, dry run, full synchronization | Active again, with its services |
 
@@ -111,7 +111,7 @@ As a protection, the connector stops when a synchronization would delete more ob
 | SCIM request | Purpose |
 | --- | --- |
 | `GET /Users?filter=userName eq "mbaker@example.com"` | Does this person already exist? |
-| `POST /Users` | Create |
+| `POST /Users` | Create. If the `userName` already exists, the answer is `409` with the error type `uniqueness` |
 | `PATCH /Users/{id}` | Change some attributes |
 | `PUT /Users/{id}` | Replace the whole resource |
 | `DELETE /Users/{id}` | Delete |
@@ -138,7 +138,7 @@ To deactivate a user, the client typically sends:
 <!-- section: scim-configuration | objectives: 5.8.2 -->
 ## Configuring SCIM with Entra ID
 
-Control Hub offers a guided application for Entra ID, which uses Microsoft's Graph API. The manual way shows what SCIM needs. In Entra ID, the administrator creates an application, then sets:
+Control Hub offers a guided application for Entra ID, which uses Microsoft's Graph API. Only this application synchronizes group objects, rooms and pictures. The manual way shows what SCIM needs. In Entra ID, the administrator creates an application, then sets:
 
 1. **Provisioning Mode** to **Automatic**.
 2. **Tenant URL**: the SCIM address of Webex, which contains the **organization ID** found in Control Hub.
@@ -157,7 +157,7 @@ Control Hub offers a guided application for Entra ID, which uses Microsoft's Gra
 
 **The dangerous line is the first.** Maria Baker signs in to Windows with `mbaker@corp.example.com`, but the Webex account is `maria.baker@example.com`. With the default mapping, Webex finds no such `userName` and creates a second user. If the email address is the common value, map it to `userName` before you start.
 
-Removing a user from the application or blocking the sign-in makes the Webex account **Inactive**.
+Removing a user from the application or blocking the sign-in makes the Webex account **Inactive**. A **deleted** user is also renamed. The account comes back if the user is restored from the recycle bin of Entra ID, and is deleted from Webex with the permanent deletion. An attribute that you empty in Entra ID keeps its old value in Webex.
 
 | Symptom | Look at | Probable cause |
 | --- | --- | --- |
@@ -175,16 +175,19 @@ A new user has **no** administrator right. With role-based access control (RBAC)
 | Role | May | May not |
 | --- | --- | --- |
 | **Full administrator** | Everything, including licenses, policies and roles | |
-| **Read-only administrator** | See everything | Change anything |
+| **Read-only administrator** | See all areas of Control Hub, but not the log of the administrators' actions | Change anything |
 | **Support administrator** | See reports, troubleshoot, follow support cases | Manage users |
 | **User and device administrator** | Add and manage users and devices | Administer Webex Calling, or give roles other than location administrator |
 | **Device administrator** | Manage devices, activation codes, workspaces | Manage users |
 | **Location administrator** | Manage calling features of **assigned locations** | Touch other locations, or hold another administrator role |
 | **Compliance officer** | Search and extract what users wrote | Manage the service |
+| **Security activity administrator** | Read the log of the administrators' actions, troubleshoot calls and meetings | Change settings |
 
-A **custom role** contains only the permissions that you select. It answers "this person must manage phone numbers, and nothing else". If you edit a custom role, all its holders receive the change.
+A **custom role** contains only the permissions that you select. It answers "this person must manage phone numbers, and nothing else": this permission is in the **PSTN** group, not in the Calling group. If you edit a custom role, all its holders receive the change.
 
-With a role assigned to a **group**, a person who leaves the group loses the role. Plan more than one full administrator, but few. A change of role can take some minutes: wait before you search for a fault.
+With a role assigned to a **group**, a person who leaves the group loses the role. But a user who has the read-only role **directly** doesn't inherit a custom role or a location administrator role from a group: remove the direct role first. Plan more than one full administrator, but few. A change of role can take some minutes: wait before you search for a fault.
+
+**Advanced troubleshooting access** is added to a full, read-only or support administrator, to see the meetings in progress. As for the compliance officer, full administrators can't give it to themselves.
 
 **Concrete case.** The clinic has four requests:
 

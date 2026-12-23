@@ -9,11 +9,13 @@ The **Webex Suite** is a set of collaboration services in one subscription, used
 | --- | --- | --- |
 | **Calling** (Webex Calling) | The company's telephone system in the cloud: numbers, extensions, desk phones, voicemail, call queues | Replace a telephone system in the building |
 | **Meetings** | Scheduled or immediate meetings with audio, video and content sharing | A project meeting with customers |
-| **Messaging** | Persistent conversations between two people or in team spaces, with files and whiteboards | Follow a project between meetings |
-| **Webinars** | Events for a large audience, with a few presenters and many attendees. The webcast view limits attendees to chat, questions and polls | Present a product to all customers |
+| **Messaging** | Persistent conversations between two people or in team spaces, with files and whiteboards. Without this service, a user keeps calls and meetings, but has no spaces | Follow a project between meetings |
+| **Webinars** | Events for a large audience, with a few presenters and many attendees. The webcast view limits attendees to chat, questions and polls: no raised hand, no breakout session | Present a product to all customers |
 | **Slido** | Polls, questions and quizzes, inside a meeting or beside it | Collect the audience's questions |
-| **Vidcast** | Recorded video messages that each person watches when they want | Explain a change to teams in several time zones |
+| **Vidcast** | Recorded video messages that each person watches when they want. With **Open link**, anyone can watch, but a comment needs a free account | Explain a change to teams in several time zones |
 | **Webex Events** | Organization of events, on site, online or both: registration, check-in, event app | An annual conference |
+
+Cisco's page on the Webex Suite lists Vidcast only for free online users: look at what the service does, and check the offer.
 
 To choose:
 
@@ -58,13 +60,13 @@ A permission is examined **after** the destination has been found.
 | A cloud PSTN (Cisco PSTN or Cloud Connected PSTN) | **External** |
 | A trunk (the link to a Local Gateway) | **Premises** or **External**, according to the caller's number |
 
-A trunk can carry both the calls of the old telephone system and those of the public network. Webex Calling separates them with the number of the caller. The call is **Premises** if one of these conditions is true:
+A trunk can carry both the calls of the old telephone system and those of the public network. Webex Calling separates them with the number of the caller. If this number is in a **route list** that uses the trunk, the caller is treated as a **User** (see step 2). Otherwise, the call is **Premises** if one of these conditions is true:
 
 - the caller's number matches a pattern of a dial plan that uses this trunk, directly or through a route group;
 - the caller's number is a short extension, and the location of the trunk sends its unknown extensions to this trunk;
 - the policy for unknown numbers is set to **Legacy Behavior**, which Cisco doesn't recommend: every call from the trunk then becomes Premises, even one from the public network.
 
-Otherwise, the call is **External**.
+If none is true, the call is **External**. For a forwarded call, the number in the `Diversion` header is compared before the one in `From`.
 
 <!-- section: route-selection | objectives: 5.2.1 -->
 ## Step 2: where the number leads
@@ -73,25 +75,27 @@ Webex Calling tests the dialed number in a fixed order and stops at the first ty
 
 | Order | Test | If it matches |
 | --- | --- | --- |
-| 1 | **Emergency number** of the caller's country | Emergency call, at once |
+| 1 | **Emergency number** of the country of the caller's location | Emergency call, at once |
 | 2 | **Translation pattern** (location first, then organization) | The number is replaced, and the search starts again from the top |
 | 3 | **Outbound dial digit** of the location at the start of the number | The digit is removed once, and the search starts again from the top |
-| 4 | **Feature access code**, such as a star code | The feature is executed |
+| 4 | **Feature access code**, such as a star code | The feature is executed. A translation pattern can therefore keep the codes of an old system |
 | 5 | **Extension**, then location prefix plus extension, then telephone number, **in Webex Calling** | The user or the service rings |
 | 6 | **Virtual extension** (a short number that represents an outside number) | The call goes to the outside number |
 | 7 | **Dial plan** pattern | The call goes to a trunk or a route group, to the premises |
 | 8 | **National numbering plan** of the caller's country | Valid number: PSTN call. See below |
 | 9 | **Unknown number** | Unknown extension routing, or the call is blocked |
 
-Two more tests exist: the route list, between 5 and 6, only with a Dedicated Instance, and ranges of virtual extensions, after the dial plans.
+Two more tests exist: the **route list**, between 5 and 6, and ranges of virtual extensions, after the dial plans. A route list contains public numbers of a location that are used on the premises, by a Dedicated Instance (Unified CM hosted by Cisco) or by the company's own telephone system. It sends their calls to a route group.
 
 The **outbound dial digit** is the digit, often 9, that users dial before an outside number by habit. The **location prefix** makes an extension unique in the company: chapter 52 builds it.
+
+A number dialed with the national prefix, such as `14085550123` in the United States, is already compared with the users' telephone numbers in line 5.
 
 **The national plan can restart the search.** Users rarely dial a number in the international format, `+` followed by the country code (the +E.164 format). When the national plan recognizes a number, it converts it to +E.164. If this conversion changes the number, Webex Calling starts again from the top with the new form. If nothing matches in the second pass, the call goes to the PSTN.
 
 > **Exam trap.** The **internal** destinations are tested before the public network. A user who dials the full public number of a colleague in Webex Calling reaches this colleague in the cloud (line 5). The call doesn't leave through the PSTN, and doesn't need a dial plan.
 
-> **Exam trap.** Emergency numbers are tested **before** translation patterns, so no pattern can divert them.
+> **Exam trap.** Emergency numbers are tested **before** translation patterns, so no pattern can divert them. With the outbound dial digit 9, `911` and `9911` are both emergency calls. Without it, `9911` is an unknown number.
 
 <!-- section: worked-case | objectives: 5.2.1 -->
 ## A complete case
@@ -155,21 +159,21 @@ Webex Calling now compares the class of the caller with the destination.
 | **Premises** | Allowed, by number or extension | Allowed: Webex Calling connects two telephone systems | **Rejected** |
 | **External** | Allowed by telephone number, **rejected by extension** | **Rejected** | **Rejected** |
 
-Webex Calling isn't a transit network to the PSTN. A phone on Unified CM can't use the Cisco PSTN of the company's cloud: it leaves through the PSTN access of Unified CM.
+Webex Calling isn't a transit network to the PSTN. A phone on Unified CM leaves through the PSTN access of Unified CM. The exception is **PSTN trunking**: if the phone's number is in a route list, it uses the PSTN of the route list's location, a Cloud Connected PSTN or a Local Gateway.
 
 The **outgoing call permissions** come last. A call to an extension or through a dial plan has the type *Internal*. A PSTN call receives its type (national, international, and so on) from the national plan. Chapter 54 explains the settings.
 
-**A frequent fault.** Phones on Unified CM reach Webex Calling users by their full number, but not by their extension: the calls are rejected. The numbers of these phones are missing from the dial plan of the trunk. Webex Calling takes the calls for **External**, and an external caller can't dial an extension. Add these numbers to the dial plan, and make sure that Unified CM sends the caller's number in the same format.
+**A frequent fault.** Phones on Unified CM reach Webex Calling users by their full number, but not by their extension: the calls are rejected. The numbers of these phones are missing from the dial plan of the trunk. Webex Calling takes the calls for **External**, and an external caller can't dial an extension: the SIP response is `604`. Add these numbers to the dial plan, and make sure that Unified CM sends the caller's number in the same format.
 
 > **Exam tip.** **Verify Call Routing**, in Control Hub, simulates a call. Choose a source (a user, a workspace, a virtual line or a trunk) and a number: the tool shows the route, the translation patterns and the permissions applied.
 
 <!-- section: key-points -->
 ## Key points
 
-- The Webex Suite: Calling, Meetings, Messaging, Webinars, Slido, Vidcast and Events, in the Webex App and Control Hub.
+- The Webex Suite: Calling, Meetings, Messaging, Webinars, Slido and Events, in the Webex App and Control Hub. Vidcast is for recorded messages.
 - Call on Webex reaches Webex App accounts without a number; a dial pad needs a calling service.
 - Three steps: classify the source, select the route, screen.
 - Order: emergency, translation patterns, outbound dial digit, feature codes, internal numbers, virtual extensions, dial plans, national plan, unknown numbers.
 - A number changed by a translation, by the removal of the dial digit or by the national plan starts the search again.
 - The caller's location decides the PSTN. A dial plan match goes to the premises instead.
-- Premises callers can't use Webex Calling to reach the PSTN, and external callers can't dial extensions.
+- Without a route list, premises callers can't use Webex Calling to reach the PSTN. External callers can't dial extensions.

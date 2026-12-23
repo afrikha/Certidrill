@@ -23,6 +23,8 @@ Compare with the on-premises world:
 
 A long list arrives in pages: the `Link` header with `rel="next"` gives the address of the next page. Follow it until it disappears, even if a page is empty. A script that sends too many requests receives `429 Too Many Requests`, with a `Retry-After` header: wait for that number of seconds.
 
+The detailed call records are an exception: they have their own host, with one address for each region. A request to the wrong region receives `451`, and the answer names the right address.
+
 > **Exam trap.** A script finds only the first users of a large company, without any error. Before you change its permissions, check that it follows the `Link` header: it probably reads one page only.
 
 <!-- section: identities | objectives: 5.7.2 -->
@@ -54,7 +56,7 @@ Two limits decide many questions.
 <!-- section: oauth | objectives: 5.7.2 -->
 ## Scopes and the OAuth exchange
 
-A **scope** is a permission written in the token, such as `spark:messages_read`. A scope with `spark-admin:` concerns the administration, and one with `spark-compliance:` belongs to a compliance officer (chapter 56). Ask only for the scopes that the application needs.
+A **scope** is a permission written in the token, such as `spark:messages_read`. A scope with `spark-admin:` concerns the administration, and one with `spark-compliance:` belongs to a compliance officer (chapter 56). `spark:all` covers the user's own account, not the `spark-admin` rights. Ask only for the scopes that the application needs.
 
 A scope doesn't make anyone an administrator. The result is the part that the token **and** the person both allow: a user without an administrator role who approves `spark-admin:telephony_config_write` still can't change the telephony settings.
 
@@ -67,11 +69,11 @@ An integration follows these steps:
 5. The application checks `state`. Then its server exchanges the code and its client secret for an **access token** and a **refresh token**.
 6. Before the access token expires, the refresh token gives a new one, without the user.
 
-The redirect address must be exactly one of those registered. The client secret stays on the server, never in the code of a page or of a mobile application.
+The redirect address must be exactly one of those registered. The client secret stays on the server, never in the code of a page or of a mobile application. When you generate a new secret, the previous one still works, so that you can replace it without a stop. If the newest secret has leaked, generate twice: the second time makes it invalid.
 
-For a service app, the developer chooses the scopes and requests the authorization. A full administrator reads the list and authorizes the app in Control Hub. The developer can then obtain an access and a refresh token for that organization. If the administrator removes the authorization, the machine account is deleted and the tokens stop working.
+For a service app, the developer chooses the scopes and requests the authorization. A full administrator reads the list and authorizes the app in Control Hub. For a `spark-compliance:` scope, this person must also be a compliance officer. The developer can then obtain an access and a refresh token for that organization: one pair for each customer. In the notification of the authorization, the customer is in `data.authorizerOrgId`; the first `orgId` is the owner of the webhook. If the administrator removes the authorization, the machine account is deleted and the tokens stop working.
 
-> **Exam trap.** The developer adds a scope to a service app. Requests that need it still fail, although the token is refreshed. A refreshed token keeps the scopes approved at the beginning. The administrator must authorize the app again, and the developer must obtain new tokens.
+> **Exam trap.** The developer adds a scope to a service app. Requests that need it still fail, although the token is refreshed. A refreshed token keeps the scopes approved at the beginning. The administrator must authorize the app again, and the developer must obtain new tokens. Any change of the app, even of its description, can block a new pair of tokens until this new authorization.
 
 <!-- section: capabilities | objectives: 5.7.3 -->
 ## What the APIs can do
@@ -85,7 +87,7 @@ For a service app, the developer chooses the scopes and requests the authorizati
 | Administration | People, licenses, roles, devices, audit events | Administrator's integration or service app |
 | Compliance | Events of the organization, for archiving and data loss prevention | Compliance officer |
 
-The support of each kind of identity depends on the operation: check its reference page. For example, the ordinary **call control** API doesn't accept service apps. It isn't for users hosted on Unified CM either: it is made for Webex Calling. It controls the call, and the voice still flows through the user's phone or app.
+The support of each kind of identity depends on the operation: check its reference page. For example, the ordinary **call control** API doesn't accept service apps, which use another API, Call Controls Members. Call control is made for Webex Calling users, not for users hosted on Unified CM. It is **third-party** control: the application gives orders, and the voice still flows through the user's phone or app. **Dial** first makes the user's devices ring, then calls the destination when the user answers.
 
 The nightly check of the hospital reads the permissions of a location (chapter 54). An extract of the answer:
 
@@ -101,7 +103,7 @@ The nightly check of the hospital reads the permissions of a location (chapter 5
 
 The second line deserves an alert: calls abroad require a code, but a line may be forwarded abroad. Reading needs the scope `spark-admin:telephony_config_read`. Correcting needs `spark-admin:telephony_config_write`.
 
-If users are synchronized by Directory Connector (chapter 58), the People API can't create them, delete them or change their synchronized attributes. Active Directory remains the source.
+If users are synchronized by Directory Connector (chapter 58), the People API can't create them, delete them or change their synchronized attributes. Active Directory remains the source. When a script creates a person with calling data, a `400` can arrive although the person was created: check before you send the request again.
 
 <!-- section: webhooks | objectives: 5.7.3, 5.7.1 -->
 ## Webhooks: Webex calls your application
@@ -124,11 +126,11 @@ Asking "is the recording ready?" every minute wastes requests. With a **webhook*
 | `messages` | `created`, `deleted` | A message in a space of the identity |
 | `memberships` | `created`, `updated`, `deleted` | Someone joins or leaves a space |
 | `meetings` | `created`, `updated`, `deleted`, `started`, `ended` | The life of a meeting |
-| `recordings` | `created`, `updated`, `deleted` | A recording is available |
+| `recordings` | `created`, `updated`, `deleted` | A recording is available. `deleted` reports a permanent deletion, not a move to the trash |
 | `telephony_calls` | `created`, `updated`, `deleted` | A call starts, changes, ends: Webex Calling users only |
 | `serviceApp` | `authorized`, `deauthorized` | The decision of an administrator |
 
-`filter` narrows the events, for example to one space (`roomId`) or, for a webhook of the organization, to one host (`hostEmail`). `ownedBy` with the value `org` asks for the events of the organization, and needs an administrator or compliance officer with the right scopes. Without it, the webhook reports only what its creator can see.
+`filter` narrows the events, for example to one space (`roomId`) or to one meeting host (`hostEmail`, only with `ownedBy` set to `org`). `ownedBy` with the value `org` asks for the events of the organization, and needs an administrator or compliance officer with the right scopes. Without it, the webhook reports only what its creator can see. An update can't change `ownedBy`, the resource or the filter: create another webhook. A webhook announces only new events. To read past ones, use the Events API.
 
 The creator of a webhook also needs the scope that **reads** the resource: `spark:messages_read` for messages.
 
@@ -152,12 +154,13 @@ The bearer token of the application has no role here: it proves the application 
 
 | Symptom | Cause to check |
 | --- | --- |
-| No event at all | The address isn't reachable from the internet, or the filter is wrong |
+| No event at all | The address isn't reachable from the internet, or the filter is wrong. Some events of call queues and agents also need an **interest registration**, which expires |
 | Events stopped after a failure of the server | Webex disabled the webhook. Repair the server, then update the webhook (`name`, `targetUrl` and `status` with the value `active`): it doesn't restart alone |
-| Events stopped after an employee left | The webhook was created by this user |
+| Events stopped after an employee left | The webhook was created by this user. Webex disables it, even with `ownedBy` set to `org` |
 | Every signature is refused | Secret of another webhook, or JSON rewritten before the calculation |
 | The bot misses messages in a group space | They don't mention the bot |
-| The same action happens twice | An event can be sent more than once: make the action safe to repeat |
+| The same action happens twice | An event can be sent more than once: make the action safe to repeat. The first `id` identifies the webhook, not the event |
+| `404` just after an event of a meeting | The data isn't ready yet: try again later |
 
 The expiry of the token that created a webhook doesn't stop the notifications. It does stop the requests that the application sends next.
 

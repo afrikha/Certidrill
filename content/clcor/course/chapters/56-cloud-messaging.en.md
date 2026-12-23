@@ -3,7 +3,7 @@ A pharmaceutical company opens Webex messaging to all its employees. The legal d
 <!-- section: spaces | objectives: 5.6.1 -->
 ## Spaces, and who owns them
 
-Messages live in **spaces**. A **direct** space connects two people. A **group** space connects several, and can have **moderators**, who alone manage its members and its name. The person who creates a space isn't a moderator automatically: moderation must be turned on for the space.
+Messages live in **spaces**. A **direct** space connects two people. A **group** space connects several, and can have **moderators**, who alone manage its members and its name. The person who creates a space isn't a moderator automatically: moderation must be turned on for the space. In **announcement mode**, only moderators, bots and integrations can post.
 
 One notion decides most policies: the **owner** of the space, which is an organization, not a person.
 
@@ -53,7 +53,7 @@ To block all external messaging, choose **Allow selected domains only**, and lea
 
 The list can apply to all users except some groups, or only to some groups. Check this second list as carefully as the first: a block list limited to selected groups, with no group selected, affects nobody.
 
-When you add an allowed domain, Control Hub shows its status. **Claimed** means that one organization controls it. **Verified** means that an organization has proved that it owns it. **Unverified** means that nobody has proved it yet: it isn't forbidden, but check the spelling.
+When you add an allowed domain, Control Hub shows its status. **Claimed** means that one organization controls it. **Verified** means that an organization has proved that it owns it. **Unverified** means that nobody has proved it yet: it isn't forbidden, but check the spelling. A CSV import adds domains to the list and never removes any.
 
 **What happens to the spaces that already exist?** This is the classic question.
 
@@ -79,6 +79,8 @@ Some rules require a wall inside a company, for example between research and tra
 | **Allow internal communication** | No restriction. This is the default |
 | **Two-way restriction** | A primary group and its policy groups can't communicate with each other, in either direction |
 | **Block list and allow list** | A blocked group communicates only inside itself. An allowed group can reach the others, blocked groups included |
+
+Unlike External Communication, this policy can act on existing members. When a person is added to a space, or changes groups, Webex typically removes the people who break the rule from group spaces, and makes direct spaces read-only. **Public spaces**, which any user of the organization can find and join, don't work with this policy.
 
 A user must not be in several groups of these policies. The trading group is on the block list, for example, and the compliance team on the allow list: traders write only to each other, and compliance can write to everybody.
 
@@ -120,7 +122,7 @@ What happens when a **user** deletes a message? It disappears from the space, bu
 | Keep the content of some people during a trial | **Legal hold** | Compliance officer |
 | Check messages and files continuously, or archive them | External software that reads the **Events API** | An integration authorized by a compliance officer |
 
-The compliance officer is a role to give explicitly. In Control Hub, an administrator without it can't run a search in the messages of users. Each search is recorded for audit.
+The compliance officer is a role to give explicitly. In Control Hub, an administrator without it can't run a search in the messages of users. Full administrators can't give it to themselves: another one must do it. In a group space created by another company, the search returns only what your own people wrote. Each search is recorded for audit.
 
 A **legal hold** suspends the destruction for the people named in a **matter**. While the matter is active, the content of their spaces that belong to your company is kept, even if the retention period has ended, including the spaces that they join or leave later. When the matter is released, the ordinary retention policy applies again. A hold can be placed on an active user, not on a user who has already been deleted: place it before the account is removed.
 
@@ -157,7 +159,7 @@ Ask the questions in this order: who **owns** the space, when did the person **j
 - A group space belongs to the organization of its creator. The owner's retention policy applies.
 - Settings: organization, then messaging template by group, then user. Rank 1 wins.
 - An empty allow list blocks all external messaging; an empty block list blocks nothing.
-- A new restriction applies to people who join. It doesn't remove existing members, and doesn't concern bots.
-- Internal Communication separates groups of one company.
+- **External Communication** is checked when people join. It doesn't remove existing members, and doesn't concern bots.
+- **Internal Communication** separates groups of one company, and can remove existing members.
 - File rules distinguish preview, download and upload, user, client, type and network.
 - Retention destroys, legal hold suspends the destruction, eDiscovery finds. The last two need the compliance officer role.
