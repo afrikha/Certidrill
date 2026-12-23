@@ -115,6 +115,7 @@ Set up on 2026-12-22, during the correction passes of wave 11, on the owner's in
 | QZ-sdsi-110 | 10 (dragdrop 1, multi 2, single 7), 0 problème |
 | QZ-sdsi-111 | 10 (dragdrop 1, multi 1, ordering 1, single 7), 0 problème |
 | FIX-sdsi-bank-automation | 102 questions relues, 29 fichiers corrigés dont 3 réécrites et 18 pour un titre de référence, 0 problème |
+| FIX-sdsi-bank-risk (3c, 3e) | 93 questions relues, 17 corrigées, 0 problème |
 
 ## Review / FIX notes
 - A-sdsi, for the writers: no question on the difference between incident handling and incident response tools, on whether FedRAMP or CMMC is a regulatory or an industry document, or on signatures that could wait (NIST IR 8547 calls their migration urgent too: the stem gives the deciding fact). HIPAA, CMMC, ISO/IEC 27001 and the GDPR text have no page that can be read from here: scope only, given in the stem, or a distractor. A stem on Duo Push says which push (standard, or with proximity verification).
