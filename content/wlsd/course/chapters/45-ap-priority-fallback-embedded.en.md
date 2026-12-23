@@ -1,4 +1,4 @@
-The previous chapters gave the site a second controller. This one looks at the same failure from the ceiling. An access point has lost its controller: where does it go, how fast does it decide, does it get a place, and when does it come back? Two settings with similar names answer these questions, and exam options like to exchange them. The chapter ends with embedded controllers: what they protected, why they aren't proposed for a new site, and what to do with those that still run.
+The previous chapters gave the site a second controller. This one looks at the same failure from the ceiling. An access point has lost its controller: where does it go, how fast does it decide, does it get a place, and when does it come back? Two settings with similar names answer these questions, and exam options like to exchange them. The chapter ends with embedded controllers: their limits, and why they aren't proposed for a new site.
 
 <!-- section: two-settings | objectives: 4.2.1, 4.2.2 -->
 ## Two settings that look alike
@@ -10,12 +10,12 @@ The previous chapters gave the site a second controller. This one looks at the s
 
 An access point with priority 4 and no secondary controller doesn't know better where to go. An access point with a perfect list of controllers and priority 1 can be refused by a full backup. A design needs both.
 
-Three other priorities have nothing to do with this chapter: the priority of an anchor (chapter 44), the priority of a chassis in an SSO pair (chapter 42), and the priority of voice frames on the radio (chapter 26).
+Don't confuse them with the priority of an anchor (chapter 44), of a chassis in an SSO pair (chapter 42) or of voice frames (chapter 26).
 
 <!-- section: failover-priority | objectives: 4.2.1 -->
 ## Access point priority: who keeps a place
 
-The priority has no effect in normal operation. It matters only when **more access points ask to join than the controller can hold**. Then those with a high priority are accepted first, even if access points of low priority must leave.
+The priority has no effect in normal operation. It matters only when **more access points ask to join than the controller can hold**. Then those with a high priority are accepted first. According to Cisco's N+1 white paper, access points of low priority can even be pushed out.
 
 A hospital has 620 access points on its primary controller. The backup holds 500:
 
@@ -28,14 +28,14 @@ Offices, meeting rooms, cafeteria          180          1             620
 Places on the backup                                                  500
 ```
 
-After the failure, priorities 4, 3 and 2 fit: 440 access points. Of the 180 access points in offices, 500 − 440 = **60** find a place and 120 don't. Nobody chose which 60. The office floors will have holes, and the design must say so to the customer.
+After the failure, priorities 4, 3 and 2 fit: 440 access points. Of the 180 access points in offices, 500 − 440 = **60** find a place and 120 don't. Nobody chose which 60: tell the customer that the office floors will have holes.
 
 Rules for a good plan:
 
 - **Give the priority by area**, not by access point. A cell of priority 4 surrounded by cells that are off is an island: a nurse who walks out of it loses the call. Include the corridors and the stairs between critical areas.
 - **Keep the levels scarce.** If everything has priority 4, nothing has. Leave the default where it is enough.
 - **Count each level.** If priority 4 alone exceeds the capacity of the backup, the priorities can't save the design.
-- **Look at the backup's own access points.** If it serves a building of its own, those access points and their priorities belong in the same count. Don't assume that they are safe because their controller hasn't failed.
+- **Look at the backup's own access points.** If it serves a building of its own, those access points and their priorities belong in the same count.
 
 The first remedy for a backup that is too small is a larger backup (chapter 43). Priority decides who suffers; it doesn't add places.
 
@@ -54,7 +54,7 @@ When an access point loses its controller, it tries the others in this order:
 | 4 | Backup primary | In the AP join profile, for all its access points | No |
 | 5 | Backup secondary | In the AP join profile | No |
 
-Lines 4 and 5 are a safety net, used only when the first three don't answer. Cisco advises you to always set at least the primary and the secondary on each access point. Without them, the choice depends on who answers and on the free capacity, and nobody can say in advance where a building will be.
+Lines 4 and 5 are a safety net, used only when the first three don't answer. Cisco advises you to always set at least the primary and the secondary on each access point. Without them, nobody can say in advance where a building will be. An **AP priming profile**, with priming override enabled, gives the three names to a group of access points. Disable the override before an N+1 rolling upgrade: it disturbs the upgrade.
 
 The three names are a **distribution plan**. Three controllers hold 1,500 access points each:
 
@@ -69,14 +69,14 @@ Everything goes to WLC-2            1,700    1,000
 A goes to WLC-2, B goes to WLC-3    1,350    1,350
 ```
 
-With one secondary for everybody, WLC-2 needs 1,700 places and has 1,500. With one secondary per building, both controllers stay below their limit. No hardware was added. The tertiary gives a path after a second failure, not the places: 2,700 access points don't fit in one controller of 1,500.
+With one secondary for everybody, WLC-2 needs 1,700 places and has 1,500. With one secondary per building, both controllers stay below their limit. The tertiary gives a path after a second failure, not the places: 2,700 access points don't fit in one controller of 1,500.
 
 Two more rules:
 
 - **Keep a building together.** All its access points should have the same primary and the same secondary. If neighbors join different controllers, each walk becomes a roam between controllers (chapters 31 to 34).
 - **Change the primary at a quiet hour.** An access point that receives a new primary restarts its CAPWAP session and joins it. Its clients can be interrupted.
 
-> **Exam trap.** "The backup primary and backup secondary of the join profile are enough, and they make the access points return." They don't. The configuration guide says that they aren't used for fallback. To get an automatic return, set the primary **on the access point**.
+> **Exam trap.** "The backup primary and backup secondary of the join profile are enough, and they make the access points return." The configuration guide says that they aren't used for fallback. To get an automatic return, set the primary **on the access point**.
 
 <!-- section: detection | objectives: 4.2.2 -->
 ## How fast an access point decides
@@ -89,7 +89,14 @@ The time of an N+1 failover starts with the detection. The access point sends he
 | Access points across a WAN with loss or variable delay | Keep the normal timers. A short interruption must not move a whole branch |
 | Requirement of an invisible failover | No timer gives it. SSO (chapter 42) |
 
-A complaint such as "the access points of the branch change controller several times a day, although no controller has stopped" points to timers that are too short for the link, or to the link itself. Compare the changes with the loss measured on the WAN before you touch the controllers.
+Do the access points of a branch change controller several times a day, although no controller has stopped? Suspect timers that are too short for the link, or the link itself.
+
+Two other timers of the join profile have their own role:
+
+- **Primary discovery timeout**: how often an access point on another controller looks for its primary.
+- **Primed join timeout**: the time during which an access point tries only its primary, secondary and tertiary controllers.
+
+Detection isn't the whole failover. The capacity of a controller counts access points that have joined, not those that can join at once: they may arrive in several waves.
 
 <!-- section: fallback | objectives: 4.2.2 -->
 ## Fallback: when to come back
@@ -104,7 +111,7 @@ The return is a second interruption. In local mode, clients must connect again, 
 | A plant or hospital that works 24 hours a day | Disable it, return in a planned window | Somebody must move the access points, soon |
 | A primary that restarts again and again | Disable it until the cause is known | Otherwise each restart interrupts everybody twice |
 
-If fallback is disabled, write the return into the operating procedure. A backup that stays full is no longer a backup.
+If fallback is disabled, write the return into the operating procedure. A backup that stays full is no longer a backup. The order of the controllers doesn't change: if the backup itself stops, the access points try their primary first.
 
 Read this state, two days after a repair. Fallback is enabled, and WLC-1 has worked since Monday:
 
@@ -127,18 +134,19 @@ An **Embedded Wireless Controller** (EWC) is Catalyst 9800 software that runs in
 | Form | Status |
 | --- | --- |
 | On Catalyst 9100 access points (Wi-Fi 6) | **End of sale since November 29, 2024.** Last release: IOS XE 17.15.x. Last day of support: November 30, 2029. No direct replacement |
-| On Catalyst 9000 switches in an SD-Access fabric | Still supported. Cisco recommends it only for small branches, because of its limits in scale and features |
+| On Catalyst 9000 switches in an SD-Access fabric | Still supported, on Catalyst 9300, 9400 and 9500. Fabric SSIDs only, no remote LAN ports (RLAN). Cisco recommends it only for small branches |
 
-**The principle on access points.** One access point is the active controller and serves clients at the same time. It chooses a **standby** among the access points able to run a controller. If the active one fails, the standby takes over in less than ten seconds, and a new standby is chosen. This isn't SSO: the state isn't kept. Clients aren't affected, because the traffic is switched locally, as in FlexConnect. The site survives the loss of an access point without a controller to buy.
+**The principle on access points.** One access point is the active controller and serves clients at the same time. It chooses a **standby** among the access points able to run a controller. If the active one fails, the standby takes over in less than ten seconds, and a new standby is chosen. This isn't SSO: the state isn't kept. Clients of the other access points aren't affected, because the traffic is switched locally, as in FlexConnect.
 
 **Its limits explain when it was right**, and when a site outgrows it:
 
 - All the access points are in the same Layer 2 broadcast domain.
-- 50 access points and 1,000 clients on current releases.
+- 50 access points and 1,000 clients (IOS XE 17.12.1 and later).
+- 802.11ac Wave 2 models and the C9105AXW can join, but can't be active or standby. Wi-Fi 6E models can't join.
 - Layer 2 roaming only, without mobility group.
 - No guest anchor and no guest foreign. This also applies to the form on switches.
 
-**For a new site, it is never the answer**, even a small one with ten access points and no server room: it can't be ordered any more. A virtual or small Catalyst 9800, a remote controller with FlexConnect, or cloud management meets that need.
+**For a new site, it is never the answer**, even a small one: on access points, it can't be ordered any more. A virtual or small Catalyst 9800, a remote controller with FlexConnect, or cloud management meets that need.
 
 **For an existing site**, the question is when to leave. A clinic has 38 access points with an embedded controller. It plans a second building with 30 more, a guest anchor and Wi-Fi 7.
 
@@ -148,9 +156,9 @@ An **Embedded Wireless Controller** (EWC) is Catalyst 9800 software that runs in
 | Guest anchor | Not supported |
 | Wi-Fi 7 access points | They can't replace the active and the standby: the embedded controller was never offered on them |
 
-Each line is sufficient. The exit doesn't waste the hardware: Cisco advises converting the access points to CAPWAP mode and joining them to a Catalyst 9800 controller, physical or virtual. If nothing changes at the site, the network may stay until the support ends, with a date in the budget.
+Each line is sufficient. The access points aren't lost: Cisco advises converting them to CAPWAP mode and joining them to a Catalyst 9800, physical or virtual. If nothing changes at the site, the network may stay until the support ends.
 
-> **Exam trap.** "Ten access points, no room for a controller, controller redundancy required" seems to describe an embedded controller. For a new purchase, it is a trap. Accept it only if the case says that the equipment is already installed.
+> **Exam trap.** "Ten access points, no room for a controller, controller redundancy required" seems to describe an embedded controller. Accept it only if the case says that the equipment is already installed.
 
 <!-- section: key-points -->
 ## Key points

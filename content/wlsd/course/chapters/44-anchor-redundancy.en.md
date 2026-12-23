@@ -22,7 +22,7 @@ The reverse mistake also exists. A backup foreign controller is added for N+1, w
 On the foreign controller, the policy profile of the guest WLAN lists several anchors. Each one has a priority with one of three names: **primary**, **secondary**, **tertiary**. Two rules explain every design:
 
 1. Guests go to the available anchors of the **highest** level.
-2. Anchors of the **same** level receive guests in turn (round robin).
+2. Anchors of the **same** level receive guests in turn (round robin). Their size doesn't count: a small anchor gets as many guests as a large one.
 
 | Anchors in the policy profile | Result |
 | --- | --- |
@@ -74,7 +74,7 @@ Internet link of DMZ 1   lost         lost           see below
 Building of DMZ 1        lost         lost           protected
 ```
 
-The internet link needs care. If the link of DMZ 1 fails and the anchor keeps running, its mobility tunnel to the foreign can stay up. The mobility keepalives test the path between the two controllers, not the internet behind the anchor. A foreign that sees a healthy anchor continues to send guests to it, and they have Wi-Fi without internet. The answer is in the network of the DMZ: a second internet link, or routing toward another exit.
+The internet link needs care. If the link of DMZ 1 fails and the anchor keeps running, its mobility tunnel to the foreign can stay up. The mobility keepalives test the path between the two controllers, not the internet behind the anchor. A foreign that sees a healthy anchor continues to send guests to it, and they have Wi-Fi without internet. The DMZ needs a second internet link, or routing toward another exit.
 
 > **Exam trap.** "Two anchors, so the guests survive the loss of the internet link." The number of anchors says nothing about the links behind them. Ask what each anchor shares with the other.
 
@@ -102,6 +102,8 @@ A designer wants to balance the guests of a large building: the policy profile o
 
 Use one policy profile with both anchors at the same level. The load is shared, and all the floors follow the same rule.
 
+Two **WLANs** can have different lists, because each policy profile has its own. A small second anchor can then protect the contractors only, and not the visitors.
+
 Between sites, where nobody roams, different lists are good practice:
 
 | Foreign controller | Anchor in Lyon | Anchor in Lille |
@@ -121,7 +123,7 @@ An anchor that nobody uses hides its faults. Check each foreign and anchor pair,
 | Mobility peers | Every foreign with every anchor, in both directions |
 | Firewall | UDP 16666 and 16667 between each pair (chapters 35 and 36) |
 | Encryption of the data path | Same choice at both ends |
-| WLAN, security, policy profile | Same on foreign and anchor. The VLAN may differ |
+| WLAN, security, policy profile | Same names and settings on foreign and anchor. The VLAN may differ |
 | Mobility group name | May differ for a guest anchor |
 | VLAN, addresses, DHCP, DNS | Present at each anchor, with the size for the bad day |
 | Web portal | Reachable from **each** guest network, through each firewall |

@@ -1,4 +1,4 @@
-An SSO pair protects against the loss of one box. It doesn't protect against the loss of the room, the building or the data center where both boxes are. N+1 answers that need: one more controller, somewhere else, takes the access points when their own controller disappears. It is cheap and flexible, and it hides four mistakes: a backup that is too small, another configuration, another release, and a network that can't carry the traffic to the new place. This chapter treats controllers that hold access points. Anchor controllers are in chapter 44. Which access point wins a place, and in which order it tries the controllers, is in chapter 45.
+An SSO pair protects against the loss of one box. It doesn't protect against the loss of the room, the building or the data center where both boxes are. N+1 answers that need: one more controller, somewhere else, takes the access points when their own controller disappears. It is cheap and flexible, but four mistakes are frequent: a backup that is too small, another configuration, another release, and a network that can't carry the traffic. This chapter treats controllers that hold access points. Anchor controllers are in chapter 44. Which access point wins a place, and in which order it tries the controllers, is in chapter 45.
 
 <!-- section: when-n-plus-1 | objectives: 4.1.3 -->
 ## When N+1 is the answer
@@ -135,7 +135,7 @@ The tags exist on WLC-2, but nothing gives them to the access points. All of the
 
 N+1 accepts different releases. That is useful during a rolling upgrade (WLCOR). As a permanent state, it costs time: after the failure, hundreds of access points download an image and restart, perhaps through the same WAN link. The failover becomes longer than the usual minute.
 
-Check one more thing. The release of the backup must support **every model** of access point that it protects. Think of an old controller kept as a backup for a site with newer access points.
+The release of the backup must also support **every model** of access point that it protects. Think of an old controller kept as a backup for newer access points.
 
 <!-- section: place-and-network | objectives: 4.1.3 -->
 ## Where to put the backup, and what the network must carry
@@ -149,7 +149,7 @@ Central traffic of site A at peak     2.4 Gb/s
 WAN link from site A to the backup    1 Gb/s
 ```
 
-Every access point joins the backup, every client authenticates, and the users complain: the link carries less than half of the need. Three answers exist: a larger link, FlexConnect with local switching for the bulky WLANs, or a backup on site.
+Every access point joins the backup, but the link carries less than half of the need. Three answers exist: a larger link, FlexConnect with local switching for the bulky WLANs, or a backup on site.
 
 Clients also need VLANs and addresses at the new place. If the backup is in another data center, its client subnets are usually different, with their own DHCP scopes. A scope sized for the clients that live there isn't enough on the day of the failure.
 
@@ -161,11 +161,12 @@ Clients also need VLANs and addresses at the new place. If the backup is in anot
 Licences follow the access points, not the controllers (chapter 23). For N+1 this means:
 
 - The network needs as many licences as it has **access points**, wherever they are joined.
-- A failover doesn't need a second set. The usage is reported for the same access points on another controller.
+- If the controllers report online to CSSM, a failover needs no second set: the same access points are reported by another controller.
+- With an **offline reservation** (SLR), Cisco's FAQ for releases before 17.3.2 asks for a second set, unless the backup is kept only for failover.
 - There is no special "high availability" licence for a Catalyst 9800.
 - N+1 belongs to the Essentials level.
 
-With 2,900 access points on three primaries and one backup, the customer needs 2,900 licences, not 5,800.
+With 2,900 access points, three primaries and one backup that report online, the customer needs 2,900 licences, not 5,800.
 
 <!-- section: case-n-plus-1 | objectives: 4.1.3 -->
 ## Worked case: a logistics company
@@ -193,4 +194,4 @@ The third proposal wins. It still needs the tags, RADIUS entries, client VLANs, 
 - Same WLANs, profiles, tags, mapping and mobility group on all controllers. No mapping means default tags.
 - A different release makes the failover longer, and the release must support every model of access point.
 - Put the backup in another failure zone, then check the WAN link, VLANs, DHCP scopes, RADIUS and firewalls.
-- One licence per access point in the network. No second set, no special licence for the failover.
+- One licence per access point in the network. With online reporting, no second set and no special licence for the failover.

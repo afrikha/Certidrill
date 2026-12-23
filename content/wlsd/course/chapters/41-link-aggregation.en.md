@@ -31,7 +31,7 @@ WLCOR covers the configuration. A designer must check that the two teams, wirele
 | Spanning tree | The controller doesn't take part. PortFast trunk on the switch ports | Slow return of a link |
 | Load balancing | `src-dst-mixed-ip-port`, the same on both sides | The links are used unequally |
 
-**LACP or static?** Both are supported on a standalone controller, and on an SSO pair with current releases. A static group negotiates nothing: each side assumes that the other one is ready. LACP exchanges messages, so a mistake or a dead link is discovered. Choose LACP, unless the switch can't do it.
+**LACP or static?** Both are supported on a standalone controller, and on an SSO pair of physical controllers with current releases. A static group negotiates nothing: each side assumes that the other one is ready. LACP exchanges messages, so a mistake or a dead link is discovered. Choose LACP, unless the switch can't do it.
 
 **Load balancing** deserves a second look. The switch computes a value from the addresses of each frame, and this value selects **one** link. Some Catalyst switches use only the source MAC address by default. If the access points are behind a router, all their tunnels arrive with the MAC address of this router. They then take the same link: one is full, the others are empty. A computation with IP addresses and ports separates the tunnels.
 

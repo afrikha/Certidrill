@@ -33,7 +33,7 @@ The two can be combined: an SSO pair in the main data center, and an N+1 control
 | Direct copper cable | At most 30 m. Beyond that, fiber |
 | Management network | The same VLAN and the same gateway for both controllers |
 
-The last line is often forgotten. The two controllers take over one address, so the management VLAN and the client VLANs must exist at both places. "Two buildings, 5 ms apart" isn't enough information. Ask whether the same **Layer 2** networks reach both buildings, and what else the buildings share.
+The last line is often forgotten. Either controller can hold the shared address, so the management VLAN must exist at both places. Plan the VLANs of the centrally switched clients there too, because these clients keep their addresses. "Two buildings, 5 ms apart" isn't enough information. Ask whether the same **Layer 2** networks reach both buildings, and what else the buildings share.
 
 Two virtual controllers on **one** physical server respect every line of the table, and still fail together. Place them on two hosts, with a dedicated network card for the redundancy link.
 
@@ -62,7 +62,7 @@ If both are lost, each controller believes that it is alone. Two active controll
 | Down | Up | No switchover. The standby goes into **recovery** and can't take over until RP is repaired; it then restarts |
 | Down | Down | **Two active controllers** are possible, with an address conflict |
 
-> **Exam trap.** After the loss of RP alone, users see nothing. But the redundancy is gone: a failure of the active controller would no longer be covered. The state of the pair must be monitored, not only the service.
+> **Exam trap.** After the loss of RP alone, users see nothing. But the redundancy is gone: a failure of the active controller would no longer be covered. Monitor the state of the pair, not only the service. The standby answers at its own RMI address, with SSH, SNMP, NETCONF or RESTCONF. Its web interface isn't available there.
 
 <!-- section: gateway | objectives: 4.1.2 -->
 ## The gateway check
@@ -92,14 +92,14 @@ It also needs a real difference between the two controllers. If both are connect
 | Clients in the **RUN** state | Kept. No new authentication |
 | Clients still authenticating or waiting for an address | **Lost**: they start again |
 | Mesh access points (**MAPs**) | **Disconnect and join again**. Only root access points keep their state |
-| Application recognition (AVC, NBAR) | Learned again. A call in progress may not be recognized as voice |
+| Application recognition (AVC, NBAR) in local mode | The state of the flows is lost |
 | TCP sessions of the controller itself, for example an administration session | Closed, to be opened again |
 | Statistics | Not synchronized |
 | Mobility tunnels | Kept **if** the mobility MAC address was set explicitly. Otherwise they go down |
 
-There is **no preemption**. When the failed controller returns, it becomes the standby. The service doesn't move back, so there is no second interruption.
+There is **no preemption**. When the failed controller returns, it becomes the standby. The service doesn't move back, so there is no second interruption. The chassis priority changes nothing here: it only counts in an election, when no controller is active yet.
 
-The standby also needs time. After it starts, it copies the configuration and all the states before it is ready ("standby hot"). A failure during this time isn't covered. Don't plan two maintenance operations in a row without checking the state in between.
+The standby also needs time. After it starts, it copies the configuration and all the states before it is ready ("standby hot"). A failure during this time isn't covered: if a key process of the active controller crashes, both controllers restart. Don't plan two maintenance operations in a row without checking the state in between.
 
 > **Exam trap.** "All clients survive an SSO failover" is false. Only clients in RUN do. For a warehouse whose yard is covered by a mesh, the MAPs and their clients are interrupted, whatever the quality of the pair.
 
