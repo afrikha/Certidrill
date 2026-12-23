@@ -22,6 +22,7 @@ Set up on 2026-12-23, during the correction passes of wave 15, on the owner's in
 | C-spcor-1 (00, 11 à 13) | 4 chapitres (vocabulaire, IOS XR, accès, 5G, optique) ; une lecture www.cisco.com non isolée |
 | C-spri-1 (00, 11 à 13) | 4 chapitres (OSPF, IS-IS) ; une lecture www.cisco.com non isolée |
 | C-spri-3 (18, 19, 110, 111) | 4 chapitres (FlowSpec, transition IPv6) ; une lecture www.cisco.com non isolée |
+| C-spri-6 (31 à 34) | 4 chapitres (RPL) ; deux lectures www.cisco.com non isolées |
 
 ## Review / FIX notes
 - spri 46 à 49 (rapport C-spri-9, « Doubts ») : aucune question sur le choix entre plusieurs couleurs sur IOS XR seul (RFC 9256 ou IOS XE à nommer), sur le mot `name` d'une affinité, sur la commande de disjonction stricte, sur l'annonce des SRLG par IS-IS pour SR-TE ni sur la limite de saut par défaut de l'en-tête SRv6 ; donner la preuve dans l'énoncé pour Tree SID et pour les pannes SRv6 ; H.Insert.Red est propre à l'implémentation, pas à la RFC 8986.
