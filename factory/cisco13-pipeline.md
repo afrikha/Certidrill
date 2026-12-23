@@ -166,3 +166,4 @@ Set up on 2026-12-23, during the correction passes of wave 12, on the owner's in
 - FIX-dcid-course-2: human review first for chapter 111 worked example (requirement 3), chapter 110 HSRP sentences, chapter 22 limits (appliance ports, 9108 100G).
 - FIX-dcid-bank-automation: human review first for dcid-4c-wf-two-subsidiaries, dcid-4b-vn-monthly-vlan-chain.
 - FIX-dcid-course-3: human review first for chapter 44 (shared policies and initial templates), chapter 31 (iSCSI port binding), chapter 42 (on-change telemetry, gNMI confirmed commit).
+- FIX-dcit-course-1: human review first for chapter 12 (next-hop worked case, rewritten), 17 (worked case Leaf103), 15 (dual-active detection status by release), 13 (VRRP row on the virtual IP), 19 (multicast in one bridge domain).
