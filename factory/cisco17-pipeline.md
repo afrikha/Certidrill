@@ -34,6 +34,7 @@ Set up on 2026-12-23, during the correction passes of wave 16, on the owner's in
 | Q-aitech-1b | 59 questions, 0 problème ; relues en entier |
 | C-wlsd-3 | 4 chapitres (18, 21 à 23), 0 problème ; calculs refaits ; une lecture www.cisco.com non isolée |
 | Q-aitech-1a | 57 questions, 0 problème ; relues en entier |
+| C-wlsd-5 | 4 chapitres (28, 29, 210, 31), 0 problème ; calculs refaits |
 
 ## Review / FIX notes
 - R-cisco-34 (AITECH) : aucun nom de modèle ou d'assistant du commerce ; MCP : outils, ressources et prompts seulement (roots, sampling, logging et sessions retirés ou obsolètes depuis la révision 2026-07-28) ; OWASP édition 2026, jamais de numéro ; aucune date de l'AI Act ; AI RMF 1.0 ; à revoir juste avant publication (aucun cycle de révision publié).
@@ -57,3 +58,4 @@ Set up on 2026-12-23, during the correction passes of wave 16, on the owner's in
 - Q-aitech-1b : 59 questions lues, calculs refaits, aucune erreur ; 27 supports visuels (46 %) au lieu d'un tiers, acceptés parce qu'ils décident de la réponse ; voisines à comparer à la passe de correction : sel-cost-with-engineer et 1a-corrections-change-ranking, resp-streaming-wait et 1a-report-takes-eleven-seconds.
 - WLSD 18, 21-23 : licences : écrire « no licence to connect access points » et ne pas prendre un 9800-L ; règle « un niveau par contrôleur » : la donner dans l'énoncé ; mélange DNA et unifiées, durées de grâce : pas de question ; watts consommés par une borne : dans l'énoncé ; ne pas demander l'ordre de coupure des ports ni la classe PoE ; seuil de retransmissions : dans l'énoncé ; Cat6 à 5 Gbit/s : pas de question. À la relecture humaine : des notes de version IOS XE 26.2 existent pour le 9800, le cours est écrit pour la 17.18.
 - Q-aitech-1a : 57 questions lues, calculs refaits, aucune erreur.
+- WLSD 28, 29, 210, 31 : clients par radio, surface couverte par faisceau, débit par saut de mesh et réglages d'un WGB : valeurs dans l'énoncé ; WPA2-Enterprise et WGB : portée peu claire dans le guide, pas de question ; 802.11r adaptatif et WGB : seulement si l'énoncé nomme les deux ; deux racines dans le même VLAN et multicast in-out : ne pas opposer ; paire SSO : ne pas la compter dans les 24 membres ; entre deux groupes de mobilité, nommer 802.1X dans l'énoncé.
