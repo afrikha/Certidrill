@@ -139,6 +139,7 @@ Set up on 2026-12-23, during the correction passes of wave 14, on the owner's in
 | QZ-clhct-53 | 10 (dragdrop 1, multi 1, ordering 1, single 7), 0 problème |
 | QZ-clhct-61 | 10 (dragdrop 1, multi 2, single 7), 0 problème |
 | QZ-clhct-62 | 10 (dragdrop 1, multi 1, ordering 1, single 7), 0 problème |
+| QZ-clhct-36 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 
 ## Review / FIX notes
 - CLCOR: 41 chapters accepted (telephony starts from zero). Chapter 11 owns the general vocabulary; the other chapters define a term in a few words and refer to it. The order of partitions as a tie-breaker, and the closest match with an urgent pattern, need a page that opens today (A-clcor, section 'Read today'): until then, no question rests on them. The SRND 12 pages open on a landing page: don't cite them.
@@ -188,3 +189,4 @@ Set up on 2026-12-23, during the correction passes of wave 14, on the owner's in
 - CLCOR quiz : à relire d’abord QZ-clcor-22 question 07 (lien entre message d’erreur et réglage déduit du texte du message).
 - CLHCT ch. 71 et 73 : compléments listés dans factory/reports/Q-clhct-7a.md, à reprendre au FIX. À relire d’abord : clhct-7a-msg-spaces-of-one-employee.
 - CLHCT quiz (31 chapitres) : corrections et compléments dans la section « Chapter to complete / correct » de chaque factory/reports/QZ-clhct-<chapitre>.md. À CORRIGER en priorité : ch. 14 phrase de facturation sur Dual Identity Support et condition ICE Lite (question 14-10) ; ch. 22 files d’appels de l’administrateur de site, rôle de site des administrateurs externes ; ch. 23 repères bandwidth et loss 2.2.2 → 2.2.1, plages UDP propres à Webex Calling.
+- CLHCT ch. 53 : phrase sur le numéro présenté par un site sans préfixe de routage, la source Cisco se contredit (voir QZ-clhct-53) : à nuancer ou retirer.
