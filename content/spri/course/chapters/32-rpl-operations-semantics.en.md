@@ -58,7 +58,7 @@ When the policy changes the same attribute several times, the kind of attribute 
 | --- | --- | --- |
 | One value: MED, local preference, origin, metric, tag | The last one that ran wins | `set med 9`, then `set med 12`: MED 12 |
 | Community with `additive` | They add up | `set community (64500:1)`, then `set community (64500:2) additive`: both |
-| Community without `additive` | The new list replaces the old one | The communities received from the neighbor are lost |
+| Community without `additive` | The new list replaces the old one | The communities received from the neighbor are lost, except the well-known ones |
 | AS path | Each `prepend` adds in front | `prepend as-path 64500 2`, then `prepend as-path 64501 1`: 64501 64500 64500 in front |
 
 > **Exam trap.** "Last one wins" is about the changes, "original value" is about the tests. A question often mixes both: the second `set med` replaces the first, but no `if med` in the policy ever sees either of them.
