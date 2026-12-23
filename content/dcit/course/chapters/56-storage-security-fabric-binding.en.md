@@ -1,4 +1,4 @@
-In a SAN, security faults hide behind ordinary symptoms: an administrator whose change does nothing, a host that no longer logs in, a link that is up but isolated in one VSAN. This chapter covers objective 5.3.1 (what port security and fabric binding protect, and how to tell them apart) and objectives 5.6.1 to 5.6.3 (AAA and RBAC, port security and fabric binding on Cisco MDS, NX-OS 9.4(x) and later). The general AAA method is in chapter 53, zoning and CFS in chapter 34, and domain IDs in chapter 31.
+In a SAN, security faults hide behind ordinary symptoms: an administrator whose change does nothing, a host that no longer logs in, a link that is up but isolated in one VSAN. This chapter covers AAA and RBAC, port security and fabric binding on Cisco MDS, NX-OS 9.4(x) and later. The general AAA method is in chapter 53, zoning and CFS in chapter 34, and domain IDs in chapter 31.
 
 <!-- section: mds-rbac-evidence | objectives: 5.6.1 -->
 ## MDS roles: rule, VSAN or pending change?
@@ -12,7 +12,7 @@ In the normal state, a user has one or more roles. A role contains numbered rule
 | Does the role reach the VSAN? | `show role`, VSAN policy | It filters every command except `show` |
 | Is the change really active? | `show role status`, `show role pending` | With CFS distribution, a change waits for a commit |
 
-> **Exam trap.** The VSAN policy doesn't filter `show` commands. An administrator who sees everything in VSAN 40 may still have no right to change it. Seeing isn't proof of access.
+> **Exam trap.** The VSAN policy doesn't filter `show` commands. An administrator who sees everything in VSAN 40 may still have no right to change it.
 
 <!-- section: mds-rbac-case | objectives: 5.6.1 -->
 ## Worked case: the role was corrected, the refusal remains
@@ -51,10 +51,12 @@ The fix is `role commit`. It applies the change in the fabric and releases the l
 | A TACACS+ administrator has only read access | The role is network-operator | The server returned no role; `aaa user default-role` is enabled by default | Send `shell:roles="network-admin"` in `cisco-av-pair` |
 | The same user is refused at login | `no aaa user default-role` | No role returned, no default allowed | Same fix on the server |
 | TACACS+ works on MDS-1, not on MDS-2, after `tacacs+ commit` | MDS-2 has the server, but no key or no server group | CFS distributes neither the keys nor the server groups | Configure both on MDS-2 |
+| The same, with TACACS+ over TLS | No trust point on MDS-2 | Trust points aren't distributed either | Configure it on MDS-2 |
+| The TACACS+ databases of two fabrics don't merge | `show tacacs+ distribution status` | The same server has two different **ports** | Same port. Keys don't matter; the largest timeout is kept |
 | A role can't be edited | `Session State: Locked` | Another user has pending changes | Commit, abort or clear the session |
 | Two fabrics merged, the roles differ | `%VSHD-4-VSHD_ROLE_DATABASE_OUT_OF_SYNC` | A merge doesn't change the role databases | Correct the roles on one switch, then commit |
 | An administrator limited to some VSANs can't configure an ISL | VSAN policy `deny` in the role | Such users can't modify E ports, whatever the VSAN | Use a role without the restriction |
-| The rules of a role seem to be ignored | Command authorization is enabled | The AAA server now decides, not the role | Correct the command set on the server |
+| The rules of a role seem to be ignored | Command authorization is enabled | The AAA server now decides, not the role | Correct the command set on the server; check it with `test aaa authorization` |
 
 > **Exam trap.** The first two rows have one cause and two symptoms. Read `show aaa user default-role` before you accuse the password.
 
@@ -104,15 +106,18 @@ The active database binds fc1/1 to the old pWWN, and the new one was refused fou
 
 | Symptom | Evidence | Cause | Fix |
 | --- | --- | --- | --- |
-| Activation is rejected | Auto-learning is on, or the entries conflict with the active database | An activation needs a consistent database | `no port-security auto-learn vsan 10`; compare with `port-security database diff active vsan 10` |
+| Activation is rejected | Auto-learning is on; entries missing or in conflict with the active database; or the configuration database is **empty** and the active one isn't | An activation needs a consistent database | `no port-security auto-learn vsan 10`; compare with `port-security database diff active vsan 10` |
 | Activation is rejected, one PortChannel in the list | One member isn't bound like the others | All members need the same security | Complete the entries |
 | Devices drop out after the activation | `force` was used | Devices that violate the new database are logged out | Add them, then activate again |
 | The activation has no effect | `show port-security status`: `Session Lock Taken` | Distribution is on, the change is pending | `port-security commit vsan 10` |
 | An unknown host was accepted | `Learnt` is `Yes` for its pWWN | Activation also starts auto-learning | Stop learning, remove the entry |
-| Learned hosts are refused after a restart | They were never in the configuration database | Learned entries aren't saved with the configuration | `port-security database copy vsan 10`, then save |
+| A learned host has disappeared from the active database | Its port was shut down, learning still on | Shutdown cleans the learned entries | Stop learning first, or bind the host |
+| The hosts are logged out by a commit | One commit contains the activation **and** the end of learning | Same effect as `no-auto-learn`: nothing was learned | Two commits |
+| A trunk is refused in one VSAN only | The port is a TE port | The check is made in each VSAN of the allowed list | Bind the switch in this VSAN |
+| Learned hosts are refused after a restart | They were never in the configuration database | Learned entries aren't saved with the configuration | `port-security database copy vsan 10`, then save; with distribution, the copy locks the VSAN until the commit |
 | Port security fails to merge between two fabrics | Activation or learning state differs | Both must be the same on the two sides | Align them before the merge |
 
-**Reactivation order.** With learning on: stop learning, copy the active database, correct it, activate. Without the copy, the configuration database lacks the learned hosts. `force` would then activate a list that doesn't contain them.
+**Reactivation order.** With learning on: stop learning, copy the active database, correct it, activate. Without the copy, the configuration database lacks the learned hosts.
 
 <!-- section: fabric-binding-case | objectives: 5.3.1, 5.6.3 -->
 ## Worked case: an ISL isolated in one VSAN
@@ -155,10 +160,11 @@ The activation resets the switches that were refused before. Then check that the
 | A known switch is isolated | `Domain mismatch`, `[0xc]` | It joined with domain 12, the list says otherwise | Correct the list or the domain ID |
 | Any switch can join | `No Active database` | The list was written but never activated | `fabric-binding activate vsan 10` |
 | Activation is rejected | A switch in the fabric isn't in the list | The new list conflicts with the current fabric | Complete the list; `force` logs that switch out |
-| The corrected list has no effect | The active database shows the old entry | Only activation copies the configuration | Activate again |
+| The corrected list has no effect | The active database shows the old entry (`fabric-binding database diff active vsan 10`) | Only activation copies the configuration | Activate again, then save |
+| The new entries have vanished from the configuration | `fabric-binding database copy vsan 10` was used | It copies the **active** database to the configuration | Enter them again, activate |
 | The feature can't be disabled | FICON VSAN | Fabric binding is mandatory there | None |
 
-The domain in the violation is in hexadecimal: `[0xc]` is 12. With `sWWN not found`, the guide's example prints `[*]` in place of the domain.
+The domain in the violation is in hexadecimal: `[0xc]` is 12.
 
 > **Exam trap.** `force` isn't a repair. For both features, it activates the database despite the conflict, and the devices or switches that violate it lose their access.
 
@@ -168,7 +174,7 @@ The domain in the violation is in hexadecimal: `[0xc]` is 12. With `sWWN not fou
 - MDS roles: rules, then VSAN policy, then a pending change. The VSAN policy doesn't filter `show` commands.
 - `role commit` makes a distributed role change active; `clear role session` removes a lock and the changes.
 - No role from the server: network-operator, or a refused login if the default role is disabled.
-- CFS doesn't distribute TACACS+ keys or server groups.
+- CFS doesn't distribute TACACS+ keys, server groups or trust points.
 - Port security names an interface; fabric binding names a switch and a reason.
 - After a denied login, correct the database, activate, then `no shutdown`.
 - Auto-learning never replaces an existing binding.

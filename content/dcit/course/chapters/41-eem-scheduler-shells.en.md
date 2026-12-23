@@ -1,14 +1,13 @@
-On-box automation fails quietly. An applet blocks a command without an error, a job never starts, a container still has last year's Python. Topics 4.1 and 4.2.a show a configuration and an output, and ask for the missing piece. For each tool, answer three questions: is the feature enabled, did the trigger happen, and what did the action do? Python code and its errors are in chapter 42; here, Python is only a program that the shells run.
+On-box automation fails quietly. An applet blocks a command without an error, a job never starts, a container still has last year's Python. For each tool, answer three questions: is the feature enabled, did the trigger happen, and what did the action do? Python errors are in chapter 42.
 
 <!-- section: eem-blocked-command | objectives: 4.1.1 -->
 ## EEM: the applet fires and the command does not run
 
 **Normal state.** An applet has one event and one or more actions. When the event is a CLI command, NX-OS **holds back** the command and runs the actions. The command itself runs only if one of them is `event-default`.
 
-Worked case. After a change by a colleague, nobody can enter configuration mode on N9K-1. The command has no effect:
+Worked case. After a change by a colleague, nobody can enter configuration mode on N9K-1: `configure terminal` does not run. The EEM configuration:
 
 ```text
-N9K-1# configure terminal
 N9K-1# show running-config eem
 event manager applet CONFIG-LOG
   event cli match "configure terminal"
@@ -16,10 +15,9 @@ event manager applet CONFIG-LOG
 ```
 
 - The log contains "Configuration session opened": the applet matches and its action works.
-- It is not RBAC: network-admin users are blocked as well.
-- The only element missing from the applet is `event-default`.
+- It is not RBAC: network-admin users are blocked as well. Only `event-default` is missing.
 
-The repair has its own trap: you need configuration mode to correct the applet that blocks configuration mode. `terminal event-manager bypass` lets the matched commands run:
+But you need configuration mode to correct this applet. `terminal event-manager bypass` lets the matched commands run:
 
 ```text
 N9K-1# terminal event-manager bypass
@@ -33,7 +31,7 @@ N9K-1(config-applet)# action 2.0 event-default
 <!-- section: eem-no-effect | objectives: 4.1.1 -->
 ## EEM: nothing happens, or not what you expect
 
-`show event manager history events` tells whether the event occurred. Then two families remain: no event, or an event whose action is wrong.
+`show event manager history events` tells whether the event occurred. If it did, look at the action.
 
 | Symptom | Evidence | Cause | Fix |
 | --- | --- | --- | --- |
@@ -42,7 +40,8 @@ N9K-1(config-applet)# action 2.0 event-default
 | Your actions run, but those of the system policy run too | No `override` in the applet | A user policy runs **in addition** to the system policy | `event manager applet NAME override __policy` |
 | After an override, a system policy never reacts | Override without event statement | It replaces **all** the events of the policy | Add the event statement |
 | An override does nothing and reports nothing | Event statement without action | Documented behaviour: no action, no failure message | Add the actions, or `action 1.0 policy-default` |
-| Two overrides, one works | Same system policy, same event | Only the last policy runs | Merge them |
+| Two overrides, one works | Same system policy, same event | From 10.4(3)F, only the last policy runs | Merge them |
+| The end of a long applet never runs | Action list above 1024 characters | EEM processes no more than that | Second applet, same event |
 | An applet with `collect` fails | It is not the first action | It must be the first | Reorder |
 | Some events of a burst are not handled | Many triggers in one second | At most 10 triggers per second from one client | Use a count and a period |
 | `event-default` has no effect with several events | The events have a `tag` | No default action with tagged events | One applet per event |
@@ -57,7 +56,7 @@ Policy __ethpm_link_flap
     Hash default, Count 0
 ```
 
-The threshold is five flaps in ten seconds. Three flaps in sixty seconds never reach it: nothing is broken, the threshold does not fit. The fix is an override with its own event **and** an action:
+On this switch, the threshold is five flaps in ten seconds. Three flaps in sixty seconds never reach it: nothing is broken. The fix is an override with its own event **and** an action:
 
 ```text
 event manager applet SLOW-FLAP override __ethpm_link_flap
@@ -80,7 +79,9 @@ Without `policy-default`, the applet would only write the message, and the actio
 | Never runs, no log entry | The schedule has a job but no `time` | There is **no default timetable** | Add `time daily 01:00`, for example |
 | Refused for a user known only on the TACACS+ server | The user is remote | The scheduler needs a stored password, which it checks with the AAA server before the job | `scheduler aaa-authentication password …` |
 | The job must be corrected and the lines cannot be removed | | A defined job **cannot be modified** | Delete it, create it again |
-| Every second run is missing | The run lasts longer than the interval | The next run waits for the end of the previous one | Longer interval |
+| Every second run is missing | The run lasts longer than the interval | No run starts before the previous one ends; the next starts at the next **scheduled time** | Longer interval |
+| Runs at an unexpected time | `time daily 55` | A missing part takes the current time; day 1 = Sunday; day 29, 30 or 31 = last day of the month | Write the full time |
+| Commands of a feature fail in a job | The feature is disabled | It must be enabled before | Enable it first |
 | The log stops in the middle of an output | Log file size: 16 KB by default | The output is truncated | `scheduler logfile size`, up to 1024 KB |
 | The switch reloads again and again | `reload` in a job | Boot loop | No interactive or disruptive command in a job |
 
@@ -107,13 +108,13 @@ Completion time: Wed Dec 23 01:00:01 2026
 copy: cannot access file '/bootflash/N9K1-cfg'
 ```
 
-- The execution count and the last time exclude the feature, the timetable and the user: the job did run.
-- The error is local. `/bootflash/N9K1-cfg` does not exist, because the first line wrote `N9K-1-cfg`. The TFTP server and the VRF were never tested.
-- Fix: delete the job and create it again with the right file name, then check that the schedule lists it.
+- The execution count excludes the feature, the timetable and the user: the job did run.
+- The error is local. `/bootflash/N9K1-cfg` does not exist, because the first line wrote `N9K-1-cfg`.
+- Fix: delete the job and create it again with the right file name, then check the schedule.
 
-Only `show scheduler logfile` shows the *reason*: read it before you change the schedule ([scheduler guide](https://www.cisco.com/c/en/us/td/docs/switches/datacenter/nexus9000/sw/106x/config-guides/sys-mgmt/cisco-nexus-9000-series-nx-os-system-management-configuration-guide-release-106x/m-configuring-the-scheduler-10x.html)).
+Only `show scheduler logfile` shows the *reason* ([scheduler guide](https://www.cisco.com/c/en/us/td/docs/switches/datacenter/nexus9000/sw/106x/config-guides/sys-mgmt/cisco-nexus-9000-series-nx-os-system-management-configuration-guide-release-106x/m-configuring-the-scheduler-10x.html)).
 
-> **Exam trap.** A command that works when you type it can fail in a job, because a job cannot answer a question. Any command that asks for a confirmation or a password needs a non-interactive form.
+> **Exam trap.** A command that works when you type it can fail in a job, because a job cannot answer a question. Use a non-interactive form.
 
 <!-- section: bash | objectives: 4.2.1 -->
 ## Bash: access, privileges and what disappears
@@ -129,7 +130,7 @@ Only `show scheduler logfile` shows the *reason*: read it before you change the 
 | A patch RPM is gone after a reload | Activated with `--nocommit` | Only a **committed** patch survives | Install again with `--commit` |
 | Errors in a Cisco Python script that works in the CLI | Started from Bash | The Cisco modules must not be used from Bash | Run it from the NX-OS CLI |
 
-Worked case. NX-API, NETCONF and RESTCONF stopped working **together** on one switch. The features are still enabled, the accounts are valid, the VRF is right. Three services, so one common cause above them. `show system security consent-token` shows that the **consent token** is active: shell access now needs a challenge from Cisco TAC, and the three interfaces are refused with an error that says so. The `no` form of the command does not remove it. Only `write erase` and a reload do ([Bash guide](https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/m-bash.html)).
+Worked case. NX-API, NETCONF and RESTCONF stopped working **together** on one switch. Three services, so one common cause above them. `show system security consent-token` shows that the **consent token** is active: shell access now needs a challenge from Cisco TAC, and the three interfaces are refused with an error that says so. The `no` form of the command does not remove it. Only `write erase` and a reload do ([Bash guide](https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/m-bash.html)).
 
 <!-- section: guest-shell | objectives: 4.2.1 -->
 ## Guest shell: state, version, resources and VRF
@@ -147,6 +148,9 @@ Worked case. NX-API, NETCONF and RESTCONF stopped working **together** on one sw
 | `dohost` is refused | The role of the user, or too many NX-API connections | The command runs with the role of the user (root or admin from 9.3(8)) | Right account, fewer sessions |
 | A daemon is stopped after a reload | It was started, never enabled | | `systemctl enable` |
 | Files are missing after a supervisor switchover | | No automatic replication | `guestshell sync` beforehand |
+| `run guestshell` cannot connect | State Activated | `sshd` stopped in the container | `guestshell reboot` |
+| A Python 2 script fails | Guest Shell 4.x | No Python 2 | Port it to Python 3 |
+| A route leaked from another VRF is missing | `show ip route` has it | Shared routes are not copied to the container | Use the VRF that owns the route |
 
 Worked case. A script needs Python 3.9. The switch now runs NX-OS 10.6(2), whose default package is Guest Shell 4.x with Python 3.9, and the script still finds Python 3.6:
 
@@ -160,7 +164,7 @@ State                 : Activated
       Installed version : 3.0(0.0)
 ```
 
-The container works; its **installed version** is old. An upgrade of NX-OS never upgrades an existing guest shell. `guestshell upgrade` does it, as a destroy followed by an enable: packages, files and resize values are lost. Copy your work to `/bootflash` first, then resize again.
+The **installed version** is old. An upgrade of NX-OS never upgrades an existing guest shell. `guestshell upgrade` does it, as a destroy followed by an enable: packages, files and resize values are lost. Copy your work to `/bootflash` first, then resize again.
 
 Second case. In the container, `ping 192.0.2.53` gets no answer, and `chvrf management ping 192.0.2.53` does. The second test excludes the server and the route: the first command ran in another VRF, and each VRF is a network namespace. Put `chvrf management` before the program, package installation included ([Guest Shell guide](https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/m-guest-shell.html)).
 

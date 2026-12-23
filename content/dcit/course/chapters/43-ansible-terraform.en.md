@@ -1,4 +1,4 @@
-Ansible compares each task with the live device. The Terraform CLI compares three things: your files, its state, and the live device. Most items of topics 4.2.e and 4.2.f show the output of a run and ask what went wrong, so the first question is always *how far did the run get?* A message before the login, a refusal by the device, a green run on a wrong device and a plan full of surprises have different causes. How to write playbooks and configurations is DCCOR knowledge; NX-API itself is in chapter 42, Intersight in chapter 44.
+Ansible compares each task with the live device. The Terraform CLI compares three things: your files, its state, and the live device. The first question is always *how far did the run get?* A message before the login, a refusal by the device, a green run on a wrong device and a plan full of surprises have different causes. NX-API itself is in chapter 42, Intersight in chapter 44.
 
 <!-- section: ansible-connection | objectives: 4.2.5 -->
 ## Ansible: the task never reaches the switch
@@ -11,8 +11,9 @@ Ansible compares each task with the live device. The Terraform CLI compares thre
 | `[Errno -2] Name or service not known` | The name of the host cannot be resolved | Inventory (`ansible_host`) or DNS |
 | `Could not connect to https://…/ins: [Errno 111] Connection refused` | NX-API disabled, or another port or protocol | `feature nxapi`, port, `ansible_httpapi_use_ssl` |
 | `HTTP Error 401: Unauthorized` | NX-API answers and refuses the account | User, password, vault |
-| `Authentication failed` over SSH, with a password that is right | The SSH library may use the SSH **keys** of the control node and ignore the password | Disable the search for keys |
+| `Authentication failed` over SSH, with a password that is right | The SSH library may use the SSH **keys** of the control node and ignore the password | `look_for_keys = False` in `[paramiko_connection]` |
 | `No authentication methods available` | Neither password nor key was supplied | Supply one |
+| Timeout, and only a jump host reaches the switch | `delegate_to` does not carry the network connection | Proxy command in the inventory (`ansible_paramiko_proxy_command`) |
 | `unable to open shell` | "Catch all" message, generally an authentication problem | Turn on the log and find the real one |
 
 The last message is not a diagnosis. The log is ([network debug guide](https://docs.ansible.com/projects/ansible/latest/network/user_guide/network_debug_troubleshooting.html)):
@@ -37,7 +38,9 @@ p=28990 u=netops |  command timeout triggered, timeout value is 30 secs
 - The plugin is the expected one, `network_cli`.
 - The **command** timeout expired: the switch needs more than 30 seconds, the default, to answer this command.
 
-Raise it for this task only, with the variable `ansible_command_timeout: 60`. A new password or a longer *connection* timeout would change nothing. `persistent connection idle timeout triggered` is another timer: the session stayed unused for too long.
+Raise it for this task only, with the variable `ansible_command_timeout: 60`. A new password or a longer *connection* timeout would change nothing. `persistent connection idle timeout triggered` is another timer: the session stayed unused for more than 30 seconds, the default of `connect_timeout` in `[persistent_connection]`.
+
+An accepted command reported as an error, because its output looks like one, is a matter of pattern: `ansible_terminal_stderr_re`. A command that asks a question needs `prompt` and `answer`.
 
 > **Exam trap.** `ansible_persistent_log_messages` records the exchange with the device, **passwords included**, in plain text. Turn it on for one task, then delete the log.
 
@@ -49,12 +52,15 @@ Raise it for this task only, with the variable `ansible_command_timeout: 60`. A 
 | Symptom | Evidence | Cause | Fix |
 | --- | --- | --- | --- |
 | `nxos_config` reports `changed` at every run | The task says `desc web`, the switch shows `description web` | It compares **text** with the running configuration | Write the lines as the switch displays them |
-| `ok`, but VLAN 99 is still there | `state: merged` | `merged` never removes | `overridden` with the **complete** list, or `deleted` for this VLAN |
+| `ok`, but VLAN 99 is still there | `state: merged` | `merged` never removes | `overridden` with the **complete** list (VLAN 1 too), or `deleted` for this VLAN |
 | VLANs of another team vanished | `state: overridden`, partial list | Everything that is not listed is removed | Restore them, complete the list, preview with `--check` |
 | The change is gone after a reload | No save task | Modules change the running configuration | `save_when: modified` with `nxos_config` |
 | `--check` was clean, the real run changes something | Module without check mode support | Such a module "reports nothing and does nothing" in check mode | Read the support table of the module |
+| `--check` changed a switch | `check_mode: false` on the task | This task always runs normally | Remove it |
 | `ignore_errors: true`, and the play still stops for a switch | `unreachable=1` in the recap | It covers failed tasks only, not connection failures | `ignore_unreachable`, or repair the connection |
-| Some switches are changed, others not | The play recap shows `failed=1` for some | By default, Ansible stops for the **failed host** and continues with the others | Correct, then run again: idempotence protects the finished ones |
+| Some switches are changed, others not | The play recap shows `failed=1` for some | By default, Ansible stops for the **failed host** and continues with the others | Correct, then run again; `any_errors_fatal` stops all |
+| `max_fail_percentage: 50`, 2 of 4 fail, and the play goes on | | The value must be **exceeded** | 49 |
+| A `run_once` task runs several times | `serial` in the play | Once per batch | Condition on the first host |
 
 Modules for controllers give the error of the controller. `cisco.aci` prints two distinct prefixes:
 
@@ -75,6 +81,8 @@ Authentication failed: 401 Username or password is incorrect - FAILED local auth
 | --- | --- | --- |
 | `Required plugins are not installed` | New clone or new CI job: `.terraform` is not in the repository | `terraform init` |
 | `Inconsistent dependency lock file` … `doesn't match the updated version constraints` | Someone changed the version constraint, not the lock file | `terraform init -upgrade`, review and commit the lock file |
+| Checksum error on another operating system | The lock file has the checksums of one platform | `terraform providers lock` for each platform |
+| Backend changed, `init` refuses | It wants a decision | `-migrate-state` copies the state, `-reconfigure` ignores the old one |
 | `Error acquiring the state lock` | Another run is using the state | See below |
 | `Failed to retrieve object` … `connect: connection refused` | Nothing listens at the `url` of the provider: with `CiscoDevNet/nxos`, NX-API is needed, not SSH | `feature nxapi`, address, port |
 
@@ -101,11 +109,12 @@ Lock Info:
 | Plan | Cause | Action |
 | --- | --- | --- |
 | `~` on a resource whose files did not change | **Drift**: the device was changed outside Terraform | Apply to restore the intent, or put the new value in the files |
-| `+` for objects that already exist | They are not in the **state**: lost state, wrong backend, or never imported | Recover the state, or import |
+| `+` for objects that already exist | They are not in the **state**: lost state, wrong backend or **workspace**, or never imported | Recover the state, or import |
 | `-` for a resource | Its block was removed from the files | Put it back; a `removed` block stops managing without deleting |
-| `-/+` | An argument that cannot be changed in place | Check whether the outage is acceptable |
+| `-/+` | An argument that cannot be changed in place, or an object marked **tainted** after a failed creation | Check whether the outage is acceptable; `terraform untaint` if the object is good |
 | No changes, yet an object is on the switch | It was never declared | Declare and import it, or remove it by hand |
 | No changes, and the drift is real | `-refresh=false` was used | Plan again without it |
+| An unexpected value | A stronger source: `-var` and `-var-file` win over `*.auto.tfvars`, then `terraform.tfvars`, then `TF_VAR_…` | Correct the winner |
 
 Worked case. The nightly job runs `terraform plan -detailed-exitcode` on files whose last apply was followed by an empty plan. This morning, the exit code is 2:
 
@@ -138,6 +147,7 @@ Plan: 0 to add, 1 to change, 0 to destroy.
 | Works at the second run only | Missing dependency between two resources | A reference, or `depends_on` |
 | `state rm` was used "to clean up", then the plan shows `+` | The object still exists, but Terraform forgot it | Import it again; the block must go if it is no longer managed |
 | Every later plan shows other changes after `-target` | Only a part was applied | Plan and apply everything |
+| `state push` is refused | The remote state has a higher serial, or another lineage | Your copy is old: do not use `-force` |
 
 Worked case. A plan was saved and approved on Monday. On Tuesday, a colleague applied an urgent change from the same state. On Wednesday:
 
@@ -148,7 +158,7 @@ The given plan file can no longer be applied because the state was changed by
 another operation after the plan was created.
 ```
 
-This is a protection, not a fault. Nobody holds a lock (the message would be different), and the provider is not involved. The approval concerned a situation that no longer exists: make a new plan, read it, approve it, apply it. `terraform apply -auto-approve` without the file would also work, and would apply changes that nobody has read.
+This is a protection, not a fault. Make a new plan, read it, approve it, apply it. `terraform apply -auto-approve` without the file would also work, and would apply changes that nobody has read.
 
 For everything else, set `TF_LOG=DEBUG` **and** `TF_LOG_PATH`: without the first variable, the second one alone logs nothing. `TF_LOG_PROVIDER` limits the log to the provider, where the API exchange is ([Terraform debugging](https://developer.hashicorp.com/terraform/internals/debugging)).
 

@@ -1,9 +1,9 @@
-"I can't log in" and "I log in, but I can't do anything" are two different faults. The first is authentication, the second is authorization. On NX-OS, authorization is a role. On the APIC, it is a role **in a security domain**. This chapter covers objectives 5.3.2 (AAA and RBAC, here on Nexus switches with NX-OS 10.6(x)) and 5.4.1 (security domains and role mapping, APIC 6.2(x)). UCS Manager and Intersight are in chapter 55, MDS in chapter 56.
+"I can't log in" and "I log in, but I can't do anything" are two different faults. The first is authentication, the second is authorization. On NX-OS, authorization is a role. On the APIC, it is a role **in a security domain**. This chapter covers Nexus switches with NX-OS 10.6(x) and APIC 6.2(x). UCS Manager and Intersight are in chapter 55, MDS in chapter 56.
 
 <!-- section: aaa-evidence | objectives: 5.3.2 -->
 ## NX-OS: did the server answer, and what did it say?
 
-**Normal state.** `aaa authentication login default group TAC-GRP` sends each login to the servers of the group. The server accepts, and returns the role in the attribute `cisco-av-pair`. If **no** server answers, the switch uses the local database.
+**Normal state.** `aaa authentication login default group TAC-GRP` sends each login to the servers of the group. The server accepts, and returns the role in the attribute `cisco-av-pair`. The next server of the group is tried only until one of them **responds**. If no server answers, the switch uses the local database.
 
 | Answer of the server | What the switch does |
 | --- | --- |
@@ -18,7 +18,7 @@ Remote AAA servers unreachable; local authentication done.
 Remote AAA servers unreachable; local authentication failed.
 ```
 
-Both lines prove that no server answered. The first user has a local account and typed its password, the second one doesn't. Without either line, look in the log of the server: did it reject the user?
+Both lines prove that no server answered. Without either line, look in the log of the server: did it reject the user?
 
 > **Exam trap.** Fallback is for servers that are **unreachable**, not for users who are **rejected**. The local `admin` account doesn't open the switch while a TACACS+ server is alive and refuses this name.
 
@@ -44,9 +44,9 @@ aaa group server tacacs+ TAC-GRP
 | `ping 192.0.2.50` | No route to the host |
 | Log of the server | No line for N9K-3 |
 
-1. The local login worked after a timeout, so the server didn't reject anybody. The account and the role of Ana aren't the cause.
-2. The server is alive and has a path from `mgmt0`: the ping in the VRF management answers.
-3. The server saw no request. With a wrong shared key, or a switch that isn't declared, a request would have reached it.
+1. The server didn't reject anybody: the account and the role of Ana aren't the cause.
+2. The server has a path from `mgmt0`: the ping in the VRF management answers.
+3. The server saw no request. With a wrong shared key, a request would have reached it.
 4. The group has no `use-vrf`. So the switch looks for 192.0.2.50 in the VRF **default**, where it has no route.
 
 ```text
@@ -61,8 +61,12 @@ The source interface alone doesn't choose the VRF of the group. Test again with 
 
 | Symptom | Evidence | Cause | Fix |
 | --- | --- | --- | --- |
-| The server logs a request it can't read, or an unknown client | Log of the server | Different shared key, or requests from another address | Same key; `ip tacacs source-interface` |
+| The server logs a request it can't read, or an unknown client | Log of the server | Different shared key, or requests from another address | Same key (the key of a server replaces the global one); `ip tacacs source-interface` |
 | One dead server slows each login | Dead time is 0 | With 0, a silent server is never marked dead | Set a dead time |
+| A server is marked dead, then alive, again and again | Its test user gets no answer | The server must always answer the test request | Correct the test account |
+| Anybody can log in when the servers are down | `group TAC-GRP none` | `none` means no authentication | Replace it with `local` |
+| Every SSH login is refused for a few minutes | `system login block-for` | Quiet mode after too many failures; ACLs aren't exempt | `system login quiet-mode access-class` for the administrators |
+| One user stays refused | `show aaa local user blocked` | `aaa authentication rejected` | `clear aaa local user blocked` |
 | Nobody can log in when the servers are down, console included | `no aaa authentication login default fallback error local` | Fallback disabled; the switch warns "Disabling fallback can lock your switch" | Keep the fallback for the default login or the console |
 | The console asks for a TACACS+ account | The default method was changed without `local` | It replaces the console method too | `aaa authentication login console local` |
 | Login succeeds, configuration refused | `show user-account`: network-operator | The server returned no role; the default role is given | `shell:roles="network-admin"` on the server |
@@ -75,7 +79,7 @@ The source interface alone doesn't choose the VRF of the group. Test again with 
 
 **Reading a role.** Rules are applied in **descending** order: rule 10 before rule 5. A new rule with a high number can hide an old one. A user with two roles gets the more generous result: a permit in one role beats a deny in the other. So a restriction placed in a second role restricts nothing.
 
-The rules decide *which commands*, three policies decide *where*: `interface policy`, `vlan policy` and `vrf policy`. All permit everything by default. After `interface policy deny`, only the permitted interfaces remain. A user who can configure Ethernet1/10 but not Ethernet1/11 has the right rules: read the interface policy.
+The rules decide *which commands*, three policies decide *where*: `interface policy`, `vlan policy` and `vrf policy`. All permit everything by default. After `interface policy deny`, only the permitted interfaces remain.
 
 > **Exam trap.** `network-operator` can't run `show running-config`. For a read-only user, this refusal is normal.
 
@@ -99,7 +103,7 @@ The log `/var/log/dme/log/nginx.bin.log` on the APIC shows each step ([Cisco tec
 
 With RADIUS (UDP), a wrong shared secret looks like a server that is down: the request is dropped in silence.
 
-> **Exam trap.** The APIC doesn't try the local users by itself when the remote servers are down. The local `admin` enters `apic#fallback\\admin`: the hidden **fallback** domain always uses the local database.
+> **Exam trap.** The APIC doesn't try the local users by itself when the remote servers are down. The local `admin` enters `apic#fallback\\admin` or `apic:fallback\\admin`, depending on the version: the hidden **fallback** domain always uses the local database.
 
 <!-- section: av-pair-case | objectives: 5.4.1 -->
 ## Worked case: accepted by the server, refused by the APIC
@@ -115,13 +119,12 @@ Injection of remote user ana data FAILED - error message is Invalid shell:domain
 | `net-team` | `shell:domains=all/admin/` | Login, full rights |
 | `rad-team` | `shell:domains=radiology/tenant-admin` | Refused |
 
-1. The server is reachable, and the secret is right: the network team uses the same provider.
-2. The passwords are right: the server accepts them.
-3. The format is `domain/writeRoles/readRoles`. Both slashes are mandatory, even if the last part is empty. The value of `rad-team` has one.
+1. The server, the secret and the passwords are right: the server accepts them.
+2. The format is `domain/writeRoles/readRoles`. Both slashes are mandatory, even if the last part is empty. The value of `rad-team` has one.
 
-The right value is `shell:domains=radiology/tenant-admin/`. Several roles are separated by `|`, several domains by a comma. The string is case-sensitive.
+The right value is `shell:domains=radiology/tenant-admin/`. Several roles are separated by `|`, several domains by a comma. The string is case-sensitive. If the server returns several matching AV pairs, the APIC takes the **first** one.
 
-Why "refused" and not "read-only"? The **remote user login policy** is **No Login** by default. With **Assign Default Role**, the same error would have given a login with minimal read rights. One fault, two symptoms: read the policy before you conclude.
+The **remote user login policy** is **No Login** by default. With **Assign Default Role**, the same error would have given a login with minimal read rights.
 
 > **Exam trap.** `shell:domains` is for the APIC, `shell:roles` for NX-OS. A server profile copied from a Nexus switch gives no right on the APIC.
 
@@ -137,12 +140,11 @@ Ana can now log in. She administers the tenant `RAD-PROD`, but she doesn't see `
 | Tenant `RAD-TEST` | none |
 
 - The AV pair and the role are right: they work in `RAD-PROD`.
-- The tenant exists: the network team, in the domain `all`, sees it.
 - The difference is the tag: `RAD-TEST` has no security domain that Ana has.
 
 Add the security domain `radiology` to the tenant `RAD-TEST`. The domain `all` in the AV pair would also solve the symptom, and would open the whole fabric.
 
-The APIC hides what the user may not read: a read gives the error "DN/Class Not Found", as if the object didn't exist. A write that isn't allowed gives an HTTP 401 in the security guide; Cisco's tech note shows a 403 for a user without a domain.
+The APIC hides what the user may not read: a read gives the error "DN/Class Not Found", as if the object didn't exist. In `access.log`, a 401 for `aaaLogin` is a denied login, not a missing right.
 
 > **Exam tip.** "Not found" for one user and visible for another isn't a deleted object. Compare the security domains.
 
@@ -154,9 +156,11 @@ The APIC hides what the user may not read: a read gives the error "DN/Class Not 
 | A new local user logs in and sees no tenant | A role without a security domain gives no access | Add the domain, then the role in it |
 | Sees everything, changes nothing | The role is in the read part (`all//admin`), or its privilege type is Read | Move it to the write part |
 | A tenant administrator can't use an object of `common` | No right in the domain `common` | `common//read-all` in addition |
-| Can't attach an EPG to a physical domain | This domain isn't tagged | Tag the physical or VMM domain too |
+| Can't attach an EPG to a physical domain | This domain isn't tagged | Tag the physical or VMM domain too, or write an RBAC rule for its DN |
 | Must reach **one** object in another tenant | A tag covers a whole tenant, never one object in it | RBAC rule for this object |
-| Must configure the ports of one leaf only | Tenants and nodes are separate | RBAC **node rule** for this leaf |
+| Must configure the ports of one leaf only | Tenants and nodes are separate | RBAC **node rule** for this leaf. Not for a spine; one security domain per node; policies only |
+| An object given by an RBAC rule can't be found step by step in the CLI | The parents aren't readable | Go directly to its DN |
+| The role `ops` can't create a monitoring policy | It only views them | Another role |
 | Two teams with the same roles can't see each other's objects | Their domains are **restricted** | Normal: this is the purpose of the option |
 
 To see the rights that the APIC really gave, read the last sessions and the roles of the user:
@@ -166,14 +170,15 @@ apic1# moquery -c aaaSessionLR -x 'order-by=aaaSessionLR.created|desc' -x page-s
 apic1# moquery -c aaaUserRole -x 'query-target-filter=wcard(aaaUserRole.dn,"user-ana")'
 ```
 
-`readPriv` in the second answer means that the role only reads. `aaaModLR`, the audit log, says who changed what.
+`readPriv` in the second answer means that the role only reads.
 
 <!-- section: key-points -->
 ## Key points
 
 - Reject: no fallback. Unreachable: fallback to local on NX-OS. On the APIC, name the `fallback` domain yourself.
-- A server that sees no request: look at the VRF, the source and the path, not at the password.
+- A server that sees no request: look at the VRF, the source and the path.
 - network-operator after a remote login: the server returned no role.
+- Several matching AV pairs: the APIC takes the first.
 - NX-OS rules run from the highest number down; a permit in any role wins; command authorization replaces roles.
 - `shell:domains=domain/write/read`, with both slashes and the exact case.
 - No valid AV pair: refused with No Login, minimal read rights with Assign Default Role.
