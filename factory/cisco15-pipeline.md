@@ -14,5 +14,6 @@ Set up on 2026-12-23, during the correction passes of wave 14, on the owner's in
 |---|---|
 | Orchestrator | wave 15 set up |
 | R-cisco-30 (CLCOR) | v2.0 seule version, 120 min, anglais seulement ; SRST, H.323, Skinny et Jabber exclus par Cisco ; trois lectures de www.cisco.com avec un autre appel |
+| R-cisco-31 (CLHCT) | v2.0 seule version, 90 min, anglais seulement ; remplace CLCEI sous le même numéro ; hôtes roomos.cisco.com et apphub.webex.com ajoutés |
 
 ## Review / FIX notes

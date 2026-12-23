@@ -223,8 +223,8 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "infinibandta.org", "fibrechannel.org",
       // Wireless (WLCOR): US and European radio rules (2.1, 2.2), Cisco Spaces setup (4.5), Linux clients (5.3).
       "www.law.cornell.edu", "www.etsi.org", "spaces.cisco.com", "networkmanager.dev",
-      // Collaboration devices (CLHCT): RoomOS, its xAPI and macros.
-      "roomos.cisco.com",
+      // Collaboration (CLHCT 7.1, 7.2): RoomOS with its xAPI and macros, Webex App Hub.
+      "roomos.cisco.com", "apphub.webex.com",
     ],
     // Shared hosts are not Cisco's: only the references these exams need count as documentation here
     // (learn.microsoft.com stays Microsoft's and docs.aws.amazon.com AWS's for vendorOfUrl, which localizes them).
