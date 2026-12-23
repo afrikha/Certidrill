@@ -1,0 +1,40 @@
+id: dcit-1c-tn-filter-port-8443
+objective: "1.4.4"
+type: single
+difficulty: 1
+status: draft
+stem:
+  en: |
+    `EPG-Web` consumes and `EPG-API` provides the contract `web-api`. After an update, the web servers call the API on another port, and the calls time out. The exhibit comes from the leaf of the web servers.
+
+    Which change corrects the problem?
+exhibits:
+  - id: ex1
+    title: { en: "Rule and deny log on Leaf101 (lines shortened)" }
+    body: |
+      ```text
+      Leaf101# contract_parser.py --vrf Prod:VRF1
+      [7:4201] [vrf:Prod:VRF1] permit ip tcp tn-Prod/ap-Shop/epg-EPG-Web(32771)
+        tn-Prod/ap-Shop/epg-EPG-API(32775) eq 443 [contract:uni/tn-Prod/brc-web-api] [hit=5120]
+
+      Leaf101# show logging ip access-list internal packet-log deny
+      CName: Prod:VRF1(VXLAN: 2654209), SIP: 10.20.1.11, DIP: 10.20.2.21,
+        SPort: 41022, DPort: 8443, Proto: 6
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add TCP destination port 8443 to the filter of the contract" } }
+    - { id: b, text: { en: "Exchange the provider and the consumer of the contract" } }
+    - { id: c, text: { en: "Change the scope of the contract from VRF to Tenant" } }
+    - { id: d, text: { en: "Add `EPG-API` to a contract with TCP source port 8443" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "The permit rule has the right classes but only TCP 443, and the denied packets go to TCP 8443. The filter needs an entry for the new destination port."
+  options:
+    b: { en: "The rule for port 443 has hits in the right direction, so the roles are correct." }
+    c: { en: "The rule exists on the leaf, so the scope of the contract includes both EPGs." }
+    d: { en: "The clients send to destination port 8443. A source port entry doesn't match these requests." }
+references:
+  - title: "Troubleshoot ACI Security Policies - Contracts - Cisco"
+    url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/218030-troubleshoot-aci-security-policies-con.html
