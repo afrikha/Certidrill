@@ -1,0 +1,40 @@
+id: spri-1a-isis-padding-hides-mtu
+objective: "1.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    R1 and R2 run IOS XE. Their adjacency did not form on a new carrier circuit, so an engineer configured `no isis hello padding always` on both ends, and it came up. Since then, R1 lacks many prefixes of R3, a router behind R2. The exhibit shows the tests on R1.
+
+    What is the correct repair?
+exhibits:
+  - id: t
+    title: { en: "Tests on R1" }
+    body: |
+      ```text
+      Test                                             Result
+      Interface MTU of R1 and R2                       1500
+      Ping to R2, 1400 bytes                           Success
+      Ping to R2, 1500 bytes                           Failure
+      show isis neighbors                              R2 is UP
+      show isis database                               R3.00-00 is missing
+      debug on R2: LSP R3.00-00, 1490 bytes            Retransmitted repeatedly
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Configure `lsp-mtu 1400` under `router isis` on R1 only" } }
+    - { id: b, text: { en: "Run `clear isis *` on R1 so that it requests the missing LSP again" } }
+    - { id: c, text: { en: "Make the circuit carry the interface MTU, then turn the padding on again" } }
+    - { id: d, text: { en: "Configure the same hello interval and multiplier on both ends" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "Padding extends the hellos to the interface MTU, so a circuit that cannot carry this size keeps the adjacency down. Without padding, the small hellos pass, but a large LSP is lost at each retransmission. The size of the circuit is the fault, and the padding must be there to detect it."
+  options:
+    a: { en: "The LSP comes from R3, and `lsp-mtu` has to be configured on every IS-IS router, not on R1 only." }
+    b: { en: "The same large LSP would be lost again on the circuit." }
+    d: { en: "The adjacency is up, and the hello timers don't have to match." }
+references:
+  - title: "IS-IS Hello Padding Behavior"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/integrated-intermediate-system-to-intermediate-system-is-is/119399-technote-isis-00.html
