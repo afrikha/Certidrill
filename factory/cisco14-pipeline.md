@@ -140,6 +140,7 @@ Set up on 2026-12-23, during the correction passes of wave 13, on the owner's in
 | FIX-wlcor-course-4b | chapitres 45 à 48, huit textes de quiz et une explication de la banque corrigés, 0 problème ; deux écarts de lecture sur www.cisco.com |
 | FIX-wlcor-course-5b | chapitres 54 à 56 et une question du quiz 55 corrigés, 0 problème |
 | FIX-wlcor-course-5a | chapitres 51 à 53 et une explication du quiz 53 corrigés, 0 problème ; quatre lectures de www.cisco.com avec un autre appel |
+| FIX-wlsi-bank-flexconnect | 102 questions relues, 80 fichiers modifiés (13 sur le fond), 0 problème ; une lecture de www.cisco.com avec une lecture locale |
 
 ## Review / FIX notes
 - WLCOR: no question on a wrong clock or certificate that stops an access point from joining until a Cisco page says it. PMF with Wi-Fi 7 (required or optional) differs between the controller guide and the Meraki guide: no question on it. Wi-Fi 7: no page read says that WLAN settings must be equal on all links.
@@ -159,3 +160,4 @@ Set up on 2026-12-23, during the correction passes of wave 13, on the owner's in
 - Human review first for the WLCOR course: ch. 72 (discard_changes before the lock; dial-in telemetry is NETCONF or gNMI), ch. 74 (Machine Reasoning Engine), ch. 15 (external-antennas, choose-mount), ch. 14 (event-driven RRM).
 - Human review first for the WLCOR course: ch. 21 (wireless country: the old country must be removed), ch. 23 (TPC margin, default width), ch. 24 (wrong SAE password), ch. 33 (NETCONF line, SAML list), ch. 32 (redundancy port, Campus Gateway), ch. 31 (order of the fabric events).
 - Human review first for WLSI (qos): 2b-class-with-two-applications, 2a-addts-refused, 2b-limit-one-application-per-client, 2b-policer-with-two-drop-actions.
+- Human review first for the WLCOR course: ch. 41 (three consequences), ch. 43 (access point that doesn't join), ch. 44 (Clear), ch. 45 (WPA2 and WPA3 in 6 GHz), ch. 46 (policy profile table, max-user-login), ch. 47 (nac), ch. 51 (wrong RADIUS secret, settings table), ch. 52 (OWE SSID names), ch. 54 (Mac modes), ch. 55 (roaming anchor, vlan-persistent), ch. 56 (client states, after sign-on).
