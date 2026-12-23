@@ -1,0 +1,44 @@
+id: clcor-6c-tb-autoqos-video-phone
+objective: "6.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An engineer replaces voice-only phones with video phones, registered to Unified CM 15. The phones mark audio EF (46), video AF41 (34) and signaling CS3 (24). After the change, the audio is perfect on a busy WAN link, but the picture breaks up. The video reaches the WAN router with DSCP 0. The exhibit shows the phone ports.
+
+    What is the cause?
+exhibits:
+  - id: ex1
+    title: { en: "Phone port and generated policy (simplified)" }
+    body: |
+      ```text
+      interface GigabitEthernet1/0/15
+       auto qos voip cisco-phone
+       service-policy input PHONE-INPUT
+      !
+      policy-map PHONE-INPUT
+       class VOICE          (matches DSCP EF)
+        set dscp ef
+       class SIGNALING      (matches DSCP CS3)
+        set dscp cs3
+       class DEFAULT-ACL    (matches any IP packet)
+        set dscp default
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The switch trusts the CoS of the phones and ignores their DSCP." } }
+    - { id: b, text: { en: "The policy has no class for AF41 and overwrites this value." } }
+    - { id: c, text: { en: "The policy marks the video EF, so the voice queue drops part of it." } }
+    - { id: d, text: { en: "The switch no longer detects a phone when it sends video." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "`auto qos voip cisco-phone` is made for voice phones. Its policy has a class for EF and one for CS3. Video packets match neither of them, fall into the last class and lose their marking. Cisco's guide says not to use this command for phones that support video. A policy with a class for AF41 is needed."
+  options:
+    a: { en: "The classes in the exhibit match DSCP values, and audio keeps its EF." }
+    c: { en: "The video arrives with 0, not with 46. It never enters the voice queue." }
+    d: { en: "The audio of the same phones keeps its marking, so the phones are detected." }
+references:
+  - title: "Quality of Service Configuration Guide, Cisco IOS XE 17.17.x (Catalyst 9300 Switches) - Configuring Auto-QoS [Cisco Catalyst 9300 Series Switches] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-17/configuration_guide/qos/b_1717_qos_9300_cg/configuring_auto_qos.html

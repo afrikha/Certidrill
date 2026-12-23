@@ -1,0 +1,40 @@
+id: dcai-1c-time-slicing-out-of-memory
+objective: "1.5.3"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A platform team applied the device plugin configuration in the exhibit to a Kubernetes node with eight GPUs of 48 GB. Notebook pods, which request one `nvidia.com/gpu` each, usually work well. Sometimes a notebook that needs only 6 GB fails with a GPU out-of-memory error, always while a colleague's pod has a large model in memory.
+
+    What explains the error?
+exhibits:
+  - id: ex1
+    title: { en: "Device plugin configuration" }
+    body: |
+      ```text
+      version: v1
+      sharing:
+        timeSlicing:
+          resources:
+            - name: nvidia.com/gpu
+              replicas: 4
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Each replica is limited to 12 GB, and the small notebook has passed this limit" } }
+    - { id: b, text: { en: "The plugin moved the notebook to another GPU, where its data was not loaded" } }
+    - { id: c, text: { en: "The notebook has to request four replicas to receive the memory of one GPU" } }
+    - { id: d, text: { en: "Pods on the same GPU share its memory, and nothing limits what each one takes" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      The node advertises 32 GPUs, but it still has eight. Up to four pods share each GPU and its 48 GB, and time-slicing gives neither memory isolation nor fault isolation. A pod that loads a large model can therefore leave too little memory for the others.
+  options:
+    a: { en: "Time-slicing sets no memory limit per replica, and the notebook needs only 6 GB." }
+    b: { en: "The plugin assigns a GPU when the container starts. It does not move running pods between GPUs." }
+    c: { en: "Four replicas would not reserve a GPU. A request for several replicas does not guarantee more resources." }
+references:
+  - title: "Time-Slicing GPUs in Kubernetes — NVIDIA GPU Operator"
+    url: https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/gpu-sharing.html

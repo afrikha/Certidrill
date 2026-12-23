@@ -1,0 +1,46 @@
+id: dcit-1b-vpc-sequential-failure
+objective: "1.2.3"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    N9K-1 (primary) and N9K-2 (secondary) form a vPC domain. All the servers are connected by vPC. The exhibit shows the events of a night. At 03:00, N9K-2 is running and N9K-1 has no power, but no server has a connection.
+
+    Why does N9K-2 keep its vPCs down?
+exhibits:
+  - id: ex1
+    title: { en: "Events and configuration" }
+    body: |
+      ```text
+      02:10  Peer link down. Keepalive up. N9K-2 shuts its vPCs.
+      02:25  Power failure on N9K-1. Keepalive down.
+      03:00  Peer link and keepalive still down.
+
+      N9K-2# show running-config vpc
+      feature vpc
+      vpc domain 10
+        role priority 200
+        peer-keepalive destination 192.0.2.11 source 192.0.2.12
+      interface port-channel1
+        vpc peer-link
+      ```
+body:
+  options:
+    - { id: a, text: { en: "N9K-1 still runs as primary, so N9K-2 must stay down" } }
+    - { id: b, text: { en: "A role priority of 200 prevents N9K-2 from ever becoming primary" } }
+    - { id: c, text: { en: "Without `auto-recovery`, N9K-2 does not take over in this sequence" } }
+    - { id: d, text: { en: "`delay restore` holds the vPCs down for one hour after a failure" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "The peer link failed first, while the primary was alive, so N9K-2 correctly shut its vPCs. When the primary then dies, the secondary brings its vPCs up again only if `auto-recovery` is configured: after three lost keepalive messages, it takes the primary role. The configuration of N9K-2 has no such line, and the feature is not enabled by default."
+  options:
+    a: { en: "N9K-1 has had no power since 02:25, and it no longer sends keepalive messages." }
+    b: { en: "The role priority only influences the election. It does not exclude a switch from the primary role." }
+    d: { en: "This timer delays the vPCs of a peer that comes back, once the peer link is up again. Here, the peer link is still down." }
+references:
+  - title: "Nexus 7000 vPC Auto-Recovery Feature Configuration Example - Cisco"
+    url: https://www.cisco.com/c/en/us/support/docs/switches/nexus-7000-series-switches/116187-configure-vpc-00.html
+  - title: "Cisco Nexus 9000 Series NX-OS Interfaces Configuration Guide, Release 10.6(x) - Configuring vPCs [Cisco Nexus 9000 Series Switches] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/interfaces/cisco-nexus-9000-series-nx-os-interfaces-configuration-guide-release-106x/m_configuring_vpcs_9x.html

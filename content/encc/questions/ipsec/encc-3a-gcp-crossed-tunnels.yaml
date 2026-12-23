@@ -1,0 +1,56 @@
+id: encc-3a-gcp-crossed-tunnels
+objective: "3.1.3"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    R70 connects to a Google Cloud HA VPN gateway with two tunnels. Both IPsec tunnels are up, but no BGP session is established. The exhibits show the Google Cloud values and the configuration of R70. Both tunnels use the same pre-shared key.
+
+    Which change on R70 resolves the problem?
+exhibits:
+  - id: gcp
+    title: { en: "Google Cloud values" }
+    body: |
+      ```text
+      Tunnel  Gateway interface   Cloud Router BGP   Peer BGP
+      0       0: 198.51.100.36    169.254.150.1      169.254.150.2
+      1       1: 203.0.113.36     169.254.151.1      169.254.151.2
+
+      Cloud Router ASN 64620, peer ASN 65370
+      ```
+  - id: cfg
+    title: { en: "R70 configuration" }
+    body: |
+      ```text
+      interface Tunnel70
+       ip address 169.254.150.2 255.255.255.252
+       tunnel destination 203.0.113.36
+      !
+      interface Tunnel71
+       ip address 169.254.151.2 255.255.255.252
+       tunnel destination 198.51.100.36
+      !
+      router bgp 65370
+       neighbor 169.254.150.1 remote-as 64620
+       neighbor 169.254.151.1 remote-as 64620
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Exchange the remote AS and the local AS in the BGP configuration" } }
+    - { id: b, text: { en: "Add ebgp-multihop 2 to the two neighbors" } }
+    - { id: c, text: { en: "Exchange the destinations of Tunnel70 and Tunnel71" } }
+    - { id: d, text: { en: "Use 169.254.150.1 on Tunnel70 and 169.254.151.1 on Tunnel71" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "The BGP addresses of tunnel 0 belong to the tunnel that ends on interface 0, 198.51.100.36. On R70, Tunnel70 has the BGP address of tunnel 0, but its destination is interface 1. The same error exists on Tunnel71, so the two destinations must be exchanged."
+  options:
+    a: { en: "The remote AS 64620 is the ASN of the Cloud Router and the local AS 65370 is the peer ASN, as the table requires." }
+    b: { en: "Each neighbor is in the /30 of its tunnel interface, so the peers are directly connected." }
+    d: { en: "These addresses belong to the Cloud Router. R70 has to keep the second host of each /30." }
+references:
+  - title: "Configure the peer VPN gateway | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/network-connectivity/docs/vpn/how-to/configuring-peer-gateway
+  - title: "Create an HA VPN gateway to a peer VPN gateway | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/network-connectivity/docs/vpn/how-to/creating-ha-vpn

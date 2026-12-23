@@ -1,0 +1,51 @@
+id: encc-3a-az-peer-host-route
+objective: "3.1.2"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    R19 uses a static VTI to an Azure VPN gateway in active-standby mode. The tunnel is up, but the BGP neighbor remains in the Idle state. The BGP peer address of the Azure gateway is 10.71.255.30, and the Azure side uses 10.19.0.1 as the peer address of R19. The exhibits show the state of R19.
+
+    Which command should be added to R19?
+exhibits:
+  - id: cfg
+    title: { en: "R19 configuration" }
+    body: |
+      ```text
+      interface Loopback19
+       ip address 10.19.0.1 255.255.255.255
+      !
+      router bgp 65190
+       neighbor 10.71.255.30 remote-as 65515
+       neighbor 10.71.255.30 ebgp-multihop 2
+       neighbor 10.71.255.30 update-source Loopback19
+      ```
+  - id: out
+    title: { en: "R19 output" }
+    body: |
+      ```text
+      R19# show ip route 10.71.255.30
+      % Subnet not in table
+      R19# show ip interface brief | include Tunnel19
+      Tunnel19    192.168.219.1   YES NVRAM  up      up
+      ```
+body:
+  options:
+    - { id: a, text: { en: "ip route 10.19.0.1 255.255.255.255 Tunnel19" } }
+    - { id: b, text: { en: "neighbor 10.71.255.30 next-hop-self" } }
+    - { id: c, text: { en: "network 10.71.255.30 mask 255.255.255.255" } }
+    - { id: d, text: { en: "ip route 10.71.255.30 255.255.255.255 Tunnel19" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "The BGP address of the gateway comes from the GatewaySubnet, so it is not on the subnet of the tunnel interface. R19 needs a host route to this address with the VTI as the outgoing interface. The neighbor settings already handle the loopback source and the extra hop."
+  options:
+    a: { en: "This is the address of Loopback19 on R19 itself. The missing route is for the Azure peer." }
+    b: { en: "This changes the next hop of the routes that R19 advertises. It cannot help before the session is up." }
+    c: { en: "This would advertise the address of the Azure peer to other neighbors. It does not give R19 a path to it." }
+references:
+  - title: "Azure VPN Gateway FAQ | Microsoft Learn"
+    url: https://learn.microsoft.com/en-us/azure/vpn-gateway/vpn-gateway-vpn-faq
+  - title: "Configure BGP for Azure VPN Gateway - Azure VPN Gateway | Microsoft Learn"
+    url: https://learn.microsoft.com/en-us/azure/vpn-gateway/configure-bgp

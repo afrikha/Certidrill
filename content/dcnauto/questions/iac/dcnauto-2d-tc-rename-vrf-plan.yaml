@@ -1,0 +1,45 @@
+id: dcnauto-2d-tc-rename-vrf-plan
+objective: "2.4.2"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An engineer changes the `name` of a VRF in the configuration of an ACI tenant that is in production. The exhibit shows an excerpt of the plan. The three changes are the bridge domains that use the VRF.
+
+    What happens if this plan is applied?
+exhibits:
+  - id: ex1
+    title: { en: "terraform plan (excerpt)" }
+    body: |
+      ```text
+        # aci_vrf.dev must be replaced
+      -/+ resource "aci_vrf" "dev" {
+            ~ id   = "uni/tn-DEV/ctx-DEV-VRF" -> "uni/tn-DEV/ctx-DEV-VRF1"
+            ~ name = "DEV-VRF" -> "DEV-VRF1" # forces replacement
+              ...
+          }
+
+      Plan: 1 to add, 3 to change, 1 to destroy.
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The VRF is deleted, a new one is created, and the bridge domains are updated." } }
+    - { id: b, text: { en: "The new VRF is created, the bridge domains move to it, and then the old VRF is deleted." } }
+    - { id: c, text: { en: "The VRF keeps its identity on the APIC, and only its displayed name changes." } }
+    - { id: d, text: { en: "The VRF and the bridge domains are deleted, then created again in the new VRF." } }
+answer:
+  optionId: a
+explanation:
+  correct:
+    en: |
+      The marker `-/+` and the comment `# forces replacement` mean that Terraform destroys the VRF first, then creates another one. The name is part of the distinguished name, so the APIC sees two different objects. The bridge domains are updated in place to point to the new name, and their routing is interrupted in the meantime.
+  options:
+    b: { en: "This order needs `create_before_destroy`, and the plan would show `+/-`." }
+    c: { en: "The distinguished name changes, so it is another object. The argument `name_alias` changes only what is displayed." }
+    d: { en: "The bridge domains are counted in `3 to change`: they are updated in place." }
+references:
+  - title: "terraform-provider-aci/docs/resources/vrf.md at main · CiscoDevNet/terraform-provider-aci · GitHub"
+    url: https://github.com/CiscoDevNet/terraform-provider-aci/blob/main/docs/resources/vrf.md
+  - title: "terraform plan command reference | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/cli/commands/plan

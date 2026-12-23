@@ -1,0 +1,357 @@
+chapter: 28-bgp-advertisement-redistribution
+questions:
+  - id: spcor-qz-28-01
+    objective: "2.4.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        ASBR1 announces 203.0.113.0/24 to its transit provider. The exhibit shows the routes of its routing table that matter here. A packet for 203.0.113.200 arrives from the transit provider.
+
+        What does ASBR1 do with this packet?
+    exhibits:
+      - id: ex1
+        title: { en: "Extract of the routing table of ASBR1" }
+        body: |
+          ```text
+          Prefix             Leads to
+          -----------------  ----------------
+          0.0.0.0/0          Transit provider
+          203.0.113.0/24     Null0 (static)
+          203.0.113.0/27     PE1
+          203.0.113.128/26   PE2
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "It sends the packet to PE2" } }
+        - { id: b, text: { en: "It sends the packet back to the transit provider" } }
+        - { id: c, text: { en: "It sends the packet to PE1" } }
+        - { id: d, text: { en: "It discards the packet" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "The address isn't in a customer prefix: 203.0.113.128/26 ends at .191. The longest match is the /24 to Null0, an interface that discards everything. This is its purpose: a packet for an unused address stops here."
+      options:
+        a: { en: "203.0.113.128/26 covers the addresses from .128 to .191, so .200 is outside." }
+        b: { en: "This would happen without the static route: the default route would send the packet back, in a loop. The /24 is more specific than the default route." }
+        c: { en: "203.0.113.0/27 covers the addresses from .0 to .31 only." }
+    references:
+      - title: "Examine Border Gateway Protocol Case Studies - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/26634-bgp-toc.html
+  - id: spcor-qz-28-02
+    objective: "2.4.6"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer looks at the BGP table of PE1. The route 203.0.113.32/27 has the next hop 0.0.0.0, the weight 32768, no AS path and the origin code `?`. No policy changes the origin.
+
+        How did this route enter BGP?
+    body:
+      options:
+        - { id: a, text: { en: "By a `network` command" } }
+        - { id: b, text: { en: "By redistribution" } }
+        - { id: c, text: { en: "By an aggregate" } }
+        - { id: d, text: { en: "By an iBGP neighbor" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The weight 32768 and the next hop 0.0.0.0 show a route created on this router. The code `?` means an incomplete origin, which is the mark of a redistributed route."
+      options:
+        a: { en: "A `network` command also creates a local route, but with the origin code `i`." }
+        c: { en: "An aggregate is local too, but its origin code is `i` here, without any policy." }
+        d: { en: "A route from a neighbor shows the address of a next hop and has the weight 0 by default." }
+    references:
+      - title: "Examine Border Gateway Protocol Case Studies - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/26634-bgp-toc.html
+      - title: "Understand Route Aggregation in BGP - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/5441-aggregation.html
+  - id: spcor-qz-28-03
+    objective: "2.4.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A trainee knows OSPF on IOS XE and now configures BGP on an IOS XE router. The trainee adds a `network` line for 192.0.2.0/30, the connected subnet of the link to a future eBGP neighbor, and expects the session to start. No `neighbor` command exists.
+
+        What does this line do?
+    body:
+      options:
+        - { id: a, text: { en: "It puts the prefix 192.0.2.0/30 into BGP, and starts no session" } }
+        - { id: b, text: { en: "It starts BGP on the interface, which then finds the neighbor" } }
+        - { id: c, text: { en: "It permits BGP sessions with the addresses of 192.0.2.0/30 only" } }
+        - { id: d, text: { en: "It does nothing until the neighbor announces 192.0.2.0/30 itself" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "In BGP, `network` takes a prefix that is in the routing table and originates it. It has no effect on interfaces or sessions. A session needs a `neighbor` command with the address and the AS number of the peer."
+      options:
+        b: { en: "This is the logic of OSPF, where the command activates interfaces. BGP doesn't discover its neighbors with it." }
+        c: { en: "The command isn't a filter for sessions. It only concerns the prefixes that the router originates." }
+        d: { en: "The prefix must be in the local routing table. It is connected here, so the neighbor isn't needed for that." }
+    references:
+      - title: "Examine Border Gateway Protocol Case Studies - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/26634-bgp-toc.html
+  - id: spcor-qz-28-04
+    objective: "2.4.6"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        PE1 and PE2 run IOS XR. Both have the line `redistribute isis CORE` under BGP, and both announce the resulting route 203.0.113.64/27 to AS 64510. The IS-IS metric of the prefix is 30 on PE1 and 10 on PE2. AS 64510 must receive the same MED, 50, on both links, even when the IS-IS metrics change.
+
+        What should the engineer do on PE1 and PE2?
+    body:
+      options:
+        - { id: a, text: { en: "Add `bgp bestpath med always` under `router bgp`" } }
+        - { id: b, text: { en: "Nothing, because the MED of an IS-IS route is always 0" } }
+        - { id: c, text: { en: "Add `metric 50` to the `redistribute isis CORE` line" } }
+        - { id: d, text: { en: "Set the weight 50 in a policy for `redistribute isis CORE`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "By default, the MED of a redistributed route is its IGP metric: AS 64510 receives 30 and 10. The `metric` keyword of the `redistribute` line replaces it with a fixed value."
+      options:
+        a: { en: "This command changes how the router compares the MEDs that it receives. It doesn't change the value sent." }
+        b: { en: "The default is 0 for connected and static routes only. An IS-IS route takes its IS-IS metric." }
+        d: { en: "The weight is local to the router and is never announced. The MED would stay at 30 and 10." }
+    references:
+      - title: "Cisco IOS XR Routing Command Reference for the Cisco XR 12000 Series Router, Release 5.1.x - BGP Commands [Cisco XR 12000 Series Router] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/xr12000/software/xr12k_r5-1/routing/command/reference/b_routing_cr51xxr12k/b_routing_cr51xxr12k_chapter_00.html
+  - id: spcor-qz-28-05
+    objective: "2.4.2"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        R1, in AS 64500, isn't a route reflector. The exhibit describes five routes of its BGP table. All the next hops are reachable, and no outbound policy filters the routes toward R2, an iBGP neighbor.
+
+        Which two routes does R1 announce to R2? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Routes in the BGP table of R1" }
+        body: |
+          ```text
+          Prefix              Source of the best path   Other mark
+          ------------------  ------------------------  ------------
+          203.0.113.0/24      aggregate of R1           -
+          203.0.113.64/26     eBGP, a customer          suppressed
+          198.51.100.0/25     iBGP, R3                  -
+          198.51.100.128/25   eBGP, a customer          -
+          192.0.2.128/26      eBGP, a customer          no-advertise
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "203.0.113.0/24" } }
+        - { id: b, text: { en: "203.0.113.64/26" } }
+        - { id: c, text: { en: "198.51.100.0/25" } }
+        - { id: d, text: { en: "198.51.100.128/25" } }
+        - { id: e, text: { en: "192.0.2.128/26" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: "A router announces its best path to an iBGP neighbor when the path is local, as the aggregate is, or learned from an eBGP neighbor, as 198.51.100.128/25 is. Nothing blocks these two routes."
+      options:
+        b: { en: "A route suppressed by an aggregate is still used by R1, but it is announced to no neighbor." }
+        c: { en: "A route learned from an iBGP neighbor isn't passed to another iBGP neighbor, unless the router is a route reflector." }
+        e: { en: "The community `no-advertise` forbids the announcement to any BGP neighbor, iBGP included." }
+    references:
+      - title: "Examine Border Gateway Protocol Case Studies - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/26634-bgp-toc.html
+      - title: "RFC 1997: BGP Communities Attribute"
+        url: https://www.rfc-editor.org/rfc/rfc1997.txt
+  - id: spcor-qz-28-06
+    objective: "2.4.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        ASBR1 (IOS XR) learns five customer routes from the PE routers. They are all in its BGP table and in its routing table: 203.0.113.0/27, 203.0.113.96/27, 203.0.113.128/26, 203.0.113.192/27 and 203.0.113.240/28. The outbound policy toward the transit provider passes every route. The only other source of BGP routes in 203.0.113.0/24 is the line of the exhibit.
+
+        Which three prefixes does the transit provider receive? (Choose three.)
+    exhibits:
+      - id: ex1
+        title: { en: "Extract of the configuration of ASBR1" }
+        body: |
+          ```text
+          router bgp 64500
+           address-family ipv4 unicast
+            aggregate-address 203.0.113.128/25 summary-only
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "203.0.113.0/24" } }
+        - { id: b, text: { en: "203.0.113.0/27" } }
+        - { id: c, text: { en: "203.0.113.96/27" } }
+        - { id: d, text: { en: "203.0.113.128/25" } }
+        - { id: e, text: { en: "203.0.113.128/26" } }
+        - { id: f, text: { en: "203.0.113.192/27" } }
+    answer: { optionIds: [b, c, d] }
+    explanation:
+      correct:
+        en: "The aggregate covers the addresses from .128 to .255. `summary-only` suppresses the routes inside it: the /26, 203.0.113.192/27 and the /28. The two /27 of the lower half, .0 to .31 and .96 to .127, are outside the aggregate, so they are still announced next to the /25."
+      options:
+        a: { en: "Nothing creates the /24. The aggregate has the length written in the command, /25, whatever the customer routes are." }
+        e: { en: "The /26, from .128 to .191, is inside the aggregate. `summary-only` suppresses it for all the neighbors." }
+        f: { en: "This /27, from .192 to .223, is in the upper half too, so it is suppressed." }
+    references:
+      - title: "BGP Command Reference for Cisco NCS 5500 Series - BGP Commands [Cisco Network Convergence System 5500 Series] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/iosxr/ncs5500/bgp/b-ncs5500-bgp-cli-reference/b-ncs5500-bgp-cli-reference_chapter_01.html
+      - title: "Understand Route Aggregation in BGP - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/5441-aggregation.html
+  - id: spcor-qz-28-07
+    objective: "2.4.6"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        PE2 (IOS XE) redistributes its static routes into BGP. A route map accepts the customer prefixes and sets the community 64500:100. PE2 sends communities to its iBGP neighbors. ASBR1 has a direct iBGP session with PE2, and its outbound policy announces to the transit provider only the routes with this community. An engineer adds the static route of a new customer on PE2.
+
+        Which five events bring the prefix to the transit provider, in order? To answer, move the appropriate events from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: ibgp, text: { en: "PE2 sends the prefix and the community to ASBR1" } }
+        - { id: flood, text: { en: "The IGP floods the customer prefix to ASBR1" } }
+        - { id: rib, text: { en: "The static route enters the routing table of PE2" } }
+        - { id: pol, text: { en: "The policy of ASBR1 finds the community and accepts the prefix" } }
+        - { id: map, text: { en: "The route map of PE2 accepts the prefix and sets the community" } }
+        - { id: refl, text: { en: "PE1, another iBGP neighbor of PE2, passes the prefix on to ASBR1" } }
+        - { id: loc, text: { en: "PE2 has a local BGP route with the weight 32768" } }
+    answer:
+      sequence: [rib, map, loc, ibgp, pol]
+    explanation:
+      correct:
+        en: "Redistribution takes a route from the routing table, so the static route must be there first. The route map then filters and marks it, and the result is a local BGP route. PE2 announces it by iBGP with its community, which is the key of the outbound policy of ASBR1."
+      options:
+        flood: { en: "The customer prefix is carried by BGP. The IGP only gives the way to the next hop." }
+        refl: { en: "PE1 doesn't pass an iBGP route to another iBGP neighbor, and ASBR1 has a direct session with PE2." }
+    references:
+      - title: "Examine Border Gateway Protocol Case Studies - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/26634-bgp-toc.html
+  - id: spcor-qz-28-08
+    objective: "2.4.6"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 and R2 (IOS XR) are iBGP neighbors in AS 64500 and belong to the same OSPF domain. Both redistribute BGP into OSPF and OSPF into BGP, with the policies of the exhibit. The redistribution into BGP takes the OSPF external routes too. R1 learns 198.51.100.0/24 by eBGP, and R2 learns 203.0.113.0/24 by eBGP. The administrative distances have their default values, so each router prefers the OSPF route of the other one to the iBGP route.
+
+        Which prefix returns from OSPF into BGP as a new local route of AS 64500?
+    exhibits:
+      - id: ex1
+        title: { en: "Route policies on R1 and R2" }
+        body: |
+          ```text
+          Router  BGP into OSPF             OSPF into BGP
+          ------  ------------------------  ----------------------------------
+          R1      set tag 64500             pass
+          R2      pass                      if tag eq 64500 then drop
+                                            else pass endif
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Only 198.51.100.0/24, on R2" } }
+        - { id: b, text: { en: "Both prefixes, each one on the other router" } }
+        - { id: c, text: { en: "Only 203.0.113.0/24, on R1" } }
+        - { id: d, text: { en: "Neither prefix, because one tag protects both" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "R2 puts 203.0.113.0/24 into OSPF without a tag. R1 accepts everything from OSPF, so the prefix enters BGP again there, without its original AS path. The other direction is safe: R1 sets the tag and R2 refuses it. Both routers must set the tag, and both must refuse it."
+      options:
+        a: { en: "R1 gives this prefix the tag 64500, and the policy of R2 drops the routes with this tag." }
+        b: { en: "Only one direction is open. 198.51.100.0/24 has a tag, and R2 checks it." }
+        d: { en: "A tag protects only the routes that carry it, and only on a router that checks it. 203.0.113.0/24 has no tag, and R1 checks nothing." }
+    references:
+      - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing Routing Policy [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-routing-policy.html
+      - title: "Examine Border Gateway Protocol Case Studies - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/26634-bgp-toc.html
+  - id: spcor-qz-28-09
+    objective: "2.4.2"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A provider collects four incidents about routes that BGP announces or doesn't announce. All the sessions are established.
+
+        Drag the causes on the left to the incidents on the right. Each cause can be used once or not at all.
+    body:
+      items:
+        - { id: agg, text: { en: "The block is announced by `aggregate-address` alone" } }
+        - { id: def, text: { en: "`default-originate` has no route policy" } }
+        - { id: nhs, text: { en: "`next-hop-self` is missing toward the iBGP neighbors" } }
+        - { id: com, text: { en: "`send-community` is missing toward the iBGP neighbors" } }
+        - { id: pol, text: { en: "No outbound route policy exists for the eBGP neighbor" } }
+        - { id: sum, text: { en: "The aggregate has the `summary-only` keyword" } }
+      targets:
+        - { id: t1, text: { en: "PE1 (IOS XR) has lost every route to the Internet, but a customer still sends it all its Internet traffic." } }
+        - { id: t2, text: { en: "The transit provider loses the /24 when the last customer route inside it disappears." } }
+        - { id: t3, text: { en: "The route map of PE2 (IOS XE) marks the customer routes. The other PE routers have the routes, but not the mark." } }
+        - { id: t4, text: { en: "The route reflector announces the /24 of the provider, but its clients no longer receive the /27 of the other PE routers." } }
+      reuse: false
+    answer:
+      mapping:
+        t1: def
+        t2: agg
+        t3: com
+        t4: sum
+    explanation:
+      correct:
+        en: "`default-originate` doesn't need a default route on the router, so without a condition PE1 keeps attracting the traffic. An aggregate exists only while BGP has a more specific route; a static route to Null0 with `network` would keep the block announced. IOS XE doesn't send communities by default. `summary-only` suppresses the more specific routes for all the neighbors, iBGP included. A missing `next-hop-self` would leave routes with an unreachable next hop, and a missing outbound policy on IOS XR would stop every route to the eBGP neighbor."
+    references:
+      - title: "BGP Command Reference for Cisco 8000 Series Routers - BGP Commands [Cisco 8000 Series Routers] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/iosxr/cisco8000/bgp/cumulative/command/reference/b-bgp-cr-cisco8000/m-bgp-commands-8k.html
+      - title: "BGP Command Reference for Cisco NCS 5500 Series - BGP Commands [Cisco Network Convergence System 5500 Series] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/iosxr/ncs5500/bgp/b-ncs5500-bgp-cli-reference/b-ncs5500-bgp-cli-reference_chapter_01.html
+  - id: spcor-qz-28-10
+    objective: "2.4.6"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A customer is connected to PE1 and PE2, two IOS XR routers of AS 64500. PE1 brings 203.0.113.64/27 into BGP with `redistribute static` and a route policy, and PE2 with a `network` line. The exhibit shows the two paths on ASBR1, which receives them by iBGP and has the default settings for the best path. ASBR1 uses PE2.
+
+        Which change, alone, makes ASBR1 use PE1?
+    exhibits:
+      - id: ex1
+        title: { en: "Paths to 203.0.113.64/27 on ASBR1" }
+        body: |
+          ```text
+          From  Weight  Local pref  AS path  Origin      MED  IGP metric
+          ----  ------  ----------  -------  ----------  ---  ----------
+          PE1   0       100         (empty)  incomplete  0    10
+          PE2   0       100         (empty)  IGP         0    40
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "On PE1, `set weight 500` in the policy for the static routes" } }
+        - { id: b, text: { en: "On PE1, `set origin igp` in the policy for the static routes" } }
+        - { id: c, text: { en: "On PE2, `set med 100` in a policy for the `network` line" } }
+        - { id: d, text: { en: "In the IGP, a metric of 5 instead of 10 from ASBR1 to PE1" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "Everything before the origin is equal, and IGP wins against incomplete: this is why PE2 is preferred. If PE1 also announces the origin IGP, the MEDs are equal, both paths are internal, and the IGP metric decides: 10 wins against 40."
+      options:
+        a: { en: "The weight stays on PE1. ASBR1 would still see the weight 0 for this path." }
+        c: { en: "The MED is compared after the origin, which already eliminates the path of PE1." }
+        d: { en: "The metric to PE1 is already the lower one. This step comes after the origin, so it is never reached." }
+    references:
+      - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing Routing Policy [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-routing-policy.html
+      - title: "How BGP path selection works | BGP Path Selection and Route Preference | BGP Configuration Guide for Cisco 8000 Series Routers, Cisco IOS XR Releases - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/iosxr/cisco8000/bgp/bgp-config-cisco8000/r-wrapper-bgp-path-selection-and-route-preference/pr-how-bgp-path-selection-works.html

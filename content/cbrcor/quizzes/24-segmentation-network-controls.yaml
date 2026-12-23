@@ -1,0 +1,383 @@
+chapter: 24-segmentation-network-controls
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: cbrcor-qz-24-01
+    objective: "2.8.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The only firewall of a company stands between its network and the internet. An intruder controls one internal file server.
+
+        Which connection does this firewall never see?
+    body:
+      options:
+        - { id: a, text: { en: "From the file server to an update site on the internet" } }
+        - { id: b, text: { en: "From an internet address to the company's web server" } }
+        - { id: c, text: { en: "From the file server to another internal server" } }
+        - { id: d, text: { en: "From the file server to an external mail service" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "Traffic between two internal servers is east-west traffic: it never reaches the internet edge, so this firewall can neither block nor log it. Lateral movement stays invisible until a control is placed between the internal zones or on the servers themselves."
+      options:
+        a: { en: "This connection leaves the network, so it crosses the edge firewall." }
+        b: { en: "This connection enters the network, so it crosses the edge firewall." }
+        d: { en: "This is north-south traffic too: it goes out through the edge firewall." }
+    references:
+      - title: "Microsegmentation in Zero Trust, Part One: Introduction and Planning"
+        url: https://www.cisa.gov/sites/default/files/2025-07/ZT-Microsegmentation-Guidance-Part-One_508c.pdf
+
+  # ------------------------------------------------------------------ 2
+  - id: cbrcor-qz-24-02
+    objective: "2.9.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Any laptop that a visitor plugs into a meeting room socket receives full access to the user VLAN. The company wants each device to prove its identity before the switch gives it a VLAN.
+
+        Which control meets this requirement?
+    body:
+      options:
+        - { id: a, text: { en: "802.1X" } }
+        - { id: b, text: { en: "DHCP snooping" } }
+        - { id: c, text: { en: "Unicast RPF" } }
+        - { id: d, text: { en: "IP Source Guard" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "With 802.1X, the port gives no normal access until the device or its user has authenticated. The authentication server can then return a VLAN, an access list or a security group tag. The other controls check addresses or DHCP messages, not an identity."
+      options:
+        b: { en: "It blocks DHCP server messages on untrusted ports. A visitor's laptop is a client and gets an address." }
+        c: { en: "It checks on a routed interface that a source address is reachable. It authenticates nobody." }
+        d: { en: "It accepts the address that the binding table records for the port, and the laptop uses that address." }
+    references:
+      - title: "Configuring IEEE 802.1x Port-Based Authentication (Catalyst 9300 Switches, Cisco IOS XE 17.18.x)"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-18/configuration_guide/sec/b_1718_sec_9300_cg/configuring_ieee_802_1x_port_based_authentication.html
+
+  # ------------------------------------------------------------------ 3
+  - id: cbrcor-qz-24-03
+    objective: "2.8.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company uses Cisco TrustSec on all its switches. A security group ACL denies the traffic from contractors to the design servers. A contractor moves to another building, signs in through 802.1X and receives an address in a subnet that no rule mentions.
+
+        What happens when the contractor tries to reach a design server?
+    body:
+      options:
+        - { id: a, text: { en: "The traffic is permitted, because no rule contains the new subnet" } }
+        - { id: b, text: { en: "The traffic is permitted until an administrator updates the ACL" } }
+        - { id: c, text: { en: "The traffic is denied, because the new subnet has no permit entry" } }
+        - { id: d, text: { en: "The traffic is denied, because the rule compares the group tags" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "The sign-in classifies the contractor again and assigns the same security group tag. The network carries this tag, and the security group ACL compares the source and destination tags. The address and the building play no part, so the policy follows the person without any change."
+      options:
+        a: { en: "This would be the weakness of a list based on addresses. Here, the subnet isn't a criterion of the rule." }
+        b: { en: "The ACL doesn't need an update: the contractor still has the contractor tag." }
+        c: { en: "The result is right, but not the reason. The rule doesn't look at subnets, new or old." }
+    references:
+      - title: "Cisco TrustSec Overview (Catalyst 9300 Switches, Cisco IOS XE 17.18.x)"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-18/configuration_guide/cts/b_1718_cts_9300_cg/cisco_trustsec_overview.html
+
+  # ------------------------------------------------------------------ 4
+  - id: cbrcor-qz-24-04
+    objective: "2.9.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A new access list filters the traffic that enters a Layer 3 switch from the workstations of 10.80.20.0/24. The computers that were already on keep working, but a computer that starts obtains no address. The DHCP server is in another subnet.
+
+        Which entry corrects the problem?
+    exhibits:
+      - id: ex1
+        title: { en: "Access list and log" }
+        body: |
+          ```text
+          ip access-list extended WKS-IN
+           10 permit udp 10.80.20.0 0.0.0.255 host 10.80.30.53 eq domain
+           20 permit tcp 10.80.20.0 0.0.0.255 host 10.80.30.15 eq 443
+           30 deny ip any any log
+          !
+          interface Vlan20
+           ip access-group WKS-IN in
+
+          %SEC-6-IPACCESSLOGP: list WKS-IN denied udp 0.0.0.0(68) ->
+            255.255.255.255(67), 1 packet
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "`40 permit udp any eq bootpc any eq bootps`" } }
+        - { id: b, text: { en: "`5 permit udp any eq bootpc any eq bootps`" } }
+        - { id: c, text: { en: "`5 permit udp any eq bootps any eq bootpc`" } }
+        - { id: d, text: { en: "`5 permit udp 10.80.20.0 0.0.0.255 any eq bootps`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "A client without an address sends its request from 0.0.0.0, UDP port 68 (`bootpc`), to port 67 (`bootps`). The entry must therefore accept any source, use the ports in this direction and come before line 30. Deny by default works only if the policy lists all the necessary flows, including DHCP."
+      options:
+        a: { en: "The content is right, but line 30 matches every packet first, so line 40 is never used." }
+        c: { en: "The ports are reversed. This describes the answers of a server, not the requests of a client." }
+        d: { en: "The source of the log is 0.0.0.0. It isn't in 10.80.20.0/24, because the client has no address yet." }
+    references:
+      - title: "Troubleshoot DHCP in Enterprise Networks"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/dynamic-address-allocation-resolution/27470-100.html
+
+  # ------------------------------------------------------------------ 5
+  - id: cbrcor-qz-24-05
+    objective: "2.9.1"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A review of a router concludes that anyone who captures traffic between the router and the management stations can read the administration sessions and the monitoring data.
+
+        Which two changes correct this finding? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Extract of the router configuration" }
+        body: |
+          ```text
+          snmp-server community <removed> ro MGMT-HOSTS
+          !
+          line vty 0 15
+           access-class MGMT-HOSTS in
+           login authentication ADMINS
+           transport input telnet ssh
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Use SNMPv3 with the `auth` security level" } }
+        - { id: b, text: { en: "Use SNMPv3 with the `priv` security level" } }
+        - { id: c, text: { en: "Accept only SSH version 2 on the vty lines" } }
+        - { id: d, text: { en: "Reduce MGMT-HOSTS to a single station" } }
+        - { id: e, text: { en: "Enable AAA accounting for all commands" } }
+    answer: { optionIds: [b, c] }
+    explanation:
+      correct:
+        en: "The finding is about confidentiality on the path, so the protocols must encrypt. Telnet sends the session in clear text, and SSH encrypts it. An SNMP community gives no encryption, while the `priv` level of SNMPv3 authenticates and encrypts each packet. Both changes harden the management plane."
+      options:
+        a: { en: "This level authenticates the packets but doesn't encrypt them: the monitoring data stays readable." }
+        d: { en: "The list limits who can connect. It doesn't hide the traffic of the permitted station." }
+        e: { en: "Accounting records the commands. It is useful for an investigation but encrypts nothing on the path." }
+    references:
+      - title: "Harden IOS Devices"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/access-lists/13608-21.html
+
+  # ------------------------------------------------------------------ 6
+  - id: cbrcor-qz-24-06
+    objective: "2.8.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A hospital chooses where to enforce its new segmentation policy. Each group of systems has its own constraints.
+
+        Match each group of systems with the approach that meets all its constraints. Each approach can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: agent, text: { en: "Filtering agent on each host" } }
+        - { id: sgt, text: { en: "Group tags assigned at connection, with group-based rules" } }
+        - { id: jump, text: { en: "Separate segment behind a firewall, with a jump host" } }
+        - { id: identity, text: { en: "Mutual authentication between services" } }
+        - { id: hyper, text: { en: "Virtual firewall in the hypervisor" } }
+        - { id: pvlan, text: { en: "Isolated ports of a private VLAN" } }
+      targets:
+        - { id: t1, text: { en: "Two virtual servers of one subnet: only TCP 1433 may pass between them, and the publisher forbids any change inside the operating systems" } }
+        - { id: t2, text: { en: "Physical kiosks of one subnet: closed systems that must reach their gateway but never each other" } }
+        - { id: t3, text: { en: "Personal devices of doctors and trainees: same subnets, frequent moves, different rights, no software to install" } }
+        - { id: t4, text: { en: "One physical imaging controller: unsupported system without an agent, remote maintenance by its supplier through a monitored point" } }
+    answer:
+      mapping: { t1: hyper, t2: pvlan, t3: sgt, t4: jump }
+    explanation:
+      correct:
+        en: "The virtual firewall filters by port between two machines of one subnet without touching them; a private VLAN would block everything or nothing at Layer 2. That is exactly what the kiosks need. Doctors and trainees share subnets and move, so the rule must follow a group and not an address. The old controller can't protect itself: the network limits its flows, and the jump host gives one place to control and record the maintenance."
+      options:
+        agent: { en: "Each group excludes it: changes forbidden in the system, closed kiosks, personal devices without added software, a controller that accepts no agent." }
+        identity: { en: "The services themselves must be able to authenticate each other. None of these systems can be modified for that." }
+    references:
+      - title: "NIST SP 800-215, Guide to a Secure Enterprise Network Landscape"
+        url: https://csrc.nist.gov/pubs/sp/800/215/final
+      - title: "Harden IOS Devices"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/access-lists/13608-21.html
+
+  # ------------------------------------------------------------------ 7
+  - id: cbrcor-qz-24-07
+    objective: "2.9.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Workstations of 10.80.20.0/24 use an HTTPS application on the payment servers of 10.80.40.0/24. The policy says that a payment server never opens a session to a workstation. The list in the exhibit is the only filter. An auditor notes that it also permits sessions that a payment server opens from source port 443.
+
+        Which change meets the policy and keeps the application available?
+    exhibits:
+      - id: ex1
+        title: { en: "Filter on the Layer 3 switch" }
+        body: |
+          ```text
+          ip access-list extended PAY-IN
+           10 permit tcp 10.80.40.0 0.0.0.255 eq 443 10.80.20.0 0.0.0.255
+           20 deny ip any any log
+          !
+          interface Vlan40
+           description Payment servers
+           ip access-group PAY-IN in
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Delete line 10, so that line 20 denies all the packets that the servers send" } }
+        - { id: b, text: { en: "Restrict line 10 to the destination ports from 1024 to 65535" } }
+        - { id: c, text: { en: "Permit only workstation-to-server HTTPS on a stateful firewall in the path" } }
+        - { id: d, text: { en: "Apply the list in the same direction on the interface of the workstations" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "Line 10 was written for the replies, but a stateless list judges each packet alone: it can't tell a reply from a new session with the same ports. A stateful firewall records the session that the workstation opens, accepts the packets that belong to it and refuses a session that starts from a server. One rule, in one direction, expresses the policy."
+      options:
+        a: { en: "The replies of the application would be denied too, and the workstations could no longer use it." }
+        b: { en: "The replies would pass, but so would new sessions to any service that listens on a high port, such as remote desktop on TCP 3389." }
+        d: { en: "There, the list would examine packets sent by the workstations: line 20 would deny them all, and the servers would no longer be filtered." }
+    references:
+      - title: "SP 800-41 Rev. 1, Guidelines on Firewalls and Firewall Policy"
+        url: https://csrc.nist.gov/pubs/sp/800/41/r1/final
+
+  # ------------------------------------------------------------------ 8
+  - id: cbrcor-qz-24-08
+    objective: "2.9.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        VLAN 40 of an access switch has no Layer 2 protection. It contains computers that use DHCP and some devices with static addresses, which nobody has listed. The DHCP server is behind the uplink. A team wants to block ARP spoofing in this VLAN, and no legitimate device may lose its service at any moment of the change.
+
+        Select the five steps that the team needs, and arrange them in the order that respects this constraint.
+    body:
+      count: 5
+      actions:
+        - { id: dai, text: { en: "Enable dynamic ARP inspection on VLAN 40" } }
+        - { id: missing, text: { en: "Wait until the leases are renewed, and list the active devices without a binding" } }
+        - { id: users, text: { en: "Mark the user ports as trusted for ARP inspection" } }
+        - { id: uplink, text: { en: "Mark the uplink as trusted for DHCP snooping and ARP inspection" } }
+        - { id: arpacl, text: { en: "Verify the listed devices, and declare them in an ARP access list for VLAN 40" } }
+        - { id: snoop, text: { en: "Enable DHCP snooping on the switch and on VLAN 40" } }
+    answer:
+      sequence: [uplink, snoop, missing, arpacl, dai]
+    explanation:
+      correct:
+        en: "Ports are untrusted by default, so the uplink must be trusted before DHCP snooping starts; otherwise, the answers of the DHCP server are dropped. Snooping then fills the binding table as the computers renew their leases. The active devices that remain without a binding are the static ones: they need an entry in an ARP access list. Only then can the inspection start, because it drops the ARP packets that match neither source."
+      options:
+        users: { en: "ARP packets that arrive on a trusted port aren't checked. The spoofing would continue from any user port." }
+    references:
+      - title: "Operate and Troubleshoot DHCP Snooping on Catalyst 9000 Switches"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/dynamic-host-configuration-protocol-dhcp-dhcpv6/217055-operate-and-troubleshoot-dhcp-snooping.html
+      - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring Dynamic ARP Inspection"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/configuring_dynamic_arp_inspection.html
+
+  # ------------------------------------------------------------------ 9
+  - id: cbrcor-qz-24-09
+    objective: "2.8.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        On 22 December 2026, a team reviews the firewall that isolates its payment zone. The review must reduce what can reach the zone, without interrupting a legitimate activity. The hits cover the last 30 days.
+
+        Which two actions should the team take? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Rules toward the payment zone" }
+        body: |
+          ```text
+          Rule  Action  Source        Destination   Service   Hits     Comment
+          10    permit  Users         Payment web   tcp/443   812,440  Order application
+          20    permit  Supplier VPN  Payment DB    tcp/1433  3,918    Migration project,
+                                                                       ends 30 Sep 2026
+          30    permit  Backup site   Payment DB    tcp/5022  0        Used in the recovery
+                                                                       test, each January
+          40    permit  App servers   Payment zone  any       96,310   Temporary, added in
+                                                                       the outage of June
+          90    deny    any           Payment zone  any       14,002   Logged
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Delete rule 30 now, because no traffic has used it during the period" } }
+        - { id: b, text: { en: "Map the flows of rule 40, permit the needed ones precisely, then delete it" } }
+        - { id: c, text: { en: "Give rule 20 a new end date, because its hits prove that the need still exists" } }
+        - { id: d, text: { en: "Delete rule 40 now, because its comment says that it was temporary" } }
+        - { id: e, text: { en: "Have the owner of rule 20 explain its sessions, then delete or renew it" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: "Rule 40 opens the whole zone, but its 96,310 hits probably include flows that the application needs: map them first, then replace the rule with narrow permits. Rule 20 should have disappeared in September, and a supplier still opens sessions to the database. Hits prove traffic, not a need, so these sessions must be explained before the rule is renewed or removed."
+      options:
+        a: { en: "A counter at zero is a reason to ask. Here, the comment gives a yearly use, and the next one is in January." }
+        c: { en: "The hits can come from a forgotten task or from a misused access. Renewing the rule without an explanation keeps the exposure." }
+        d: { en: "The date is a good reason to act, but an immediate deletion can cut flows that the application has used since June." }
+    references:
+      - title: "SP 800-41 Rev. 1, Guidelines on Firewalls and Firewall Policy"
+        url: https://csrc.nist.gov/pubs/sp/800/41/r1/final
+      - title: "Microsegmentation in Zero Trust, Part One: Introduction and Planning"
+        url: https://www.cisa.gov/sites/default/files/2025-07/ZT-Microsegmentation-Guidance-Part-One_508c.pdf
+
+  # ------------------------------------------------------------------ 10
+  - id: cbrcor-qz-24-10
+    objective: "2.8.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A stateful firewall separates the zones of a retailer. Each rule permits sessions opened by the source zone only, and all other sessions are denied. To test the segmentation, the assessor assumes that a zone is compromised as soon as a compromised zone can open a session to it, and starts from the Users zone.
+
+        Which change keeps the Payment zone out of reach and preserves all the functions of the exhibit?
+    exhibits:
+      - id: ex1
+        title: { en: "Permitted sessions" }
+        body: |
+          ```text
+          Rule  Source        Destination   Service    Function
+          10    Users         Application   tcp/443    Order entry
+          20    Application   Integration   tcp/5671   Orders placed in a queue
+          30    Payment       Integration   tcp/5671   Orders read from the queue
+          40    Users         Print         tcp/9100   Printing
+          50    Print         Logs          tcp/6514   Event forwarding
+          60    Application   Logs          tcp/6514   Event forwarding
+          70    Payment       Logs          tcp/6514   Event forwarding
+          80    Logs          Payment       tcp/22     Collection of audit records
+          90    Admin         Payment       tcp/22     Administration
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Remove rule 80, and let Payment send its audit records through rule 70" } }
+        - { id: b, text: { en: "Remove rule 40, and let Application submit the print jobs of the users" } }
+        - { id: c, text: { en: "Reverse rule 30, so that Integration opens the sessions toward Payment" } }
+        - { id: d, text: { en: "Keep all the rules, and require multifactor authentication for rule 90" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "From Users, the assessor reaches Application and Print, then Integration and Logs. Only rules 80 and 90 open sessions toward Payment, and no path from Users leads to Admin. Rule 80 is therefore the last step of every path: Users, Application or Print, Logs, Payment. If Payment sends its audit records itself, the collection continues and no reachable zone can open a session to Payment."
+      options:
+        b: { en: "Users can still go through Application and Logs to Payment with rules 10, 60 and 80." }
+        c: { en: "Today, Payment opens this session, so Integration can't enter. The change would add a path through Application and Integration, and rule 80 would remain." }
+        d: { en: "No path of this test passes through Admin. Rule 80 still leads from Logs to Payment." }
+    references:
+      - title: "Guidance for PCI DSS Scoping and Network Segmentation"
+        url: https://listings.pcisecuritystandards.org/documents/Guidance-PCI-DSS-Scoping-and-Segmentation_v1.pdf

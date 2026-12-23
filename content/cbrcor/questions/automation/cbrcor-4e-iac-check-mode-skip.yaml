@@ -1,0 +1,45 @@
+id: cbrcor-4e-iac-check-mode-skip
+objective: "4.13.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Before a change on production firewalls, an engineer runs an Ansible playbook with `--check`. Its play has three tasks and `gather_facts: false`. The task `Load the packet filter` starts a script with the `shell` module and has no condition. The engineer concludes from the exhibit that the real run will change nothing.
+
+    How should a reviewer answer?
+exhibits:
+  - id: ex1
+    title: { en: "Output with --check" }
+    body: |
+      ```text
+      TASK [Set the login banner] *****
+      ok: [fw1]
+      TASK [Set the time servers] *****
+      ok: [fw1]
+      TASK [Load the packet filter] *****
+      skipping: [fw1]
+
+      PLAY RECAP
+      fw1  : ok=2  changed=0  unreachable=0  failed=0  skipped=1
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The conclusion is right, because `changed=0` covers the three tasks of the play" } }
+    - { id: b, text: { en: "The conclusion is right, because a skipped task is skipped in the real run too" } }
+    - { id: c, text: { en: "The preview doesn't show the effect of the script, which may change the filter" } }
+    - { id: d, text: { en: "The preview is invalid, because check mode has already loaded the packet filter" } }
+answer:
+  optionId: c
+explanation:
+  correct:
+    en: "Ansible can't predict what an arbitrary script does, so check mode doesn't execute it and reports `skipping`. The real run will start it. The reviewer should examine the script or test it on another firewall. An idempotent module that supports check mode would give a real preview."
+  options:
+    a: { en: "The task that was skipped isn't covered. `changed=0` only counts the tasks that the preview could evaluate." }
+    b: { en: "The task has no condition. It was skipped because of the check mode, so the real run executes it." }
+    d: { en: "Check mode doesn't execute the script. The production firewall wasn't changed." }
+references:
+  - title: "Validating tasks: check mode and diff mode"
+    url: https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_checkmode.html
+  - title: "ansible.builtin.shell module – Execute shell commands on targets"
+    url: https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/shell_module.html

@@ -1,0 +1,44 @@
+id: spcor-2a-adv-leak-for-ldp
+objective: "2.1.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    B1 is the only level 1-2 router of an area, and A1 is a level 1 router of this area. Both run IOS XR. LDP on A1 needs the exact /32 prefixes of the provider edge routers of the other areas, 10.0.0.0/24. An engineer commits the lines of the exhibit on B1. A1 still has only its default route toward B1, and the backbone routers have lost 10.30.5.0/24, a server network of the area.
+
+    What explains both results?
+exhibits:
+  - id: ex1
+    title: { en: "Lines added on B1 (IOS XR)" }
+    body: |
+      ```text
+      route-policy PE-LOOPS
+        if destination in (10.0.0.0/24 le 32) then
+          pass
+        endif
+      end-policy
+      !
+      router isis CORE
+       address-family ipv4 unicast
+        propagate level 1 into level 2 route-policy PE-LOOPS
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The policy has no `else` branch, so B1 refuses it and stops both directions" } }
+    - { id: b, text: { en: "The default route of A1 hides the /32 prefixes, which B1 leaks correctly" } }
+    - { id: c, text: { en: "The policy must name 10.30.5.0/24 before B1 can leak the /32 prefixes" } }
+    - { id: d, text: { en: "The policy filters what leaves the area, and nothing is leaked into it" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "Level 1 prefixes enter level 2 automatically, and `propagate level 1 into level 2` only controls which ones. The policy passes the prefixes of 10.0.0.0/24 and drops the others, so 10.30.5.0/24 no longer reaches the backbone. The opposite direction is disabled by default. It needs `propagate level 2 into level 1 route-policy PE-LOOPS`."
+  options:
+    a: { en: "A policy without `else` is valid. A prefix that meets no `pass` is dropped by default." }
+    b: { en: "A default route never hides a longer prefix. A1 would install the /32 prefixes next to it." }
+    c: { en: "This line would give the server network back to the backbone. A1 would still receive no /32 prefix." }
+references:
+  - title: "Routing Command Reference for Cisco NCS 5000 Series Routers - IS-IS Commands [Cisco Network Convergence System 5000 Series] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/iosxr/ncs5000/routing/b-ncs5000-routing-cli-reference/b-ncs5000-routing-cli-reference_chapter_01.html
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing Routing Policy [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-routing-policy.html

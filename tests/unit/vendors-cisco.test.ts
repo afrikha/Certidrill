@@ -64,13 +64,56 @@ describe("the Cisco vendor", () => {
       "https://docs.manage.security.cisco.com/multicloud/g_network-analytics.html",
       "https://genai.owasp.org/llm-top-10/",
       "https://www.cisecurity.org/benchmark/cisco",
+      "https://www.law.cornell.edu/cfr/text/47/15.407",
+      "https://www.etsi.org/technologies/wireless-mobile-technologies/",
+      "https://spaces.cisco.com/setupguide/app-captive-portals/",
+      "https://roomos.cisco.com/xapi", "https://roomos.cisco.com/doc/TechDocs/MacroTutorial", "https://apphub.webex.com/",
+      "https://www.o-ran.org/specifications", "https://www.3gpp.org/technologies/5g-system-overview", "https://1.ieee802.org/security/802-1ae/",
+      "https://www.etsi.org/deliver/etsi_gs/NFV/001_099/002/01.02.01_60/gs_NFV002v010201p.pdf",
+      "https://networkmanager.dev/docs/api/latest/nmcli.html",
       "https://ebpf.io/what-is-ebpf/",
       "https://kubernetes.io/docs/concepts/security/",
       "https://oasis-open.github.io/cti-documentation/",
       "https://cloudsecurityalliance.org/research/cloud-controls-matrix",
+      // Wave 11: ENCC.
+      "https://docs.aws.amazon.com/vpn/latest/s2svpn/VPC_VPN.html",
+      "https://learn.microsoft.com/en-us/azure/vpn-gateway/vpn-gateway-about-vpngateways",
+      "https://docs.cloud.google.com/network-connectivity/docs/vpn/concepts/overview",
+      "https://docs.megaport.com/mve/cisco",
+      // Wave 11: SSCA.
+      "https://docs.cilium.io/en/stable/overview/intro/",
+      "https://tetragon.io/docs/overview/",
+      "https://docs.oasis-open.org/security/saml/Post2.0/sstc-saml-tech-overview-2.0.html",
+      "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/WhatIsCloudWatch.html",
+      // Wave 12: ENNA.
+      "https://opentelemetry.io/docs/what-is-opentelemetry/",
+      "https://www.itu.int/rec/T-REC-G.107",
+      "https://developer.chrome.com/docs/devtools/network",
+      // Wave 12: SDSI.
+      "https://capec.mitre.org/data/definitions/98.html",
+      "https://slsa.dev/spec/v1.2/",
+      "https://trivy.dev/docs/latest/guide/",
+      "https://www.eiopa.europa.eu/digital-operational-resilience-act-dora_en",
+      "https://commission.europa.eu/law/law-topic/data-protection/data-protection-explained_en",
+      "https://www.nist.gov/itl/ai-risk-management-framework",
+      "https://docs.aws.amazon.com/lambda/latest/dg/lambda-security.html",
+      "https://docs.cloud.google.com/run/docs/securing/security",
+      "https://aws.amazon.com/directconnect/sla/",
+      // Wave 13: DCID.
+      "https://infinibandta.org/ibta-specification/",
+      "https://fibrechannel.org/roadmap/",
+      // Wave 17: AITECH, WLSD.
+      "https://arxiv.org/abs/2005.11401",
+      "https://www.itl.nist.gov/div898/handbook/eda/section1/eda11.htm",
+      "https://pandas.pydata.org/docs/user_guide/missing_data.html",
+      "https://scikit-learn.org/stable/modules/preprocessing.html",
+      "https://blogs.cisco.com/ai/security-framework",
+      "https://huggingface.co/docs/hub/model-cards",
+      "https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-14",
+      "https://docs.hamina.com/hamina", "https://www.ekahau.com/products/", "https://www.oscium.com/products/chanalyzer/",
     ])
       expect(isDocsUrl(url, cisco), url).toBe(true);
-    for (const url of ["http://www.cisco.com/x", "https://example.com/", "https://learn.microsoft.com/en-us/azure/", "https://support.apple.com/kb/index", "https://man7.org/tlpi/", "https://docs.aws.amazon.com/ec2/", "https://www.hhs.gov/about/", "https://github.com/someone/repo", "https://duo.com/pricing", "https://kubernetes.io/blog/", "https://oasis-open.github.io/other/", "https://www.cisecurity.org/controls"])
+    for (const url of ["http://www.cisco.com/x", "https://example.com/", "https://arxiv.org/pdf/2005.11401", "https://huggingface.co/models", "https://blogs.cisco.com/networking/x", "https://learn.microsoft.com/en-us/azure/", "https://support.apple.com/kb/index", "https://man7.org/tlpi/", "https://docs.aws.amazon.com/ec2/", "https://www.hhs.gov/about/", "https://github.com/someone/repo", "https://duo.com/pricing", "https://kubernetes.io/blog/", "https://oasis-open.github.io/other/", "https://www.cisecurity.org/controls", "https://opentelemetry.io/blog/", "https://developer.chrome.com/blog/", "https://slsa.dev/blog", "https://www.isa.org/membership", "https://www.law.cornell.edu/wex/", "https://spaces.cisco.com/pricing/", "https://roomos.cisco.com/print"])
       expect(isDocsUrl(url, cisco), url).toBe(false);
     expect(vendorOfUrl("https://www.cisco.com/c/en/us/support/index.html")?.key).toBe("cisco");
     // Learn stays Microsoft's documentation.
@@ -109,7 +152,7 @@ describe("the Cisco vendor", () => {
   });
 
   it("lists its certifications CCST, then CCNA, then CCNP", () => {
-    const order = ["ccst-it", "ccst-net", "ccst-cyber", "ccna", "ccna-auto", "ccna-cyber", "encor", "enarsi", "ensdwi", "ensld", "scor", "sise", "sncf", "dccor", "dcaci", "autocor", "enauto"];
+    const order = ["ccst-it", "ccst-net", "ccst-cyber", "ccna", "ccna-auto", "ccna-cyber", "aitech", "encor", "enarsi", "ensdwi", "ensld", "encc", "enna", "scor", "sise", "sncf", "ssca", "sdsi", "cbrcor", "cbrfir", "dccor", "dcaci", "dcai", "dcit", "dcid", "autocor", "enauto", "dcnauto", "wlcor", "wlsi", "wlsd", "clcor", "clhct", "spcor", "spri"];
     const groups = groupByVendor(order.toReversed().map((code) => ({ vendor: "Cisco", code })));
     expect(groups[0]!.certifications.map((c) => c.code)).toEqual(order);
     expect(VENDORS.cisco.catalogOrder).toEqual(order);

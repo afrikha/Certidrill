@@ -1,0 +1,363 @@
+chapter: 36-bgp-cloud-networks
+questions:
+  - id: encc-qz-36-01
+    objective: "3.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        Router R1 will have an eBGP session with each of the four services in the exhibit. The company wants to use one private ASN on R1 for all the sessions.
+
+        Which ASN can R1 use?
+    exhibits:
+      - id: ex1
+        title: { en: "ASN of each service" }
+        body: |
+          ```text
+          AWS transit gateway      64512
+          Google Cloud Router      64520
+          Azure VPN gateway        65515
+          Cisco Secure Access      32644
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "64512" } }
+        - { id: b, text: { en: "64520" } }
+        - { id: c, text: { en: "65030" } }
+        - { id: d, text: { en: "65515" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "eBGP runs between two different ASNs. The ASN of R1 must therefore differ from the ASN of every service, and 65030 is the only one that isn't used in the exhibit."
+      options:
+        a: { en: "The AWS transit gateway uses this ASN, so R1 couldn't have an eBGP session with it." }
+        b: { en: "The company gave this ASN to the Cloud Router. R1 needs another one." }
+        d: { en: "This is the default ASN of Azure VPN Gateway, and it is in use here." }
+    references:
+      - title: "Azure VPN Gateway FAQ"
+        url: https://learn.microsoft.com/en-us/azure/vpn-gateway/vpn-gateway-vpn-faq
+      - title: "Dynamic Routing with BGP"
+        url: https://securitydocs.cisco.com/docs/csa/olh/122504.dita
+  - id: encc-qz-36-02
+    objective: "3.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 learns 10.30.0.0/16 from the same cloud gateway through two tunnels, with identical BGP attributes. The routing table of R1 contains only one of the two paths.
+
+        Which command allows R1 to install both paths?
+    body:
+      options:
+        - { id: a, text: { en: "`bgp always-compare-med`" } }
+        - { id: b, text: { en: "`maximum-paths 2`" } }
+        - { id: c, text: { en: "`neighbor 169.254.30.1 maximum-prefix 2`" } }
+        - { id: d, text: { en: "`neighbor 169.254.30.1 ebgp-multihop 2`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "By default, IOS XE installs one BGP path for each prefix. `maximum-paths 2` allows a second one, provided that its attributes are equal to those of the best path."
+      options:
+        a: { en: "This command compares the MED of paths that come from different neighboring ASNs. It doesn't change the number of installed paths." }
+        c: { en: "This command limits the number of prefixes that the neighbor may send, not the number of paths for one prefix." }
+        d: { en: "This command allows an eBGP session with a neighbor that isn't directly connected." }
+    references:
+      - title: "Select BGP Best-path Algorithm"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/13753-25.html
+  - id: encc-qz-36-03
+    objective: "3.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 has the command `neighbor 169.254.30.1 maximum-prefix 200` for its session with a cloud gateway. No other option is configured. After a change in the cloud, the number of prefixes that the gateway sends rises from 120 to 160.
+
+        What does R1 do?
+    body:
+      options:
+        - { id: a, text: { en: "It closes the session until an engineer clears it" } }
+        - { id: b, text: { en: "It keeps 150 prefixes and rejects the last ones" } }
+        - { id: c, text: { en: "It keeps all the prefixes and logs nothing" } }
+        - { id: d, text: { en: "It keeps all the prefixes and logs a warning" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "Without another value, the warning threshold is 75 % of the limit, which is 150 prefixes here. With 160 prefixes, R1 has passed the threshold but not the limit of 200, so it only logs a message."
+      options:
+        a: { en: "The session closes only when the limit of 200 is exceeded." }
+        b: { en: "`maximum-prefix` never accepts a part of the prefixes. It acts on the log or on the whole session." }
+        c: { en: "The default threshold of 75 % applies even when the command gives only the limit." }
+    references:
+      - title: "Configure the BGP Maximum Prefix Feature"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/25160-bgp-maximum-prefix.html
+  - id: encc-qz-36-04
+    objective: "3.3.1"
+    difficulty: 2
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        R1 learns the same prefix, with the same mask, from two BGP neighbors. It runs the best path selection to choose one of the two paths.
+
+        Which four values does R1 compare, and in which order? To answer, move the four appropriate values from the list to the answer area and arrange them from the first one compared to the last.
+    body:
+      count: 4
+      actions:
+        - { id: s0, text: { en: "MED" } }
+        - { id: s1, text: { en: "Administrative distance" } }
+        - { id: s2, text: { en: "Local preference" } }
+        - { id: s3, text: { en: "AS path length" } }
+        - { id: s4, text: { en: "Weight" } }
+        - { id: s5, text: { en: "Bandwidth of the tunnel interface" } }
+    answer: { sequence: [s4, s2, s3, s0] }
+    explanation:
+      correct:
+        en: "IOS XE prefers the highest weight, then the highest local preference, then the shortest AS path, and later the lowest MED. This is why a local preference set on R1 wins over the length of the AS path that a cloud sends."
+      options:
+        s1: { en: "The administrative distance compares routes from different sources, such as BGP and a static route. It isn't part of the best path selection." }
+        s5: { en: "BGP doesn't read the bandwidth of the interface in its best path selection." }
+    references:
+      - title: "Select BGP Best-path Algorithm"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/13753-25.html
+  - id: encc-qz-36-05
+    objective: "3.3.1"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        R1 advertises every /24 subnet of 10.64.0.0/12 separately to a cloud service over BGP. The company compares several services. The exhibit shows how many prefixes each one accepts from R1 on a session or connection.
+
+        Which two services accept the prefixes of R1 without any summarization? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Prefixes accepted from the customer router" }
+        body: |
+          ```text
+          AWS VPN on a virtual private gateway     100
+          AWS VPN on a transit gateway           1,000
+          Azure VPN Gateway                      4,000
+          Google Cloud Router                    5,000
+          Cisco Secure Access                   10,000
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Google Cloud Router" } }
+        - { id: b, text: { en: "Azure VPN Gateway" } }
+        - { id: c, text: { en: "AWS VPN on a transit gateway" } }
+        - { id: d, text: { en: "Cisco Secure Access" } }
+        - { id: e, text: { en: "AWS VPN on a virtual private gateway" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: "A /12 contains 2^(24 - 12) = 4,096 subnets of length /24. Only the limits of Cloud Router (5,000) and Secure Access (10,000) are above this number."
+      options:
+        b: { en: "4,096 prefixes exceed the limit of 4,000 by 96, and Azure VPN Gateway then drops the BGP session." }
+        c: { en: "The limit is 1,000 prefixes. R1 would have to advertise larger blocks." }
+        e: { en: "The limit is 100 prefixes, the lowest of the five." }
+    references:
+      - title: "Quotas and limits | Cloud Router | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/network-connectivity/docs/router/quotas
+      - title: "Dynamic Routing with BGP"
+        url: https://securitydocs.cisco.com/docs/csa/olh/122504.dita
+  - id: encc-qz-36-06
+    objective: "3.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        R1 has two tunnels to an AWS transit gateway, with BGP on each. The campus uses 10.10.0.0/16. The traffic from AWS to 10.10.0.0/17 must arrive through Tunnel1, and the traffic to 10.10.128.0/17 through Tunnel2. When a tunnel fails, the other one must receive the traffic of the whole campus, without any change on R1.
+
+        Which two advertisements meet the requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "On Tunnel1: 10.10.0.0/17 only" } }
+        - { id: b, text: { en: "On Tunnel1: 10.10.0.0/16 and 10.10.0.0/17" } }
+        - { id: c, text: { en: "On Tunnel2: 10.10.128.0/17 only" } }
+        - { id: d, text: { en: "On Tunnel2: 10.10.0.0/16, with AS path prepending" } }
+        - { id: e, text: { en: "On Tunnel2: 10.10.0.0/16 and 10.10.128.0/17" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: "AWS uses the longest matching prefix first, so each /17 attracts its half of the campus to its own tunnel. The /16 on both tunnels is the backup: when a tunnel fails, its /17 is withdrawn, and the /16 of the other tunnel covers these addresses."
+      options:
+        a: { en: "If Tunnel2 fails, nothing on Tunnel1 covers 10.10.128.0/17, and this half of the campus becomes unreachable." }
+        c: { en: "If Tunnel1 fails, nothing on Tunnel2 covers 10.10.0.0/17." }
+        d: { en: "In normal operation, nothing would send the traffic of 10.10.128.0/17 to Tunnel2: the /16 is prepended there." }
+    references:
+      - title: "Route tables and AWS Site-to-Site VPN route priority - AWS Site-to-Site VPN"
+        url: https://docs.aws.amazon.com/vpn/latest/s2svpn/vpn-route-priority.html
+  - id: encc-qz-36-07
+    objective: "3.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 and R2 connect a data center to one VPC network with HA VPN. Both routers advertise 10.10.0.0/16. The VPC network uses the legacy best path selection mode, and the two Cloud Routers are in the same region. The exhibit shows what they receive.
+
+        The traffic from Google Cloud should arrive on R1, with R2 as the backup, but it arrives on both routers. Which change meets the requirement?
+    exhibits:
+      - id: ex1
+        title: { en: "Routes received for 10.10.0.0/16" }
+        body: |
+          ```text
+          Cloud Router   Peer   AS path              MED
+          CR-A           R1     65010                100
+          CR-B           R2     65010 65010 65010    100
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Send a MED of 200 from R2" } }
+        - { id: b, text: { en: "Send a MED of 200 from R1" } }
+        - { id: c, text: { en: "Prepend 65010 four times on R2" } }
+        - { id: d, text: { en: "Set the local preference to 200 on R1" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "In legacy mode, the length of the AS path counts only inside one Cloud Router task. Between two Cloud Routers, Google Cloud compares the MED, and the lowest value wins. With 200 on R2, the path through R1 (100) is preferred, and R2 takes over if this path disappears."
+      options:
+        b: { en: "The path of R1 would have the higher MED, so all the traffic would arrive on R2." }
+        c: { en: "The AS path isn't compared between CR-A and CR-B. A longer path on R2 has no more effect than the current one." }
+        d: { en: "Local preference stays inside the AS of the company. Google Cloud never receives it." }
+    references:
+      - title: "Learned routes | Cloud Router | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/network-connectivity/docs/router/concepts/learned-routes
+  - id: encc-qz-36-08
+    objective: "3.3.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        R1 has a tunnel to each of three gateways in AS 64512. The exhibit shows all the eBGP paths of R1. All have the origin IGP, and the next hops are reachable. `maximum-paths 2` is configured, and the best path selection has its default settings. R1 has no other route to these destinations.
+
+        Drag the outgoing interfaces on the left to the destinations on the right. Each choice can be used once, more than once or not at all.
+    exhibits:
+      - id: ex1
+        title: { en: "BGP paths on R1" }
+        body: |
+          ```text
+          Prefix          Interface  Weight  LocPrf  MED  AS path
+          10.30.0.0/16    Tunnel1    0       200     0    64512
+          10.30.0.0/16    Tunnel2    500     100     0    64512
+          10.30.64.0/20   Tunnel3    0       50      100  64512 64999 64999
+          10.40.0.0/16    Tunnel1    0       100     10   64512 64700
+          10.40.0.0/16    Tunnel2    0       100     100  64512
+          10.50.0.0/16    Tunnel1    0       150     100  64512 64700
+          10.50.0.0/16    Tunnel3    0       100     0    64512
+          ```
+    body:
+      reuse: true
+      items:
+        - { id: t1, text: { en: "Tunnel1" } }
+        - { id: t2, text: { en: "Tunnel2" } }
+        - { id: t3, text: { en: "Tunnel3" } }
+        - { id: ecmp, text: { en: "Tunnel1 and Tunnel2 (ECMP)" } }
+      targets:
+        - { id: d1, text: { en: "10.30.70.5" } }
+        - { id: d2, text: { en: "10.30.80.5" } }
+        - { id: d3, text: { en: "10.40.1.9" } }
+        - { id: d4, text: { en: "10.50.1.9" } }
+    answer:
+      mapping: { d1: t3, d2: t2, d3: t2, d4: t1 }
+    explanation:
+      correct:
+        en: "10.30.64.0/20 covers 10.30.64.0 to 10.30.79.255, so 10.30.70.5 uses this longer prefix, whatever its attributes. 10.30.80.5 matches only the /16, where the weight of 500 is compared before the local preference. For 10.40.0.0/16, the weight and the local preference are equal, and the shorter AS path is compared before the MED. For 10.50.0.0/16, the local preference of 150 wins before the AS path is read."
+      options:
+        ecmp: { en: "Two paths share the traffic only when their weight, local preference, AS path length, origin and MED are equal. No prefix has two such paths here." }
+    references:
+      - title: "Select BGP Best-path Algorithm"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/13753-25.html
+  - id: encc-qz-36-09
+    objective: "3.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 has one AWS Site-to-Site VPN connection to a transit gateway, with BGP on both tunnels. R1 prepends its ASN twice on tunnel 2. R1 and the firewalls of the campus accept asymmetric routing.
+
+        During an endpoint update of tunnel 1, AWS sets the MED so that tunnel 2 is preferred. The traffic from AWS still arrives through tunnel 1, and packets are lost when this tunnel goes down. Which change lets the MED of AWS decide?
+    body:
+      options:
+        - { id: a, text: { en: "Configure `bgp always-compare-med` in the BGP process of R1" } }
+        - { id: b, text: { en: "Prepend the ASN of R1 four times instead of twice on tunnel 2" } }
+        - { id: c, text: { en: "Remove the prepending from the routes sent on tunnel 2" } }
+        - { id: d, text: { en: "Set the local preference 200 on the routes received on tunnel 2" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "AWS compares the AS path before the MED, so a longer path on tunnel 2 hides the MED that AWS sets during the update. AWS advises against prepending when the customer device supports asymmetric routing: with equal AS paths, the MED decides."
+      options:
+        a: { en: "This command changes the way in which R1 compares the paths that it receives. The choice of the return tunnel is made in AWS." }
+        b: { en: "The AS path on tunnel 2 would be even longer, and AWS would still prefer tunnel 1." }
+        d: { en: "The local preference moves the traffic that R1 sends to tunnel 2. The traffic from AWS doesn't depend on it." }
+    references:
+      - title: "Route tables and AWS Site-to-Site VPN route priority - AWS Site-to-Site VPN"
+        url: https://docs.aws.amazon.com/vpn/latest/s2svpn/vpn-route-priority.html
+  - id: encc-qz-36-10
+    objective: "3.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        R1 and R2, in AS 65010, each have a tunnel to the same cloud gateway in AS 64512. They exchange their routes over iBGP. While the tunnel of R1 works, it must carry all the traffic between the campus and the cloud, in both directions. The gateway prefers the shortest AS path.
+
+        Today, R2 sends its own traffic into its tunnel, and the gateway uses both tunnels for the return traffic. Based on the exhibits, which two changes are required? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "R1 configuration (extract)" }
+        body: |
+          ```text
+          router bgp 65010
+           neighbor 10.255.10.2 remote-as 65010
+           neighbor 169.254.30.1 remote-as 64512
+           address-family ipv4
+            network 10.10.0.0 mask 255.255.0.0
+            neighbor 10.255.10.2 next-hop-self
+            neighbor 169.254.30.1 weight 300
+          ```
+      - id: ex2
+        title: { en: "R2 configuration (extract)" }
+        body: |
+          ```text
+          route-map TO-CLOUD permit 10
+           set local-preference 50
+          router bgp 65010
+           neighbor 10.255.10.1 remote-as 65010
+           neighbor 169.254.31.1 remote-as 64512
+           address-family ipv4
+            network 10.10.0.0 mask 255.255.0.0
+            neighbor 10.255.10.1 next-hop-self
+            neighbor 169.254.31.1 route-map TO-CLOUD out
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "On R1, give the weight 300 to the neighbor 10.255.10.2 as well" } }
+        - { id: b, text: { en: "On R1, replace the weight with a local preference of 200 for received routes" } }
+        - { id: c, text: { en: "On R2, give the weight 300 to the neighbor 169.254.31.1" } }
+        - { id: d, text: { en: "On R2, replace the `set` command with `set as-path prepend 65010 65010`" } }
+        - { id: e, text: { en: "On R2, add `maximum-paths 2` to the IPv4 address family" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: "The weight stays on R1, so R2 sees two equal paths and prefers its own eBGP path. A local preference of 200 travels over iBGP and makes R2 use R1. For the return traffic, a local preference isn't sent to an eBGP neighbor, so TO-CLOUD changes nothing in the cloud. The gateway reads the AS path, and prepending on R2 makes it prefer R1."
+      options:
+        a: { en: "This concerns the routes that R1 learns from R2. R2 would still prefer its own tunnel." }
+        c: { en: "R2 would prefer its own tunnel even more, because the weight is compared first." }
+        e: { en: "This allows R2 to use several paths. The requirement is that R2 uses only the path through R1." }
+    references:
+      - title: "Examine Border Gateway Protocol Case Studies"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/26634-bgp-toc.html
+      - title: "Select BGP Best-path Algorithm"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/13753-25.html

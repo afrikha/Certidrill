@@ -1,0 +1,477 @@
+chapter: 19-bgp-flowspec
+questions:
+- id: spri-qz-19-01
+  objective: "1.5.10"
+  difficulty: 1
+  status: draft
+  type: single
+  stem:
+    en: |
+      A flood of UDP packets from source port 53 fills the link of a web server, 203.0.113.10. The provider can announce a blackhole route for this address or a FlowSpec rule for the flood.
+
+      What is the advantage of the FlowSpec rule?
+  body:
+    options:
+    - id: a
+      text:
+        en: "It drops the flood, and the users still reach the web server"
+    - id: b
+      text:
+        en: "It moves the best path of the web server to another edge router"
+    - id: c
+      text:
+        en: "It hides the address of the server from the other networks"
+    - id: d
+      text:
+        en: "It closes the BGP sessions by which the flood arrives"
+  answer:
+    optionId: a
+  explanation:
+    correct:
+      en: |
+        A FlowSpec rule describes the packets precisely: destination, protocol, ports. Only the packets that match are dropped. A blackhole route drops all the traffic toward the address, so the service stops too.
+    options:
+      b:
+        en: "FlowSpec doesn't change the unicast routes. The path to the server stays the same."
+      c:
+        en: "The prefix is still announced. The rule acts on packets, not on the visibility of the address."
+      d:
+        en: "The sessions stay up. The rule filters the packets that enter the routers."
+  references:
+  - title: "RFC 8955: Dissemination of Flow Specification Rules"
+    url: https://www.rfc-editor.org/rfc/rfc8955.txt
+- id: spri-qz-19-02
+  objective: "1.5.10"
+  difficulty: 1
+  status: draft
+  type: single
+  stem:
+    en: |
+      A FlowSpec rule tells the edge routers to drop some packets. The NLRI of the BGP update describes which packets are concerned.
+
+      Where does the update carry the action?
+  body:
+    options:
+    - id: a
+      text:
+        en: "In the next hop"
+    - id: b
+      text:
+        en: "In the AS path"
+    - id: c
+      text:
+        en: "In the extended communities"
+    - id: d
+      text:
+        en: "In the MED"
+  answer:
+    optionId: c
+  explanation:
+    correct:
+      en: |
+        The match conditions are in the NLRI, and the actions are extended communities. A drop is a traffic rate of 0. If the communities are lost on the way, the rule has no action and the packets are accepted.
+    options:
+      a:
+        en: "The next hop isn't used by a FlowSpec rule: its length is 0."
+      b:
+        en: "The AS path is used in the validation of the rule. It contains no action."
+      d:
+        en: "The MED helps to choose between two paths. It says nothing about the packets."
+  references:
+  - title: "RFC 8955: Dissemination of Flow Specification Rules"
+    url: https://www.rfc-editor.org/rfc/rfc8955.txt
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing BGP Flowspec [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-bgp-flowspec.html
+- id: spri-qz-19-03
+  objective: "1.5.10"
+  difficulty: 2
+  status: draft
+  type: single
+  stem:
+    en: |
+      R1 validates the FlowSpec rules as RFC 8955 describes. At 09:00, it accepts a rule from its customer, AS 64497: destination 203.0.113.0/24, protocol UDP. At 11:00, the rule is no longer valid. The customer still announces the same rule, and R1 still uses the customer's unicast route to 203.0.113.0/24.
+
+      What can explain the change?
+  body:
+    options:
+    - id: a
+      text:
+        en: "The rule has reached the end of its lifetime of two hours"
+    - id: b
+      text:
+        en: "R1 has received a unicast route to 203.0.113.128/25 from another AS"
+    - id: c
+      text:
+        en: "R1 has received a second rule for 203.0.113.10/32 from its controller"
+    - id: d
+      text:
+        en: "The UDP flood has stopped, and no packet matches the rule any more"
+  answer:
+    optionId: b
+  explanation:
+    correct:
+      en: |
+        R1 repeats the validation each time the unicast routes change. A part of the destination, 203.0.113.128/25, now belongs to a route from another neighboring AS. The rule of AS 64497 would filter the traffic of this other network, so it becomes invalid.
+    options:
+      a:
+        en: "A rule has no lifetime. It stays until it is withdrawn or the session ends."
+      c:
+        en: "Several rules can exist for the same destination. The order decides which one applies, and the validity doesn't change."
+      d:
+        en: "The counters have no influence on the validation. A rule without any matching packet stays valid."
+  references:
+  - title: "RFC 8955: Dissemination of Flow Specification Rules"
+    url: https://www.rfc-editor.org/rfc/rfc8955.txt
+- id: spri-qz-19-04
+  objective: "1.5.10"
+  difficulty: 2
+  status: draft
+  type: single
+  stem:
+    en: |
+      On R1 (IOS XR), a FlowSpec rule is valid and best in the BGP table, but the customer says that the flood goes on. The engineer wants to know how many packets match the rule on R1, and how many of them R1 drops.
+
+      Which command gives this information?
+  body:
+    options:
+    - id: a
+      text:
+        en: "`show bgp ipv4 flowspec`"
+    - id: b
+      text:
+        en: "`show policy-map transient targets type pbr`"
+    - id: c
+      text:
+        en: "`show flowspec summary`"
+    - id: d
+      text:
+        en: "`show flowspec ipv4 detail`"
+  answer:
+    optionId: d
+  explanation:
+    correct:
+      en: |
+        The FlowSpec manager keeps the counters. With `detail`, the command shows each rule with its actions and the number of matched, transmitted and dropped packets.
+    options:
+      a:
+        en: "This command shows that the rule has arrived by BGP, with its conditions and communities. It has no packet counter."
+      b:
+        en: "This command lists the interfaces on which the rules are programmed."
+      c:
+        en: "This command gives the number of tables and flows, without the counters of a rule."
+  references:
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing BGP Flowspec [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-bgp-flowspec.html
+- id: spri-qz-19-05
+  objective: "1.5.10"
+  difficulty: 2
+  status: draft
+  type: single
+  stem:
+    en: |
+      The edge routers of AS 64500 receive their FlowSpec rules from one controller, by one iBGP session each. During an attack, the controller restarts. Its sessions go down, and the flood reaches the customer again within minutes. No session uses graceful restart.
+
+      What should the provider do to prevent this?
+  body:
+    options:
+    - id: a
+      text:
+        en: "Disable the FlowSpec validation on the edge routers"
+    - id: b
+      text:
+        en: "Configure `local-install interface-all` on the controller"
+    - id: c
+      text:
+        en: "Announce the rules from a second controller too"
+    - id: d
+      text:
+        en: "Announce the rules with a higher traffic rate"
+  answer:
+    optionId: c
+  explanation:
+    correct:
+      en: |
+        The rules are BGP routes. When the session that brings them goes down, the router removes them, as it does with unicast routes. A second source of the same rules, with its own sessions, keeps them on the edge routers.
+    options:
+      a:
+        en: "The rules were valid before the restart. They disappeared because the session closed."
+      b:
+        en: "This command installs rules on the interfaces of a router. It doesn't keep the rules of the edge routers."
+      d:
+        en: "A higher rate lets more of the flood pass, and the rule would disappear in the same way."
+  references:
+  - title: "RFC 8955: Dissemination of Flow Specification Rules"
+    url: https://www.rfc-editor.org/rfc/rfc8955.txt
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing BGP Flowspec [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-bgp-flowspec.html
+- id: spri-qz-19-06
+  objective: "1.5.10"
+  difficulty: 3
+  status: draft
+  type: multi
+  shuffle: false
+  stem:
+    en: |
+      A FlowSpec rule has four components. The exhibit shows them, with five packets that arrive on an edge router. None of the packets is a fragment, and the length is the one of the IP packet.
+
+      Which two packets match the rule? (Choose two.)
+  exhibits:
+  - id: e1
+    title:
+      en: "Rule and packets"
+    body:
+      en: |
+        ```text
+        Rule:  Destination prefix (type 1)   203.0.113.0/28
+               IP protocol (type 3)          17
+               Port (type 4)                 53 or 123
+               Packet length (type 10)       1000 or more
+
+        Packet  Protocol  Source              Destination          Length
+        P1      UDP       198.51.100.7:53     203.0.113.16:4500    1400
+        P2      UDP       198.51.100.7:4500   203.0.113.14:123     1000
+        P3      TCP       198.51.100.8:53     203.0.113.10:4500    1400
+        P4      UDP       198.51.100.8:123    203.0.113.10:4500    468
+        P5      UDP       198.51.100.9:53     203.0.113.10:4500    1200
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "P1"
+    - id: b
+      text:
+        en: "P2"
+    - id: c
+      text:
+        en: "P3"
+    - id: d
+      text:
+        en: "P4"
+    - id: e
+      text:
+        en: "P5"
+    choose: 2
+  answer:
+    optionIds:
+    - b
+    - e
+  explanation:
+    correct:
+      en: |
+        A packet must satisfy all the components. Inside one component, a single value is enough: 53 or 123. The component of type 4 is true if the source port **or** the destination port has the value, so P2 matches with its destination port and P5 with its source port. Both are UDP, go to an address from .0 to .15 and have at least 1,000 bytes.
+    options:
+      a:
+        en: "203.0.113.0/28 ends at 203.0.113.15. The address .16 is outside."
+      c:
+        en: "The protocol is TCP, number 6. The rule asks for 17, UDP."
+      d:
+        en: "The packet is shorter than 1,000 bytes."
+  references:
+  - title: "RFC 8955: Dissemination of Flow Specification Rules"
+    url: https://www.rfc-editor.org/rfc/rfc8955.txt
+  - title: "IP Routing Configuration Guide for Cisco Routing Platforms, IOS XE Releases - BGP Flow Specification Client [Cisco IOS XE 26] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/ip-routing/b-ip-routing/m_bgp-flow-specification-client.html
+- id: spri-qz-19-07
+  objective: "1.5.10"
+  difficulty: 3
+  status: draft
+  type: dragdrop
+  stem:
+    en: |
+      R1 runs IOS XR and receives FlowSpec rules from a controller by iBGP. On four days, a rule didn't stop a flood that entered by an interface of R1. This interface was always in the list of `show policy-map transient targets type pbr`.
+
+      Drag the causes on the left to the evidence on the right. Each cause can be used once or not at all.
+  body:
+    reuse: false
+    items:
+    - id: c1
+      text:
+        en: "The action of the rule isn't a drop"
+    - id: c2
+      text:
+        en: "The conditions of the rule don't describe the flood"
+    - id: c3
+      text:
+        en: "The FlowSpec address family is missing for the neighbor on R1"
+    - id: c4
+      text:
+        en: "The rule fails the validation on R1"
+    - id: c5
+      text:
+        en: "The traffic rate of the rule is 0"
+    targets:
+    - id: t1
+      text:
+        en: "The unicast routes of the controller arrive, but the FlowSpec table of R1 is empty. Another client has the rule"
+    - id: t2
+      text:
+        en: "`show bgp ipv4 flowspec` shows the rule, without the mark `valid`"
+    - id: t3
+      text:
+        en: "The rule is installed, and its counter `Matched` stays at 0"
+    - id: t4
+      text:
+        en: "The rule is installed. `Matched` and `Transmitted` increase together, and `Dropped` stays at 0"
+  answer:
+    mapping:
+      t1: c3
+      t2: c4
+      t3: c2
+      t4: c1
+  explanation:
+    correct:
+      en: |
+        Follow the rule from BGP to the packets. No rule at all, while the unicast session works, points to the address family. A rule that isn't valid stops at the validation. An installed rule without any match describes other packets than those of the flood. If the packets match and are transmitted, the rule marks, polices or redirects them.
+    options:
+      c5:
+        en: "A rate of 0 is a drop: `Dropped` would increase with `Matched`, and the flood would stop."
+  references:
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing BGP Flowspec [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-bgp-flowspec.html
+  - title: "RFC 8955: Dissemination of Flow Specification Rules"
+    url: https://www.rfc-editor.org/rfc/rfc8955.txt
+- id: spri-qz-19-08
+  objective: "1.5.10"
+  difficulty: 3
+  status: draft
+  type: single
+  stem:
+    en: |
+      AS 64500 wants to send a suspect flow to a scrubbing center that is connected to the VRF SCRUB on R1 (IOS XR). The controller announces a rule with the action "redirect to route target 64500:666". On R1, the rule is valid and installed, and the VRF has a default route to the scrubbing center. The flow still follows the global routing table.
+
+      Based on the exhibit, which change on R1 makes the redirection work?
+  exhibits:
+  - id: e1
+    title:
+      en: "R1 (IOS XR)"
+    body:
+      en: |
+        ```text
+        vrf SCRUB
+         address-family ipv4 unicast
+          import route-target
+           64500:66
+          !
+          export route-target
+           64500:666
+          !
+         !
+        !
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "Import the route target 64500:666 in the VRF SCRUB"
+    - id: b
+      text:
+        en: "Remove the export of 64500:666 from the VRF SCRUB"
+    - id: c
+      text:
+        en: "Move the interface where the flow enters into the VRF SCRUB"
+    - id: d
+      text:
+        en: "Add a static route to the victim in the VRF SCRUB"
+  answer:
+    optionId: a
+  explanation:
+    correct:
+      en: |
+        The rule doesn't contain the name of a VRF. It contains a route target, and the router sends the flow to the VRF whose **import** list contains this value. SCRUB imports 64500:66 only, so no VRF corresponds to the rule.
+    options:
+      b:
+        en: "The export list marks the routes that leave the VRF. It isn't used to choose the VRF, and its removal changes nothing."
+      c:
+        en: "All the traffic of this interface would enter the VRF, not only the suspect flow."
+      d:
+        en: "The VRF already has a default route to the scrubbing center. The packets don't reach the VRF."
+  references:
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing BGP Flowspec [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-bgp-flowspec.html
+  - title: "RFC 8955: Dissemination of Flow Specification Rules"
+    url: https://www.rfc-editor.org/rfc/rfc8955.txt
+- id: spri-qz-19-09
+  objective: "1.5.10"
+  difficulty: 3
+  status: draft
+  type: single
+  stem:
+    en: |
+      The edge routers drop a flood with rule F, announced by the controller of their own AS. Rule F has two components: destination 203.0.113.10/32 and protocol 17. The monitoring station 198.51.100.7 also sends UDP packets to 203.0.113.10 and must not be blocked. Rule F must stay as it is.
+
+      The routers order the rules as RFC 8955 describes, whatever the order of arrival. They apply only the first rule that matches a packet, and a rule without an action accepts the packet. Which additional rule, without an action, meets the requirement?
+  body:
+    options:
+    - id: a
+      text:
+        en: "Source 198.51.100.7/32 and protocol 17"
+    - id: b
+      text:
+        en: "Destination 203.0.113.0/24 and source 198.51.100.7/32"
+    - id: c
+      text:
+        en: "Protocol 17 and source port 53"
+    - id: d
+      text:
+        en: "Destination 203.0.113.10/32 and source 198.51.100.7/32"
+  answer:
+    optionId: d
+  explanation:
+    correct:
+      en: |
+        The new rule must come before rule F. Both have the same component of type 1, so the next one is compared: the source prefix is type 2, the protocol is type 3, and the lower type comes first. The packets of the station match the new rule and are accepted. The flood continues to rule F.
+    options:
+      a:
+        en: "Its lowest component is type 2. Rule F has a component of type 1, so it comes first and drops the packets."
+      b:
+        en: "The two rules have a destination prefix, and /32 is more specific than /24. Rule F comes first."
+      c:
+        en: "Its lowest component is type 3, after rule F. It also describes packets that don't come from the station."
+  references:
+  - title: "RFC 8955: Dissemination of Flow Specification Rules"
+    url: https://www.rfc-editor.org/rfc/rfc8955.txt
+- id: spri-qz-19-10
+  objective: "1.5.10"
+  difficulty: 3
+  status: draft
+  type: single
+  stem:
+    en: |
+      Customer AS 64497 is connected to R1 and to R5, two edge routers of AS 64500 with a direct iBGP session between them. It announces 203.0.113.0/24 on both links. AS 64500 prefers the link of R5, so the best unicast route of R1 is the one from R5.
+
+      The customer announces a FlowSpec rule for 203.0.113.10/32 on its session with R1 only. R1 validates the rules as RFC 8955 and RFC 9117 describe, and finds this one invalid. The validation and the unicast routing must stay as they are.
+
+      What makes the customer's rule valid on R1?
+  body:
+    options:
+    - id: a
+      text:
+        en: "The customer adds the source prefix of the flood to the rule"
+    - id: b
+      text:
+        en: "The customer announces the rule on its session with R5 too"
+    - id: c
+      text:
+        en: "The customer changes the destination of the rule to 203.0.113.0/24"
+    - id: d
+      text:
+        en: "The customer removes the destination prefix from the rule"
+  answer:
+    optionId: b
+  explanation:
+    correct:
+      en: |
+        The originator of the rule must be the originator of the best unicast route for its destination. On R1, this route comes from R5, but the rule comes from the customer's router, and its AS path isn't empty. On R5, the customer is the originator of both. R5 then sends the rule to R1 by iBGP, and on R1 the rule and the best route have the same originator, R5.
+    options:
+      a:
+        en: "The source prefix isn't part of the validation. The originator is still a different one."
+      c:
+        en: "The best route for this destination is the same /24, and it still comes from R5."
+      d:
+        en: "Without a destination prefix, a rule fails the first condition of the validation."
+  references:
+  - title: "RFC 8955: Dissemination of Flow Specification Rules"
+    url: https://www.rfc-editor.org/rfc/rfc8955.txt
+  - title: "RFC 9117: Revised Validation Procedure for BGP Flow Specifications"
+    url: https://www.rfc-editor.org/rfc/rfc9117.txt

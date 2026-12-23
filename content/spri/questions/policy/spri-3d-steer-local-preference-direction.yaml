@@ -1,0 +1,49 @@
+id: spri-3d-steer-local-preference-direction
+objective: "3.4.2"
+type: single
+difficulty: 1
+status: draft
+stem:
+  en: |
+    Traffic from AS 64496 to 203.0.113.0/24 should leave through R2 and its eBGP neighbor in AS 64501. All the routers of AS 64496 still use R1 and AS 64500.
+
+    What should be changed on R2?
+exhibits:
+  - id: ex1
+    title: { en: "R2, IOS XR" }
+    body: |
+      ```text
+      route-policy PREFER-501
+        if destination in (203.0.113.0/24) then
+          set local-preference 200
+        else
+          pass
+        endif
+      end-policy
+      !
+      router bgp 64496
+       neighbor 192.0.2.6
+        remote-as 64501
+        address-family ipv4 unicast
+         route-policy PASS in
+         route-policy PREFER-501 out
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Attach PREFER-501 to neighbor 192.0.2.6 with `in`" } }
+    - { id: b, text: { en: "Replace the value 200 with 50 in PREFER-501" } }
+    - { id: c, text: { en: "Add `prepend as-path 64496 3` to PREFER-501" } }
+    - { id: d, text: { en: "Attach PREFER-501 to the iBGP neighbor R1 with `in`" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "The path to improve is received from AS 64501, so the policy must act on the inbound routes of this neighbor. R2 then sends the path with local preference 200 to its iBGP neighbors. In the outbound direction, the value is useless, because BGP doesn't send this attribute to an external peer."
+  options:
+    b: { en: "The highest local preference is preferred. The policy would also stay in the wrong direction." }
+    c: { en: "This changes how other networks enter through AS 64501, not how AS 64496 leaves." }
+    d: { en: "R2 would raise the preference of the paths received from R1, which is the wrong exit." }
+references:
+  - title: "How BGP path selection works | BGP Path Selection and Route Preference | BGP Configuration Guide for Cisco 8000 Series Routers, Cisco IOS XR Releases - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/iosxr/cisco8000/bgp/bgp-config-cisco8000/r-wrapper-bgp-path-selection-and-route-preference/pr-how-bgp-path-selection-works.html
+  - title: "RFC 4271: A Border Gateway Protocol 4 (BGP-4)"
+    url: https://www.rfc-editor.org/rfc/rfc4271.txt

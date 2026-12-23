@@ -1,0 +1,53 @@
+id: spcor-4c-shr-xr-target-replaced
+objective: "4.3.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A partner may receive one prefix of the hospital, 198.51.100.64/27. Its VRF imports 64500:77. Since the change in the exhibit on PE1 (IOS XR), the partner has the prefix, but the second site of the hospital, behind PE2, has lost it. The VRF of this site imports 64500:10 only.
+
+    What should be changed on PE1?
+exhibits:
+  - id: ex1
+    title: { en: "PE1, IOS XR" }
+    body: |
+      ```text
+      route-policy SHARE-LAB
+        if destination in (198.51.100.64/27) then
+          set extcommunity rt (64500:77)
+        endif
+        pass
+      end-policy
+      !
+      vrf HOSPITAL
+       address-family ipv4 unicast
+        export route-policy SHARE-LAB
+        export route-target
+         64500:10
+      ```
+  - id: ex2
+    title: { en: "Routes received from PE1 by the route reflector" }
+    body: |
+      ```text
+      Prefix              Route targets
+      198.51.100.0/27     64500:10
+      198.51.100.64/27    64500:77
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Use the policy with `import route-policy` in the VRF" } }
+    - { id: b, text: { en: "Add 64500:77 to the `export route-target` list" } }
+    - { id: c, text: { en: "Add `additive` to the action that sets the route target" } }
+    - { id: d, text: { en: "Remove the prefix from the condition of the policy" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "The second exhibit shows that the prefix now has 64500:77 only: the action replaced the normal route target. With `set extcommunity rt (64500:77) additive`, the route carries both values, so PE2 and the partner import it."
+  options:
+    a: { en: "An import policy acts on the routes that enter the VRF. The route target must be set when the route leaves." }
+    b: { en: "Every prefix of the hospital would then have 64500:77, and the partner would receive them all." }
+    d: { en: "The prefix would keep 64500:10 and return to the second site, but the partner would lose it." }
+references:
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing Routing Policy [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-routing-policy.html

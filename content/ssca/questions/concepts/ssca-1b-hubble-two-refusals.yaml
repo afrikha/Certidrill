@@ -1,0 +1,39 @@
+id: ssca-1b-hubble-two-refusals
+objective: "1.6.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Two teams report that their pods can't use the `orders` service. The exhibit shows the output of the Hubble CLI. Cilium uses its default response for denied traffic.
+
+    What does each client pod observe?
+exhibits:
+  - id: ex1
+    title: { en: "Output of hubble observe (extract)" }
+    body: |
+      ```text
+      default/web-7:42742 -> default/orders-2:80
+        http-request DROPPED (HTTP/1.1 PUT http://orders/export)
+      default/batch-4:42818 <> default/orders-2:80
+        Policy denied DROPPED (TCP Flags: SYN)
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Both pods receive an HTTP 403 response" } }
+    - { id: b, text: { en: "`web-7` gets an HTTP 403 response, `batch-4` a timeout" } }
+    - { id: c, text: { en: "`web-7` gets a timeout, `batch-4` an HTTP 403 response" } }
+    - { id: d, text: { en: "Both pods wait until their connection times out" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "The first flow is an HTTP request that violates a Layer 7 rule: the connection exists, and the proxy answers 403, access denied. The second is the first packet of a TCP connection, refused at Layer 3 or 4. Cilium drops it silently, so the client waits until the timeout."
+  options:
+    a: { en: "The connection of `batch-4` is never established, so it can't carry an HTTP response." }
+    c: { en: "The two results are reversed. Only `web-7` reached the HTTP level." }
+    d: { en: "`web-7` receives an answer, because a violation of a Layer 7 rule doesn't lead to a packet drop." }
+references:
+  - title: "Inspecting Network Flows with the CLI - Cilium documentation"
+    url: https://docs.cilium.io/en/stable/observability/hubble/hubble-cli/
+  - title: "Layer 7 Policies - Cilium documentation"
+    url: https://docs.cilium.io/en/stable/security/policy/layer7/

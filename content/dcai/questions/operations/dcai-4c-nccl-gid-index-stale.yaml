@@ -1,0 +1,42 @@
+id: dcai-4c-nccl-gid-index-stale
+objective: "4.4.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A cluster is upgraded from NCCL 2.20 to NCCL 2.32. The job script is not changed. Since then, jobs on some servers stop at the start with this warning:
+
+    `NCCL WARN Call to ibv_modify_qp failed with error Invalid argument`
+
+    The script sets the variables shown in the exhibit. The RoCEv2 entries don't have the same position in the GID table of every server.
+
+    What should be changed in the script?
+exhibits:
+  - id: ex1
+    title: { en: "Variables in the job script" }
+    body: |
+      ```text
+      export NCCL_DEBUG=WARN
+      export NCCL_SOCKET_IFNAME=ens1f0
+      export NCCL_IB_GID_INDEX=3
+      export NCCL_IB_TC=96
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Remove the line with `NCCL_SOCKET_IFNAME`" } }
+    - { id: b, text: { en: "Remove the line with `NCCL_IB_GID_INDEX`" } }
+    - { id: c, text: { en: "Set `NCCL_DEBUG` to `INFO` on all the servers" } }
+    - { id: d, text: { en: "Set `NCCL_IB_TC` to 0 on all the servers" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      On RoCE, this error typically indicates a wrong GID index. Before NCCL 2.21, the index of the RoCEv2 entry had to be set by hand. NCCL 2.21 and later selects it dynamically, and the variable should no longer be set. The fixed value 3 is wrong on the servers whose GID table has another order.
+  options:
+    a: { en: "This line selects the interface for the initial connections. The error concerns an RDMA queue pair." }
+    c: { en: "More messages would help the analysis, but they don't correct the selection of the GID." }
+    d: { en: "The traffic class controls the marking of the packets. It doesn't cause an invalid argument here." }
+references:
+  - title: "Networking Troubleshooting — NCCL 2.32.3 documentation"
+    url: https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting/networking_troubleshooting.html

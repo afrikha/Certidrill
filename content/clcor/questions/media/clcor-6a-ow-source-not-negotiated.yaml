@@ -1,0 +1,40 @@
+id: clcor-6a-ow-source-not-negotiated
+objective: "6.1.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    On calls through a CUBE on IOS XE, the employees don't hear the outside party. The media of the calls is `sendrecv`, in both directions. A capture on the outside interface of CUBE shows voice packets that arrive from the provider, but the `rx` counter of the provider's leg stays at 0. Counters work for other trunks.
+
+    Based on the exhibit, why does CUBE drop these packets?
+exhibits:
+  - id: ex1
+    title: { en: "SDP bodies and one captured packet" }
+    body: |
+      ```text
+      SDP of CUBE                       SDP of the provider
+      c=IN IP4 198.51.100.10            c=IN IP4 203.0.113.40
+      m=audio 16500 RTP/AVP 0 101       m=audio 31000 RTP/AVP 0 101
+
+      Captured packet
+      203.0.113.41:31000 -> 198.51.100.10:16500
+      UDP, RTP payload type 0, DSCP 0
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Their destination port isn't the port that CUBE announced." } }
+    - { id: b, text: { en: "Their source address wasn't announced in the signaling." } }
+    - { id: c, text: { en: "Their marking is DSCP 0, and CUBE expects the value EF." } }
+    - { id: d, text: { en: "Their payload type 0 isn't in the SDP of the provider." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "The provider announced 203.0.113.40 in its SDP, but its packets come from 203.0.113.41. On IOS XE, a voice router drops the RTP packets whose source address or port wasn't negotiated in the signaling. This protection is always active. The provider must send from the address that it announces, or CUBE needs an exception such as `nat force-on`."
+  options:
+    a: { en: "The packets go to port 16500, the port in the SDP of CUBE." }
+    c: { en: "The marking decides the treatment in a queue. It isn't a condition for the relay of the media." }
+    d: { en: "Payload type 0 is the first format in the `m=` line of the provider." }
+references:
+  - title: "RTP Source Validation in IOS and IOS-XE Voice Routers"
+    url: https://www.cisco.com/c/en/us/support/docs/unified-communications/unified-border-element/214338-rtp-source-validation-in-ios-and-ios-xe.html

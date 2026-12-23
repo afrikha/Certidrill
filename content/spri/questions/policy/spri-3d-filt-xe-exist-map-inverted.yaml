@@ -1,0 +1,43 @@
+id: spri-3d-filt-xe-exist-map-inverted
+objective: "3.4.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    R2 (IOS XE) must announce 203.0.113.0/24 to its backup provider, 198.51.100.2, only while the route 192.0.2.0/24 of the main provider is missing from the BGP table. In practice, R2 announces the prefix when the main provider works and withdraws it when the main provider fails.
+
+    What should be changed?
+exhibits:
+  - id: ex1
+    title: { en: "R2, IOS XE" }
+    body: |
+      ```text
+      ip prefix-list OUR-PFX seq 5 permit 203.0.113.0/24
+      ip prefix-list MAIN-UP seq 5 permit 192.0.2.0/24
+      !
+      route-map ADVERTISE permit 10
+       match ip address prefix-list OUR-PFX
+      route-map TRACK permit 10
+       match ip address prefix-list MAIN-UP
+      !
+      router bgp 64500
+       neighbor 198.51.100.2 advertise-map ADVERTISE exist-map TRACK
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Exchange the two prefix lists in the route maps" } }
+    - { id: b, text: { en: "Replace `exist-map` with `non-exist-map`" } }
+    - { id: c, text: { en: "Replace `permit` with `deny` in route map ADVERTISE" } }
+    - { id: d, text: { en: "Add `permit 20` without a match to route map TRACK" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "With `exist-map`, the prefix is announced while the tracked route is in the BGP table. With `non-exist-map`, it is announced while the tracked route is absent. A backup announcement needs the second form."
+  options:
+    a: { en: "R2 would announce the prefix of the provider under the condition that its own prefix exists." }
+    c: { en: "This route map selects the prefix to announce. With `deny`, it would select nothing." }
+    d: { en: "TRACK would then match any route, so the condition would be true almost all the time." }
+references:
+  - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - BGP 4 [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_irg-bgp4.html

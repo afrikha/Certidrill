@@ -1,0 +1,505 @@
+chapter: 17-session-interdomain-security
+questions:
+- id: spri-qz-17-01
+  objective: "1.5.5"
+  difficulty: 1
+  status: draft
+  type: single
+  stem:
+    en: |
+      PE1 runs IOS XR and has `ttl-security` for a directly connected eBGP neighbor. A distant host sends packets that carry the neighbor's source address. They leave the host with a TTL of 255 and cross four routers before PE1.
+
+      What happens to these packets?
+  body:
+    options:
+    - id: a
+      text:
+        en: "They arrive with TTL 251, and PE1 drops them and sends an ICMP message"
+    - id: b
+      text:
+        en: "They arrive with TTL 251, and PE1 drops them without an ICMP message"
+    - id: c
+      text:
+        en: "They arrive with TTL 251, and PE1 accepts them because fewer than five hops are missing"
+    - id: d
+      text:
+        en: "They arrive with TTL 255, and PE1 accepts them because the source address is correct"
+  answer:
+    optionId: b
+  explanation:
+    correct:
+      en: |
+        Each of the four routers subtracts one: 255 - 4 = 251. For an adjacent neighbor, IOS XR accepts a TTL of 255 only. It discards the other packets silently, so the sender learns nothing.
+    options:
+      a:
+        en: "The packets are dropped, but no ICMP message is created."
+      c:
+        en: "IOS XR has no margin for an adjacent neighbor: only 255 is accepted."
+      d:
+        en: "Every router that forwards a packet lowers the TTL. A distant host can't make a packet arrive with 255."
+  references:
+  - title: "BGP Configuration Guide for Cisco 8000 Series Routers, Cisco IOS XR Releases - BGP eBGP security GTSM"
+    url: https://www.cisco.com/c/en/us/td/docs/iosxr/cisco8000/bgp/bgp-config-cisco8000/r-wrapper-bgp-session-security-mechanisms/c-bgp-ebgp-security-gtsm.html
+  - title: "RFC 5082: The Generalized TTL Security Mechanism (GTSM)"
+    url: https://www.rfc-editor.org/rfc/rfc5082.txt
+- id: spri-qz-17-02
+  objective: "1.5.5"
+  difficulty: 1
+  status: draft
+  type: single
+  stem:
+    en: |
+      A network has never published a ROA for its prefix, 198.51.100.0/24, and no ROA of another network covers this prefix. A router with origin validation receives the route.
+
+      Which validation state does the route have?
+  body:
+    options:
+    - id: a
+      text:
+        en: "Not found"
+    - id: b
+      text:
+        en: "Invalid"
+    - id: c
+      text:
+        en: "Valid"
+    - id: d
+      text:
+        en: "Disabled"
+  answer:
+    optionId: a
+  explanation:
+    correct:
+      en: |
+        Not found means that no entry of the validated list covers the prefix. It says nothing against the route: this is the state of every prefix that nobody has signed.
+    options:
+      b:
+        en: "Invalid needs an entry that covers the prefix, with another origin AS or a shorter maximum length."
+      c:
+        en: "Valid needs an entry that matches the prefix, its length and its origin AS."
+      d:
+        en: "This mark means that the router doesn't compute the states. It isn't a result of the comparison."
+  references:
+  - title: "RFC 6811: BGP Prefix Origin Validation"
+    url: https://www.rfc-editor.org/rfc/rfc6811.txt
+  - title: "Understand BGP RPKI With XR7 Cisco8000 Whitepaper"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/217020-bgp-rpki-with-xr7-cisco8000-whitepaper.html
+- id: spri-qz-17-03
+  objective: "1.5.5"
+  difficulty: 2
+  status: draft
+  type: single
+  stem:
+    en: |
+      PE1 (IOS XR, AS 64496) has a BGP role configured for each of its eBGP neighbors: a provider, AS 64510, a peer and several customers. The neighbors declare the matching roles, and the route policies let all routes pass.
+
+      PE1 receives 198.51.100.0/24 from its provider, without the OTC attribute. To which eBGP neighbors does PE1 announce the route, and with which OTC value?
+  body:
+    options:
+    - id: a
+      text:
+        en: "To the customers and the peer, with OTC 64510"
+    - id: b
+      text:
+        en: "To the customers and the peer, with OTC 64496"
+    - id: c
+      text:
+        en: "To the customers only, with OTC 64496"
+    - id: d
+      text:
+        en: "To the customers only, with OTC 64510"
+  answer:
+    optionId: d
+  explanation:
+    correct:
+      en: |
+        A route from a provider without OTC receives the AS number of the provider, 64510, when it arrives. A route that has OTC may only go down: PE1 announces it to its customers and never to a peer or a provider. The value stays as it is.
+    options:
+      a:
+        en: "The value is right, but a route with OTC isn't announced to a peer."
+      b:
+        en: "The peer must not receive the route, and the attribute was already set to 64510 at the entry."
+      c:
+        en: "PE1 writes its own number only on a route that has no OTC when it leaves. This one received its value at the entry."
+  references:
+  - title: "RFC 9234: Route Leak Prevention and Detection Using Roles in UPDATE and OPEN Messages"
+    url: https://www.rfc-editor.org/rfc/rfc9234.txt
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing BGP [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-bgp.html
+- id: spri-qz-17-04
+  objective: "1.5.5"
+  difficulty: 2
+  status: draft
+  type: single
+  stem:
+    en: |
+      AS 64500 announces 203.0.113.0/24. Its only ROA is for this prefix, with a maximum length of 24. To share its inbound traffic between two links, AS 64500 now also has to announce 203.0.113.0/25 and 203.0.113.128/25. Its providers reject Invalid routes.
+
+      What should AS 64500 do, in accordance with the advice of RFC 9319?
+  body:
+    options:
+    - id: a
+      text:
+        en: "Announce both /25 prefixes, then publish the ROAs that cover them"
+    - id: b
+      text:
+        en: "Publish ROAs for exactly the two /25 prefixes, then announce them"
+    - id: c
+      text:
+        en: "Raise the maximum length of the ROA to 32, then announce the /25 prefixes"
+    - id: d
+      text:
+        en: "Announce both /25 prefixes, because the ROA of the /24 already covers them"
+  answer:
+    optionId: b
+  explanation:
+    correct:
+      en: |
+        With the present ROA, a /25 is covered but longer than 24, so it is Invalid and the providers reject it. The ROAs must exist before the announcement. RFC 9319 advises authorizing only the prefixes that are really announced.
+    options:
+      a:
+        en: "Until the ROAs are published and downloaded, the /25 routes are Invalid and rejected."
+      c:
+        en: "The routes would be Valid, but so would a forged announcement of any longer prefix with the origin 64500. This is what RFC 9319 advises against."
+      d:
+        en: "The ROA covers them, and this is why they are Invalid: it doesn't allow their length."
+  references:
+  - title: "RFC 9319: The Use of maxLength in the Resource Public Key Infrastructure (RPKI)"
+    url: https://www.rfc-editor.org/rfc/rfc9319.txt
+  - title: "RFC 6811: BGP Prefix Origin Validation"
+    url: https://www.rfc-editor.org/rfc/rfc6811.txt
+- id: spri-qz-17-05
+  objective: "1.5.5"
+  difficulty: 2
+  status: draft
+  type: single
+  stem:
+    en: |
+      PE1 and CE1 protect their eBGP session with TCP-AO. In each key, the send lifetime and the accept lifetime are the same. The secrets, the algorithms and the IDs match, and both clocks are synchronized. A router uses a key only during its lifetime. The session worked for months, then went down on 1 July at 00:00 and doesn't come back.
+
+      Based on the exhibit, what is the cause?
+  exhibits:
+  - id: e1
+    title:
+      en: "Lifetimes of the keys on PE1 and CE1"
+    body:
+      en: |
+        ```text
+        Router   Key   Valid from          Valid until
+        PE1      1     1 January, 00:00    1 July, 00:00
+        PE1      2     24 June, 00:00      no end
+        CE1      1     1 January, 00:00    1 July, 00:00
+        CE1      2     8 July, 00:00       no end
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "PE1 has two valid keys in the last week of June"
+    - id: b
+      text:
+        en: "Key 1 ends at the same time on both routers"
+    - id: c
+      text:
+        en: "CE1 has no valid key from 1 July to 8 July"
+    - id: d
+      text:
+        en: "Key 2 has no end date on the two routers"
+  answer:
+    optionId: c
+  explanation:
+    correct:
+      en: |
+        A session needs a key that is valid on both routers at the same time. On 1 July, key 1 ends, and key 2 is valid on PE1 only. CE1 has to wait until 8 July, or its key 2 must start earlier, before the end of key 1.
+    options:
+      a:
+        en: "Overlapping lifetimes are what makes a change of key possible without closing the session."
+      b:
+        en: "This is normal. The problem is that the next key isn't ready on one of the routers."
+      d:
+        en: "A key without an end date stays valid. It doesn't close a session."
+  references:
+  - title: "RFC 5925: The TCP Authentication Option"
+    url: https://www.rfc-editor.org/rfc/rfc5925.txt
+  - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - BGP Support for TCP Authentication Option"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_bgp-support-for-tcp-ao.html
+- id: spri-qz-17-06
+  objective: "1.5.5"
+  difficulty: 3
+  status: draft
+  type: multi
+  stem:
+    en: |
+      PE1 runs IOS XR. In its IPv6 unicast address family, `bgp origin-as validation enable` and `bgp bestpath origin-as use validity` are configured, without `allow invalid`. The exhibit shows all the entries of the validated list that concern 2001:db8::/32. PE1 receives five routes from eBGP neighbors.
+
+      Which two routes can PE1 use as best path? (Choose two.)
+  exhibits:
+  - id: e1
+    title:
+      en: "Entries that PE1 received from the validation server"
+    body:
+      en: |
+        ```text
+        Prefix                  Maximum length    Origin AS
+        2001:db8:40::/44        48                64500
+        2001:db8:45::/48        48                64501
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "2001:db8:46::/48, AS path `64511 64501`"
+    - id: b
+      text:
+        en: "2001:db8:45::/48, AS path `64511 64500`"
+    - id: c
+      text:
+        en: "2001:db8:4f::/48, AS path `64500 64511`"
+    - id: d
+      text:
+        en: "2001:db8::/40, AS path `64511`"
+    - id: e
+      text:
+        en: "2001:db8:45:8000::/49, AS path `64501`"
+    choose: 2
+  answer:
+    optionIds:
+    - b
+    - d
+  explanation:
+    correct:
+      en: |
+        With `use validity`, only Invalid routes are excluded. 2001:db8:45::/48 with origin 64500 is covered by both entries, and it matches the first one: a single match makes it Valid. 2001:db8::/40 is shorter than both entries, so neither covers it: it is Not found and stays usable.
+    options:
+      a:
+        en: "Only the /44 covers this prefix, and it names AS 64500. The origin is 64501, so the route is Invalid."
+      c:
+        en: "The origin is the last AS of the path, 64511. The /44 covers the prefix and names AS 64500, so the route is Invalid."
+      e:
+        en: "Both entries cover the prefix, but 49 is longer than their maximum length of 48. The route is Invalid."
+  references:
+  - title: "RFC 6811: BGP Prefix Origin Validation"
+    url: https://www.rfc-editor.org/rfc/rfc6811.txt
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing BGP [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-bgp.html
+- id: spri-qz-17-07
+  objective: "1.5.5"
+  difficulty: 3
+  status: draft
+  type: ordering
+  stem:
+    en: |
+      AS 64500 owns 203.0.113.0/24 and has no ROA yet. PE1, in AS 64496, receives the /24 from AS 64500, its customer. It also receives a forged 203.0.113.0/25 from AS 64511, so the traffic to 203.0.113.10 goes to AS 64511. PE1 runs IOS XR, is connected to a validation server by the RTR protocol, computes the states and applies `use validity`.
+
+      AS 64500 now decides to protect its prefix. Which five events follow, in order, until the traffic is correct again? To answer, move the appropriate events from the list to the answer area and arrange them in the correct order.
+  body:
+    count: 5
+    actions:
+    - id: s1
+      text:
+        en: "PE1 finds the /25 Invalid and removes it from the candidates for best path"
+    - id: s2
+      text:
+        en: "AS 64500 publishes a ROA for 203.0.113.0/24 with maximum length 24"
+    - id: s3
+      text:
+        en: "PE1 checks the signature of the ROA of AS 64500"
+    - id: s4
+      text:
+        en: "PE1 forwards the packets to 203.0.113.10 with the /24 of its customer"
+    - id: s5
+      text:
+        en: "PE1 receives the new entry from the validation server"
+    - id: s6
+      text:
+        en: "AS 64511 receives the state of its route in a community from PE1"
+    - id: s7
+      text:
+        en: "The validation server downloads the ROA and checks its signature"
+  answer:
+    sequence:
+    - s2
+    - s7
+    - s5
+    - s1
+    - s4
+  explanation:
+    correct:
+      en: |
+        The owner signs, the validation server downloads and checks, and the router receives only the result, by the RTR protocol. PE1 then compares its routes with the new list: the /25 is covered, but it has the wrong origin and is too long. Without the /25, the longest match for 203.0.113.10 is the /24 of the customer.
+    options:
+      s3:
+        en: "The router doesn't handle signatures. The validation server does this work and sends a list of prefixes, maximum lengths and origin AS numbers."
+      s6:
+        en: "The state isn't sent to eBGP neighbors, and the correction doesn't depend on AS 64511."
+  references:
+  - title: "RFC 6811: BGP Prefix Origin Validation"
+    url: https://www.rfc-editor.org/rfc/rfc6811.txt
+  - title: "Understand BGP RPKI With XR7 Cisco8000 Whitepaper"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/217020-bgp-rpki-with-xr7-cisco8000-whitepaper.html
+- id: spri-qz-17-08
+  objective: "1.5.5"
+  difficulty: 3
+  status: draft
+  type: single
+  stem:
+    en: |
+      PE1 and PE3 run IOS XR in AS 64496 and are iBGP neighbors. Both are connected to the validation server, and both have `bgp origin-as validation enable`. Only PE3 has `bgp bestpath origin-as use validity`. A route is received by PE1 from AS 64511, an eBGP neighbor.
+
+      PE1 marks the route Invalid. PE3 must not use Invalid routes, but it uses this one. Based on the exhibit, which command corrects the problem?
+  exhibits:
+  - id: e1
+    title:
+      en: "PE1 and PE3 (IOS XR), lines of the same prefix"
+    body:
+      en: |
+        ```text
+        RP/0/RP0/CPU0:PE1# show bgp origin-as validity
+        Origin-AS validation codes: V valid, I invalid, N not-found, D disabled
+            Network            Next Hop         Metric LocPrf Weight Path
+        I*> 203.0.113.0/25     192.0.2.6                           0 64511 i
+
+        RP/0/RP0/CPU0:PE3# show bgp origin-as validity
+        Origin-AS validation codes: V valid, I invalid, N not-found, D disabled
+            Network            Next Hop         Metric LocPrf Weight Path
+        N*>i203.0.113.0/25     10.0.0.11               100         0 64511 i
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "On PE3, `bgp bestpath origin-as allow invalid`"
+    - id: b
+      text:
+        en: "On PE3, `bgp origin-as validation signal ibgp`"
+    - id: c
+      text:
+        en: "On PE1, `send-community-ebgp` for AS 64511"
+    - id: d
+      text:
+        en: "On PE1, `bgp origin-as validation signal ibgp`"
+  answer:
+    optionId: d
+  explanation:
+    correct:
+      en: |
+        A router checks the routes from its eBGP neighbors. It doesn't compare an iBGP route with its own list: it takes the state from an extended community that the sender adds, and assumes Not found when there is none. PE1 knows that the route is Invalid and must signal it to its iBGP neighbors.
+    options:
+      a:
+        en: "This command lets Invalid routes stay candidates for best path. It would do the opposite of the requirement."
+      b:
+        en: "The command acts on the router that sends the route. PE3 is the one that receives it."
+      c:
+        en: "The state must reach PE3, which is an iBGP neighbor. An eBGP neighbor must not receive it."
+  references:
+  - title: "Understand BGP RPKI With XR7 Cisco8000 Whitepaper"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/217020-bgp-rpki-with-xr7-cisco8000-whitepaper.html
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing BGP [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-bgp.html
+- id: spri-qz-17-09
+  objective: "1.5.5"
+  difficulty: 3
+  status: draft
+  type: multi
+  shuffle: false
+  stem:
+    en: |
+      PE1 (IOS XR, AS 64496) has BGP roles with all its eBGP neighbors. The route policies let all routes pass, and origin validation isn't used. The exhibit shows five routes to different prefixes as they arrive on PE1.
+
+      Which two routes does PE1 treat as leaks, so that they can't become best path? (Choose two.)
+  exhibits:
+  - id: e1
+    title:
+      en: "Routes received by PE1"
+    body:
+      en: |
+        ```text
+        Route   Neighbor's AS and role    AS path              OTC
+        R1      64500, customer           64500 64510 64505    none
+        R2      64501, customer           64501 64505          64501
+        R3      64511, peer               64511 64502          64511
+        R4      64511, peer               64511 64505          64505
+        R5      64510, provider           64510 64505          64505
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "R1"
+    - id: b
+      text:
+        en: "R2"
+    - id: c
+      text:
+        en: "R3"
+    - id: d
+      text:
+        en: "R4"
+    - id: e
+      text:
+        en: "R5"
+    choose: 2
+  answer:
+    optionIds:
+    - b
+    - d
+  explanation:
+    correct:
+      en: |
+        A customer must never send a route that has OTC, whatever the value, so R2 is a leak. From a peer, OTC is accepted only if it contains the peer's own AS number: R4 contains 64505, so the peer received this route from somewhere above or beside it and shouldn't have passed it on.
+    options:
+      a:
+        en: "The path looks like a leak through the customer, but the check looks at OTC only. Without the attribute, a route from a customer is accepted."
+      c:
+        en: "The value is the AS number of the peer itself: the peer marked the route when it sent it. This is correct."
+      e:
+        en: "A provider may send any route to its customer, with or without OTC."
+  references:
+  - title: "RFC 9234: Route Leak Prevention and Detection Using Roles in UPDATE and OPEN Messages"
+    url: https://www.rfc-editor.org/rfc/rfc9234.txt
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing BGP [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-bgp.html
+- id: spri-qz-17-10
+  objective: "1.5.5"
+  difficulty: 3
+  status: draft
+  type: single
+  stem:
+    en: |
+      AS 64496 connects a customer, AS 64500, to PE1 (IOS XR). The customer also buys transit from AS 64510. After an error on its router, the customer announces to PE1 many routes that it learned from AS 64510, without the OTC attribute. PE1 gives customer routes local preference 200, so a large part of the traffic of AS 64496 now crosses the customer's small link.
+
+      The session uses TTL security and TCP-AO. PE1 already excludes Invalid routes. The leaked routes have the correct origin AS and are Valid or Not found. The routers of the customer and of AS 64510 don't support BGP roles. The customer's own prefixes must stay reachable by this session.
+
+      Which change on PE1 stops the leak?
+  body:
+    options:
+    - id: a
+      text:
+        en: "An inbound policy that accepts only the prefixes registered for AS 64500"
+    - id: b
+      text:
+        en: "An inbound policy that accepts only the routes whose state is Valid"
+    - id: c
+      text:
+        en: "The command `otc-local-role provider` for the neighbor in AS 64500"
+    - id: d
+      text:
+        en: "The command `otc-local-role provider strict` for the neighbor in AS 64500"
+  answer:
+    optionId: a
+  explanation:
+    correct:
+      en: |
+        Only a list of the expected prefixes works here without any help from the other networks. The session is authentic and the origins are right, so the session protections and origin validation see nothing wrong. The roles need the OTC attribute or a neighbor that supports them.
+    options:
+      b:
+        en: "Some of the leaked routes are Valid, because their origin is correct. This policy would let them pass."
+      c:
+        en: "In loose mode, the session comes up, but a customer's route without OTC is accepted. Nobody before PE1 has added the attribute."
+      d:
+        en: "In strict mode, the neighbor must declare its role. The customer's router can't, so the session would stay down with the customer's own prefixes."
+  references:
+  - title: "RFC 9234: Route Leak Prevention and Detection Using Roles in UPDATE and OPEN Messages"
+    url: https://www.rfc-editor.org/rfc/rfc9234.txt
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing BGP [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-bgp.html

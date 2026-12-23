@@ -1,0 +1,46 @@
+id: ssca-1b-cilium-fqdn-without-dns-rule
+objective: "1.6.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The exhibit shows the outbound rules of the `billing` pods in a cluster that uses Cilium. The pods resolve `api.example.com`, but their connections to it on port 443 are dropped.
+
+    What is missing from the policy?
+exhibits:
+  - id: ex1
+    title: { en: "Outbound rules of the policy (extract)" }
+    body: |
+      ```yaml
+      egress:
+      - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+        toPorts:
+        - ports: [{ port: "53", protocol: ANY }]
+      - toFQDNs:
+        - matchName: "api.example.com"
+        toPorts:
+        - ports: [{ port: "443", protocol: TCP }]
+      ```
+body:
+  options:
+    - { id: a, text: { en: "A `rules.dns` section in the rule for port 53" } }
+    - { id: b, text: { en: "A `toCIDRs` entry in the rule with `toFQDNs`" } }
+    - { id: c, text: { en: "A deny rule for all the other domain names" } }
+    - { id: d, text: { en: "An `http` section in the rule for port 443" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "Cilium learns the addresses of a domain name from the DNS responses that pass through its DNS proxy. The proxy sees them only if a Layer 7 rule, `rules.dns`, allows the DNS requests. Here, DNS is allowed at Layer 4 only, so no address is associated with the name."
+  options:
+    b: { en: "A rule with `toFQDNs` can't contain another Layer 3 selector such as `toCIDRs`." }
+    c: { en: "Deny policies don't support `toFQDNs`, and the other destinations are already refused by default." }
+    d: { en: "An HTTP section is optional with `toFQDNs`, and would only restrict the traffic further." }
+references:
+  - title: "Layer 3 Policies - Cilium documentation"
+    url: https://docs.cilium.io/en/stable/security/policy/layer3/
+  - title: "Deny Policies - Cilium documentation"
+    url: https://docs.cilium.io/en/stable/security/policy/deny/

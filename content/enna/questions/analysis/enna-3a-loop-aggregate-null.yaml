@@ -1,0 +1,43 @@
+id: enna-3a-loop-aggregate-null
+objective: "3.1.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Branch router BR1 owns several subnets of 10.20.0.0/16. Tests to its existing subnets succeed. A test to 10.20.77.5, whose subnet was removed last week, shows a loop between HQ1 (10.0.0.1) and BR1 (10.0.0.2) that wastes the WAN capacity.
+
+    Which change stops the loop and keeps the other destinations reachable?
+exhibits:
+  - id: ex1
+    title: { en: "Routes of the two routers (extracts)" }
+    body: |
+      ```text
+      HQ1# show ip route static
+      S     10.20.0.0/16 [1/0] via 10.0.0.2
+
+      BR1# show ip route
+      S*    0.0.0.0/0 [1/0] via 10.0.0.1
+      C     10.20.10.0/24 is directly connected, Vlan10
+      C     10.20.20.0/24 is directly connected, Vlan20
+      C     10.20.30.0/24 is directly connected, Vlan30
+      ```
+body:
+  options:
+    - { id: a, text: { en: "A route on BR1 for 10.20.0.0/16 to Null0" } }
+    - { id: b, text: { en: "A route on HQ1 for 10.20.0.0/16 to Null0" } }
+    - { id: c, text: { en: "A default route on HQ1 through 10.0.0.2" } }
+    - { id: d, text: { en: "A lower distance for the default route of BR1" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "HQ1 sends the whole /16 to BR1. BR1 has no subnet for 10.20.77.5, so it follows its default route back to HQ1. A static route to Null0 for the whole block on BR1 is more specific than the default route, so BR1 discards the packets for unused addresses. The connected /24 subnets are more specific still, so the existing addresses stay reachable."
+  options:
+    b: { en: "HQ1 has a static route for the same prefix toward BR1. Discarding the /16 on HQ1 would affect the existing branch subnets." }
+    c: { en: "HQ1 already sends 10.20.77.5 to BR1 with the /16. A default route doesn't change this decision." }
+    d: { en: "The distance only chooses between sources of the same prefix. BR1 would still use the default route for 10.20.77.5." }
+references:
+  - title: "RFC 4632: Classless Inter-domain Routing (CIDR): The Internet Address Assignment and Aggregation Plan"
+    url: https://www.rfc-editor.org/rfc/rfc4632.html
+  - title: "Use a Static Route to the Null0 Interface for Loop Prevention - Cisco"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/ip-routed-protocols/14956-route-to-null-interface.html

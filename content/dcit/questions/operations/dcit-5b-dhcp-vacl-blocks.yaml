@@ -1,0 +1,44 @@
+id: dcit-5b-dhcp-vacl-blocks
+objective: "5.3.3"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    DHCP snooping protects VLAN 100 on N9K-1, and the DHCP server is behind Ethernet1/49. After last night's change, shown in the exhibit, new clients of VLAN 100 get no address. Hosts that already have a lease still communicate.
+
+    Which correction restores DHCP?
+exhibits:
+  - id: ex1
+    title: { en: "Configuration of N9K-1 after the change" }
+    body: |
+      ```text
+      ip access-list SRV-TRAFFIC
+        10 permit tcp any any
+        20 permit icmp any any
+      vlan access-map VL100 10
+        match ip address SRV-TRAFFIC
+        action forward
+      vlan filter VL100 vlan-list 100
+
+      interface Ethernet1/49
+        switchport mode trunk
+        ip dhcp snooping trust
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Configure `ip dhcp snooping trust` on the access ports of the clients." } }
+    - { id: b, text: { en: "Add a static entry with `ip source binding` for each new client." } }
+    - { id: c, text: { en: "Configure `ip arp inspection trust` on Ethernet1/49 as well." } }
+    - { id: d, text: { en: "Permit the DHCP traffic between server and clients in the VLAN filter." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "A VLAN access map on a snooping VLAN must permit the DHCP traffic between the servers and the hosts. The ACL of the change permits only TCP and ICMP, and DHCP uses UDP. The uplink is already trusted, so snooping isn't the cause."
+  options:
+    a: { en: "The server is behind Ethernet1/49, which is trusted. Trusted access ports would only remove a protection." }
+    b: { en: "A binding doesn't give an address to a client." }
+    c: { en: "This trust concerns ARP packets, not DHCP messages." }
+references:
+  - title: "Cisco Nexus 9000 Series NX-OS Security Configuration Guide, Release 10.6(x) - Configuring DHCP [Cisco Nexus 9000 Series Switches] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/security/cisco-nexus-9000-series-nx-os-security-configuration-guide-release-106x/m-configuring-dhcp.html

@@ -1,0 +1,44 @@
+id: dcai-4c-ncclras-missing-rank
+objective: "4.4.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A training job with 32 GPUs on four servers has made no progress for ten minutes. No process has ended, and no error is displayed. The engineer runs `ncclras` on one of the servers. The exhibit shows an extract of the output.
+
+    Where should the investigation start?
+exhibits:
+  - id: ex1
+    title: { en: "Extract of the ncclras output" }
+    body: |
+      ```text
+      Group   Comms     Nodes     Ranks     Ranks     Ranks     Status   Errors
+          #   in group  per comm  per node  per comm  in group
+          0   1         4         7-8       32        32        RUNNING  INCOMPLETE
+
+      INCOMPLETE
+        Missing communicator data from 1 job process
+        Process 34879 on node 192.0.2.13 managing GPU 5
+        The missing rank: 21
+      TIMEOUT
+        Encountered 2 communication timeouts while gathering communicator data
+      ```
+body:
+  options:
+    - { id: a, text: { en: "On the server where the engineer ran `ncclras`" } }
+    - { id: b, text: { en: "On the leaf switches, because of the two timeouts" } }
+    - { id: c, text: { en: "On all four servers, because 32 ranks are affected" } }
+    - { id: d, text: { en: "On 192.0.2.13, with process 34879 and its GPU 5" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      The RAS subsystem of NCCL collects the state of all the ranks. Rank 21 is the only one that doesn't deliver its data, and the output names its node, its process and its GPU. In a collective operation, the other ranks wait for it. The engineer should examine this process, the kernel log of the node and GPU 5.
+  options:
+    a: { en: "Any process of the job can answer the query. The output describes the whole job, not this server." }
+    b: { en: "The timeouts were counted while the tool waited for the data of the process that doesn't answer." }
+    c: { en: "All the ranks wait, but 31 of them answered. Only one is missing." }
+references:
+  - title: "RAS — NCCL 2.32.3 documentation"
+    url: https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting/ras.html

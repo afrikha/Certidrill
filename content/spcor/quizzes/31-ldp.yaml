@@ -1,0 +1,539 @@
+chapter: 31-ldp
+questions:
+  - id: spcor-qz-31-01
+    objective: "3.1.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A core uses OSPF and LDP on all its links. The operator wants to move the labeled traffic between two PE routers from one path to another path of the core.
+
+        What should the operator change?
+    body:
+      options:
+        - id: a
+          text:
+            en: "The LDP router IDs of the core routers"
+        - id: b
+          text:
+            en: "The OSPF metrics of the core links"
+        - id: c
+          text:
+            en: "The label values that the PE routers announce"
+        - id: d
+          text:
+            en: "The LDP hold times on the core links"
+    answer:
+      optionId: b
+    explanation:
+      correct:
+        en: |
+          LDP announces labels, but it chooses no path. A router uses the label of the neighbor that is the next hop in its routing table. When the metrics change the next hop, the labeled traffic follows it, with a label that is already known.
+      options:
+        a:
+          en: "The router ID identifies the LDP router. It has no influence on the choice of a path."
+        c:
+          en: "A label has a meaning only between two neighbors. Its value isn't compared with others."
+        d:
+          en: "The hold time decides how fast a lost neighbor is noticed. It isn't a preference between two neighbors."
+    references:
+      - title: "RFC 5036: LDP Specification"
+        url: https://www.rfc-editor.org/rfc/rfc5036.txt
+  - id: spcor-qz-31-02
+    objective: "3.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        All the routers of a core use OSPF, LDP and LDP–IGP synchronization. A link comes up, and its OSPF adjacency is Full, but the LDP session on it isn't ready.
+
+        Which metric does OSPF announce for this link in the meantime?
+    body:
+      options:
+        - id: a
+          text:
+            en: "1"
+        - id: b
+          text:
+            en: "63"
+        - id: c
+          text:
+            en: "65,535"
+        - id: d
+          text:
+            en: "16,777,214"
+    answer:
+      optionId: c
+    explanation:
+      correct:
+        en: |
+          Until LDP is ready, the IGP announces the link with the maximum metric, so that other paths are preferred. In OSPF, a link metric has 16 bits, and the maximum is 65,535. When LDP has converged, OSPF announces the configured metric again.
+      options:
+        a:
+          en: "This would attract the traffic to a link without labels, the very problem that synchronization avoids."
+        b:
+          en: "This is the maximum of the narrow metric of IS-IS for a link."
+        d:
+          en: "This is the value that IS-IS uses with wide metrics. It doesn't fit in the 16 bits of OSPF."
+    references:
+      - title: "RFC 5443: LDP IGP Synchronization"
+        url: https://www.rfc-editor.org/rfc/rfc5443.txt
+  - id: spcor-qz-31-03
+    objective: "3.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        VPN traffic to PE4 (10.0.0.4) works. A technician reads the output in the exhibit on P2, the last router before PE4, and opens a ticket: "PE4 sends no label for its loopback".
+
+        What does the output really show?
+    exhibits:
+      - id: ex1
+        title:
+          en: "LDP forwarding on P2, IOS XR"
+        body:
+          en: |
+            ```text
+            RP/0/RP0/CPU0:P2#show mpls ldp forwarding 10.0.0.4/32
+            Prefix          Label   Label      Outgoing     Next Hop        GR Stale
+                            In      Out        Interface
+            --------------- ------- ---------- ------------ --------------- -- -----
+            10.0.0.4/32     24012   ImpNull    Gi0/0/0/2    10.0.24.4       N  N
+            ```
+    body:
+      options:
+        - id: a
+          text:
+            en: "The LDP session between P2 and PE4 is down"
+        - id: b
+          text:
+            en: "P2 removes the transport label, as PE4 asked"
+        - id: c
+          text:
+            en: "P2 removes all the labels, and PE4 reads the IP header"
+        - id: d
+          text:
+            en: "P2 receives the packets for PE4 without a label"
+    answer:
+      optionId: b
+    explanation:
+      correct:
+        en: |
+          `ImpNull` is implicit null, a request that PE4 made for its own loopback: "remove the transport label before you send me the packet". P2 pops it, and PE4 receives the packet with the VPN label on top. This is penultimate hop popping, the normal case.
+      options:
+        a:
+          en: "A failed session would leave no binding from PE4, and VPN traffic to PE4 would be lost."
+        c:
+          en: "P2 removes only the top label. The VPN label below it still reaches PE4."
+        d:
+          en: "P2 receives the packets with its own local label, 24012. The column `Label Out` describes what it does next."
+    references:
+      - title: "MPLS Command Reference for Cisco ASR 9000 Series Routers - MPLS Label Distribution Protocol Commands [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/mpls/command/reference/b-mpls-cr-asr9000/mpls-label-distribution-protocol-commands.html
+      - title: "RFC 5036: LDP Specification"
+        url: https://www.rfc-editor.org/rfc/rfc5036.txt
+  - id: spcor-qz-31-04
+    objective: "3.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        PE1 (IOS XR) learns the prefix 203.0.113.0/24 by BGP, with the next hop 10.0.0.4, the loopback of PE4. LDP has its default label allocation. An engineer finds no LDP label for 203.0.113.0/24 on PE1, but one for 10.0.0.4/32.
+
+        How do the packets for 203.0.113.0/24 cross the MPLS core?
+    body:
+      options:
+        - id: a
+          text:
+            en: "Without a label: each core router needs the BGP route"
+        - id: b
+          text:
+            en: "With a label that PE1 requests from PE4 by LDP"
+        - id: c
+          text:
+            en: "They are lost until LDP labels the BGP prefixes"
+        - id: d
+          text:
+            en: "With the label that leads to the loopback 10.0.0.4"
+    answer:
+      optionId: d
+    explanation:
+      correct:
+        en: |
+          By default, LDP on IOS XR allocates labels for all prefixes except those of BGP. It isn't a fault: PE1 uses the label of the BGP next hop. All the prefixes behind PE4 share this label, and the core routers only need a route to the loopback of PE4.
+      options:
+        a:
+          en: "The core routers don't need this route. PE1 pushes a label, and they switch the packet with it."
+        b:
+          en: "LDP doesn't work on request here, and it doesn't label a BGP prefix by default."
+        c:
+          en: "The absence of the label is the normal behavior. The missing label isn't necessary."
+    references:
+      - title: "MPLS Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing MPLS Label Distribution Protocol [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/mpls/configuration/guide/b-mpls-cg-asr9000-26xx/implementing-mpls-ldp.html
+  - id: spcor-qz-31-05
+    objective: "3.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        R1 has two LDP neighbors, R2 and R3, and uses session protection for both. Its route to 10.0.0.4 normally goes through R2. The link between R1 and R2 fails. The session with R2 stays up, with the state `Protecting`, and the IGP now uses R3. The exhibit shows the bindings of R1 at this moment.
+
+        Which label does R1 push on a packet for 10.0.0.4?
+    exhibits:
+      - id: ex1
+        title:
+          en: "Bindings of R1, IOS XR, during the failure"
+        body:
+          en: |
+            ```text
+            RP/0/RP0/CPU0:R1#show mpls ldp bindings 10.0.0.4/32
+            10.0.0.4/32, rev 12
+                    Local binding: label: 24005
+                    Remote bindings: (2 peers)
+                        Peer                Label
+                        -----------------   ---------
+                        10.0.0.2:0          24118
+                        10.0.0.3:0          24207
+            ```
+    body:
+      options:
+        - id: a
+          text:
+            en: "24005"
+        - id: b
+          text:
+            en: "24118"
+        - id: c
+          text:
+            en: "24207"
+        - id: d
+          text:
+            en: "None, until R3 sends a new label"
+    answer:
+      optionId: c
+    explanation:
+      correct:
+        en: |
+          Session protection keeps the session and the labels of R2, but it moves no traffic. The IGP has changed the next hop to R3, so R1 uses the label that R3 announced: 24207. The label of R2 waits until the link and the route through R2 return.
+      options:
+        a:
+          en: "24005 is the label that R1 asks its own neighbors to use when they send to R1."
+        b:
+          en: "R2 is still a peer, but it isn't the next hop. Its label has a meaning only for packets sent to R2."
+        d:
+          en: "R3 announced a label in advance, and R1 kept it. This is the use of liberal retention."
+    references:
+      - title: "MPLS Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing MPLS Label Distribution Protocol [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/mpls/configuration/guide/b-mpls-cg-asr9000-26xx/implementing-mpls-ldp.html
+      - title: "RFC 5036: LDP Specification"
+        url: https://www.rfc-editor.org/rfc/rfc5036.txt
+  - id: spcor-qz-31-06
+    objective: "3.1.3"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        R1 (IOS XR) has one link to each of four new neighbors, R2 to R5. All the IS-IS adjacencies are up, and no filter exists on any link. Each neighbor has one particularity, visible on R1.
+
+        Drag the explanations on the left to the evidence on the right. Each explanation can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - id: peer
+          text:
+            en: "LDP isn't enabled on the interface of the neighbor"
+        - id: tgt
+          text:
+            en: "The neighbor doesn't accept targeted hellos"
+        - id: own
+          text:
+            en: "LDP isn't enabled on the interface of R1"
+        - id: delay
+          text:
+            en: "A configured synchronization delay is running"
+        - id: loop
+          text:
+            en: "The IGP doesn't announce the loopback of the neighbor"
+      targets:
+        - id: t1
+          text:
+            en: "R2: `xmit/recv` in the discovery, no session, and no route to 10.0.0.2 in the routing table"
+        - id: t2
+          text:
+            en: "R3: session `Oper`; its protection stays `Incomplete`, although another path to 10.0.0.3 exists"
+        - id: t3
+          text:
+            en: "R4: its interface is absent from `show mpls ldp discovery`"
+        - id: t4
+          text:
+            en: "R5: session `Oper`; the link is `Not Ready` and `Deferred` in `show mpls ldp igp sync`"
+    answer:
+      mapping:
+        t1: loop
+        t2: tgt
+        t3: own
+        t4: delay
+    explanation:
+      correct:
+        en: |
+          An interface absent from the discovery output has no LDP on R1 itself. With hellos in both directions and no route to the loopback of the neighbor, the TCP connection can't open. `Deferred` means that LDP has converged and that a delay is still running. `Incomplete` means that the targeted hello is requested but not up. Since another path to R3 exists, R3 doesn't answer it.
+      options:
+        peer:
+          en: "R1 would list the interface with `xmit` only: it sends hellos and receives none."
+    references:
+      - title: "MPLS Command Reference for Cisco ASR 9000 Series Routers - MPLS Label Distribution Protocol Commands [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/mpls/command/reference/b-mpls-cr-asr9000/mpls-label-distribution-protocol-commands.html
+      - title: "MPLS Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing MPLS Label Distribution Protocol [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/mpls/configuration/guide/b-mpls-cg-asr9000-26xx/implementing-mpls-ldp.html
+  - id: spcor-qz-31-07
+    objective: "3.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The path from PE1 to PE4 is PE1, P1, ABR1, P3, PE4. ABR1 is between two OSPF areas. Since a change on ABR1 last night, the VPN traffic from PE1 to PE4 is lost, but a ping from PE1 to 10.0.4.4, the loopback of PE4, succeeds. All the LDP sessions are up. The routers use a label only if their routing table contains exactly the same prefix, as RFC 5036 says. The exhibit shows the facts on P1.
+
+        Which action repairs the VPN traffic?
+    exhibits:
+      - id: ex1
+        title:
+          en: "Facts on P1"
+        body:
+          en: |
+            ```text
+            Route used for 10.0.4.4          10.0.4.0/24, OSPF inter-area,
+                                             next hop ABR1
+            LDP label from ABR1
+              for 10.0.4.4/32                24050
+              for 10.0.4.0/24                implicit null
+            OSPF route to 10.0.4.4/32        none (present until yesterday)
+            ```
+    body:
+      options:
+        - id: a
+          text:
+            en: "Announce the /32 loopbacks from ABR1 instead of the summary"
+        - id: b
+          text:
+            en: "Allocate an LDP label for the prefix 10.0.4.0/24 on ABR1"
+        - id: c
+          text:
+            en: "Enable LDP–IGP synchronization between P1 and ABR1"
+        - id: d
+          text:
+            en: "Configure LDP session protection between P1 and ABR1"
+    answer:
+      optionId: a
+    explanation:
+      correct:
+        en: |
+          ABR1 now summarizes the loopbacks. P1 has a label for 10.0.4.4/32, but only a route to 10.0.4.0/24, so it can't use this label. IP packets follow the summary, and the ping succeeds. The labeled path needs the /32 of each PE in every routing table on the way, from PE1 to PE4.
+      options:
+        b:
+          en: "This label would lead only to ABR1, the router that created the summary. ABR1 would then find the VPN label of PE4, which means nothing to it."
+        c:
+          en: "LDP is up on this link, so synchronization wouldn't change the metric or the routes."
+        d:
+          en: "The session isn't lost. The label of ABR1 is present on P1, but unused."
+    references:
+      - title: "RFC 5036: LDP Specification"
+        url: https://www.rfc-editor.org/rfc/rfc5036.txt
+  - id: spcor-qz-31-08
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The core link between R1 and R2 (IOS XR, IS-IS with wide metrics) fails often. Each time it returns, the VPN traffic from R1 to R2 continues without loss, but the VPN traffic from R2 to R1 is lost for about 20 seconds. Other paths with working labels exist in both directions. The exhibit shows what an engineer recorded during these 20 seconds.
+
+        What should the engineer configure?
+    exhibits:
+      - id: ex1
+        title:
+          en: "Link R1–R2 during the 20 seconds after its return"
+        body:
+          en: |
+            ```text
+            IS-IS adjacency                         up
+            LDP session between R1 and R2           not up yet
+            Metric configured on R1 and on R2       10
+            Metric that R1 announces for the link   16777214
+            Metric that R2 announces for the link   10
+            ```
+    body:
+      options:
+        - id: a
+          text:
+            en: "`mpls ldp sync` for this link under `router isis` on R1"
+        - id: b
+          text:
+            en: "`igp sync delay on-session-up 20` under `mpls ldp` on R1"
+        - id: c
+          text:
+            en: "`mpls ldp sync` for this link under `router isis` on R2"
+        - id: d
+          text:
+            en: "`metric 16777214` for this link under `router isis` on R2"
+    answer:
+      optionId: c
+    explanation:
+      correct:
+        en: |
+          Each router announces the metric of its own side of the link, and the metric acts on the traffic that this router sends. R1 is synchronized: it announces the maximum metric and avoids the link until LDP is ready. R2 announces 10 and sends the traffic at once on a link without labels. The command is missing in the IS-IS configuration of R2.
+      options:
+        a:
+          en: "The metric of R1 already is the maximum during these 20 seconds, and the traffic that R1 sends isn't lost."
+        b:
+          en: "This makes R1 wait longer before it returns to the link. R1 loses nothing today, and R2 still announces 10."
+        d:
+          en: "The link would never return to normal use. The maximum metric must disappear when LDP is ready."
+    references:
+      - title: "RFC 5443: LDP IGP Synchronization"
+        url: https://www.rfc-editor.org/rfc/rfc5443.txt
+      - title: "MPLS Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing MPLS Label Distribution Protocol [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/mpls/configuration/guide/b-mpls-cg-asr9000-26xx/implementing-mpls-ldp.html
+  - id: spcor-qz-31-09
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Four IOS XR routers form a square and use IS-IS with wide metrics, LDP and LDP–IGP synchronization on every link, at both ends. The exhibit gives the configured metrics, the same in both directions. The LDP session between R1 and R2 has closed because of a wrong password. Every other LDP session and all the IS-IS adjacencies are up. The metrics of the loopbacks aren't counted.
+
+        Which three statements are true? (Choose three.)
+    exhibits:
+      - id: ex1
+        title:
+          en: "Configured IS-IS metrics"
+        body:
+          en: |
+            ```text
+            Link     Metric
+            R1-R2    10
+            R2-R4    10
+            R1-R3    20
+            R3-R4    20
+            ```
+    body:
+      choose: 3
+      options:
+        - id: a
+          text:
+            en: "Packets from R1 to R4 take the path through R3, with the cost 40"
+        - id: b
+          text:
+            en: "Packets from R1 to R2 take the path R3, R4, R2, with the cost 50"
+        - id: c
+          text:
+            en: "Packets from R1 to R2 take the direct link, as its adjacency is up"
+        - id: d
+          text:
+            en: "IS-IS removes the link R1–R2 from the topology until LDP returns"
+        - id: e
+          text:
+            en: "R1 pushes a label received from R3 on its VPN packets to R4"
+        - id: f
+          text:
+            en: "R3 also announces its links to R1 and R4 with the maximum metric"
+    answer:
+      optionIds:
+        - a
+        - b
+        - e
+    explanation:
+      correct:
+        en: |
+          R1 and R2 announce their link with 16777214. From R1 to R4, the path through R3 costs 20 + 20 = 40, against 16777214 + 10 through R2. Even to R2 itself, the long way costs 20 + 20 + 10 = 50 and wins. R1 uses the label that its next hop, R3, announced, so the VPN traffic keeps a complete labeled path.
+      options:
+        c:
+          en: "The adjacency is up, but the metric decides: 50 is far less than 16777214."
+        d:
+          en: "The link stays in the topology as a last resort. Only its metric changes."
+        f:
+          en: "Synchronization works link by link. The sessions on these links are up, so their metrics don't change."
+    references:
+      - title: "RFC 5443: LDP IGP Synchronization"
+        url: https://www.rfc-editor.org/rfc/rfc5443.txt
+      - title: "MPLS Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing MPLS Label Distribution Protocol [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/mpls/configuration/guide/b-mpls-cg-asr9000-26xx/implementing-mpls-ldp.html
+  - id: spcor-qz-31-10
+    objective: "3.1.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        R1 (IOS XR) has the LDP and IS-IS functions of the exhibit. R2 and R3 have the same functions toward R1 and accept targeted hellos. If a direct link fails, R1 still reaches the neighbor through another path. Three outages happened on three different days, long after the network was stable:
+
+        - Outage A: the link R1–R2 is down for 5 minutes.
+        - Outage B: the link R1–R3 is down for 5 minutes.
+        - Outage C: the link R1–R2 is down for 15 minutes.
+
+        Which three statements are true? (Choose three.)
+    exhibits:
+      - id: ex1
+        title:
+          en: "Functions configured on R1"
+        body:
+          en: |
+            ```text
+            mpls ldp      session protection for LDP-PEERS duration 600
+            LDP-PEERS     access list that contains 10.0.0.2 (R2) only
+            router isis   mpls ldp sync on the links to R2 and R3
+            Next hop to R2 when the link R1-R2 is down     R3
+            Next hop to R3 when the link R1-R3 is down     R2
+            ```
+    body:
+      choose: 3
+      options:
+        - id: a
+          text:
+            en: "When the link returns after outage A, R1 still has the labels of R2"
+        - id: b
+          text:
+            en: "When the link returns after outage B, R1 still has the labels of R3"
+        - id: c
+          text:
+            en: "The LDP session between R1 and R2 stays up during all of outage C"
+        - id: d
+          text:
+            en: "After outage B, IS-IS first announces the link with the maximum metric"
+        - id: e
+          text:
+            en: "During outage A, R1 sends its VPN packets for R2 with a label of R3"
+        - id: f
+          text:
+            en: "After outage C, IS-IS announces the configured metric at once"
+    answer:
+      optionIds:
+        - a
+        - d
+        - e
+    explanation:
+      correct:
+        en: |
+          The access list contains R2 only. In outage A, 5 minutes is less than 600 seconds, or 10 minutes: the session and the labels of R2 are still there. In outage B, nothing protects the session with R3, so LDP starts again when the link returns, and IS-IS keeps the maximum metric until it is ready. During outage A, the traffic follows the routing table: the next hop to R2 is now R3, and R1 uses its label.
+      options:
+        b:
+          en: "R3 isn't in LDP-PEERS. Its session closes, and R1 deletes its labels."
+        c:
+          en: "The protection ends after 10 minutes, and the outage lasts 15 minutes."
+        f:
+          en: "After outage C, the session must open again, so the link needs the maximum metric for a moment, like in outage B."
+    references:
+      - title: "MPLS Command Reference for Cisco ASR 9000 Series Routers - MPLS Label Distribution Protocol Commands [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/mpls/command/reference/b-mpls-cr-asr9000/mpls-label-distribution-protocol-commands.html
+      - title: "MPLS Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing MPLS Label Distribution Protocol [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/mpls/configuration/guide/b-mpls-cg-asr9000-26xx/implementing-mpls-ldp.html

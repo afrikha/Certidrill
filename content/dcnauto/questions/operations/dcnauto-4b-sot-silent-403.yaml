@@ -1,0 +1,45 @@
+id: dcnauto-4b-sot-silent-403
+objective: "4.5.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A drift job compares the switches with NetBox. Last night it reported every VLAN of `Leaf101` as unexpected, as the exhibit shows. The log of NetBox shows that it refused the request with the status code 403, because the token had expired.
+
+    Which change makes the job stop instead of reporting a false drift?
+exhibits:
+  - id: ex1
+    title: { en: "Script (extract) and output" }
+    body: |
+      ```text
+      reply = requests.get(url, params={"group": "dc1-fabric"},
+                           headers=headers, timeout=10)
+      vlans = reply.json().get("results", [])
+      print(f"{len(vlans)} VLANs in the source of truth")
+      want = {v["vid"] for v in vlans}
+      print("unexpected:", sorted(have - want))
+
+      0 VLANs in the source of truth
+      unexpected: [10, 20, 30]
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Increase `timeout` to 60, so that NetBox has the time to answer" } }
+    - { id: b, text: { en: "Add `status=active` to the parameters, so that only valid VLANs are read" } }
+    - { id: c, text: { en: "Follow the field `next` of the reply until its value is `None`" } }
+    - { id: d, text: { en: "Call `reply.raise_for_status()` before the line that reads the JSON" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      An error of the API also has a JSON body, without the key `results`. `get` then returns an empty list, and the script believes that no VLAN is wanted. `raise_for_status()` raises an exception for a 4xx or 5xx code, so the job stops with the real cause.
+  options:
+    a: { en: "NetBox answered, with an error. A longer delay doesn't change this answer." }
+    b: { en: "The request would be more precise, but NetBox would refuse it for the same reason." }
+    c: { en: "This is needed for a long list. An error message has no `next` field and no results." }
+references:
+  - title: "Quickstart — Requests 2.34.2 documentation"
+    url: https://requests.readthedocs.io/en/latest/user/quickstart/
+  - title: "REST API Overview | NetBox Labs Docs"
+    url: https://netboxlabs.com/docs/netbox/integrations/rest-api/

@@ -1,0 +1,491 @@
+chapter: 21-high-availability-sla
+questions:
+- id: encc-qz-21-01
+  objective: "2.1.1"
+  difficulty: 1
+  status: draft
+  type: single
+  shuffle: false
+  stem:
+    en: |
+      A manager reads that a cloud connection is designed for an availability of 99.9%.
+
+      In a month of 30 days, about how long can the connection be down without missing this figure?
+  body:
+    options:
+    - id: a
+      text:
+        en: "About 4 minutes"
+    - id: b
+      text:
+        en: "About 22 minutes"
+    - id: c
+      text:
+        en: "About 43 minutes"
+    - id: d
+      text:
+        en: "About 7 hours"
+  answer:
+    optionId: c
+  explanation:
+    correct:
+      en: "A month of 30 days has 43,200 minutes. An availability of 99.9% leaves 0.1% of this time, about 43 minutes."
+    options:
+      a:
+        en: "About 4 minutes corresponds to 99.99%."
+      b:
+        en: "About 22 minutes corresponds to 99.95%."
+      d:
+        en: "About 7 hours corresponds to 99%."
+  references:
+  - title: "Availability - Reliability Pillar"
+    url: "https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/availability.html"
+- id: encc-qz-21-02
+  objective: "2.1.1"
+  difficulty: 1
+  status: draft
+  type: single
+  stem:
+    en: |
+      An architect wants to know how much redundancy a standard ExpressRoute circuit already contains, before adding anything.
+
+      What does one standard circuit provide?
+  body:
+    options:
+    - id: a
+      text:
+        en: "Two connections at one peering location"
+    - id: b
+      text:
+        en: "One connection at one peering location"
+    - id: c
+      text:
+        en: "Two connections at two peering locations"
+    - id: d
+      text:
+        en: "Four connections at two peering locations"
+  answer:
+    optionId: a
+  explanation:
+    correct:
+      en: "A standard circuit is a pair of connections, active-active, at a single peering location. It survives the failure of one connection, but not the loss of the location."
+    options:
+      b:
+        en: "A circuit always has a primary and a secondary connection."
+      c:
+        en: "One circuit split between two sites of a metropolitan area is ExpressRoute Metro, the high resiliency level."
+      d:
+        en: "Two connections in each of two locations need two circuits, the maximum resiliency level."
+  references:
+  - title: "Design and architect Azure ExpressRoute for resiliency | Microsoft Learn"
+    url: "https://learn.microsoft.com/en-us/azure/expressroute/design-architecture-for-resiliency"
+- id: encc-qz-21-03
+  objective: "2.1.1"
+  difficulty: 2
+  status: draft
+  type: single
+  stem:
+    en: |
+      A company has a new ExpressRoute circuit with private peering, managed by its own routers. When a link fails without the interface going down, the routers need about three minutes to use the other connection. The company wants a detection in less than one second.
+
+      What should it do?
+  body:
+    options:
+    - id: a
+      text:
+        en: "Ask Microsoft to enable BFD on its edge routers"
+    - id: b
+      text:
+        en: "Reduce the BGP hold time to one second in Azure"
+    - id: c
+      text:
+        en: "Order a second circuit at the same peering location"
+    - id: d
+      text:
+        en: "Configure BFD on its own primary and secondary routers"
+  answer:
+    optionId: d
+  explanation:
+    correct:
+      en: "Three minutes is the BGP hold time of 180 seconds. BFD detects the failure in less than one second. Microsoft enables it by default on its side for new peerings, so only the company's two routers remain to be configured."
+    options:
+      a:
+        en: "BFD is already enabled on the Microsoft side for new private and Microsoft peerings."
+      b:
+        en: "The company can lower the timers on its own routers only, and the hold time can't go below 10 seconds."
+      c:
+        en: "Another circuit adds paths. The routers would still wait for the BGP hold time to detect the failure."
+  references:
+  - title: "Azure ExpressRoute: Configure BFD | Microsoft Learn"
+    url: "https://learn.microsoft.com/en-us/azure/expressroute/expressroute-bfd"
+- id: encc-qz-21-04
+  objective: "2.1.1"
+  difficulty: 2
+  status: draft
+  type: single
+  stem:
+    en: |
+      A company used its two ExpressRoute connections in active-passive mode. When the active connection failed, the passive one failed too: its router had advertised outdated routes for months, and nobody had noticed. One connection has enough bandwidth for all the traffic.
+
+      Which design reduces this risk the most?
+  body:
+    options:
+    - id: a
+      text:
+        en: "Keep the passive connection, with a longer AS path"
+    - id: b
+      text:
+        en: "Send traffic on both connections, in active-active mode"
+    - id: c
+      text:
+        en: "Keep the passive connection, with less specific routes"
+    - id: d
+      text:
+        en: "End both connections on one router, which is easier to check"
+  answer:
+    optionId: b
+  explanation:
+    correct:
+      en: "In active-active mode, both connections carry traffic every day, so a wrong route on one of them is seen before a failure. Microsoft recommends this mode. After a failure, only about half of the flows have to move."
+    options:
+      a:
+        en: "AS path prepending is a way to make a connection passive. It would stay unused and unchecked."
+      c:
+        en: "Less specific routes also keep the connection passive. An error on it would remain invisible."
+      d:
+        en: "One router for both connections becomes a single point of failure on the company's side."
+  references:
+  - title: "Azure ExpressRoute: Designing for high availability | Microsoft Learn"
+    url: "https://learn.microsoft.com/en-us/azure/expressroute/designing-for-high-availability-with-expressroute"
+- id: encc-qz-21-05
+  objective: "2.1.1"
+  difficulty: 2
+  status: draft
+  type: single
+  stem:
+    en: |
+      A company reviews two private circuits to its cloud. It wants no single event to stop both circuits. The exhibit describes them.
+
+      Which change does the design need?
+  exhibits:
+  - id: ex1
+    title:
+      en: "Elements of the two circuits"
+    body: |
+      ```text
+      Element               Circuit A      Circuit B
+      --------------------  -------------  -------------
+      Provider location     Facility 1     Facility 2
+      Carrier               Carrier X      Carrier Y
+      Building entry        North duct     North duct
+      Customer router       R1             R2
+      Power supply          Feed 1         Feed 2
+      ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "A third carrier, used only for circuit B"
+    - id: b
+      text:
+        en: "A separate building entry for circuit B"
+    - id: c
+      text:
+        en: "A connection of circuit B to router R1"
+    - id: d
+      text:
+        en: "A higher bandwidth for both circuits"
+  answer:
+    optionId: b
+  explanation:
+    correct:
+      en: "Everything is separate except the building entry: one accident in the north duct cuts both circuits. Two carriers don't guarantee two physical paths, so the design must check the route of the cables too."
+    options:
+      a:
+        en: "The carriers are already different. Any carrier that uses the north duct has the same weakness."
+      c:
+        en: "This removes the diversity of the routers and leaves the shared duct."
+      d:
+        en: "The bandwidth has no effect on an event that cuts both cables."
+  references:
+  - title: "Design and architect Azure ExpressRoute for resiliency | Microsoft Learn"
+    url: "https://learn.microsoft.com/en-us/azure/expressroute/design-architecture-for-resiliency"
+- id: encc-qz-21-06
+  objective: "2.1.1"
+  difficulty: 3
+  status: draft
+  type: dragdrop
+  stem:
+    en: |
+      A company connects its data center to one virtual private gateway over Direct Connect and two Site-to-Site VPN connections. The exhibit shows all the routes that the gateway receives from the company. The VPC uses 10.200.0.0/16.
+
+      Match each situation to the path that the virtual private gateway uses toward the data center. Each choice can be used once, more than once or not at all.
+  exhibits:
+  - id: ex1
+    title:
+      en: "Routes received by the virtual private gateway"
+    body: |
+      ```text
+      Path               Prefix          Route type   AS path
+      -----------------  --------------  -----------  -------------------
+      Direct Connect     10.70.0.0/16    BGP          65010 65010 65010
+      VPN connection 1   10.70.0.0/16    Static       -
+      VPN connection 2   10.70.0.0/16    BGP          65010
+      VPN connection 2   10.70.4.0/22    BGP          65010
+      ```
+  body:
+    reuse: true
+    items:
+    - id: dx
+      text:
+        en: "Direct Connect"
+    - id: v1
+      text:
+        en: "VPN connection 1"
+    - id: v2
+      text:
+        en: "VPN connection 2"
+    - id: 'no'
+      text:
+        en: "No path: the traffic is not forwarded"
+    targets:
+    - id: t1
+      text:
+        en: "To 10.70.20.5, when all the paths are up"
+    - id: t2
+      text:
+        en: "To 10.70.6.5, when all the paths are up"
+    - id: t3
+      text:
+        en: "To 10.70.20.5, when only Direct Connect is down"
+    - id: t4
+      text:
+        en: "To 10.71.4.5, when all the paths are up"
+  answer:
+    mapping:
+      t1: dx
+      t2: v2
+      t3: v1
+      t4: 'no'
+  explanation:
+    correct:
+      en: "The longest prefix wins first: 10.70.6.5 is in 10.70.4.0/22, so its traffic uses VPN connection 2 even while Direct Connect works. For the same /16, the gateway prefers the BGP route of Direct Connect, whatever its AS path, then the static VPN route, then the BGP route of a VPN. 10.71.4.5 matches no route, and the gateway forwards traffic only to prefixes that it knows."
+  references:
+  - title: "Route tables and AWS Site-to-Site VPN route priority - AWS Site-to-Site VPN"
+    url: "https://docs.aws.amazon.com/vpn/latest/s2svpn/vpn-route-priority.html"
+- id: encc-qz-21-07
+  objective: "2.1.1"
+  difficulty: 3
+  status: draft
+  type: multi
+  shuffle: false
+  stem:
+    en: |
+      A bank sends up to 9 Gbps, made of many small flows, to its cloud. The loss of any one circuit, router or connection location must not reduce this rate, and the traffic must never use the internet. The exhibit lists five designs. Each router can carry the traffic of all its circuits.
+
+      Which two designs meet the requirements? (Choose two.)
+  exhibits:
+  - id: ex1
+    title:
+      en: "Candidate designs"
+    body: |
+      ```text
+      Design  Circuits     Locations            Customer routers
+      ------  -----------  -------------------  --------------------------
+      1       2 x 10 Gbps  A and B              R1 for both circuits
+      2       2 x 10 Gbps  A and B              R1 for A, R2 for B
+      3       3 x 5 Gbps   A (two) and B (one)  One router per circuit
+      4       3 x 5 Gbps   A, B and C           One router per circuit
+      5       1 x 10 Gbps  A                    R1 for the circuit, R2 for
+              VPN 1 Gbps   -                    an internet VPN as backup
+      ```
+  body:
+    choose: 2
+    options:
+    - id: a
+      text:
+        en: "Design 1"
+    - id: b
+      text:
+        en: "Design 2"
+    - id: c
+      text:
+        en: "Design 3"
+    - id: d
+      text:
+        en: "Design 4"
+    - id: e
+      text:
+        en: "Design 5"
+  answer:
+    optionIds:
+    - b
+    - d
+  explanation:
+    correct:
+      en: "The design must keep 9 Gbps after its worst single failure. Design 2 keeps one 10 Gbps circuit. Design 4 loses one circuit of 5 Gbps, whatever fails, and keeps 10 Gbps."
+    options:
+      a:
+        en: "Both circuits end on the same router. Its failure stops all the traffic."
+      c:
+        en: "The loss of location A removes two circuits and leaves 5 Gbps."
+      e:
+        en: "After the loss of the circuit, the VPN uses the internet and can't carry 9 Gbps."
+  references:
+  - title: "Design and architect Azure ExpressRoute for resiliency | Microsoft Learn"
+    url: "https://learn.microsoft.com/en-us/azure/expressroute/design-architecture-for-resiliency"
+  - title: "Azure ExpressRoute: Designing for high availability | Microsoft Learn"
+    url: "https://learn.microsoft.com/en-us/azure/expressroute/designing-for-high-availability-with-expressroute"
+- id: encc-qz-21-08
+  objective: "2.1.1"
+  difficulty: 3
+  status: draft
+  type: single
+  stem:
+    en: |
+      A retailer connects its headquarters to AWS. Its router R1 is in the Direct Connect location, and router R2 is at the headquarters. The exhibit lists the requirements. A standard VPN tunnel carries up to 1.25 Gbps.
+
+      Which design meets the requirements with the smallest number of dedicated connections?
+  exhibits:
+  - id: ex1
+    title:
+      en: "Requirements"
+    body: |
+      ```text
+      Item                        Requirement
+      --------------------------  ----------------------------------------
+      Normal operation            3 Gbps, stable delay
+      Failure to survive          Loss of the Direct Connect location
+      Rate during the failure     900 Mbps
+      Delay during the failure    Variations accepted for one day
+      SLA for the private link    Not required
+      ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "One 10 Gbps connection in each of two Direct Connect locations"
+    - id: b
+      text:
+        en: "Two 10 Gbps connections on two AWS devices in one location"
+    - id: c
+      text:
+        en: "One 10 Gbps connection on R1, and a VPN connection from R2 as backup"
+    - id: d
+      text:
+        en: "One 10 Gbps connection on R1, and a VPN connection from R1 as backup"
+  answer:
+    optionId: c
+  explanation:
+    correct:
+      en: "The Direct Connect connection gives the rate and the stable delay of normal operation. The VPN starts at the headquarters, so it doesn't depend on the lost location, and one tunnel is enough for the 900 Mbps that are needed during a failure. The degraded delay is accepted."
+    options:
+      a:
+        en: "This design works, but it needs two dedicated connections. The requirements accept a slower backup."
+      b:
+        en: "Both connections are in the same location. Its loss stops the service."
+      d:
+        en: "R1 is in the Direct Connect location. The loss of the location stops the connection and its backup together."
+  references:
+  - title: "AWS Direct Connect Resiliency Toolkit - AWS Direct Connect"
+    url: "https://docs.aws.amazon.com/directconnect/latest/UserGuide/resiliency_toolkit.html"
+  - title: "AWS Site-to-Site VPN quotas - AWS Site-to-Site VPN"
+    url: "https://docs.aws.amazon.com/vpn/latest/s2svpn/vpn-limits.html"
+- id: encc-qz-21-09
+  objective: "2.1.1"
+  difficulty: 3
+  status: draft
+  type: ordering
+  stem:
+    en: |
+      A company uses five links to its clouds. A failure on each link is silent: the interfaces stay up. The exhibit shows the timers at both ends and the rules that apply.
+
+      Order the links from the fastest to the slowest detection of the failure.
+  exhibits:
+  - id: ex1
+    title:
+      en: "Detection timers"
+    body: "```text\nLink   Detection       Company side     Cloud side  \n-----  --------------  ---------------  ------------\n1      BFD interval    100 ms           1,000 ms\n2      BFD interval    750 ms           300 ms\n3      BGP hold time   180 s            20 s\n4      BGP hold time   30 s             180 s\n5      BFD interval    300 ms           300 ms\n\nBFD: the slower interval is used, with a multiplier of 3 at both ends.\nBGP: the lower hold time is used.\n```\n"
+  body:
+    count: 5
+    actions:
+    - id: l1
+      text:
+        en: "Link 1"
+    - id: l2
+      text:
+        en: "Link 2"
+    - id: l3
+      text:
+        en: "Link 3"
+    - id: l4
+      text:
+        en: "Link 4"
+    - id: l5
+      text:
+        en: "Link 5"
+  answer:
+    sequence:
+    - l5
+    - l2
+    - l1
+    - l3
+    - l4
+  explanation:
+    correct:
+      en: "BFD negotiates the slower interval, and three missed packets declare the failure: link 5 takes 3 x 300 ms = 0.9 seconds, link 2 takes 3 x 750 ms = 2.25 seconds, and link 1 takes 3 x 1,000 ms = 3 seconds, although its own router is set to 100 ms. BGP uses the lower hold time: 20 seconds on link 3 and 30 seconds on link 4."
+  references:
+  - title: "Azure ExpressRoute: Configure BFD | Microsoft Learn"
+    url: "https://learn.microsoft.com/en-us/azure/expressroute/expressroute-bfd"
+  - title: "Bidirectional Forwarding Detection (BFD) overview | Cloud Router | Google Cloud Documentation"
+    url: "https://docs.cloud.google.com/network-connectivity/docs/router/concepts/bfd"
+- id: encc-qz-21-10
+  objective: "2.1.1"
+  difficulty: 3
+  status: draft
+  type: single
+  stem:
+    en: |
+      Two sites share a private WAN link, and each one has an ExpressRoute circuit to the same virtual network. In normal operation, Azure must reach each site through the circuit of that site. If a circuit fails, Azure must reach the site through the other circuit and the WAN link. The routing inside the company already follows these rules.
+
+      During a test, circuit 1 was disconnected, and the virtual machines lost the North site. Which change meets all the requirements?
+  exhibits:
+  - id: ex1
+    title:
+      en: "Current state"
+    body: |
+      ```text
+      Site    Circuit     Prefix advertised to Azure   Connection weight
+      ------  ----------  ---------------------------  -----------------
+      North   Circuit 1   10.10.0.0/16                 0
+      South   Circuit 2   10.20.0.0/16                 0
+      ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "Advertise 10.0.0.0/8 on both circuits, instead of the two prefixes of the sites"
+    - id: b
+      text:
+        en: "Advertise both prefixes on both circuits, with a higher connection weight on circuit 1"
+    - id: c
+      text:
+        en: "Keep the advertisements, and enable BFD on the routers of both circuits and the WAN link"
+    - id: d
+      text:
+        en: "Advertise both prefixes on both circuits, with a longer AS path for the other site's prefix"
+  answer:
+    optionId: d
+  explanation:
+    correct:
+      en: "After the failure, no circuit advertised 10.10.0.0/16 to Azure, although the WAN link worked. Each prefix must be present on both circuits. AS path prepending on the prefix of the other site keeps each site on its own circuit in normal operation, and the longer path is used when it is the only one left."
+    options:
+      a:
+        en: "Azure would receive the same route on both circuits and share the traffic between them, even when both work."
+      b:
+        en: "The weight applies to all the routes of the connection. The traffic to the South site would also use circuit 1 in normal operation."
+      c:
+        en: "BFD detects the failure faster, but Azure still has no other route to 10.10.0.0/16."
+  references:
+  - title: "Azure ExpressRoute: Designing for disaster recovery | Microsoft Learn"
+    url: "https://learn.microsoft.com/en-us/azure/expressroute/designing-for-disaster-recovery-with-expressroute-privatepeering"

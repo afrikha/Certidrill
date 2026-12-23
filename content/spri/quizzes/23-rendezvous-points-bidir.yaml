@@ -1,0 +1,514 @@
+chapter: 23-rendezvous-points-bidir
+questions:
+- id: spri-qz-23-01
+  objective: "2.3.1"
+  difficulty: 1
+  status: draft
+  type: single
+  stem:
+    en: |
+      A domain uses Auto-RP. R2 (10.0.0.2) and R3 (10.0.0.3) are candidate RPs for the same group range. R5 (10.0.0.5) is the only mapping agent.
+
+      Which RP do the routers learn for this range?
+  body:
+    options:
+    - id: a
+      text:
+        en: "10.0.0.2, because the lowest address wins"
+    - id: b
+      text:
+        en: "10.0.0.3, because the highest address wins"
+    - id: c
+      text:
+        en: "10.0.0.5, because the mapping agent is the RP"
+    - id: d
+      text:
+        en: "Both, because each router calculates a hash"
+  answer:
+    optionId: b
+  explanation:
+    correct:
+      en: |
+        The candidate RPs announce themselves to 224.0.1.39. The mapping agent keeps the RP with the highest address for each range and sends the result to 224.0.1.40. The other routers only read this result.
+    options:
+      a:
+        en: "The rule is the opposite: the mapping agent keeps the highest address."
+      c:
+        en: "The mapping agent chooses the RP and distributes the result. It is not a candidate RP here."
+      d:
+        en: "The hash belongs to BSR. With Auto-RP, the mapping agent sends one RP for the range."
+  references:
+  - title: "Review the IP Multicast Quick-Start Configuration Guide"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/ip-multicast/9356-48.html
+  - title: "Multicast Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing Layer-3 Multicast Routing on Cisco IOS XR Software [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/multicast/configuration/guide/b-multicast-cg-asr9k-26xx/Implementing-layer3-multicast.html
+- id: spri-qz-23-02
+  objective: "2.3.2"
+  difficulty: 1
+  status: draft
+  type: single
+  stem:
+    en: |
+      A LAN with three routers carries groups in BIDIR-PIM. Only one of the routers may send the packets of the hosts up toward the root of the tree.
+
+      Which router is it?
+  body:
+    options:
+    - id: a
+      text:
+        en: "The one with the best unicast route to the RP address"
+    - id: b
+      text:
+        en: "The one with the highest DR priority on the LAN"
+    - id: c
+      text:
+        en: "The one with the lowest IP address on the LAN"
+    - id: d
+      text:
+        en: "The one with the best unicast route to the source"
+  answer:
+    optionId: a
+  explanation:
+    correct:
+      en: |
+        The designated forwarder (DF) is elected on each link for each RP address: the router with the best unicast route to this address wins. It alone sends packets up from the link and down onto the link, which prevents loops and duplicates.
+    options:
+      b:
+        en: "This rule elects the designated router of PIM sparse mode. BIDIR elects a designated forwarder."
+      c:
+        en: "This rule elects the IGMP querier, which only sends the queries."
+      d:
+        en: "BIDIR has no source tree, so the route to the source plays no part."
+  references:
+  - title: "RFC 5015: Bidirectional Protocol Independent Multicast (BIDIR-PIM)"
+    url: https://www.rfc-editor.org/rfc/rfc5015.txt
+  - title: "IP Multicast: Multicast Configuration Guide, Cisco IOS XE 17 (Cisco ASR 900 Series) - Bidirectional PIM or Bidirectional Multicast [Cisco ASR 900 Series Aggregation Services Routers] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipmulti_pim/configuration/xe-3s/asr903/17-1-1/b-imc-pim-xe-17-1-asr900/m-bidirectional-pim.html
+- id: spri-qz-23-03
+  objective: "2.3.1"
+  difficulty: 2
+  status: draft
+  type: single
+  stem:
+    en: |
+      All the routers of an IOS XR domain learn the RP 10.0.0.2 with Auto-RP. They also have a static RP for the same groups, without the keyword `override`: 10.0.0.2 everywhere, except on R7, where a typing error gave 10.0.0.9. No router has the address 10.0.0.9. A static mapping is used when no dynamic mapping exists for the group. Tonight the team removes the Auto-RP configuration from the candidate RP and from the mapping agent.
+
+      What happens after the learned mappings expire?
+  body:
+    options:
+    - id: a
+      text:
+        en: "R7 keeps 10.0.0.2, because it learned this RP first"
+    - id: b
+      text:
+        en: "All the routers have no RP, because Auto-RP is removed"
+    - id: c
+      text:
+        en: "R7 uses 10.0.0.9, and its receivers get no new ASM source"
+    - id: d
+      text:
+        en: "All the routers use 10.0.0.9, because its address is higher"
+  answer:
+    optionId: c
+  explanation:
+    correct:
+      en: |
+        Without `override`, a dynamic mapping wins over a static one, so Auto-RP hid the error on R7. When the dynamic mapping expires, the static entry is used: R7 sends its (*,G) joins toward an address that no RP owns. The other routers have the right static RP.
+    options:
+      a:
+        en: "A learned mapping disappears when its announcements stop. The static entry then becomes the only one."
+      b:
+        en: "The static entries remain in the configuration, and they are used when no dynamic mapping exists."
+      d:
+        en: "Static entries are local and are not compared between routers. The highest address counts for the mapping agent of Auto-RP."
+  references:
+  - title: "Multicast Command Reference for Cisco ASR 9000 Series Routers - Multicast PIM Commands [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/multicast/command/reference/b-multicast-cr-asr9000/m-pim.html
+  - title: "IP Multicast Configuration Guide for Cisco Routing Platforms, IOS XE Releases - Configuring Basic IP Multicast [Cisco IOS XE 26] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/ip-multicast/ip-multicast/m_imc_basic_cfg-0.html
+- id: spri-qz-23-04
+  objective: "2.3.1"
+  difficulty: 2
+  status: draft
+  type: single
+  stem:
+    en: |
+      R2 and R3 are the only candidate BSRs and the only candidate RPs of a domain, all for 239.1.0.0/16. The candidate BSR priority of R2 is 10. The design asks for three things:
+
+      - R3 is the bootstrap router.
+      - R2 and R3 share the groups between them.
+      - The hash calculates the RP of each group separately.
+
+      Which values meet these requirements?
+  body:
+    options:
+    - id: a
+      text:
+        en: "RP priority 100 on R2 and 100 on R3, hash mask length 24, BSR priority 20 on R3"
+    - id: b
+      text:
+        en: "RP priority 100 on R2 and 200 on R3, hash mask length 32, BSR priority 20 on R3"
+    - id: c
+      text:
+        en: "RP priority 100 on R2 and 100 on R3, hash mask length 32, BSR priority 5 on R3"
+    - id: d
+      text:
+        en: "RP priority 100 on R2 and 100 on R3, hash mask length 32, BSR priority 20 on R3"
+  answer:
+    optionId: d
+  explanation:
+    correct:
+      en: |
+        The hash is used only between candidate RPs of equal priority. A mask length of 32 leaves no free bit, so each group is calculated alone. For the bootstrap router, the highest priority wins: 20 on R3 against 10 on R2.
+    options:
+      a:
+        en: "With a length of 24, 8 bits remain: 256 consecutive groups always go to the same RP."
+      b:
+        en: "With different RP priorities, the lowest value wins for the whole range. R2 would serve all the groups, and the hash would not be used."
+      c:
+        en: "The highest BSR priority wins. With 5 against 10, R2 would be the bootstrap router."
+  references:
+  - title: "RFC 5059: Bootstrap Router (BSR) Mechanism for Protocol Independent Multicast (PIM)"
+    url: https://www.rfc-editor.org/rfc/rfc5059.txt
+  - title: "Multicast Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing Layer-3 Multicast Routing on Cisco IOS XR Software [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/multicast/configuration/guide/b-multicast-cg-asr9k-26xx/Implementing-layer3-multicast.html
+- id: spri-qz-23-05
+  objective: "2.3.2"
+  difficulty: 2
+  status: draft
+  type: single
+  stem:
+    en: |
+      In one domain, 400 trading stations all send to the same five IPv4 groups and all receive them. Stations are added every week, without any change in the application. The core routers must keep one entry per group, whatever the number of senders. A path that is longer than the shortest one is acceptable.
+
+      Which multicast mode meets these requirements?
+  body:
+    options:
+    - id: a
+      text:
+        en: "SSM with IGMPv3"
+    - id: b
+      text:
+        en: "BIDIR-PIM"
+    - id: c
+      text:
+        en: "PIM-SM with the default change to the SPT"
+    - id: d
+      text:
+        en: "PIM-SM with `spt-threshold infinity`"
+  answer:
+    optionId: b
+  explanation:
+    correct:
+      en: |
+        BIDIR-PIM uses only the (*,G) tree, up from the sources and down to the receivers. Five groups give five entries, for 400 senders or for 4,000. The price is that the traffic always follows the shared tree.
+    options:
+      a:
+        en: "Each sender is a separate channel (S,G), so the state grows with the number of senders. The application must also know all of them."
+      c:
+        en: "Each last-hop router joins the source tree of each sender: the core keeps an (S,G) entry for each one."
+      d:
+        en: "The last-hop routers stay on the shared tree, but the RP still joins the sources, and the routers between them keep (S,G) entries."
+  references:
+  - title: "RFC 5015: Bidirectional Protocol Independent Multicast (BIDIR-PIM)"
+    url: https://www.rfc-editor.org/rfc/rfc5015.txt
+  - title: "IP Multicast: Multicast Configuration Guide, Cisco IOS XE 17 (Cisco ASR 900 Series) - Bidirectional PIM or Bidirectional Multicast [Cisco ASR 900 Series Aggregation Services Routers] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipmulti_pim/configuration/xe-3s/asr903/17-1-1/b-imc-pim-xe-17-1-asr900/m-bidirectional-pim.html
+- id: spri-qz-23-06
+  objective: "2.3.1"
+  difficulty: 3
+  status: draft
+  type: dragdrop
+  stem:
+    en: |
+      A provider compares ways to have a redundant RP or root in one domain. Each group range in the list has its own requirement.
+
+      Drag the solutions on the left to the requirements on the right. Each solution can be used once or not at all.
+  body:
+    reuse: false
+    items:
+    - id: m1
+      text:
+        en: "Auto-RP with two candidate RPs"
+    - id: m2
+      text:
+        en: "BSR with two candidate RPs"
+    - id: m3
+      text:
+        en: "Anycast RP with MSDP"
+    - id: m4
+      text:
+        en: "PIM anycast RP (RFC 4610)"
+    - id: m5
+      text:
+        en: "Phantom RP"
+    targets:
+    - id: t1
+      text:
+        en: "IPv6 sparse mode groups: two RPs have one address, and both serve the same group at the same time"
+    - id: t2
+      text:
+        en: "IPv6 sparse mode groups: every router learns the RP set and chooses again when an RP is lost"
+    - id: t3
+      text:
+        en: "IPv4 sparse mode groups: two active RPs tell each other about their sources in source-active messages"
+    - id: t4
+      text:
+        en: "IPv4 BIDIR groups: the root moves to a backup router, because a shorter prefix remains in the routing table"
+  answer:
+    mapping:
+      t1: m4
+      t2: m2
+      t3: m3
+      t4: m5
+  explanation:
+    correct:
+      en: |
+        MSDP exists only for IPv4, so two active RPs for IPv6 need PIM anycast RP, which copies the registers between them. BSR also works for IPv6, but one RP serves a group at a time. Source-active messages are those of MSDP. The phantom RP uses two mask lengths for one range: when the longer prefix disappears, the shorter one leads to the backup.
+    options:
+      m1:
+        en: "Auto-RP works only for IPv4, and only one RP serves a range at a time. It has no source-active messages, and it does not depend on the prefix length."
+  references:
+  - title: "RFC 4610: Anycast-RP Using Protocol Independent Multicast (PIM)"
+    url: https://www.rfc-editor.org/rfc/rfc4610.txt
+  - title: "RFC 5059: Bootstrap Router (BSR) Mechanism for Protocol Independent Multicast (PIM)"
+    url: https://www.rfc-editor.org/rfc/rfc5059.txt
+  - title: "RFC 3446: Anycast Rendevous Point (RP) mechanism using Protocol Independent Multicast (PIM) and Multicast Source Discovery Protocol (MSDP)"
+    url: https://www.rfc-editor.org/rfc/rfc3446.txt
+- id: spri-qz-23-07
+  objective: "2.3.1"
+  difficulty: 3
+  status: draft
+  type: single
+  stem:
+    en: |
+      R2 and R3 are anycast RPs with the address 10.0.0.100/32, and MSDP is their only means to share sources. The MSDP session between them has been down since yesterday. Today, a source behind R1 starts to send to 239.1.1.1. All the last-hop routers have (*,G) state. The shared trees of R2 and R3 have no router in common, and R1 is on neither of them. The exhibit shows the IGP metrics.
+
+      Behind which last-hop routers do the receivers get the stream?
+  exhibits:
+  - id: e1
+    title:
+      en: "IGP metric to each RP"
+    body:
+      en: |
+        ```text
+        Router                  To R2   To R3
+        R1 (source)             30      20
+        R4 (last hop)           10      40
+        R5 (last hop)           25      15
+        R6 (last hop)           35      30
+        R7 (last hop)           20      25
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "R4 and R7 only"
+    - id: b
+      text:
+        en: "R5 only"
+    - id: c
+      text:
+        en: "R5 and R6 only"
+    - id: d
+      text:
+        en: "R4, R5, R6 and R7"
+  answer:
+    optionId: c
+  explanation:
+    correct:
+      en: |
+        Each router uses the nearest RP. R1 is nearer to R3 (20 against 30), so it registers there. R5 (15) and R6 (30) also join R3 and get the stream. R4 (10) and R7 (20) join R2, which should learn the source with an MSDP source-active message, but the session is down.
+    options:
+      a:
+        en: "These routers join R2, which does not know the source: R1 registers on R3."
+      b:
+        en: "R5 joins R3, but R6 does too: 30 is less than 35."
+      d:
+        en: "All of them would have the stream if the MSDP session were up. Without it, R2 does not learn the source."
+  references:
+  - title: "RFC 3446: Anycast Rendevous Point (RP) mechanism using Protocol Independent Multicast (PIM) and Multicast Source Discovery Protocol (MSDP)"
+    url: https://www.rfc-editor.org/rfc/rfc3446.txt
+  - title: "IP Multicast Configuration Guide for Cisco Routing Platforms, IOS XE Releases - Using MSDP to Interconnect Multiple PIM-SM Domains [Cisco IOS XE 26] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/ip-multicast/ip-multicast/m_imc_msdp_im_pim_sim.html
+- id: spri-qz-23-08
+  objective: "2.3.2"
+  difficulty: 3
+  status: draft
+  type: multi
+  stem:
+    en: |
+      A LAN has hosts and three routers that run BIDIR-PIM. The groups 239.10.0.0/16 use the RP address 10.255.1.2, and the groups 239.20.0.0/16 use 10.255.2.2. Neither address is on this LAN. All the routes to them come from OSPF, with the same preference. The exhibit shows the values of the routers.
+
+      Which two statements are true? (Choose two.)
+  exhibits:
+  - id: e1
+    title:
+      en: "Routers of the LAN"
+    body:
+      en: |
+        ```text
+        Router  Address    DR priority  Metric to 10.255.1.2  Metric to 10.255.2.2
+        R4      10.4.0.4   1            20                    40
+        R5      10.4.0.5   100          30                    30
+        R6      10.4.0.6   1            40                    15
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "R4 sends the packets of the hosts for 239.10.0.1 toward the root."
+    - id: b
+      text:
+        en: "R5 joins the trees of all the groups, because its DR priority is 100."
+    - id: c
+      text:
+        en: "R6 is the DF for both RP addresses, because it has the highest address."
+    - id: d
+      text:
+        en: "R6 joins the tree of 239.20.0.1 for the receivers of the LAN."
+    - id: e
+      text:
+        en: "If R4 fails, R6 becomes the DF for 239.10.0.0/16."
+    choose: 2
+  answer:
+    optionIds:
+    - a
+    - d
+  explanation:
+    correct:
+      en: |
+        The link has one DF for each RP address: R4 for 10.255.1.2 (metric 20) and R6 for 10.255.2.2 (metric 15). The DF sends the packets of the link up toward the root, sends the packets of the tree down, and joins the tree for the local receivers.
+    options:
+      b:
+        en: "The DR priority plays no part. For BIDIR groups, the DF handles the joins, and R5 is not the DF of either address."
+      c:
+        en: "The metric to the RP address decides, and there is one election for each RP address."
+      e:
+        en: "Between R5 and R6, R5 has the better metric to 10.255.1.2: 30 against 40."
+  references:
+  - title: "RFC 5015: Bidirectional Protocol Independent Multicast (BIDIR-PIM)"
+    url: https://www.rfc-editor.org/rfc/rfc5015.txt
+  - title: "IP Multicast: Multicast Configuration Guide, Cisco IOS XE 17 (Cisco ASR 900 Series) - Bidirectional PIM or Bidirectional Multicast [Cisco ASR 900 Series Aggregation Services Routers] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipmulti_pim/configuration/xe-3s/asr903/17-1-1/b-imc-pim-xe-17-1-asr900/m-bidirectional-pim.html
+- id: spri-qz-23-09
+  objective: "2.3.2"
+  difficulty: 3
+  status: draft
+  type: single
+  stem:
+    en: |
+      The group 239.10.0.1 uses BIDIR-PIM. The path to the root is R1, R5, R2, and the RP address is on a link behind R2. The exhibit shows all the sources and receivers of the group. No other router has joined it.
+
+      How much traffic of this group do the links carry?
+  exhibits:
+  - id: e1
+    title:
+      en: "Sources and receivers of 239.10.0.1"
+    body:
+      en: |
+        ```text
+        Router   Local source   Local receiver
+        R1       6 Mb/s         Yes
+        R5       4 Mb/s         No
+        R2       None           No
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "R1 to R5: 6 Mb/s. R5 to R1: 4 Mb/s. R5 to R2: 0 Mb/s."
+    - id: b
+      text:
+        en: "R1 to R5: 6 Mb/s. R5 to R1: 10 Mb/s. R5 to R2: 10 Mb/s."
+    - id: c
+      text:
+        en: "R1 to R5: 0 Mb/s. R5 to R1: 4 Mb/s. R5 to R2: 4 Mb/s."
+    - id: d
+      text:
+        en: "R1 to R5: 6 Mb/s. R5 to R1: 4 Mb/s. R5 to R2: 10 Mb/s."
+  answer:
+    optionId: d
+  explanation:
+    correct:
+      en: |
+        Each router sends the packets toward the root, with or without receivers, and toward the interfaces that joined, except the one where the packet arrived. R1 sends its 6 Mb/s up. R5 adds its own 4 Mb/s, so 10 Mb/s go to R2. R1 joined for its receiver, so R5 sends it the 4 Mb/s of the source of R5, which do not pass through the root.
+    options:
+      a:
+        en: "No receiver is behind R2, but BIDIR has no Register-Stop or prune toward the root: the traffic goes up in any case."
+      b:
+        en: "R5 never sends a packet back to the interface where it arrived. The 6 Mb/s of R1 do not return to R1."
+      c:
+        en: "R1 has a local receiver, but it also sends its own source up toward the root."
+  references:
+  - title: "RFC 5015: Bidirectional Protocol Independent Multicast (BIDIR-PIM)"
+    url: https://www.rfc-editor.org/rfc/rfc5015.txt
+- id: spri-qz-23-10
+  objective: "2.3.1"
+  difficulty: 3
+  status: draft
+  type: multi
+  stem:
+    en: |
+      All the routers of a domain run IOS XR and receive the same RP set from the BSR. The access list ASM permits exactly 239.0.0.0/8. R2 and R3 do not exchange their sources, and the paths from R5 to R2 and to R3 have no router in common. A source behind R1 sends to 239.1.1.1, and hosts behind R4, R5 and R6 ask for this group. The exhibit shows the RP set and the static configuration.
+
+      Which two statements are true? (Choose two.)
+  exhibits:
+  - id: e1
+    title:
+      en: "RP set distributed by the BSR"
+    body:
+      en: |
+        ```text
+        Candidate RP     Group range     Priority
+        R2  10.0.0.2     239.0.0.0/8     100
+        R3  10.0.0.3     239.0.0.0/8     200
+        ```
+  - id: e2
+    title:
+      en: "Static RP configuration"
+    body:
+      en: |
+        ```text
+        R1, R4   none
+        R5       rp-address 10.0.0.3 ASM override
+        R6       rp-address 10.0.0.3 ASM
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "R4 uses R3 for the group, because R3 has the higher priority value."
+    - id: b
+      text:
+        en: "The hosts behind R5 don't get the stream, because R5 joins toward R3."
+    - id: c
+      text:
+        en: "The hosts behind R6 don't get the stream, because R6 joins toward R3."
+    - id: d
+      text:
+        en: "If the BSR messages stop for good, R5 and R6 have no RP for the group."
+    - id: e
+      text:
+        en: "If R2 leaves the RP set, all four routers use R3 for the group."
+    choose: 2
+  answer:
+    optionIds:
+    - b
+    - e
+  explanation:
+    correct:
+      en: |
+        R1, R4 and R6 use R2: the lowest priority value wins, and the learned mapping wins over the static one of R6. Only R5 has `override`, so it joins toward R3, which doesn't know the source. When R2 leaves the RP set, R3 is the only candidate, and it is also the static RP of R5: the four routers agree again.
+    options:
+      a:
+        en: "For candidate RPs, the lowest value wins: R4 uses R2."
+      c:
+        en: "R6 has no `override`, so the mapping learned from the BSR wins: R6 uses R2, as R1 does."
+      d:
+        en: "R5 has a static entry with `override` and already uses it, so it keeps its RP with or without BSR messages."
+  references:
+  - title: "RFC 5059: Bootstrap Router (BSR) Mechanism for Protocol Independent Multicast (PIM)"
+    url: https://www.rfc-editor.org/rfc/rfc5059.txt
+  - title: "Multicast Command Reference for Cisco ASR 9000 Series Routers - Multicast PIM Commands [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/multicast/command/reference/b-multicast-cr-asr9000/m-pim.html

@@ -1,0 +1,44 @@
+id: dcnauto-2c-tn-bgp-asn-replacement
+objective: "2.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Terraform manages the BGP instance of a switch, and the deletion policy has its default value. An operator has also added the neighbor 10.0.0.1 with the CLI. An engineer changes the AS number in the configuration and receives the plan of the exhibit.
+
+    What is the effect of an apply on the switch?
+exhibits:
+  - id: ex1
+    title: { en: "Output of terraform plan (excerpt)" }
+    body: |
+      ```text
+        # nxos_bgp.leaf must be replaced
+      -/+ resource "nxos_bgp" "leaf" {
+            ~ asn  = "65001" -> "65010" # forces replacement
+            ~ id   = "sys/bgp" -> (known after apply)
+              # (1 unchanged attribute hidden)
+          }
+
+      Plan: 1 to add, 0 to change, 1 to destroy.
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The AS number is modified, and the neighbor 10.0.0.1 keeps its configuration." } }
+    - { id: b, text: { en: "A second instance is created with AS 65010, and then the instance 65001 is deleted." } }
+    - { id: c, text: { en: "BGP is created with AS 65010, and the neighbor 10.0.0.1 is copied to the new instance." } }
+    - { id: d, text: { en: "BGP is deleted with the neighbor 10.0.0.1, and then it is created with AS 65010." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      `-/+` with `# forces replacement` means that Terraform destroys the resource and then creates it again. With the default policy `delete`, the destroy step removes the whole BGP configuration, also the parts that Terraform never declared. The neighbor added with the CLI is lost, and the BGP sessions are interrupted.
+  options:
+    a: { en: "This would be an update in place, with the symbol `~` on the resource. The plan says that the AS number forces a replacement." }
+    b: { en: "The symbol for this order is `+/-`. Here, `-/+` means that the deletion comes first." }
+    c: { en: "Terraform doesn't know this neighbor, because it isn't in the configuration. Nothing creates it again." }
+references:
+  - title: "terraform-provider-nxos/docs/guides/deletion_policy.md at main · CiscoDevNet/terraform-provider-nxos · GitHub"
+    url: https://github.com/CiscoDevNet/terraform-provider-nxos/blob/main/docs/guides/deletion_policy.md
+  - title: "terraform plan command reference | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/cli/commands/plan

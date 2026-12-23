@@ -1,0 +1,536 @@
+chapter: 16-multihoming-communities
+questions:
+- id: spri-qz-16-01
+  objective: "1.5.4"
+  difficulty: 1
+  status: draft
+  type: single
+  stem:
+    en: |
+      A customer AS has several routers. CE1 and CE2 each have a link to a provider and receive the same external routes. All the routers exchange these routes by iBGP and use the default best-path rules.
+
+      Which setting makes the whole AS leave by the link of CE1?
+  body:
+    options:
+    - id: a
+      text:
+        en: "A higher weight for the routes that CE1 receives"
+    - id: b
+      text:
+        en: "A higher local preference for the routes that CE1 receives"
+    - id: c
+      text:
+        en: "A lower MED in the routes that CE1 announces"
+    - id: d
+      text:
+        en: "A longer AS path in the routes that CE2 announces"
+  answer:
+    optionId: b
+  explanation:
+    correct:
+      en: |
+        Local preference is carried in the iBGP updates and compared early, so every router of the AS makes the same choice. It is set in the inbound policy of CE1.
+    options:
+      a:
+        en: "The weight is local to the router where it is set. The other routers never learn it, so CE2 would go on using its own link."
+      c:
+        en: "The MED of an outbound policy speaks to the provider. It acts on the traffic that enters the customer's network."
+      d:
+        en: "Prepending changes what the outside networks see. It acts on inbound traffic, not on the exit that the customer uses."
+  references:
+  - title: "Select BGP Best-path Algorithm - Cisco"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/13753-25.html
+- id: spri-qz-16-02
+  objective: "1.5.9"
+  difficulty: 1
+  status: draft
+  type: single
+  stem:
+    en: |
+      PE1 runs IOS XR. It receives a customer route with the standard community 64496:120. No policy of PE1 changes the communities, and no command about sending communities is configured.
+
+      To which neighbors does PE1 send the route with its community?
+  body:
+    options:
+    - id: a
+      text:
+        en: "To its iBGP neighbors only"
+    - id: b
+      text:
+        en: "To its eBGP neighbors only"
+    - id: c
+      text:
+        en: "To its iBGP and eBGP neighbors"
+    - id: d
+      text:
+        en: "To no neighbor"
+  answer:
+    optionId: a
+  explanation:
+    correct:
+      en: |
+        IOS XR sends the communities to the iBGP neighbors by default. An eBGP neighbor receives the route without them until `send-community-ebgp` is configured for it.
+    options:
+      b:
+        en: "It is the opposite: the eBGP neighbors are the ones that need a command."
+      c:
+        en: "For the eBGP neighbors, `send-community-ebgp` is missing."
+      d:
+        en: "This is the behavior of an IOS XE router without `send-community`. IOS XR sends the communities to its iBGP neighbors."
+  references:
+  - title: "BGP Configuration Guide for Cisco 8000 Series Routers, Cisco IOS XR Releases - BGP community and extended-community advertisements"
+    url: https://www.cisco.com/c/en/us/td/docs/iosxr/cisco8000/bgp/bgp-config-cisco8000/r-wrapper-route-filtering-and-policy-enforcement/bgp-community-and-extended-community-advertisements.html
+- id: spri-qz-16-03
+  objective: "1.5.4"
+  difficulty: 2
+  status: draft
+  type: single
+  stem:
+    en: |
+      A customer has two links to AS 64496. It announces 203.0.113.0/24 with MED 10 on link 1 and MED 50 on link 2, and the inbound traffic uses link 1. The customer then moves link 2 to another provider, AS 64510, and keeps both MED values. Now a large part of the inbound traffic arrives on link 2.
+
+      All the networks use the default best-path rules. Why does the MED no longer work?
+  body:
+    options:
+    - id: a
+      text:
+        en: "The new provider prefers the highest MED, because it learns the route from a customer"
+    - id: b
+      text:
+        en: "A MED of 50 is above the limit that a provider accepts from a multihomed customer"
+    - id: c
+      text:
+        en: "The customer's routers must first exchange the two MED values by iBGP"
+    - id: d
+      text:
+        en: "The two paths no longer come from the same neighboring AS, so their MEDs are not compared"
+  answer:
+    optionId: d
+  explanation:
+    correct:
+      en: |
+        By default, a router compares the MED only between paths whose first AS is the same. A distant network now has one path that begins with 64496 and one that begins with 64510. Each provider also sees its own link directly. The customer needs a community of the provider, or prepending.
+    options:
+      a:
+        en: "The lowest MED wins, in every case where the MED is compared."
+      b:
+        en: "BGP has no such limit. The value 50 worked when both links went to AS 64496."
+      c:
+        en: "The decision is made in the networks that send the traffic. An exchange between the customer's routers doesn't change it."
+  references:
+  - title: "Select BGP Best-path Algorithm - Cisco"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/13753-25.html
+  - title: "RFC 4271: A Border Gateway Protocol 4 (BGP-4)"
+    url: https://www.rfc-editor.org/rfc/rfc4271.txt
+- id: spri-qz-16-04
+  objective: "1.5.9"
+  difficulty: 2
+  status: draft
+  type: single
+  stem:
+    en: |
+      A customer has two links to AS 64496, on PE1 and on PE2. AS 64496 is not a confederation. The customer announces 203.0.113.0/24 on both links, and 203.0.113.0/25 with a community on the link to PE1 only.
+
+      PE1 uses the /25. All the other routers of AS 64496 have only the /24. No policy filters or changes the routes, and all the iBGP sessions are up.
+
+      Which community is on the /25?
+  body:
+    options:
+    - id: a
+      text:
+        en: "`no-export`"
+    - id: b
+      text:
+        en: "`local-as`"
+    - id: c
+      text:
+        en: "`no-advertise`"
+    - id: d
+      text:
+        en: "`graceful-shutdown`"
+  answer:
+    optionId: c
+  explanation:
+    correct:
+      en: |
+        With `no-advertise`, the router that receives the route uses it and sends it to no BGP peer, not even by iBGP. The other routers of the AS therefore know the /24 only. To keep the /25 inside the provider's network, the customer should use `no-export`.
+    options:
+      a:
+        en: "The /25 would stay inside AS 64496, but PE1 would send it to all its iBGP neighbors."
+      b:
+        en: "This community stops the route at the external peers and at the border of a confederation member. The iBGP neighbors still receive it."
+      d:
+        en: "This community asks for a low local preference before a maintenance. It doesn't stop the route."
+  references:
+  - title: "RFC 1997: BGP Communities Attribute"
+    url: https://www.rfc-editor.org/rfc/rfc1997.txt
+- id: spri-qz-16-05
+  objective: "1.5.4"
+  difficulty: 2
+  status: draft
+  type: single
+  stem:
+    en: |
+      CE1 and CE2 connect a customer to two providers and run IOS XE. Each one receives a default route from its provider by BGP, and has no other external default route. There is no BGP session between them. Both announce a default route to the hosts' routers by OSPF, and CE1 is the preferred exit.
+
+      The link between CE1 and its provider fails. The internal routers still send all the Internet traffic to CE1, which drops it. Based on the exhibit, what should the engineer change?
+  exhibits:
+  - id: e1
+    title:
+      en: "OSPF on CE1 and CE2 (IOS XE)"
+    body:
+      en: |
+        ```text
+        CE1# show running-config | section router ospf
+        router ospf 1
+         default-information originate always metric 10
+
+        CE2# show running-config | section router ospf
+        router ospf 1
+         default-information originate metric 100
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "Remove `always` on CE1"
+    - id: b
+      text:
+        en: "Add `always` on CE2"
+    - id: c
+      text:
+        en: "Change the metric to 5 on CE2"
+    - id: d
+      text:
+        en: "Prepend the AS path on CE2"
+  answer:
+    optionId: a
+  explanation:
+    correct:
+      en: |
+        With `always`, CE1 announces the default route even when it has none. Without this keyword, it announces the route only while the one from its provider is in the routing table. When the link fails, the route disappears, and the internal routers use the default route of CE2.
+    options:
+      b:
+        en: "CE2 already announces its default route, since its provider's route is present. The problem is that the better one of CE1 remains."
+      c:
+        en: "All the traffic would then leave by CE2, also when the link of CE1 works. The customer prefers CE1."
+      d:
+        en: "Prepending acts on the traffic that comes from outside. The internal routers choose between two OSPF routes."
+  references:
+  - title: "How Does OSPF Generate Default Routes?"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/open-shortest-path-first-ospf/13692-21.html
+- id: spri-qz-16-06
+  objective: "1.5.4"
+  difficulty: 3
+  status: draft
+  type: single
+  stem:
+    en: |
+      CE1 runs IOS XE and has two links to the same provider, on two of its routers. The IPv4 address family contains `maximum-paths 2`. The two next hops are directly connected. The customer wants to use both links for the traffic to 198.51.100.0/24, but the routing table contains only one next hop.
+
+      Based on the exhibit, what should the engineer do on CE1?
+  exhibits:
+  - id: e1
+    title:
+      en: "CE1 (IOS XE)"
+    body:
+      en: |
+        ```text
+        CE1# show ip bgp 198.51.100.0/24
+        Paths: (2 available, best #1, table default)
+          64496 64505
+            192.0.2.1 from 192.0.2.1 (10.0.0.11)
+              Origin IGP, metric 10, localpref 100, valid, external, best
+          64496 64505
+            192.0.2.5 from 192.0.2.5 (10.0.0.12)
+              Origin IGP, metric 20, localpref 100, valid, external
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "Configure `maximum-paths ibgp 2` instead of `maximum-paths 2`"
+    - id: b
+      text:
+        en: "Allow multipath between different AS paths"
+    - id: c
+      text:
+        en: "Give both paths the same MED in the inbound policy"
+    - id: d
+      text:
+        en: "Give the second path a higher weight than the first one"
+  answer:
+    optionId: c
+  explanation:
+    correct:
+      en: |
+        A second path is installed only if it equals the best path up to the IGP metric: weight, local preference, AS path length, origin and MED. Here the MED differs, 10 against 20. An inbound route map that sets the same value on both sessions makes the paths equal.
+    options:
+      a:
+        en: "Both paths are external. The keyword `ibgp` is for paths learned from internal neighbors."
+      b:
+        en: "Both paths have the same AS path, `64496 64505`. This option is for two different providers."
+      d:
+        en: "The weight must also be equal. A higher weight changes the best path, and one path is still used alone."
+  references:
+  - title: "Select BGP Best-path Algorithm - Cisco"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/13753-25.html
+  - title: "Understand Load Sharing with BGP in Single/Multihomed Environments"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/13762-40.html
+- id: spri-qz-16-07
+  objective: "1.5.9"
+  difficulty: 3
+  status: draft
+  type: multi
+  stem:
+    en: |
+      A customer wants its link between CE1 and PE1 to be the last resort. AS 64496 gives local preference 80 to the routes that carry 64496:80. On PE1, however, 203.0.113.0/24 has local preference 100, and the detail of the route shows no community. The session was refreshed after each configuration change.
+
+      Based on the exhibit, which two changes are necessary? (Choose two.)
+  exhibits:
+  - id: e1
+    title:
+      en: "CE1 (IOS XE)"
+    body:
+      en: |
+        ```text
+        router bgp 64500
+         neighbor 192.0.2.1 remote-as 64496
+         address-family ipv4
+          network 203.0.113.0 mask 255.255.255.0
+          neighbor 192.0.2.1 activate
+          neighbor 192.0.2.1 route-map TO-PE1 out
+        !
+        route-map TO-PE1 permit 10
+         set community 64496:80
+        ```
+  - id: e2
+    title:
+      en: "Inbound policy for CE1 on PE1 (IOS XR)"
+    body:
+      en: |
+        ```text
+        route-policy FROM-CE1
+          if destination in (203.0.113.0/24) then
+            set local-preference 100
+          elseif community matches-any (64496:80) then
+            set local-preference 80
+          endif
+        end-policy
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "On PE1, configure `send-community-ebgp` for CE1"
+    - id: b
+      text:
+        en: "On CE1, configure `neighbor 192.0.2.1 send-community`"
+    - id: c
+      text:
+        en: "On CE1, add `additive` to the `set community` line"
+    - id: d
+      text:
+        en: "On PE1, test the community before the prefix"
+    - id: e
+      text:
+        en: "On PE1, replace `matches-any` with `matches-every`"
+    choose: 2
+  answer:
+    optionIds:
+    - b
+    - d
+  explanation:
+    correct:
+      en: |
+        There are two independent faults. CE1 sets the community but doesn't send it, because IOS XE needs `send-community` for the neighbor. Once the community arrives, the policy of PE1 still ends in its first branch: the prefix matches, the local preference becomes 100, and the `elseif` is never evaluated.
+    options:
+      a:
+        en: "This command concerns the communities that PE1 sends to CE1. The value has to travel in the other direction."
+      c:
+        en: "The keyword keeps the communities that the route already has. This route has none, and the new value is set in both cases."
+      e:
+        en: "The list contains one value, so both operators give the same result. The test isn't reached anyway."
+  references:
+  - title: "Configure an Upstream Provider Network with BGP Community Values - Cisco"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/28784-bgp-community.html
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing Routing Policy [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-routing-policy.html
+- id: spri-qz-16-08
+  objective: "1.5.9"
+  difficulty: 3
+  status: draft
+  type: dragdrop
+  stem:
+    en: |
+      A route with the community 64496:80 follows this way: CE1 (IOS XE, the customer), PE1 (IOS XR), RR1 (IOS XE, a route reflector), PE3 (IOS XR), then CE3, another customer. PE1, RR1 and PE3 are in AS 64496 and use iBGP. On each router, the route is present, but on four different days its community was lost at another point.
+
+      Drag the causes on the left to the evidence on the right. Each cause can be used once or not at all.
+  body:
+    reuse: false
+    items:
+    - id: c1
+      text:
+        en: "`send-community-ebgp` is missing on PE3"
+    - id: c2
+      text:
+        en: "`send-community` for PE1 is missing on CE1"
+    - id: c3
+      text:
+        en: "The inbound policy of PE1 tests 64496:90 instead of 64496:80"
+    - id: c4
+      text:
+        en: "The inbound policy of PE1 uses `set community` without `additive`"
+    - id: c5
+      text:
+        en: "`send-community` for PE3 is missing on RR1"
+    targets:
+    - id: t1
+      text:
+        en: "PE1 receives the route from CE1 without any community"
+    - id: t2
+      text:
+        en: "PE1 receives 64496:80, but the route in its BGP table has 64496:1000 only"
+    - id: t3
+      text:
+        en: "RR1 has 64496:80 on the route, and PE3 has no community"
+    - id: t4
+      text:
+        en: "PE3 has 64496:80 on the route, and CE3 has no community"
+  answer:
+    mapping:
+      t1: c2
+      t2: c4
+      t3: c5
+      t4: c1
+  explanation:
+    correct:
+      en: |
+        Look for the last router that has the community. If PE1 receives nothing, the sender CE1 is at fault. If another value has replaced it on PE1, the inbound policy has written a new list. RR1 runs IOS XE and needs `send-community` even toward an iBGP neighbor. PE3 runs IOS XR, which sends communities by default to its iBGP neighbors only.
+    options:
+      c3:
+        en: "The local preference would be wrong, but a test doesn't remove a community: the route would keep 64496:80."
+  references:
+  - title: "BGP Configuration Guide for Cisco 8000 Series Routers, Cisco IOS XR Releases - BGP community and extended-community advertisements"
+    url: https://www.cisco.com/c/en/us/td/docs/iosxr/cisco8000/bgp/bgp-config-cisco8000/r-wrapper-route-filtering-and-policy-enforcement/bgp-community-and-extended-community-advertisements.html
+  - title: "Configure an Upstream Provider Network with BGP Community Values - Cisco"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/28784-bgp-community.html
+- id: spri-qz-16-09
+  objective: "1.5.4"
+  difficulty: 3
+  status: draft
+  type: single
+  stem:
+    en: |
+      Customer AS 64500 announces 203.0.113.0/24 to two providers, AS 64496 and AS 64510. The two providers are peers of each other, and AS 64505 is a peer of both. No prefix is prepended, and all three networks use only the rules of the exhibit. Every router advertises only its best path, in accordance with the rules.
+
+      The customer adds the community 64510:80 on its link to AS 64510 only. When the routes are stable, which AS paths to 203.0.113.0/24 does AS 64505 receive?
+  exhibits:
+  - id: e1
+    title:
+      en: "Rules of AS 64496, AS 64510 and AS 64505"
+    body:
+      en: |
+        ```text
+        Route received from                       Local preference
+        A customer                                200
+        A customer, with <provider AS>:80         80
+        A peer                                    100
+
+        Best path learned from                    Announced to
+        A customer                                Customers and peers
+        A peer                                    Customers only
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "`64510 64500` only"
+    - id: b
+      text:
+        en: "`64496 64500` and `64510 64500`"
+    - id: c
+      text:
+        en: "`64496 64500` and `64510 64496 64500`"
+    - id: d
+      text:
+        en: "`64496 64500` only"
+  answer:
+    optionId: d
+  explanation:
+    correct:
+      en: |
+        AS 64510 now has its direct path with local preference 80 and the path of its peer AS 64496 with 100, so the path of the peer is the best one. A route learned from a peer isn't announced to another peer. AS 64505 therefore receives the route from AS 64496 only. If the link to AS 64496 fails, the direct path becomes the best one in AS 64510, and it is announced.
+    options:
+      a:
+        en: "AS 64496 still prefers its customer's path, with 200, and announces it to its peers."
+      b:
+        en: "This was the situation before the change. AS 64510 doesn't announce a path that isn't its best path."
+      c:
+        en: "`64496 64500` is the best path of AS 64510, but it comes from a peer, and the rules reserve such routes for customers."
+  references:
+  - title: "RFC 4271: A Border Gateway Protocol 4 (BGP-4)"
+    url: https://www.rfc-editor.org/rfc/rfc4271.txt
+  - title: "Select BGP Best-path Algorithm - Cisco"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/13753-25.html
+- id: spri-qz-16-10
+  objective: "1.5.9"
+  difficulty: 3
+  status: draft
+  type: multi
+  stem:
+    en: |
+      Customer AS 64500 has two links to AS 64496. CE1 and CE2 are connected to each other, and each one can reach all the hosts of 203.0.113.0/24. The exhibit shows what they announce. All the routers of AS 64496 receive these routes with their communities by iBGP. AS 64496 announces its customers' routes to its peers, as far as their communities allow it, and has no other rule for them.
+
+      Which two statements are correct? (Choose two.)
+  exhibits:
+  - id: e1
+    title:
+      en: "Announcements of the customer to AS 64496"
+    body:
+      en: |
+        ```text
+        Link          Prefix               Community
+        CE1 - PE1     203.0.113.0/24       none
+        CE1 - PE1     203.0.113.0/25       no-export
+        CE2 - PE2     203.0.113.0/24       none
+        CE2 - PE2     203.0.113.128/25     no-export
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "Traffic from a peer of AS 64496 to 203.0.113.10 enters the customer's network by CE1"
+    - id: b
+      text:
+        en: "A peer of AS 64496 has the /24 and both /25 prefixes in its BGP table"
+    - id: c
+      text:
+        en: "If the link CE1 - PE1 fails, 203.0.113.10 can't be reached until CE2 announces 203.0.113.0/25"
+    - id: d
+      text:
+        en: "If the link CE1 - PE1 fails, traffic to 203.0.113.10 follows the /24 to CE2"
+    - id: e
+      text:
+        en: "With `no-export` on the /24 too, the peers of AS 64496 would still reach 203.0.113.10"
+    choose: 2
+  answer:
+    optionIds:
+    - a
+    - d
+  explanation:
+    correct:
+      en: |
+        A peer receives only the /24, because `no-export` keeps the /25 prefixes inside AS 64496. Once the traffic is in AS 64496, the routers use the longest match, 203.0.113.0/25, which leads to CE1. If this link fails, the /25 is withdrawn, and the /24 that CE2 has always announced takes over.
+    options:
+      b:
+        en: "The /25 prefixes carry `no-export`: AS 64496 uses them and doesn't announce them to another AS."
+      c:
+        en: "The /24 of CE2 covers this address and is already present. No new announcement is needed."
+      e:
+        en: "The peers would receive no prefix of the customer at all, neither the /24 nor the /25."
+  references:
+  - title: "RFC 1997: BGP Communities Attribute"
+    url: https://www.rfc-editor.org/rfc/rfc1997.txt
+  - title: "RFC 4271: A Border Gateway Protocol 4 (BGP-4)"
+    url: https://www.rfc-editor.org/rfc/rfc4271.txt

@@ -1,0 +1,56 @@
+id: dcnauto-2d-ts-inline-and-separate
+objective: "2.5.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The exhibit shows two resources of an ACI configuration and the results of three runs in a row. Nobody changes the code or the fabric between the runs. During half of the time, the EPG has no physical domain.
+
+    What should the engineer change?
+exhibits:
+  - id: ex1
+    title: { en: "main.tf (excerpt)" }
+    body: |
+      ```text
+      resource "aci_application_epg" "web" {
+        parent_dn           = aci_application_profile.net.id
+        name                = "VLAN110-EPG"
+        relation_to_domains = []
+      }
+      resource "aci_relation_to_domain" "web" {
+        parent_dn = aci_application_epg.web.id
+        target_dn = "uni/phys-PHYS-DOM"
+      }
+      ```
+  - id: ex2
+    title: { en: "Actions of the runs" }
+    body: |
+      ```text
+      Run 2  ~ aci_application_epg.web
+                 - target_dn = "uni/phys-PHYS-DOM" -> null
+      Run 3  + aci_relation_to_domain.web
+      Run 4  ~ aci_application_epg.web
+                 - target_dn = "uni/phys-PHYS-DOM" -> null
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Remove the argument `relation_to_domains` from the EPG." } }
+    - { id: b, text: { en: "Add `depends_on = [aci_application_epg.web]` to the relation." } }
+    - { id: c, text: { en: "Add `prevent_destroy = true` to the relation." } }
+    - { id: d, text: { en: "Import the relation into the state after each run." } }
+answer:
+  optionId: a
+explanation:
+  correct:
+    en: |
+      An inline list is the complete list of the relations. The value `[]` tells Terraform that the EPG must have no domain, while the other resource adds one: each apply undoes the previous one. The provider documentation warns against using a child resource together with the nested attribute of its parent. A relation must be managed in one place, so remove the argument from the EPG and keep the separate resource.
+  options:
+    b: { en: "The reference in `parent_dn` already orders the two resources. The empty list still removes the domain." }
+    c: { en: "The relation is removed by the update of the EPG, not by a planned destruction of this resource." }
+    d: { en: "The next apply would remove the relation again, because of the empty list." }
+references:
+  - title: "terraform-provider-aci/docs/resources/application_epg.md at main · CiscoDevNet/terraform-provider-aci · GitHub"
+    url: https://github.com/CiscoDevNet/terraform-provider-aci/blob/main/docs/resources/application_epg.md
+  - title: "terraform-provider-aci/docs/guides/migration.md at main · CiscoDevNet/terraform-provider-aci · GitHub"
+    url: https://github.com/CiscoDevNet/terraform-provider-aci/blob/main/docs/guides/migration.md

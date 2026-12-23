@@ -1,0 +1,43 @@
+id: dcit-4b-tf-for-each-unknown-keys
+objective: "4.2.6"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A new configuration creates VLAN pools and then one object for each pool. `terraform plan` stops on the second resource of the exhibit: the keys of `for_each` can't be determined before the apply. No object exists yet.
+
+    Which change solves the problem in the configuration?
+exhibits:
+  - id: ex1
+    title: { en: "Configuration (extract)" }
+    body: |
+      ```text
+      resource "aci_vlan_pool" "pool" {
+        for_each   = var.pools
+        name       = each.key
+        alloc_mode = "static"
+      }
+      resource "aci_ranges" "block" {
+        for_each     = toset([for p in aci_vlan_pool.pool : p.id])
+        vlan_pool_dn = each.value
+        # ...
+      }
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Use the names of `var.pools` as keys, and the IDs only as values" } }
+    - { id: b, text: { en: "Add `depends_on = [aci_vlan_pool.pool]` to the second resource" } }
+    - { id: c, text: { en: "Put the set of IDs in a `local` value, and use this value in `for_each`" } }
+    - { id: d, text: { en: "Mark the IDs with `sensitive()`, so that the plan doesn't display them" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "Terraform must know the keys of `for_each` before the first operation, because they identify each instance. The IDs of new pools are known only after their creation. The names in the variable are known, and an unknown ID is accepted as a value."
+  options:
+    b: { en: "The order of creation is already known from the reference. The keys would still be unknown during the plan." }
+    c: { en: "The `local` value would contain the same IDs, which are unknown until the apply." }
+    d: { en: "A sensitive value isn't accepted in `for_each`, and it would still be unknown." }
+references:
+  - title: "for_each meta-argument reference | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/language/meta-arguments/for_each

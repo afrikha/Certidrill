@@ -1,0 +1,383 @@
+chapter: 43-ansible-terraform
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcit-qz-43-01
+    objective: "4.2.5"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A playbook reports `changed` for N9K-1 at every run, although nobody modifies the switch. The exhibit shows the task and the running configuration.
+
+        What should the engineer correct?
+    exhibits:
+      - id: task
+        title: { en: "Task and running configuration" }
+        body:
+          en: |
+            ```text
+            - name: Describe the server port
+              cisco.nxos.nxos_config:
+                parents: interface Ethernet1/5
+                lines:
+                  - desc web-01
+
+            N9K-1# show running-config interface ethernet 1/5
+            interface Ethernet1/5
+              description web-01
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Add `match: none` to the parameters of the task" } }
+        - { id: b, text: { en: "Write `description web-01` in the list of lines" } }
+        - { id: c, text: { en: "Add `save_when: changed` to the end of the task" } }
+        - { id: d, text: { en: "Write the interface as `eth1/5` in the parents" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "`nxos_config` compares the lines of the task with the text of the running configuration. The switch displays `description`, so the shortened `desc` is never found and is sent at each run. Shortened commands are not idempotent: the line must be written as the switch displays it."
+      options:
+        a: { en: "With `match: none`, the module no longer compares the lines with the switch. It would send them at every run." }
+        c: { en: "This saves the running configuration after a change. The comparison stays wrong." }
+        d: { en: "The switch displays `interface Ethernet1/5`. A shortened name would add a second difference." }
+    references:
+      - title: "cisco.nxos.nxos_config module – Manage Cisco NXOS configuration sections — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/nxos/nxos_config_module.html
+  # ------------------------------------------------------------------ 2
+  - id: dcit-qz-43-02
+    objective: "4.2.6"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer clones the Git repository of a Terraform project on a new workstation and runs `terraform plan` at once. The command stops with the message `Required plugins are not installed`. On the workstation of a colleague, the same files work.
+
+        Which command should the engineer run?
+    body:
+      options:
+        - { id: a, text: { en: "`terraform validate`" } }
+        - { id: b, text: { en: "`terraform fmt`" } }
+        - { id: c, text: { en: "`terraform state pull`" } }
+        - { id: d, text: { en: "`terraform init`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "`terraform init` is the first command to run after cloning a configuration. It installs the providers that the configuration needs, in the versions of the lock file. The installed providers are not a part of the repository, so each new copy needs this step."
+      options:
+        a: { en: "This command checks the files. It does not install the providers, which it needs itself." }
+        b: { en: "This command only changes the layout of the files." }
+        c: { en: "This command displays the state. The missing element is the provider." }
+    references:
+      - title: "terraform init command reference | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/cli/commands/init
+  # ------------------------------------------------------------------ 3
+  - id: dcit-qz-43-03
+    objective: "4.2.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The task in the exhibit contains the complete list of the VLANs that N9K-1 must have. VLAN 99 was created by hand and must disappear. The task ends with `ok`, and VLAN 99 is still on the switch.
+
+        Which change removes VLAN 99, and any other VLAN that is not in the list?
+    exhibits:
+      - id: task
+        title: { en: "Task" }
+        body:
+          en: |
+            ```yaml
+            - name: VLANs of the leaf switches
+              cisco.nxos.nxos_vlans:
+                config:
+                  - { vlan_id: 1 }
+                  - { vlan_id: 10, name: WEB }
+                  - { vlan_id: 20, name: APP }
+                state: merged
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Use `state: overridden` in the task" } }
+        - { id: b, text: { en: "Use `state: replaced` in the task" } }
+        - { id: c, text: { en: "Use `state: gathered` in the task" } }
+        - { id: d, text: { en: "Use `state: rendered` in the task" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "`merged` adds and modifies, but never removes. `overridden` replaces the configuration of all the VLANs of the device with the list of the task, so VLAN 99 is removed. The list must be complete, because every VLAN that is absent from it disappears."
+      options:
+        b: { en: "`replaced` acts on the VLANs that are in the list. VLAN 99 is not in it and stays." }
+        c: { en: "`gathered` reads the configuration of the switch and changes nothing." }
+        d: { en: "`rendered` returns the commands for the list, without sending them to the switch." }
+    references:
+      - title: "cisco.nxos.nxos_vlans module – VLANs resource module — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/nxos/nxos_vlans_module.html
+  # ------------------------------------------------------------------ 4
+  - id: dcit-qz-43-04
+    objective: "4.2.6"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A nightly pipeline runs `terraform plan -detailed-exitcode` to find manual changes on the switches. It is written to send the alarm "Terraform is broken" for each exit code that is not 0. This morning the alarm was sent. The plan is complete, it shows one interface to change, and the exit code is 2.
+
+        What should the team correct?
+    body:
+      options:
+        - { id: a, text: { en: "The state, because code 2 means that it is locked by another run" } }
+        - { id: b, text: { en: "The command, because it must contain the option `-refresh=false`" } }
+        - { id: c, text: { en: "The pipeline, because code 2 means that the plan contains changes" } }
+        - { id: d, text: { en: "The provider, because code 2 means that its version is not allowed" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "With `-detailed-exitcode`, 0 means no change, 1 an error and 2 a successful plan with changes. The job has done its work: it has found a difference. The pipeline must handle code 2 separately, for example with a report of the drift."
+      options:
+        a: { en: "A locked state stops the command with an error, which is code 1. Here the plan is complete." }
+        b: { en: "With this option, Terraform does not read the switches before the plan, so it would miss the manual changes." }
+        d: { en: "A wrong provider version stops the command with an error before the plan." }
+    references:
+      - title: "terraform plan command reference | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/cli/commands/plan
+  # ------------------------------------------------------------------ 5
+  - id: dcit-qz-43-05
+    objective: "4.2.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A playbook manages 20 Nexus switches with `ansible_connection: ansible.netcommon.httpapi`. It fails on N9K-20, a new switch, with the message in the exhibit. From the control node, the engineer can open an SSH session to N9K-20 with the account of the playbook. The other switches use the default HTTPS port.
+
+        What should the engineer do?
+    exhibits:
+      - id: msg
+        title: { en: "Message for N9K-20" }
+        body:
+          en: |
+            ```text
+            Could not connect to https://192.0.2.30:443/ins:
+            [Errno 111] Connection refused
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Correct the password of the account in the vault" } }
+        - { id: b, text: { en: "Copy the SSH key of the control node to N9K-20" } }
+        - { id: c, text: { en: "Raise `ansible_command_timeout` for N9K-20" } }
+        - { id: d, text: { en: "Enable `feature nxapi` on the switch N9K-20" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "The `httpapi` connection uses NX-API, which must be enabled before Ansible can use it. The address answers, but nothing listens on port 443. SSH is another service: it proves that the path and the account are right, not that NX-API is enabled."
+      options:
+        a: { en: "The connection is refused before any password is sent. The account also works over SSH." }
+        b: { en: "The connection is HTTPS and not SSH. A key would not open port 443." }
+        c: { en: "This timer limits the time of a command. No session exists yet." }
+    references:
+      - title: "NXOS Platform Options — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/network/user_guide/platform_nxos.html
+  # ------------------------------------------------------------------ 6
+  - id: dcit-qz-43-06
+    objective: "4.2.6"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A team manages Nexus switches with Terraform and notes five surprising results.
+
+        Drag each cause on the left to the result on the right that it explains. Each cause can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: drift, text: { en: "The object was changed on the switch, outside Terraform" } }
+        - { id: state, text: { en: "The object is missing from the state" } }
+        - { id: lock, text: { en: "Another run holds the lock of the state" } }
+        - { id: block, text: { en: "The resource block was removed from the files" } }
+        - { id: force, text: { en: "The new value can't be applied to the existing object" } }
+        - { id: stale, text: { en: "Another apply took place after the plan was saved" } }
+      targets:
+        - { id: t1, text: { en: "`+` for an object that is declared in the files and exists on the switch" } }
+        - { id: t2, text: { en: "`~` for a resource whose block has not changed since the last apply" } }
+        - { id: t3, text: { en: "`-` for an object that works and that nobody has touched on the switch" } }
+        - { id: t4, text: { en: "`-/+` for a resource with one modified argument" } }
+        - { id: t5, text: { en: "The apply of an approved plan file is refused, and no plan is shown" } }
+    answer:
+      mapping: { t1: state, t2: drift, t3: block, t4: force, t5: stale }
+    explanation:
+      correct:
+        en: "Terraform creates what is in the files and not in its state, even if the object exists on the device. It destroys what is in the state and no longer in the files. A value that differs from unchanged files comes from the device: this is drift. When the API can't change an argument in place, the resource is destroyed and created again. A saved plan becomes stale as soon as another operation changes the state."
+      options:
+        lock: { en: "A lock stops any plan or apply until it is released. It has no link with a particular plan file, and none of the results mentions another run in progress." }
+    references:
+      - title: "Create and manage resources overview | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/language/resources
+      - title: "Manage resource drift | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/tutorials/state/resource-drift
+  # ------------------------------------------------------------------ 7
+  - id: dcit-qz-43-07
+    objective: "4.2.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A play configures three switches with five tasks, without `serial` and without any option for errors. All the modules are idempotent. The exhibit shows the end of the run.
+
+        Which two conclusions are correct? (Choose two.)
+    exhibits:
+      - id: recap
+        title: { en: "End of the run" }
+        body:
+          en: |
+            ```text
+            PLAY RECAP *****************************************************
+            N9K-1 : ok=5  changed=3  unreachable=0  failed=0  skipped=0
+            N9K-2 : ok=2  changed=1  unreachable=0  failed=1  skipped=0
+            N9K-3 : ok=0  changed=0  unreachable=1  failed=0  skipped=0
+            ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "N9K-2 keeps one change, and its last two tasks were not run" } }
+        - { id: b, text: { en: "The changes of N9K-1 were canceled after the failure of N9K-2" } }
+        - { id: c, text: { en: "With `ignore_errors: true`, N9K-3 would have run its five tasks" } }
+        - { id: d, text: { en: "After the repairs, the playbook can run again on all the switches" } }
+        - { id: e, text: { en: "The account of the playbook has no right to configure N9K-3" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: "N9K-2 succeeded in two tasks, with one change, and failed in the third one. By default, Ansible stops the tasks of the host that failed and continues with the others, so tasks four and five are missing. A new run is safe, because idempotent modules change only what is still different: N9K-1 should report no change."
+      options:
+        b: { en: "Ansible has no rollback for a play. The recap shows five successful tasks and three changes for N9K-1." }
+        c: { en: "`ignore_errors` covers only tasks that run and fail. It does not cover a host that can't be reached." }
+        e: { en: "Unreachable means that no session was established. No task has tested the rights of the account on this switch." }
+    references:
+      - title: "Error handling in playbooks — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_error_handling.html
+  # ------------------------------------------------------------------ 8
+  - id: dcit-qz-43-08
+    objective: "4.2.6"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        The state of a Terraform project is on a shared backend. A runner of the team stopped working during `terraform apply`. This morning, each command of the project stops with `Error acquiring the state lock`, followed by the lock information. The team wants to finish the change without a risk for the state, and applies only a plan that it has reviewed.
+
+        Which five actions should the engineer perform, and in which order?
+    body:
+      count: 5
+      actions:
+        - { id: unlock, text: { en: "Run `terraform force-unlock` with the ID of the lock" } }
+        - { id: nolock, text: { en: "Run `terraform apply -lock=false`" } }
+        - { id: apply, text: { en: "Apply the plan file that was reviewed" } }
+        - { id: read, text: { en: "Read who created the lock, when, and for which operation" } }
+        - { id: remove, text: { en: "Delete the state file on the backend" } }
+        - { id: plan, text: { en: "Run `terraform plan -out=fix.tfplan` and review the result" } }
+        - { id: confirm, text: { en: "Make sure that the run that is named in the lock has ended" } }
+    answer:
+      sequence: [read, confirm, unlock, plan, apply]
+    explanation:
+      correct:
+        en: "The lock information names the run to check. If that run were alive, the engineer would have to wait: an unlock would allow two writers at the same time. Once the run is known to be dead, `force-unlock` removes the lock without changing the infrastructure. The interrupted apply may have created some objects, so a new plan shows what remains, and only this reviewed plan is applied."
+      options:
+        nolock: { en: "Terraform would ignore the lock instead of removing it. The documentation does not recommend it, because another run could write at the same time." }
+        remove: { en: "Without its state, Terraform would no longer know the existing objects and would plan to create all of them." }
+    references:
+      - title: "State Locking | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/language/state/locking
+      - title: "terraform force-unlock command reference | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/cli/commands/force-unlock
+  # ------------------------------------------------------------------ 9
+  - id: dcit-qz-43-09
+    objective: "4.2.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A playbook uses `ansible.netcommon.network_cli` with `ssh_type: paramiko` and a password from the vault. On all the switches, it fails with `unable to open shell`. The engineer turns on the log of Ansible and collects the facts in the exhibit.
+
+        Which setting should the engineer change on the control node?
+    exhibits:
+      - id: facts
+        title: { en: "Facts" }
+        body:
+          en: |
+            ```text
+            Log of Ansible            : Authentication failed
+            Time until the failure    : less than 2 seconds
+            Password read from vault  : right, checked with a debug task
+            Same account and password : accepted from a laptop, over SSH
+            Control node, ~/.ssh      : 4 private keys of other projects,
+                                        unknown to the switches
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "`command_timeout = 90` in `[persistent_connection]`" } }
+        - { id: b, text: { en: "`connect_timeout = 90` in `[persistent_connection]`" } }
+        - { id: c, text: { en: "`look_for_keys = False` in `[paramiko_connection]`" } }
+        - { id: d, text: { en: "`host_key_checking = False` in the `[defaults]` section" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "`unable to open shell` is a general message; the log gives the real one, an authentication failure. The password is right, so the switches do not receive it as expected. Paramiko can use the SSH keys that it finds on the control node and ignore the given credentials. `look_for_keys = False` stops this search, and the password is used."
+      options:
+        a: { en: "This timer limits the wait for the answer to a command. The failure comes at the login, after less than two seconds." }
+        b: { en: "This timer limits the idle time of a persistent connection. No connection is established here." }
+        d: { en: "This setting concerns the identity of the switches, their host keys. The log shows that the authentication of the user fails." }
+    references:
+      - title: "Network Debug and Troubleshooting Guide — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/network/user_guide/network_debug_troubleshooting.html
+  # ------------------------------------------------------------------ 10
+  - id: dcit-qz-43-10
+    objective: "4.2.6"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        During an incident, a colleague changed the MTU of two interfaces of a leaf switch by hand. For eth1/1, 1500 is the right value from now on, and the interface must not get another MTU, even for a short time. For eth1/2, the change was a mistake. The files have not changed, and `terraform plan` displays the exhibit.
+
+        What should the engineer do?
+    exhibits:
+      - id: plan
+        title: { en: "terraform plan (extract)" }
+        body:
+          en: |
+            ```text
+              ~ resource "nxos_physical_interface" "leaf" {
+                  ~ physical_interfaces = {
+                      ~ "eth1/1" = {
+                          ~ mtu = 1500 -> 9216
+                        },
+                      ~ "eth1/2" = {
+                          ~ mtu = 1500 -> 9216
+                        },
+                    }
+                }
+            Plan: 0 to add, 1 to change, 0 to destroy.
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Run `terraform apply -refresh-only`, then make a new plan and apply it" } }
+        - { id: b, text: { en: "Set eth1/1 to 1500 in the files, then make a new plan and apply it" } }
+        - { id: c, text: { en: "Apply this plan, then set eth1/1 to 1500 in the files and apply again" } }
+        - { id: d, text: { en: "Set eth1/1 to 1500 in the files, then run `terraform apply -refresh-only`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The arrow goes from the value on the switch to the value in the files. For eth1/1, the files are wrong now: with 1500 in them, the difference disappears from the plan. The new plan contains only eth1/2, and its apply puts back 9216."
+      options:
+        a: { en: "This command records the two values of 1500 in the state, but the files still say 9216. The new plan would change both interfaces." }
+        c: { en: "The first apply sets eth1/1 to 9216 until the second one. The requirement forbids it, even for a short time." }
+        d: { en: "The files are then right, but a refresh-only apply changes only the state. eth1/2 would keep 1500 on the switch." }
+    references:
+      - title: "Manage resource drift | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/tutorials/state/resource-drift
+      - title: "terraform plan command reference | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/cli/commands/plan

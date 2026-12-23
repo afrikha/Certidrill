@@ -1,0 +1,404 @@
+chapter: 13-pim-fhrp
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcit-qz-13-01
+    objective: "1.1.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        All multicast streams of a fabric work. During a check, an engineer finds the entry in the exhibit on every switch and wants to know whether something must be corrected.
+
+        What does this entry mean?
+    exhibits:
+      - id: ex1
+        title: { en: "Extract of the multicast routing table of LEAF-2" }
+        body: |
+          ```text
+          LEAF-2# show ip mroute
+          (*, 232.0.0.0/8), uptime: 5d11h, pim ip
+            Incoming interface: Null, RPF nbr: 0.0.0.0
+            Outgoing interface list: (count: 0)
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "A group for which the switch does not know an RP address" } }
+        - { id: b, text: { en: "The default SSM range, present on healthy switches" } }
+        - { id: c, text: { en: "A stream whose source has no unicast route" } }
+        - { id: d, text: { en: "A group whose receivers have left the VLAN" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "232.0.0.0/8 is the default range for Source-Specific Multicast (SSM). NX-OS installs this entry automatically, with the incoming interface `Null` and an empty outgoing list. It doesn't represent a stream, so there is nothing to correct."
+      options:
+        a: { en: "Groups in the SSM range use no RP. A missing RP shows as a `Null` incoming interface in the entry of a group that receivers have joined." }
+        c: { en: "The entry has no source and covers a whole range. A stream has an (S,G) entry with the address of its source." }
+        d: { en: "The entry covers all the addresses of 232.0.0.0/8 and exists even if no host has ever joined one of them." }
+    references:
+      - title: "Troubleshoot Multicast Auto-RP on Nexus 9000 with NX-OS - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/switches/nexus-9000-series-switches/225888-troubleshoot-multicast-auto-rp-on-nexus.html
+      - title: "Cisco Nexus 9000 Series NX-OS Multicast Routing Configuration Guide, Release 10.6(x) - Configuring PIM and PIM6 [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/multicast/cisco-nexus-9000-series-nx-os-multicast-routing-configuration-guide-106x/m-configuring-pim-and-pimm6.html
+  # ------------------------------------------------------------------ 2
+  - id: dcit-qz-13-02
+    objective: "1.1.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        N9K-1 and N9K-2 are the only HSRP routers of VLAN 15. The exhibit shows what the engineer reads in `show hsrp brief` on each switch.
+
+        What does this result prove?
+    exhibits:
+      - id: ex1
+        title: { en: "HSRP group 15 on both switches" }
+        body: |
+          ```text
+                               N9K-1        N9K-2
+          -------------------  -----------  -----------
+          State                Active       Active
+          Priority             110          100
+          Active address       local        local
+          Standby address      unknown      unknown
+          Virtual IP address   10.15.0.1    10.15.0.1
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The priority of N9K-2 is too close to that of N9K-1" } }
+        - { id: b, text: { en: "Preemption is enabled on both switches at once" } }
+        - { id: c, text: { en: "The uplink of N9K-1 has failed, and N9K-2 is replacing it now" } }
+        - { id: d, text: { en: "The HSRP hellos of a switch aren't accepted by the other" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "A switch that accepts the hellos of an Active router with a better priority doesn't stay Active. Here, each switch believes that it is alone: the hellos are lost on the way or refused on arrival. The next checks are the Layer 2 path, an ACL and the HSRP version."
+      options:
+        a: { en: "Any difference in priority is enough. Even with equal priorities, only one switch is Active when the hellos pass." }
+        b: { en: "Preemption lets the switch with the higher priority take the role back. It doesn't create two Active switches." }
+        c: { en: "In a normal takeover, N9K-1 gives up the Active state. Two Active switches aren't a takeover." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Unicast Routing Configuration Guide, Release 10.6(x) - Configuring HSRP [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/unicast-routing-configuration/cisco-nexus-9000-series-nx-os-unicast-routing-configuration-guide/m_configuring_hsrp.html
+  # ------------------------------------------------------------------ 3
+  - id: dcit-qz-13-03
+    objective: "1.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        N9K-1 should be the Active HSRP router of VLAN 25 whenever it works. It was reloaded yesterday, and N9K-2 took over. N9K-1 has been back for hours, with all its uplinks, but it is still Standby. The exhibit shows the complete configuration of the group on the two switches.
+
+        Which change makes N9K-1 Active again, now and after the next reload?
+    exhibits:
+      - id: ex1
+        title: { en: "HSRP group 25" }
+        body: |
+          ```text
+          N9K-1                          N9K-2
+          interface Vlan25               interface Vlan25
+            hsrp version 2                 hsrp version 2
+            hsrp 25                        hsrp 25
+              priority 110                   ip 10.25.0.1
+              ip 10.25.0.1
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Configure `preempt` in the group on N9K-1" } }
+        - { id: b, text: { en: "Raise the priority of the group to 200 on N9K-1" } }
+        - { id: c, text: { en: "Set the priority of the group to 90 on N9K-2" } }
+        - { id: d, text: { en: "Configure `preempt` in the group on N9K-2" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "HSRP preemption is off by default. A switch with a higher priority then waits in Standby as long as the current Active router works. With `preempt` on N9K-1, its priority of 110 lets it take the role back from N9K-2, which has the default of 100."
+      options:
+        b: { en: "110 is already higher than 100. Without preemption, no value makes N9K-1 take the role from a working Active router." }
+        c: { en: "N9K-1 already has the higher priority. A larger difference changes nothing without preemption." }
+        d: { en: "Preemption is needed on the switch that must take the role. N9K-2 has the lower priority and is already Active." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Unicast Routing Configuration Guide, Release 10.6(x) - Configuring HSRP [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/unicast-routing-configuration/cisco-nexus-9000-series-nx-os-unicast-routing-configuration-guide/m_configuring_hsrp.html
+  # ------------------------------------------------------------------ 4
+  - id: dcit-qz-13-04
+    objective: "1.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        SPINE-1 is the RP of a new fabric, with the address 10.0.0.254 on its interface loopback1. Every switch has the same `ip pim rp-address` command. The receivers of LEAF-1 have joined 239.3.3.3 but receive nothing. PIM neighbors exist on all fabric links. The exhibit shows LEAF-1.
+
+        What should the engineer configure?
+    exhibits:
+      - id: ex1
+        title: { en: "Checks on LEAF-1" }
+        body: |
+          ```text
+          Check                       Result
+          --------------------------  ----------------------------------------
+          show ip igmp groups         239.3.3.3 on Vlan10
+          show ip pim rp              RP 10.0.0.254, group range 239.0.0.0/8
+          show ip route 10.0.0.254    No route, and no default route
+          show ip route 10.0.0.1      OSPF route to loopback0 of SPINE-1
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "A larger group list for the RP on LEAF-1" } }
+        - { id: b, text: { en: "IGMP version 3 on interface Vlan10 of LEAF-1" } }
+        - { id: c, text: { en: "OSPF on interface loopback1 of SPINE-1" } }
+        - { id: d, text: { en: "PIM sparse mode on interface Vlan10 of LEAF-1" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "LEAF-1 knows the RP for the group, but it has no unicast route to 10.0.0.254. Without this route, it has no RPF interface toward the RP and can't send its join. OSPF advertises loopback0 of SPINE-1 but not loopback1, so OSPF must be enabled on this loopback."
+      options:
+        a: { en: "239.3.3.3 is already in the range 239.0.0.0/8." }
+        b: { en: "IGMPv3 is needed for groups in the SSM range. This group uses an RP, and the switch has learned the member." }
+        d: { en: "The group appears in `show ip igmp groups` on Vlan10. IGMP runs on this SVI because PIM is enabled on it." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Multicast Routing Configuration Guide, Release 10.6(x) - Configuring PIM and PIM6 [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/multicast/cisco-nexus-9000-series-nx-os-multicast-routing-configuration-guide-106x/m-configuring-pim-and-pimm6.html
+  # ------------------------------------------------------------------ 5
+  - id: dcit-qz-13-05
+    objective: "1.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        In VLAN 30, N9K-1 (10.30.0.2) is Active and N9K-2 (10.30.0.3) is Standby for HSRP group 30, and each one shows the address of the other. Since a router was connected to the VLAN for a test, N9K-1 repeats the message in the exhibit.
+
+        What should the engineer check first?
+    exhibits:
+      - id: ex1
+        title: { en: "Log of N9K-1" }
+        body: |
+          ```text
+          %HSRP_ENGINE-4-BADAUTH2: Bad authentication from 10.30.0.9
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The HSRP version on interface Vlan30 of N9K-2" } }
+        - { id: b, text: { en: "The HSRP authentication string in group 30 of N9K-2" } }
+        - { id: c, text: { en: "The virtual IP address in group 30 of N9K-1" } }
+        - { id: d, text: { en: "The HSRP settings of the router with 10.30.0.9" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "The message gives the address of the device whose authentication doesn't match. 10.30.0.9 belongs to neither of the two switches, so another router sends HSRP messages in this VLAN. Either it must use the same authentication, or it must not take part in the group."
+      options:
+        a: { en: "N9K-1 and N9K-2 see each other as Active and Standby, so they use the same version." }
+        b: { en: "N9K-1 accepts the hellos of N9K-2, since it shows it as Standby. The address in the message isn't that of N9K-2." }
+        c: { en: "Different virtual IP addresses cause another message, `HSRP_ENGINE-4-DIFFVIP1`." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS System Messages Reference, Release 10.6(1)F - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/datacenter/nexus9000/sw/106x/system-messages/n9k-syslogs-10-6-1-f.html
+      - title: "Cisco Nexus 9000 Series NX-OS Unicast Routing Configuration Guide, Release 10.6(x) - Configuring HSRP [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/unicast-routing-configuration/cisco-nexus-9000-series-nx-os-unicast-routing-configuration-guide/m_configuring_hsrp.html
+  # ------------------------------------------------------------------ 6
+  - id: dcit-qz-13-06
+    objective: "1.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A new camera behind LEAF-7 sends to 239.6.0.8. The receivers behind LEAF-1 don't get this stream, but they get the streams of the other cameras of 239.6.0.0/16, which are behind LEAF-2 and LEAF-3. SPINE-1 is the RP. The unicast routes are complete, and all fabric links have their PIM neighbors. The exhibit shows the evidence.
+
+        Which command solves the problem?
+    exhibits:
+      - id: ex1
+        title: { en: "Findings for 239.6.0.8" }
+        body: |
+          ```text
+          Switch    Check             Result
+          --------  ----------------  -----------------------------------------
+          LEAF-1    show ip mroute    (*,G), incoming interface toward SPINE-1
+          SPINE-1   show ip mroute    (*,G), link to LEAF-1 in outgoing list
+                                      No (S,G)
+          LEAF-7    show ip mroute    (S,G), incoming interface Vlan60
+          LEAF-7    show ip pim rp    No RP listed
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "`ip igmp version 3` on the receiver SVI of LEAF-1" } }
+        - { id: b, text: { en: "`ip pim rp-address` with the RP and its range on LEAF-7" } }
+        - { id: c, text: { en: "`ip pim register-source loopback0` on LEAF-7" } }
+        - { id: d, text: { en: "`ip pim sparse-mode` on the interface Vlan60 of LEAF-7" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The receiver side is complete: the join has reached SPINE-1, which has LEAF-1 in its outgoing list. SPINE-1 doesn't know the source, because LEAF-7 must send it Register messages and has no RP configured. A static RP must be configured on every router, the switches of the sources included."
+      options:
+        a: { en: "LEAF-1 has the (\\*,G) entry, and its receivers get the other streams of the range. The version of IGMP isn't the obstacle." }
+        c: { en: "This command chooses the source address of the Register messages. LEAF-7 doesn't know to which RP it should send them." }
+        d: { en: "LEAF-7 has an (S,G) entry whose incoming interface is Vlan60, so PIM already runs on it." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Multicast Routing Configuration Guide, Release 10.6(x) - Configuring PIM and PIM6 [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/multicast/cisco-nexus-9000-series-nx-os-multicast-routing-configuration-guide-106x/m-configuring-pim-and-pimm6.html
+      - title: "RFC 7761: Protocol Independent Multicast - Sparse Mode (PIM-SM): Protocol Specification (Revised)"
+        url: https://www.rfc-editor.org/rfc/rfc7761.txt
+  # ------------------------------------------------------------------ 7
+  - id: dcit-qz-13-07
+    objective: "1.1.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        N9K-1 and N9K-2 must share the gateway address 10.60.0.1 with VRRPv2: N9K-1 as primary, N9K-2 as backup. During a test, N9K-1 is switched off and the hosts of VLAN 60 lose their gateway. The two SVIs are up, and they ping each other when both switches work. The exhibit shows the complete configuration of the group.
+
+        Which two changes must be made on N9K-2? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "VRRP group 60 in the running configurations" }
+        body: |
+          ```text
+          N9K-1                             N9K-2
+          interface Vlan60                  interface Vlan60
+            ip address 10.60.0.2/24           ip address 10.60.0.3/24
+            vrrp 60                           vrrp 60
+              priority 120                      authentication text dc1key
+              authentication text dc2key        address 10.60.0.1
+              address 10.60.0.1
+              no shutdown
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Set the priority of the group to 120" } }
+        - { id: b, text: { en: "Set the authentication text to `dc2key`" } }
+        - { id: c, text: { en: "Set the address of the SVI to 10.60.0.1" } }
+        - { id: d, text: { en: "Enter `no shutdown` in the group" } }
+        - { id: e, text: { en: "Enter `preempt` in the group" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: "A new VRRP group is shut down on NX-OS until `no shutdown` is entered in it, so N9K-2 doesn't take part in the group at all. This explains the test. Once the group runs, the different authentication texts would make each switch reject the messages of the other, and both would be primary. The authentication must be identical on all the members."
+      options:
+        a: { en: "N9K-2 must be the backup. The default priority, 100, is lower than 120, which is correct." }
+        c: { en: "10.60.0.1 is the shared virtual address. Each SVI keeps its own address." }
+        e: { en: "Preemption is enabled by default with VRRP. It also has no effect in a group that is shut down." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Unicast Routing Configuration Guide, Release 10.6(x) - Configure VRRP [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/unicast-routing-configuration/cisco-nexus-9000-series-nx-os-unicast-routing-configuration-guide/m_configuring_vrrp.html
+  # ------------------------------------------------------------------ 8
+  - id: dcit-qz-13-08
+    objective: "1.1.4"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Several VLANs of a data center have two Active HSRP routers. The engineer collects the virtual MAC addresses that the hosts have learned for their gateways and must find the version and the group of the router that sent each one. No virtual MAC address was configured by hand.
+
+        Match each HSRP version and group, written in decimal, to the virtual MAC address. Each item can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: v2g300, text: { en: "Version 2, group 300" } }
+        - { id: v1g30, text: { en: "Version 1, group 30" } }
+        - { id: v2g200, text: { en: "Version 2, group 200" } }
+        - { id: v1g300, text: { en: "Version 1, group 300" } }
+        - { id: v2g30, text: { en: "Version 2, group 30" } }
+        - { id: v1g200, text: { en: "Version 1, group 200" } }
+      targets:
+        - { id: t1, text: { en: "0000.0c07.ac1e" } }
+        - { id: t2, text: { en: "0000.0c07.acc8" } }
+        - { id: t3, text: { en: "0000.0c9f.f01e" } }
+        - { id: t4, text: { en: "0000.0c9f.f0c8" } }
+        - { id: t5, text: { en: "0000.0c9f.f12c" } }
+    answer:
+      mapping: { t1: v1g30, t2: v1g200, t3: v2g30, t4: v2g200, t5: v2g300 }
+    explanation:
+      correct:
+        en: "Version 1 uses 0000.0c07.acxx, where the last two hexadecimal digits are the group. Version 2 uses 0000.0c9f.fxxx, with three digits for the group. 1e is 30, c8 is 200 and 12c is 300. Two addresses of the same group with different prefixes, such as t1 and t3, prove that two routers use different versions, which don't interoperate."
+      options:
+        v1g300: { en: "Version 1 supports the groups 0 to 255 only. Two hexadecimal digits can't contain 300." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Unicast Routing Configuration Guide, Release 10.6(x) - Configuring HSRP [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/unicast-routing-configuration/cisco-nexus-9000-series-nx-os-unicast-routing-configuration-guide/m_configuring_hsrp.html
+  # ------------------------------------------------------------------ 9
+  - id: dcit-qz-13-09
+    objective: "1.1.3"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A receiver in VLAN 10 of LEAF-1 doesn't get the stream 239.1.7.7, which uses a static RP on another switch. The engineer starts at the receiver and goes toward the source. Each check after the first one uses the result of the previous one.
+
+        Which five checks should the engineer make, and in which order?
+    body:
+      count: 5
+      actions:
+        - { id: route, text: { en: "On LEAF-1, read the unicast route to the address of this RP" } }
+        - { id: ping, text: { en: "On the receiver, ping the address of the source" } }
+        - { id: sg, text: { en: "On this RP, look for an (S,G) entry of the group" } }
+        - { id: memb, text: { en: "On LEAF-1, verify that the group has a member in VLAN 10" } }
+        - { id: nbr, text: { en: "On LEAF-1, look for a PIM neighbor on the interface of this route" } }
+        - { id: ver, text: { en: "On LEAF-1, change VLAN 10 to IGMP version 3" } }
+        - { id: rp, text: { en: "On LEAF-1, read which RP is mapped to the group of this member" } }
+    answer:
+      sequence: [memb, rp, route, nbr, sg]
+    explanation:
+      correct:
+        en: "Without a member, LEAF-1 has no reason to join the group. The member gives the group, and the RP mapping gives the RP for this group. The unicast route to this RP gives the RPF interface, which needs a PIM neighbor to receive the join. When this path is correct, the last question is whether the RP has learned the source through the Register messages."
+      options:
+        ping: { en: "A ping uses the unicast tables only. It can work while the multicast path is broken." }
+        ver: { en: "This is a change, not a check. A group that uses an RP doesn't need IGMPv3." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Multicast Routing Configuration Guide, Release 10.6(x) - Configuring PIM and PIM6 [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/multicast/cisco-nexus-9000-series-nx-os-multicast-routing-configuration-guide-106x/m-configuring-pim-and-pimm6.html
+      - title: "RFC 7761: Protocol Independent Multicast - Sparse Mode (PIM-SM): Protocol Specification (Revised)"
+        url: https://www.rfc-editor.org/rfc/rfc7761.txt
+  # ------------------------------------------------------------------ 10
+  - id: dcit-qz-13-10
+    objective: "1.1.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        VLAN 80 has worked for years with HSRP version 1 on N9K-1 and N9K-2. Last night, both SVIs were changed to version 2, which is now required. Since then, both switches are Active. The SVIs ping each other, and both switches show the virtual MAC address 0000.0c9f.f050. A capture in VLAN 80 shows the hellos of both switches, sent to 224.0.0.102, UDP port 1985. An ACL on an SVI also filters the packets that the switch itself must process. The exhibit shows the configuration, identical on both switches except for the address and the priority.
+
+        Which change solves the problem?
+    exhibits:
+      - id: ex1
+        title: { en: "Extract from N9K-1" }
+        body: |
+          ```text
+          ip access-list VLAN80-IN
+            10 permit icmp any any
+            20 permit udp any host 224.0.0.2 eq 1985
+            30 deny ip any 224.0.0.0/24
+            40 permit ip any any
+
+          interface Vlan80
+            ip access-group VLAN80-IN in
+            ip address 10.80.0.2/24
+            hsrp version 2
+            hsrp 80
+              priority 110
+              ip 10.80.0.1
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Configure `preempt` in group 80 on both switches, then clear the ARP tables" } }
+        - { id: b, text: { en: "Permit UDP port 1985 to 10.80.0.1 before line 30 on both switches" } }
+        - { id: c, text: { en: "Permit UDP port 1985 to 224.0.0.102 before line 30 on both switches" } }
+        - { id: d, text: { en: "Replace group 80 with a group above 255 on both switches" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "The ACL was written for version 1, whose hellos go to 224.0.0.2. Version 2 sends them to 224.0.0.102. Line 20 no longer matches, and line 30 drops the hellos, so each switch believes that it is alone. The ping passes thanks to line 10, and the same virtual MAC address on both switches excludes a version mismatch."
+      options:
+        a: { en: "Preemption matters only between routers that accept the hellos of each other. The switches would stay Active." }
+        b: { en: "The hellos are sent to a multicast address, not to the virtual IP address. Line 30 would still drop them." }
+        d: { en: "Version 2 also supports the groups 0 to 255. The hellos of another group would go to the same multicast address." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Unicast Routing Configuration Guide, Release 10.6(x) - Configuring HSRP [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/unicast-routing-configuration/cisco-nexus-9000-series-nx-os-unicast-routing-configuration-guide/m_configuring_hsrp.html

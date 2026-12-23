@@ -1,0 +1,365 @@
+chapter: 15-certificate-based-local-gateway
+questions:
+  - id: clhct-qz-15-01
+    objective: "1.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A gateway with a certificate-based trunk never registers with Webex Calling. What keeps Webex Calling informed that this gateway is available?
+    body:
+      options:
+        - { id: a, text: { en: "The renewal of the certificate" } }
+        - { id: b, text: { en: "The exchange of SIP OPTIONS messages" } }
+        - { id: c, text: { en: "The TTL of the gateway's DNS record" } }
+        - { id: d, text: { en: "The STUN packets on the media path" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "Both sides send OPTIONS messages and answer those of the other side. The messages sent by the gateway are especially important for the status **Online** in Control Hub."
+      options:
+        a: { en: "The certificate proves the identity of the gateway. It says nothing about its availability." }
+        c: { en: "The TTL says how long a DNS answer can be kept. The record stays the same when the gateway is stopped." }
+        d: { en: "STUN packets accompany the media of a call. They don't exist when there is no call." }
+    references:
+      - title: "Get started with Local Gateway"
+        url: https://help.webex.com/en-us/article/t9xctu
+      - title: "Configure trunks, route groups, and dial plans for Webex Calling"
+        url: https://help.webex.com/en-us/article/n0xb944
+  - id: clhct-qz-15-02
+    objective: "1.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A trunk to Webex Calling will have the address `cube1.lgw.example.com`. The security team offers a certificate that it already uses on several servers: its only name is `*.lgw.example.com`, it is valid, and a public authority supported by Webex signed it. What should the engineer do?
+    body:
+      options:
+        - { id: a, text: { en: "Install it as it is, because it covers the name of the gateway" } }
+        - { id: b, text: { en: "Import it into the trustpool instead of the trustpoint" } }
+        - { id: c, text: { en: "Enter `*.lgw.example.com` as the address of the trunk" } }
+        - { id: d, text: { en: "Request a certificate that contains `cube1.lgw.example.com`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "Webex Calling doesn't support wildcard certificates. The full name of the trunk must be the common name or one of the alternative names."
+      options:
+        a: { en: "A browser would accept this certificate for the name. Webex Calling doesn't accept a wildcard for a trunk." }
+        b: { en: "The trustpool contains the authorities that let the gateway verify Webex. The gateway doesn't present a certificate from it." }
+        c: { en: "The address of a trunk is the name of a gateway, or an SRV name, that the public DNS resolves. It can't be a wildcard." }
+    references:
+      - title: "Get started with Local Gateway"
+        url: https://help.webex.com/en-us/article/t9xctu
+  - id: clhct-qz-15-03
+    objective: "1.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        On a CUBE, an engineer has created the RSA key pair and the trustpoint `LGW_CERT` with `enrollment terminal pem`. The engineer now enters `crypto pki enroll LGW_CERT`. What is the result of this command?
+    body:
+      options:
+        - { id: a, text: { en: "A certificate signed by the router, ready for use" } }
+        - { id: b, text: { en: "The download of the Cisco bundle of root certificates" } }
+        - { id: c, text: { en: "A request to send to the certification authority" } }
+        - { id: d, text: { en: "A prompt to paste the intermediate certificate" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "The command generates the certificate signing request (CSR), with the names configured in the trustpoint. The engineer gives this text to a supported public authority, which returns the signed certificate."
+      options:
+        a: { en: "Webex Calling needs a certificate signed by a supported public authority. The trustpoint is prepared for that, not for a self-signed certificate." }
+        b: { en: "That is the role of `crypto pki trustpool import clean url`, which concerns the trust in Webex." }
+        d: { en: "That is the role of `crypto pki authenticate LGW_CERT`." }
+    references:
+      - title: "Configure Local Gateway on Cisco IOS XE for Webex Calling"
+        url: https://help.webex.com/en-us/article/jr1i3r
+  - id: clhct-qz-15-04
+    objective: "1.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The address of a certificate-based trunk is the SRV name `lgws.lgw.example.com`. Webex Calling reaches cube1, but its connection attempts to cube2 fail. The firewall and the certificates are correct. Based on the exhibit, what should be corrected?
+    exhibits:
+      - id: ex1
+        title: { en: "Public DNS and signaling ports" }
+        body:
+          en: |
+            ```text
+            _sips._tcp.lgws.lgw.example.com.  300 IN SRV 10 50 5061 cube1.lgw.example.com.
+            _sips._tcp.lgws.lgw.example.com.  300 IN SRV 10 50 5061 cube2.lgw.example.com.
+            cube1.lgw.example.com.            300 IN A   203.0.113.10
+            cube2.lgw.example.com.            300 IN A   203.0.113.11
+
+            Gateway   Public address   Listens for SIP over TLS on
+            cube1     203.0.113.10     TCP 5061
+            cube2     203.0.113.11     TCP 5065
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "The port in the SRV record of cube2" } }
+        - { id: b, text: { en: "The priority in the SRV record of cube2" } }
+        - { id: c, text: { en: "The address in the A record of cube2" } }
+        - { id: d, text: { en: "The prefix of the two SRV records" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "With an SRV address, the port comes from the SRV record of each gateway. The record of cube2 sends Webex Calling to port 5061, but cube2 listens on port 5065. The guide recommends the same port on all the gateways, which avoids this error."
+      options:
+        b: { en: "Two records of equal priority share the calls. The value doesn't stop the connection to cube2." }
+        c: { en: "The A record contains 203.0.113.11, which is the public address of cube2." }
+        d: { en: "`_sips._tcp` is the required prefix, and it already works for cube1." }
+    references:
+      - title: "Configure trunks, route groups, and dial plans for Webex Calling"
+        url: https://help.webex.com/en-us/article/n0xb944
+  - id: clhct-qz-15-05
+    objective: "1.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company renews the certificate of its CUBE, used for a certificate-based trunk. The new certificate has the same name, but it comes from another public authority, also supported by Webex, and is signed by an intermediate authority. The trunk works today. What must the engineer load on the router?
+    body:
+      options:
+        - { id: a, text: { en: "The new certificate and its intermediate, in a trustpoint" } }
+        - { id: b, text: { en: "The root certificate of the new authority, in the trustpool" } }
+        - { id: c, text: { en: "The new certificate and the edge proxy's certificate, in the trustpool" } }
+        - { id: d, text: { en: "The new certificate alone, in the `EmptyTP` trustpoint" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "The trustpoint proves the identity of the gateway. It receives the certificate of the intermediate authority that signed the new certificate (`crypto pki authenticate`), then the certificate itself (`crypto pki import`)."
+      options:
+        b: { en: "The trustpool verifies the certificate of Webex, and this one doesn't change. Webex, not the gateway, must trust the new authority." }
+        c: { en: "The trustpool contains authorities. The gateway verifies the edge proxy with the root that is already in the Cisco bundle." }
+        d: { en: "An empty trustpoint belongs to the registration-based trunk. Here, the certificate of the intermediate authority is needed too." }
+    references:
+      - title: "Configure Local Gateway on Cisco IOS XE for Webex Calling"
+        url: https://help.webex.com/en-us/article/jr1i3r
+  - id: clhct-qz-15-06
+    objective: "1.4.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A certificate-based trunk with the address `cube1.lgw.example.com` is replaced by a new trunk with the address `gw7.lgw.example.com`, on the same CUBE. The new name is in the public DNS and in the certificate of `LGW_CERT`. Control Hub displays the same edge proxy address for the two trunks. Based on the exhibit, which three lines must be changed for the new trunk? (Choose three.)
+    exhibits:
+      - id: ex1
+        title: { en: "Lines of the gateway" }
+        body:
+          en: |
+            ```text
+            sip-ua
+            1  crypto signaling default trustpoint LGW_CERT
+
+            voice class uri 100 sip
+            2  pattern cube1.lgw.example.com
+
+            voice class sip-profiles 100
+            3  rule 10 request ANY sip-header Contact modify "@.*:" "@cube1.lgw.example.com:"
+
+            voice class tenant 100
+            4  sip-server dns:us25.sipconnect.bcld.webex.com
+            5  localhost dns:cube1.lgw.example.com
+
+            dial-peer voice 100 voip
+            6  session target sip-server
+            ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Line 1" } }
+        - { id: b, text: { en: "Line 2" } }
+        - { id: c, text: { en: "Line 3" } }
+        - { id: d, text: { en: "Line 4" } }
+        - { id: e, text: { en: "Line 5" } }
+        - { id: f, text: { en: "Line 6" } }
+    answer: { optionIds: [b, c, e] }
+    explanation:
+      correct:
+        en: "Three of these lines contain the name of the trunk. The URI class recognizes the calls that arrive for this name (line 2). The SIP profile writes it in `Contact`, where Webex Calling looks for it (line 3). `localhost` writes it in place of the IP address in other headers, such as `From` (line 5)."
+      options:
+        a: { en: "The trustpoint keeps its name, and its certificate already contains the new name of the trunk." }
+        d: { en: "This is the address of the edge proxy, on the Webex side. Control Hub displays the same one for the new trunk." }
+        f: { en: "The dial peer takes its destination from the tenant. The line contains no name to change." }
+    references:
+      - title: "Configure Local Gateway on Cisco IOS XE for Webex Calling"
+        url: https://help.webex.com/en-us/article/jr1i3r
+  - id: clhct-qz-15-07
+    objective: "1.4.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Four CUBE routers each have one fault in the configuration of their certificate-based trunk. Drag the elements of the configuration on the left to the observations that they explain on the right. Each element is used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: tenantprof, text: { en: "The SIP profile applied to the tenant" } }
+        - { id: keepprof, text: { en: "The SIP profile applied to the keepalive" } }
+        - { id: uriclass, text: { en: "The URI class of the Webex Calling dial peer" } }
+        - { id: pool, text: { en: "The content of the trustpool" } }
+        - { id: point, text: { en: "The certificate in the trustpoint" } }
+        - { id: registrar, text: { en: "The `registrar` line of the tenant" } }
+      targets:
+        - { id: t1, text: { en: "`Contact` contains an IP address in the INVITE messages sent, and the trunk's name in the OPTIONS" } }
+        - { id: t2, text: { en: "`Contact` contains the trunk's name in the INVITE messages sent, and an IP address in the OPTIONS" } }
+        - { id: t3, text: { en: "The gateway ends the TLS handshake, because it doesn't know the issuer of the certificate received" } }
+        - { id: t4, text: { en: "INVITE messages arrive from Webex Calling, but don't match the dial peer meant for them" } }
+    answer:
+      mapping: { t1: tenantprof, t2: keepprof, t3: pool, t4: uriclass }
+    explanation:
+      correct:
+        en: "The calls and the keepalive use separate SIP profiles, so one can be right while the other is wrong. The gateway verifies the certificate received from Webex with its trustpool. The URI class recognizes the name of the trunk in the request URI and links the call to the dial peer."
+      options:
+        point: { en: "The certificate in the trustpoint is the one that the gateway presents. If it were wrong, Webex would refuse the connection, not the gateway." }
+        registrar: { en: "A certificate-based trunk has no `registrar` line, because the gateway doesn't register." }
+    references:
+      - title: "Configure Local Gateway on Cisco IOS XE for Webex Calling"
+        url: https://help.webex.com/en-us/article/jr1i3r
+      - title: "Webex Managed Gateway Command Reference"
+        url: https://help.webex.com/en-us/article/yp8gwt
+  - id: clhct-qz-15-08
+    objective: "1.4.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A new router, cube2, must replace the router cube1, whose certificate-based trunk has the address `cube1.lgw.example.com`. Two locations use this trunk for the PSTN, and calls must continue during the operation. The public A record and the certificate of `cube2.lgw.example.com` are ready. Which five actions should the administrator perform, in order? To answer, move the appropriate actions from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: select, text: { en: "Select the new trunk as the PSTN connection of the two locations." } }
+        - { id: rename, text: { en: "Replace the FQDN of the existing trunk by the name of cube2." } }
+        - { id: create, text: { en: "Create a trunk with the address `cube2.lgw.example.com`." } }
+        - { id: delete, text: { en: "Delete the trunk of cube1." } }
+        - { id: status, text: { en: "Check that the new trunk is **Online**." } }
+        - { id: creds, text: { en: "Copy the username and the password of the old trunk to cube2." } }
+        - { id: conf, text: { en: "Configure cube2 with the edge proxy address that Control Hub displays." } }
+    answer: { sequence: [create, conf, status, select, delete] }
+    explanation:
+      correct:
+        en: "Control Hub displays the edge proxy address when the trunk is created, and cube2 needs it. The new trunk must be online before the locations use it, otherwise their calls fail. The old trunk can be deleted only when nothing uses it any more."
+      options:
+        rename: { en: "The FQDN of a trunk can't be changed. A new name requires a new trunk." }
+        creds: { en: "A certificate-based trunk has no username and no password. The certificate and the name identify the gateway." }
+    references:
+      - title: "Configure trunks, route groups, and dial plans for Webex Calling"
+        url: https://help.webex.com/en-us/article/n0xb944
+      - title: "Configure Local Gateway on Cisco IOS XE for Webex Calling"
+        url: https://help.webex.com/en-us/article/jr1i3r
+  - id: clhct-qz-15-09
+    objective: "1.4.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An organization has verified a single domain in Control Hub, lgw.example.com, and has one certificate-based trunk, `cube1.lgw.example.com:5061`. Five sites each propose an additional trunk. All the certificates are valid and come from an authority supported by Webex. Based on the exhibit, which two proposals meet the requirements of Webex Calling? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Proposed trunks" }
+        body:
+          en: |
+            ```text
+            Site    Trunk address                  Public DNS
+            Lyon    lyon.lgw.example.com:5061      CNAME edge.lyon.example.com, then A 203.0.113.20
+            Malaga  cube1.lgw.example.com:5071     A 203.0.113.30
+            Oslo    oslo.lgw.example.com:5071      A 203.0.113.40
+            Porto   porto.lgw.example.com (SRV)    _sips._tcp to one gateway, A 203.0.113.50
+            Riga    riga.sbc.example.net:5061      A 203.0.113.60
+            ```
+      - id: ex2
+        title: { en: "Names in the certificates" }
+        body:
+          en: |
+            ```text
+            Lyon    lyon.lgw.example.com
+            Malaga  cube1.lgw.example.com
+            Oslo    oslo.lgw.example.com
+            Porto   porto.lgw.example.com, gw1.lgw.example.com (SRV target)
+            Riga    riga.sbc.example.net
+            ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Lyon" } }
+        - { id: b, text: { en: "Malaga" } }
+        - { id: c, text: { en: "Oslo" } }
+        - { id: d, text: { en: "Porto" } }
+        - { id: e, text: { en: "Riga" } }
+    answer: { optionIds: [c, d] }
+    explanation:
+      correct:
+        en: "Oslo has a new name in the verified domain, an A record and a certificate with this name. Port 5061 is only the usual port, and another one is allowed. Porto uses an SRV name with the right prefix. An SRV name can lead to a single gateway, and the certificate contains the name of the trunk."
+      options:
+        a: { en: "An FQDN must resolve directly to an A record. A CNAME isn't accepted, even if it leads to the right address." }
+        b: { en: "The host name is already used by the existing trunk. A different port doesn't make the address unique." }
+        e: { en: "The name is in example.net, a domain that the organization hasn't verified in Control Hub." }
+    references:
+      - title: "Configure trunks, route groups, and dial plans for Webex Calling"
+        url: https://help.webex.com/en-us/article/n0xb944
+      - title: "Manage your domains"
+        url: https://help.webex.com/en-us/article/cd6d84
+  - id: clhct-qz-15-10
+    objective: "1.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        On a certificate-based trunk, all the calls from the gateway to Webex Calling succeed. Some calls in the other direction fail. The company wants to keep its protections. For this region, the network published for Webex Calling is 198.51.100.0/24. Based on the exhibits, what should the engineer change?
+    exhibits:
+      - id: ex1
+        title: { en: "Firewall and gateway" }
+        body:
+          en: |
+            ```text
+            Firewall, inbound
+             permit TCP 198.51.100.0/24 to 203.0.113.10 port 5061
+
+            voice service voip
+             ip address trusted list
+              ipv4 198.51.100.0 255.255.255.128
+              ipv4 10.20.0.0 255.255.0.0
+            !
+            voice class uri 100 sip
+             pattern cube1.lgw.example.com
+            ```
+      - id: ex2
+        title: { en: "Four INVITE messages received by the gateway from Webex Calling" }
+        body:
+          en: |
+            ```text
+            Source           Request URI                              Result
+            198.51.100.23    sip:+15550110@cube1.lgw.example.com      call established
+            198.51.100.151   sip:+15550110@cube1.lgw.example.com      rejected by the gateway
+            198.51.100.96    sip:+15550127@cube1.lgw.example.com      call established
+            198.51.100.202   sip:+15550127@cube1.lgw.example.com      rejected by the gateway
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "The `pattern` of the URI class, which must also contain the source addresses" } }
+        - { id: b, text: { en: "The firewall rule, which must also permit 198.51.100.128/25" } }
+        - { id: c, text: { en: "The mask of the first trusted network, to 255.255.255.0" } }
+        - { id: d, text: { en: "The certificate, which must also contain 203.0.113.10" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "The mask 255.255.255.128 covers only 198.51.100.0 to 198.51.100.127. The two rejected calls come from .151 and .202, outside this range, and CUBE blocks calls from sources that aren't trusted. The mask 255.255.255.0 covers the whole published network and keeps the protection against toll fraud."
+      options:
+        a: { en: "The request URI contains the name of the trunk in the four messages, and two of these calls succeed. The pattern doesn't concern the source address." }
+        b: { en: "The rule already permits the whole /24. The rejected messages did arrive at the gateway." }
+        d: { en: "The TLS connection exists in the four cases, because the INVITE messages arrive. The same certificate serves the calls that succeed." }
+    references:
+      - title: "Configure Local Gateway on Cisco IOS XE for Webex Calling"
+        url: https://help.webex.com/en-us/article/jr1i3r

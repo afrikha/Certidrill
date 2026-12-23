@@ -1,0 +1,61 @@
+id: encc-5a-aws-phase2-proposal
+objective: "5.1.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An engineer restricts the algorithms of an AWS VPN tunnel to those that the security team approved. The tunnel to router LAB-R1 then stays down.
+
+    Based on the exhibits, which change on LAB-R1 brings the tunnel up?
+exhibits:
+  - id: ex1
+    title: { en: "AWS tunnel options and log" }
+    body: |
+      ```text
+      IKE version             ikev2
+      Phase 1 encryption      AES256-GCM-16
+      Phase 1 DH group        20
+      Phase 2 encryption      AES256-GCM-16
+      Phase 2 DH group        20
+      Phase 2 lifetime        3,600 seconds
+
+      details: AWS tunnel Phase 2 was unable to establish while keeping Phase 1
+      ```
+  - id: ex2
+    title: { en: "LAB-R1 configuration (extract)" }
+    body: |
+      ```text
+      crypto ikev2 proposal AWS-PROP
+       encryption aes-gcm-256
+       prf sha384
+       group 20
+      !
+      crypto ipsec transform-set AWS-TS esp-aes 256 esp-sha384-hmac
+       mode tunnel
+      !
+      crypto ipsec profile AWS-PROFILE
+       set security-association lifetime seconds 3600
+       set transform-set AWS-TS
+       set pfs group20
+       set ikev2-profile AWS-IKE
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Use set pfs group14 in the IPsec profile." } }
+    - { id: b, text: { en: "Use aes-cbc-256 in the IKEv2 proposal." } }
+    - { id: c, text: { en: "Use a lifetime of 28,800 in the IPsec profile." } }
+    - { id: d, text: { en: "Use esp-gcm 256 in the transform set." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "The log says that the IKE SA is kept but that the child SA can't be negotiated, for example because of an incorrect proposal. AWS accepts only AES-256-GCM in phase 2, while the transform set offers AES-CBC with a separate HMAC. The transform esp-gcm 256 matches the AWS option."
+  options:
+    a: { en: "AWS allows only group 20 in phase 2 here, and the profile already uses it." }
+    b: { en: "The log says that phase 1 stays up. AES-CBC would no longer match the AWS phase 1 option." }
+    c: { en: "The configured value already equals the phase 2 lifetime of the AWS tunnel." }
+references:
+  - title: "AWS Site-to-Site VPN logs - AWS Site-to-Site VPN"
+    url: https://docs.aws.amazon.com/vpn/latest/s2svpn/monitoring-logs.html
+  - title: "Configure tunnel options for AWS Site-to-Site VPN - AWS Site-to-Site VPN"
+    url: https://docs.aws.amazon.com/vpn/latest/s2svpn/tunnel-configure.html

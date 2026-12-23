@@ -1,0 +1,396 @@
+chapter: 23-sip-calls
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: clcor-qz-23-01
+    objective: "2.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        On an on-premises Unified CM 15 cluster, Ana's SIP phone calls Ben's SIP phone. They talk for two minutes, then Ben hangs up first.
+
+        In the exchange that ends the call, which role does Ben's phone have?
+    body:
+      options:
+        - { id: a, text: { en: "Server (UAS), because it received the INVITE" } }
+        - { id: b, text: { en: "Client (UAC), because it sends the BYE" } }
+        - { id: c, text: { en: "Server (UAS), because it answers with a 200 OK" } }
+        - { id: d, text: { en: "Client (UAC), because it sends the CANCEL" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The roles belong to one request, not to a device or to a whole call. Ben's phone was the server for the INVITE. It now sends a request, the BYE, so it is the client for this one."
+      options:
+        a: { en: "This was its role during the setup. The role is decided again for each request." }
+        c: { en: "The side that receives the BYE answers with the 200 OK. Here Ben's phone sends the BYE." }
+        d: { en: "A CANCEL stops an INVITE that has no final answer yet. This call was answered two minutes ago." }
+    references:
+      - title: "RFC 3261: SIP: Session Initiation Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc3261.txt
+
+  # ------------------------------------------------------------------ 2
+  - id: clcor-qz-23-02
+    objective: "2.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer reads the trace of a call between a Unified CM 15 cluster and a Cisco Unified Border Element (CUBE). It contains two `200 OK` responses with the same Call-ID and the same tags. One answers the INVITE, the other answers the BYE.
+
+        Which header tells them apart?
+    body:
+      options:
+        - { id: a, text: { en: "`Contact`" } }
+        - { id: b, text: { en: "`To`" } }
+        - { id: c, text: { en: "`Max-Forwards`" } }
+        - { id: d, text: { en: "`CSeq`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "`CSeq` contains a number and the name of a method. The response copies it from its request, so `CSeq: 101 INVITE` and `CSeq: 102 BYE` show which request each `200 OK` answers."
+      options:
+        a: { en: "`Contact` gives the address for the next requests of the call. It doesn't name the request that is answered." }
+        b: { en: "`To` contains the destination and the tag of the called side. The stem says that the tags are the same." }
+        c: { en: "`Max-Forwards` is a counter in requests. It falls by one at each hop and stops loops." }
+    references:
+      - title: "RFC 3261: SIP: Session Initiation Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc3261.txt
+
+  # ------------------------------------------------------------------ 3
+  - id: clcor-qz-23-03
+    objective: "2.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Calls from a Unified CM 15 cluster to one foreign country stay silent until the caller gives up. They go through a Cisco Unified Border Element, CUBE1, to a provider. The exhibit shows one of these calls on the provider side of CUBE1.
+
+        Where is the fault to look for?
+    exhibits:
+      - id: ex1
+        title: { en: "Messages between CUBE1 and the provider, from the start until the caller gives up" }
+        body:
+          en: |
+            ```text
+            11:20:00.000  CUBE1 -> provider   INVITE       CSeq: 101 INVITE
+            11:20:00.060  provider -> CUBE1   100 Trying   CSeq: 101 INVITE
+            11:20:25.000  CUBE1 -> provider   CANCEL       CSeq: 101 CANCEL
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "On the called phone, which rings but isn't answered" } }
+        - { id: b, text: { en: "In the network of the provider, behind its first server" } }
+        - { id: c, text: { en: "On the path from CUBE1 to the first server of the provider" } }
+        - { id: d, text: { en: "In Unified CM, which didn't send the call to CUBE1" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "`100 Trying` comes from the next hop: the first server of the provider has received the INVITE and works on it. Nothing follows, neither `180 Ringing` nor an error. The call is thus lost after this server, and the provider must continue the search."
+      options:
+        a: { en: "A phone that rings causes `180 Ringing`. The trace has only `100 Trying`, which says nothing about a phone." }
+        c: { en: "This path works in both directions: the INVITE arrived and a response came back. Without it, CUBE1 would repeat the INVITE." }
+        d: { en: "CUBE1 sent an INVITE for this call, so it did receive the call from Unified CM." }
+    references:
+      - title: "RFC 3261: SIP: Session Initiation Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc3261.txt
+
+  # ------------------------------------------------------------------ 4
+  - id: clcor-qz-23-04
+    objective: "2.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A weekly report counts the final SIP responses to the calls that leave a Unified CM 15 cluster through its Cisco Unified Border Element (CUBE). The line `487 Request Terminated` has 140 calls. The manager asks which fault caused them.
+
+        What should the engineer answer?
+    body:
+      options:
+        - { id: a, text: { en: "The people called were already on the phone" } }
+        - { id: b, text: { en: "The servers of the provider were overloaded" } }
+        - { id: c, text: { en: "The callers hung up before anyone answered" } }
+        - { id: d, text: { en: "The phones of the people called were offline" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "When the caller hangs up before the answer, the calling side sends a CANCEL. The called side then closes the INVITE with `487 Request Terminated`. These 140 calls are abandoned calls, not a fault of the servers."
+      options:
+        a: { en: "A person who is on the phone gives `486 Busy Here`." }
+        b: { en: "Overload or maintenance of a server gives `503 Service Unavailable`." }
+        d: { en: "A known user who can't be reached now gives `480 Temporarily Unavailable`." }
+    references:
+      - title: "RFC 3261: SIP: Session Initiation Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc3261.txt
+
+  # ------------------------------------------------------------------ 5
+  - id: clcor-qz-23-05
+    objective: "2.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company connects its Unified CM 15 cluster to a new provider through a Cisco Unified Border Element, CUBE1. The provider asks for a user name and a password for each call. All the calls fail as in the exhibit.
+
+        What is the most likely cause?
+    exhibits:
+      - id: ex1
+        title: { en: "One call between CUBE1 and the provider (all the messages have the same Call-ID)" }
+        body:
+          en: |
+            ```text
+            CUBE1 -> provider   INVITE                              CSeq: 101 INVITE
+            provider -> CUBE1   407 Proxy Authentication Required   CSeq: 101 INVITE
+            CUBE1 -> provider   ACK                                 CSeq: 101 ACK
+            CUBE1 -> provider   INVITE (with Proxy-Authorization)   CSeq: 102 INVITE
+            provider -> CUBE1   407 Proxy Authentication Required   CSeq: 102 INVITE
+            CUBE1 -> provider   ACK                                 CSeq: 102 ACK
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "The user name or the password on CUBE1 is wrong" } }
+        - { id: b, text: { en: "CUBE1 ignores the request for credentials" } }
+        - { id: c, text: { en: "The second INVITE should keep the number 101 in `CSeq`" } }
+        - { id: d, text: { en: "The dialed number doesn't exist at the provider" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "One `407` is normal: it asks for the credentials. CUBE1 then sends the INVITE again with a `Proxy-Authorization` header. The provider asks a second time, so it didn't accept these credentials. The engineer should compare the user name and the password with those of the provider."
+      options:
+        b: { en: "CUBE1 does react: its second INVITE contains `Proxy-Authorization`." }
+        c: { en: "A client must raise the number when it sends the request again with credentials. The step from 101 to 102 is correct." }
+        d: { en: "An unknown number gives `404 Not Found`. The provider hasn't accepted the caller yet." }
+    references:
+      - title: "RFC 3261: SIP: Session Initiation Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc3261.txt
+
+  # ------------------------------------------------------------------ 6
+  - id: clcor-qz-23-06
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        An engineer studies calls between the Cisco Unified Border Element (CUBE) of a Unified CM 15 cluster and a provider that has several SIP proxy servers.
+
+        Match each part of the INVITE to the situation in which the engineer must examine it. Each part is used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: callid, text: { en: "`Call-ID`" } }
+        - { id: contact, text: { en: "`Contact`" } }
+        - { id: tohdr, text: { en: "`To`" } }
+        - { id: rline, text: { en: "Request line" } }
+        - { id: rroute, text: { en: "`Record-Route`" } }
+        - { id: via, text: { en: "`Via`" } }
+      targets:
+        - { id: t1, text: { en: "The called side hangs up, and its BYE goes to a wrong address. No proxy asked to stay on the path" } }
+        - { id: t2, text: { en: "A proxy changed the number, and the next server must route the call on the new value" } }
+        - { id: t3, text: { en: "The INVITE arrives, but the `180 Ringing` goes back to a wrong server" } }
+        - { id: t4, text: { en: "A proxy sees the INVITE of each call, but never the BYE that it needs for its call records" } }
+    answer:
+      mapping:
+        t1: contact
+        t2: rline
+        t3: via
+        t4: rroute
+    explanation:
+      correct:
+        en: "The called side sends its later requests, such as BYE, to the `Contact` address of the INVITE. The request line has the current destination, which a server can rewrite. Responses go back along the `Via` headers. A proxy that wants to see the later requests of the call must add itself in `Record-Route`."
+      options:
+        callid: { en: "`Call-ID` identifies the dialog, together with the two tags. It contains no destination for a message." }
+        tohdr: { en: "`To` keeps the destination that the caller wanted. Servers don't route the message on it, so it can still contain the old number." }
+    references:
+      - title: "RFC 3261: SIP: Session Initiation Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc3261.txt
+
+  # ------------------------------------------------------------------ 7
+  - id: clcor-qz-23-07
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A Cisco Unified Border Element, CUBE1, sends the calls of a Unified CM 15 cluster to a provider. A new firewall is installed between them. It lets all the voice packets and all the messages from the provider through. For the SIP messages that CUBE1 sends, it has only the rule in the exhibit.
+
+        Which two messages from CUBE1 does the firewall block? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Firewall rule and addresses of the provider" }
+        body:
+          en: |
+            ```text
+            SIP from CUBE1:  permit to 203.0.113.20, deny to any other address
+
+            203.0.113.20     proxy of the provider; CUBE1 sends every new call to it
+            203.0.113.45     media gateway of the provider
+
+            200 OK (INVITE)  Contact: <sip:+15550145@203.0.113.45:5060>
+                             no Record-Route header
+            ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The CANCEL, when the caller hangs up while it rings" } }
+        - { id: b, text: { en: "The ACK, when the person called answers" } }
+        - { id: c, text: { en: "The ACK, when the provider responds `486 Busy Here`" } }
+        - { id: d, text: { en: "The INVITE with credentials, after a `407` response" } }
+        - { id: e, text: { en: "The BYE, when the caller hangs up after the answer" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: "After a `200 OK`, the ACK and the later requests of the call go to the address in `Contact`, because no proxy asked to stay on the path with `Record-Route`. This address is 203.0.113.45, which the firewall denies. Answered calls therefore drop after about 32 seconds, while calls that fail end normally."
+      options:
+        a: { en: "A CANCEL goes to the same address and port as the INVITE that it stops, thus to the proxy 203.0.113.20." }
+        c: { en: "The ACK for an error response goes only to the next hop, like the INVITE. It reaches the proxy." }
+        d: { en: "It is again a new call attempt, and CUBE1 sends every new call to the proxy." }
+    references:
+      - title: "RFC 3261: SIP: Session Initiation Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc3261.txt
+
+  # ------------------------------------------------------------------ 8
+  - id: clcor-qz-23-08
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A Unified CM 15 user calls a customer through a Cisco Unified Border Element, CUBE1. CUBE1 has sent the INVITE to the provider and received `180 Ringing`. The user hangs up at the moment when the customer answers: the two messages cross on the network.
+
+        Which five events does CUBE1 record next on the provider side, and in which order? Ignore the response to the CANCEL. To answer, move the appropriate events from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: sendack, text: { en: "CUBE1 sends an ACK" } }
+        - { id: recv487, text: { en: "CUBE1 receives `487 Request Terminated` for the INVITE" } }
+        - { id: sendbye, text: { en: "CUBE1 sends a BYE" } }
+        - { id: recvok, text: { en: "CUBE1 receives `200 OK` for the INVITE" } }
+        - { id: cancel2, text: { en: "CUBE1 sends a second CANCEL with a new branch" } }
+        - { id: sendcancel, text: { en: "CUBE1 sends a CANCEL" } }
+        - { id: byeok, text: { en: "CUBE1 receives `200 OK` for the BYE" } }
+    answer:
+      sequence: [sendcancel, recvok, sendack, sendbye, byeok]
+    explanation:
+      correct:
+        en: "The CANCEL leaves before the `200 OK` arrives. It has no effect on an INVITE that already has its final response, so the call is established. CUBE1 must confirm the `200 OK` with an ACK. It then ends the established call with a BYE, which the provider confirms."
+      options:
+        recv487: { en: "An INVITE receives only one final response. Here it is the `200 OK`, so no `487` follows." }
+        cancel2: { en: "A CANCEL can't stop a call that was answered. From this moment, only a BYE ends it." }
+    references:
+      - title: "RFC 3261: SIP: Session Initiation Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc3261.txt
+
+  # ------------------------------------------------------------------ 9
+  - id: clcor-qz-23-09
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        A user says: "I only tried a few times." The exhibit lists all the INVITE messages that a Cisco Unified Border Element, CUBE1, exchanged for this user's phone in five minutes. The phone is registered to Unified CM 15, and CUBE1 leads to a provider. All the devices keep the identifier of the calling phone in `Session-ID`; the exhibit shows its first four characters.
+
+        How many calls did the user make?
+    exhibits:
+      - id: ex1
+        title: { en: "INVITE messages on the two sides of CUBE1" }
+        body:
+          en: |
+            ```text
+                 Direction             Call-ID  CSeq  Tag in To  Session-ID
+            1    Unified CM -> CUBE1   a1       101   none       ab30
+            2    CUBE1 -> provider     p1       101   none       ab30
+            3    CUBE1 -> provider     p1       101   none       ab30
+            4    CUBE1 -> provider     p1       102   none       ab30
+            5    Unified CM -> CUBE1   a2       101   none       c81e
+            6    Unified CM -> CUBE1   a3       101   none       47d5
+            7    CUBE1 -> provider     p3       101   none       47d5
+            8    CUBE1 -> provider     p3       102   none       47d5
+            9    Unified CM -> CUBE1   a3       102   tag=c4     47d5
+            10   CUBE1 -> provider     p3       103   tag=b7     47d5
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "2" } }
+        - { id: b, text: { en: "3" } }
+        - { id: c, text: { en: "5" } }
+        - { id: d, text: { en: "10" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "Three identifiers appear in `Session-ID`, so the user made three calls. CUBE1 has a separate dialog on each side, thus two Call-ID values for one call. Line 3 repeats line 2, lines 4 and 8 are new attempts inside the same call, for example with credentials, and lines 9 and 10 belong to dialogs that already exist, as the tag in `To` shows. The call `c81e` never left CUBE1 toward the provider."
+      options:
+        a: { en: "This counts only the calls on the provider side. The call `c81e` reached CUBE1 and wasn't sent further, but the user did make it." }
+        c: { en: "This is the number of Call-ID values. A call that crosses CUBE1 has two of them." }
+        d: { en: "This is the number of INVITE messages. One call can need several: a repetition, a new attempt with credentials, a change during the call." }
+    references:
+      - title: "RFC 7989: End-to-End Session Identification in IP-Based Multimedia Communication Networks"
+        url: https://www.rfc-editor.org/rfc/rfc7989.txt
+      - title: "RFC 3261: SIP: Session Initiation Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc3261.txt
+
+  # ------------------------------------------------------------------ 10
+  - id: clcor-qz-23-10
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Since a change on a Cisco Unified Border Element, CUBE1, the calls from a Unified CM 15 cluster to the outside are cut after half a minute. Until then, both people hear each other well. The exhibit shows everything that CUBE1 exchanged for one call from the answer on.
+
+        Which two conclusions are correct? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Messages on the two sides of CUBE1" }
+        body:
+          en: |
+            ```text
+            10:30:04.000  provider -> CUBE1     200 OK (INVITE)
+            10:30:04.010  CUBE1 -> provider     ACK
+            10:30:04.015  CUBE1 -> Unified CM   200 OK (INVITE)
+                          Contact: <sip:+15550145@198.51.100.10:5060>
+            10:30:04.515  CUBE1 -> Unified CM   200 OK (INVITE)
+            10:30:05.515  CUBE1 -> Unified CM   200 OK (INVITE)
+                          ... the same response is repeated ...
+            10:30:36.015  CUBE1 -> Unified CM   BYE
+            10:30:36.020  CUBE1 -> provider     BYE
+            10:30:36.050  Unified CM -> CUBE1   200 OK (BYE)
+            10:30:36.060  provider -> CUBE1     200 OK (BYE)
+            ```
+      - id: ex2
+        title: { en: "Addresses" }
+        body:
+          en: |
+            ```text
+            CUBE1, inside interface     10.10.1.5        reachable from Unified CM
+            CUBE1, outside interface    198.51.100.10    not reachable from Unified CM
+            No SIP message contains a Record-Route header.
+            ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "CUBE1 ended the call: neither of the two people hung up" } }
+        - { id: b, text: { en: "The provider ended the call because the ACK of CUBE1 was lost" } }
+        - { id: c, text: { en: "Unified CM refused the codec that CUBE1 gave in its `200 OK`" } }
+        - { id: d, text: { en: "CUBE1 gives Unified CM an address where the ACK can't arrive" } }
+        - { id: e, text: { en: "Unified CM must send its ACK to the address of the provider" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: "CUBE1 sends a BYE to both sides without receiving one, so the call was ended by CUBE1. The reason is on the Unified CM side: CUBE1 repeats its `200 OK` for 32 seconds because no ACK arrives. Unified CM sends the ACK to the address in `Contact`, which is the outside interface, and it can't reach this address. `Contact` must contain 10.10.1.5 on this side."
+      options:
+        b: { en: "The provider sends its `200 OK` only once, so it received the ACK of CUBE1. It also receives the BYE, it doesn't send it." }
+        c: { en: "Both people hear each other until the end, so the codec is accepted." }
+        e: { en: "CUBE1 has a separate dialog with each side. Unified CM exchanges messages only with CUBE1 and confirms the `200 OK` of CUBE1." }
+    references:
+      - title: "RFC 3261: SIP: Session Initiation Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc3261.txt

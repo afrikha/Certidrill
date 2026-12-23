@@ -1,0 +1,38 @@
+id: spcor-2d-redis-as-path-lost
+objective: "2.4.6"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    R1 learns 198.51.100.0/24 from AS 64505 by eBGP and redistributes it into OSPF. R2 redistributes the OSPF external routes into BGP. R1 and R2 are iBGP neighbors in AS 64500. AS 64511, a neighbor of R2, now receives the prefix with the AS path 64500, as if AS 64500 had created it.
+
+    Based on the exhibit, what explains the AS path?
+exhibits:
+  - id: ex1
+    title: { en: "BGP table of R2, IOS XE (extract)" }
+    body: |
+      ```text
+           Network            Next Hop     Metric LocPrf Weight Path
+       *>  198.51.100.0/24    10.1.2.1         20         32768 ?
+       * i                    10.0.0.1          0    100      0 64505 i
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The path that came back from OSPF is a new local route, and its weight wins" } }
+    - { id: b, text: { en: "The path from R1 loses because its MED is higher than the metric of the other" } }
+    - { id: c, text: { en: "The path from R1 is hidden, because R2 has lost its next hop 10.0.0.1" } }
+    - { id: d, text: { en: "The iBGP session between R1 and R2 removes AS 64505 from the path" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "OSPF doesn't carry the AS path. When R2 takes the prefix from OSPF, it creates a local BGP route with an empty path, origin `?` and weight 32768. This weight beats the path of R1, so R2 announces its own copy. The loop protection of the AS path is lost, and this is why the return needs a tag filter."
+  options:
+    b: { en: "The MED of the path from R1 is 0. In any case, the weight is compared long before the MED." }
+    c: { en: "The path is valid (`*`), so its next hop is reachable." }
+    d: { en: "iBGP doesn't change the AS path. The second line of the exhibit still shows 64505." }
+references:
+  - title: "Examine Border Gateway Protocol Case Studies - Cisco"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/26634-bgp-toc.html
+  - title: "Select BGP Best-path Algorithm - Cisco"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/13753-25.html

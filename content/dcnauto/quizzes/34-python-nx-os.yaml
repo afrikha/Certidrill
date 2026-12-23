@@ -1,0 +1,427 @@
+chapter: 34-python-nx-os
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcnauto-qz-34-01
+    objective: "3.3.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        On N9K-1, user admin runs a stored script that contains only the two lines of the exhibit. The script stops at once with `NameError: name 'cli' is not defined`.
+
+        What is missing?
+    exhibits:
+      - id: ex1
+        title: { en: "Script" }
+        body: |
+          ```python
+          text = cli('show clock')
+          print(text)
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The command `feature nxapi` in the configuration" } }
+        - { id: b, text: { en: "The line `import cisco` at the start of the script" } }
+        - { id: c, text: { en: "The line `from cli import *` at the start of the script" } }
+        - { id: d, text: { en: "The role dev-ops for the user who runs the script" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `cli()`, `clid()` and `clip()` are not built into Python. They come from the `cli` module, and each script must import them before the first call. A `NameError` means that Python does not know the name at all.
+      options:
+        a: { en: "NX-API serves requests that come from outside the switch. An on-box script does not need it." }
+        b: { en: "The `cisco` package gives objects for switch features, such as interfaces and VRFs. It does not define the name `cli`." }
+        d: { en: "A missing right gives a permission error from the switch. A `NameError` appears before any command is sent, whatever the role." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - Python API [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/m-python-api.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dcnauto-qz-34-02
+    objective: "3.3.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script calls `clid()` with a show command that has no structured output on the switch.
+
+        What does the call do?
+    body:
+      options:
+        - { id: a, text: { en: "It raises an exception in the script" } }
+        - { id: b, text: { en: "It returns the raw text of the command" } }
+        - { id: c, text: { en: "It returns an empty JSON object" } }
+        - { id: d, text: { en: "It prints the output and returns `None`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `clid()` returns JSON for the commands that support XML output, and raises an exception for the others. The script can catch the exception and use `cli()` with text parsing, or choose another command.
+      options:
+        b: { en: "Raw text is the result of `cli()`. `clid()` does not fall back to it by itself." }
+        c: { en: "The function does not hide the problem behind an empty result. The script stops unless it catches the exception." }
+        d: { en: "This is the behavior of `clip()`, which is made for display." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - Python API [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/m-python-api.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dcnauto-qz-34-03
+    objective: "3.3.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team stores its scripts by theme on N9K-1. The file is `bootflash:scripts/tools/drift.py`, and it expects the name of an interface as its only argument.
+
+        Which command starts the script for mgmt0?
+    body:
+      options:
+        - { id: a, text: { en: "`source drift.py mgmt0`" } }
+        - { id: b, text: { en: "`source tools/drift.py mgmt0`" } }
+        - { id: c, text: { en: "`source scripts/tools/drift.py mgmt0`" } }
+        - { id: d, text: { en: "`source mgmt0 | tools/drift.py`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `source` starts from the directory `bootflash:scripts`, so the command gives only the rest of the path: `tools/drift.py`. The arguments follow the name of the script. Cisco's example `source sys/cgrep policy-map` has the same form.
+      options:
+        a: { en: "This command designates a file placed directly in `bootflash:scripts`. The subdirectory is missing." }
+        c: { en: "The path is relative to `bootflash:scripts`, so this command designates `bootflash:scripts/scripts/tools/drift.py`." }
+        d: { en: "A pipe can precede `source` to give it the output of a command. The argument is written after the name of the script." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - Python API [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/m-python-api.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dcnauto-qz-34-04
+    objective: "3.3.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An operator starts the script in the first exhibit with the arguments `mgmt0 eth1/1`. The second exhibit shows its result. Ethernet1/1 exists and is up.
+
+        Why does the script not find the interface?
+    exhibits:
+      - id: ex1
+        title: { en: "Script" }
+        body: |
+          ```python
+          import json, sys
+          from cli import *
+          brief = json.loads(clid('show interface brief'))
+          state = {}
+          for row in brief['TABLE_interface']['ROW_interface']:
+              state[row['interface']] = row['state']
+          for name in sys.argv[1:]:
+              print(name, 'is', state.get(name, 'not found'))
+          ```
+      - id: ex2
+        title: { en: "Result" }
+        body: |
+          ```text
+          mgmt0 is up
+          eth1/1 is not found
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The slice `sys.argv[1:]` gives the script only one of the two arguments." } }
+        - { id: b, text: { en: "The loop keeps only the first row, because `state` is replaced each time." } }
+        - { id: c, text: { en: "The structured output of the command contains only the management port." } }
+        - { id: d, text: { en: "The keys of `state` are spelled as in the output, which has `Ethernet1/1`." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The CLI accepts abbreviations, but a Python dictionary compares the exact text of its keys. The keys come from the structured output, which writes `Ethernet1/1`. `state.get('eth1/1', 'not found')` therefore returns the default value. The operator must type the full name, or the script must normalize it.
+      options:
+        a: { en: "The result has one line for each of the two arguments, so the script received both." }
+        b: { en: "`state` is created once, before the loop. Each pass adds one key to it." }
+        c: { en: "`show interface brief` lists all the interfaces. The script looked for a name that is not in the output." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - Python API [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/m-python-api.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dcnauto-qz-34-05
+    objective: "3.3.2"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A script on N9K-1, started by admin, must create VLAN 50 with the name web and VLAN 60 with the name app. Neither VLAN exists. Each answer shows all the calls of one version of the script.
+
+        Which two versions create both VLANs with their names? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - id: a
+          text:
+            en: "`cli('configure terminal')`, then `cli('vlan 50 ; name web ; vlan 60 ; name app')`"
+        - id: b
+          text:
+            en: "`cli('configure terminal ; vlan 50 ; name web ; vlan 60 ; name app')`"
+        - id: c
+          text:
+            en: "`cli('configure terminal ; vlan 50 ; name web')`, then `cli('vlan 60 ; name app')`"
+        - id: d
+          text:
+            en: "`cli('configure terminal ; vlan 50 ; vlan 60')`, then `cli('name web ; name app')`"
+        - id: e
+          text:
+            en: "`cli('configure terminal ; vlan 50 ; name web')`, then `cli('configure terminal ; vlan 60 ; name app')`"
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          The mode reached in a call is lost at the end of this call. Within one call, the commands separated by ` ; ` keep their mode, so a single call with one `configure terminal` is enough. Two calls also work, if each of them enters the configuration mode again.
+      options:
+        a: { en: "The first call enters the configuration mode, and this mode is lost at once. The second call starts in EXEC mode, where `vlan 50` is not a configuration command." }
+        c: { en: "VLAN 50 is created. The second call has no `configure terminal`, so VLAN 60 is not." }
+        d: { en: "Both VLANs are created, but the second call is no longer in VLAN configuration mode, so the names are not set." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - Python API [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/m-python-api.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dcnauto-qz-34-06
+    objective: "3.3.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script reads the counters of Ethernet1/10 with `clid()` and `json.loads()`, then stores the list `ROW_rx_counters` in the variable `rx`. The exhibit shows the content of `rx`, shortened. The script needs the total number of multicast and broadcast packets received.
+
+        Which expression gives this total, 155?
+    exhibits:
+      - id: ex1
+        title: { en: "Content of rx (shortened)" }
+        body: |
+          ```json
+          [
+            {"interface_rx": "Ethernet1/10",
+             "eth_inucast": "40210"},
+            {"interface_rx": "Ethernet1/10",
+             "eth_inmcast": "120",
+             "eth_inbcast": "35"}
+          ]
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "`rx[1]['eth_inmcast'] + rx[1]['eth_inbcast']`" } }
+        - { id: b, text: { en: "`int(rx[1]['eth_inmcast'] + rx[1]['eth_inbcast'])`" } }
+        - { id: c, text: { en: "`int(rx[1]['eth_inmcast']) + int(rx[1]['eth_inbcast'])`" } }
+        - { id: d, text: { en: "`int(rx[0]['eth_inmcast']) + int(rx[0]['eth_inbcast'])`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Both counters are in the second element of the list, which has the index 1. Their values are strings, so each of them must be converted before the addition: 120 + 35 = 155. Cisco's `deltaCounters.py` example converts each counter with `int()` in the same way.
+      options:
+        a: { en: "Between two strings, `+` joins the texts. The result is the string `'12035'`." }
+        b: { en: "The strings are joined first and converted afterwards. The result is the number 12035." }
+        d: { en: "Index 0 is the first element, which contains only the unicast counter. The expression raises a `KeyError`." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - Python API [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/m-python-api.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dcnauto-qz-34-07
+    objective: "3.3.2"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        An engineer collects five problems reported by the users of on-box Python scripts on Nexus 9000 switches.
+
+        Match each problem with its correction. Each correction can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: vrf, text: { en: "Call `set_global_vrf()` before the connection" } }
+        - { id: json, text: { en: "Read the command with `clid()`" } }
+        - { id: raw, text: { en: "Read the command with `cli()` and parse the text" } }
+        - { id: nxos, text: { en: "Add `from nxos import *`" } }
+        - { id: role, text: { en: "Run the script as a user with the role dev-ops" } }
+        - { id: join, text: { en: "Put all the commands in one `cli()` call" } }
+      targets:
+        - { id: t1, text: { en: "`json.loads(cli('show version'))` raises a `JSONDecodeError`" } }
+        - { id: t2, text: { en: "`clid()` raises an exception for one show command, which works when it is typed" } }
+        - { id: t3, text: { en: "`open('/tmp/report','w')` raises `PermissionError: [Errno 13] Permission denied`" } }
+        - { id: t4, text: { en: "`urlopen()` times out, but `ping` with `vrf management` reaches the server" } }
+        - { id: t5, text: { en: "`py_syslog(1, 'link down')` raises a `NameError`" } }
+    answer:
+      mapping: { t1: json, t2: raw, t3: role, t4: vrf, t5: nxos }
+    explanation:
+      correct:
+        en: |
+          `cli()` returns text that is not JSON, so `json.loads()` needs the result of `clid()`. In the opposite case, a command without structured output can only be read as text. A nonprivileged user has limited access to the file system, whereas dev-ops and network-admin are privileged roles. The sockets of Python follow the VRF chosen with `set_global_vrf()`. `py_syslog()` belongs to the `nxos` module.
+      options:
+        join: { en: "This corrects a configuration mode that is lost between two calls. None of the five problems concerns a sequence of configuration commands." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - Python API [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/m-python-api.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dcnauto-qz-34-08
+    objective: "3.3.2"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A script on N9K-1 must read a list of VLAN IDs from a web server, create these VLANs, and keep them after a reload. The server is reachable only through mgmt0, in VRF management. The exhibit shows the first lines of the script.
+
+        Which five lines complete the script, in which order? To answer, move the appropriate lines from the list to the answer area and arrange them in the correct order.
+    exhibits:
+      - id: ex1
+        title: { en: "First lines of the script" }
+        body: |
+          ```python
+          from urllib.request import urlopen
+          from cisco.vrf import *
+          from cli import *
+          url = 'http://192.0.2.50:8000/vlans.txt'
+          ```
+    body:
+      count: 5
+      actions:
+        - { id: save, text: { en: "`cli('copy running-config startup-config')`" } }
+        - { id: list, text: { en: "`commands = ['configure terminal'] + ['vlan ' + n for n in ids]`" } }
+        - { id: ctx, text: { en: "`cli('configure terminal ; vrf context management')`" } }
+        - { id: get, text: { en: "`ids = urlopen(url).read().decode().split()`" } }
+        - { id: send, text: { en: "`cli(' ; '.join(commands))`" } }
+        - { id: vrf, text: { en: "`set_global_vrf('management')`" } }
+        - { id: conf, text: { en: "`cli('configure terminal')`" } }
+    answer:
+      sequence: [vrf, get, list, send, save]
+    explanation:
+      correct:
+        en: |
+          The VRF must be selected before `urlopen()` creates its socket. The IDs then build a list that starts with `configure terminal`, and one call sends the whole list, so that the configuration mode is kept. The copy comes last, because it saves the running configuration as it is at that moment.
+      options:
+        ctx: { en: "This call enters the configuration of the VRF and leaves it at once. It has no effect on the sockets of Python." }
+        conf: { en: "The mode would be lost at the end of the call. The list already contains `configure terminal`." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - Python API [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/m-python-api.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dcnauto-qz-34-09
+    objective: "3.3.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Typed as `python bootflash:scripts/port_check.py Ethernet1/2`, the script in the first exhibit writes a syslog message, because Ethernet1/2 is down. The same user then configures the job in the second exhibit, with a schedule that starts it every four minutes. The scheduler starts the job on time, Ethernet1/2 is still down, but no message appears in the log.
+
+        What is the cause?
+    exhibits:
+      - id: ex1
+        title: { en: "port_check.py" }
+        body: |
+          ```python
+          import json, sys
+          from cli import *
+          from nxos import *
+          wanted = sys.argv[1:]
+          if not wanted:
+              print('usage: port_check.py INTERFACE [INTERFACE ...]')
+              sys.exit(2)
+          data = json.loads(clid('show interface brief'))
+          state = {r['interface']: r['state']
+                   for r in data['TABLE_interface']['ROW_interface']}
+          for name in wanted:
+              if state.get(name) != 'up':
+                  py_syslog(1, name + ' is not up')
+          ```
+      - id: ex2
+        title: { en: "Scheduler job on N9K-1" }
+        body: |
+          ```text
+          scheduler job name portcheck
+            python bootflash:///scripts/port_check.py
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "`py_syslog()` writes to the terminal session, and a scheduled job has none." } }
+        - { id: b, text: { en: "The job passes no interface, so the script exits before it reads any state." } }
+        - { id: c, text: { en: "The job must use `source`, because `python` works only in a user session." } }
+        - { id: d, text: { en: "`clid()` returns no data in a job, so every interface is considered as up." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The command of the job ends with the name of the script. `sys.argv[1:]` is then an empty list, so the script prints its usage and exits with status 2. Nobody sees this text, because the job has no operator. The command of the job must contain the arguments: `python bootflash:///scripts/port_check.py Ethernet1/2`.
+      options:
+        a: { en: "`py_syslog()` writes to the system log of the switch. `print()` is the function whose output is lost here." }
+        c: { en: "Cisco's scheduler example runs a script with the `python` command in the job. This command is not the problem." }
+        d: { en: "The script never reaches this call. With no data, it would also stop with an error or report the interface, not consider it as up." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - Python API [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/m-python-api.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dcnauto-qz-34-10
+    objective: "3.3.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An AI assistant wrote the script in the first exhibit. It must shut down a port that receives too many broadcast packets, then describe the port. The second exhibit shows the data that line 5 reads. An operator plans to run it with `python bootflash:scripts/storm.py Ethernet1/10 1000`. The role of this operator permits Python and show commands, but no configuration command.
+
+        Which three remarks of a reviewer are correct? (Choose three.)
+    exhibits:
+      - id: ex1
+        title: { en: "storm.py (with line numbers)" }
+        body: |
+          ```text
+          1  import json, sys
+          2  from cli import *
+          3  port, limit = sys.argv[1], sys.argv[2]
+          4  out = json.loads(clid('show interface ' + port + ' counters'))
+          5  row = out['TABLE_rx_counters']['ROW_rx_counters'][1]
+          6  if int(row['eth_inbcast']) > limit:
+          7      cli('configure terminal ; interface ' + port + ' ; shutdown')
+          8      cli('interface ' + port + ' ; description storm')
+          ```
+      - id: ex2
+        title: { en: "ROW_rx_counters (shortened)" }
+        body: |
+          ```json
+          [{"eth_inucast": "40210"},
+           {"eth_inmcast": "120", "eth_inbcast": "2350"}]
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Line 3 must read `sys.argv[0]` and `sys.argv[1]` to get the port and the limit." } }
+        - { id: b, text: { en: "Line 6 stops with a `TypeError`, because `limit` is a string and not a number." } }
+        - { id: c, text: { en: "Line 5 must use the index 0 to reach the counter of broadcast packets." } }
+        - { id: d, text: { en: "Line 8 would fail even for admin, because it starts outside the configuration mode." } }
+        - { id: e, text: { en: "Line 4 needs `set_global_vrf()` first, because `clid()` opens a network socket." } }
+        - { id: f, text: { en: "Line 7, once it is reached, is refused for this operator, whoever stored the script." } }
+    answer: { optionIds: [b, d, f] }
+    explanation:
+      correct:
+        en: |
+          The arguments are strings, so the comparison between an integer and `limit` raises a `TypeError`; `int(limit)` corrects it. Each call of `cli()` starts without the mode of the previous one, so the description must be part of the call of line 7 or have its own `configure terminal`. The commands of a script are authorized with the role of the user who runs it, so the switch refuses line 7 to this operator.
+      options:
+        a: { en: "`sys.argv[0]` is the name of the script. The port and the limit are at the indexes 1 and 2, as written." }
+        c: { en: "The second exhibit shows `eth_inbcast` in the second element, so the index 1 is right." }
+        e: { en: "`set_global_vrf()` concerns the sockets that Python opens. `clid()` runs a command on the switch itself and needs no VRF." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - Python API [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/m-python-api.html

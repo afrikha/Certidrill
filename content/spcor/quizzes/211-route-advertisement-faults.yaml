@@ -1,0 +1,372 @@
+chapter: 211-route-advertisement-faults
+questions:
+  - id: spcor-qz-211-01
+    objective: "2.6.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer searches for a missing prefix with four questions: is it originated, is it carried to this router, is it usable, is it installed? On PE4, the BGP table contains one path to the prefix, received from PE3 over iBGP. The next hop of this path is marked `(inaccessible)`.
+
+        Which question gets the first "no"?
+    body:
+      options:
+        - { id: a, text: { en: "Is it originated?" } }
+        - { id: b, text: { en: "Is it usable?" } }
+        - { id: c, text: { en: "Is it carried to this router?" } }
+        - { id: d, text: { en: "Is it installed?" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "PE4 has the path, so it was originated and carried. But PE4 has no route to the next hop, and such a path can't become the best one. The search stops at the third question."
+      options:
+        a: { en: "The path came from PE3, so a router created this route and announced it." }
+        c: { en: "The path is in the BGP table of PE4. The transport worked." }
+        d: { en: "The prefix isn't installed either, but this is a consequence: the third question already has the answer \"no\"." }
+    references:
+      - title: "Select BGP Best-path Algorithm - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/13753-25.html
+  - id: spcor-qz-211-02
+    objective: "2.6.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Eight routers are all in OSPF area 0, and all the neighbors are FULL. The network 10.7.0.0/24 is connected to R6. The seven other routers don't have it, and no LSA in their databases contains it. They have the other networks of R6.
+
+        Where should the engineer look first?
+    body:
+      options:
+        - { id: a, text: { en: "The distance of OSPF on the seven other routers" } }
+        - { id: b, text: { en: "The hello and dead intervals of the links of R6" } }
+        - { id: c, text: { en: "The summary configuration of an area border router" } }
+        - { id: d, text: { en: "The OSPF configuration of this interface on R6" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "Inside an area, the owner of a network announces it in its own LSA, and flooding gives the same database to every router. If nobody has it, it isn't originated: the interface is probably missing from OSPF on R6."
+      options:
+        a: { en: "The distance decides between several sources of a known route. Here, the database doesn't contain the network." }
+        b: { en: "The neighbors are FULL, so the timers match and the other networks of R6 arrive." }
+        c: { en: "No area border is involved: all the routers are in area 0." }
+    references:
+      - title: "RFC 2328: OSPF Version 2"
+        url: https://www.rfc-editor.org/rfc/rfc2328.txt
+  - id: spcor-qz-211-03
+    objective: "2.6.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        In a level 2 IS-IS domain, R1 can reach the loopback of R5. It has no route to 10.0.0.9/32, the loopback of R9, which is connected to R5 only. R9 and R5 are neighbors, and the LSP of R9 in the database of R1 contains this prefix. All the routers use wide metrics. The exhibit shows the last figures of the LSP of R5.
+
+        What explains the missing route?
+    exhibits:
+      - id: ex1
+        title: { en: "LSP of R5 in the database of R1 (extract)" }
+        body: |
+          ```text
+          LSP       ATT / P / OL
+          R5.00-00  0   / 0 / 1
+
+          ATT: attached bit   P: partition bit   OL: overload bit
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "R5 has set its overload bit" } }
+        - { id: b, text: { en: "R5 has lost its attached bit" } }
+        - { id: c, text: { en: "R9 has a passive loopback" } }
+        - { id: d, text: { en: "R9 has a suppressed loopback" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "The value 1 in the last position is the overload bit. The other routers still reach what is connected to R5, but they no longer cross it. R9 is only behind R5, so its prefixes have no path."
+      options:
+        b: { en: "The attached bit is for level 1 routers that need a way out of their area. All the routers are in level 2 here." }
+        c: { en: "A passive loopback is normal: the prefix is announced, and the LSP of R9 contains it." }
+        d: { en: "A suppressed interface would hide the prefix. R1 finds it in the LSP of R9." }
+    references:
+      - title: "RFC 3277: Intermediate System to Intermediate System (IS-IS) Transient Blackhole Avoidance"
+        url: https://www.rfc-editor.org/rfc/rfc3277.txt
+      - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing IS-IS [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-is-is.html
+  - id: spcor-qz-211-04
+    objective: "2.6.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        PE4 (IOS XR) announces customer prefixes to its upstream provider with the outbound policy of the exhibit. A new customer uses 198.51.100.128/26. PE4 has it as its best path, without any community, but the provider doesn't receive it. The provider refuses prefixes longer than /26.
+
+        Which entry should replace `198.51.100.0/24` in the prefix set?
+    exhibits:
+      - id: ex1
+        title: { en: "Outbound policy on PE4" }
+        body: |
+          ```text
+          prefix-set CUSTOMERS
+            203.0.113.0/24 le 26,
+            198.51.100.0/24
+          end-set
+          !
+          route-policy TO-UPSTREAM
+            if destination in CUSTOMERS then
+              pass
+            endif
+          end-policy
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "`198.51.100.0/24 le 25`" } }
+        - { id: b, text: { en: "`198.51.100.0/24 ge 27`" } }
+        - { id: c, text: { en: "`198.51.100.0/24 le 26`" } }
+        - { id: d, text: { en: "`198.51.100.0/25 le 26`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "An entry without a length option matches this prefix with this mask only, so the /26 reaches the end of the policy and is dropped. `le 26` accepts every prefix of the /24 with a length from 24 to 26."
+      options:
+        a: { en: "This entry stops at the length 25. The /26 would still be dropped." }
+        b: { en: "This entry accepts the lengths from 27 to 32: the wrong prefixes for this provider, and not the /26." }
+        d: { en: "The length is right, but this block covers the addresses from .0 to .127 only. The customer starts at .128." }
+    references:
+      - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing Routing Policy [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-routing-policy.html
+  - id: spcor-qz-211-05
+    objective: "2.6.2"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        R7 is a level 1 IS-IS router. Its routing table contains the prefixes of its own area and a default route toward B1, the only level 1-2 router of the area. A trainee reports as a fault that the prefixes of the other areas are missing on R7. Traffic to these areas works.
+
+        Which two answers to the trainee are correct? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "B1 has lost its level 2 neighbors, so R7 has only a default route" } }
+        - { id: b, text: { en: "The default route exists because B1 sets the attached bit" } }
+        - { id: c, text: { en: "R7 and B1 use different metric styles, which hide these prefixes" } }
+        - { id: d, text: { en: "R7 receives the missing prefixes after a reset of its adjacency" } }
+        - { id: e, text: { en: "If a service on R7 needs an exact prefix, B1 can leak it from level 2" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: "This is the normal behavior of a level 1 area. B1 doesn't announce the level 2 prefixes in level 1, but it sets the attached bit, and R7 creates a default route toward it. When a service needs a precise prefix, the level 1-2 router can be configured to propagate it into level 1."
+      options:
+        a: { en: "Traffic to the other areas works, so B1 still has its connection to the backbone." }
+        c: { en: "Different styles would hide the prefixes of the area too, and R7 has them." }
+        d: { en: "The adjacency works. A reset would give the same result, because B1 still wouldn't announce these prefixes." }
+    references:
+      - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing IS-IS [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-is-is.html
+      - title: "RFC 5302: Domain-Wide Prefix Distribution with Two-Level IS-IS"
+        url: https://www.rfc-editor.org/rfc/rfc5302.txt
+  - id: spcor-qz-211-06
+    objective: "2.6.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The upstream provider in AS 64511 complains: it receives the loopbacks and the core links of AS 64496 from PE4 (IOS XR). It must continue to receive the customer prefixes, which PE4 learns by iBGP from the other PE routers. The exhibit shows PE4.
+
+        The operator wants to remove the origin of the unwanted routes, and also a filter that names what may leave, against the next mistake. Which two changes on PE4 meet the request? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Extract of the configuration of PE4" }
+        body: |
+          ```text
+          route-policy PASS-ALL
+            pass
+          end-policy
+          !
+          router bgp 64496
+           address-family ipv4 unicast
+            redistribute isis CORE
+           !
+           neighbor 192.0.2.10
+            remote-as 64511
+            address-family ipv4 unicast
+             route-policy PASS-ALL in
+             route-policy PASS-ALL out
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Remove the line `route-policy PASS-ALL out` for the neighbor 192.0.2.10" } }
+        - { id: b, text: { en: "Replace PASS-ALL, outbound, with a policy that accepts the customer blocks" } }
+        - { id: c, text: { en: "Configure `suppressed` for Loopback0 and the core links in IS-IS" } }
+        - { id: d, text: { en: "Remove the line `redistribute isis CORE` from the BGP address family" } }
+        - { id: e, text: { en: "Replace PASS-ALL, inbound, with a policy that drops the core prefixes" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: "The redistribution brings the IS-IS routes into BGP, and the outbound policy lets everything out. Without the `redistribute` line, the internal routes leave BGP; the customer prefixes stay, because they come by iBGP. A policy that names the customer blocks keeps any other route inside, whatever enters BGP later."
+      options:
+        a: { en: "IOS XR sends nothing to an eBGP neighbor without an outbound policy. The provider would lose the customer prefixes too." }
+        c: { en: "The routers would no longer know the loopbacks of the others, and the iBGP sessions and next hops need them." }
+        e: { en: "The inbound policy filters what PE4 receives from AS 64511. The fault is in the other direction." }
+    references:
+      - title: "RFC 8212: Default External BGP (EBGP) Route Propagation Behavior without Policies"
+        url: https://www.rfc-editor.org/rfc/rfc8212.txt
+      - title: "Examine Border Gateway Protocol Case Studies - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/26634-bgp-toc.html
+  - id: spcor-qz-211-07
+    objective: "2.6.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        R9 is an internal router of the new OSPF area 30. It is FULL with R4, the only router that connects area 30 to the rest of the network. R9 knows the networks of area 30, but its database contains no type 3 LSA, and the routers of area 0 don't know area 30. All the areas are normal, and no filter or range exists. The exhibit shows the areas of the routers.
+
+        Which change on R4 lets the areas exchange their networks?
+    exhibits:
+      - id: ex1
+        title: { en: "Areas of the interfaces" }
+        body: |
+          ```text
+          Router  Areas     OSPF neighbors
+          ------  --------  ---------------------------
+          R1      0         R2
+          R2      0, 20     R1 (area 0), R4 (area 20)
+          R4      20, 30    R2 (area 20), R9 (area 30)
+          R9      30        R4
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Redistribute the connected networks of area 20 as type 1" } }
+        - { id: b, text: { en: "Extend area 0 to R4 with a virtual link through area 20" } }
+        - { id: c, text: { en: "Configure a range for the networks of area 30, with `advertise`" } }
+        - { id: d, text: { en: "Clear the OSPF process, so that the databases are exchanged again" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The backbone must contain every area border router, because the areas exchange their networks through area 0. R4 joins areas 20 and 30 without a link to area 0. A virtual link through area 20, configured with R2, makes R4 a part of the backbone, and the type 3 LSAs can then be created."
+      options:
+        a: { en: "This would add some external routes of R4. It doesn't make R4 a working border between the areas." }
+        c: { en: "A range summarizes what an area border router already announces. R4 announces nothing between the areas." }
+        d: { en: "The neighbors are FULL, so the databases are already the same. A restart rebuilds the same content." }
+    references:
+      - title: "RFC 2328: OSPF Version 2"
+        url: https://www.rfc-editor.org/rfc/rfc2328.txt
+  - id: spcor-qz-211-08
+    objective: "2.6.2"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        PE3 (10.0.0.3) receives 198.51.100.0/24 from the customer AS 64505 at 192.0.2.2 and sends it by iBGP to PE4. The provider is AS 64496, and IS-IS carries the loopbacks but not the customer links. PE4 has no best path for the prefix, and its upstream provider, AS 64511, doesn't receive it. An engineer now configures `next-hop-self` on PE3 for PE4.
+
+        Which five events follow, in order? To answer, move the appropriate events from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: pol, text: { en: "The outbound policy of PE4 accepts the prefix for AS 64511" } }
+        - { id: link, text: { en: "IS-IS on PE3 announces the network of 192.0.2.2 to PE4" } }
+        - { id: best, text: { en: "PE4 selects this path as the best one" } }
+        - { id: upd, text: { en: "PE3 sends the prefix to PE4 with the next hop 10.0.0.3" } }
+        - { id: ebgp, text: { en: "PE4 sends the prefix with the AS path 64496 64505" } }
+        - { id: res, text: { en: "PE4 finds an IS-IS route to the next hop of the path" } }
+        - { id: lp, text: { en: "PE4 raises the local preference of the path above 100" } }
+    answer:
+      sequence: [upd, res, best, pol, ebgp]
+    explanation:
+      correct:
+        en: "The new update carries an address that IS-IS knows. The path becomes usable, so it can be selected. Only a best path is offered to the neighbors: the outbound policy examines it, and PE4 then adds its own AS number and sends it to AS 64511."
+      options:
+        link: { en: "`next-hop-self` changes the BGP next hop. It adds nothing to IS-IS, and the customer link stays unknown to PE4." }
+        lp: { en: "The path is the only one. It needs a reachable next hop, not a higher preference." }
+    references:
+      - title: "RFC 4271: A Border Gateway Protocol 4 (BGP-4)"
+        url: https://www.rfc-editor.org/rfc/rfc4271.txt
+      - title: "Select BGP Best-path Algorithm - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/13753-25.html
+  - id: spcor-qz-211-09
+    objective: "2.6.2"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A network operations center receives five reports of missing routes. All the neighbors and sessions are up. PE3 connects the customer AS 64505, PE4 connects the provider AS 64511, R2 is the only area border router (ABR) between areas 0 and 20, and R8 is an ASBR in area 0.
+
+        Drag the places to repair on the left to the reports on the right. Each place can be used once or not at all.
+    body:
+      items:
+        - { id: pe3, text: { en: "PE3" } }
+        - { id: pe4, text: { en: "PE4" } }
+        - { id: r2, text: { en: "R2" } }
+        - { id: r8, text: { en: "R8" } }
+        - { id: nowhere, text: { en: "Nowhere: the behavior is expected" } }
+        - { id: up, text: { en: "The router of AS 64511" } }
+      targets:
+        - { id: t1, text: { en: "On PE4, a prefix of AS 64505 has the next hop 192.0.2.2 (inaccessible), the address of the customer on its link." } }
+        - { id: t2, text: { en: "PE4 has a best path without a community. Its outbound policy drops this prefix, and AS 64511 lacks it." } }
+        - { id: t3, text: { en: "A network of area 20 has its type 1 LSA in area 20. In area 0, no type 3 LSA exists for it." } }
+        - { id: t4, text: { en: "R8 redistributes static routes. One of them is in its routing table, without a type 5 LSA on any router." } }
+        - { id: t5, text: { en: "The routers of a stub area lack an external route, but reach the network through their default route." } }
+      reuse: false
+    answer:
+      mapping:
+        t1: pe3
+        t2: pe4
+        t3: r2
+        t4: r8
+        t5: nowhere
+    explanation:
+      correct:
+        en: "PE3 brings the prefix into the AS, so it must set itself as the next hop. The outbound policy of PE4 is on PE4. The ABR creates the type 3 LSAs, so a missing one leads to a range or a filter on R2. The ASBR creates the type 5 LSA, so the redistribution or its policy on R8 is wrong. Type 5 LSAs don't enter a stub area: the default route replaces them. The router of AS 64511 can't accept a route that it doesn't receive."
+    references:
+      - title: "RFC 2328: OSPF Version 2"
+        url: https://www.rfc-editor.org/rfc/rfc2328.txt
+      - title: "RFC 4271: A Border Gateway Protocol 4 (BGP-4)"
+        url: https://www.rfc-editor.org/rfc/rfc4271.txt
+  - id: spcor-qz-211-10
+    objective: "2.6.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        AS 64496 has two links to AS 64511, on PE4 and PE5 (IOS XR). Both routers know the customer routes 203.0.113.0/26 and 203.0.113.64/26 by iBGP and announce the aggregate 203.0.113.0/24. The traffic from AS 64511 should enter through PE4, and PE5 is the backup. But all the customer traffic enters through PE5. AS 64511 accepts prefixes up to /26, gives all the routes the same local preference, and compares the MED. The exhibit shows what it receives.
+
+        Which change moves the traffic to PE4 and keeps PE5 as the backup?
+    exhibits:
+      - id: ex1
+        title: { en: "Routes received by AS 64511" }
+        body: |
+          ```text
+          Prefix             From   AS path   MED
+          -----------------  -----  --------  ---
+          203.0.113.0/24     PE4    64496     10
+          203.0.113.0/24     PE5    64496     100
+          203.0.113.0/26     PE5    64496     100
+          203.0.113.64/26    PE5    64496     100
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "On PE4, a MED of 0 for the aggregate" } }
+        - { id: b, text: { en: "On PE5, AS 64496 added three times to all the routes" } }
+        - { id: c, text: { en: "On PE5, a MED of 500 for all the routes" } }
+        - { id: d, text: { en: "On PE5, `summary-only` for the aggregate" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "PE5 announces the /26 routes beside the aggregate, and the longest match decides before any BGP attribute. With `summary-only`, PE5 sends only the /24. AS 64511 then compares two paths to the same prefix, and the MED 10 of PE4 wins. If PE4 fails, the /24 of PE5 remains."
+      options:
+        a: { en: "The /24 of PE4 already wins against the /24 of PE5. The /26 routes still attract the packets." }
+        b: { en: "A longer AS path changes the choice between paths to the same prefix. Nobody else announces the /26 routes, so they stay in use." }
+        c: { en: "The MED has the same limit: the /26 routes have no competitor, whatever their MED is." }
+    references:
+      - title: "BGP Command Reference for Cisco NCS 5500 Series - BGP Commands [Cisco Network Convergence System 5500 Series] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/iosxr/ncs5500/bgp/b-ncs5500-bgp-cli-reference/b-ncs5500-bgp-cli-reference_chapter_01.html
+      - title: "How BGP path selection works | BGP Path Selection and Route Preference | BGP Configuration Guide for Cisco 8000 Series Routers, Cisco IOS XR Releases - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/iosxr/cisco8000/bgp/bgp-config-cisco8000/r-wrapper-bgp-path-selection-and-route-preference/pr-how-bgp-path-selection-works.html

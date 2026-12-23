@@ -1,0 +1,66 @@
+id: dcnauto-2b-match-state-commands
+objective: "2.3.1"
+type: dragdrop
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The exhibits show two trunk ports of N9K-1 and one task. The task is run in check mode several times, and only the value of `state` changes between the runs.
+
+    Drag each state on the left to the list of commands that the module returns on the right. Each state can be used once or not at all.
+exhibits:
+  - id: run
+    title: { en: "Running configuration of N9K-1" }
+    body: |
+      ```text
+      interface Ethernet1/1
+        switchport
+        switchport mode trunk
+        switchport trunk native vlan 99
+        switchport trunk allowed vlan 110,120
+
+      interface Ethernet1/2
+        switchport
+        switchport mode trunk
+        switchport trunk allowed vlan 110,120
+      ```
+  - id: task
+    title: { en: "Playbook task" }
+    body: |
+      ```yaml
+      - name: Server trunk
+        cisco.nxos.nxos_l2_interfaces:
+          config:
+            - name: Ethernet1/1
+              mode: trunk
+              cdp_enable: true
+              trunk:
+                allowed_vlans: 110,130
+          state: "{{ wanted_state }}"
+      ```
+body:
+  reuse: false
+  items:
+    - { id: deleted, text: { en: "deleted" } }
+    - { id: merged, text: { en: "merged" } }
+    - { id: overridden, text: { en: "overridden" } }
+    - { id: rendered, text: { en: "rendered" } }
+    - { id: replaced, text: { en: "replaced" } }
+  targets:
+    - { id: t1, text: { en: "`interface Ethernet1/1`, `switchport trunk allowed vlan add 130`" } }
+    - { id: t2, text: { en: "`interface Ethernet1/1`, `no switchport trunk native vlan 99`, `switchport trunk allowed vlan 110,130`" } }
+    - { id: t3, text: { en: "`interface Ethernet1/2`, `no switchport mode trunk`, `no switchport trunk allowed vlan`, `interface Ethernet1/1`, `no switchport trunk native vlan 99`, `switchport trunk allowed vlan 110,130`" } }
+    - { id: t4, text: { en: "`interface Ethernet1/1`, `switchport mode trunk`, `switchport trunk allowed vlan 110,130`" } }
+answer:
+  mapping: { t1: merged, t2: replaced, t3: overridden, t4: rendered }
+explanation:
+  correct:
+    en: |
+      `merged` only adds what is missing, VLAN 130, and leaves VLAN 120 and the native VLAN. `replaced` makes the listed port match the task exactly, so the native VLAN goes and the allowed list is rewritten. `overridden` does the same and also clears the trunk settings of Ethernet1/2, which is not listed. `rendered` never reads the switch, so it returns the commands for the whole task, including `switchport mode trunk`, which is already configured.
+  options:
+    deleted: { en: "`deleted` would only remove settings of Ethernet1/1: `no switchport mode trunk`, `no switchport trunk native vlan 99` and `no switchport trunk allowed vlan`." }
+references:
+  - title: "cisco.nxos.nxos_l2_interfaces module – L2 interfaces resource module — Ansible Community Documentation"
+    url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/nxos/nxos_l2_interfaces_module.html
+  - title: "Network Resource Modules — Ansible Community Documentation"
+    url: https://docs.ansible.com/projects/ansible/latest/network/user_guide/network_resource_modules.html

@@ -1,0 +1,45 @@
+id: spcor-2e-rm-deny-two-matches
+objective: "2.5.2"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    R2 (IOS XE) redistributes OSPF routes into IS-IS with the route map in the exhibit. Its purpose is to keep every route with tag 500 out of IS-IS. The prefix 10.60.1.0/24 is an external type 1 route with tag 500. It still appears in IS-IS with metric 30.
+
+    Why does R2 redistribute this route?
+exhibits:
+  - id: ex1
+    title: { en: "Route map on R2 (IOS XE)" }
+    body: |
+      ```text
+      ip prefix-list CORE-NETS seq 5 permit 10.0.0.0/8 le 24
+      !
+      route-map OSPF-TO-ISIS deny 10
+       match tag 500
+       match route-type external type-2
+      route-map OSPF-TO-ISIS permit 20
+       match ip address prefix-list CORE-NETS
+       set level level-2
+       set metric 30
+      !
+      router isis CORE
+       redistribute ospf 1 route-map OSPF-TO-ISIS
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The tag of an OSPF route can't be read during a redistribution into IS-IS" } }
+    - { id: b, text: { en: "The route fails one of the two conditions that entry 10 requires together" } }
+    - { id: c, text: { en: "The permit entries of a route map are read before the deny entries" } }
+    - { id: d, text: { en: "The deny entry has no `set` line, so it is ignored by the router" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "Several match lines in one entry are combined with a logical AND. The route has tag 500, but it is a type 1 route, so entry 10 doesn't match. The evaluation continues with entry 20, which permits it."
+  options:
+    a: { en: "`match tag` reads the tag that the source protocol attached to the route. OSPF external routes carry one." }
+    c: { en: "The entries are read in the order of their sequence numbers, whatever their action." }
+    d: { en: "A deny entry needs no `set` line: there is no redistributed route to modify." }
+references:
+  - title: "Configure Route Maps Applied with Redistribution Command"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/49111-route-map-bestp.html

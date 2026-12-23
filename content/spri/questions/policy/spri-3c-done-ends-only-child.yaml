@@ -1,0 +1,64 @@
+id: spri-3c-done-ends-only-child
+objective: "3.2.10"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    R1 (IOS XR) applies policy IN-64500 to three routes. None of them is changed before this policy.
+
+    Which routes does R1 accept?
+exhibits:
+  - id: ex1
+    title: { en: "Child policy on R1, IOS XR" }
+    body: |
+      ```text
+      route-policy IS-VIP
+        if community matches-any (64496:9) then
+          set local-preference 300
+          done
+        endif
+        if med ge 500 then
+          done
+        endif
+        pass
+      end-policy
+      ```
+  - id: ex2
+    title: { en: "Parent policy on R1, IOS XR" }
+    body: |
+      ```text
+      route-policy IN-64500
+        if apply IS-VIP then
+          set community (64496:1000) additive
+        else
+          drop
+        endif
+      end-policy
+      ```
+  - id: ex3
+    title: { en: "Routes received" }
+    body: |
+      ```text
+      Route   MED   Community
+      A       600   64496:9
+      B       600   none
+      C         0   none
+      ```
+body:
+  options:
+    - { id: a, text: { en: "A only" } }
+    - { id: b, text: { en: "A and C, but only C has community 64496:1000" } }
+    - { id: c, text: { en: "A, B and C, but only C has community 64496:1000" } }
+    - { id: d, text: { en: "A and C, both with community 64496:1000" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "A changes the local preference and then meets `done`: the child ends with the answer true, and the parent runs its `then` branch. B meets `done` without `pass` and without a change: the answer is false, so the parent drops the route. C reaches the final `pass`: the answer is true."
+  options:
+    a: { en: "For C, both conditions of IS-VIP are false. The last line, `pass`, gives the answer true." }
+    b: { en: "`done` in a child that is used as a condition ends the child only. The parent continues for A and adds the community." }
+    c: { en: "For B, `done` runs without an earlier `pass` or change. The answer is false, and the `else` branch refuses the route." }
+references:
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing Routing Policy [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-routing-policy.html

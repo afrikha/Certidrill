@@ -1,0 +1,364 @@
+chapter: 43-ansible-python-terraform
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcid-qz-43-01
+    objective: "4.1.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team wants to configure Nexus 9000 switches with the Ansible modules for networks.
+
+        Where do these modules run?
+    body:
+      options:
+        - { id: a, text: { en: "On each switch, in an agent that is installed there" } }
+        - { id: b, text: { en: "On each switch, in the memory of the active supervisor" } }
+        - { id: c, text: { en: "On the control node, which then contacts the switches" } }
+        - { id: d, text: { en: "On the server that stores the state of the last run" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "Unlike most Ansible modules, network modules run on the control node. They reach the switches with a protocol such as CLI over SSH or an API over HTTPS. The design therefore needs no software on the switches."
+      options:
+        a: { en: "Ansible needs no agent on the switches." }
+        b: { en: "Most modules for servers run on the managed node, but network modules don't. The switch only receives commands or API requests." }
+        d: { en: "Ansible keeps no state file. A state belongs to Terraform." }
+    references:
+      - title: "How Network Automation is Different — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/network/getting_started/network_differences.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dcid-qz-43-02
+    objective: "4.1.6"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Terraform created six VRFs on a platform. An engineer removes one of them from the Terraform files and leaves everything else as it is.
+
+        What does the next `terraform apply` propose for this VRF?
+    body:
+      options:
+        - { id: a, text: { en: "Its deletion from the platform" } }
+        - { id: b, text: { en: "Its import into the state again" } }
+        - { id: c, text: { en: "No action, because it isn't in the files" } }
+        - { id: d, text: { en: "Its creation again, under another name" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "The state still contains the VRF, but the files don't describe it any more. Terraform makes the real objects match the files, so its plan contains the deletion of the VRF. This memory is what makes Terraform suitable for objects with a life cycle."
+      options:
+        b: { en: "An import brings an object that was created outside Terraform under its management. This VRF is already in the state." }
+        c: { en: "This is the behavior for an object that Terraform never managed. It remembers this VRF in its state." }
+        d: { en: "Terraform creates the objects that the files describe. Nothing in the files describes this VRF now." }
+    references:
+      - title: "State | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/language/state/purpose
+      - title: "terraform plan command reference | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/cli/commands/plan
+
+  # ------------------------------------------------------------------ 3
+  - id: dcid-qz-43-03
+    objective: "4.1.5"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An architect compares two ways to keep the VLANs of 80 Nexus switches correct: a playbook with an Ansible resource module, or a Python program that sends requests to NX-API with an HTTP library.
+
+        Which two functions must the team write itself only in the Python solution? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The encryption of the HTTPS sessions with the switches" } }
+        - { id: b, text: { en: "The comparison of the wanted VLANs with those of the switch" } }
+        - { id: c, text: { en: "The execution of the VLAN commands inside the switch" } }
+        - { id: d, text: { en: "The conversion of the JSON answers into Python objects" } }
+        - { id: e, text: { en: "The work on several switches at once, with a limit" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: "A resource module compares the configuration of the device with the data of the task, and sends only what is necessary. Ansible also works on several hosts in parallel, within the number of forks. A Python program has these functions only if its authors write, test and maintain them."
+      options:
+        a: { en: "The HTTP library provides the encryption. The team chooses the settings, but doesn't write the function." }
+        c: { en: "The switch executes the commands that it receives, whatever tool has sent them." }
+        d: { en: "The standard library of Python already contains a JSON module." }
+    references:
+      - title: "Network Resource Modules — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/network/user_guide/network_resource_modules.html
+      - title: "Controlling playbook execution: strategies and more — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_strategies.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dcid-qz-43-04
+    objective: "4.1.6"
+    difficulty: 2
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        Each night, a job runs `terraform plan -detailed-exitcode` for a fabric whose files were completely applied during the day. The design must open a ticket when somebody has changed the objects by hand, and only in this case. A job that couldn't produce a plan goes to another queue.
+
+        Which result of the command must open the ticket?
+    body:
+      options:
+        - { id: a, text: { en: "Exit code 0" } }
+        - { id: b, text: { en: "Exit code 1" } }
+        - { id: c, text: { en: "Exit code 2" } }
+        - { id: d, text: { en: "Exit code 1 or 2" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "With this option, code 2 means that the plan succeeded and contains changes. All the files were already applied, so the differences come from changes that were made outside Terraform."
+      options:
+        a: { en: "Code 0 means that the plan succeeded and is empty: the real objects match the files." }
+        b: { en: "Code 1 is an error, for example a platform that doesn't answer. It says nothing about manual changes." }
+        d: { en: "The ticket would also be opened for a job that failed, which the design sends to another queue." }
+    references:
+      - title: "terraform plan command reference | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/cli/commands/plan
+
+  # ------------------------------------------------------------------ 5
+  - id: dcid-qz-43-05
+    objective: "4.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        An Ansible play changes 110 independent leaf switches, with the list `serial: [1, 5, 30]`. One switch tests the change first, and the size of the batches then grows. No switch fails.
+
+        How many batches does the play need?
+    body:
+      options:
+        - { id: a, text: { en: "3" } }
+        - { id: b, text: { en: "4" } }
+        - { id: c, text: { en: "5" } }
+        - { id: d, text: { en: "6" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "When hosts remain after the last value of the list, Ansible uses this value for all the following batches, and the last batch takes what is left. The batches are 1, 5, 30, 30, 30 and 14 switches, which makes 110."
+      options:
+        a: { en: "Three batches contain 1 + 5 + 30 = 36 switches. The play continues with the 74 others." }
+        b: { en: "This is 110 / 30, rounded up. It forgets that the first two batches are smaller." }
+        c: { en: "Five batches contain 1 + 5 + 30 + 30 + 30 = 96 switches. The 14 others need one more." }
+    references:
+      - title: "Controlling playbook execution: strategies and more — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_strategies.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dcid-qz-43-06
+    objective: "4.1.6"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer asks for the approval of a Terraform change that should only add two VLANs to a fabric. The exhibit shows what the reviewer knows. The VLANs of the server team carry traffic.
+
+        What should the reviewer decide?
+    exhibits:
+      - id: ex1
+        title: { en: "Request for approval" }
+        body: |
+          ```text
+          Monday     The engineer copies the Terraform files from Git
+          Tuesday    The server team adds 14 VLANs to the files in Git,
+                     and applies them; the shared state is updated
+          Wednesday  The engineer adds 2 VLANs to the copy of Monday, then
+                     runs a plan with the same shared state
+
+          Plan: 2 to add, 0 to change, 14 to destroy.
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Approve it, because the 14 deletions concern VLANs that the files never described" } }
+        - { id: b, text: { en: "Refuse it, and ask for a new plan with the present files of Git and the two VLANs" } }
+        - { id: c, text: { en: "Refuse it, and have the 14 VLANs removed from the state before the same files are used" } }
+        - { id: d, text: { en: "Approve it, because the lock of the state prevents the deletion of another team's VLANs" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The state contains the 14 VLANs of the server team, but the copy of Monday doesn't. For Terraform, they must be deleted. With the present files, the plan should contain only the two additions, and the reviewer can check it before the approval."
+      options:
+        a: { en: "The plan says what will be done: the 14 VLANs exist and would be deleted from the fabric." }
+        c: { en: "Terraform would then forget VLANs that are still in service. The next plan with the correct files would try to create them again." }
+        d: { en: "Locking prevents two runs from writing the state at the same time. It doesn't protect the objects against a plan that was approved." }
+    references:
+      - title: "terraform plan command reference | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/cli/commands/plan
+      - title: "State: Locking | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/language/state/locking
+
+  # ------------------------------------------------------------------ 7
+  - id: dcid-qz-43-07
+    objective: "4.1.4"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A data center team has four projects. The network engineers read YAML, and nobody wants to maintain a program.
+
+        Match each project with the approach that meets its requirements. Each approach can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: over, text: { en: "Ansible resource module with `overridden`" } }
+        - { id: tf, text: { en: "Terraform CLI with a remote state" } }
+        - { id: serial, text: { en: "Ansible playbook with `serial` and `any_errors_fatal`" } }
+        - { id: py, text: { en: "Python program with an HTTP library" } }
+        - { id: merge, text: { en: "Ansible resource module with `merged`" } }
+      targets:
+        - { id: t1, text: { en: "Add three VLANs to switches in service, and keep the VLANs of the other teams, which the file doesn't list" } }
+        - { id: t2, text: { en: "Remove from the switches every VLAN that the complete list in Git doesn't contain, without a state to store" } }
+        - { id: t3, text: { en: "Restart the switches group after group, check the routes, and continue only if the check succeeds" } }
+        - { id: t4, text: { en: "Create and remove tenants on a platform, after a person has approved the exact list of creations and deletions" } }
+    answer:
+      mapping: { t1: merge, t2: over, t3: serial, t4: tf }
+    explanation:
+      correct:
+        en: "`merged` adds and updates without removing. `overridden` makes the resource identical to the data of the task, so what isn't listed disappears. A play with `serial` finishes one batch, tests included, before the next one, and `any_errors_fatal` stops it after a failure. Terraform shows a plan that can be saved and approved, and its state lets it delete what it created."
+      options:
+        py: { en: "A program could do each of these tasks, but the team would have to write and maintain it, and nobody wants to. No project here needs a special calculation." }
+    references:
+      - title: "Network Resource Modules — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/network/user_guide/network_resource_modules.html
+      - title: "terraform plan command reference | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/cli/commands/plan
+
+  # ------------------------------------------------------------------ 8
+  - id: dcid-qz-43-08
+    objective: "4.1.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company keeps a Python program because its rule for the choice of the VLANs exists in no other tool. Today, the program reads a file, compares it with each switch, and creates the missing VLANs. The exhibit shows three new requirements.
+
+        Which two functions should the architect add to the program? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "New requirements" }
+        body: |
+          ```text
+          R1  A person sees the exact changes before a switch receives
+              them
+          R2  If a VLAN that the program created leaves the file, it is
+              deleted from the switches
+          R3  The VLANs that were created by hand stay on the switches,
+              and nobody has a list of them
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "A record of the VLANs that the program has created, with a backup" } }
+        - { id: b, text: { en: "The deletion of all the VLANs of a switch that aren't in the file" } }
+        - { id: c, text: { en: "A log of each request, with its time and the answer of the switch" } }
+        - { id: d, text: { en: "A mode that calculates and shows the changes without sending them" } }
+        - { id: e, text: { en: "A second run after each change, which creates the VLANs still missing" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: "To delete only its own VLANs, the program must remember which ones it created: the switch doesn't say it. This record must be protected, as Terraform's state must be. A mode that only calculates the differences gives the person the list to approve. In Python, both functions are the work of the team."
+      options:
+        b: { en: "It meets R2 but not R3: the VLANs that were created by hand aren't in the file, and would be deleted." }
+        c: { en: "A log describes the changes after they were sent. R1 asks for the list before." }
+        e: { en: "A second run can repair an incomplete creation. It neither shows the changes in advance nor deletes a VLAN." }
+    references:
+      - title: "State | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/language/state/purpose
+      - title: "Validating tasks: check mode and diff mode — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_checkmode.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dcid-qz-43-09
+    objective: "4.1.6"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        An architect designs a pipeline that uses the Terraform CLI. Each run starts in an empty directory, into which the files and the lock file are copied from Git. The rules are:
+
+        - a person approves a change, and exactly this change is executed;
+        - at the end, the pipeline proves that the real objects match the files.
+
+        Which five steps belong to the pipeline, and in which order?
+    body:
+      count: 5
+      actions:
+        - { id: applyfile, text: { en: "Run `terraform apply tfplan`" } }
+        - { id: auto, text: { en: "Run `terraform apply -auto-approve`" } }
+        - { id: init, text: { en: "Run `terraform init`" } }
+        - { id: check, text: { en: "Run `terraform plan -detailed-exitcode`, and expect code 0" } }
+        - { id: approve, text: { en: "Submit the content of `tfplan` to the approver" } }
+        - { id: refresh, text: { en: "Run `terraform apply -refresh-only`" } }
+        - { id: plan, text: { en: "Run `terraform plan -out=tfplan`" } }
+    answer:
+      sequence: [init, plan, approve, applyfile, check]
+    explanation:
+      correct:
+        en: "The initialization installs the providers and prepares the backend, which the plan needs. The plan is saved, approved, then applied from its file, so nothing else is executed. A new plan with exit code 0 shows that no difference remains."
+      options:
+        auto: { en: "Without a plan file, this command calculates a new plan and executes it without a question. It could differ from the one that was approved." }
+        refresh: { en: "This mode updates the state from the real objects. It doesn't apply the files, and it doesn't prove that the objects match them." }
+    references:
+      - title: "Running Terraform in automation | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/tutorials/automation/automate-terraform
+      - title: "terraform apply command reference | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/cli/commands/apply
+
+  # ------------------------------------------------------------------ 10
+  - id: dcid-qz-43-10
+    objective: "4.1.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A network team automates the VLANs of 48 leaf switches that are already in service. The exhibit shows its requirements. In every Ansible design below, `any_errors_fatal` stops the play when a switch fails.
+
+        Which design meets all the requirements?
+    exhibits:
+      - id: ex1
+        title: { en: "Requirements" }
+        body: |
+          ```text
+          Files in Git: the list of the active VLANs of the team and the
+          list of its withdrawn VLANs; neither list is ever empty
+
+          R1  A withdrawn VLAN is deleted from the switches
+          R2  VLANs 900 to 909 belong to the storage team, which creates
+              them by hand; they are in no file and must stay
+          R3  Nothing is stored between two runs, except the files in Git
+          R4  A wrong change reaches 12 switches at most before the run
+              stops
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Ansible: `overridden` with the active VLANs, after a run in check mode; `serial: 12`" } }
+        - { id: b, text: { en: "Ansible: `merged` with the active VLANs, then a test of each switch; `serial: 12`" } }
+        - { id: c, text: { en: "Ansible: `merged` with the active VLANs, `deleted` with the withdrawn ones; `serial: 12`" } }
+        - { id: d, text: { en: "Terraform: the active VLANs in the files; a remote state for each group of 12 switches" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "`merged` creates and updates the active VLANs without touching the others. `deleted` removes the VLANs that its task lists, so the withdrawn ones disappear and VLANs 900 to 909 stay. The two lists in Git replace a state, and `serial: 12` limits a wrong change to one batch."
+      options:
+        a: { en: "Fails R2: `overridden` removes every VLAN that the task doesn't list, including those of the storage team. Check mode would show the deletions, but the design wouldn't avoid them." }
+        b: { en: "Fails R1: `merged` never removes a VLAN. The withdrawn ones would stay on the switches." }
+        d: { en: "Fails R3: Terraform needs its state between two runs to know which VLANs it created. The remote backend would have to be operated and backed up." }
+    references:
+      - title: "cisco.nxos.nxos_vlans module – VLANs resource module — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/nxos/nxos_vlans_module.html
+      - title: "Controlling playbook execution: strategies and more — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_strategies.html

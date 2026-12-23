@@ -1,0 +1,43 @@
+id: dcnauto-2a-aci-plan-deleted-epg
+objective: "2.1.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A team manages an ACI tenant with Terraform. The last `terraform apply` succeeded, and nobody has changed the repository or the Terraform state since. This morning, a scheduled `terraform plan` returns the exhibit.
+
+    What happened in the fabric?
+exhibits:
+  - id: ex1
+    title: { en: "terraform plan (extract)" }
+    body: |
+      ```text
+        # aci_application_epg.seg["110"] will be created
+        + resource "aci_application_epg" "seg" {
+            + name = "VLAN110-EPG"
+              ...
+          }
+
+      Plan: 1 to add, 0 to change, 0 to destroy.
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Somebody deleted the EPG on the APIC, outside Terraform." } }
+    - { id: b, text: { en: "Somebody changed an attribute of the EPG on the APIC." } }
+    - { id: c, text: { en: "Somebody created a second EPG by hand in the same tenant." } }
+    - { id: d, text: { en: "Somebody locked the tenant, so that Terraform cannot read it." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      Before it computes a plan, Terraform reads the real objects that its state contains. The EPG is still in the configuration but no longer exists on the APIC, so Terraform proposes to create it again. The desired state did not move: the actual state did, which is drift.
+  options:
+    b: { en: "An attribute that differs from the configuration gives an update in place, `1 to change`, not a creation." }
+    c: { en: "Terraform does not know an object that is neither in its configuration nor in its state, so the plan would not mention it." }
+    d: { en: "If Terraform could not read its objects, the plan would end with an error instead of a proposed change." }
+references:
+  - title: "terraform plan command reference | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/cli/commands/plan
+  - title: "Solutions - Automate Network Infrastructure using Network as Code"
+    url: https://www.cisco.com/c/en/us/solutions/collateral/executive-perspectives/technology-perspectives/automate-network-infrastructure-code-wp.html

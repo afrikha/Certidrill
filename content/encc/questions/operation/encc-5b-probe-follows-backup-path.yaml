@@ -1,0 +1,50 @@
+id: encc-5b-probe-follows-backup-path
+objective: "5.2.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    THEATER-R1 has two tunnels to the cloud network 10.192.0.0/16. Track 2 follows an IP SLA echo to a server of this network, 10.192.4.10. The probe has no source interface, so it follows the routing table. Since a failure beyond the far end of Tunnel1, which stays up, the main route comes and goes every minute.
+
+    Based on the exhibits, which change keeps the traffic to the cloud on Tunnel2 for as long as such a failure lasts?
+exhibits:
+  - id: ex1
+    title: { en: "THEATER-R1 configuration (extract)" }
+    body: |
+      ```text
+      ip sla 2
+       icmp-echo 10.192.4.10
+      !
+      track 2 ip sla 2 reachability
+      !
+      ip route 10.192.0.0 255.255.0.0 10.254.92.2 track 2
+      ip route 10.192.0.0 255.255.0.0 10.254.93.2 200
+      ```
+  - id: ex2
+    title: { en: "State of the router" }
+    body: |
+      ```text
+      14:20   Track 2 Down   10.192.0.0/16 via 10.254.93.2 (Tunnel2)
+      14:21   Track 2 Up     10.192.0.0/16 via 10.254.92.2 (Tunnel1)
+      14:22   Track 2 Down   10.192.0.0/16 via 10.254.93.2 (Tunnel2)
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add `ip route 10.192.4.10 255.255.255.255 10.254.92.2`" } }
+    - { id: b, text: { en: "Add `ip route 10.192.4.10 255.255.255.255 10.254.93.2`" } }
+    - { id: c, text: { en: "Change the distance of the second route from 200 to 5" } }
+    - { id: d, text: { en: "Add `track 2` to the second route to 10.192.0.0/16" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "When the main route is removed, the probe takes the second route, reaches the server through Tunnel2 and succeeds. Track 2 comes up, the main route returns, and the probe fails again. A host route without tracking keeps the probe on Tunnel1, so the result always describes the main path."
+  options:
+    b: { en: "The probe would always test Tunnel2, and a failure behind Tunnel1 would never be detected." }
+    c: { en: "The second route would still be installed when track 2 is down, and the probe would still use it." }
+    d: { en: "Both routes would be removed at each failure, and the backup would never be used." }
+references:
+  - title: "Cisco IOS IP Routing: Protocol-Independent Command Reference - IP Routing Protocol-Independent Commands: A through R [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_pi/command/iri-cr-book/iri-cr-a1.html
+  - title: "IP Addressing Configuration Guide, Cisco IOS XE 17.x - Configuring Enhanced Object Tracking [Cisco IOS XE 17] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_iap-eot-xe.html

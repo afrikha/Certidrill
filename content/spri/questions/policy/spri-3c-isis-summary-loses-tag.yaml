@@ -1,0 +1,42 @@
+id: spri-3c-isis-summary-loses-tag
+objective: "3.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    All the routers run IOS XE with wide metrics. In area 49.0001, the networks 10.1.0.0/24 to 10.1.63.0/24 carry tag 110. R6, the L1/L2 router of area 49.0002, leaks the level 2 prefixes with tag 110 into its area. Yesterday, an engineer configured a summary on R2, the only L1/L2 router of area 49.0001. Since then, the L1 routers of area 49.0002 have no prefix from 49.0001, but R6 has 10.1.0.0/18 in its level 2 database.
+
+    Which change restores the leaking and keeps the summary?
+exhibits:
+  - id: ex1
+    title: { en: "Commands on R2 and R6, IOS XE" }
+    body: |
+      ```text
+      R2:
+      router isis
+       summary-address 10.1.0.0 255.255.192.0 level-2
+
+      R6:
+      router isis
+       redistribute isis ip level-2 into level-1 route-map FROM-L2
+      route-map FROM-L2 permit 10
+       match tag 110
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Configure `isis tag 110` on all the interfaces of R2" } }
+    - { id: b, text: { en: "Match the tag with a distribute list instead of a route map on R6" } }
+    - { id: c, text: { en: "Add `tag 110` to the `summary-address` command on R2" } }
+    - { id: d, text: { en: "Add `metric-style transition` to the instance of R6" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "When tagged routes are summarized, the tag is lost unless the summary has its own tag. R6 receives 10.1.0.0/18 without a tag, so its route map no longer matches. The `tag` keyword of `summary-address` puts tag 110 on the summary."
+  options:
+    a: { en: "This tags the prefixes of the interfaces of R2. It doesn't tag the summary that R2 creates." }
+    b: { en: "A distribute list can't match a tag. A route map is the correct tool, but the summary has no tag to match." }
+    d: { en: "The metric style isn't the fault: the tagged networks were leaked with the same style before the summary." }
+references:
+  - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - IS-IS Support for Route Tags [Cisco IOS XE 17] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_irs-fscpc-0.html

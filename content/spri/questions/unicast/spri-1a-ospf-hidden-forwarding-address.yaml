@@ -1,0 +1,52 @@
+id: spri-1a-ospf-hidden-forwarding-address
+objective: "1.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Area 10 is an NSSA. R2 is its only ABR and translates its type 7 LSAs. R8, the ASBR of the area, redistributes 203.0.113.0/24. R3, in area 0, has the type 5 LSA of the exhibit but no route to 203.0.113.0/24. R3 reaches R2 without a problem.
+
+    What is the cause?
+exhibits:
+  - id: lsa
+    title: { en: "Output from R3 (extract)" }
+    body: |
+      ```text
+      RP/0/RP0/CPU0:R3# show ospf database external 203.0.113.0
+        LS Type: AS External Link
+        Link State ID: 203.0.113.0 (External Network Number)
+        Advertising Router: 10.0.0.2
+        Network Mask: /24
+              Metric Type: 2 (Larger than any link state path)
+              Metric: 20
+              Forward Address: 10.10.47.8
+      ```
+  - id: cfg
+    title: { en: "Configuration of R2 (extract, IOS XR)" }
+    body: |
+      ```text
+      router ospf CORE
+       area 10
+        nssa
+        range 10.10.47.0 255.255.255.0 not-advertise
+      ```
+body:
+  options:
+    - { id: a, text: { en: "R3 has no route to the ASBR because no type 4 LSA describes R8 in area 0" } }
+    - { id: b, text: { en: "The metric type is 2, so R3 ignores the cost to the forwarding address" } }
+    - { id: c, text: { en: "The range on R2 hides the network of the forwarding address from area 0" } }
+    - { id: d, text: { en: "The range on R2 suppresses the translation of the type 7 LSA of R8" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "The type 5 LSA keeps the forwarding address of the type 7 LSA, 10.10.47.8. A router uses such an LSA only if it has an intra-area or inter-area route to that address. The `not-advertise` range on R2 suppresses the type 3 LSA for 10.10.47.0/24, so the external route is not installed."
+  options:
+    a: { en: "The type 5 LSA is originated by R2, which R3 reaches in its own area. R8 does not have to be known." }
+    b: { en: "With type 2, the internal cost only breaks ties. The forwarding address must be reachable in any case." }
+    d: { en: "The type 5 LSA is present on R3, so the translation took place." }
+references:
+  - title: "RFC 2328: OSPF Version 2"
+    url: https://www.rfc-editor.org/rfc/rfc2328.txt
+  - title: "Troubleshoot Open Shortest Path First Route Database Issues"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/open-shortest-path-first-ospf/7112-26.html

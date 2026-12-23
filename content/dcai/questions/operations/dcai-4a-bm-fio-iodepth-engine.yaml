@@ -1,0 +1,42 @@
+id: dcai-4a-bm-fio-iodepth-engine
+objective: "4.1.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An engineer tests a storage system on Linux with small random reads, to see how it behaves when many requests wait at the same time. The exhibit shows three runs. The storage is almost idle during all of them.
+
+    What must be added so that the queue depth has an effect?
+exhibits:
+  - id: ex1
+    title: { en: "Three runs" }
+    body: |
+      ```text
+      fio --name=rnd --directory=/mnt/images --rw=randread --bs=4k \
+          --size=20G --direct=1 --iodepth=<depth>
+
+      iodepth    IOPS
+      -------    ------
+      1          11,900
+      32         12,000
+      64         11,900
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`--ioengine=libaio`" } }
+    - { id: b, text: { en: "`--group_reporting`" } }
+    - { id: c, text: { en: "`--time_based`" } }
+    - { id: d, text: { en: "`--rw=read --bs=1M`" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      Without the option `ioengine`, fio uses `psync` on Linux. This engine is synchronous: each job waits for the end of one request before it sends the next, whatever the value of `iodepth`. An asynchronous engine such as `libaio`, with direct I/O, keeps the requested number of requests in flight.
+  options:
+    b: { en: "This option only groups the results of several jobs in the report." }
+    c: { en: "This option makes the test last for the complete runtime. It doesn't change the number of requests in flight." }
+    d: { en: "This replaces random reads by sequential reads. The engine would still send one request at a time." }
+references:
+  - title: "fio - Flexible I/O tester — fio documentation"
+    url: https://fio.readthedocs.io/en/latest/fio_doc.html

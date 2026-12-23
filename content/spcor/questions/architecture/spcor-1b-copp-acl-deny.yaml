@@ -1,0 +1,48 @@
+id: spcor-1b-copp-acl-deny
+objective: "1.5.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    R2 runs IOS XE with the configuration in the exhibit. The management station 10.255.0.10 opens an SSH session to R2 while a flood of SSH packets comes from other addresses.
+
+    What happens to the packets of the management station?
+exhibits:
+  - id: ex1
+    title: { en: "Configuration of R2 (IOS XE)" }
+    body: |
+      ```text
+      ip access-list extended CP-SSH
+       deny   tcp host 10.255.0.10 any eq 22
+       permit tcp any any eq 22
+      !
+      class-map match-all SSH
+       match access-group name CP-SSH
+      !
+      policy-map CONTROL-IN
+       class SSH
+        police 80000 conform-action transmit exceed-action drop
+      !
+      control-plane
+       service-policy input CONTROL-IN
+      ```
+body:
+  options:
+    - { id: a, text: { en: "They are dropped by the first line of the access list" } }
+    - { id: b, text: { en: "They share the 80,000 bit/s with the other SSH packets" } }
+    - { id: c, text: { en: "They are accepted outside the policer of class SSH" } }
+    - { id: d, text: { en: "They are dropped as soon as class SSH exceeds its rate" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "In CoPP (control plane policing), the access list only says which packets belong to the class. The `deny` line keeps the station out of class SSH, so its packets go on to `class-default`, which has no policer here. The flood is limited, the station isn't."
+  options:
+    a: { en: "A `deny` in a class map means \"not in this class\". Only an action of the policy map drops packets." }
+    b: { en: "The packets that match the second line share this rate. The station matches the first line." }
+    d: { en: "The policer of class SSH acts only on the packets of the class." }
+references:
+  - title: "Quality of Service Configuration Guide, Cisco IOS XE 17.x - Control Plane Policing [Cisco IOS XE 17] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/qos/b-quality-of-service/m_qos-plcshp-ctrl-pln-plc-0.html
+  - title: "Quality of Service Configuration Guide, Cisco IOS XE 17.x - Applying QoS Features Using the MQC [Cisco IOS XE 17] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/qos/b-quality-of-service/m_qos-mqc-0.html

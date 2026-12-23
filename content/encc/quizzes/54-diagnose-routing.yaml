@@ -1,0 +1,427 @@
+chapter: 54-diagnose-routing
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: encc-qz-54-01
+    objective: "5.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        Router R1 has a BGP neighbor in each of four cloud gateways.
+
+        Based on the exhibit, which neighbor has an established session but sends no prefix to R1?
+    exhibits:
+      - id: ex1
+        title: { en: "Extract of show ip bgp summary on R1" }
+        body:
+          en: |
+            ```text
+            Neighbor        V    AS MsgRcvd MsgSent  Up/Down  State/PfxRcd
+            10.20.255.254   4 65515       0       0  never    Active
+            169.254.10.1    4 64520     363     361  00:54:21        3
+            169.254.11.1    4 64512     198     201  00:31:07        0
+            169.254.12.1    4 64530       0       0  never    Idle
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "10.20.255.254" } }
+        - { id: b, text: { en: "169.254.10.1" } }
+        - { id: c, text: { en: "169.254.11.1" } }
+        - { id: d, text: { en: "169.254.12.1" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A number in the last column means that the session is established. The number is the count of prefixes received. For 169.254.11.1, it is 0: the session works, and the cloud side advertises nothing, or R1 filters everything on arrival.
+      options:
+        a: { en: "Active is a state without a session. R1 is still trying to connect." }
+        b: { en: "This session is established, but R1 receives three prefixes from it." }
+        d: { en: "Idle is also a state without a session, not a session without routes." }
+    references:
+      - title: "Troubleshoot BGP Neighborship Connection Issues - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/13752-24.html
+
+  # ------------------------------------------------------------------ 2
+  - id: encc-qz-54-02
+    objective: "5.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Edge router R1 learns 10.100.0.0/16 from a cloud gateway by eBGP and has the route in its routing table. Core switch SW1, an OSPF neighbor of R1, has no route to this prefix. The OSPF database of SW1 contains no external LSA for it.
+
+        What should the engineer check next?
+    body:
+      options:
+        - { id: a, text: { en: "The distribute list in the OSPF process of SW1" } }
+        - { id: b, text: { en: "The redistribution of BGP into OSPF on R1" } }
+        - { id: c, text: { en: "The route map from R1 toward the cloud gateway" } }
+        - { id: d, text: { en: "The weight of the cloud gateway in BGP on R1" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The prefix is installed on R1 and never appears in OSPF. The station between the two is the redistribution: the command is missing under the OSPF process, or its route map denies the prefix.
+      options:
+        a: { en: "A distribute list on SW1 can keep a route out of the routing table. The LSA would still be in the database." }
+        c: { en: "This route map acts on what R1 advertises to the cloud. The missing prefix travels in the other direction." }
+        d: { en: "The weight chooses between BGP paths. R1 already has a route for this prefix." }
+    references:
+      - title: "Configure Routing Protocol Redistribution - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/8606-redist.html
+
+  # ------------------------------------------------------------------ 3
+  - id: encc-qz-54-03
+    objective: "5.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer adds a BGP peer for an on-premises router to a Google Cloud Router. Google Cloud refuses the change with an error that contains this text: `Local ASN conflicts with peer ASN`.
+
+        Which action corrects the problem?
+    body:
+      options:
+        - { id: a, text: { en: "Give the on-premises router another BGP router ID" } }
+        - { id: b, text: { en: "Choose another range for the inside tunnel addresses" } }
+        - { id: c, text: { en: "Configure `ebgp-multihop` on the on-premises router" } }
+        - { id: d, text: { en: "Use a different ASN on one of the two routers" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The on-premises router and the Cloud Router have the same ASN. The session between them must be an external one, so each side needs its own ASN. The engineer changes one of the two.
+      options:
+        a: { en: "Two routers with the same ID also prevent a session, but the message would concern the BGP identifier." }
+        b: { en: "The error is about the ASN. The tunnel addresses play no part in it." }
+        c: { en: "Multihop helps when the peers aren't adjacent. It doesn't change any ASN." }
+    references:
+      - title: "Troubleshoot BGP sessions | Cloud Router | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/network-connectivity/docs/router/support/troubleshoot-bgp-sessions
+
+  # ------------------------------------------------------------------ 4
+  - id: encc-qz-54-04
+    objective: "5.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Virtual machines in Google Cloud can't open a session to the server 10.40.8.20, which is behind router R1. The inside address of R1 in the tunnel is 169.254.10.2. The engineer runs `gcloud compute routers get-status`.
+
+        Based on the exhibit, what does this output prove?
+    exhibits:
+      - id: ex1
+        title: { en: "Extract of the status of the Cloud Router" }
+        body:
+          en: |
+            ```text
+            bestRoutesForRouter:
+            - destRange: 10.40.0.0/16
+              nextHopIp: 169.254.10.2
+              priority: 100
+              routeStatus: ACTIVE
+              routeType: BGP
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Google Cloud has an active route toward the network of the server" } }
+        - { id: b, text: { en: "R1 has an active route toward the subnet of these virtual machines" } }
+        - { id: c, text: { en: "The firewall rules of the VPC network allow traffic to the server" } }
+        - { id: d, text: { en: "R1 and the server can reach each other through the campus network" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The status shows the routes that the Cloud Router learned and uses. 10.40.0.0/16 contains the server, and its state is ACTIVE, so one direction is correct as far as routing goes. The engineer continues with the other stations: the campus behind R1, the return route and the filters.
+      options:
+        b: { en: "This is the other direction. It has to be checked in the routing table of R1." }
+        c: { en: "The status of the Cloud Router contains routes, not firewall rules." }
+        d: { en: "R1 can advertise the whole /16 even when the server or its subnet is unreachable from R1." }
+    references:
+      - title: "Troubleshoot BGP routes and route selection | Cloud Router | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/network-connectivity/docs/router/support/troubleshoot-bgp-routes
+
+  # ------------------------------------------------------------------ 5
+  - id: encc-qz-54-05
+    objective: "5.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Router R1 has several BGP neighbors. The prefix 10.40.8.0/22 is in its BGP table, and a route map filters what R1 sends to the cloud gateway 169.254.10.1. The cloud team says that it doesn't receive the prefix.
+
+        Which command shows whether R1 sends the prefix to this gateway?
+    body:
+      options:
+        - { id: a, text: { en: "`show ip bgp 10.40.8.0 255.255.252.0 longer-prefixes`" } }
+        - { id: b, text: { en: "`show ip route 10.40.8.0 255.255.252.0`" } }
+        - { id: c, text: { en: "`show ip bgp neighbors 169.254.10.1 advertised-routes`" } }
+        - { id: d, text: { en: "`show ip bgp neighbors 169.254.10.1 routes`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `advertised-routes` lists what R1 advertises to one neighbor, after the outbound policy. If the prefix is missing here, the fault is on R1, most likely in the route map. If it is present, the cloud side has to be checked.
+      options:
+        a: { en: "This command confirms that the prefix is in the BGP table, which is already known. It doesn't show the effect of the route map." }
+        b: { en: "The routing table shows how R1 reaches the prefix, not to whom it advertises it." }
+        d: { en: "This command lists the prefixes accepted from the gateway. It is the wrong direction." }
+    references:
+      - title: "Troubleshoot Border Gateway Protocol Routes that Do Not Advertise - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/19345-bgp-noad.html
+
+  # ------------------------------------------------------------------ 6
+  - id: encc-qz-54-06
+    objective: "5.2.2"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Router R1 connects an OSPF campus, 10.40.0.0/16, to a VPC network, 10.100.0.0/16, with BGP through a Google Cloud Router. The BGP session is up. On four different days, the users can't reach the VPC network.
+
+        Match each observation to the part of the path to correct. Each part can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: cloudadv, text: { en: "Advertisement by the Cloud Router, or inbound filter of R1" } }
+        - { id: peer, text: { en: "Peer address and ASN of the BGP session" } }
+        - { id: toospf, text: { en: "Redistribution from BGP into OSPF on R1" } }
+        - { id: quota, text: { en: "Quota of learned routes in Google Cloud" } }
+        - { id: sent, text: { en: "Origin of the campus prefix in BGP, or outbound filter of R1" } }
+      targets:
+        - { id: t1, text: { en: "10.100.0.0/16 isn't in the BGP table of R1" } }
+        - { id: t2, text: { en: "10.100.0.0/16 is in the routing table of R1, but not in that of the core switch" } }
+        - { id: t3, text: { en: "10.40.0.0/16 isn't in the advertised routes of R1" } }
+        - { id: t4, text: { en: "10.40.0.0/16 is in the advertised routes of R1, and the Cloud Router shows it as DROPPED" } }
+    answer:
+      mapping: { t1: cloudadv, t2: toospf, t3: sent, t4: quota }
+    explanation:
+      correct:
+        en: |
+          Each observation gives the last station where the prefix is present and the first one where it is missing. The fault is between the two. The cloud prefix comes from the Cloud Router to the BGP table of R1, then goes into OSPF. The campus prefix leaves R1 with BGP, then the Cloud Router must accept it: DROPPED marks a route that isn't used, for example above the quota of learned routes.
+      options:
+        peer: { en: "The session is up on the four days, so the peer address and the ASN are correct." }
+    references:
+      - title: "Troubleshoot BGP routes and route selection | Cloud Router | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/network-connectivity/docs/router/support/troubleshoot-bgp-routes
+      - title: "Troubleshoot Border Gateway Protocol Routes that Do Not Advertise - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/19345-bgp-noad.html
+
+  # ------------------------------------------------------------------ 7
+  - id: encc-qz-54-07
+    objective: "5.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Router R1 reaches 10.100.0.0/16 by eBGP through Tunnel1. A static route through Tunnel2, a slower link, is the backup. Tunnel1 failed for ten minutes last night. The BGP session is up again since then, but the traffic still uses Tunnel2. R1 must also continue to advertise 10.30.0.0/16 to the cloud.
+
+        Based on the exhibits, which change prevents this problem after the next outage?
+    exhibits:
+      - id: ex1
+        title: { en: "Extract of the configuration of R1" }
+        body:
+          en: |
+            ```text
+            router bgp 65010
+             neighbor 169.254.10.1 remote-as 64520
+             address-family ipv4
+              neighbor 169.254.10.1 activate
+              redistribute static
+            !
+            ip route 10.30.0.0 255.255.0.0 Null0
+            ip route 10.100.0.0 255.255.0.0 Tunnel2 200
+            ```
+      - id: ex2
+        title: { en: "Extract of show ip bgp on R1, this morning" }
+        body:
+          en: |
+            ```text
+                 Network          Next Hop        Metric LocPrf Weight Path
+             *>  10.100.0.0/16    0.0.0.0              0         32768 ?
+             *                    169.254.10.1         0             0 64520 i
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Raise the distance of the route through Tunnel2 from 200 to 250" } }
+        - { id: b, text: { en: "Set the local preference to 300 for the routes received from 169.254.10.1" } }
+        - { id: c, text: { en: "Shorten the BGP keepalive and hold timers of the session in Tunnel1" } }
+        - { id: d, text: { en: "Replace `redistribute static` with `network 10.30.0.0 mask 255.255.0.0`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          During the outage, the static route entered the routing table and was redistributed into BGP. This local path has a weight of 32,768, against 0 for the path from the cloud. It remains the best BGP path, so BGP never offers the eBGP route to the routing table again. Without the redistribution, only the eBGP path exists, and its distance of 20 beats the static route. The `network` command still advertises 10.30.0.0/16, thanks to the route to Null0.
+      options:
+        a: { en: "The eBGP path isn't the best path in BGP, so its distance isn't compared with that of the static route. A higher value changes nothing." }
+        b: { en: "The weight is compared before the local preference. The local path still wins." }
+        c: { en: "Shorter timers detect the failure earlier. They don't change what happens when the session returns." }
+    references:
+      - title: "Troubleshoot Border Gateway Protocol Routes that Do Not Advertise - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/19345-bgp-noad.html
+      - title: "Select BGP Best-path Algorithm - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/13753-25.html
+
+  # ------------------------------------------------------------------ 8
+  - id: encc-qz-54-08
+    objective: "5.2.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        An AWS virtual private gateway knows the six routes in the exhibit. The application team wants to know which connection carries the traffic from the VPC to the server 10.40.5.9, now and after each failure. All the tunnels are healthy at the start. The connection in use fails each time, and it isn't repaired.
+
+        Which five connections carry this traffic, and in which order?
+    exhibits:
+      - id: ex1
+        title: { en: "Routes of the virtual private gateway toward the sites" }
+        body:
+          en: |
+            ```text
+            Connection        Prefix          Origin of the route   AS path length
+            ----------------  --------------  --------------------  --------------
+            vpn-lisbon        10.40.0.0/16    Static VPN route      -
+            vpn-porto         10.40.4.0/22    BGP                   3
+            dx-main           10.40.0.0/16    BGP, Direct Connect   4
+            vpn-braga         10.40.0.0/16    BGP                   1
+            vpn-faro          10.40.0.0/16    BGP                   2
+            vpn-evora         10.40.6.0/23    Static VPN route      -
+            ```
+    body:
+      count: 5
+      actions:
+        - { id: braga, text: { en: "vpn-braga" } }
+        - { id: dx, text: { en: "dx-main" } }
+        - { id: evora, text: { en: "vpn-evora" } }
+        - { id: faro, text: { en: "vpn-faro" } }
+        - { id: lisbon, text: { en: "vpn-lisbon" } }
+        - { id: porto, text: { en: "vpn-porto" } }
+    answer:
+      sequence: [porto, dx, lisbon, braga, faro]
+    explanation:
+      correct:
+        en: |
+          The longest prefix comes first: 10.40.4.0/22 covers 10.40.4.0 to 10.40.7.255 and contains the server. The other usable routes have the same prefix, so their origin decides: BGP over Direct Connect, then a static VPN route, then BGP over a VPN connection. Between the last two, the shorter AS path wins. The length of the AS path on Direct Connect doesn't matter, because the origin is compared first.
+      options:
+        evora: { en: "10.40.6.0/23 covers 10.40.6.0 to 10.40.7.255. The server 10.40.5.9 isn't in this range." }
+    references:
+      - title: "Route tables and AWS Site-to-Site VPN route priority - AWS Site-to-Site VPN"
+        url: https://docs.aws.amazon.com/vpn/latest/s2svpn/vpn-route-priority.html
+
+  # ------------------------------------------------------------------ 9
+  - id: encc-qz-54-09
+    objective: "5.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Router R1 advertises the networks of a campus to a cloud gateway. The BGP session is up, no filter is configured, and R1 has no other BGP neighbor. The cloud can't send traffic to some of the subnets.
+
+        Based on the exhibits, for which two subnets does the cloud receive no route? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "BGP configuration of R1, IPv4 address family" }
+        body:
+          en: |
+            ```text
+            network 10.40.0.0 mask 255.255.0.0
+            network 10.41.8.0 mask 255.255.248.0
+            network 10.42.3.0 mask 255.255.255.0
+            network 10.43.0.0 mask 255.255.0.0
+            aggregate-address 10.42.0.0 255.255.0.0 summary-only
+            aggregate-address 10.44.0.0 255.255.0.0
+            ```
+      - id: ex2
+        title: { en: "Campus routes in the routing table of R1" }
+        body:
+          en: |
+            ```text
+            O     10.40.4.0/24 [110/20] via 10.0.0.2
+            O E2  10.41.8.0/21 [110/20] via 10.0.0.2
+            O IA  10.42.3.0/24 [110/30] via 10.0.0.2
+            S     10.43.0.0/16 is directly connected, Null0
+            O     10.43.9.0/24 [110/20] via 10.0.0.2
+            O     10.44.7.0/24 [110/20] via 10.0.0.2
+            ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "10.40.4.0/24" } }
+        - { id: b, text: { en: "10.41.8.0/21" } }
+        - { id: c, text: { en: "10.42.3.0/24" } }
+        - { id: d, text: { en: "10.43.9.0/24" } }
+        - { id: e, text: { en: "10.44.7.0/24" } }
+    answer: { optionIds: [a, e] }
+    explanation:
+      correct:
+        en: |
+          The `network` command needs the exact prefix and mask in the routing table. R1 has 10.40.4.0/24 but no route 10.40.0.0/16, so it advertises nothing for this range. An aggregate needs a more specific prefix in the BGP table. 10.44.7.0/24 is only in the routing table, because no command brings it into BGP, so the aggregate 10.44.0.0/16 isn't created.
+      options:
+        b: { en: "The prefix and the mask match exactly. The `network` command accepts a route of any origin, external OSPF included." }
+        c: { en: "The `network` command brings this prefix into BGP. It then activates the aggregate 10.42.0.0/16, which covers it." }
+        d: { en: "The static route to Null0 gives the exact match for 10.43.0.0/16. The cloud sends the traffic to R1, which has the more specific OSPF route." }
+    references:
+      - title: "Troubleshoot Border Gateway Protocol Routes that Do Not Advertise - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/19345-bgp-noad.html
+
+  # ------------------------------------------------------------------ 10
+  - id: encc-qz-54-10
+    objective: "5.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 and R2 each have a tunnel to the same cloud gateway and learn 10.100.0.0/16 by eBGP. There is no BGP session between them. Both also have a default route to the internet, and R2 must never send cloud traffic to it. Since the tunnel of R2 failed, about half of the connections from the campus to the cloud fail, although the tunnel of R1 works.
+
+        Based on the exhibits, which change on R2 meets the requirement and restores all the connections?
+    exhibits:
+      - id: ex1
+        title: { en: "Extract of the configuration of R2" }
+        body:
+          en: |
+            ```text
+            router ospf 10
+             redistribute bgp 65010 subnets metric 20
+             redistribute static subnets metric 20
+            !
+            ip route 10.100.0.0 255.255.0.0 Null0 50
+            ```
+      - id: ex2
+        title: { en: "Route of core switch SW1 during the failure" }
+        body:
+          en: |
+            ```text
+            O E2  10.100.0.0/16 [110/20] via 10.0.1.1, Vlan11     (R1)
+                                [110/20] via 10.0.2.2, Vlan12     (R2)
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Change the distance of the static route from 50 to 100" } }
+        - { id: b, text: { en: "Change the distance of the static route from 50 to 250" } }
+        - { id: c, text: { en: "Remove the static route to 10.100.0.0/16 through Null0" } }
+        - { id: d, text: { en: "Change the metric of the redistributed BGP routes to 30" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          When the eBGP route of R2 disappears, the best source left is the static route: its distance of 50 beats the 110 of the OSPF route that R1 originates. R2 redistributes this route to Null0 with the same metric as R1, so SW1 shares the traffic and R2 drops its half. With a distance of 250, R2 installs the OSPF route through R1 and no longer advertises the static one. The route to Null0 is used only when both tunnels are down, and it still keeps the traffic off the internet.
+      options:
+        a: { en: "100 is still lower than the 110 of OSPF. The static route would still be installed and redistributed." }
+        c: { en: "The connections would work through R1. But if both tunnels failed, R2 would send the cloud traffic to its default route." }
+        d: { en: "During the failure, R2 has no BGP route to redistribute. The static route keeps its metric of 20." }
+    references:
+      - title: "Understand Administrative Distance - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/15986-admin-distance.html
+      - title: "RFC 2328: OSPF Version 2"
+        url: https://www.rfc-editor.org/rfc/rfc2328.txt

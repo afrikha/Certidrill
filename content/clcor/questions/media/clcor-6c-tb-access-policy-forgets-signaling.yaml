@@ -1,0 +1,46 @@
+id: clcor-6c-tb-access-policy-forgets-signaling
+objective: "6.3.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A company with Unified CM 15 puts the input policy in the exhibit on all its access ports. The phones mark voice EF and SIP signaling CS3. The WAN router has a queue for EF and a queue for CS3. When the WAN link is full, conversations are clear, but users wait several seconds for a call to start.
+
+    What should the engineer correct?
+exhibits:
+  - id: ex1
+    title: { en: "Input policy of the access ports" }
+    body: |
+      ```text
+      ip access-list extended PHONE-AUDIO
+       permit udp any range 17000 17999 any
+      !
+      class-map match-any VOICE-IN
+       match access-group name PHONE-AUDIO
+      !
+      policy-map ACCESS-IN
+       class VOICE-IN
+        set dscp ef
+       class class-default
+        set dscp default
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The order of the classes, because `class-default` is read first" } }
+    - { id: b, text: { en: "The WAN router, which should put EF and CS3 in one queue" } }
+    - { id: c, text: { en: "The policy, which needs a class that keeps or sets CS3 for SIP" } }
+    - { id: d, text: { en: "The class VOICE-IN, which should match the SIP port as well" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "The policy recognizes only voice. The SIP packets of the phones fall into `class-default`, where `set dscp default` replaces CS3 with 0. On the full WAN link, they then wait with the ordinary data. A class for the signaling, for example on TCP ports 5060 and 5061 with `set dscp cs3`, corrects this at the trust boundary."
+  options:
+    a: { en: "`class-default` is always the last class, and its position can't be the fault." }
+    b: { en: "The signaling no longer has CS3 when it reaches the router, so a new queue for CS3 finds nothing." }
+    d: { en: "Signaling would become EF and use the limited room of the voice." }
+references:
+  - title: "Preferred Architecture for Cisco Collaboration 14 Enterprise On-Premises Deployments, CVD - Bandwidth Management"
+    url: https://www.cisco.com/c/en/us/td/docs/solutions/CVD/Collaboration/enterprise/14/collbcvd/bwmgmt.html
+  - title: "Quality of Service Configuration Guide, Cisco IOS XE 17.x - Applying QoS Features Using the MQC [Cisco IOS XE 17] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/qos/b-quality-of-service/m_qos-mqc-0.html

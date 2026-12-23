@@ -1,0 +1,40 @@
+id: spcor-4c-vpn-return-route-filtered
+objective: "4.3.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    CE1 (AS 64510) and CE2 (AS 64511) use eBGP with the provider. A ping from the LAN of CE1, 198.51.100.0/24, to the LAN of CE2, 203.0.113.0/24, fails. The labels in the core are correct in both directions. CE2 runs IOS XE.
+
+    Based on the exhibit, what should be changed?
+exhibits:
+  - id: ex1
+    title: { en: "Routes and filter" }
+    body: |
+      ```text
+      PE1, VRF    198.51.100.0/24 from CE1    203.0.113.0/24 from PE2
+      PE2, VRF    198.51.100.0/24 from PE1    203.0.113.0/24 from CE2
+      CE1         203.0.113.0/24 through PE1
+      CE2         no route to 198.51.100.0/24
+
+      CE2, inbound filter on the session with PE2:
+      ip prefix-list FROM-PE seq 5 permit 198.51.0.0/16
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add `le 24` to the line of the prefix list on CE2" } }
+    - { id: b, text: { en: "Add `as-override` for the neighbor CE2 on PE2" } }
+    - { id: c, text: { en: "Add one more import route target on PE2" } }
+    - { id: d, text: { en: "Add `send-community extended` for CE2 on PE2" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "The request arrives, but CE2 has no route for the answer. PE2 has 198.51.100.0/24 in the VRF, and the filter of CE2 permits only the exact prefix 198.51.0.0/16. With `le 24`, the longer prefixes inside this range pass too."
+  options:
+    b: { en: "The AS path is 64500 64510. It doesn't contain 64511, so CE2 sees no loop." }
+    c: { en: "The route is already in the VRF of PE2, so the import works." }
+    d: { en: "Route targets are used between PE routers. CE2 doesn't need them to accept a route." }
+references:
+  - title: "Verify MPLS Layer 3 VPN Forwarding - Cisco"
+    url: https://www.cisco.com/c/en/us/support/docs/multiprotocol-label-switching-mpls/mpls/220921-verify-mpls-layer-3-vpn-forwarding.html

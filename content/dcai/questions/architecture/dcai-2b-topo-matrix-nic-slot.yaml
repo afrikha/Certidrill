@@ -1,0 +1,41 @@
+id: dcai-2b-topo-matrix-nic-slot
+objective: "2.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A server has four GPUs and two backend adapters. GPU0 and GPU1 use NIC0, and GPU2 and GPU3 use NIC1, all with GPUDirect RDMA. The transfers of GPU2 and GPU3 are slower than those of GPU0 and GPU1. All the PCIe slots have the same speed, and each PCIe switch has a free slot. The exhibit shows an extract of `nvidia-smi topo -m`.
+
+    Which change gives GPU2 and GPU3 the same kind of path as GPU0 and GPU1?
+exhibits:
+  - id: ex1
+    title: { en: "nvidia-smi topo -m (extract)" }
+    body: |
+      ```text
+              GPU0   GPU1   GPU2   GPU3   NIC0   NIC1   NUMA Affinity
+      GPU0     X     PIX    SYS    SYS    PIX    SYS    0
+      GPU1    PIX     X     SYS    SYS    PIX    SYS    0
+      GPU2    SYS    SYS     X     PIX    SYS    NODE   1
+      GPU3    SYS    SYS    PIX     X     SYS    NODE   1
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Move NIC1 to a slot under the PCIe switch of GPU2 and GPU3" } }
+    - { id: b, text: { en: "Configure GPU2 and GPU3 to use NIC0 instead of NIC1" } }
+    - { id: c, text: { en: "Move NIC1 to a slot under the PCIe switch of GPU0 and GPU1" } }
+    - { id: d, text: { en: "Run the processes of GPU2 and GPU3 on the cores of NUMA node 0" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      GPU0 and GPU1 reach NIC0 through a single PCIe switch (PIX), the best path for GPUDirect RDMA. GPU2 and GPU3 reach NIC1 through the interconnect between PCIe host bridges of the same NUMA node (NODE). In a slot under the PCIe switch that GPU2 and GPU3 share, NIC1 is also reached through one switch.
+  options:
+    b: { en: "The path from GPU2 and GPU3 to NIC0 is SYS. It crosses the link between the two CPUs, which is worse than NODE." }
+    c: { en: "NIC1 would then be on the other NUMA node, and the path would become SYS." }
+    d: { en: "The place of the processes does not change the PCIe path between the GPU and the adapter, and these cores are on the wrong NUMA node." }
+references:
+  - title: "nvidia-smi - NVIDIA System Management Interface program"
+    url: https://docs.nvidia.com/deploy/nvidia-smi/index.html
+  - title: "1. Overview — GPUDirect RDMA 13.5 documentation"
+    url: https://docs.nvidia.com/cuda/gpudirect-rdma/

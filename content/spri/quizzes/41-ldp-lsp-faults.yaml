@@ -1,0 +1,517 @@
+chapter: 41-ldp-lsp-faults
+questions:
+- id: spri-qz-41-01
+  objective: "4.1.1"
+  difficulty: 1
+  status: draft
+  type: single
+  stem:
+    en: |
+      LDP starts on a new IOS XR core router. No label filter is configured.
+
+      For which prefixes of its routing table does the router allocate a local label?
+  body:
+    options:
+    - id: a
+      text:
+        en: "The /32 loopbacks of the provider edge routers only"
+    - id: b
+      text:
+        en: "All the prefixes that don't come from BGP"
+    - id: c
+      text:
+        en: "The subnets of the interfaces where LDP runs only"
+    - id: d
+      text:
+        en: "All the prefixes, those of BGP included"
+  answer:
+    optionId: b
+  explanation:
+    correct:
+      en: |
+        By default, LDP on IOS XR allocates a label for every prefix that isn't a BGP prefix, and advertises all these labels to all its neighbors. `label local allocate for` with an access list reduces this to the prefixes that need a label, for example the loopbacks.
+    options:
+      a:
+        en: "This is a frequent goal, but it needs an allocation filter. It isn't the default."
+      c:
+        en: "The interfaces decide where hellos are sent. The labels concern the prefixes that the IGP brings from the whole network."
+      d:
+        en: "BGP prefixes are excluded. A packet for such a prefix uses the label of its BGP next hop."
+  references:
+  - title: "MPLS Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing MPLS Label Distribution Protocol [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/mpls/configuration/guide/b-mpls-cg-asr9000-26xx/implementing-mpls-ldp.html
+- id: spri-qz-41-02
+  objective: "4.1.2"
+  difficulty: 1
+  status: draft
+  type: single
+  stem:
+    en: |
+      The path from PE1 to PE2 (10.0.0.4) is PE1, P1, P2, PE2, on IOS XR routers with MPLS OAM enabled. On PE1, `ping mpls ipv4 10.0.0.4/32` displays only the character `Q`. The legend says "request not sent".
+
+      Where should the engineer look first?
+  body:
+    options:
+    - id: a
+      text:
+        en: "On PE2, which didn't answer"
+    - id: b
+      text:
+        en: "On P2, which removes the label"
+    - id: c
+      text:
+        en: "On P1, which has no label for PE2"
+    - id: d
+      text:
+        en: "On PE1, where the test starts"
+  answer:
+    optionId: d
+  explanation:
+    correct:
+      en: |
+        `Q` says that the request didn't leave PE1. The core hasn't seen it, so the search begins on PE1: its own label and outgoing interface for 10.0.0.4/32.
+    options:
+      a:
+        en: "A request that gets no reply in time gives `.`, not `Q`."
+      b:
+        en: "P2 is the penultimate router, and the removal of the label is normal there."
+      c:
+        en: "A transit router that lost the label would give `B`, unlabeled output interface."
+  references:
+  - title: "MPLS Command Reference for Cisco ASR 9000 Series Routers - MPLS OAM Commands [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/mpls/command/reference/b-mpls-cr-asr9000/mpls-oam-commands.html
+- id: spri-qz-41-03
+  objective: "4.1.2"
+  difficulty: 2
+  shuffle: false
+  status: draft
+  type: single
+  stem:
+    en: |
+      All the core links of a provider have an MPLS MTU of 1504 bytes. This value counts the IP packet and its labels. PE1 pushes a service label and a transport label on each customer packet.
+
+      What is the largest customer IP packet, in bytes, that crosses the first core link without fragmentation?
+  body:
+    options:
+    - id: a
+      text:
+        en: "1492"
+    - id: b
+      text:
+        en: "1496"
+    - id: c
+      text:
+        en: "1500"
+    - id: d
+      text:
+        en: "1504"
+  answer:
+    optionId: b
+  explanation:
+    correct:
+      en: |
+        Each label adds 4 bytes, so two labels take 8: 1504 - 8 = 1496. A customer that sends packets of 1500 bytes needs an MPLS MTU of 1508. This is the typical cause of "small packets pass, large ones don't".
+    options:
+      a:
+        en: "This leaves room for three labels. PE1 pushes two."
+      c:
+        en: "This leaves room for one label only. 1500 + 8 = 1508 bytes is more than the limit."
+      d:
+        en: "This ignores the labels, which the MPLS MTU counts."
+  references:
+  - title: "RFC 3032: MPLS Label Stack Encoding"
+    url: https://www.rfc-editor.org/rfc/rfc3032.txt
+- id: spri-qz-41-04
+  objective: "4.1.1"
+  difficulty: 2
+  status: draft
+  type: single
+  stem:
+    en: |
+      A link between P1 and P2 (IOS XR) has been repaired a few seconds ago. OSPF has its adjacency, but it still advertises the link with metric 65535. The exhibit gives the facts that P1 displays.
+
+      What should the engineer do?
+  exhibits:
+  - id: e1
+    title:
+      en: "LDP–IGP synchronization on P1 (IOS XR)"
+    body:
+      en: |
+        ```text
+        Fact                                   Value
+        LDP session with P2                    Operational
+        igp sync delay                         30 seconds
+        Sync status of the link                Not ready (Deferred)
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "Wait for the end of the configured delay"
+    - id: b
+      text:
+        en: "Look for the route to the transport address of P2"
+    - id: c
+      text:
+        en: "Configure a lower OSPF cost on the interface"
+    - id: d
+      text:
+        en: "Compare the LDP passwords of the two routers"
+  answer:
+    optionId: a
+  explanation:
+    correct:
+      en: |
+        "Deferred" means that LDP meets the conditions of the synchronization on this link and that only the configured delay still runs. At its end, the status becomes "Ready" and OSPF advertises the normal metric. Without "Deferred", the engineer would have to look for a fault of LDP.
+    options:
+      b:
+        en: "The session is operational, so the transport address is reachable."
+      c:
+        en: "The value 65535 comes from the synchronization. The configured cost returns by itself and isn't the problem."
+      d:
+        en: "With different passwords, the session wouldn't be operational."
+  references:
+  - title: "Cisco IOS XR MPLS Command Reference for the Cisco XR 12000 Series Router, Release 4.3.x - MPLS Label Distribution Protocol Commands [Support] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/xr12000/software/xr12k_r4-3/mpls/command/reference/b_mpls_cr43xxr12k/b_mpls_cr43xr12k_chapter_01.html
+  - title: "RFC 5443: LDP IGP Synchronization"
+    url: https://www.rfc-editor.org/rfc/rfc5443.txt
+- id: spri-qz-41-05
+  objective: "4.1.1"
+  difficulty: 2
+  status: draft
+  type: single
+  stem:
+    en: |
+      R1 and R2 (IOS XR) are connected by two parallel links. LDP uses one label space per router. On both links, an engineer configures `discovery transport-address interface`, so that LDP no longer depends on the loopbacks.
+
+      Why must this configuration be corrected?
+  body:
+    options:
+    - id: a
+      text:
+        en: "The address of an interface can never be a transport address"
+    - id: b
+      text:
+        en: "Each of the two parallel links needs its own LDP router ID"
+    - id: c
+      text:
+        en: "The hellos of the two links must announce the same address"
+    - id: d
+      text:
+        en: "LDP can run on only one of the links between two routers"
+  answer:
+    optionId: c
+  explanation:
+    correct:
+      en: |
+        Two routers with one label space have one session, whatever the number of links. All the hellos for this label space must therefore give the same transport address. With `interface`, each link announces its own address. The default, the LDP router ID, gives one address on all the links.
+    options:
+      a:
+        en: "It can. The option is valid when a single link joins the two routers."
+      b:
+        en: "The router ID belongs to the router, not to a link. A second one would mean a second label space."
+      d:
+        en: "LDP should run on both links, or the traffic on the other one would lose its labels."
+  references:
+  - title: "RFC 5036: LDP Specification"
+    url: https://www.rfc-editor.org/rfc/rfc5036.txt
+  - title: "MPLS Command Reference for Cisco ASR 9000 Series Routers - MPLS Label Distribution Protocol Commands [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/mpls/command/reference/b-mpls-cr-asr9000/mpls-label-distribution-protocol-commands.html
+- id: spri-qz-41-06
+  objective: "4.1.1"
+  difficulty: 3
+  status: draft
+  type: multi
+  stem:
+    en: |
+      P1 and P4 reach three provider edge routers through P2. All the routers run IOS XR, their LDP sessions are up, and the three /32 prefixes are in every routing table. P1 and P4 lose the labeled traffic for some of the prefixes.
+
+      The label filters of the network are not documented, but P2 applies the same rules to all its neighbors. Based on the exhibit, which two filters must be corrected? (Choose two.)
+  exhibits:
+  - id: e1
+    title:
+      en: "Bindings (from show mpls ldp bindings on each router)"
+    body:
+      en: |
+        ```text
+        Prefix        Local binding   Remote binding    Remote binding
+                      on P2           from P2, on P1    from P2, on P4
+        10.0.0.7/32   24017           24017             24017
+        10.0.0.8/32   none            none              none
+        10.0.0.9/32   24019           none              24019
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "`label local allocate for` on P2"
+    - id: b
+      text:
+        en: "`label local allocate for` on P1"
+    - id: c
+      text:
+        en: "`label local advertise` on P2"
+    - id: d
+      text:
+        en: "`label remote accept` on P4"
+    - id: e
+      text:
+        en: "`label remote accept` on P1"
+    choose: 2
+  answer:
+    optionIds:
+    - a
+    - e
+  explanation:
+    correct:
+      en: |
+        For 10.0.0.8/32, P2 has the route but no local binding, which points to its allocation filter. For 10.0.0.9/32, P2 has a label and advertises it, since P4 has received it and P2 has the same rules for all. Only P1 lacks it, so P1 refuses it with its acceptance filter.
+    options:
+      b:
+        en: "This filter decides which labels P1 gives to others. The missing ones are those that P1 receives."
+      c:
+        en: "P4 has 24019 from P2, so P2 advertises this label. For 10.0.0.8/32, P2 has no label that it could advertise."
+      d:
+        en: "P4 has every label that P2 allocates. It lacks 10.0.0.8/32 only because this label doesn't exist."
+  references:
+  - title: "MPLS Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing MPLS Label Distribution Protocol [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/mpls/configuration/guide/b-mpls-cg-asr9000-26xx/implementing-mpls-ldp.html
+  - title: "MPLS Command Reference for Cisco ASR 9000 Series Routers - MPLS Label Distribution Protocol Commands [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/mpls/command/reference/b-mpls-cr-asr9000/mpls-label-distribution-protocol-commands.html
+- id: spri-qz-41-07
+  objective: "4.1.2"
+  difficulty: 3
+  status: draft
+  type: dragdrop
+  stem:
+    en: |
+      The path from PE1 to PE2 (10.0.0.4) is PE1, P1, P2, P3, PE2, in both directions, on IOS XR routers. On five different days, an engineer makes tests from PE1. Each day has one fault or one omission. On IOS XR, MPLS OAM is disabled until it is configured. In the results of `ping mpls`, `Q` means that the request wasn't sent.
+
+      Drag the conclusions on the left to the results on the right. Each conclusion can be used once or not at all.
+  body:
+    reuse: false
+    items:
+    - id: v1
+      text:
+        en: "PE1 has no IP route to PE2"
+    - id: v2
+      text:
+        en: "PE1 itself has no usable LSP towards PE2"
+    - id: v3
+      text:
+        en: "P2 has no outgoing label for PE2"
+    - id: v4
+      text:
+        en: "The LSP from PE2 to PE1 is broken"
+    - id: v5
+      text:
+        en: "The MPLS MTU of a core link is too small"
+    - id: v6
+      text:
+        en: "MPLS OAM isn't configured on PE2"
+    targets:
+    - id: t1
+      text:
+        en: "`traceroute mpls` displays `L` for P1, then `B` for P2; `ping 10.0.0.4` succeeds"
+    - id: t2
+      text:
+        en: "`ping mpls` displays `Q`; `ping 10.0.0.4` succeeds"
+    - id: t3
+      text:
+        en: "`ping mpls` displays `.` with every size; VPN traffic of every size passes in both directions"
+    - id: t4
+      text:
+        en: "`ping mpls` displays `!` with 100 bytes and `.` with 1500 bytes; large VPN packets are lost"
+    - id: t5
+      text:
+        en: "`ping mpls` displays `!` with every size; PE2 receives the VPN requests, PE1 never gets the replies"
+  answer:
+    mapping:
+      t1: v3
+      t2: v2
+      t3: v6
+      t4: v5
+      t5: v4
+  explanation:
+    correct:
+      en: |
+        `B` marks the router whose outgoing interface is unlabeled, here P2. `Q` means that PE1 didn't send the request. When the VPN traffic passes, the LSPs are good: a timeout then means that PE2 doesn't process the test. A result that changes with the size points to the MTU. A successful LSP ping proves the direction from PE1 to PE2 only, because its reply returns as an IP packet.
+    options:
+      v1:
+        en: "In the two cases with `B` and `Q`, the normal ping succeeds. In the others, traffic or test packets reach PE2."
+  references:
+  - title: "MPLS Command Reference for Cisco ASR 9000 Series Routers - MPLS OAM Commands [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/mpls/command/reference/b-mpls-cr-asr9000/mpls-oam-commands.html
+  - title: "RFC 8029: Detecting Multiprotocol Label Switched (MPLS) Data-Plane Failures"
+    url: https://www.rfc-editor.org/rfc/rfc8029.txt
+- id: spri-qz-41-08
+  objective: "4.1.1"
+  difficulty: 3
+  status: draft
+  type: single
+  stem:
+    en: |
+      R1, R2 and R3 (IOS XR) form a triangle in one OSPF area. LDP–IGP synchronization is enabled on every link, at both ends, and no delay is configured. All the adjacencies of OSPF are up. A configuration error on R1 has closed two LDP sessions, as the exhibit shows.
+
+      What happens to the packets that R1 sends to R2?
+  exhibits:
+  - id: e1
+    title:
+      en: "Links of the triangle"
+    body:
+      en: |
+        ```text
+        Link     Configured cost   LDP session on the link
+        R1-R2    10                Down
+        R1-R3    10                Down
+        R3-R2    10                Up
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "They go through R3; IP packets and labeled packets arrive"
+    - id: b
+      text:
+        en: "They take the direct link; IP packets and labeled packets arrive"
+    - id: c
+      text:
+        en: "They go through R3; IP packets arrive, labeled packets are lost"
+    - id: d
+      text:
+        en: "They take the direct link; IP packets arrive, labeled packets are lost"
+  answer:
+    optionId: d
+  explanation:
+    correct:
+      en: |
+        OSPF advertises both links of R1 with 65535. The direct path costs 65535, the path through R3 costs 65535 + 10 = 65545, so R1 keeps the direct link. A link with the maximum metric stays in the topology as a last resort, and IP packets pass. LDP is down on the link, so R1 has no label from R2. Synchronization only avoids a bad link when a better one exists.
+    options:
+      a:
+        en: "The path through R3 also begins with a link at the maximum metric, so it isn't shorter. LDP is down there too."
+      b:
+        en: "The path is right, but R2 gives R1 no label while the session is down."
+      c:
+        en: "The path through R3 costs 65545, more than the 65535 of the direct link."
+  references:
+  - title: "RFC 5443: LDP IGP Synchronization"
+    url: https://www.rfc-editor.org/rfc/rfc5443.txt
+  - title: "MPLS Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing MPLS Label Distribution Protocol [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/mpls/configuration/guide/b-mpls-cg-asr9000-26xx/implementing-mpls-ldp.html
+- id: spri-qz-41-09
+  objective: "4.1.1"
+  difficulty: 3
+  status: draft
+  type: single
+  stem:
+    en: |
+      A provider installs P3 (10.0.0.5), and OSPF now sends the traffic of P1 for PE2 (10.0.0.4) through it. Since then, the VPN traffic from P1 to PE2 is lost, while pings to 10.0.0.4 succeed. All the routers run IOS XR, without LDP–IGP synchronization, label filter, LDP password or access list.
+
+      The traffic must use P3. Based on the exhibit, which change repairs the VPN traffic?
+  exhibits:
+  - id: e1
+    title:
+      en: "Facts collected on P1 (IOS XR)"
+    body:
+      en: |
+        ```text
+        Command                             Result
+        show route 10.0.0.4/32              OSPF, next hop P3, Gi0/0/0/2
+        show mpls ldp discovery             Gi0/0/0/2: xmit/recv
+                                            Transport address: 10.0.0.5
+        show mpls ldp neighbor              10.0.0.1 and 10.0.0.3 only
+        show mpls ldp bindings 10.0.0.4/32  Labels from 10.0.0.1:0, 10.0.0.3:0
+        show route 10.0.0.5/32              Not in the table
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "Enable LDP on the interface of P3 to P1"
+    - id: b
+      text:
+        en: "Put the loopback of P3 into OSPF"
+    - id: c
+      text:
+        en: "Add `mpls ldp sync` under OSPF on P1 and P3"
+    - id: d
+      text:
+        en: "Add `session protection` to LDP on P1 and P3"
+  answer:
+    optionId: b
+  explanation:
+    correct:
+      en: |
+        The hellos of P3 arrive, so LDP runs on both sides of the link. P3 announces 10.0.0.5 as its transport address, and P1 has no route to it: the TCP session can't open. Without the session, P1 has no label from its next hop, and the labels of the other neighbors don't help. As soon as OSPF announces 10.0.0.5/32, the session comes up and P3 gives its label for 10.0.0.4/32.
+    options:
+      a:
+        en: "It is already enabled: `xmit/recv` shows that P1 receives the hellos of P3."
+      c:
+        en: "The link would get the maximum metric and the traffic would return to its former path. The requirement is to use P3."
+      d:
+        en: "This keeps an existing session alive when its link fails. P1 and P3 have no session yet, and targeted hellos need the same missing route."
+  references:
+  - title: "RFC 5036: LDP Specification"
+    url: https://www.rfc-editor.org/rfc/rfc5036.txt
+  - title: "MPLS Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing MPLS Label Distribution Protocol [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/mpls/configuration/guide/b-mpls-cg-asr9000-26xx/implementing-mpls-ldp.html
+- id: spri-qz-41-10
+  objective: "4.1.2"
+  difficulty: 3
+  status: draft
+  type: single
+  stem:
+    en: |
+      PE1 (10.0.0.1) and PE3 (10.0.0.9) are IOS XR routers. Two chains of links join PE1 to P2: PE1–P1–P2 and PE1–P5–P2. Then P2–P3–PE3 follows. The network uses LDP without any label filter.
+
+      VPN packets from PE1 reach PE3, but all those from PE3 to PE1 are lost. The loopback of P5 is 10.0.0.5. Based on the exhibit, on which link must LDP be repaired?
+  exhibits:
+  - id: e1
+    title:
+      en: "Extracts of show mpls forwarding (IOS XR)"
+    body:
+      en: |
+        ```text
+        Router  Local  Outgoing    Prefix        Next hop
+                label  label
+        P1      24019  24029       10.0.0.9/32   P2
+        P1      24011  Pop         10.0.0.1/32   PE1
+        P2      24029  24039       10.0.0.9/32   P3
+        P2      24021  Unlabelled  10.0.0.1/32   P5
+        P2      24025  Unlabelled  10.0.0.5/32   P5
+        P3      24039  Pop         10.0.0.9/32   PE3
+        P3      24031  24021       10.0.0.1/32   P2
+        P5      24051  Pop         10.0.0.1/32   PE1
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "P1–P2"
+    - id: b
+      text:
+        en: "P2–P3"
+    - id: c
+      text:
+        en: "P2–P5"
+    - id: d
+      text:
+        en: "P5–PE1"
+  answer:
+    optionId: c
+  explanation:
+    correct:
+      en: |
+        Follow 10.0.0.1/32 from PE3: P3 swaps to 24021, which is the local label of P2. P2 sends the packets to P5, not to P1, and has no label for them. The loopback of P5 is unlabelled as well, so P5 gives P2 no label at all: the fault is the LDP session on this link. The direction from PE1 to PE3 uses other entries (24029, 24039, `Pop`), which are complete.
+    options:
+      a:
+        en: "P1 has the label 24029 of P2, so LDP works on this link. The packets to PE1 don't use it."
+      b:
+        en: "P3 uses 24021, the label that P2 gives for 10.0.0.1/32, and P2 uses 24039 from P3. The session works."
+      d:
+        en: "`Pop` shows that PE1 has advertised an implicit null to P5, which needs a session. It is the normal entry of the penultimate router."
+  references:
+  - title: "MPLS Command Reference for Cisco ASR 9000 Series Routers - MPLS Forwarding Commands [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/mpls/command/reference/b-mpls-cr-asr9000/mpls-forwarding-commands.html
+  - title: "RFC 5036: LDP Specification"
+    url: https://www.rfc-editor.org/rfc/rfc5036.txt

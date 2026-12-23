@@ -1,0 +1,44 @@
+id: dcnauto-2d-ts-tls-to-http-port
+objective: "2.5.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A playbook uses the variables of the exhibit and fails. From the control node, `curl http://192.0.2.11:8080` gets an HTTP answer from the switch. The security policy requires encryption for all management sessions.
+
+    What should the engineer do?
+exhibits:
+  - id: ex1
+    title: { en: "Variables and error" }
+    body: |
+      ```text
+      ansible_connection: ansible.netcommon.httpapi
+      ansible_network_os: cisco.nxos.nxos
+      ansible_httpapi_use_ssl: true
+      ansible_httpapi_port: 8080
+
+      "msg": "Could not connect to https://192.0.2.11:8080/ins:
+      [SSL: WRONG_VERSION_NUMBER] wrong version number"
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Set `ansible_httpapi_validate_certs: false` and keep port 8080." } }
+    - { id: b, text: { en: "Set `ansible_httpapi_use_ssl: false` and keep port 8080." } }
+    - { id: c, text: { en: "Install an older TLS library on the control node." } }
+    - { id: d, text: { en: "Enable HTTPS for NX-API and set its port in the variables." } }
+answer:
+  optionId: d
+explanation:
+  correct:
+    en: |
+      `WRONG_VERSION_NUMBER` appears here because Ansible starts a TLS session on a port where the switch speaks plain HTTP. Setting `ansible_httpapi_use_ssl: false` would make the play work without encryption, against the policy. The switch must offer HTTPS, for example with `nxapi https port 443`, and the variables must use this port.
+  options:
+    a: { en: "The switch presents no certificate on this port, so there is nothing to validate." }
+    b: { en: "The play would work, but without encryption, which the policy forbids." }
+    c: { en: "The TLS version isn't the problem. The switch answers with HTTP on this port." }
+references:
+  - title: "ansible.netcommon.httpapi connection – Use httpapi to run command on network appliances — Ansible Community Documentation"
+    url: https://docs.ansible.com/projects/ansible/latest/collections/ansible/netcommon/httpapi_connection.html
+  - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - NX-API CLI [Cisco Nexus 9000 Series Switches] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/m-nx-api-cli.html

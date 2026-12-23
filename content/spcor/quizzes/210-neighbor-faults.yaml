@@ -1,0 +1,334 @@
+chapter: 210-neighbor-faults
+questions:
+  - id: spcor-qz-210-01
+    objective: "2.6.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        In the BGP summary of R1, the last column shows `Active` for the neighbor 10.0.0.3, and it has shown it for ten minutes.
+
+        What does this state say about the session?
+    body:
+      options:
+        - { id: a, text: { en: "The session is up, and routes are exchanged" } }
+        - { id: b, text: { en: "The session is up, but no route is accepted" } }
+        - { id: c, text: { en: "The session is down, with no TCP connection yet" } }
+        - { id: d, text: { en: "The session is down, because an engineer closed it" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "In the state Active, the router tries to obtain a TCP connection with its neighbor and doesn't succeed. The word sounds healthy, but the session isn't established."
+      options:
+        a: { en: "For an established session, the column shows the number of accepted prefixes, not a word." }
+        b: { en: "This case is displayed as the number 0. The session would then be established." }
+        d: { en: "A neighbor that was shut down is displayed as `Idle (Admin)`. In Active, the router is still trying." }
+    references:
+      - title: "RFC 4271: A Border Gateway Protocol 4 (BGP-4)"
+        url: https://www.rfc-editor.org/rfc/rfc4271.txt
+  - id: spcor-qz-210-02
+    objective: "2.6.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 and R3 are connected by one link and have no other path between them. They are IS-IS neighbors on this link and have an iBGP session between their loopbacks, which IS-IS announces. An alarm reports that the IS-IS adjacency and the iBGP session were lost in the same minute.
+
+        Where should the engineer start?
+    body:
+      options:
+        - { id: a, text: { en: "With the link and the IS-IS adjacency" } }
+        - { id: b, text: { en: "With a reset of the iBGP session" } }
+        - { id: c, text: { en: "With the route policies of the iBGP session" } }
+        - { id: d, text: { en: "With a longer BGP hold time on both routers" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "The iBGP session needs the IGP: without IS-IS, no router knows the loopback of the other. When both fail together, the common cause is below BGP. The session returns by itself when the link and IS-IS are repaired."
+      options:
+        b: { en: "A new attempt fails too, because the address of the neighbor can't be reached." }
+        c: { en: "A policy filters routes. It doesn't close a session, and it has no effect on IS-IS." }
+        d: { en: "A longer hold time only delays the alarm. It doesn't bring back the path between the loopbacks." }
+    references:
+      - title: "Troubleshoot Border Gateway Protocol Basic Issues - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/218027-troubleshoot-border-gateway-protocol-bas.html
+  - id: spcor-qz-210-03
+    objective: "2.6.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 and R3 should have an iBGP session between their loopbacks, 10.0.0.1 and 10.0.0.3. Each router has a `neighbor` command with the loopback of the other, but no command about the source address. The addresses of their common link are 10.0.13.1 (R1) and 10.0.13.2 (R3).
+
+        Why does R3 refuse the TCP connection that R1 opens?
+    body:
+      options:
+        - { id: a, text: { en: "It goes to 10.0.0.3, an address that R3 can't use for BGP" } }
+        - { id: b, text: { en: "It comes from 10.0.0.1, an address that isn't on the common link" } }
+        - { id: c, text: { en: "It has a TTL of 1, which is too low to reach a loopback" } }
+        - { id: d, text: { en: "It comes from 10.0.13.1, an address that isn't a neighbor of R3" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "Without a source command, R1 uses the address of its outgoing interface, 10.0.13.1. R3 knows only the neighbor 10.0.0.1, so it refuses the connection. `update-source Loopback0` on the two routers repairs the session."
+      options:
+        a: { en: "A loopback is the usual address for an iBGP session. This part of the configuration is right." }
+        b: { en: "This is the address that R3 expects. R1 would use it only with `update-source Loopback0`." }
+        c: { en: "The TTL of 1 is the default of an eBGP session. An iBGP session uses 255." }
+    references:
+      - title: "Troubleshoot Border Gateway Protocol Basic Issues - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/218027-troubleshoot-border-gateway-protocol-bas.html
+  - id: spcor-qz-210-04
+    objective: "2.6.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R2 (IOS XE, 192.0.2.2) and R8 (192.0.2.1) had an eBGP session with authentication. After a replacement of R8, the session doesn't return. R2 writes this message again and again: `%TCP-6-BADAUTH: No MD5 digest from 192.0.2.1`.
+
+        What should the engineer do?
+    body:
+      options:
+        - { id: a, text: { en: "On R2, enter the key of the session again" } }
+        - { id: b, text: { en: "On R8, configure the key of the session" } }
+        - { id: c, text: { en: "On R8, configure another BGP router ID" } }
+        - { id: d, text: { en: "On R2, permit TCP port 179 from R8" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The message says that the packets of 192.0.2.1 carry no digest at all. R2 expects authentication, and the new R8 doesn't use it. The key is missing on R8."
+      options:
+        a: { en: "R2 already uses authentication, or it wouldn't expect a digest. With two different keys, the message would be `Invalid MD5 digest`." }
+        c: { en: "A duplicate router ID is found later, in the OPEN message. Here, the TCP connection already fails." }
+        d: { en: "The TCP packets of R8 reach R2, because R2 examines them. No filter drops them." }
+    references:
+      - title: "Troubleshoot Border Gateway Protocol Basic Issues - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/218027-troubleshoot-border-gateway-protocol-bas.html
+  - id: spcor-qz-210-05
+    objective: "2.6.1"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        R1 tries to open a BGP session with R9. A capture shows that the TCP connection succeeds each time. R1 then sends its OPEN message, and R9 answers with a notification that refuses this message and closes the connection.
+
+        Which two faults are compatible with this capture? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The two routers have the same BGP router ID" } }
+        - { id: b, text: { en: "An access list on R9 drops TCP port 179" } }
+        - { id: c, text: { en: "R1 has no route to the address of R9" } }
+        - { id: d, text: { en: "R9 has another AS number configured for R1" } }
+        - { id: e, text: { en: "The session is shut down in the configuration of R1" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: "The OPEN message carries the AS number and the router ID of the sender. R9 checks both, and refuses the session if the AS number isn't the configured one or if the router ID is its own."
+      options:
+        b: { en: "The TCP connection wouldn't succeed, and R9 would never see an OPEN message." }
+        c: { en: "R1 couldn't send any packet to R9, so there would be no TCP connection in the capture." }
+        e: { en: "R1 would make no attempt. The capture shows that it opens the connection." }
+    references:
+      - title: "Troubleshoot Border Gateway Protocol Basic Issues - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/218027-troubleshoot-border-gateway-protocol-bas.html
+      - title: "RFC 4271: A Border Gateway Protocol 4 (BGP-4)"
+        url: https://www.rfc-editor.org/rfc/rfc4271.txt
+  - id: spcor-qz-210-06
+    objective: "2.6.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        R2 was installed with a copy of the configuration of another router, and an engineer then adapted it. R1 and R2 can ping each other on their direct link, no access list exists, and OSPF sends hellos on both interfaces. But neither router shows the other in its list of OSPF neighbors. The exhibit compares the two ends.
+
+        Which change brings up the neighbor relationship?
+    exhibits:
+      - id: ex1
+        title: { en: "OSPF on the link between R1 and R2" }
+        body: |
+          ```text
+                               R1 (IOS XR)       R2 (IOS XE)
+          Process ID           CORE              1
+          Router ID            10.0.0.1          10.0.0.1
+          Interface address    10.0.12.1/30      10.0.12.2/30
+          Area                 0                 0
+          Network type         point-to-point    point-to-point
+          Hello / dead         10 / 40           10 / 40
+          Cost                 1                 100
+          Authentication       none              none
+          IP MTU               1500              1500
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The same OSPF cost on both interfaces" } }
+        - { id: b, text: { en: "The broadcast network type on both interfaces" } }
+        - { id: c, text: { en: "Another OSPF router ID on R2" } }
+        - { id: d, text: { en: "The same OSPF process ID on both routers" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "Both routers use the router ID 10.0.0.1. A router ignores a hello that carries its own router ID, so no neighbor appears at all. Everything that a hello must have in common is already the same."
+      options:
+        a: { en: "The cost is a local value for the output direction. It influences the paths, not the neighbor relationship." }
+        b: { en: "The network type is the same on both ends, and point-to-point is right for a link with two routers. The router ID would still be the same." }
+        d: { en: "The process ID is local to each router and isn't sent in the hello." }
+    references:
+      - title: "Troubleshoot OSPF Neighbor Problems - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/open-shortest-path-first-ospf/13699-29.html
+  - id: spcor-qz-210-07
+    objective: "2.6.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        R1 and R9 need an iBGP session between their loopbacks, across a core that uses OSPF. Both have `update-source Loopback0`, and there is no default route. Six differences or faults exist. The engineer repairs a fault only when it stops the progress: from the first attempt until R1 can use the routes of R9.
+
+        In which order do the five blocking faults appear? To answer, move the appropriate faults from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: mtu, text: { en: "A core link drops the large packets that carry the BGP table" } }
+        - { id: asn, text: { en: "R9 has a wrong AS number for its neighbor R1" } }
+        - { id: hold, text: { en: "The hold time is 180 seconds on R1 and 90 seconds on R9" } }
+        - { id: nh, text: { en: "The routes of R9 have an external next hop that R1 can't reach" } }
+        - { id: route, text: { en: "The loopback of R9 is missing in OSPF" } }
+        - { id: acl, text: { en: "An access list in front of R9 drops TCP port 179" } }
+    answer:
+      sequence: [route, acl, asn, mtu, nh]
+    explanation:
+      correct:
+        en: "Without a route to the loopback, no packet leaves. Then the filter stops the TCP connection. When TCP works, the OPEN message is refused because of the AS number. The session is then established with small messages, but it falls while the table is sent. When the routes finally arrive, their next hop makes them unusable."
+      options:
+        hold: { en: "Different hold times aren't a fault: both routers use the smaller value, 90 seconds." }
+    references:
+      - title: "Troubleshoot Border Gateway Protocol Basic Issues - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/218027-troubleshoot-border-gateway-protocol-bas.html
+      - title: "RFC 4271: A Border Gateway Protocol 4 (BGP-4)"
+        url: https://www.rfc-editor.org/rfc/rfc4271.txt
+  - id: spcor-qz-210-08
+    objective: "2.6.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        An operator collects five observations about neighbors on different links and sessions. Everything that an observation doesn't mention is correct.
+
+        Drag the actions on the left to the observations on the right. Each action can be used once or not at all.
+    body:
+      items:
+        - { id: lost, text: { en: "Look for a filter or a fault that drops the packets sent by R1" } }
+        - { id: ok, text: { en: "Do nothing, because this state is normal" } }
+        - { id: mtu, text: { en: "Configure the same MTU on both ends" } }
+        - { id: src, text: { en: "Configure the loopback as the source of the session" } }
+        - { id: tim, text: { en: "Configure the same hello interval on both ends" } }
+        - { id: area, text: { en: "Configure the same area address on both ends" } }
+      targets:
+        - { id: t1, text: { en: "OSPF, broadcast network: R1 and R4 are neither DR nor BDR, and each shows the other in 2-WAY." } }
+        - { id: t2, text: { en: "OSPF: R1 shows R5 in INIT, and R5 doesn't list R1." } }
+        - { id: t3, text: { en: "IS-IS: R1 pads its hellos to 9,000 bytes and shows R6 in Init. R6 accepts 1,500 bytes and lists no neighbor." } }
+        - { id: t4, text: { en: "IS-IS: R1 and R7 are level 1 routers with the NETs 49.0001.0100.0000.0001.00 and 49.0002.0100.0000.0007.00." } }
+        - { id: t5, text: { en: "iBGP between loopbacks: R8 refuses connections that come from the address of a physical interface of R1." } }
+      reuse: false
+    answer:
+      mapping:
+        t1: ok
+        t2: lost
+        t3: mtu
+        t4: area
+        t5: src
+    explanation:
+      correct:
+        en: "Two routers that are neither DR nor BDR stay in 2-WAY. INIT on R1 means that R1 receives the hellos of R5, but R5 doesn't hear R1. The padded hellos of R1 are too large for R6, which drops them. Level 1 needs the same area, and 49.0001 and 49.0002 are different. A BGP router accepts only the addresses configured as neighbors, so R1 must use its loopback. A different hello interval isn't a fault in IS-IS, and no observation mentions it for OSPF."
+    references:
+      - title: "Troubleshoot OSPF Neighbor Problems - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/open-shortest-path-first-ospf/13699-29.html
+      - title: "Configure IS-IS Adjacency and Area Types - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/integrated-intermediate-system-to-intermediate-system-is-is/200293-IS-IS-Adjacency-and-Area-Types.html
+  - id: spcor-qz-210-09
+    objective: "2.6.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 (IOS XR) and R2 (IOS XE) are connected by an untagged Ethernet link. To carry larger packets, an engineer enters `mtu 9000` on both interfaces. No other MTU command exists. Since then, the OSPF neighbors have stayed in EXSTART or EXCHANGE.
+
+        Which comparison explains the fault?
+    body:
+      options:
+        - { id: a, text: { en: "R1 accepts IP packets of 8,986 bytes, less than the 9,000 bytes of R2" } }
+        - { id: b, text: { en: "R2 accepts IP packets of 8,986 bytes, less than the 9,000 bytes of R1" } }
+        - { id: c, text: { en: "R1 accepts IP packets of 9,014 bytes, more than the 9,000 bytes of R2" } }
+        - { id: d, text: { en: "Both accept IP packets of 9,000 bytes, so the MTU isn't the cause" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "On IOS XR, the `mtu` command includes the 14 bytes of the Ethernet header: 9,000 leaves 8,986 bytes for IP. On IOS XE, the same number doesn't include the header. R2 writes 9,000 in its database description packets, and R1 refuses them because its own value is smaller."
+      options:
+        b: { en: "The two systems are reversed. IOS XE doesn't count the Ethernet header in this command." }
+        c: { en: "The 14 bytes are subtracted, not added: they are inside the value of 9,000 on IOS XR. `mtu 9014` would give 9,000 bytes for IP." }
+        d: { en: "The number is the same in the two configurations, but it doesn't have the same meaning on the two systems." }
+    references:
+      - title: "MTU Behavior on Cisco IOS XR and Cisco IOS Routers"
+        url: https://www.cisco.com/c/en/us/support/docs/ios-nx-os-software/ios-xr-software/116350-trouble-ios-xr-mtu-00.html
+      - title: "RFC 2328: OSPF Version 2"
+        url: https://www.rfc-editor.org/rfc/rfc2328.txt
+  - id: spcor-qz-210-10
+    objective: "2.6.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        R1 (IOS XR) and R3 (IOS XE) are connected by one link, which is their only path. IS-IS must carry their loopbacks, and an iBGP session must run between them. Neither the IS-IS adjacency nor the session comes up. Each router can ping the link address of the other. The exhibit compares the two configurations.
+
+        Which two changes on R3 are needed together to bring up the iBGP session? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Configurations of R1 and R3" }
+        body: |
+          ```text
+                              R1                R3
+          IS-IS type          level-1-2         level-1
+          IS-IS area          49.0001           49.0003
+          Network type        point-to-point    point-to-point
+          Hello interval      10                3
+          Interface metric    10                20
+          IP MTU              1500              1500
+          Loopback0           10.0.0.1/32       10.0.0.3/32
+          BGP AS number       64500             64500
+          BGP neighbor        10.0.0.3          10.0.0.1
+          remote-as           64500             64503
+          update-source       Loopback0         Loopback0
+          Hold time           180               90
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Set the IS-IS hello interval to 10 seconds" } }
+        - { id: b, text: { en: "Set the IS-IS metric of the interface to 10" } }
+        - { id: c, text: { en: "Set the IS-IS area address to 49.0001" } }
+        - { id: d, text: { en: "Set the BGP hold time to 180 seconds" } }
+        - { id: e, text: { en: "Set the `remote-as` value for R1 to 64500" } }
+    answer: { optionIds: [c, e] }
+    explanation:
+      correct:
+        en: "R3 speaks level 1 only, and a level 1 adjacency needs the same area address. Without it, the loopbacks aren't known, and BGP can't start. With IS-IS repaired, R3 would still refuse the OPEN message of R1: it expects AS 64503, and R1 is in AS 64500."
+      options:
+        a: { en: "The hello timers of two IS-IS neighbors don't have to match." }
+        b: { en: "The metric is a local value for one direction. It has no effect on the adjacency." }
+        d: { en: "BGP uses the smaller hold time, 90 seconds, on both routers. The difference isn't a fault." }
+    references:
+      - title: "Configure IS-IS Adjacency and Area Types - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/integrated-intermediate-system-to-intermediate-system-is-is/200293-IS-IS-Adjacency-and-Area-Types.html
+      - title: "Troubleshoot Border Gateway Protocol Basic Issues - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/218027-troubleshoot-border-gateway-protocol-bas.html

@@ -1,0 +1,51 @@
+id: encc-3c-bgp-review-backup-tunnel
+objective: "3.3.1"
+type: multi
+difficulty: 3
+status: draft
+stem:
+  en: |
+    R93 has two tunnels to one AWS transit gateway (AS 64593). Tunnel 1, with the peer 169.254.93.1, must carry the traffic in both directions. Tunnel 2, with the peer 169.254.93.5, must be a backup in both directions for the whole campus, 10.92.0.0/15. No route map is applied to tunnel 1.
+
+    Which two corrections does the configuration need? (Choose two.)
+exhibits:
+  - id: ex1
+    title: { en: "R93 configuration (extract)" }
+    body: |
+      ```text
+      ip route 10.92.0.0 255.254.0.0 Null0
+      ip prefix-list SITE permit 10.92.0.0/16
+      route-map T2-OUT permit 10
+       match ip address prefix-list SITE
+       set as-path prepend 65193 65193
+      route-map T2-IN permit 10
+       set local-preference 150
+      router bgp 65193
+       neighbor 169.254.93.1 remote-as 64593
+       neighbor 169.254.93.5 remote-as 64593
+       address-family ipv4
+        network 10.92.0.0 mask 255.254.0.0
+        neighbor 169.254.93.5 route-map T2-IN in
+        neighbor 169.254.93.5 route-map T2-OUT out
+      ```
+body:
+  choose: 2
+  options:
+    - { id: a, text: { en: "Change the prepended ASN from 65193 to 64593" } }
+    - { id: b, text: { en: "Change the prefix list SITE to `permit 10.92.0.0/15`" } }
+    - { id: c, text: { en: "Change the static route to `10.92.0.0 255.255.0.0`" } }
+    - { id: d, text: { en: "Change the local preference in T2-IN to 50" } }
+    - { id: e, text: { en: "Apply T2-IN with `out` and T2-OUT with `in`" } }
+answer: { optionIds: [b, d] }
+explanation:
+  correct:
+    en: "The prefix list permits 10.92.0.0/16, but R93 originates 10.92.0.0/15. The lengths differ, so the implicit deny blocks the only prefix on tunnel 2. The default local preference is 100, so a value of 150 makes R93 prefer tunnel 2 for its own traffic. A value below 100 makes it the backup."
+  options:
+    a: { en: "64593 is the ASN of the transit gateway, which would refuse a route that contains it." }
+    c: { en: "The route must have the same mask as the `network` command, which is 255.254.0.0 for a /15." }
+    e: { en: "The directions are correct: the local preference acts on received routes, and the prepending acts on sent routes." }
+references:
+  - title: "Select BGP Best-path Algorithm"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/13753-25.html
+  - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - Connecting to a Service Provider Using External BGP [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_irg-external-sp-0.html

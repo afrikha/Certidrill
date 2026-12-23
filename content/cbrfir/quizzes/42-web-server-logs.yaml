@@ -1,0 +1,399 @@
+chapter: 42-web-server-logs
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: cbrfir-qz-42-01
+    objective: "4.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Customers sign in to a web application through an HTML form. The application itself checks the passwords, and it logs its security events. The site does not use HTTP authentication.
+
+        Where should an analyst look for the user names of the failed sign-ins?
+    body:
+      options:
+        - { id: a, text: { en: "In the third field of the web server's access log" } }
+        - { id: b, text: { en: "In the request line of each POST in the access log" } }
+        - { id: c, text: { en: "In the events written by the application" } }
+        - { id: d, text: { en: "In the error log, at the default log level" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "Only the application knows which name was typed and whether the password was accepted. The web server sees a request for the login page and an answer, often 200 or 302 in both cases. The events of the application therefore have to be collected with the web logs."
+      options:
+        a: { en: "This field contains the name given through HTTP authentication, which this site does not use. It contains a dash here." }
+        b: { en: "The request line contains the method, the path and the protocol. The fields of the form are in the body, which is not logged." }
+        d: { en: "The error log contains problems met by the web server. A wrong password in a form is not an error for the server." }
+    references:
+      - title: "Logging - OWASP Cheat Sheet Series"
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html
+      - title: "Log Files - Apache HTTP Server Version 2.4"
+        url: https://httpd.apache.org/docs/2.4/logs.html
+
+  # ------------------------------------------------------------------ 2
+  - id: cbrfir-qz-42-02
+    objective: "4.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An analyst wants to find the firewall record that corresponds to the web request in the exhibit. The firewall records its events in UTC, and both clocks are correct.
+
+        Which time should the analyst search for in the firewall log?
+    exhibits:
+      - id: ex1
+        title: { en: "Apache access log entry" }
+        body: |
+          ```text
+          198.51.100.23 - - [19/Nov/2026:00:40:12 +0200] "GET /export HTTP/1.1" 200 88214
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "18 November, 22:40:12" } }
+        - { id: b, text: { en: "19 November, 00:40:12" } }
+        - { id: c, text: { en: "19 November, 02:40:12" } }
+        - { id: d, text: { en: "18 November, 23:40:12" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "The value `+0200` means that the local time of the server is two hours ahead of UTC. Two hours are subtracted: 00:40:12 becomes 22:40:12 on the day before. The date changes too, so a search limited to 19 November would miss the record."
+      options:
+        b: { en: "This is the local time of the server. The offset at the end of the field shows that it is not UTC." }
+        c: { en: "This adds the offset. A positive offset must be subtracted to obtain UTC." }
+        d: { en: "This subtracts only one hour, although the offset is two hours." }
+    references:
+      - title: "Log Files - Apache HTTP Server Version 2.4"
+        url: https://httpd.apache.org/docs/2.4/logs.html
+
+  # ------------------------------------------------------------------ 3
+  - id: cbrfir-qz-42-03
+    objective: "4.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An NGINX proxy passes requests to an Apache server. An unusual request appears in both logs. The NGINX format ends with `$request_time`, and the Apache format ends with `%D`.
+
+        What do the two durations show?
+    exhibits:
+      - id: ex1
+        title: { en: "Same request in the two logs (extracts)" }
+        body: |
+          ```text
+          NGINX    "GET /report?id=[...] HTTP/1.1" 200 3.204
+          Apache   "GET /report?id=[...] HTTP/1.1" 200 3198541
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Apache needed about 53 minutes, and the proxy answered from its cache." } }
+        - { id: b, text: { en: "Apache needed about 3.2 seconds, which is almost the whole duration." } }
+        - { id: c, text: { en: "Apache needed about 3.2 milliseconds, and the proxy caused the delay." } }
+        - { id: d, text: { en: "Apache needed about 32 seconds, so the proxy stopped waiting for it." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "Apache writes `%D` in microseconds: 3,198,541 microseconds are about 3.2 seconds. NGINX writes `$request_time` in seconds with a resolution of milliseconds. The two values agree, so the time was spent behind the proxy, and the analyst looks at the Apache server and its application."
+      options:
+        a: { en: "This reads `%D` as milliseconds. The unit is the microsecond." }
+        c: { en: "This divides by one million instead of one thousand to obtain milliseconds. The value is about 3,199 milliseconds." }
+        d: { en: "This is ten times too much. In addition, the proxy recorded a 200 after 3.204 seconds, not an interrupted wait." }
+    references:
+      - title: "mod_log_config - Apache HTTP Server Version 2.4"
+        url: https://httpd.apache.org/docs/2.4/mod/mod_log_config.html
+      - title: "Module ngx_http_log_module"
+        url: https://nginx.org/en/docs/http/ngx_http_log_module.html
+
+  # ------------------------------------------------------------------ 4
+  - id: cbrfir-qz-42-04
+    objective: "4.2.1"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        After an incident, a team improves the access log format of an Apache server. All the modules delivered with Apache are loaded, and the error log format already contains the log ID of the request. The access log must meet two new requirements:
+
+        - Each error log entry can be linked to the request that caused it.
+        - The total number of bytes sent for each response, with its headers, is known.
+
+        Which two directives should the team add to the access log format? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "`%l`" }
+        - { id: b, text: "`%O`" }
+        - { id: c, text: "`%B`" }
+        - { id: d, text: "`%D`" }
+        - { id: e, text: "`%L`" }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: "`%L` writes the same log ID as in the error log, or a dash if the request produced no entry there. `%O`, from mod_logio, gives the bytes sent with the headers. This value is easier to compare with a firewall or flow record than the size of the body alone."
+      options:
+        a: { en: "In lowercase, this is the remote name supplied by identd in the access log. It is almost always a dash." }
+        c: { en: "This is the size of the response without the headers. It differs from `%b` only by writing 0 instead of a dash." }
+        d: { en: "This is the time taken to serve the request, in microseconds." }
+    references:
+      - title: "mod_log_config - Apache HTTP Server Version 2.4"
+        url: https://httpd.apache.org/docs/2.4/mod/mod_log_config.html
+      - title: "Log Files - Apache HTTP Server Version 2.4"
+        url: https://httpd.apache.org/docs/2.4/logs.html
+
+  # ------------------------------------------------------------------ 5
+  - id: cbrfir-qz-42-05
+    objective: "4.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An analyst knows three requests that attempted path traversal on a web server. One search must find all three of them in the copy of the access log.
+
+        Which command meets this requirement?
+    exhibits:
+      - id: ex1
+        title: { en: "Request lines (truncated)" }
+        body: |
+          ```text
+          "GET /doc?f=../../[...] HTTP/1.1" 403
+          "GET /doc?f=..%2f..%2f[...] HTTP/1.1" 403
+          "GET /doc?f=%2E%2E%2F%2E%2E%2F[...] HTTP/1.1" 200
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "`grep -F '../' access_log`" } }
+        - { id: b, text: { en: "`grep -E '(\\.|%2e){2}(/|%2f)' access_log`" } }
+        - { id: c, text: { en: "`grep -Ei '(\\.\\.|%2e%2e)%2f|%252e%252e' access_log`" } }
+        - { id: d, text: { en: "`grep -Ei '(\\.|%2e){2}(/|%2f)' access_log`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "The expression accepts each dot and the slash in plain or encoded form, and the option `-i` ignores the difference between `%2e` and `%2E`. The request line keeps what the client sent, so a search must cover every form. Here the form that is easiest to miss is the one that received a 200."
+      options:
+        a: { en: "This finds only the first line. The two others do not contain a plain slash after the dots." }
+        b: { en: "Without `-i`, the search is case-sensitive. It misses the third line, whose encoding is in uppercase." }
+        c: { en: "This requires an encoded slash or a double encoding. It misses the first line, which contains `../`." }
+    references:
+      - title: "grep(1) - Linux manual page"
+        url: https://man7.org/linux/man-pages/man1/grep.1.html
+      - title: "Path Traversal | OWASP Foundation"
+        url: https://community.owasp.org/attacks/Path_Traversal
+
+  # ------------------------------------------------------------------ 6
+  - id: cbrfir-qz-42-06
+    objective: "4.2.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A monitoring service reports that an Apache server contacted an unknown external address. The server is now isolated, and its disk image is available with all the web logs. The company knows no path, no source address and no time of entry. It wants to know how the attacker placed a file on the site.
+
+        Each step must use only what the previous steps have produced. In which order should the analyst work? To answer, select the five appropriate actions and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: compare, text: { en: "Compare the creation time of the script on the disk image with the time of the upload request." } }
+        - { id: firstcall, text: { en: "Find the first request for the suspicious script, and note its source address." } }
+        - { id: debug, text: { en: "Set `LogLevel debug` on the server, and wait for the next request of the attacker." } }
+        - { id: copy, text: { en: "Copy the current and rotated logs from the image, and hash them." } }
+        - { id: earlier, text: { en: "Search the earlier requests of the source address for the one that sent the file." } }
+        - { id: body, text: { en: "Read the commands of the attacker in the bodies of the POST requests in the access log." } }
+        - { id: rare, text: { en: "List the scripts that only one or two addresses have requested." } }
+    answer:
+      sequence: [copy, rare, firstcall, earlier, compare]
+    explanation:
+      correct:
+        en: "The logs are preserved first, because every search runs on the copy. The list of rare scripts needs no earlier clue and gives a path. The path leads to a source address and a time, and the address leads to the older upload request. The time of this request can then be compared with the file on the disk, which confirms outside the log how the script arrived."
+      options:
+        debug: { en: "A log level affects only future messages, and nobody can reach the isolated server. It would also change the evidence." }
+        body: { en: "The access log records the request line, the status and the size. It does not contain the body of a POST request." }
+    references:
+      - title: "Log Files - Apache HTTP Server Version 2.4"
+        url: https://httpd.apache.org/docs/2.4/logs.html
+      - title: "Server Software Component: Web Shell, Sub-technique T1505.003 - Enterprise | MITRE ATT&CK®"
+        url: https://attack.mitre.org/techniques/T1505/003/
+
+  # ------------------------------------------------------------------ 7
+  - id: cbrfir-qz-42-07
+    objective: "4.2.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        An analyst summarizes four groups of requests from the access log of `www.example.com`. The directory `/reports/` uses HTTP basic authentication. The page `/login` is a form of the application, which shows the form again after a wrong password.
+
+        Match each group to its most likely explanation. Each explanation can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: normal, text: { en: "Normal use of a protected directory" } }
+        - { id: guessed, text: { en: "Password guessing that probably succeeded" } }
+        - { id: failed, text: { en: "Password guessing without any success" } }
+        - { id: link, text: { en: "Broken link on the site" } }
+        - { id: scan, text: { en: "Scan divided between many sources" } }
+        - { id: backend, text: { en: "Failure of a server behind the proxy" } }
+      targets:
+        - id: t1
+          text: { en: "212 clients on `/reports/`: each one receives a 401 without a user name, then 200 responses with a user name" }
+        - id: t2
+          text: { en: "1,420 clients receive a 404 for the same image, with the referer `https://www.example.com/news`" }
+        - id: t3
+          text: { en: "One client sends 481 `POST /login`: 480 responses 200 of 2,310 bytes, then one 302" }
+        - id: t4
+          text: { en: "210 clients with the same rare user agent request four paths each, all different, and receive only 404" }
+    answer:
+      mapping: { t1: normal, t2: link, t3: guessed, t4: scan }
+    explanation:
+      correct:
+        en: "A client normally receives a 401 first, then repeats the request with credentials, so one 401 before a success is not an attack. Many ordinary clients that follow the same page to one missing image show an error of the site. In a form, the status 200 with a constant size is the refused password, and the change to 302 is the event to examine. A limit for each address does not reveal the last group: the common user agent links the sources. All these readings still need confirmation, for example in the application log."
+      options:
+        failed: { en: "No group shows only refusals. In the group of `/login`, the last response differs from the 480 others." }
+        backend: { en: "A proxy reports this problem with statuses such as 502, which no group contains." }
+    references:
+      - title: "RFC 9110: HTTP Semantics"
+        url: https://www.rfc-editor.org/rfc/rfc9110.html
+      - title: "Active Scanning: Wordlist Scanning, Sub-technique T1595.003 - Enterprise | MITRE ATT&CK®"
+        url: https://attack.mitre.org/techniques/T1595/003/
+
+  # ------------------------------------------------------------------ 8
+  - id: cbrfir-qz-42-08
+    objective: "4.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An analyst looks for the sources that received more than 100,000 bytes in one response with the status 200. The exhibit shows the log and the command. The analyst wants to present its output as the complete list.
+
+        What is wrong with this list?
+    exhibits:
+      - id: ex1
+        title: { en: "Access log in the common format, and command" }
+        body: |
+          ```text
+          198.51.100.23 - - [21/Nov/2026:02:10:05 +0000] "GET /export?m=10 HTTP/1.1" 200 482113
+          198.51.100.140 - - [21/Nov/2026:02:11:40 +0000] "GET /news HTTP/1.1" 200 8120
+          203.0.113.61 - anna smith [21/Nov/2026:02:14:31 +0000] "GET /export?m=11 HTTP/1.1" 200 951220
+          192.0.2.44 - - [21/Nov/2026:02:15:02 +0000] "GET /export?m=12 HTTP/1.1" 302 -
+
+          $ awk '$9 == 200 && $10 > 100000 {print $1}' access_log
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "It contains 198.51.100.140, because awk compares the sizes as text." } }
+        - { id: b, text: { en: "It contains 192.0.2.44, because awk reads the dash as a large size." } }
+        - { id: c, text: { en: "It lacks 203.0.113.61, because the user name moves the later fields." } }
+        - { id: d, text: { en: "It lacks 198.51.100.23, because awk numbers the fields from zero." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "awk separates fields at spaces. The user name `anna smith` takes two fields, so in this line the status is field 10 and the size field 11. Field 9 contains the end of the request line, and the condition fails without any message. The largest response is therefore missing. Lines with an unexpected number of fields must be counted and read separately."
+      options:
+        a: { en: "The size looks like a number and is compared with a number, so the comparison is numeric: 8,120 is below 100,000." }
+        b: { en: "The status of this line is 302, so the first condition already excludes it." }
+        d: { en: "The first field is `$1`, and `$0` is the whole line. The status and the size of this line are in fields 9 and 10." }
+    references:
+      - title: "awk(1p) - Linux manual page"
+        url: https://man7.org/linux/man-pages/man1/awk.1p.html
+      - title: "Log Files - Apache HTTP Server Version 2.4"
+        url: https://httpd.apache.org/docs/2.4/logs.html
+
+  # ------------------------------------------------------------------ 9
+  - id: cbrfir-qz-42-09
+    objective: "4.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Requests from the internet reach an Apache server through two NGINX proxies of the company: first EDGE1, then LB1. Both proxies use the configuration in the exhibit, and neither uses the realip module. Apache does not use mod_remoteip. The access logs of the proxies are lost, but the log of the internet firewall in front of EDGE1 is complete. The firewall does not translate the source addresses.
+
+        Which source address should the analyst search for in the firewall log?
+    exhibits:
+      - id: ex1
+        title: { en: "Proxy configuration and Apache log" }
+        body: |
+          ```text
+          EDGE1 10.0.5.4 and LB1 10.0.6.4, NGINX
+            proxy_set_header  X-Forwarded-For  $proxy_add_x_forwarded_for;
+
+          Apache
+            LogFormat "%h %t \"%r\" %>s %b \"%{X-Forwarded-For}i\"" fwd
+
+            10.0.6.4 [22/Nov/2026:03:27:18 +0000] "POST /admin/export HTTP/1.1" 200 90112
+            "192.0.2.77, 198.51.100.200, 203.0.113.61, 10.0.5.4"
+          ```
+    body:
+      options:
+        - { id: a, text: "192.0.2.77" }
+        - { id: b, text: "203.0.113.61" }
+        - { id: c, text: "198.51.100.200" }
+        - { id: d, text: "10.0.5.4" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "Each proxy adds the address of its own client at the end of the header. LB1 added 10.0.5.4, which is EDGE1, and EDGE1 added 203.0.113.61, which opened the connection from the internet. The list is therefore read from right to left, as far as the last address written by a trusted proxy. The two addresses on the left were already in the request, so the client may have invented them."
+      options:
+        a: { en: "The first address is often presented as the real client. Here it came with the request, and no trusted proxy confirms it." }
+        c: { en: "This address was also in the header when the request reached EDGE1. It can be a false address or an unverified proxy." }
+        d: { en: "This is EDGE1, seen by LB1. The firewall log shows it as the destination, not as the source." }
+    references:
+      - title: "Module ngx_http_proxy_module"
+        url: https://nginx.org/en/docs/http/ngx_http_proxy_module.html
+      - title: "mod_remoteip - Apache HTTP Server Version 2.4"
+        url: https://httpd.apache.org/docs/2.4/mod/mod_remoteip.html
+
+  # ------------------------------------------------------------------ 10
+  - id: cbrfir-qz-42-10
+    objective: "4.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An analyst writes a report about the requests in the exhibit. The page `/item` displays one article and normally returns about 2,100 bytes. Both logs are complete, and mod_unique_id is not loaded. No database log or application log is available yet.
+
+        Which three statements can the report present as established? (Choose three.)
+    exhibits:
+      - id: ex1
+        title: { en: "Apache logs (extracts, 23 November 2026, UTC)" }
+        body: |
+          ```text
+          LogFormat "%h %t \"%r\" %>s %b %L"        (date omitted below)
+
+          203.0.113.61 [01:19:58] "GET /item?id=7 HTTP/1.1" 200 2131 -
+          203.0.113.61 [01:20:04] "GET /item?id=7%27 HTTP/1.1" 500 530 Wk1aQ7
+          203.0.113.61 [01:26:40] "GET /item?id=7%20UNION%20[...] HTTP/1.1" 200 241877 -
+          203.0.113.61 [01:31:15] "POST /search HTTP/1.1" 200 241690 -
+
+          Error log, only entry from 01:15 to 01:35
+          [01:20:04] [cgi:error] [Wk1aQ7] [client 203.0.113.61:50122]
+          database error: syntax error in query [...]
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "The request of 01:20:04 caused a query error, which the server recorded." } }
+        - { id: b, text: { en: "The response of 01:26:40 contained the accounts of the customers." } }
+        - { id: c, text: { en: "The response of 01:26:40 was far larger than a normal page for one article." } }
+        - { id: d, text: { en: "The request of 01:31:15 carried the same SQL keywords in its body." } }
+        - { id: e, text: { en: "The request of 01:26:40 produced no entry in the error log." } }
+        - { id: f, text: { en: "The request of 01:31:15 was harmless, because its log ID is a dash." } }
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: "The ID `Wk1aQ7` links the 500 of 01:20:04 to the syntax error: the quote `%27` reached the query. The response of 01:26:40 is more than 100 times larger than the normal one, so a disclosure of data is probable and must be investigated. The dash written by `%L` means that nothing was logged in the error log for this request. An injection that works often produces no error, so this silence does not reassure."
+      options:
+        b: { en: "The size shows that much more data left the server, not which data. The query must be found in the database log, or repeated in a test environment." }
+        d: { en: "The similar size makes this a good hypothesis, but the access log does not record the body of a POST request." }
+        f: { en: "The dash only says that this request has no entry in the error log. The large response of an unusual client still has to be explained." }
+    references:
+      - title: "mod_log_config - Apache HTTP Server Version 2.4"
+        url: https://httpd.apache.org/docs/2.4/mod/mod_log_config.html
+      - title: "SQL Injection | OWASP Foundation"
+        url: https://community.owasp.org/attacks/SQL_Injection

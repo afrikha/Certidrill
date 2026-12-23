@@ -1,0 +1,46 @@
+id: spcor-4c-shr-xr-service-not-in-bgp
+objective: "4.3.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The DNS servers of a provider, 203.0.113.64/27, are connected to PE1 (IOS XR) in the global table. PE1 must copy this prefix into the VRF HOSPITAL. After the commit of the configuration in the exhibit, the VRF still doesn't have it. PE1 can reach the servers. The VRF already has its route distinguisher under BGP.
+
+    What should be added?
+exhibits:
+  - id: ex1
+    title: { en: "PE1, IOS XR" }
+    body: |
+      ```text
+      route-policy DNS-ONLY
+        if destination in (203.0.113.64/27) then
+          pass
+        endif
+      end-policy
+      !
+      vrf HOSPITAL
+       address-family ipv4 unicast
+        import from default-vrf route-policy DNS-ONLY
+      !
+      router bgp 64500
+       address-family ipv4 unicast
+        network 10.0.0.1/32
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`import route-target 64500:10` in the VRF HOSPITAL" } }
+    - { id: b, text: { en: "`export to default-vrf route-policy DNS-ONLY` in the VRF HOSPITAL" } }
+    - { id: c, text: { en: "`network 203.0.113.64/27` in the VRF HOSPITAL of BGP" } }
+    - { id: d, text: { en: "`network 203.0.113.64/27` in the global IPv4 unicast family of BGP" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "`import from default-vrf` copies routes from the global BGP table. The prefix is a connected route, and no `network` line puts it in BGP: only 10.0.0.1/32 is there. Once the prefix is in the global BGP table, the policy passes it and the VRF imports it."
+  options:
+    a: { en: "Route targets select VPN routes. A route of the global table has none." }
+    b: { en: "This is the other direction: it copies routes of the VRF into the global table." }
+    c: { en: "The prefix isn't in the routing table of the VRF, so this line has nothing to announce." }
+references:
+  - title: "Configure Route Leak between GRT and VRF with IOS XR - Cisco"
+    url: https://www.cisco.com/c/en/us/support/docs/ios-nx-os-software/ios-xr-software/218336-configure-route-leak-between-grt-and-vrf.html

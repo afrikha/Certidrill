@@ -1,0 +1,44 @@
+id: dcit-4a-enc-duplicate-names
+objective: "4.2.3"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The script in the exhibit runs without an error, and the APIC accepts the request. The tenant and BD-APP exist after the run, but BD-WEB is missing.
+
+    What is the cause?
+exhibits:
+  - id: ex1
+    title: { en: "Script (extract)" }
+    body: |
+      ```python
+      text = """{"fvTenant": {
+        "attributes": {"name": "PROD"},
+        "children": [
+          {"fvBD": {"attributes": {"name": "BD-WEB"}},
+           "fvBD": {"attributes": {"name": "BD-APP"}}}
+        ]}}"""
+      payload = json.loads(text)
+      r = session.post(apic + "/api/mo/uni.json", json=payload)
+      r.raise_for_status()
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The APIC creates only one bridge domain in each POST request" } }
+    - { id: b, text: { en: "The parser kept only the last of the two `fvBD` names in one object" } }
+    - { id: c, text: { en: "The element `attributes` of the tenant comes before `children`" } }
+    - { id: d, text: { en: "The two bridge domains need a VRF before the APIC accepts them" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "The two bridge domains are in the same JSON object, so the name `fvBD` is repeated. By default, `json.loads()` keeps the last value of a repeated name and raises no error. Each bridge domain must be in its own object in the list `children`."
+  options:
+    a: { en: "One request can create many objects. They are separate elements of the list `children`." }
+    c: { en: "This is the order that the APIC needs. The other order would give an error." }
+    d: { en: "The two bridge domains have the same properties, and BD-APP was created without a VRF." }
+references:
+  - title: "json — JSON encoder and decoder — Python 3.15.3 documentation"
+    url: https://docs.python.org/3/library/json.html
+  - title: "RFC 8259: The JavaScript Object Notation (JSON) Data Interchange Format"
+    url: https://www.rfc-editor.org/rfc/rfc8259

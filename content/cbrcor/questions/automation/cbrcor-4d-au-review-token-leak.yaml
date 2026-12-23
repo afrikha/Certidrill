@@ -1,0 +1,46 @@
+id: cbrcor-4d-au-review-token-leak
+objective: "4.9.1"
+type: multi
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A reviewer checks the script in the exhibit before it goes to production. `read_secret` is a function of the company that reads a value from the secrets manager. The output of the script is kept in a central log.
+
+    Which two parts of the script can disclose the token? (Choose two.)
+exhibits:
+  - id: ex1
+    title: { en: "get_indicators.py" }
+    body: |
+      ```text
+      1  import requests
+      2
+      3  URL = "https://soar.example.com/v1/indicators"
+      4  TOKEN = read_secret("soar/indicators")
+      5
+      6  r = requests.get(URL, params={"type": "ip"},
+      7                   headers={"X-Auth-Token": TOKEN}, timeout=(3.05, 30), verify=False)
+      8  print(r.request.headers)
+      9  r.raise_for_status()
+      ```
+body:
+  choose: 2
+  options:
+    - { id: a, text: { en: "`timeout=(3.05, 30)` on line 7" } }
+    - { id: b, text: { en: "`params={\"type\": \"ip\"}` on line 6" } }
+    - { id: c, text: { en: "`verify=False` on line 7" } }
+    - { id: d, text: { en: "`print(r.request.headers)` on line 8" } }
+    - { id: e, text: { en: "`r.raise_for_status()` on line 9" } }
+answer: { optionIds: [c, d] }
+explanation:
+  correct:
+    en: "With `verify=False`, the script accepts any certificate, so an attacker on the path can pose as the API and receive the token. Line 8 writes the request headers, token included, to the central log. The script should verify the certificate, if necessary with the company's CA file, and log no header that carries a secret."
+  options:
+    a: { en: "This limits the waiting time. It has no effect on the secrecy of the token." }
+    b: { en: "This adds a filter to the URL. It contains no secret." }
+    e: { en: "This stops the script on a 4xx or 5xx code. The message contains the code and the URL, not the headers." }
+references:
+  - title: "Advanced Usage — Requests 2.34.2 documentation"
+    url: https://requests.readthedocs.io/en/latest/user/advanced/
+  - title: "Secrets Management - OWASP Cheat Sheet Series"
+    url: https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html

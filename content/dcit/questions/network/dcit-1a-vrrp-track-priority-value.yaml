@@ -1,0 +1,48 @@
+id: dcit-1a-vrrp-track-priority-value
+objective: "1.1.4"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The uplink Ethernet1/49 of N9K-1 fails, but N9K-1 stays primary for the VRRP group 70, and the external traffic of the hosts is lost. The exhibit shows the configuration of both switches. All other settings are the defaults.
+
+    Why doesn't N9K-2 take over?
+exhibits:
+  - id: ex1
+    title: { en: "VRRP configuration" }
+    body: |
+      ```text
+      N9K-1
+      interface Vlan70
+        ip address 10.70.0.2/24
+        vrrp 70
+          priority 200
+          track interface ethernet 1/49 priority 150
+          address 10.70.0.1
+          no shutdown
+      N9K-2
+      interface Vlan70
+        ip address 10.70.0.3/24
+        vrrp 70
+          priority 120
+          address 10.70.0.1
+          no shutdown
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The priority of N9K-1 falls by 150, to 50, but preemption is disabled by default" } }
+    - { id: b, text: { en: "The interface tracking of VRRP works only for Layer 2 interfaces" } }
+    - { id: c, text: { en: "The priority of N9K-1 becomes 150, which is still higher than that of N9K-2" } }
+    - { id: d, text: { en: "The priority of N9K-1 becomes 254, because it owns the virtual address" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "When the tracked interface goes down, VRRP gives the group the priority set in the `track` command. This value replaces 200, and 150 is higher than the 120 of N9K-2. The tracking priority must be lower than 120. HSRP works differently: its object tracking subtracts a decrement."
+  options:
+    a: { en: "The `priority` value of the `track` command is the new priority, not a decrement. VRRP also enables preemption by default." }
+    b: { en: "It is the opposite: VRRP doesn't support the tracking of Layer 2 interfaces. Ethernet1/49 is a routed interface." }
+    d: { en: "The address owner has priority 255, and 10.70.0.1 isn't the address of either SVI." }
+references:
+  - title: "Cisco Nexus 9000 Series NX-OS Unicast Routing Configuration Guide, Release 10.6(x) - Configure VRRP [Cisco Nexus 9000 Series Switches] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/unicast-routing-configuration/cisco-nexus-9000-series-nx-os-unicast-routing-configuration-guide/m_configuring_vrrp.html

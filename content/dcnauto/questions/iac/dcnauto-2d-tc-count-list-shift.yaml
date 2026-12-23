@@ -1,0 +1,47 @@
+id: dcnauto-2d-tc-count-list-shift
+objective: "2.4.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The configuration of the exhibit is applied, and the three bridge domains exist on the APIC. An engineer removes `"110"` from the variable `vlans` and changes nothing else. With this provider, a new `name` forces the replacement of a bridge domain.
+
+    Which summary does the next `terraform plan` display?
+exhibits:
+  - id: ex1
+    title: { en: "main.tf (excerpt)" }
+    body: |
+      ```text
+      variable "vlans" {
+        default = ["110", "120", "130"]
+      }
+
+      resource "aci_bridge_domain" "seg" {
+        count        = length(var.vlans)
+        parent_dn    = aci_tenant.prod.id
+        name         = "VLAN${var.vlans[count.index]}-BD"
+        arp_flooding = "yes"
+      }
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`Plan: 0 to add, 0 to change, 1 to destroy.`" } }
+    - { id: b, text: { en: "`Plan: 0 to add, 2 to change, 1 to destroy.`" } }
+    - { id: c, text: { en: "`Plan: 2 to add, 0 to change, 3 to destroy.`" } }
+    - { id: d, text: { en: "`Plan: 3 to add, 0 to change, 3 to destroy.`" } }
+answer:
+  optionId: c
+explanation:
+  correct:
+    en: |
+      With `count`, Terraform identifies the instances by position. After the change, `seg[0]` must be named `VLAN120-BD` and `seg[1]` must be named `VLAN130-BD`. The name is part of the distinguished name, so both instances are replaced, and `seg[2]` is destroyed: 2 to add and 3 to destroy. With `for_each` and the VLAN as the key, only the bridge domain of VLAN 110 would be destroyed.
+  options:
+    a: { en: "This would be the result with `for_each` and the VLAN as the key. With `count`, the positions of the other elements change too." }
+    b: { en: "The name of an ACI object can't be changed in place, because it is part of the distinguished name." }
+    d: { en: "Only two elements remain in the list, so only two objects are created." }
+references:
+  - title: "count reference | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/language/meta-arguments/count
+  - title: "for_each meta-argument reference | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/language/meta-arguments/for_each

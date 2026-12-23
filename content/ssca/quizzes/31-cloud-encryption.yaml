@@ -1,0 +1,371 @@
+chapter: 31-cloud-encryption
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: ssca-qz-31-01
+    objective: "3.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company keeps reports in an Amazon S3 bucket that uses the default server-side encryption of the service. An employee sends a partner a presigned URL, which gives access to one report. The partner has no encryption key.
+
+        What does the partner receive when they open the URL?
+    body:
+      options:
+        - { id: a, text: { en: "The encrypted report, with a wrapped data key" } }
+        - { id: b, text: { en: "The report in clear, decrypted by the service" } }
+        - { id: c, text: { en: "An error, because the partner has no key" } }
+        - { id: d, text: { en: "The encrypted report, without any key" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "Server-side encryption is transparent to an authorized request: S3 encrypts the object when it writes it to disk and decrypts it when somebody with access downloads it. A presigned URL works the same way for encrypted and unencrypted objects. This encryption therefore protects the storage media; it doesn't replace access control."
+      options:
+        a: { en: "S3 never hands over the stored ciphertext and the data key with this type of encryption. Decryption takes place inside the service." }
+        c: { en: "The keys of the default encryption belong to S3. A requester needs a permission, not a key." }
+        d: { en: "A reader would get ciphertext if the company had encrypted the report itself, before the upload." }
+    references:
+      - title: "Protecting data with server-side encryption - Amazon Simple Storage Service"
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/serv-side-encryption.html
+
+  # ------------------------------------------------------------------ 2
+  - id: ssca-qz-31-02
+    objective: "3.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Two VPN gateways protect all the traffic between a branch network and a cloud virtual network with IPsec. The hosts on both sides know nothing about IPsec, and no other tunnel exists between the gateways.
+
+        Which IPsec mode do the security associations between the gateways use?
+    body:
+      options:
+        - { id: a, text: { en: "Transport mode, with one association for both directions" } }
+        - { id: b, text: { en: "Transport mode, with one association per direction" } }
+        - { id: c, text: { en: "Tunnel mode, with one association for both directions" } }
+        - { id: d, text: { en: "Tunnel mode, with one association per direction" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "RFC 4301 requires tunnel mode as soon as one end of the association is a security gateway that acts for a network: the whole original packet travels inside a new one. An association is a one-way connection, so typical two-way traffic needs a pair, which IKE creates. The exception for transport mode concerns a tunnel that already exists, such as GRE, between the gateways."
+      options:
+        a: { en: "A security association is one-way: a pair is needed. Transport mode doesn't fit gateways that forward the packets of other hosts." }
+        b: { en: "Transport mode protects the payload of the gateway's own packets. Here, the packets belong to hosts behind the gateways." }
+        c: { en: "The mode is right, but a security association protects one direction only. IKE creates pairs." }
+    references:
+      - title: "RFC 4301: Security Architecture for the Internet Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc4301.html
+
+  # ------------------------------------------------------------------ 3
+  - id: ssca-qz-31-03
+    objective: "3.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The bucket policy in the exhibit protects an Amazon S3 bucket. The security team now asks that clients that connect with TLS 1.2 are refused as well, so that only TLS 1.3 is accepted.
+
+        What should the administrator do?
+    exhibits:
+      - id: ex1
+        title: { en: "Bucket policy of example-claims" }
+        body: |
+          ```text
+          Effect:      Deny
+          Principal:   *
+          Action:      s3:*
+          Resource:    arn:aws:s3:::example-claims
+                       arn:aws:s3:::example-claims/*
+          Condition:   Bool   aws:SecureTransport = "false"
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Add a Deny statement with the `s3:TlsVersion` condition key" } }
+        - { id: b, text: { en: "Set `aws:SecureTransport` to `\"true\"` in the Deny statement" } }
+        - { id: c, text: { en: "Change the default encryption of the bucket to SSE-KMS" } }
+        - { id: d, text: { en: "Keep the policy, because it already refuses TLS 1.2" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "`aws:SecureTransport` separates HTTP from HTTPS, whatever the TLS version. The `s3:TlsVersion` condition key compares the version that the client uses, so a second Deny statement for versions lower than 1.3 meets the new requirement. The first statement stays, because it refuses plain HTTP."
+      options:
+        b: { en: "The statement would then refuse every HTTPS request, TLS 1.3 included, and no longer refuse HTTP." }
+        c: { en: "The type of encryption at rest has no effect on the protocol version of the connection." }
+        d: { en: "`aws:SecureTransport` only says whether the request used TLS. A TLS 1.2 request isn't matched by this Deny statement." }
+    references:
+      - title: "Bucket policy examples using condition keys - Amazon Simple Storage Service"
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/amazon-s3-policy-keys.html
+      - title: "Protecting data in transit with encryption - Amazon Simple Storage Service"
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingEncryptionInTransit.html
+
+  # ------------------------------------------------------------------ 4
+  - id: ssca-qz-31-04
+    objective: "3.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An application uses envelope encryption: a KMS key wraps one data key for each file. A plaintext data key was written to a debug log that many people can read. The KMS key itself is safe.
+
+        What should the team do to protect the file again?
+    body:
+      options:
+        - { id: a, text: { en: "Rotate the KMS key that wraps the data key" } }
+        - { id: b, text: { en: "Wrap the same data key with a second KMS key" } }
+        - { id: c, text: { en: "Encrypt the file again with a new data key" } }
+        - { id: d, text: { en: "Disable the KMS key until the log is deleted" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "The data key encrypts the file directly, so anybody who holds it can decrypt the file without the KMS key. Rotating the KMS key neither rotates the data keys that it generated nor encrypts the data again. Only a new encryption with a new data key makes the leaked key useless for the protected file."
+      options:
+        a: { en: "Rotation creates new material for the KMS key. AWS states that it doesn't mitigate the effect of a compromised data key." }
+        b: { en: "The wrapping protects the stored copy of the data key. The people who read the log already have the key in plaintext." }
+        d: { en: "The leaked data key opens the file without any call to the key management service, so disabling the KMS key blocks only the legitimate readers." }
+    references:
+      - title: "Rotate AWS KMS keys - AWS Key Management Service"
+        url: https://docs.aws.amazon.com/kms/latest/developerguide/rotate-keys.html
+
+  # ------------------------------------------------------------------ 5
+  - id: ssca-qz-31-05
+    objective: "3.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company reaches its Azure virtual network through an ExpressRoute circuit provisioned by a connectivity provider. A regulation now requires the encryption of all the traffic between the company's network and the virtual network. The circuit must stay.
+
+        Which solution should the company choose?
+    body:
+      options:
+        - { id: a, text: { en: "MACsec on the circuit, with a key in Azure Key Vault" } }
+        - { id: b, text: { en: "An IPsec tunnel over the private peering of the circuit" } }
+        - { id: c, text: { en: "A GRE tunnel over the private peering of the circuit" } }
+        - { id: d, text: { en: "No change, because an ExpressRoute circuit is private" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "By default, ExpressRoute doesn't encrypt traffic. MACsec encrypts a physical link and is available only on ExpressRoute Direct ports, so it isn't possible on this circuit. An IPsec tunnel between the company's VPN gateway and Azure VPN Gateway, over the private peering, encrypts all the IP traffic up to the virtual network and keeps the circuit."
+      options:
+        a: { en: "Microsoft offers MACsec on ExpressRoute Direct only, not on a circuit provisioned by a provider." }
+        c: { en: "GRE encapsulates packets and gives no confidentiality." }
+        d: { en: "Private doesn't mean encrypted: by default, the traffic over an ExpressRoute connection isn't encrypted." }
+    references:
+      - title: "About encryption for Azure ExpressRoute | Microsoft Learn"
+        url: https://learn.microsoft.com/en-us/azure/expressroute/expressroute-about-encryption
+
+  # ------------------------------------------------------------------ 6
+  - id: ssca-qz-31-06
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        During an incident, a team disables the customer managed KMS key that protects an Amazon EBS volume. The exhibit shows the timeline. The team hadn't changed anything else on the volume or the instance (EC2 virtual machine).
+
+        Which two statements describe the situation? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Incident timeline" }
+        body: |
+          ```text
+          09:00  Encrypted volume attached to the instance; application running
+          10:00  KMS key of the volume disabled
+          10:10  First check of the application
+          11:00  Volume detached
+          11:05  Volume attached to a second instance
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "At 10:10, the instance reads and writes the volume without error" } }
+        - { id: b, text: { en: "At 10:10, the data on the volume is stored without encryption" } }
+        - { id: c, text: { en: "At 11:05, the attachment works, because the data key is unchanged" } }
+        - { id: d, text: { en: "Enabling the key again makes the volume usable" } }
+        - { id: e, text: { en: "The data is lost, because a disabled key can't be recovered" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: "When the volume is attached, the KMS key decrypts the volume's data key, and this data key then stays in the instance's hardware. Disabling the KMS key therefore has no immediate effect on the running instance. After the volume is detached, the data key is removed: the next attachment needs the KMS key and fails until it is usable again. The team must not take the working instance as a proof that the key isn't needed."
+      options:
+        b: { en: "The instance keeps encrypting its disk operations with the data key that it received when the volume was attached." }
+        c: { en: "The stored data key is wrapped. It can't be used until the KMS key decrypts it, and this key is disabled." }
+        e: { en: "A disabled key can be enabled again. Only a completed deletion makes the data unrecoverable." }
+    references:
+      - title: "How unusable KMS keys affect data keys - AWS Key Management Service"
+        url: https://docs.aws.amazon.com/kms/latest/developerguide/unusable-kms-keys.html
+      - title: "Delete an AWS KMS key - AWS Key Management Service"
+        url: https://docs.aws.amazon.com/kms/latest/developerguide/deleting-keys.html
+
+  # ------------------------------------------------------------------ 7
+  - id: ssca-qz-31-07
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Employees in a branch use a web application in a cloud virtual network. The exhibit describes the path of a request.
+
+        Match each section of the path with the protection that the request has there. Each protection can be used once, more than once, or not at all.
+    exhibits:
+      - id: ex1
+        title: { en: "Path of a request" }
+        body: |
+          ```text
+          Browser          https://orders.example.com
+          Branch router    Site-to-site IPsec tunnel to the cloud VPN gateway;
+                           all traffic to the virtual network uses it
+          Load balancer    HTTPS listener with the application's certificate;
+                           target group with the HTTP protocol
+          Web server       In the virtual network, port 80
+          ```
+    body:
+      reuse: true
+      items:
+        - { id: both, text: { en: "TLS and IPsec" } }
+        - { id: tls, text: { en: "TLS only" } }
+        - { id: ips, text: { en: "IPsec only" } }
+        - { id: none, text: { en: "Neither TLS nor IPsec" } }
+      targets:
+        - { id: t1, text: { en: "From the employee's laptop to the branch router" } }
+        - { id: t2, text: { en: "From the branch router to the cloud VPN gateway" } }
+        - { id: t3, text: { en: "From the cloud VPN gateway to the load balancer" } }
+        - { id: t4, text: { en: "From the load balancer to the web server" } }
+    answer:
+      mapping: { t1: tls, t2: both, t3: tls, t4: none }
+    explanation:
+      correct:
+        en: "The browser opens a TLS connection that ends on the HTTPS listener: the load balancer decrypts the request. IPsec exists only between its two endpoints, the branch router and the cloud VPN gateway, where it carries the TLS packets. Behind the VPN gateway, the request is still inside TLS up to the load balancer. The last section uses an HTTP target group, so the request travels without TLS, and the IPsec tunnel ended earlier."
+    references:
+      - title: "Create an HTTPS listener for your Application Load Balancer - Elastic Load Balancing"
+        url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/create-https-listener.html
+      - title: "RFC 4301: Security Architecture for the Internet Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc4301.html
+
+  # ------------------------------------------------------------------ 8
+  - id: ssca-qz-31-08
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        An Amazon S3 bucket uses SSE-KMS with the customer managed key `old-key`. The company must move all the objects to a new key and then remove `old-key` for good. The copy job doesn't name any key: the copies use the default encryption of the bucket. A forgotten use of `old-key` must be found while it is still possible to go back at once.
+
+        Which five steps should the company perform, and in which order? To answer, move the appropriate steps from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: dis, text: { en: "Disable `old-key` and watch for requests that fail." } }
+        - { id: copy, text: { en: "Copy the existing objects in place." } }
+        - { id: del, text: { en: "Schedule the deletion of `old-key`." } }
+        - { id: rot, text: { en: "Rotate the key material of `old-key`." } }
+        - { id: new, text: { en: "Create the new KMS key and its key policy." } }
+        - { id: def, text: { en: "Set the default encryption of the bucket to the new key." } }
+        - { id: off, text: { en: "Disable the server-side encryption of the bucket." } }
+    answer:
+      sequence: [new, def, copy, dis, del]
+    explanation:
+      correct:
+        en: "The new key must exist before the bucket can name it. The default encryption comes before the copy, because the copies take the key of the bucket; changing the default alone leaves the existing objects as they are. Disabling `old-key` then reveals a forgotten use, and the key can be enabled again at once. The deletion comes last: when its waiting period ends, everything still encrypted under the key is unrecoverable."
+      options:
+        rot: { en: "Rotation keeps the same KMS key with new key material. It doesn't move any object to another key, and `old-key` would still be needed." }
+        off: { en: "Every S3 bucket has default encryption. The change concerns the key, not the encryption itself." }
+    references:
+      - title: "Protecting data with encryption - Amazon Simple Storage Service"
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingEncryption.html
+      - title: "Delete an AWS KMS key - AWS Key Management Service"
+        url: https://docs.aws.amazon.com/kms/latest/developerguide/deleting-keys.html
+
+  # ------------------------------------------------------------------ 9
+  - id: ssca-qz-31-09
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A passive sensor on a company's internet link reads TLS handshakes and doesn't decrypt anything. The administrator compares two of its records, shown in the exhibit. Both connections succeeded, and the packets were captured completely.
+
+        Why is the certificate missing from the second record?
+    exhibits:
+      - id: ex1
+        title: { en: "Records of the sensor" }
+        body: |
+          ```text
+          Field                 Connection 1          Connection 2
+          Version               TLS 1.2               TLS 1.3
+          Server name (client)  files.example.com     crm.example.net
+          ServerHello           Seen                  Seen
+          Server certificate    CN=files.example.com  Not seen
+          Application data      Encrypted             Encrypted
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The server skipped its authentication, which is optional in TLS 1.3" } }
+        - { id: b, text: { en: "The client sent its request as early data, before the certificate" } }
+        - { id: c, text: { en: "The client and the server used a certificate without a public name" } }
+        - { id: d, text: { en: "The server sent it encrypted, as TLS 1.3 does after the ServerHello" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "In TLS 1.3, all handshake messages after the ServerHello are encrypted, and the certificate is one of them. In TLS 1.2, the server sends its certificate in clear, so the sensor could read it. The server name is still visible in both records, because the client sends it in its first message, before any key exists. Tools that rely on certificates seen on the path lose this information with TLS 1.3."
+      options:
+        a: { en: "In TLS, the server side is always authenticated. The authentication of the client is the optional one." }
+        b: { en: "Early data is application data sent with the first message. It doesn't explain a missing field: the certificate is hidden in any TLS 1.3 handshake." }
+        c: { en: "The sensor could still read such a certificate if it were sent in clear, as in the first record." }
+    references:
+      - title: "RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3"
+        url: https://www.rfc-editor.org/rfc/rfc9846.html
+
+  # ------------------------------------------------------------------ 10
+  - id: ssca-qz-31-10
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An auditor compares the requirements of a company with the design of its AWS environment, shown in the exhibit.
+
+        Which two requirements does the design fail to meet? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Design" }
+        body: |
+          ```text
+          Path to AWS      Direct Connect dedicated connection, MACsec enabled between
+                           the data center and the Direct Connect location; no VPN
+          Storage          Amazon S3, SSE-KMS with a customer managed key;
+                           the application uploads the files as they are
+          Key              Policy managed by the company; use logged in AWS CloudTrail
+          Bucket policy    Deny for all requests with aws:SecureTransport = "false"
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Every use of the key that protects the stored files can be audited" } }
+        - { id: b, text: { en: "One encrypted tunnel covers the path from the company's gateway to a gateway of its cloud network" } }
+        - { id: c, text: { en: "Requests to the storage service over plain HTTP are refused" } }
+        - { id: d, text: { en: "The provider's storage service never handles the files in clear" } }
+        - { id: e, text: { en: "The company can stop the use of the storage key at any time" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: "MACsec protects one Layer 2 link, here from the data center to the Direct Connect location. A tunnel from gateway to gateway needs an IPsec VPN over the connection. With SSE-KMS, the storage service itself encrypts and decrypts the files, so it handles them in clear, even if the company controls the key; only client-side encryption, before the upload, prevents this. The customer managed key gives audit and control, and the bucket policy refuses HTTP."
+      options:
+        a: { en: "Requests to a customer managed key are recorded in AWS CloudTrail, so the company can audit them." }
+        c: { en: "The Deny statement on `aws:SecureTransport` false refuses HTTP for every identity." }
+        e: { en: "The key is a customer managed key: the company can disable it." }
+    references:
+      - title: "Encryption in AWS Direct Connect - AWS Direct Connect"
+        url: https://docs.aws.amazon.com/directconnect/latest/UserGuide/encryption-in-transit.html
+      - title: "Protecting data with encryption - Amazon Simple Storage Service"
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingEncryption.html

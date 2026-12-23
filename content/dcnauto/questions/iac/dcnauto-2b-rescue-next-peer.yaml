@@ -1,0 +1,50 @@
+id: dcnauto-2b-rescue-next-peer
+objective: "2.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The play in the exhibit runs against the vPC peers N9K-1 and N9K-2, in that order. On N9K-1, the condition on `show vpc` is still false after all retries, and the rollback in `rescue` succeeds.
+
+    What happens next?
+exhibits:
+  - id: play
+    title: { en: "Playbook" }
+    body: |
+      ```yaml
+      - hosts: vpc_pair
+        gather_facts: false
+        serial: 1
+        tasks:
+          - block:
+              - cisco.nxos.nxos_rollback: {checkpoint_file: pre-change.cfg}
+              - cisco.nxos.nxos_config:
+                  parents: interface Ethernet1/2
+                  lines: mtu 9216
+              - cisco.nxos.nxos_command:
+                  commands: [{command: show vpc, output: json}]
+                  wait_for: "result[0]['vpc-peer-status'] eq peer-ok"
+            rescue:
+              - cisco.nxos.nxos_rollback: {rollback_to: pre-change.cfg}
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The play ends, because a failed batch stops a play that uses `serial`, and N9K-2 is not changed." } }
+    - { id: b, text: { en: "The play continues with N9K-2 and changes its uplink, because N9K-1 counts as rescued." } }
+    - { id: c, text: { en: "The play runs only the `rescue` tasks on N9K-2, because the block has already failed once." } }
+    - { id: d, text: { en: "The play returns to the first task on N9K-1, because a rescued block is run again." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      When all `rescue` tasks succeed, Ansible reverts the failed status and continues the play as if the original task had succeeded. The batch is not considered failed, so `serial: 1` moves on to N9K-2 and applies the same change to it. To stop before the second peer, the `rescue` section must end with a task that fails, for example `ansible.builtin.fail`.
+  options:
+    a: { en: "A play stops when all hosts of a batch have failed. N9K-1 was rescued, so its batch did not fail." }
+    c: { en: "A block is evaluated for each host. N9K-2 starts with the first task of the block, not with `rescue`." }
+    d: { en: "Ansible does not run a block again after `rescue`. The play goes on with the tasks that follow, then with the next batch." }
+references:
+  - title: "Blocks — Ansible Community Documentation"
+    url: https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_blocks.html
+  - title: "Controlling playbook execution: strategies and more — Ansible Community Documentation"
+    url: https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_strategies.html

@@ -1,0 +1,43 @@
+id: spri-3d-filt-mark-missing-in-one-branch
+objective: "3.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    R1 (IOS XR, AS 64496) announces to its peers only the routes that carry community 64496:1000. Most routes of customer AS 64500 reach the peers, but those that the customer sends with 64496:80 don't. The provider wants to announce them too, still with local preference 80 inside its network.
+
+    Which change to the policy meets the requirement?
+exhibits:
+  - id: ex1
+    title: { en: "Inbound policy for AS 64500" }
+    body: |
+      ```text
+      route-policy FROM-500
+        if not destination in CUST-500 then
+          drop
+        elseif community matches-any (64496:80) then
+          set local-preference 80
+        else
+          set local-preference 120
+          set community (64496:1000) additive
+        endif
+      end-policy
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add `done` after `set local-preference 80`" } }
+    - { id: b, text: { en: "Add `set community (64496:1000) additive` to the second branch" } }
+    - { id: c, text: { en: "Remove `additive` from the last branch of the policy" } }
+    - { id: d, text: { en: "Test 64496:1000 in place of 64496:80 in the second branch" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "Only one branch of an `if … elseif … else` chain runs. A route with 64496:80 takes the second branch, receives local preference 80 and is accepted, but nothing adds the mark. The outbound policy towards the peers then refuses it. The mark is needed in each branch that accepts a customer route."
+  options:
+    a: { en: "The policy would stop there. The route is already accepted, and it would still have no mark." }
+    c: { en: "This changes the routes that already work. The routes with 64496:80 never reach this branch." }
+    d: { en: "The routes with 64496:80 would go to the last branch and receive local preference 120, not 80." }
+references:
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing Routing Policy [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-routing-policy.html

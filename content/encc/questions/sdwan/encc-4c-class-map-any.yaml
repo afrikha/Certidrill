@@ -1,0 +1,47 @@
+id: encc-4c-class-map-any
+objective: "4.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Users in 10.62.64.0/18 must open HTTPS sessions to the ERP web servers and SQL sessions to the ERP database, through the zone pair OFFICE to OFFICE of a cloud gateway router. Nothing else may pass. The exhibit shows the planned configuration. The zone OFFICE exists and contains the right VPN.
+
+    Which change is required?
+exhibits:
+  - id: ex1
+    title: { en: "Cloud gateway router: planned configuration" }
+    body: |
+      ```text
+      ip access-list extended ACL-WEB
+       10 permit tcp 10.62.64.0 0.0.63.255 10.66.8.0 0.0.3.255 eq 443
+      ip access-list extended ACL-SQL
+       10 permit tcp 10.62.64.0 0.0.63.255 10.66.12.0 0.0.3.255 eq 1433
+      class-map type inspect match-all CM-ERP
+       match access-group name ACL-WEB
+       match access-group name ACL-SQL
+      policy-map type inspect PM-ERP
+       class type inspect CM-ERP
+        inspect
+       class class-default
+        drop
+      zone-pair security ZP-OFFICE-OFFICE source OFFICE destination OFFICE
+       service-policy type inspect PM-ERP
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Set the action of the class `CM-ERP` to `pass` instead of `inspect`" } }
+    - { id: b, text: { en: "Set the action of `class-default` to `inspect` instead of `drop`" } }
+    - { id: c, text: { en: "Set the zone pair to source `OFFICE` and destination `self`" } }
+    - { id: d, text: { en: "Set the class map `CM-ERP` to `match-any` instead of `match-all`" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "With `match-all`, a packet must meet every match statement. No packet has both destination ports and both destination prefixes, so the class never matches and `class-default` drops everything. With `match-any`, one of the two access lists is enough."
+  options:
+    a: { en: "The class matches no packet, so its action is never applied." }
+    b: { en: "The two applications would work, but so would every other flow, because all unmatched traffic would be permitted." }
+    c: { en: "The self zone is the router itself. The ERP servers are behind the router." }
+references:
+  - title: "Cisco IOS XE Catalyst SD-WAN Qualified Command Reference Guide - Zone Based Firewall Commands [Cisco SD-WAN] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/command/iosxe/qualified-cli-command-reference-guide/m-zone-based-firewall-commands.html

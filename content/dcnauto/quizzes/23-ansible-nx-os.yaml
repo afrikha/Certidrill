@@ -1,0 +1,421 @@
+chapter: 23-ansible-nx-os
+questions:
+  - id: dcnauto-qz-23-01
+    objective: "2.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A new inventory uses `ansible_connection: ansible.netcommon.httpapi` for a group of Nexus 9000 switches. So far, the switches have been managed only with SSH.
+
+        Which command must be configured on the switches before the `cisco.nxos` modules can use this connection?
+    body:
+      options:
+        - { id: a, text: "`feature netconf`" }
+        - { id: b, text: "`feature bash-shell`" }
+        - { id: c, text: "`feature nxapi`" }
+        - { id: d, text: "`feature grpc`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "On NX-OS, the `httpapi` connection sends the commands to NX-API, over HTTP or HTTPS. NX-API must be enabled on the switch with `feature nxapi`."
+      options:
+        a: { en: "This command starts the NETCONF agent. NETCONF runs over SSH and isn't used by the `httpapi` connection." }
+        b: { en: "This command gives access to the Linux shell of the switch. The modules don't need it." }
+        d: { en: "This command starts the gRPC agent, which serves gNMI and gNOI clients." }
+    references:
+      - title: "NXOS Platform Options"
+        url: https://docs.ansible.com/projects/ansible/latest/network/user_guide/platform_nxos.html
+  - id: dcnauto-qz-23-02
+    objective: "2.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A task calls `cisco.nxos.nxos_vlans` with a `config` list that contains only VLAN 130. The author forgot the `state` option. The switch already has VLANs 110 and 120.
+
+        What does the task do?
+    body:
+      options:
+        - { id: a, text: { en: "It adds VLAN 130 and keeps VLANs 110 and 120." } }
+        - { id: b, text: { en: "It adds VLAN 130 and removes VLANs 110 and 120." } }
+        - { id: c, text: { en: "It shows the commands for VLAN 130 and sends none." } }
+        - { id: d, text: { en: "It fails because `state` is a required option." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "The default state of the module is `merged`. It adds or updates what the list contains and never removes anything."
+      options:
+        b: { en: "This is the effect of `overridden`, which makes the list the complete VLAN configuration of the switch." }
+        c: { en: "This is what `rendered` does, and it must be requested in `state`." }
+        d: { en: "The option has a default value, so the task runs without it." }
+    references:
+      - title: "cisco.nxos.nxos_vlans module – VLANs resource module"
+        url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/nxos/nxos_vlans_module.html
+  - id: dcnauto-qz-23-03
+    objective: "2.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An old playbook uses `cisco.nxos.nxos_vrf_interface` to place VLAN interfaces in tenant VRFs. `ansible-lint` reports that this module is deprecated. The VRFs themselves are created by another playbook, which is already up to date.
+
+        Which module should replace the deprecated one?
+    body:
+      options:
+        - { id: a, text: "`cisco.nxos.nxos_vrf_global`" }
+        - { id: b, text: "`cisco.nxos.nxos_vrf_interfaces`" }
+        - { id: c, text: "`cisco.nxos.nxos_l3_interfaces`" }
+        - { id: d, text: "`cisco.nxos.nxos_vrf`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "`nxos_vrf_interfaces`, in the plural, is the resource module that configures `vrf member` under the interfaces. It takes a `config` list and a `state`, like the other resource modules."
+      options:
+        a: { en: "This resource module defines the VRFs, which another playbook already does. It doesn't assign interfaces to them." }
+        c: { en: "This module manages the IPv4 and IPv6 addresses of the interfaces, not their VRF." }
+        d: { en: "This module defines VRFs, and it is deprecated too." }
+    references:
+      - title: "cisco.nxos.nxos_vrf_interfaces module – Resource module to configure VRF interfaces."
+        url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/nxos/nxos_vrf_interfaces_module.html
+      - title: "cisco.nxos.nxos_vrf_interface module – (deprecated, removed after 2028-06-01) Manages interface specific VRF configuration."
+        url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/nxos/nxos_vrf_interface_module.html
+  - id: dcnauto-qz-23-04
+    objective: "2.3.1"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Twenty new leaf switches have only their base configuration: a management address, a user account and SSH access. The company wants to manage them through NX-API. A single playbook must prepare the switches in its first play and use the `httpapi` connection in its second play.
+
+        Which two elements does the first play need? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "The variable `ansible_httpapi_use_ssl: true`" } }
+        - { id: b, text: { en: "The variable `ansible_connection: ansible.netcommon.network_cli`" } }
+        - { id: c, text: { en: "The variable `ansible_connection: ansible.netcommon.httpapi`" } }
+        - { id: d, text: { en: "A task with `cisco.nxos.nxos_facts` and `gather_network_resources`" } }
+        - { id: e, text: { en: "A task with `cisco.nxos.nxos_nxapi`" } }
+      choose: 2
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: "Only SSH works at first, so the first play must use `network_cli`. In this play, `nxos_nxapi` enables and configures NX-API. The second play can then connect with `httpapi`."
+      options:
+        a: { en: "This variable belongs to the `httpapi` connection, so it is useful in the second play only." }
+        c: { en: "NX-API isn't enabled yet, so no switch would answer to this connection in the first play." }
+        d: { en: "This module reads the configuration of the switch. It doesn't enable NX-API." }
+    references:
+      - title: "NXOS Platform Options"
+        url: https://docs.ansible.com/projects/ansible/latest/network/user_guide/platform_nxos.html
+      - title: "cisco.nxos.nxos_nxapi module – Manage NXAPI configuration on an NXOS device."
+        url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/nxos/nxos_nxapi_module.html
+  - id: dcnauto-qz-23-05
+    objective: "2.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        After a change, a vPC peer adjacency needs up to 60 seconds to come back. The task in the exhibit fails too early, although the adjacency is always restored. The switch answers to `show vpc` almost immediately.
+
+        Which option should be added to the task?
+    exhibits:
+      - id: task
+        title: { en: "Task" }
+        body:
+          en: |
+            ```yaml
+            - name: vPC peer is up
+              cisco.nxos.nxos_command:
+                commands:
+                  - command: show vpc
+                    output: json
+                wait_for:
+                  - result[0]['vpc-peer-status'] eq peer-ok
+            ```
+    body:
+      options:
+        - { id: a, text: "`retries: 30`" }
+        - { id: b, text: "`match: any`" }
+        - { id: c, text: "`interval: 5`" }
+        - { id: d, text: "`interval: 8`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "By default, the module tries 9 times and waits 1 second between the tries. With an interval of 8 seconds and the default number of tries, it waits up to about 72 seconds, which covers the 60 seconds."
+      options:
+        a: { en: "With the default interval of 1 second, 30 tries last about 30 seconds only." }
+        b: { en: "`match` decides whether all the conditions or only one must be true. The task has a single condition, so nothing changes." }
+        c: { en: "Nine tries, 5 seconds apart, last about 45 seconds. The task can still fail before the adjacency is back." }
+    references:
+      - title: "cisco.nxos.nxos_command module – Run arbitrary command on Cisco NXOS devices"
+        url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/nxos/nxos_command_module.html
+  - id: dcnauto-qz-23-06
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An engineer moves the inventory group `leafs` from SSH to NX-API. The exhibit shows the new group variables. `feature nxapi` is enabled on the switches, and NX-API answers on HTTPS port 443 with a self-signed certificate. All tasks now fail. The security policy doesn't allow an inventory that turns off the validation of certificates.
+
+        Which two actions are necessary? (Choose two.)
+    exhibits:
+      - id: vars
+        title: { en: "group_vars/leafs.yml" }
+        body:
+          en: |
+            ```yaml
+            ansible_connection: ansible.netcommon.httpapi
+            ansible_network_os: cisco.nxos.nxos
+            ansible_httpapi_use_ssl: true
+            ansible_user: netops
+            ansible_ssh_private_key_file: ~/.ssh/netops
+            ansible_become: true
+            ansible_become_method: enable
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Add `ansible_httpapi_port: 443` to the group variables." } }
+        - { id: b, text: { en: "Remove the two `ansible_become` variables from the file." } }
+        - { id: c, text: { en: "Add `ansible_password` with a value from Ansible Vault." } }
+        - { id: d, text: { en: "Change the value of `ansible_become_method` to `sudo`." } }
+        - { id: e, text: { en: "Install switch certificates that the control node trusts." } }
+      choose: 2
+    answer: { optionIds: [c, e] }
+    explanation:
+      correct:
+        en: "NX-API authenticates the user with a name and a password. The SSH key of the old inventory is useless here. In addition, `httpapi` validates certificates by default, so it refuses the self-signed one. As the validation must stay on, the switches need certificates from an authority that the control node trusts."
+      options:
+        a: { en: "With `ansible_httpapi_use_ssl: true`, the connection already uses port 443 when no port is given." }
+        b: { en: "This is a good cleanup, but not a correction. Privilege escalation doesn't exist with NX-API, so these variables have no effect." }
+        d: { en: "NX-API has no enable mode, whatever the method. `sudo` isn't a method for NX-OS modules either." }
+    references:
+      - title: "ansible.netcommon.httpapi connection – Use httpapi to run command on network appliances"
+        url: https://docs.ansible.com/projects/ansible/latest/collections/ansible/netcommon/httpapi_connection.html
+      - title: "NXOS Platform Options"
+        url: https://docs.ansible.com/projects/ansible/latest/network/user_guide/platform_nxos.html
+  - id: dcnauto-qz-23-07
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        The VLANs of 30 leaf switches were created by hand and differ from one switch to another. In the future, a file per switch in Git decides which VLANs exist: a VLAN that isn't in the file must disappear from the switch. For the first deployment, the VLANs in use must not be interrupted, the engineers must read the commands before any of them is sent, and the result must survive a reload.
+
+        Which five actions meet these requirements? Select the five actions and arrange them in the correct order.
+    body:
+      actions:
+        - { id: s1, text: { en: "Run the `nxos_vlans` task with `state: overridden` and the option `--check -v`." } }
+        - { id: s2, text: { en: "Run a task with `nxos_config` and `save_when: modified`." } }
+        - { id: s3, text: { en: "Run the `nxos_vlans` task with `state: deleted` and without `config`." } }
+        - { id: s4, text: { en: "Run `nxos_vlans` with `state: gathered` and write the result to a file per switch." } }
+        - { id: s5, text: { en: "Run the `nxos_vlans` task with `state: overridden` and without `--check`." } }
+        - { id: s6, text: { en: "Delete the unused VLANs from the files and merge the files into Git." } }
+        - { id: s7, text: { en: "Run the `nxos_vlans` task with `state: merged` and without `--check`." } }
+      count: 5
+    answer: { sequence: [s4, s6, s1, s5, s2] }
+    explanation:
+      correct:
+        en: |
+          - `gathered` returns the VLANs of each switch in the format of `config`, so the files start from the real network and no VLAN in use is forgotten.
+          - The unused VLANs are deleted from the files, not from the switches.
+          - Check mode shows the commands of the `overridden` task, including each `no vlan`, and sends none.
+          - The same task without `--check` removes the VLANs that are missing from the files.
+          - Resource modules change the running configuration only, so the last task saves it.
+      options:
+        s3: { en: "Without `config`, `deleted` removes all the VLANs, which interrupts those in use." }
+        s7: { en: "`merged` never removes a VLAN, so the files wouldn't decide which VLANs exist." }
+    references:
+      - title: "Network Resource Modules"
+        url: https://docs.ansible.com/projects/ansible/latest/network/user_guide/network_resource_modules.html
+      - title: "cisco.nxos.nxos_config module – Manage Cisco NXOS configuration sections"
+        url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/nxos/nxos_config_module.html
+  - id: dcnauto-qz-23-08
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The exhibit shows two tasks that configure the uplink of a leaf switch. Every run reports `changed=2`, and the uplink always ends with the default MTU of 1500. The team wants an MTU of 9216 and a playbook that reports `changed=0` when nothing has to change.
+
+        Which change meets both requirements?
+    exhibits:
+      - id: tasks
+        title: { en: "Tasks" }
+        body:
+          en: |
+            ```yaml
+            - name: Uplink MTU
+              cisco.nxos.nxos_config:
+                parents: interface Ethernet1/49
+                lines: mtu 9216
+
+            - name: Uplink settings
+              cisco.nxos.nxos_interfaces:
+                config:
+                  - name: Ethernet1/49
+                    description: to-Spine201
+                    mode: layer3
+                    enabled: true
+                state: replaced
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Move the first task after the second one, so that the MTU is configured last." } }
+        - { id: b, text: { en: "Delete the first task and add `mtu: \"9216\"` to `config` in the second one." } }
+        - { id: c, text: { en: "Add `match: strict` to the first task, so that the MTU line is always compared." } }
+        - { id: d, text: { en: "Change `replaced` to `overridden` in the second task, and keep the first task." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "With `replaced`, the interface receives exactly the settings of `config`. The MTU isn't there, so the second task removes what the first one has just added, at every run. When one module owns all the settings of the interface, including the MTU, the second run has nothing to change."
+      options:
+        a: { en: "The MTU would be 9216 at the end, but the two tasks would still undo each other: the first removes the MTU, the second adds it again, and each run reports two changes." }
+        c: { en: "`match` changes how the lines of the first task are compared. The second task would still remove the MTU." }
+        d: { en: "`overridden` also resets the MTU of this interface, and it resets the interfaces that aren't in the list." }
+    references:
+      - title: "Network Resource Modules"
+        url: https://docs.ansible.com/projects/ansible/latest/network/user_guide/network_resource_modules.html
+      - title: "cisco.nxos.nxos_interfaces module – Interfaces resource module"
+        url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/nxos/nxos_interfaces_module.html
+  - id: dcnauto-qz-23-09
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        The play in the exhibit changes the vPC peers N9K-1 and N9K-2. In a lab, the change always breaks the vPC peer adjacency, so `show vpc` never returns `peer-ok` after it. An engineer tries four variants of the play. Each variant has one difference from the exhibit. A rollback to a checkpoint restores the running configuration only.
+
+        Match each variant with its result. Each result can be used once or not at all.
+    exhibits:
+      - id: play
+        title: { en: "Original play" }
+        body:
+          en: |
+            ```yaml
+            - hosts: vpc_pair        # N9K-1, N9K-2
+              serial: 1
+              tasks:
+                - block:
+                    - cisco.nxos.nxos_rollback: {checkpoint_file: pre-change.cfg}
+                    - cisco.nxos.nxos_config:
+                        parents: interface Ethernet1/2
+                        lines: mtu 9216
+                    - cisco.nxos.nxos_command:
+                        commands: [{command: show vpc, output: json}]
+                        wait_for: "result[0]['vpc-peer-status'] eq peer-ok"
+                    - cisco.nxos.nxos_config: {save_when: modified}
+                  rescue:
+                    - cisco.nxos.nxos_rollback: {rollback_to: pre-change.cfg}
+                    - ansible.builtin.fail: {msg: Rolled back}
+            ```
+    body:
+      items:
+        - { id: r1, text: { en: "Both switches have the change at the same time, and then both are rolled back." } }
+        - { id: r2, text: { en: "N9K-1 is rolled back, and then N9K-2 receives the change." } }
+        - { id: r3, text: { en: "Both switches keep the change, also after a reload." } }
+        - { id: r4, text: { en: "N9K-1 is rolled back, but a reload would bring the change back." } }
+        - { id: r5, text: { en: "N9K-1 keeps the change, and N9K-2 never receives it." } }
+      targets:
+        - { id: t1, text: { en: "Without `wait_for`" } }
+        - { id: t2, text: { en: "Without the `fail` task" } }
+        - { id: t3, text: { en: "Without `serial: 1`" } }
+        - { id: t4, text: { en: "With the `save_when` task placed before the `show vpc` task" } }
+      reuse: false
+    answer: { mapping: { t1: r3, t2: r2, t3: r1, t4: r4 } }
+    explanation:
+      correct:
+        en: |
+          - Without `wait_for`, the `show vpc` task succeeds whatever the output is. The change is saved on N9K-1, then on N9K-2.
+          - Without `fail`, N9K-1 counts as rescued, so the play goes on with N9K-2.
+          - Without `serial: 1`, each task runs on both switches before the next task starts. Both have the change when the check fails.
+          - If the save comes first, the startup configuration contains the change. The rollback restores the running configuration only.
+      options:
+        r5: { en: "No variant gives this result. When the check fails on N9K-1, the `rescue` section always returns to the checkpoint." }
+    references:
+      - title: "Blocks"
+        url: https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_blocks.html
+      - title: "Controlling playbook execution: strategies and more"
+        url: https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_strategies.html
+  - id: dcnauto-qz-23-10
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The exhibits show a part of the running configuration of N9K-1 and the tasks of a playbook. The playbook runs once, without errors.
+
+        Which three statements describe N9K-1 after the run? (Choose three.)
+    exhibits:
+      - id: running
+        title: { en: "Running configuration before the run (extract)" }
+        body:
+          en: |
+            ```text
+            vlan 110
+              name WEB
+            vlan 120
+              name APP
+            interface Ethernet1/5
+              description old-srv
+              switchport
+              switchport mode trunk
+              switchport trunk native vlan 99
+              switchport trunk allowed vlan 110,120
+              mtu 9216
+              no shutdown
+            ```
+      - id: tasks
+        title: { en: "Tasks" }
+        body:
+          en: |
+            ```yaml
+            - cisco.nxos.nxos_vlans:
+                config:
+                  - {vlan_id: 120, name: DB}
+                  - {vlan_id: 130, name: LOG}
+                state: merged
+            - cisco.nxos.nxos_interfaces:
+                config:
+                  - {name: Ethernet1/5, description: srv-05, mode: layer2, enabled: true}
+                state: replaced
+            - cisco.nxos.nxos_l2_interfaces:
+                config:
+                  - {name: Ethernet1/5, mode: trunk, trunk: {allowed_vlans: "130"}}
+                state: merged
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "VLAN 110 is named WEB, and VLAN 120 is named DB." } }
+        - { id: b, text: { en: "The trunk allows VLAN 130 only." } }
+        - { id: c, text: { en: "Ethernet1/5 has the default MTU." } }
+        - { id: d, text: { en: "Ethernet1/5 no longer has a native VLAN of 99." } }
+        - { id: e, text: { en: "The trunk allows VLANs 110, 120 and 130." } }
+        - { id: f, text: { en: "The second task has removed `switchport mode trunk`." } }
+      choose: 3
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: |
+          - `merged` on the VLANs renames VLAN 120, creates VLAN 130 and doesn't touch VLAN 110.
+          - `replaced` on `nxos_interfaces` resets the settings of this module that are missing from `config`. The MTU is one of them, so the module sends `no mtu 9216`.
+          - `merged` on `nxos_l2_interfaces` adds to the existing trunk. The module sends `switchport trunk allowed vlan add 130`.
+      options:
+        b: { en: "This would be the result of `replaced` or `overridden` in the third task. `merged` keeps VLANs 110 and 120." }
+        d: { en: "The third task doesn't mention the native VLAN, and `merged` never removes a setting." }
+        f: { en: "`replaced` acts only on what its own module manages. The trunk settings belong to `nxos_l2_interfaces`." }
+    references:
+      - title: "Network Resource Modules"
+        url: https://docs.ansible.com/projects/ansible/latest/network/user_guide/network_resource_modules.html
+      - title: "cisco.nxos.nxos_l2_interfaces module – L2 interfaces resource module"
+        url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/nxos/nxos_l2_interfaces_module.html

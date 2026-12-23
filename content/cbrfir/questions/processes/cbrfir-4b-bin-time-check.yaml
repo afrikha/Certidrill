@@ -1,0 +1,49 @@
+id: cbrfir-4b-bin-time-check
+objective: "4.5.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A sandbox run on 22 December 2026 shows that a program prints `nothing to do` and exits. The analyst reads the start of the main function, shown in the exhibit. The value `0x6b36ec7f` is 31 December 2026, 23:59:59 UTC, in seconds since 1970. The text at the address `2004` is `nothing to do`.
+
+    What should the analyst conclude?
+exhibits:
+  - id: ex1
+    title: { en: "objdump -d agent (extract)" }
+    body: |
+      ```text
+      1218:  call   1050 <time@plt>
+      121d:  cmp    $0x6b36ec7f,%rax
+      1223:  setg   %al
+      1226:  movzbl %al,%eax
+      122d:  ret
+       ...
+      124a:  call   120f
+      124f:  test   %eax,%eax
+      1251:  je     1286
+      1253:  call   11d3
+       ...
+      1286:  mov    %eax,%ebx
+      1288:  lea    0xd75(%rip),%rdi        # 2004
+      128f:  call   1040 <puts@plt>
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The rest of the program runs only until the end of 2026, so it is no longer a risk in January" } }
+    - { id: b, text: { en: "The program waits in a loop until 1 January 2027, so the sandbox needs a longer run" } }
+    - { id: c, text: { en: "The program has no other function than its message, so the sandbox result is complete" } }
+    - { id: d, text: { en: "The rest of the program runs only from 1 January 2027, so a run with a later clock is needed" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "The function compares the result of `time` with the constant, and `setg` sets the result to 1 only if the time is greater. If the result is 0, `test` and `je` lead to the message. The sample therefore stays quiet until the end of 2026. A second run on an isolated machine with the clock set to January 2027 can show the hidden behavior. Until then, the affected hosts must be treated as at risk."
+  options:
+    a: { en: "`setg` gives 1 if the current time is greater than the constant. The program continues after the date, not before." }
+    b: { en: "No instruction jumps back. The program prints its message and ends." }
+    c: { en: "If the test gives 1, the jump is not taken, and the code from `1253` is executed." }
+references:
+  - title: "time(2) - Linux manual page"
+    url: https://man7.org/linux/man-pages/man2/time.2.html
+  - title: "Execution Guardrails, Technique T1480 - Enterprise | MITRE ATT&CK®"
+    url: https://attack.mitre.org/techniques/T1480/

@@ -1,0 +1,355 @@
+chapter: 16-control-plane-security
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: spcor-qz-16-01
+    objective: "1.5.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        PE1 uses TTL security for a directly connected eBGP neighbor. A BGP packet arrives on the link with a TTL of 255.
+
+        What does this value prove?
+    body:
+      options:
+        - { id: a, text: { en: "The packet comes from the configured neighbor" } }
+        - { id: b, text: { en: "The packet wasn't forwarded by any router" } }
+        - { id: c, text: { en: "The packet belongs to an open BGP session" } }
+        - { id: d, text: { en: "The packet wasn't modified on its way" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "255 is the highest possible TTL, and each router that forwards a packet takes one away. A packet that still has 255 was therefore sent on this link. A distant attacker can't produce this result."
+      options:
+        a: { en: "Another device on the same link can also send a packet with a TTL of 255. Authentication is needed to prove who the sender is." }
+        c: { en: "The TTL says nothing about the state of a session. The first packet of a new connection can have the same value." }
+        d: { en: "The TTL isn't a code calculated on the content. The digest of TCP MD5 or TCP-AO detects a modification." }
+    references:
+      - title: "RFC 5082: The Generalized TTL Security Mechanism (GTSM)"
+        url: https://www.rfc-editor.org/rfc/rfc5082.txt
+
+  # ------------------------------------------------------------------ 2
+  - id: spcor-qz-16-02
+    objective: "1.5.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A provider configures an MD5 password between each pair of LDP neighbors.
+
+        What does this password protect?
+    body:
+      options:
+        - { id: a, text: { en: "The UDP hello messages on port 646" } }
+        - { id: b, text: { en: "The labeled packets of the customers" } }
+        - { id: c, text: { en: "The IGP routes that LDP gives labels to" } }
+        - { id: d, text: { en: "The TCP connection of the LDP session" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "After the discovery, two LDP neighbors open a TCP connection on port 646 and exchange their labels on it. The MD5 code is an option of TCP: a segment without the right code is discarded."
+      options:
+        a: { en: "The hellos travel in UDP, and the MD5 code is an option of TCP. The hellos have no code." }
+        b: { en: "Customer packets follow the label switched path and aren't part of the LDP connection. MD5 doesn't cover them." }
+        c: { en: "The routes come from the IGP, which has its own authentication." }
+    references:
+      - title: "MPLS Configuration Guide for Cisco Routing Platforms, IOS XE Releases - MPLS LDP MD5 Global Configuration [Cisco IOS XE 26] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/mpls/mpls/m_mp-ldp-md5-global.html
+
+  # ------------------------------------------------------------------ 3
+  - id: spcor-qz-16-03
+    objective: "1.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        PE1 runs IOS XR. Strangers flood it with BGP packets from addresses that aren't configured on PE1. During the flood, the router of a customer, a BGP neighbor configured on PE1 for a year, restarts and opens a new TCP connection to PE1.
+
+        Which flow type of LPTS (local packet transport services) lets this neighbor come back in spite of the flood?
+    body:
+      options:
+        - { id: a, text: "BGP-cfg-peer" }
+        - { id: b, text: "BGP-known" }
+        - { id: c, text: "BGP-default" }
+        - { id: d, text: "LDP-TCP-known" }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "BGP-cfg-peer receives the packets of a configured BGP neighbor whose session isn't established yet. It has its own policer, so the packets of strangers don't consume its rate."
+      options:
+        b: { en: "BGP-known is for the packets of an established session. The session of the customer has ended with the restart." }
+        c: { en: "BGP-default receives the packets of sources that aren't configured, or only just. It is the policer that the flood fills." }
+        d: { en: "This flow type is for established LDP sessions, and the customer speaks BGP." }
+    references:
+      - title: "IP Addresses and Services Command Reference for Cisco ASR 9000 Series Routers - LPTS Commands [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/ip-addresses/command/reference/b-ip-addresses-cr-asr9000/b-ipaddr-cr-asr9k_chapter_0111.html
+
+  # ------------------------------------------------------------------ 4
+  - id: spcor-qz-16-04
+    objective: "1.5.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R2 runs IOS XE. Its LDP session with PE1 doesn't come up, although the hello messages arrive in both directions. R2 repeats the message in the exhibit.
+
+        What should the engineer correct?
+    exhibits:
+      - id: ex1
+        title: { en: "Log of R2 (IOS XE)" }
+        body: |
+          ```text
+          %TCP-6-BADAUTH: Invalid MD5 digest from 10.0.0.1(11051) to 10.0.0.2(646)
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The missing password: PE1 sends no MD5 code at all" } }
+        - { id: b, text: { en: "The access list: it blocks TCP port 646 on the link" } }
+        - { id: c, text: { en: "The secret: the two routers don't use the same one" } }
+        - { id: d, text: { en: "The label filter: R2 refuses the labels of PE1" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "\"Invalid MD5 digest\" means that the segment carries a code, but not the one that R2 has calculated. Both routers have a password, and the two passwords differ."
+      options:
+        a: { en: "For a neighbor without a password, the message begins with \"No MD5 digest from\"." }
+        b: { en: "The segment has reached TCP on R2, which has checked its code. A blocked segment would leave no such message." }
+        d: { en: "A label filter works on the content of an open session. It has no effect on the TCP connection." }
+    references:
+      - title: "MPLS Configuration Guide, Cisco IOS XE 17.x - MPLS LDP Lossless MD5 Session Authentication [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/mpls/b-mpls/m_mp-ldp-lossless-md5.html
+
+  # ------------------------------------------------------------------ 5
+  - id: spcor-qz-16-05
+    objective: "1.5.2"
+    difficulty: 2
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        R2 runs IOS XE. Its configuration contains `neighbor 198.51.100.9 ttl-security hops 3`, and the neighbor also uses TTL security.
+
+        What is the lowest TTL that R2 accepts in the BGP packets of this neighbor?
+    body:
+      options:
+        - { id: a, text: "3" }
+        - { id: b, text: "251" }
+        - { id: c, text: "252" }
+        - { id: d, text: "255" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "IOS XE subtracts the number of hops from 255: 255 - 3 = 252. A packet with 252 or more is accepted, and a packet with a lower value is silently discarded."
+      options:
+        a: { en: "The command gives a number of hops, not a TTL. A minimum of 3 would let packets in from almost anywhere." }
+        b: { en: "251 is the result for four hops. R2 discards this packet." }
+        d: { en: "Only a neighbor on the same link can deliver 255. With `hops 3`, the router tolerates a loss of three." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - Configuring BGP Neighbor Session Options [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_irg-neighbor-0.html
+
+  # ------------------------------------------------------------------ 6
+  - id: spcor-qz-16-06
+    objective: "1.5.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        PE2 runs IOS XE and has the control plane policing policy of the exhibit, attached with `service-policy input`. Somebody sends 20,000 UDP packets per second to closed ports of PE2, from many addresses.
+
+        Which three kinds of legitimate packets can be lost, because they share a policer with this flood? (Choose three.)
+    exhibits:
+      - id: ex1
+        title: { en: "Classes of the policy on PE2 (IOS XE), in the order of the policy map" }
+        body: |
+          ```text
+          Class           Packets of the class                     Rate       Excess
+          BGP             TCP, port 179 at either end, 10.0.0.1    5000 pps   transmit
+          SSH             TCP to port 22 from 10.255.0.0/24        200 pps    drop
+          PING            ICMP echo requests from any address      100 pps    drop
+          class-default   everything else                          500 pps    drop
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "SSH packets from the station 10.254.0.7" } }
+        - { id: b, text: { en: "BGP keepalives from the route reflector 10.0.0.1" } }
+        - { id: c, text: { en: "OSPF hellos from a P router" } }
+        - { id: d, text: { en: "SSH packets from the station 10.255.0.10" } }
+        - { id: e, text: { en: "Echo requests from the monitoring server 10.254.0.9" } }
+        - { id: f, text: { en: "TCP segments of the LDP session with 10.0.0.1" } }
+    answer: { optionIds: [a, c, f] }
+    explanation:
+      correct:
+        en: "The UDP packets match no class of the policy, so they fall into class-default and fill its 500 packets per second. Everything that nobody has classified is there too: OSPF, LDP on TCP port 646, and SSH from an address outside 10.255.0.0/24."
+      options:
+        b: { en: "These segments have port 179 at one end and come from 10.0.0.1, so class BGP takes them. It even transmits the excess." }
+        d: { en: "This station is in 10.255.0.0/24. Its packets use the policer of class SSH, which the flood doesn't touch." }
+        e: { en: "Class PING accepts echo requests from any address. They have their own policer." }
+    references:
+      - title: "Quality of Service Configuration Guide, Cisco IOS XE 17.x - Control Plane Policing [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/qos/b-quality-of-service/m_qos-plcshp-ctrl-pln-plc-0.html
+
+  # ------------------------------------------------------------------ 7
+  - id: spcor-qz-16-07
+    objective: "1.5.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        PE1 runs IOS XR. Since a maintenance window on PE1, its eBGP session with the customer router CE1 doesn't come up. CE1 is a router of another vendor that implements RFC 5082. The exhibit shows what the engineer has collected.
+
+        Which action brings the session back and keeps the new protection?
+    exhibits:
+      - id: ex1
+        title: { en: "Facts about the session between PE1 and CE1" }
+        body: |
+          ```text
+                                        PE1 (IOS XR)     CE1
+          Address on the common link    192.0.2.1        192.0.2.2
+          TTL security                  ttl-security     not configured
+          Authentication                none             none
+          TTL of the BGP packets sent   255              1
+          Ping to the neighbor          succeeds         succeeds
+          AS numbers                    as agreed        as agreed
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Configure the same key chain for the session on PE1 and on CE1" } }
+        - { id: b, text: { en: "Allow eBGP multihop on CE1, with a maximum of 10 hops" } }
+        - { id: c, text: { en: "Permit TCP port 179 from 192.0.2.2 on the interface of PE1" } }
+        - { id: d, text: { en: "Activate TTL security on CE1 for its neighbor PE1" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "PE1 accepts only packets that arrive with a TTL of 255, and CE1 sends its BGP packets with 1. PE1 discards them without a message. TTL security must be active at both ends, so that CE1 sends 255 too."
+      options:
+        a: { en: "Neither side uses authentication, so they agree on this point. A key chain wouldn't change the TTL that CE1 sends." }
+        b: { en: "CE1 would send a TTL of 10, which is still far below 255. PE1 would discard these packets too." }
+        c: { en: "The packets reach PE1, as the ping shows, and nothing indicates a filter. The TTL check would discard them after the access list." }
+    references:
+      - title: "RFC 5082: The Generalized TTL Security Mechanism (GTSM)"
+        url: https://www.rfc-editor.org/rfc/rfc5082.txt
+      - title: "BGP Configuration Guide for Cisco 8000 Series Routers, Cisco IOS XR Releases - BGP eBGP security GTSM"
+        url: https://www.cisco.com/c/en/us/td/docs/iosxr/cisco8000/bgp/bgp-config-cisco8000/r-wrapper-bgp-session-security-mechanisms/c-bgp-ebgp-security-gtsm.html
+
+  # ------------------------------------------------------------------ 8
+  - id: spcor-qz-16-08
+    objective: "1.5.2"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        PE1 and RR1 run IOS XR and take their time from the same NTP servers. A key chain with key 1 authenticates their BGP session. Key 2 must replace key 1 while the session stays up. Key 2 is accepted before it is sent, and key 1 is still accepted for one day after the routers have stopped sending it.
+
+        Which five events happen, and in which order? To answer, move the five events from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: send, text: { en: "The two routers begin to send with key 2." } }
+        - { id: clear, text: { en: "The engineer resets the BGP session, so that it takes the new key." } }
+        - { id: remove, text: { en: "The engineer deletes key 1 from the two key chains." } }
+        - { id: add, text: { en: "The engineer adds key 2 and its lifetimes to the two key chains." } }
+        - { id: single, text: { en: "The engineer deletes key 1 from RR1, so that only PE1 still sends it." } }
+        - { id: expire, text: { en: "The accept lifetime of key 1 ends." } }
+        - { id: accept, text: { en: "The accept lifetime of key 2 begins, while key 1 is still sent." } }
+    answer:
+      sequence: [add, accept, send, expire, remove]
+    explanation:
+      correct:
+        en: "Both routers must know key 2 before its lifetimes begin. They accept it first, then send it, so no segment arrives with a key that the other side refuses. Key 1 stays acceptable for a while, then it expires. Only then is it useless, and the engineer can delete it."
+      options:
+        clear: { en: "A reset cuts the session, which must stay up. The overlap of the lifetimes makes it unnecessary." }
+        single: { en: "RR1 would refuse the segments that PE1 still sends with key 1, and the session would fail." }
+    references:
+      - title: "System Security Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x,26.4.x - Implementing Keychain Management [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/system-security/configuration/guide/b-system-security-cg-asr9000-26xx/implementing-keychain-management.html
+
+  # ------------------------------------------------------------------ 9
+  - id: spcor-qz-16-09
+    objective: "1.5.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The routers of a core run IOS XR, and each one uses LDP filters. The new router PE9, with the loopback 10.0.0.9, has just been connected behind P3. The path is PE1, P2, P3, PE9. PE1 can ping 10.0.0.9, but the VPN packets that it sends to PE9 are lost. All the LDP sessions are up. The exhibit shows the labels for 10.0.0.9/32.
+
+        Which filter wasn't adapted to the new router?
+    exhibits:
+      - id: ex1
+        title: { en: "LDP labels for 10.0.0.9/32, collected on each router" }
+        body: |
+          ```text
+          Router   Local label       Label received from the next router of the path
+          PE1      24010             24120 (from P2)
+          P2       24120             none (from P3)
+          P3       none              implicit null (from PE9)
+          PE9      implicit null     not applicable
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The label acceptance filter of P2 for its neighbor P3" } }
+        - { id: b, text: { en: "The label allocation filter of P3" } }
+        - { id: c, text: { en: "The label advertisement filter of P3 toward P2" } }
+        - { id: d, text: { en: "The label advertisement filter of PE9 toward P3" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "P3 has no local label for the prefix, although it has received one from PE9. The filter that decides whether a router creates a label is the allocation filter. P2 then has no label to put on the packets for P3, and the VPN loses its label path there. The ping travels as an IP packet and doesn't need the label."
+      options:
+        a: { en: "An acceptance filter could explain the missing label on P2, but not the missing local label on P3. P3 has nothing to send." }
+        c: { en: "An advertisement filter hides a label that exists. P3 would show a local label, and it shows none." }
+        d: { en: "P3 has received implicit null from PE9, so PE9 advertises its label to P3." }
+    references:
+      - title: "MPLS Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing MPLS Label Distribution Protocol [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/mpls/configuration/guide/b-mpls-cg-asr9000-26xx/implementing-mpls-ldp.html
+
+  # ------------------------------------------------------------------ 10
+  - id: spcor-qz-16-10
+    objective: "1.5.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        PE2 (10.0.0.2) runs IOS XE and polices its control plane. In March, a flood of unknown packets filled the policer of class-default, and the BGP session with PE1 (10.0.0.1) stayed up. In May, the same flood takes the session down. The policy hasn't changed. Between the two dates, PE1 has restarted. The exhibit shows the access list of class BGP and the ports of the session.
+
+        Which line must be added to the access list?
+    exhibits:
+      - id: ex1
+        title: { en: "Access list on PE2 (IOS XE), and TCP ports of the session" }
+        body: |
+          ```text
+          ip access-list extended CP-BGP
+           permit tcp host 10.0.0.1 any eq bgp
+
+                   Port of PE1    Port of PE2
+          March    41022          179
+          May      179            52210
+          ```
+    body:
+      options:
+        - { id: a, text: "`permit tcp host 10.0.0.1 eq bgp any`" }
+        - { id: b, text: "`permit tcp host 10.0.0.2 any eq bgp`" }
+        - { id: c, text: "`permit tcp any host 10.0.0.2 eq bgp`" }
+        - { id: d, text: "`permit tcp any eq bgp host 10.0.0.1`" }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "The existing line matches only packets whose destination port is 179. In March, PE1 had opened the connection, and its packets went to port 179 of PE2. In May, PE2 has opened it: the packets of PE1 come from port 179 and go to port 52210. They miss the line and fall into class-default, with the flood. The new line matches port 179 as the source port of PE1."
+      options:
+        b: { en: "The policy sees the packets that PE2 receives. Their source is 10.0.0.1, not PE2's own address 10.0.0.2." }
+        c: { en: "This line looks for the destination port 179 again. In May, the destination port is 52210." }
+        d: { en: "The source port is right, but the destination is PE1. The packets that PE2 receives go to 10.0.0.2." }
+    references:
+      - title: "Quality of Service Configuration Guide, Cisco IOS XE 17.x - Control Plane Policing [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/qos/b-quality-of-service/m_qos-plcshp-ctrl-pln-plc-0.html

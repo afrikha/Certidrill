@@ -1,0 +1,454 @@
+chapter: 41-dial-peers
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: clcor-qz-41-01
+    objective: "4.1.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        CUBE (Cisco Unified Border Element) is a router with IOS XE that joins two SIP networks: here, Unified CM, the call server of the company, and a telephone provider. An employee calls a customer. The call goes from the phone to Unified CM, then to CUBE, then to the provider.
+
+        For CUBE, which part of this call is the **inbound** call leg?
+    body:
+      options:
+        - { id: a, text: { en: "From the phone to Unified CM" } }
+        - { id: b, text: { en: "From Unified CM to CUBE" } }
+        - { id: c, text: { en: "From CUBE to the provider" } }
+        - { id: d, text: { en: "From the provider to the customer" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The router names the legs from its own point of view, not from that of the company. The leg that arrives at CUBE is inbound, even if the call leaves the company. CUBE looks for an inbound dial peer for this leg, and for an outbound dial peer for the leg to the provider.
+      options:
+        a: { en: "CUBE doesn't see this part of the call. Unified CM manages it." }
+        c: { en: "This leg leaves CUBE, so it is the outbound leg." }
+        d: { en: "This part is in the network of the provider. CUBE has only two legs for this call." }
+    references:
+      - title: "Configure Dial Peers"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/voice/cube/ios-xe/config/ios-xe-book/m_cube-dp.html
+
+  # ------------------------------------------------------------------ 2
+  - id: clcor-qz-41-02
+    objective: "4.1.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        On an IOS XE voice gateway, one dial peer must serve all the extensions from 2000 to 4999, and no other four-digit number.
+
+        Which command should the engineer configure?
+    body:
+      options:
+        - { id: a, text: { en: "`destination-pattern [2-4]...`" } }
+        - { id: b, text: { en: "`destination-pattern [24]...`" } }
+        - { id: c, text: { en: "`destination-pattern [2-4]..`" } }
+        - { id: d, text: { en: "`destination-pattern 2-4...`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The brackets stand for one digit: 2, 3 or 4. Each dot stands for one digit from 0 to 9. The pattern therefore covers the four-digit numbers from 2000 to 4999.
+      options:
+        b: { en: "Without the hyphen, the brackets are a list: 2 or 4. The extensions 3000 to 3999 wouldn't match." }
+        c: { en: "This pattern describes three digits, for example 200. The fourth digit of the extensions has no place in it." }
+        d: { en: "A range is written between brackets. Without them, the pattern doesn't mean \"one digit from 2 to 4\"." }
+    references:
+      - title: "Understand IOS and IOS XE Call Routing"
+        url: https://www.cisco.com/c/en/us/support/docs/voice/ip-telephony-voice-over-ip-voip/211306-In-Depth-Explanation-of-Cisco-IOS-and-IO.html
+
+  # ------------------------------------------------------------------ 3
+  - id: clcor-qz-41-03
+    objective: "4.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A CUBE sends the calls of a provider to two Unified CM servers. Server 10.10.1.12 must receive all the calls. Server 10.10.1.11 must receive them only when a call fails on 10.10.1.12. Today, the calls go to one server or the other at random.
+
+        Based on the exhibit, what should the engineer configure?
+    exhibits:
+      - id: ex1
+        title: { en: "Outbound dial peers" }
+        body: |
+          ```text
+          dial-peer voice 200 voip
+           destination-pattern +155501..
+           session protocol sipv2
+           session target ipv4:10.10.1.11
+          !
+          dial-peer voice 201 voip
+           destination-pattern +155501..
+           session protocol sipv2
+           session target ipv4:10.10.1.12
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "`preference 1` on dial peer 201" } }
+        - { id: b, text: { en: "`preference 0` on dial peer 201" } }
+        - { id: c, text: { en: "`preference 1` on dial peer 200" } }
+        - { id: d, text: { en: "`huntstop` on dial peer 200" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The two patterns have the same length, so the preference decides, and the lowest value wins. Without the command, a dial peer has the value 0. With 1 on dial peer 200, dial peer 201 becomes the first choice, and 200 remains available if a call fails.
+      options:
+        a: { en: "Dial peer 200 would keep the value 0, so it would become the first choice: the opposite of the requirement." }
+        b: { en: "0 is already the value of both dial peers. The choice would remain random." }
+        d: { en: "This command stops the search after a failure on dial peer 200. It doesn't change the first choice." }
+    references:
+      - title: "Understand IOS and IOS XE Call Routing"
+        url: https://www.cisco.com/c/en/us/support/docs/voice/ip-telephony-voice-over-ip-voip/211306-In-Depth-Explanation-of-Cisco-IOS-and-IO.html
+
+  # ------------------------------------------------------------------ 4
+  - id: clcor-qz-41-04
+    objective: "4.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        On a CUBE, the calls of customers to +15550150 must leave through dial peer 250, which leads to the contact center and has the pattern `+15550150`. This dial peer is up, but the calls ring at the reception, behind Unified CM. The exhibit shows the trace of one call.
+
+        What should the engineer examine first?
+    exhibits:
+      - id: ex1
+        title: { en: "debug voip ccapi inout (shortened)" }
+        body: |
+          ```text
+          cc_api_call_setup_ind_common:
+             Calling Number=+15550199, Called Number=+15550150,
+             Incoming Dial-peer=100
+          ccCallSetupRequest:
+             Called Number=+15550100, Outgoing Dial-peer=200
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The preference of dial peer 250, which must be lower than that of dial peer 200" } }
+        - { id: b, text: { en: "The criterion that makes the calls of the provider use dial peer 100" } }
+        - { id: c, text: { en: "The address of the contact center in the session target of dial peer 250" } }
+        - { id: d, text: { en: "The translation of the called number on the inbound leg" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The called number was +15550150 when the call arrived, and +15550100 when CUBE chose the outbound dial peer. Something changed it between the two, usually a translation on the inbound dial peer. The number +15550100 doesn't match the pattern of dial peer 250, so another dial peer is chosen.
+      options:
+        a: { en: "The preference compares dial peers whose patterns match the number. For +15550100, dial peer 250 doesn't match." }
+        b: { en: "The trace shows no error there: the call comes from outside and uses the inbound dial peer 100. The number is wrong after this step." }
+        c: { en: "A session target is used after the dial peer is chosen. Here dial peer 250 wasn't chosen." }
+    references:
+      - title: "Understand IOS and IOS XE Call Routing"
+        url: https://www.cisco.com/c/en/us/support/docs/voice/ip-telephony-voice-over-ip-voip/211306-In-Depth-Explanation-of-Cisco-IOS-and-IO.html
+
+  # ------------------------------------------------------------------ 5
+  - id: clcor-qz-41-05
+    objective: "4.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Customers reach the voice menu of a company through CUBE. The speech is good, but the menu doesn't recognize the keys that they press. The address 198.51.100.20 is in the trusted list. Dial peer 100, made for this provider, contains `dtmf-relay rtp-nte`, the method that the provider and Unified CM use for the keys.
+
+        Based on the exhibit, what should the engineer change?
+    exhibits:
+      - id: ex1
+        title: { en: "Configuration and trace" }
+        body: |
+          ```text
+          voice class uri 1 sip
+           host ipv4:198.51.100.10
+          !
+          dial-peer voice 100 voip
+           session protocol sipv2
+           incoming uri via 1
+           dtmf-relay rtp-nte
+           codec g711ulaw
+
+          Received INVITE, top Via:  SIP/2.0/UDP 198.51.100.20:5060
+          Trace of the call:         Incoming Dial-peer=0
+                                     Outgoing Dial-peer=200
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The method on dial peer 100: `dtmf-relay sip-kpml`" } }
+        - { id: b, text: { en: "The host of `voice class uri 1`: 198.51.100.20" } }
+        - { id: c, text: { en: "The codec of dial peer 100: `codec g729r8`" } }
+        - { id: d, text: { en: "The session target of dial peer 200: 198.51.100.20" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The call uses the built-in dial peer 0, which has no DTMF relay. Dial peer 100 has good settings, but it isn't chosen: the Via header contains 198.51.100.20, and the class expects 198.51.100.10. With the right address in the class, the call uses dial peer 100 and its DTMF method.
+      options:
+        a: { en: "The settings of dial peer 100 have no effect as long as the calls don't use it. In addition, the provider uses the present method." }
+        c: { en: "The speech is good, and a codec change on a dial peer that isn't used changes nothing." }
+        d: { en: "Dial peer 200 leads to Unified CM. With this address, the calls would go back to the provider." }
+    references:
+      - title: "Understand IOS and IOS XE Call Routing"
+        url: https://www.cisco.com/c/en/us/support/docs/voice/ip-telephony-voice-over-ip-voip/211306-In-Depth-Explanation-of-Cisco-IOS-and-IO.html
+      - title: "Configure Dial Peers"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/voice/cube/ios-xe/config/ios-xe-book/m_cube-dp.html
+
+  # ------------------------------------------------------------------ 6
+  - id: clcor-qz-41-06
+    objective: "4.1.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The CUBE of the exhibit handles the calls from the provider to the company. Now it must also handle the calls from Unified CM (10.10.1.11) to the external numbers, through the same provider. Each leg of these calls must use a dial peer made for it, never the built-in dial peer 0.
+
+        Which three elements should the engineer add? (Choose three.)
+    exhibits:
+      - id: ex1
+        title: { en: "Present configuration" }
+        body: |
+          ```text
+          voice service voip
+           allow-connections sip to sip
+          !
+          voice class uri 1 sip
+           host ipv4:198.51.100.10
+          !
+          dial-peer voice 100 voip
+           session protocol sipv2
+           incoming uri via 1
+          !
+          dial-peer voice 200 voip
+           destination-pattern +155501..
+           session protocol sipv2
+           session target ipv4:10.10.1.11
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "A POTS dial peer with a pattern for the external numbers and `port 0/1/0:23`" } }
+        - { id: b, text: { en: "A second URI class with `host ipv4:10.10.1.11`" } }
+        - { id: c, text: { en: "The command `session target ipv4:198.51.100.10` on dial peer 100" } }
+        - { id: d, text: { en: "A VoIP dial peer with `incoming uri via` and the class of Unified CM" } }
+        - { id: e, text: { en: "The command `direct-inward-dial` on dial peer 200" } }
+        - { id: f, text: { en: "A VoIP dial peer with a pattern for the external numbers and `session target ipv4:198.51.100.10`" } }
+    answer: { optionIds: [b, d, f] }
+    explanation:
+      correct:
+        en: |
+          The new calls have two legs. The inbound leg comes from Unified CM: a URI class contains its address, and an inbound dial peer refers to this class. The outbound leg goes to the provider: a VoIP dial peer needs a pattern that matches the external numbers and the address of the provider as session target.
+      options:
+        a: { en: "A POTS dial peer leads to a voice port of the router. This provider is reached over IP, with SIP." }
+        c: { en: "Dial peer 100 has no pattern, so no called number would select it for the outbound leg." }
+        e: { en: "This command is for the inbound leg of a POTS dial peer. Dial peer 200 is a VoIP dial peer." }
+    references:
+      - title: "Configure Dial Peers"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/voice/cube/ios-xe/config/ios-xe-book/m_cube-dp.html
+      - title: "Understand IOS and IOS XE Call Routing"
+        url: https://www.cisco.com/c/en/us/support/docs/voice/ip-telephony-voice-over-ip-voip/211306-In-Depth-Explanation-of-Cisco-IOS-and-IO.html
+
+  # ------------------------------------------------------------------ 7
+  - id: clcor-qz-41-07
+    objective: "4.1.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A CUBE receives a call to 2145 from a provider. The complete number arrives in the INVITE. The router has the default hunt order, and all the dial peers of the exhibit are up. Because of a failure, the call can't be completed on any of their servers.
+
+        Which dial peers does CUBE try, in order?
+    exhibits:
+      - id: ex1
+        title: { en: "Outbound dial peers" }
+        body: |
+          ```text
+          Dial peer   destination-pattern   preference   huntstop
+          10          2...                  0            no
+          20          21..                  2            yes
+          30          21..                  1            no
+          40          214.                  4            no
+          50          2...                  1            no
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "10, then 30, then 50" } }
+        - { id: b, text: { en: "40, 30, 20, 10, then 50" } }
+        - { id: c, text: { en: "40, then 30, then 20" } }
+        - { id: d, text: { en: "10, 50, 30, 20, then 40" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The longest match comes first: `214.`, on dial peer 40, although its preference value is the highest. Then the two patterns `21..` follow, the lowest preference first: 30, then 20. `huntstop` on dial peer 20 ends the search, so the two patterns `2...` are never tried.
+      options:
+        a: { en: "Dial peer 10 has the best preference, but the preference only separates patterns of the same length." }
+        b: { en: "This would be the order without `huntstop` on dial peer 20." }
+        d: { en: "This order puts the shortest patterns first. By default, the longest match wins." }
+    references:
+      - title: "Understand IOS and IOS XE Call Routing"
+        url: https://www.cisco.com/c/en/us/support/docs/voice/ip-telephony-voice-over-ip-voip/211306-In-Depth-Explanation-of-Cisco-IOS-and-IO.html
+
+  # ------------------------------------------------------------------ 8
+  - id: clcor-qz-41-08
+    objective: "4.1.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A voice gateway sends external calls to the telephone network on an ISDN circuit. The users dial 9 before each external number. The dial peers of the exhibit are the only ones for these calls, and no translation is configured. The complete number arrives in one message.
+
+        Which three statements are true? (Choose three.)
+    exhibits:
+      - id: ex1
+        title: { en: "Outbound dial peers" }
+        body: |
+          ```text
+          dial-peer voice 10 pots
+           destination-pattern 9T
+           port 0/1/0:23
+          !
+          dial-peer voice 20 pots
+           destination-pattern 9011T
+           prefix 011
+           port 0/1/0:23
+          !
+          dial-peer voice 30 pots
+           destination-pattern 911
+           no digit-strip
+           port 0/1/0:23
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "For 95550142, the gateway sends 5550142" } }
+        - { id: b, text: { en: "For 9011442079460100, the gateway sends 442079460100" } }
+        - { id: c, text: { en: "For 911, the gateway uses dial peer 10 and sends 11" } }
+        - { id: d, text: { en: "Without `no digit-strip`, dial peer 30 would send no digit" } }
+        - { id: e, text: { en: "For 9011442079460100, the gateway sends 011442079460100" } }
+        - { id: f, text: { en: "Without dial peer 20, international calls would find no dial peer" } }
+    answer: { optionIds: [a, d, e] }
+    explanation:
+      correct:
+        en: |
+          A POTS dial peer removes the digits that are written explicitly in its pattern. With `9T`, only the 9 disappears. With `9011T`, the gateway removes 9011, then adds 011. In the pattern `911`, all the digits are explicit: without `no digit-strip`, nothing would be left to send.
+      options:
+        b: { en: "This is the number after the removal of 9011. The command `prefix 011` then adds three digits." }
+        c: { en: "The two patterns match, but `911` is the longest match. Dial peer 30 sends 911." }
+        f: { en: "The pattern `9T` also matches these numbers. The gateway would remove only the 9." }
+    references:
+      - title: "Understand IOS and IOS XE Call Routing"
+        url: https://www.cisco.com/c/en/us/support/docs/voice/ip-telephony-voice-over-ip-voip/211306-In-Depth-Explanation-of-Cisco-IOS-and-IO.html
+
+  # ------------------------------------------------------------------ 9
+  - id: clcor-qz-41-09
+    objective: "4.2.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A CUBE has the dial peers of the exhibit, and no other. All the source addresses are in the trusted list.
+
+        Drag the **inbound** dial peer on the left to the call on the right. Each dial peer can be used once or not at all.
+    exhibits:
+      - id: ex1
+        title: { en: "Configuration of the dial peers" }
+        body: |
+          ```text
+          voice class uri 1 sip
+           host ipv4:198.51.100.10
+
+          Dial peer   Commands for the choice of the dial peer
+          100         incoming uri via 1
+          110         incoming called-number +15550123
+          120         answer-address +15550188
+          130         destination-pattern +155501..
+                      session target ipv4:10.10.1.11
+          ```
+    body:
+      items:
+        - { id: p100, text: { en: "Dial peer 100" } }
+        - { id: p110, text: { en: "Dial peer 110" } }
+        - { id: p120, text: { en: "Dial peer 120" } }
+        - { id: p130, text: { en: "Dial peer 130" } }
+        - { id: p0, text: { en: "Dial peer 0" } }
+      targets:
+        - { id: t1, text: { en: "Top Via 203.0.113.10, from +15550177 to +15550160" } }
+        - { id: t2, text: { en: "Top Via 203.0.113.10, from +15550188 to +15550160" } }
+        - { id: t3, text: { en: "Top Via 198.51.100.10, from +15550188 to +15550123" } }
+        - { id: t4, text: { en: "Top Via 203.0.113.10, from +15550188 to +15550123" } }
+      reuse: false
+    answer:
+      mapping:
+        t1: p130
+        t2: p120
+        t3: p100
+        t4: p110
+    explanation:
+      correct:
+        en: |
+          CUBE goes to the next criterion only if the previous one matched nothing: URI, called number, `answer-address`, then `destination-pattern`. The Via header of 198.51.100.10 decides at once for dial peer 100. From 203.0.113.10, the called number +15550123 selects 110. For a call to +15550160, the calling number +15550188 selects 120. From +15550177, only the last criterion is left: on the inbound leg, the pattern of 130 is compared with the calling number, and it matches. Dial peer 0 would be used only if this comparison failed too.
+    references:
+      - title: "Understand IOS and IOS XE Call Routing"
+        url: https://www.cisco.com/c/en/us/support/docs/voice/ip-telephony-voice-over-ip-voip/211306-In-Depth-Explanation-of-Cisco-IOS-and-IO.html
+      - title: "Configure Dial Peers"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/voice/cube/ios-xe/config/ios-xe-book/m_cube-dp.html
+
+  # ------------------------------------------------------------------ 10
+  - id: clcor-qz-41-10
+    objective: "4.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company replaces provider A (198.51.100.10) with provider B (203.0.113.10). The CUBE has the dial peers of the exhibit. The INVITEs of provider B reach the interface of CUBE, but they get no answer. The calls from Unified CM to external numbers work, but still leave through provider A.
+
+        Which two changes, made together, correct the two problems? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Dial peers of the CUBE" }
+        body: |
+          ```text
+          Tag  Role             Choice of the dial peer      Session target  State
+          100  From provider A  incoming uri via (A)         -               up
+          110  From provider B  incoming uri via (B)         -               up
+          300  From Unified CM  incoming uri via (UCM)       -               up
+                                destination dpg 1
+          200  To Unified CM    destination-pattern          10.10.1.11      up
+                                +155501..
+          400  To provider A    destination-pattern +1T      198.51.100.10   up
+          500  To provider B    destination-pattern +1T      203.0.113.10    shutdown
+
+          voice class dpg 1                  dial-peer 400
+          Addresses trusted by hand          none
+          Check of the source addresses      default behavior
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Give dial peer 400 the preference 5, and keep 0 on dial peer 500" } }
+        - { id: b, text: { en: "Add `incoming called-number +155501..` to dial peer 110" } }
+        - { id: c, text: { en: "Enter `no shutdown` on dial peer 500" } }
+        - { id: d, text: { en: "Add `destination dpg 1` to dial peer 110" } }
+        - { id: e, text: { en: "Replace dial peer 400 with dial peer 500 in `voice class dpg 1`" } }
+    answer: { optionIds: [c, e] }
+    explanation:
+      correct:
+        en: |
+          CUBE drops an INVITE from an unknown address without an answer. It trusts the session targets of its dial peers, but not those of a dial peer that is shut down: when dial peer 500 is up, 203.0.113.10 becomes trusted. The calls from Unified CM enter through dial peer 300, which sends them to the group 1. This group contains only dial peer 400, so dial peer 500 must take its place there.
+      options:
+        a: { en: "The calls of dial peer 300 follow the group. The patterns and preferences of the other dial peers aren't compared." }
+        b: { en: "The INVITE is dropped because of its source address, before a dial peer matters. The Via criterion is already right." }
+        d: { en: "The calls from provider B would be sent to a provider, not to Unified CM, and they would still be dropped first." }
+    references:
+      - title: "Cisco Guide to Harden Cisco Unified Border Element (CUBE) Enterprise Devices"
+        url: https://www.cisco.com/c/en/us/support/docs/unified-communications/unified-border-element/220380-cisco-guide-to-harden-cisco-unified-bord.html
+      - title: "Understand IOS and IOS XE Call Routing"
+        url: https://www.cisco.com/c/en/us/support/docs/voice/ip-telephony-voice-over-ip-voip/211306-In-Depth-Explanation-of-Cisco-IOS-and-IO.html

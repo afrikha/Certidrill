@@ -1,0 +1,395 @@
+chapter: 42-shared-services-inter-as-csc
+questions:
+  - id: spcor-qz-42-01
+    objective: "4.3.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An imaging archive is shared by a hospital and a clinic. To save time, an engineer gives the same route target, 64500:900, to the VRFs ARCHIVE, HOSPITAL and CLINIC. Each of them imports it and exports it. The three VRFs use different addresses.
+
+        What is the result?
+    body:
+      options:
+        - { id: a, text: { en: "The hospital and the clinic reach the archive, but not each other" } }
+        - { id: b, text: { en: "The hospital and the clinic reach each other, but not the archive" } }
+        - { id: c, text: { en: "The hospital and the clinic reach the archive, and also each other" } }
+        - { id: d, text: { en: "The archive receives the requests, but its answers have no route" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "A VRF imports every route that carries one of its import route targets. With one common value, each of the three VRFs learns the routes of the two others. The archive works, but the two customers are no longer separated."
+      options:
+        a: { en: "This result needs two route targets, one for each direction between the customers and the archive." }
+        b: { en: "The archive uses the same route target as the two others, so it is part of the group." }
+        d: { en: "The archive imports 64500:900 too. It has a route to the hospital and to the clinic." }
+    references:
+      - title: "RFC 4364: BGP/MPLS IP Virtual Private Networks (VPNs)"
+        url: https://www.rfc-editor.org/rfc/rfc4364.txt
+  - id: spcor-qz-42-02
+    objective: "4.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        PE1 in AS 64500 and PE3 in AS 64501 serve two sites of the same VPN. PE3 gives the VPN label 24055 to a prefix. An engineer follows a packet from PE1 to PE3: the label at the bottom of the stack is 24055 on every link, also between the two border routers.
+
+        Which inter-AS design do the two providers use?
+    body:
+      options:
+        - { id: a, text: { en: "Option A" } }
+        - { id: b, text: { en: "Option B" } }
+        - { id: c, text: { en: "Option AB" } }
+        - { id: d, text: { en: "Option C" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "In option C, one label path leads from PE to PE. The border routers only change the labels above, which lead to the loopback of PE3. The VPN label of PE3 is put on the packet by PE1 and stays the same to the end."
+      options:
+        a: { en: "In option A, the packet has no label between the border routers: it crosses as an IP packet." }
+        b: { en: "In option B, each border router that becomes the next hop gives its own VPN label, so the value changes on the way." }
+        c: { en: "Option AB forwards like option A: the packet crosses the border as an IP packet, on an interface of the VPN." }
+    references:
+      - title: "RFC 4364: BGP/MPLS IP Virtual Private Networks (VPNs)"
+        url: https://www.rfc-editor.org/rfc/rfc4364.txt
+  - id: spcor-qz-42-03
+    objective: "4.1.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        AS 64505 sells MPLS VPNs in two cities. A backbone carrier joins the two cities with carrier supporting carrier. PE-A and PE-B are the routers of AS 64505 to which the final customers are connected.
+
+        Between which routers are the VPNv4 routes of the final customers exchanged?
+    body:
+      options:
+        - { id: a, text: { en: "Between PE-A and PE-B" } }
+        - { id: b, text: { en: "Between CSC-PE1 and CSC-PE2" } }
+        - { id: c, text: { en: "Between CSC-CE1 and CSC-PE1" } }
+        - { id: d, text: { en: "Between PE-A and CSC-PE1" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "The routes of the final customers are external routes for the backbone. They go directly between the routers of the customer carrier, in its own BGP session, which crosses the backbone like any other traffic. The backbone never sees them."
+      options:
+        b: { en: "These two routers exchange VPNv4 routes too, but only for the internal routes of AS 64505." }
+        c: { en: "This link carries the internal routes of AS 64505 and their labels, not the routes of its customers." }
+        d: { en: "The backbone carrier would then hold the routes of the final customers, which this design avoids." }
+    references:
+      - title: "RFC 4364: BGP/MPLS IP Virtual Private Networks (VPNs)"
+        url: https://www.rfc-editor.org/rfc/rfc4364.txt
+      - title: "MPLS Configuration Guide for Cisco Routing Platforms, IOS XE Releases - MPLS VPN Carrier Supporting Carrier Using LDP and an IGP [Cisco IOS XE 26] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/mpls/mpls/m_mp-carrier-ldp-igp.html
+  - id: spcor-qz-42-04
+    objective: "4.3.2"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        PE1 runs IOS XR. It copies routes between the VRF HOSPITAL and the global table, with the two policies of the exhibit. The exhibit also shows the BGP routes that exist in each table before the copy.
+
+        Which two routes are copied? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Configuration of PE1" }
+        body: |
+          ```text
+          route-policy DEFAULT-ONLY
+            if destination in (0.0.0.0/0) then
+              pass
+            endif
+          end-policy
+          route-policy PUBLIC-ONLY
+            if destination in (203.0.113.0/24) then
+              pass
+            endif
+          end-policy
+          !
+          vrf HOSPITAL
+           address-family ipv4 unicast
+            import from default-vrf route-policy DEFAULT-ONLY
+            export to default-vrf route-policy PUBLIC-ONLY
+          ```
+      - id: ex2
+        title: { en: "BGP routes before the copy" }
+        body: |
+          ```text
+          Global table         VRF HOSPITAL
+          0.0.0.0/0            203.0.113.0/24
+          198.51.100.0/24      203.0.113.64/27
+                               10.16.0.0/16
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "198.51.100.0/24, into the VRF" } }
+        - { id: b, text: { en: "203.0.113.0/24, into the global table" } }
+        - { id: c, text: { en: "203.0.113.64/27, into the global table" } }
+        - { id: d, text: { en: "0.0.0.0/0, into the VRF" } }
+        - { id: e, text: { en: "10.16.0.0/16, into the global table" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: "In a route policy, a prefix written without `le` or `ge` matches only this prefix with this length. Each policy therefore passes one route: the default route enters the VRF, and the public prefix enters the global table. All the others are dropped, because nothing passes them."
+      options:
+        a: { en: "`0.0.0.0/0` is the default route here, not \"any route\". Without `le 32`, it doesn't match 198.51.100.0/24." }
+        c: { en: "The subnet is inside 203.0.113.0/24, but its length is 27. The condition accepts the length 24 only." }
+        e: { en: "This private prefix matches no condition, so the policy drops it. It must not go to the Internet anyway." }
+    references:
+      - title: "Configure Route Leak between GRT and VRF with IOS XR - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ios-nx-os-software/ios-xr-software/218336-configure-route-leak-between-grt-and-vrf.html
+      - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing Routing Policy [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-routing-policy.html
+  - id: spcor-qz-42-05
+    objective: "4.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Two providers join the VPN of a customer with inter-AS option A. The exhibit shows the route targets of this VPN. The two values are different, but PE3 learns all the routes of the site behind PE1.
+
+        Why does PE3 accept these routes?
+    exhibits:
+      - id: ex1
+        title: { en: "Route targets of the VPN" }
+        body: |
+          ```text
+          Router   AS       Import      Export
+          PE1      64500    64500:10    64500:10
+          ASBR1    64500    64500:10    64500:10
+          ASBR2    64501    64501:77    64501:77
+          PE3      64501    64501:77    64501:77
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "ASBR1 replaces 64500:10 with 64501:77 before it announces the routes" } }
+        - { id: b, text: { en: "ASBR2 learns IPv4 routes in its VRF and exports them with 64501:77" } }
+        - { id: c, text: { en: "PE3 ignores the route target of the routes that come from another AS" } }
+        - { id: d, text: { en: "ASBR2 keeps all the route targets, and PE3 receives both values" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "In option A, each border router treats the other as a customer router. Only plain IPv4 routes cross the link, without any route target. ASBR2 puts them in its VRF and exports them like the routes of any customer, with the value of its own network."
+      options:
+        a: { en: "ASBR1 sends IPv4 routes, not VPNv4 routes. A route target can't travel in this session." }
+        c: { en: "PE3 checks the route target of each VPNv4 route. It accepts these routes because they carry 64501:77." }
+        d: { en: "Keeping the routes of all the route targets is a need of option B, where the border router has no VRF." }
+    references:
+      - title: "RFC 4364: BGP/MPLS IP Virtual Private Networks (VPNs)"
+        url: https://www.rfc-editor.org/rfc/rfc4364.txt
+  - id: spcor-qz-42-06
+    objective: "4.1.3"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        AS 64505 sells MPLS VPNs. A backbone carrier joins its two cities with carrier supporting carrier, and all the links between PE-A and PE-B use labels. A packet of a final customer goes from PE-A to PE-B.
+
+        Which five events happen to this packet, from the first to the last? To answer, move the appropriate events from the list to the answer area and arrange them in the correct order.
+    exhibits:
+      - id: ex1
+        title: { en: "Path of the packet" }
+        body: |
+          ```text
+          PE-A --- CSC-CE1 === CSC-PE1 --- P1 --- P2 --- CSC-PE2 === CSC-CE2 --- PE-B
+          |--- AS 64505 ---|     |------- backbone -------|     |--- AS 64505 ---|
+          ```
+    body:
+      count: 5
+      actions:
+        - { id: core, text: { en: "The P routers change the top label only" } }
+        - { id: look, text: { en: "CSC-PE1 looks up the address of the final customer in its VRF" } }
+        - { id: two, text: { en: "CSC-PE1 replaces the top label with two labels of the backbone" } }
+        - { id: last, text: { en: "The label of the final customer's VPN selects the outgoing site" } }
+        - { id: push, text: { en: "PE-A adds the VPN label given by PE-B, then a label toward PE-B" } }
+        - { id: out, text: { en: "The VPN label of the backbone selects the link to CSC-CE2" } }
+    answer:
+      sequence: [push, two, core, out, last]
+    explanation:
+      correct:
+        en: "PE-A builds the stack of AS 64505. CSC-PE1 reads the top label, which means \"loopback of PE-B\", and replaces it with the VPN label of the backbone and a transport label. The P routers only see the transport label. CSC-PE2 reads the VPN label of the backbone and sends the packet to CSC-CE2. PE-B finally reads its own VPN label."
+      options:
+        look: { en: "The backbone doesn't know the addresses of the final customers. CSC-PE1 forwards on the label, without any look at the IP address." }
+    references:
+      - title: "RFC 4364: BGP/MPLS IP Virtual Private Networks (VPNs)"
+        url: https://www.rfc-editor.org/rfc/rfc4364.txt
+      - title: "MPLS Configuration Guide for Cisco Routing Platforms, IOS XE Releases - MPLS VPN Carrier Supporting Carrier Using LDP and an IGP [Cisco IOS XE 26] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/mpls/mpls/m_mp-carrier-ldp-igp.html
+  - id: spcor-qz-42-07
+    objective: "4.3.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The VRF ARCHIVE holds a service that two customers share, as the exhibit shows. The provider now adds the VRF BACKUP. The hospital, the clinic and the archive must all exchange traffic with BACKUP. The hospital and the clinic must stay separated, and the three existing VRFs must not be changed.
+
+        Which route targets should BACKUP use?
+    exhibits:
+      - id: ex1
+        title: { en: "Existing VRFs" }
+        body: |
+          ```text
+          VRF         Import                 Export
+          ARCHIVE     64500:901              64500:900
+          HOSPITAL    64500:10, 64500:900    64500:10, 64500:901
+          CLINIC      64500:20, 64500:900    64500:20, 64500:901
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Import 64500:900 and 64500:901. Export 64500:900 and 64500:901." } }
+        - { id: b, text: { en: "Import 64500:901 only. Export 64500:900 only." } }
+        - { id: c, text: { en: "Import 64500:10, 64500:20 and 64500:900. Export the same three values." } }
+        - { id: d, text: { en: "Import 64500:900 and 64500:901. Export 64500:900 only." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "The customers import 64500:900 and the archive imports 64500:901, so BACKUP must export both values to be known by all three. In the other direction, the customers export 64500:901 and the archive exports 64500:900, so BACKUP must import both. No customer imports 64500:901, so the hospital and the clinic stay separated."
+      options:
+        b: { en: "BACKUP then works like the archive. It exchanges routes with the two customers, but not with the archive itself." }
+        c: { en: "The archive imports 64500:901 only. It would never learn the routes of BACKUP, and its answers would be lost." }
+        d: { en: "BACKUP learns all the routes that it needs, but the archive doesn't learn the routes of BACKUP. This pair works in one direction only." }
+    references:
+      - title: "RFC 4364: BGP/MPLS IP Virtual Private Networks (VPNs)"
+        url: https://www.rfc-editor.org/rfc/rfc4364.txt
+  - id: spcor-qz-42-08
+    objective: "4.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        AS 64500 and AS 64501 use inter-AS option B. ASBR1 runs IOS XR. PE1 has the VPN routes of AS 64501, but its packets for these sites are lost on ASBR1. The other routers are configured correctly.
+
+        Based on the exhibits, what should be added on ASBR1?
+    exhibits:
+      - id: ex1
+        title: { en: "Configuration of ASBR1 (extract)" }
+        body: |
+          ```text
+          interface GigabitEthernet0/0/0/0
+           ipv4 address 192.0.2.9 255.255.255.252
+          !
+          router bgp 64500
+           address-family vpnv4 unicast
+            retain route-target all
+           !
+           neighbor 192.0.2.10
+            remote-as 64501
+            address-family vpnv4 unicast
+             route-policy PASS in
+             route-policy PASS out
+          ```
+      - id: ex2
+        title: { en: "Facts collected on the routers" }
+        body: |
+          ```text
+          Session ASBR1 - 192.0.2.10 (ASBR2)       Established
+          Next hop of the routes on PE1            loopback of ASBR1
+          Label path from PE1 to ASBR1             working
+          Route to 192.0.2.10 on ASBR1             192.0.2.8/30, connected
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "A VRF that imports the route targets of AS 64501" } }
+        - { id: b, text: { en: "A multihop VPNv4 session with the route reflector of AS 64501" } }
+        - { id: c, text: { en: "A static route to 192.0.2.10/32 through the border link" } }
+        - { id: d, text: { en: "A static route to the loopback of PE3 through the border link" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "On IOS XR, BGP gives a label to a /32 route toward the inter-AS neighbor. The connected network 192.0.2.8/30 is enough for the session, but not to forward labeled packets. A static host route to 192.0.2.10/32 provides what is missing."
+      options:
+        a: { en: "`retain route-target all` already keeps the routes without a VRF, and PE1 has received them." }
+        b: { en: "This session belongs to option C. In option B, the two border routers exchange the VPN routes." }
+        d: { en: "In option B, the next hop of ASBR1 is ASBR2. The loopbacks of the other network aren't exchanged." }
+    references:
+      - title: "MPLS Layer 3 VPN Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing MPLS Layer 3 VPNs [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/l3vpn/configuration/guide/b-l3vpn-cg-asr9000-26xx/implementing-mpls-layer-3-VPNs.html
+      - title: "MPLS Configuration Guide for Cisco Routing Platforms, IOS XE Releases - MPLS VPN Inter-AS with ASBRs Exchanging VPN-IPv4 Addresses [Cisco IOS XE 26] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/mpls/mpls/m_mp-vpn-connect-asbr.html
+  - id: spcor-qz-42-09
+    objective: "4.1.2"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        AS 64500 and AS 64501 use inter-AS option C. PE1 and the route reflector RR1 are in AS 64500, PE3 and RR2 in AS 64501. As RFC 4364 says, a VPN packet must stay on a label path up to its BGP next hop. Each observation below was made at a different time, and one error explains it.
+
+        Drag the errors on the left to the observations on the right. Each error can be used once or not at all.
+    body:
+      items:
+        - { id: imp, text: { en: "The VRF on PE1 lacks an import route target" } }
+        - { id: lab, text: { en: "ASBR2 announces the loopback of PE3 without a label" } }
+        - { id: nhs, text: { en: "RR2 sets itself as next hop toward RR1" } }
+        - { id: ret, text: { en: "ASBR1 doesn't keep the VPN routes, because it has no VRF" } }
+        - { id: ses, text: { en: "The multihop session between RR1 and RR2 is down" } }
+      targets:
+        - { id: t1, text: { en: "The loopbacks of PE1 and PE3 can ping each other. RR1 has no VPN route of AS 64501." } }
+        - { id: t2, text: { en: "RR1 and PE1 receive the route of a site behind PE3, with PE3 as next hop. It isn't in the VRF." } }
+        - { id: t3, text: { en: "The route is in the VRF of PE1, and the loopbacks can ping each other. VPN packets are lost at the border." } }
+        - { id: t4, text: { en: "The customers have no outage, but their packets for the sites behind PE3 take a longer path." } }
+      reuse: false
+    answer:
+      mapping:
+        t1: ses
+        t2: imp
+        t3: lab
+        t4: nhs
+    explanation:
+      correct:
+        en: "The route reflectors exchange the VPN routes: without their session, RR1 has none. A route that arrives but stays out of the VRF points to the route targets. A ping between loopbacks only needs IP routes, but a VPN packet needs a label for the loopback of PE3 at each step. If RR2 becomes the next hop, the traffic goes through it. In option C, the border routers hold no VPN route at all, so keeping them isn't their role."
+    references:
+      - title: "RFC 4364: BGP/MPLS IP Virtual Private Networks (VPNs)"
+        url: https://www.rfc-editor.org/rfc/rfc4364.txt
+      - title: "MPLS Configuration Guide for Cisco Routing Platforms, IOS XE Releases - MPLS VPN Inter-AS with ASBRs Exchanging IPv4 Routes and MPLS Labels [Cisco IOS XE 26] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/mpls/mpls/m_mp-vpn-connect-ipv4.html
+  - id: spcor-qz-42-10
+    objective: "4.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        AS 64505 was an Internet provider only. A backbone carrier joins its two sites with carrier supporting carrier. AS 64505 now sells MPLS VPNs too, and all the routers inside its sites have started to use MPLS. PE-A is in site 1, PE-B in site 2.
+
+        Internet traffic between the sites still works, and the loopbacks of PE-A and PE-B can ping each other. VPN packets from PE-B reach PE-A, but VPN packets from PE-A never reach PE-B. A VPN packet must stay on a label path from one PE to the other. The exhibit shows what is announced on the two links to the backbone.
+
+        What should be changed?
+    exhibits:
+      - id: ex1
+        title: { en: "Announcements on the CSC links" }
+        body: |
+          ```text
+          From       To         Routes                  Labels
+          CSC-CE1    CSC-PE1    internal, AS 64505      yes
+          CSC-PE1    CSC-CE1    internal, AS 64505      yes
+          CSC-CE2    CSC-PE2    internal, AS 64505      none
+          CSC-PE2    CSC-CE2    internal, AS 64505      yes
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "CSC-CE2 must announce the VPN routes of the final customers to CSC-PE2" } }
+        - { id: b, text: { en: "CSC-CE2 must give CSC-PE2 a label for each internal route" } }
+        - { id: c, text: { en: "CSC-PE2 must have a VRF for each final customer of AS 64505" } }
+        - { id: d, text: { en: "CSC-CE1 must learn the VPN routes of the final customers from PE-B" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "For an Internet provider, CSC-CE2 can receive IP packets from CSC-PE2, so it doesn't need to give labels. A VPN packet carries the label of PE-B under the others and must stay on a label path up to PE-B. CSC-CE2 must therefore give a label with each internal route. CSC-CE1 already does, which explains why the other direction works."
+      options:
+        a: { en: "The backbone must not know these routes. They pass directly between PE-A and PE-B." }
+        c: { en: "The backbone has one VRF for AS 64505. The final customers stay invisible to it." }
+        d: { en: "CSC-CE1 forwards on labels and never looks up a customer address. Only PE-A needs these routes." }
+    references:
+      - title: "RFC 4364: BGP/MPLS IP Virtual Private Networks (VPNs)"
+        url: https://www.rfc-editor.org/rfc/rfc4364.txt
+      - title: "MPLS Configuration Guide for Cisco Routing Platforms, IOS XE Releases - MPLS VPN Carrier Supporting Carrier Using LDP and an IGP [Cisco IOS XE 26] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/mpls/mpls/m_mp-carrier-ldp-igp.html

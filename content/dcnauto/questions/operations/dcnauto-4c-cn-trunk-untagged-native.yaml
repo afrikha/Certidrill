@@ -1,0 +1,46 @@
+id: dcnauto-4c-cn-trunk-untagged-native
+objective: "4.7.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The containers of VLAN 20 reach their gateway on the leaf pair, but those of VLAN 10 don't. The exhibit shows the uplink of the bridge and the configuration of the leaf port channel.
+
+    What happens to an ARP request that a container of VLAN 10 sends to its gateway?
+exhibits:
+- id: ex1
+  title: {en: "Host and leaf"}
+  body: |
+    ```text
+    # bridge vlan show dev bond0
+    port              vlan-id
+    bond0             10 PVID Egress Untagged
+                      20
+
+    Leaf101# show running-config interface port-channel 10
+    interface port-channel10
+      switchport mode trunk
+      switchport trunk allowed vlan 1,10,20
+      vpc 10
+    ```
+body:
+  options:
+  - {id: a, text: {en: "The bridge drops it, because VLAN 10 isn't allowed on `bond0`."}}
+  - {id: b, text: {en: "It reaches the leaf untagged, and the leaf places it in VLAN 1."}}
+  - {id: c, text: {en: "It reaches the leaf with tag 10, and the leaf drops it as native."}}
+  - {id: d, text: {en: "It reaches the leaf with tag 20, because `bond0` has one PVID."}}
+answer: {optionId: b}
+explanation:
+  correct:
+    en: |
+      On `bond0`, VLAN 10 has the flag `Egress Untagged`, so the bridge removes the tag. The NX-OS trunk has no native VLAN configured, so an untagged frame belongs to VLAN 1, and the gateway of VLAN 10 never sees it. The command `bridge vlan add dev bond0 vid 10`, without `pvid` or `untagged`, clears the two flags.
+  options:
+    a: {en: "VLAN 10 is in the list of `bond0`, so the bridge forwards the frame."}
+    c: {en: "The flag `Egress Untagged` removes the tag; tag 10 would work on this trunk."}
+    d: {en: "The PVID classifies the untagged frames that enter; it doesn't add the tag of another VLAN."}
+references:
+- title: "bridge(8) - Linux manual page"
+  url: https://man7.org/linux/man-pages/man8/bridge.8.html
+- title: "Cisco Nexus 9000 Series NX-OS Interfaces Configuration Guide, Release 10.6(x) - Configuring Layer 2 Interfaces [Cisco Nexus 9000 Series Switches] - Cisco"
+  url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/interfaces/cisco-nexus-9000-series-nx-os-interfaces-configuration-guide-release-106x/m_configuring_layer_2_interfaces_9x.html

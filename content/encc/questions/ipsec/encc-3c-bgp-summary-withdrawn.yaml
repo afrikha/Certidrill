@@ -1,0 +1,42 @@
+id: encc-3c-bgp-summary-withdrawn
+objective: "3.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    R33 and R34 each have a tunnel to an AWS transit gateway, with no session between the routers. AWS prefers R33. When R33 lost its only link to the campus, it kept advertising 10.140.0.0/16 and dropped the traffic. R33 learns the campus subnets, all /24, from OSPF over this link.
+
+    AWS must still receive only 10.140.0.0/16, and R33 must withdraw it when it has no campus subnet. Which change should be made on R33?
+exhibits:
+  - id: ex1
+    title: { en: "R33 configuration (extract)" }
+    body: |
+      ```text
+      ip route 10.140.0.0 255.255.0.0 Null0
+      !
+      router bgp 65133
+       neighbor 169.254.33.1 remote-as 64533
+       address-family ipv4
+        neighbor 169.254.33.1 activate
+        network 10.140.0.0 mask 255.255.0.0
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Set the administrative distance of the static route to 250" } }
+    - { id: b, text: { en: "Redistribute the static route in place of the `network` command" } }
+    - { id: c, text: { en: "Add `summary-only` to the BGP configuration for 10.140.0.0/16 and keep the static route" } }
+    - { id: d, text: { en: "Redistribute the /24 routes, and replace `network` with a `summary-only` aggregate" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "The static route to Null0 is always present, so the `network` command always has its match. An aggregate exists only while the BGP table holds at least one more specific route. When R33 loses its OSPF routes, they leave BGP, the aggregate disappears, and AWS uses R34. The `network` command must go, because it would still match the static route."
+  options:
+    a: { en: "The static route has no competitor for 10.140.0.0/16, so it stays installed and the prefix is still advertised." }
+    b: { en: "The static route to Null0 doesn't depend on the campus link. The prefix would still be advertised." }
+    c: { en: "This keyword belongs to `aggregate-address`. With the `network` command and the static route in place, the prefix would still be advertised." }
+references:
+  - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - Configuring a Basic BGP Network [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_irg-basic-net-0.html
+  - title: "Examine Border Gateway Protocol Case Studies"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/26634-bgp-toc.html

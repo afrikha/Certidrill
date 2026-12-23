@@ -1,0 +1,51 @@
+id: dcnauto-2d-ts-annotation-conflict
+objective: "2.5.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A bridge domain has the same settings in a playbook with `cisco.aci.aci_bd` and in a Terraform configuration with `aci_bridge_domain`. Both run every night. Each run reports a change, although nobody edits the fabric. The exhibit shows the changes.
+
+    What should the team do?
+exhibits:
+  - id: ex1
+    title: { en: "Playbook, value sent to the APIC" }
+    body: |
+      ```text
+      "fvBD": {
+          "attributes": {
+              "annotation": "orchestrator:ansible"
+          }
+      }
+      ```
+  - id: ex2
+    title: { en: "terraform plan (excerpt)" }
+    body: |
+      ```text
+        # aci_bridge_domain.web will be updated in-place
+            ~ annotation = "orchestrator:ansible" -> "orchestrator:terraform"
+
+      Plan: 0 to add, 1 to change, 0 to destroy.
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Import the bridge domain again after each run of the playbook." } }
+    - { id: b, text: { en: "Run `terraform apply -refresh-only` before each run of the playbook." } }
+    - { id: c, text: { en: "Run the playbook with `--check` before the Terraform job of each night." } }
+    - { id: d, text: { en: "Remove the bridge domain from one of the two tools." } }
+answer:
+  optionId: d
+explanation:
+  correct:
+    en: |
+      Each tool writes its own annotation on the object, `orchestrator:ansible` or `orchestrator:terraform`, so each run undoes the change of the other. The settings are equal, but the object has two owners. The solution is one owner for each object. The same conflict on a real setting would also disturb the traffic.
+  options:
+    a: { en: "The bridge domain is already in the state. The next run of the playbook would change the annotation again." }
+    b: { en: "This command updates the state only. Both tools would still write their own annotation." }
+    c: { en: "A check of the playbook changes nothing in the conflict between the two real runs." }
+references:
+  - title: "cisco.aci.aci_bd module – Manage Bridge Domains (BD) objects (fv:BD) — Ansible Community Documentation"
+    url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/aci/aci_bd_module.html
+  - title: "terraform-provider-aci/docs/resources/bridge_domain.md at main · CiscoDevNet/terraform-provider-aci · GitHub"
+    url: https://github.com/CiscoDevNet/terraform-provider-aci/blob/main/docs/resources/bridge_domain.md

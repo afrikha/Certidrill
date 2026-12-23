@@ -1,0 +1,488 @@
+chapter: 24-ospf-areas-routes
+questions:
+  - id: spcor-qz-24-01
+    objective: "2.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Area 10 contains sixteen networks with a /24 mask. Its ABR, an IOS XR router, has no `range` command.
+
+        How does the ABR announce these networks in area 0?
+    body:
+      options:
+        - id: a
+          text:
+            en: "With one type 3 LSA that covers the whole area"
+        - id: b
+          text:
+            en: "With sixteen type 3 LSAs, one for each network"
+        - id: c
+          text:
+            en: "With sixteen type 5 LSAs, one for each network"
+        - id: d
+          text:
+            en: "With copies of the type 1 LSAs of area 10"
+    answer:
+      optionId: b
+    explanation:
+      correct:
+        en: |
+          By default, an ABR writes one type 3 LSA for each prefix. In spite of the name "summary LSA", it groups nothing until a range is configured.
+      options:
+        a:
+          en: "This is the result of a `range` command under area 10, if one prefix covers all the networks."
+        c:
+          en: "Type 5 LSAs are written by an ASBR, for prefixes from outside OSPF."
+        d:
+          en: "Type 1 LSAs never leave their area. The other areas receive prefixes, not links."
+    references:
+      - title: "RFC 2328: OSPF Version 2"
+        url: https://www.rfc-editor.org/rfc/rfc2328.txt
+      - title: "OSPF Commands on Cisco IOS XR Software - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/xr12000/software/xr12k_r4-0/routing/command/reference/rr40xr12kbook_chapter4.html
+  - id: spcor-qz-24-02
+    objective: "2.2.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Area 20 becomes a stub area. An engineer enters the `stub` command on the ABR, but forgets the internal routers of the area.
+
+        What is the result?
+    body:
+      options:
+        - id: a
+          text:
+            en: "The ABR filters the external routes, and nothing else changes"
+        - id: b
+          text:
+            en: "The internal routers learn the area type from the ABR"
+        - id: c
+          text:
+            en: "The area works as a stub area without a default route"
+        - id: d
+          text:
+            en: "The ABR loses its neighbors inside area 20"
+    answer:
+      optionId: d
+    explanation:
+      correct:
+        en: |
+          The type of the area is one of the values that the hellos compare. Two routers that disagree on it refuse each other's hellos, so the setting must be on every router of the area.
+      options:
+        a:
+          en: "The filter exists only if the neighbors accept each other. Here they don't."
+        b:
+          en: "Nothing transmits the area type to another router. Each router has its own configuration."
+        c:
+          en: "The default route isn't the problem: the ABR has no neighbor left in the area to receive it."
+    references:
+      - title: "Understand OSPF Areas and Virtual Links - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/open-shortest-path-first-ospf/13703-8.html
+      - title: "RFC 2328: OSPF Version 2"
+        url: https://www.rfc-editor.org/rfc/rfc2328.txt
+  - id: spcor-qz-24-03
+    objective: "2.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Area 20 has been changed from a normal area into an NSSA, with the command `nssa` on all its routers. Its ABR, R1, runs IOS XR. Since then, the internal routers can't reach the external networks that they reached before. They must recover this access and also keep their separate routes to the networks of the other areas.
+
+        Which command does R1 need under `area 20`?
+    body:
+      options:
+        - id: a
+          text:
+            en: "`nssa no-summary`"
+        - id: b
+          text:
+            en: "`nssa default-information-originate`"
+        - id: c
+          text:
+            en: "`stub`"
+        - id: d
+          text:
+            en: "`default-cost 20`"
+    answer:
+      optionId: b
+    explanation:
+      correct:
+        en: |
+          An NSSA refuses the type 5 LSAs, and its ABR doesn't create a default route by itself. This option asks R1 for one, in a type 7 LSA. The type 3 LSAs still enter the area, so the inter-area routes stay.
+      options:
+        a:
+          en: "It gives a default route, but it also removes the separate inter-area routes, which must stay."
+        c:
+          en: "The other routers have `nssa`: with another area type, R1 would lose its neighbors."
+        d:
+          en: "It changes the cost of a default route that the ABR announces. It doesn't create one."
+    references:
+      - title: "Configure the OSPF Not-So-Stubby Area (NSSA) - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/open-shortest-path-first-ospf/6208-nssa.html
+      - title: "RFC 3101: The OSPF Not-So-Stubby Area (NSSA) Option"
+        url: https://www.rfc-editor.org/rfc/rfc3101.txt
+  - id: spcor-qz-24-04
+    objective: "2.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R2, an IOS XR ASBR, has the line `redistribute static` in its OSPF process, without any option. R9 is in the same area, and its best path to R2 costs 45.
+
+        How does R9 show the redistributed prefixes in its routing table?
+    body:
+      options:
+        - id: a
+          text:
+            en: "As `O E1`, with the metric 65"
+        - id: b
+          text:
+            en: "As `O IA`, with the metric 45"
+        - id: c
+          text:
+            en: "As `O E2`, with the metric 20"
+        - id: d
+          text:
+            en: "As `O E2`, with the metric 65"
+    answer:
+      optionId: c
+    explanation:
+      correct:
+        en: |
+          Without options, OSPF redistributes static routes with the metric 20 and as external type 2. The metric of this type stays the same everywhere: the 45 to reach the ASBR isn't added.
+      options:
+        a:
+          en: "20 + 45 = 65 is the calculation of type 1, which needs `metric-type 1`."
+        b:
+          en: "`O IA` is for the prefixes of another area, announced by an ABR. These prefixes come from outside OSPF."
+        d:
+          en: "The type is right, but type 2 doesn't add the internal cost."
+    references:
+      - title: "OSPF Commands on Cisco IOS XR Software - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/xr12000/software/xr12k_r4-0/routing/command/reference/rr40xr12kbook_chapter4.html
+      - title: "RFC 2328: OSPF Version 2"
+        url: https://www.rfc-editor.org/rfc/rfc2328.txt
+  - id: spcor-qz-24-05
+    objective: "2.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 and R2 are the two ABRs of area 10. R1 has a range that announces 10.10.32.0/20, and stopped announcing the /24 networks of the area. R2 has no range. Since this change, all the routers of area 0 send their traffic for area 10 to R2, even those that are next to R1.
+
+        Why?
+    body:
+      options:
+        - id: a
+          text:
+            en: "The /24 routes of R2 are more specific than the /20 of R1"
+        - id: b
+          text:
+            en: "The /20 of R1 has a worse administrative distance"
+        - id: c
+          text:
+            en: "The routes of R2 are intra-area, and the /20 is inter-area"
+        - id: d
+          text:
+            en: "A range on one ABR only is ignored by the other routers"
+    answer:
+      optionId: a
+    explanation:
+      correct:
+        en: |
+          A packet follows the longest matching prefix, before any cost is compared. R2 still announces each /24, so the /20 of R1 is used only when a /24 is missing. The same range is needed on both ABRs.
+      options:
+        b:
+          en: "Both routes come from OSPF, as inter-area routes, and have the same distance."
+        c:
+          en: "For area 0, the networks of area 10 are inter-area routes, whichever ABR announces them."
+        d:
+          en: "The /20 is in the routing tables. It simply loses against the longer prefixes."
+    references:
+      - title: "RFC 2328: OSPF Version 2"
+        url: https://www.rfc-editor.org/rfc/rfc2328.txt
+      - title: "OSPF Commands on Cisco IOS XR Software - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/xr12000/software/xr12k_r4-0/routing/command/reference/rr40xr12kbook_chapter4.html
+  - id: spcor-qz-24-06
+    objective: "2.2.3"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Five areas have a different type. Each one has a single ABR in area 0, and the ABR has no option other than `no-summary`, where the area type needs it. The core has many external routes. An engineer describes what an internal router of each area receives from the ABR, and whether a static route can be redistributed inside the area.
+
+        Drag the area types on the left to the descriptions on the right.
+    body:
+      reuse: false
+      items:
+        - id: nrm
+          text:
+            en: "Normal area"
+        - id: stb
+          text:
+            en: "Stub area"
+        - id: tst
+          text:
+            en: "Totally stubby area"
+        - id: nss
+          text:
+            en: "NSSA"
+        - id: tns
+          text:
+            en: "Totally NSSA"
+      targets:
+        - id: t1
+          text:
+            en: "Only a default route; redistribution impossible"
+        - id: t2
+          text:
+            en: "Only a default route; redistribution possible"
+        - id: t3
+          text:
+            en: "The inter-area routes and a default route; redistribution impossible"
+        - id: t4
+          text:
+            en: "The inter-area routes, no default route and no external route of the core; redistribution possible"
+        - id: t5
+          text:
+            en: "The inter-area routes and the external routes of the core; redistribution possible"
+    answer:
+      mapping:
+        t1: tst
+        t2: tns
+        t3: stb
+        t4: nss
+        t5: nrm
+    explanation:
+      correct:
+        en: |
+          Two questions separate the types. The first is redistribution: stub areas forbid it, while an NSSA carries it in type 7 LSAs. The second is `no-summary`, which removes all the type 3 LSAs except a default route. A stub area always receives a default route from its ABR. An NSSA without option receives none, so its routers can't reach the external networks of the core.
+    references:
+      - title: "Understand OSPF Areas and Virtual Links - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/open-shortest-path-first-ospf/13703-8.html
+      - title: "Configure the OSPF Not-So-Stubby Area (NSSA) - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/open-shortest-path-first-ospf/6208-nssa.html
+  - id: spcor-qz-24-07
+    objective: "2.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        R9 is an internal router of a normal area. The exhibit shows the paths that its OSPF process has calculated. No other route covers these networks.
+
+        To which routers does R9 send the packets for 10.10.40.9 and for 10.10.41.9?
+    exhibits:
+      - id: ex1
+        title:
+          en: "Paths calculated by R9"
+        body:
+          en: |
+            ```text
+            Prefix           Type                Metric   Through
+            --------------   -----------------   ------   -------
+            10.10.0.0/16     Intra-area          5        R4
+            10.10.32.0/20    Inter-area          85       R1
+            10.10.40.0/24    External type 2     20       R2
+            10.10.40.0/24    External type 1     110      R3
+            ```
+    body:
+      options:
+        - id: a
+          text:
+            en: "10.10.40.9 to R2, and 10.10.41.9 to R1"
+        - id: b
+          text:
+            en: "10.10.40.9 to R4, and 10.10.41.9 to R4"
+        - id: c
+          text:
+            en: "10.10.40.9 to R1, and 10.10.41.9 to R1"
+        - id: d
+          text:
+            en: "10.10.40.9 to R3, and 10.10.41.9 to R1"
+    answer:
+      optionId: d
+    explanation:
+      correct:
+        en: |
+          For 10.10.40.9, the longest prefix is the /24. OSPF has two paths to it, and external type 1 wins against type 2 whatever the metrics are, so R3 is used. The /24 doesn't contain 10.10.41.9. The /20 covers 10.10.32.0 to 10.10.47.255 and is longer than the /16, so the second packet goes to R1.
+      options:
+        a:
+          en: "The metric 20 of R2 is lower than 110, but the type is compared before the metric."
+        b:
+          en: "The /16 has the best type and the lowest cost. But OSPF compares types only for the same prefix, and longer prefixes exist."
+        c:
+          en: "This is right for 10.10.41.9. For 10.10.40.9, a /24 is longer than the /20."
+    references:
+      - title: "RFC 2328: OSPF Version 2"
+        url: https://www.rfc-editor.org/rfc/rfc2328.txt
+  - id: spcor-qz-24-08
+    objective: "2.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        R2 and R3 are IOS XR ASBRs at the two ends of a core. Both redistribute the static routes 198.51.100.0/24 and 203.0.113.0/24. The internal costs from the other routers to R2 and R3 vary from 4 to 300. The operator has two requirements:
+
+        - For 198.51.100.0/24, each router must use the ASBR that is nearest to it.
+        - For 203.0.113.0/24, all the routers must use R2 as long as it announces the prefix.
+
+        Which two settings meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - id: a
+          text:
+            en: "198.51.100.0/24: type 1, metric 20 on both ASBRs"
+        - id: b
+          text:
+            en: "198.51.100.0/24: type 2, metric 20 on R2 and 30 on R3"
+        - id: c
+          text:
+            en: "203.0.113.0/24: type 1, metric 20 on R2 and 30 on R3"
+        - id: d
+          text:
+            en: "203.0.113.0/24: type 2, metric 20 on R2 and 30 on R3"
+        - id: e
+          text:
+            en: "203.0.113.0/24: type 2, metric 20 on both ASBRs"
+    answer:
+      optionIds:
+        - a
+        - d
+    explanation:
+      correct:
+        en: |
+          With type 1, a router adds its cost to the ASBR. The metric is the same on both, so the nearest ASBR gives the smallest total. With type 2, the metric of the ASBR is compared first, everywhere in the network: 20 wins against 30, whatever the distance to R2 is.
+      options:
+        b:
+          en: "With type 2, the routers next to R3 would also choose R2, because 20 is lower than 30."
+        c:
+          en: "With type 1, the internal costs count. A router at cost 4 from R3 and 300 from R2 would get 34 against 320 and choose R3."
+        e:
+          en: "With equal type 2 metrics, each router uses the nearest ASBR. The routers close to R3 wouldn't use R2."
+    references:
+      - title: "RFC 2328: OSPF Version 2"
+        url: https://www.rfc-editor.org/rfc/rfc2328.txt
+      - title: "OSPF Commands on Cisco IOS XR Software - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/xr12000/software/xr12k_r4-0/routing/command/reference/rr40xr12kbook_chapter4.html
+  - id: spcor-qz-24-09
+    objective: "2.2.2"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        Area 20 is an NSSA with one ABR, R1. Area 30 is a normal area with one ABR, R5. R6, inside area 20, redistributes the static route 192.0.2.0/24. R9 is an internal router of area 30.
+
+        Which five events bring this prefix to the routing table of R9, and in which order?
+    body:
+      count: 5
+      actions:
+        - id: t5b
+          text:
+            en: "R5 passes the type 5 LSA into area 30, without changing it"
+        - id: t7
+          text:
+            en: "R6 writes a type 7 LSA for the prefix"
+        - id: sum
+          text:
+            en: "R1 writes a type 3 LSA for the prefix"
+        - id: ins
+          text:
+            en: "R9 calculates its path and installs an external route"
+        - id: tr
+          text:
+            en: "R1 translates the LSA into a type 5 LSA"
+        - id: own
+          text:
+            en: "R5 writes a new type 5 LSA, with its own router ID"
+        - id: fl7
+          text:
+            en: "The type 7 LSA is flooded in area 20 and reaches R1"
+    answer:
+      sequence:
+        - t7
+        - fl7
+        - tr
+        - t5b
+        - ins
+    explanation:
+      correct:
+        en: |
+          In an NSSA, the ASBR writes a type 7 LSA, which stays in its area. The ABR translates it into a type 5 LSA, which area 0 and the normal areas accept. R5 floods this LSA into area 30 as it is. R9 then uses this LSA to calculate its external route.
+      options:
+        sum:
+          en: "Type 3 is for the prefixes of an area, not for a redistributed route."
+        own:
+          en: "An ABR writes the type 3 LSAs again with its own router ID, but a type 5 LSA crosses it unchanged."
+    references:
+      - title: "RFC 3101: The OSPF Not-So-Stubby Area (NSSA) Option"
+        url: https://www.rfc-editor.org/rfc/rfc3101.txt
+      - title: "Configure the OSPF Not-So-Stubby Area (NSSA) - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/open-shortest-path-first-ospf/6208-nssa.html
+  - id: spcor-qz-24-10
+    objective: "2.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 and R2 are IOS XR routers and the two ABRs of area 10. Both have `range 10.10.32.0 255.255.240.0` under this area. The exhibit gives their costs to the networks of the area. R9, in area 0, reaches R1 with the cost 10 and R2 with the cost 25.
+
+        How does R9 send a packet to 10.10.33.5?
+    exhibits:
+      - id: ex1
+        title:
+          en: "Intra-area costs of the two ABRs"
+        body:
+          en: |
+            ```text
+            Network          Cost from R1   Cost from R2
+            --------------   ------------   ------------
+            10.10.33.0/24    41             61
+            10.10.38.0/24    41             61
+            10.10.42.0/24    81             51
+            10.10.47.0/24    81             51
+            ```
+    body:
+      options:
+        - id: a
+          text:
+            en: "Through R1, with the route cost 51"
+        - id: b
+          text:
+            en: "Through R1, with the route cost 91"
+        - id: c
+          text:
+            en: "Through R2, with the route cost 86"
+        - id: d
+          text:
+            en: "Through R2, with the route cost 76"
+    answer:
+      optionId: c
+    explanation:
+      correct:
+        en: |
+          The cost of a summary is the highest cost among its networks: 81 for R1 and 61 for R2. R9 calculates 10 + 81 = 91 through R1 and 25 + 61 = 86 through R2, so it uses R2 for the whole /20. The packet takes a longer way than necessary: through R1, the real cost would be 10 + 41 = 51, but the summary hides this detail.
+      options:
+        a:
+          en: "This is the real cost of the path, but R9 has no route to 10.10.33.0/24. It knows only the /20 with the cost of each ABR."
+        b:
+          en: "The calculation is right for R1, but the /20 of R2 costs 86, which is lower."
+        d:
+          en: "25 + 51 = 76 uses the lowest cost of R2. The summary takes the highest one."
+    references:
+      - title: "OSPF Commands on Cisco IOS XR Software - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/xr12000/software/xr12k_r4-0/routing/command/reference/rr40xr12kbook_chapter4.html
+      - title: "RFC 2328: OSPF Version 2"
+        url: https://www.rfc-editor.org/rfc/rfc2328.txt

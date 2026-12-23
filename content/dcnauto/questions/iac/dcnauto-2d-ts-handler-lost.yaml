@@ -1,0 +1,58 @@
+id: dcnauto-2d-ts-handler-lost
+objective: "2.5.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The playbook of the exhibit first fails on N9K-1, because a variable is missing. The engineer adds the variable and starts the playbook again, and it succeeds. A week later, N9K-1 reloads and the description of Ethernet1/1 is lost.
+
+    Why wasn't the description saved?
+exhibits:
+  - id: ex1
+    title: { en: "Playbook (excerpt)" }
+    body: |
+      ```text
+        handlers:
+          - name: Save configuration
+            cisco.nxos.nxos_config:
+              save_when: modified
+        tasks:
+          - name: Describe the server port
+            cisco.nxos.nxos_config:
+              parents: interface Ethernet1/1
+              lines: [description to-server2]
+            notify: Save configuration
+          - name: Add VLANs
+            cisco.nxos.nxos_vlans: { config: "{{ leaf_vlans }}" }
+      ```
+  - id: ex2
+    title: { en: "Recap of the two runs" }
+    body: |
+      ```text
+      Run 1  Describe: changed   Add VLANs: FAILED
+      N9K-1 : ok=1  changed=1  unreachable=0  failed=1
+      Run 2  Describe: ok        Add VLANs: ok
+      N9K-1 : ok=2  changed=0  unreachable=0  failed=0
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The handler ran in the first run, before the description was sent to the switch." } }
+    - { id: b, text: { en: "The handler was skipped in the first run, and nothing notified it in the second one." } }
+    - { id: c, text: { en: "The handler ran in the second run, but `save_when: modified` found no difference." } }
+    - { id: d, text: { en: "The second run removed the description, because the state of the task was `ok`." } }
+answer:
+  optionId: b
+explanation:
+  correct:
+    en: |
+      A notified handler runs at the end of the play, and by default it doesn't run on a host where a later task has failed. In the second run, the description is already in the running configuration, so the task reports `ok` and notifies nothing. `--force-handlers` avoids the problem, as does a last task with `save_when: modified`, which compares the running and startup configurations.
+  options:
+    a: { en: "A handler runs after the tasks of the play. It didn't run in the first run." }
+    c: { en: "The recap shows two tasks and no handler. The two configurations were in fact different." }
+    d: { en: "`ok` means that the line was already present. The task removes nothing." }
+references:
+  - title: "Error handling in playbooks — Ansible Community Documentation"
+    url: https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_error_handling.html
+  - title: "Handlers: running operations on change — Ansible Community Documentation"
+    url: https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_handlers.html

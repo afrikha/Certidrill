@@ -1,0 +1,48 @@
+id: ssca-1b-cilium-l4-cancels-l7
+objective: "1.6.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The exhibit shows a Cilium network policy. The `web` pods should only be able to send `GET /public` requests to the `orders` pods. In practice, their `DELETE` requests are accepted.
+
+    What should the engineer do?
+exhibits:
+  - id: ex1
+    title: { en: "Cilium network policy (extract)" }
+    body: |
+      ```yaml
+      endpointSelector:
+        matchLabels: { app: orders }
+      ingress:
+      - fromEndpoints:
+        - matchLabels: { app: web }
+        toPorts:
+        - ports: [{ port: "80", protocol: TCP }]
+      - fromEndpoints:
+        - matchLabels: { app: web }
+        toPorts:
+        - ports: [{ port: "80", protocol: TCP }]
+          rules:
+            http: [{ method: "GET", path: "/public" }]
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Move the rule with the `http` section to the first position" } }
+    - { id: b, text: { en: "Add a deny policy for the HTTP method `DELETE`" } }
+    - { id: c, text: { en: "Set the policy enforcement mode to `always`" } }
+    - { id: d, text: { en: "Remove the rule that has no `http` section" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "Each rule allows traffic, and the result is the union of the rules. When a Layer 4 rule without a Layer 7 section covers the same traffic as a rule with one, the Layer 7 part has no effect. Without the broad rule, only the listed requests are accepted."
+  options:
+    a: { en: "The order has no influence, because the traffic that matches any of the rules is allowed." }
+    b: { en: "Cilium deny policies don't support Layer 7, so they can't name an HTTP method." }
+    c: { en: "This mode concerns the endpoints that no rule selects. The broad rule would still allow the requests." }
+references:
+  - title: "Layer 7 Policies - Cilium documentation"
+    url: https://docs.cilium.io/en/stable/security/policy/layer7/
+  - title: "Policy Enforcement Modes - Cilium documentation"
+    url: https://docs.cilium.io/en/stable/security/policy/intro/

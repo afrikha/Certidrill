@@ -1,0 +1,45 @@
+id: dcit-1a-pim-static-rpf-route
+objective: "1.1.3"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    After the migration of a source to 192.168.20.5, its stream no longer reaches the receivers of LEAF-1. The stream arrives on Ethernet1/50 of LEAF-1. The exhibit shows the evidence. A PIM neighbor is present on both uplinks.
+
+    What is the cause?
+exhibits:
+  - id: ex1
+    title: { en: "Evidence on LEAF-1" }
+    body: |
+      ```text
+      LEAF-1# show ip route 192.168.20.5
+      192.168.20.0/24, ubest/mbest: 1/0
+          *via 10.1.1.2, Eth1/50, [110/8], 03:12:09, ospf-UNDERLAY, intra
+
+      LEAF-1# show ip mroute 239.6.6.6
+      (192.168.20.5/32, 239.6.6.6/32), uptime: 00:09:12, ip mrib pim
+        Incoming interface: Ethernet1/53, RPF nbr: 10.1.1.6
+        Outgoing interface list: (count: 1)
+          Vlan10, uptime: 00:09:12, mrib
+
+      LEAF-1# show running-config | include mroute
+      ip mroute 192.168.20.0/24 10.1.1.6
+      ```
+body:
+  options:
+    - { id: a, text: { en: "PIM is missing on Ethernet1/50 of LEAF-1" } }
+    - { id: b, text: { en: "The RP has not received the Register messages of the source" } }
+    - { id: c, text: { en: "A static RPF route points to the wrong uplink" } }
+    - { id: d, text: { en: "The unicast route to the source points to the wrong uplink" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "The incoming interface of the (S,G) entry should agree with the path of the stream, but it is Ethernet1/53. The `ip mroute` command defines a route that is used only for the RPF check, and it still points to 10.1.1.6. The packets arrive on another interface, fail the RPF check and are dropped. Remove the command."
+  options:
+    a: { en: "A PIM neighbor is present on both uplinks, so PIM runs on Ethernet1/50." }
+    b: { en: "The stream arrives on LEAF-1, and LEAF-1 has an (S,G) entry. The packets are lost at the RPF check." }
+    d: { en: "The unicast route uses Ethernet1/50, the interface where the stream arrives." }
+references:
+  - title: "Cisco Nexus 9000 Series NX-OS Multicast Routing Configuration Guide, Release 10.6(x) - Configuring PIM and PIM6 [Cisco Nexus 9000 Series Switches] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/multicast/cisco-nexus-9000-series-nx-os-multicast-routing-configuration-guide-106x/m-configuring-pim-and-pimm6.html

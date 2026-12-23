@@ -1,0 +1,44 @@
+id: dcnauto-1a-nc-bd-in-wrong-vrf
+objective: "1.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    On the old network, VLANs 10 and 20 were in the same VRF and exchanged traffic. After the migration to Cisco ACI, the hosts of `V10_WEB` can't reach those of `V20_APP`, although each host reaches its gateway. The exhibit shows what a script reads on the APIC.
+
+    Which change restores the behavior of the old network?
+exhibits:
+  - id: ex1
+    title: {en: "Relations and contracts"}
+    body: |
+      ```text
+      BD_V10    fvRsCtx  tnFvCtxName = PROD
+      BD_V20    fvRsCtx  tnFvCtxName = DEV
+      V10_WEB   fvRsBd   tnFvBDName  = BD_V10
+      V20_APP   fvRsBd   tnFvBDName  = BD_V20
+
+      VRF PROD  enforced, vzAny provides and consumes PERMIT-ALL
+      VRF DEV   enforced, vzAny provides and consumes PERMIT-ALL
+      Contract PERMIT-ALL  scope = context
+      ```
+body:
+  options:
+    - {id: a, text: {en: "Set `scope` to `tenant` in the contract `PERMIT-ALL`"}}
+    - {id: b, text: {en: "Set `pcEnfPref` to `unenforced` in the VRFs `PROD` and `DEV`"}}
+    - {id: c, text: {en: "Set `tnFvCtxName` to `PROD` in the `fvRsCtx` of `BD_V20`"}}
+    - {id: d, text: {en: "Set `tnFvBDName` to `BD_V20` in the `fvRsBd` of `V10_WEB`"}}
+answer: {optionId: c}
+explanation:
+  correct:
+    en: |
+      The bridge domains are linked to two VRFs, so their subnets are in separate routing tables. A contract with the scope VRF (`context`) applies only between EPGs of the same VRF, and each vzAny represents its own VRF only. As VLAN 20 was in the same VRF as VLAN 10, the relation of its bridge domain must point to `PROD`.
+  options:
+    a: {en: "A wider scope isn't enough: the routes of the two VRFs would also have to be shared. The old network had one VRF."}
+    b: {en: "This opens the traffic inside each VRF. The two subnets would still be in two routing tables."}
+    d: {en: "The two former VLANs would share one bridge domain, and the hosts of VLAN 10 would lose their gateway."}
+references:
+  - title: "Cisco ACI Contract Guide White Paper - Cisco"
+    url: https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/application-centric-infrastructure/white-paper-c11-743951.html
+  - title: "Cisco Application Centric Infrastructure Fundamentals, Release 6.2(x) - ACI Policy Model [Cisco Application Policy Infrastructure Controller (APIC)] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/aci-fundamentals/cisco-aci-fundamentals-62x/policy-model-62x.html

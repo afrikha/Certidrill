@@ -1,0 +1,48 @@
+id: dcnauto-3d-nx-conf-single-output
+objective: "3.6.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The script in the first exhibit configures an interface through NX-API CLI. The switch returns the second exhibit, and the interface is configured correctly. The script then stops with `TypeError: string indices must be integers, not 'str'`.
+
+    What is wrong in the script?
+exhibits:
+  - id: ex1
+    title: { en: "Script (extract)" }
+    body: |
+      ```text
+      commands = ["interface ethernet 1/10", "description web", "no shutdown"]
+      payload = {"ins_api": {"version": "1.0", "type": "cli_conf", "chunk": "0",
+                 "sid": "1", "input": " ; ".join(commands), "output_format": "json"}}
+      reply = requests.post(url, json=payload, auth=auth, verify=ca).json()
+      results = reply["ins_api"]["outputs"]["output"]
+      for command, result in zip(commands, results):
+          print(command, result["code"])
+      ```
+  - id: ex2
+    title: { en: "Response" }
+    body: |
+      ```text
+      {"ins_api": {"version": "1.0", "type": "cli_conf",
+        "outputs": {"output": {"body": {}, "code": "200", "msg": "Success"}}}}
+      ```
+body:
+  options:
+    - { id: a, text: { en: "It uses the separator of show commands, but `cli_conf` needs line breaks" } }
+    - { id: b, text: { en: "It expects one output for each command, but `cli_conf` returns a single one" } }
+    - { id: c, text: { en: "It sets `chunk` to `0`, but `cli_conf` returns its results only in chunks" } }
+    - { id: d, text: { en: "It reads `output`, but the results of `cli_conf` commands are in `body`" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      Configuration commands depend on the mode set by the previous ones, so NX-API returns a single `output` for the whole request. Here `output` is an object, and the loop goes through its keys, which are strings. The script should read `results["code"]` once.
+  options:
+    a: { en: "The separator is correct, and the commands were applied to the interface." }
+    c: { en: "Chunking exists only for show commands." }
+    d: { en: "The code of the request is in `output`, as the response shows." }
+references:
+  - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - NX-API CLI [Cisco Nexus 9000 Series Switches] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/m-nx-api-cli.html

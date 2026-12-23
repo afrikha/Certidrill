@@ -1,0 +1,52 @@
+id: encc-3a-gcp-mtu-nat-t
+objective: "3.1.3"
+type: single
+difficulty: 3
+status: draft
+shuffle: false
+stem:
+  en: |
+    R77 is behind a one-to-one NAT device and has a Cloud VPN tunnel over IPv4 that uses AES-GCM for both phases. Web pages with much data load only partly. The exhibits show an extract of the payload MTU values from Google and the interface of R77.
+
+    Which values should be set on Tunnel77?
+exhibits:
+  - id: tab
+    title: { en: "Cloud VPN MTU values for AES-GCM" }
+    body: |
+      ```text
+      Gateway MTU                                      1460
+      Payload MTU, IPv4 gateway interface              1406
+      Payload MTU, IPv6 gateway interface              1386
+      Payload MTU, over Cloud Interconnect with IPv6   1366
+
+      With NAT-T, subtract 8 bytes from the payload MTU.
+      ```
+  - id: cfg
+    title: { en: "R77 configuration" }
+    body: |
+      ```text
+      interface Tunnel77
+       ip address 169.254.177.2 255.255.255.252
+       ip mtu 1406
+       ip tcp adjust-mss 1366
+       tunnel mode ipsec ipv4
+      ```
+body:
+  options:
+    - { id: a, text: { en: "ip mtu 1366 and ip tcp adjust-mss 1326" } }
+    - { id: b, text: { en: "ip mtu 1398 and ip tcp adjust-mss 1358" } }
+    - { id: c, text: { en: "ip mtu 1406 and ip tcp adjust-mss 1366" } }
+    - { id: d, text: { en: "ip mtu 1460 and ip tcp adjust-mss 1420" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "The payload MTU for AES-GCM over IPv4 is 1406 bytes. R77 is behind NAT, so NAT traversal is active and 8 more bytes are needed, which leaves 1398 bytes. The IP and TCP headers take 40 bytes, so the MSS is 1358."
+  options:
+    a: { en: "The MTU of 1366 is for HA VPN over Cloud Interconnect with IPv6 gateway interfaces. This tunnel uses the internet and IPv4." }
+    c: { en: "This is the current configuration. It does not subtract the 8 bytes of the UDP header that NAT traversal adds." }
+    d: { en: "1460 bytes is the MTU of the Cloud VPN gateway. The payload inside the tunnel has to be smaller." }
+references:
+  - title: "MTU considerations | Cloud VPN | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/network-connectivity/docs/vpn/concepts/mtu-considerations
+  - title: "Resolve IPv4 Fragmentation, MTU, MSS, and PMTUD Issues with GRE and IPsec"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/generic-routing-encapsulation-gre/25885-pmtud-ipfrag.html

@@ -1,0 +1,48 @@
+id: spcor-4d-pol-parent-drops-conforming
+objective: "4.5.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    PE1 runs IOS XR, and its line card supports enhanced hierarchical ingress policing. The customer sends 8 Mb/s of voice and 130 Mb/s of other traffic. Calls are cut, although the policer of the class VOICE drops nothing. The parent policer drops packets of both classes. The contract of 100 Mb/s for the site must stay.
+
+    Which change to the input policy of the exhibit protects the voice packets?
+exhibits:
+  - id: ex1
+    title: { en: "Input policy on PE1" }
+    body: |
+      ```text
+      policy-map SITE-CLASSES
+       class VOICE
+        police rate 10 mbps
+         conform-action transmit
+         exceed-action drop
+       class class-default
+        police rate 80 mbps
+         conform-action set mpls experimental imposition 1
+         exceed-action set mpls experimental imposition 0
+      policy-map SITE-IN
+       class class-default
+        service-policy SITE-CLASSES
+        police rate 100 mbps
+         conform-action transmit
+         exceed-action drop
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Raise the rate of the class VOICE in SITE-CLASSES to 20 mbps" } }
+    - { id: b, text: { en: "Change the conform action of VOICE to set EXP 5" } }
+    - { id: c, text: { en: "Add a peak rate of 200 mbps to the policer of SITE-IN" } }
+    - { id: d, text: { en: "Add `child-conform-aware` to the policer of SITE-IN" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "The parent policer sees only the total of the site, so it also drops voice packets that conform to their own limit. With `child-conform-aware`, the parent doesn't drop the traffic that conforms in the child policy, and the excess is taken from the rest. The keyword is written in the parent policer, and the rates of the child policers (10 + 80) must not exceed the parent rate."
+  options:
+    a: { en: "The voice already conforms to 10 mbps. The drops take place in the parent policer." }
+    b: { en: "The mark helps in the core. The parent policer doesn't look at it here." }
+    c: { en: "More traffic than the contract of the site would then be accepted." }
+references:
+  - title: "Modular QoS Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Configuring Hierarchical Modular QoS [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/qos/configuration/b-qos-cg-asr9k-26xx/config-hierarchical-mod-qos.html

@@ -1,0 +1,40 @@
+id: dcnauto-3b-iptables-wrong-namespace
+objective: "3.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    NX-API on N9K-1 is configured with `nxapi use-vrf management`. To stop the hosts of 198.51.100.0/24 from using it, an engineer enters the first command of the exhibit in Bash. The hosts can still connect to TCP port 443.
+
+    What should the engineer do?
+exhibits:
+  - id: ex1
+    title: { en: "Bash session as root" }
+    body: |
+      ```text
+      bash-4.3# iptables -A INPUT -s 198.51.100.0/24 -p tcp --dport 443 -j DROP
+      bash-4.3# ip netns exec management iptables -L INPUT
+      Chain INPUT (policy ACCEPT)
+      target     prot opt source               destination
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Run the first command again after `ip netns exec management`." } }
+    - { id: b, text: { en: "Reload the switch so that the kernel applies the new rule." } }
+    - { id: c, text: { en: "Move the rule from the INPUT chain to the FORWARD chain." } }
+    - { id: d, text: { en: "Replace the source subnet with the address of the switch." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      Each network namespace has its own iptables rules. The first command added the rule to the `default` namespace, where Bash starts, while NX-API listens in the management VRF. The second command confirms it: the INPUT chain of the `management` namespace is empty. The rule must be added with `ip netns exec management iptables -A INPUT ...`.
+  options:
+    b: { en: "A rule is active as soon as it is added. A reload would remove the rule, because iptables changes made in Bash are not persistent by default." }
+    c: { en: "FORWARD is for packets that pass through the system. Requests to NX-API end on the switch, so they use INPUT." }
+    d: { en: "`-s` matches the source of the packet, which is the client. The subnet of the hosts is the right value." }
+references:
+  - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - NX-API CLI [Cisco Nexus 9000 Series Switches] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/m-n9k-nx-api-cli-101x.html
+  - title: "NX-OS Bash Shell DNS Configuration - Cisco"
+    url: https://www.cisco.com/c/en/us/support/docs/switches/nexus-9000-series-switches/213959-nx-os-bash-shell-dns-configuration.html

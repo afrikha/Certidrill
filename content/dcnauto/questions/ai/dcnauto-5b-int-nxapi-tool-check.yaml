@@ -1,0 +1,43 @@
+id: dcnauto-5b-int-nxapi-tool-check
+objective: "5.3.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The exhibit shows a tool of an MCP server. The function `send_show` sends a command to a switch through NX-API. For a question about `Leaf101`, the model calls the tool with `switch` = `Leaf101` and `check` = `show vpc`.
+
+    What happens?
+exhibits:
+  - id: ex1
+    title: {en: "Tool (extract)"}
+    body: |
+      ```text
+      DEVICES = {"Leaf101": "192.0.2.101", "Leaf102": "192.0.2.102"}
+      COMMANDS = {"vpc": "show vpc", "bgp": "show ip bgp summary"}
+
+      @mcp.tool
+      def run_check(switch: str, check: str) -> dict:
+          """Run one diagnostic check on a leaf switch."""
+          if switch not in DEVICES or check not in COMMANDS:
+              raise ToolError(f"Allowed: {sorted(DEVICES)}, {sorted(COMMANDS)}")
+          return send_show(DEVICES[switch], COMMANDS[check])
+      ```
+body:
+  options:
+    - {id: a, text: {en: "The switch runs `show vpc`, because this command is one of the values of `COMMANDS`"}}
+    - {id: b, text: {en: "The switch returns an error, because the account isn't allowed to run it"}}
+    - {id: c, text: {en: "The MCP server stops, and the client has to start it again for the next call"}}
+    - {id: d, text: {en: "The model gets an error with the allowed values; the switch gets no request"}}
+answer: {optionId: d}
+explanation:
+  correct:
+    en: |
+      The keys of `COMMANDS` are the only values that the tool accepts, and `show vpc` isn't one of them. The error is returned as a tool result, so the model can correct its call and use `vpc`. In this design, the model never writes a command or an address: it selects a word from a list.
+  options:
+    a: {en: "The code looks for `show vpc` among the keys, which are `vpc` and `bgp`."}
+    b: {en: "The function stops before `send_show`, so the switch isn't involved."}
+    c: {en: "The error becomes the result of this call. The server continues to work."}
+references:
+  - title: "Tools - Model Context Protocol"
+    url: https://modelcontextprotocol.io/specification/2026-07-28/server/tools

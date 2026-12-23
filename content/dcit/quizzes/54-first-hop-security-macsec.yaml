@@ -1,0 +1,396 @@
+chapter: 54-first-hop-security-macsec
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcit-qz-54-01
+    objective: "5.3.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        On N9K-1, the Dynamic ARP Inspection (DAI) statistics of VLAN 100 show `ARP Req Dropped = 15`. All the counters of the additional validation checks are at zero. The log of DAI shows that the 15 packets have the sender address 10.1.100.60, and `show ip dhcp snooping binding` has no line for this address.
+
+        What are the 15 packets?
+    body:
+      options:
+        - { id: a, text: { en: "They are DHCP requests that arrived on an untrusted port." } }
+        - { id: b, text: { en: "They are ARP requests that match no DHCP binding." } }
+        - { id: c, text: { en: "They are ARP requests with two different source MAC addresses." } }
+        - { id: d, text: { en: "They are DHCP offers that came from a rogue server." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "DAI handles ARP packets only, and compares them with the DHCP snooping bindings. The sender has no binding, and no additional check has failed: this is the reason for all 15 drops. A static binding is necessary if the host has a fixed address."
+      options:
+        a: { en: "DAI inspects ARP packets. DHCP requests aren't in its statistics." }
+        c: { en: "A difference between the source MAC addresses of the frame and of the ARP body is counted in `SMAC Fails`, which is at zero." }
+        d: { en: "DHCP snooping filters the messages of DHCP servers. DAI statistics don't show them." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Security Configuration Guide, Release 10.6(x) - Configuring Dynamic ARP Inspection [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/security/cisco-nexus-9000-series-nx-os-security-configuration-guide-release-106x/m-configuring-dai.html
+  # ------------------------------------------------------------------ 2
+  - id: dcit-qz-54-02
+    objective: "5.3.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A MACsec session of N9K-1 stays Pending. The engineer wants to know whether MKA packets arrive from the other end, and whether the switch counts failures for them.
+
+        Which command answers both questions?
+    body:
+      options:
+        - { id: a, text: { en: "`show macsec policy`" } }
+        - { id: b, text: { en: "`show macsec mka summary`" } }
+        - { id: c, text: { en: "`show macsec mka session`" } }
+        - { id: d, text: { en: "`show macsec mka statistics`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "`show macsec mka statistics` displays the counters of the MACsec Key Agreement protocol for an interface: MKA packets sent and received, and the failures by type."
+      options:
+        a: { en: "This command shows the settings of the policies, such as the cipher suite and the security policy. It counts nothing." }
+        b: { en: "The summary shows which policy and keychain each interface uses." }
+        c: { en: "This command shows the status and the number of peers. That is how the engineer knows that the session is Pending, but it has no packet counter." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Security Configuration Guide, Release 10.6(x) - Configure MACsec [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/security/cisco-nexus-9000-series-nx-os-security-configuration-guide-release-106x/m-configuring-macsec.html
+  # ------------------------------------------------------------------ 3
+  - id: dcit-qz-54-03
+    objective: "5.3.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Two servers of VLAN 100 on N9K-1 got their addresses from the DHCP server behind Ethernet1/49. Since DAI was enabled, the server on Ethernet1/16 works, and the server on Ethernet1/15 can't resolve its gateway. `show ip dhcp snooping binding` lists only the server on Ethernet1/16. The exhibit shows the configuration, which hasn't changed since the two leases, except for DAI.
+
+        Why does the server on Ethernet1/15 have no binding?
+    exhibits:
+      - id: ex1
+        title: { en: "Extract of the configuration of N9K-1" }
+        body:
+          en: |
+            ```text
+            ip dhcp snooping
+            ip dhcp snooping vlan 100
+            ip arp inspection vlan 100
+
+            interface Ethernet1/15
+              switchport access vlan 100
+              ip dhcp snooping trust
+            interface Ethernet1/16
+              switchport access vlan 100
+            interface Ethernet1/49
+              switchport mode trunk
+              ip dhcp snooping trust
+              ip arp inspection trust
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Its port is trusted for DHCP snooping." } }
+        - { id: b, text: { en: "Its port isn't trusted for ARP inspection." } }
+        - { id: c, text: { en: "The DHCP server is behind a trusted port." } }
+        - { id: d, text: { en: "DAI deletes the binding of a host that it blocks." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "The binding database contains only hosts on untrusted interfaces. Ethernet1/15 has `ip dhcp snooping trust`, so the switch created no entry for this server, although it has a lease. DAI, for which the port is untrusted, then finds no match. The trust must be removed from the port, and the server must renew its lease."
+      options:
+        b: { en: "This explains why DAI checks the port, not why the binding is missing. Ethernet1/16 isn't trusted for ARP inspection either, and its server has a binding." }
+        c: { en: "The port of the DHCP server must be trusted, otherwise its replies are dropped. The other server got its binding through the same port." }
+        d: { en: "DAI reads the bindings and doesn't delete them. An entry disappears when the lease ends, when the host releases it or when it is cleared." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Security Configuration Guide, Release 10.6(x) - Configuring DHCP [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/security/cisco-nexus-9000-series-nx-os-security-configuration-guide-release-106x/m-configuring-dhcp.html
+  # ------------------------------------------------------------------ 4
+  - id: dcit-qz-54-04
+    objective: "5.3.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The MACsec link between N9K-1 and N9K-9 has no fallback keychain. On February 1, 2027, its session failed at midnight and came back at 06:00 without any action. The clocks of the two switches are right. Both keychains contain the keys of the exhibit, with the same octet strings. The next rotation will follow the same model.
+
+        What must change so that the next rotation doesn't interrupt the session?
+    exhibits:
+      - id: ex1
+        title: { en: "Send lifetimes of the keys, UTC, identical on both switches" }
+        body:
+          en: |
+            ```text
+            Key ID  Start                 End
+            ------  --------------------  --------------------
+            1000    00:00:00 Jan 01 2027  23:59:59 Jan 31 2027
+            2000    06:00:00 Feb 01 2027  23:59:59 Feb 28 2027
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "The two keys need the same key ID." } }
+        - { id: b, text: { en: "The policy needs `security-policy should-secure`." } }
+        - { id: c, text: { en: "The new key must start before the old one ends." } }
+        - { id: d, text: { en: "The start of the new key must differ on the two switches." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "Between midnight and 06:00 on February 1, no key was active, so the session couldn't stay up. The lifetimes of two consecutive keys must overlap. When the same new key becomes active on both ends at the same time, the change is hitless."
+      options:
+        a: { en: "The key ID names one key, and it must be the same on both switches for this key. It doesn't fill a period without an active key." }
+        b: { en: "With `should-secure`, traffic would pass in clear text during the gap. The session would still be interrupted." }
+        d: { en: "With different start times, the two switches would use different keys for a while. The same start on both ends is what makes the change hitless." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Security Configuration Guide, Release 10.6(x) - Configure MACsec [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/security/cisco-nexus-9000-series-nx-os-security-configuration-guide-release-106x/m-configuring-macsec.html
+  # ------------------------------------------------------------------ 5
+  - id: dcit-qz-54-05
+    objective: "5.3.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Ethernet1/12 of N9K-1 connects a server that became a hypervisor this morning, with three virtual machines that send traffic all the time. Since then, the port goes down, comes back without any action about five minutes later, and goes down again. No other port of the VLAN has seen these MAC addresses. The exhibit shows the port security configuration.
+
+        What explains the cycle?
+    exhibits:
+      - id: ex1
+        title: { en: "Extract of the configuration of N9K-1" }
+        body:
+          en: |
+            ```text
+            feature port-security
+            errdisable recovery cause psecure-violation
+
+            interface Ethernet1/12
+              switchport access vlan 100
+              switchport port-security
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "The secure addresses age out every five minutes, and each expiry counts as a violation." } }
+        - { id: b, text: { en: "Automatic recovery brings the port up, and the limit of one address is exceeded again." } }
+        - { id: c, text: { en: "A MAC move violation occurs each time that a virtual machine sends its first frame." } }
+        - { id: d, text: { en: "The default action drops the unknown addresses, then shuts the port down after five minutes." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "Without a `maximum`, a secure interface accepts one MAC address, and the default action shuts it down when a second one arrives. The recovery cause `psecure-violation` is configured, so the port comes back after the default interval of 300 seconds. The limit hasn't changed, so the violation returns. The limit must be raised, for example with `switchport port-security maximum 10`."
+      options:
+        a: { en: "The aging time is 0 by default, which means that the addresses don't age. An expired address isn't a violation either: it frees a place." }
+        c: { en: "A MAC move needs a secure address that appears on another interface of the same VLAN. The stem excludes it." }
+        d: { en: "The default action is shutdown, at once. Restrict drops the frames of unknown addresses, but leaves the port up." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Security Configuration Guide, Release 10.6(x) - Configuring Port Security [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/security/cisco-nexus-9000-series-nx-os-security-configuration-guide-release-106x/m-configuring-port-security.html
+      - title: "Cisco Nexus 9000 Series NX-OS Interfaces Configuration Guide, Release 10.6(x) - Configuring Basic Interface Parameters [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/interfaces/cisco-nexus-9000-series-nx-os-interfaces-configuration-guide-release-106x/m_configuring_basic_interface_parameters_93x.html
+  # ------------------------------------------------------------------ 6
+  - id: dcit-qz-54-06
+    objective: "5.3.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        For months, DAI on N9K-1 has protected VLAN 100 with three additional checks: source MAC address, destination MAC address and IP address. Last night, a change had two consequences:
+
+        - A new appliance with the fixed address 10.1.100.60 (MAC address 0000.5e00.5360) on Ethernet1/18 can't reach its gateway.
+        - A test shows that ARP packets with a false source MAC address in the Ethernet header are accepted again.
+
+        The exhibit shows the DAI configuration of today. DAI must check the appliance like every other host, and the three additional checks must be active.
+
+        Which two commands are needed? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "DAI configuration of N9K-1" }
+        body:
+          en: |
+            ```text
+            ip arp inspection vlan 100
+            ip arp inspection validate ip
+
+            interface Ethernet1/49
+              ip arp inspection trust
+            ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "`ip arp inspection validate src-mac dst-mac`" } }
+        - { id: b, text: { en: "`ip arp inspection trust` on Ethernet1/18" } }
+        - { id: c, text: { en: "`ip arp inspection validate src-mac dst-mac ip`" } }
+        - { id: d, text: { en: "`ip source binding 10.1.100.60 0000.5e00.5360 vlan 100 interface ethernet 1/18`" } }
+        - { id: e, text: { en: "`ip dhcp snooping trust` on Ethernet1/18" } }
+    answer: { optionIds: [c, d] }
+    explanation:
+      correct:
+        en: "A host with a fixed address never gets a dynamic binding, so a static entry must give its addresses, VLAN and interface. DAI then checks the appliance against this entry. Each `ip arp inspection validate` command replaces the previous one: last night, `validate ip` removed the two MAC checks. One command must contain the three keywords."
+      options:
+        a: { en: "This command would replace `validate ip`. The two MAC checks would return, and the IP check would be lost." }
+        b: { en: "The appliance would reach its gateway, but its port would skip every DAI check, which the requirement excludes." }
+        e: { en: "This trust concerns DHCP messages. It creates no binding, and DAI would continue to drop the ARP packets of the appliance." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Security Configuration Guide, Release 10.6(x) - Configuring Dynamic ARP Inspection [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/security/cisco-nexus-9000-series-nx-os-security-configuration-guide-release-106x/m-configuring-dai.html
+  # ------------------------------------------------------------------ 7
+  - id: dcit-qz-54-07
+    objective: "5.3.4"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A team collects findings on the MACsec links of its Nexus 9000 switches.
+
+        Drag each action on the left to the finding on the right that it resolves. Each action can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: flap, text: { en: "Shut down the port, then enable it again" } }
+        - { id: hide, text: { en: "Remove `key-chain macsec-psk no-show` before the operation" } }
+        - { id: eapol, text: { en: "Configure the same EAPOL destination address on both ends" } }
+        - { id: compare, text: { en: "Correct the key ID or the lifetime of the primary key" } }
+        - { id: octet, text: { en: "Enter the octet string of the new key" } }
+        - { id: must, text: { en: "Change the policy to `must-secure`" } }
+      targets:
+        - { id: t1, text: { en: "The interface has two sessions: `PRIMARY-PSK` is Pending, `FALLBACK-PSK` is Secured" } }
+        - { id: t2, text: { en: "After a change of the cipher suite in the policy in use, one end is Secured and the other is Pending" } }
+        - { id: t3, text: { en: "The session is in Authorization Pending since a key ID was added to the keychain" } }
+        - { id: t4, text: { en: "The keys are missing after each `reload ascii`" } }
+        - { id: t5, text: { en: "The keys are valid and identical, but each end ignores the MKA packets of the other, because of their destination MAC address" } }
+    answer:
+      mapping: { t1: compare, t2: flap, t3: octet, t4: hide, t5: eapol }
+    explanation:
+      correct:
+        en: "The fallback session takes over when the primary key doesn't match or has expired: the link is still encrypted, and the primary key must be repaired. After a change of the cipher suite, the port must be flapped, otherwise the two ends can show different states. A key without its octet string is incomplete and can leave the session in Authorization Pending. With `no-show`, the octet string is masked in the configuration, so an ASCII reload can't replay it. MACsec works only if the peer sends its MKA packets to the destination address that is configured locally."
+      options:
+        must: { en: "The security policy decides what happens to packets without MACsec. It never repairs a key, a session or a keychain." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Security Configuration Guide, Release 10.6(x) - Configure MACsec [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/security/cisco-nexus-9000-series-nx-os-security-configuration-guide-release-106x/m-configuring-macsec.html
+  # ------------------------------------------------------------------ 8
+  - id: dcit-qz-54-08
+    objective: "5.3.3"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        In VLAN 200 of N9K-3, a first attempt to enable DAI cut off all the hosts, and DAI was removed. The binding table was empty, because DHCP snooping had never run on this switch. Most hosts use DHCP, and a few servers have fixed addresses. The DHCP server is behind Ethernet1/49. The `arp-ether` TCAM region is already in effect, and no other switch is connected.
+
+        The second attempt must not cut off any host. Which five actions should the engineer perform, in order? To answer, move the appropriate actions from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: static, text: { en: "Compare the binding table with the list of hosts, and add a static binding for each missing host." } }
+        - { id: trustall, text: { en: "Enter `ip arp inspection trust` on all the access ports." } }
+        - { id: dai, text: { en: "Enter `ip arp inspection vlan 200`." } }
+        - { id: snoop, text: { en: "Trust Ethernet1/49 for DHCP snooping, and enable snooping globally and for VLAN 200." } }
+        - { id: stats, text: { en: "Check that the counters of dropped ARP packets stay at zero in the DAI statistics." } }
+        - { id: clear, text: { en: "Enter `clear ip dhcp snooping binding`." } }
+        - { id: renew, text: { en: "Let all the DHCP clients renew their leases." } }
+    answer: { sequence: [snoop, renew, static, dai, stats] }
+    explanation:
+      correct:
+        en: "A dynamic binding is created only when the switch sees a DHCPACK, so snooping must run before the clients renew their leases. The table then shows which hosts are still missing: those with fixed addresses need a static binding. Only then can DAI start without cutting off a host, and its statistics prove the result."
+      options:
+        clear: { en: "This command removes the bindings that DAI needs. The hosts would be cut off again." }
+        trustall: { en: "Trusted ports skip every DAI check. No host would be cut off, but the VLAN wouldn't be protected." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Security Configuration Guide, Release 10.6(x) - Configuring Dynamic ARP Inspection [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/security/cisco-nexus-9000-series-nx-os-security-configuration-guide-release-106x/m-configuring-dai.html
+      - title: "Cisco Nexus 9000 Series NX-OS Security Configuration Guide, Release 10.6(x) - Configuring DHCP [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/security/cisco-nexus-9000-series-nx-os-security-configuration-guide-release-106x/m-configuring-dhcp.html
+  # ------------------------------------------------------------------ 9
+  - id: dcit-qz-54-09
+    objective: "5.3.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company allows only 256-bit cipher suites on its MACsec links. The link between N9K-1 and N9K-9 is Secured, but its operational cipher is GCM-AES-128. The exhibit compares the policies. Both switches support all the cipher suites, and the port is flapped after each change.
+
+        Which change makes the enforced list of N9K-1 effective?
+    exhibits:
+      - id: ex1
+        title: { en: "MACsec policy of each end of the link" }
+        body:
+          en: |
+            ```text
+            Setting                     N9K-1            N9K-9
+            --------------------------  ---------------  ---------------
+            cipher-suite                -                GCM-AES-128
+            cipher-suite enforce-peer   GCM-AES-XPN-256  -
+                                        GCM-AES-256
+            key-server-priority         16               0
+            security-policy             must-secure      must-secure
+            Key server of the session   No               Yes
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Set `security-policy should-secure` on N9K-1 and on N9K-9." } }
+        - { id: b, text: { en: "Add GCM-AES-128 to the `enforce-peer` list of N9K-1." } }
+        - { id: c, text: { en: "Set a fallback keychain on N9K-1 and on N9K-9." } }
+        - { id: d, text: { en: "Set the priority to 0 on N9K-1 and to 16 on N9K-9." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "`cipher-suite enforce-peer` works only on the switch that is the key server. The lowest value has the highest priority, so N9K-9, with 0, is the key server today, and the list of N9K-1 has no effect. With 0 on N9K-1 and 16 on N9K-9, N9K-1 becomes the key server."
+      options:
+        a: { en: "This setting would also permit packets without MACsec. It has no role in the choice of the cipher suite." }
+        b: { en: "The list would then accept the 128-bit suite that the company forbids." }
+        c: { en: "A fallback keychain helps when the primary key fails. Here the session is Secured." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Security Configuration Guide, Release 10.6(x) - Configure MACsec [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/security/cisco-nexus-9000-series-nx-os-security-configuration-guide-release-106x/m-configuring-macsec.html
+  # ------------------------------------------------------------------ 10
+  - id: dcit-qz-54-10
+    objective: "5.3.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The MACsec link between N9K-1 and N9K-9 is secured with key 1. The exhibit shows the configuration that is ready for the change to key 2, on June 29, 2027. S1, S2 and S9 stand for the octet strings. All the times are in UTC, and the clocks are right.
+
+        Which two corrections does the configuration need before the change? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Keys of the two switches" }
+        body:
+          en: |
+            ```text
+            Item                       N9K-1               N9K-9
+            -------------------------  ------------------  ------------------
+            Primary keychain, name     KC-SPINE            KC-LEAF
+              Key 1, ID and string     1000, S1            1000, S1
+              Key 1, end               Jun 30 23:59:59     Jun 30 23:59:59
+              Key 2, ID and string     2000, S2            2010, S2
+              Key 2, start             Jun 29 00:00:00     Jun 29 00:00:00
+              Key 2, end               None                None
+            Fallback keychain, name    KC-FB1              KC-FB9
+              Key, ID and string       2000, S9            2000, S9
+              Key, lifetime            Infinite            Infinite
+            Key server priority        0                   16
+            ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Give the two primary keychains the same name on both switches." } }
+        - { id: b, text: { en: "Replace the fallback key with a key that has the ID 9000 on both switches." } }
+        - { id: c, text: { en: "Move the start of key 2 to July 1 at 00:00:00 on both switches." } }
+        - { id: d, text: { en: "Replace key 2 of N9K-9 with a key that has the ID 2000 and the string S2." } }
+        - { id: e, text: { en: "Set the key server priority of N9K-9 to the value of N9K-1." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: "The key ID is the CKN, and it must be the same on both ends: the new primary key is 2000 on one switch and 2010 on the other. The fallback key also breaks a rule: its CKN must not match any CKN of the primary keychain, and 2000 is the ID of the new primary key. ID 9000, used nowhere else, solves this."
+      options:
+        a: { en: "The name of a keychain is local. Only the key ID and the octet string must match." }
+        c: { en: "The overlap of June 29 and 30 is correct. Without it, a small difference between the clocks could leave one end without an active key." }
+        e: { en: "Different priorities are normal: they decide which switch becomes the key server. They don't prevent a session." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Security Configuration Guide, Release 10.6(x) - Configure MACsec [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/security/cisco-nexus-9000-series-nx-os-security-configuration-guide-release-106x/m-configuring-macsec.html

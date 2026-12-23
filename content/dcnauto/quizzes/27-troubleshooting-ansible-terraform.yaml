@@ -1,0 +1,442 @@
+chapter: 27-troubleshooting-ansible-terraform
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcnauto-qz-27-01
+    objective: "2.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer writes the first task with `cisco.aci.aci_tenant`, after a year of playbooks with `cisco.nxos` resource modules. The task fails with the message of the exhibit.
+
+        How should the engineer correct the task so that it creates the tenant?
+    exhibits:
+      - id: msg
+        title: { en: "Message" }
+        body:
+          en: |
+            ```text
+            value of state must be one of: absent, present, query, got: merged
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Set `state: overridden`" } }
+        - { id: b, text: { en: "Set `state: query`" } }
+        - { id: c, text: { en: "Set `state: present`" } }
+        - { id: d, text: { en: "Set `state: rendered`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The value `merged` belongs to the network resource modules, such as `cisco.nxos.nxos_vlans`. The modules of `cisco.aci` accept only `present`, `absent` and `query`, and `present` creates or updates the object. Ansible checks the argument before it contacts the APIC, so the connection and the credentials aren't involved.
+      options:
+        a: { en: "`overridden` is also a state of the resource modules, so the same message would be displayed." }
+        b: { en: "The module accepts `query`, but this state only reads objects. It creates nothing." }
+        d: { en: "`rendered` is a state of the resource modules. `aci_tenant` refuses it." }
+    references:
+      - title: "cisco.aci.aci_tenant module – Manage tenants (fv:Tenant) — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/aci/aci_tenant_module.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dcnauto-qz-27-02
+    objective: "2.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A playbook with `cisco.nxos` modules connects to a new group of switches over SSH. All the hosts of the group fail with the message of the exhibit.
+
+        Which variable is missing in the group?
+    exhibits:
+      - id: out
+        title: { en: "Group variables and message" }
+        body:
+          en: |
+            ```text
+            ansible_connection: ansible.netcommon.network_cli
+            ansible_user: "{{ vault_nxos_user }}"
+            ansible_password: "{{ vault_nxos_password }}"
+
+            Unable to automatically determine host network os. Please manually
+            configure ansible_network_os value for this host
+            ```
+    body:
+      options:
+        - { id: a, text: "`ansible_network_os: cisco.nxos.nxos`" }
+        - { id: b, text: "`ansible_httpapi_use_ssl: true`" }
+        - { id: c, text: "`ansible_become_method: enable`" }
+        - { id: d, text: "`ansible_python_interpreter: auto`" }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `network_cli` opens an SSH session, but it must know which platform is at the other end to handle its prompts and commands. The variable `ansible_network_os` gives this information, with the value `cisco.nxos.nxos` for a Nexus switch.
+      options:
+        b: { en: "This variable selects HTTPS for the `httpapi` connection. It has no effect on an SSH connection." }
+        c: { en: "This variable is for the enable mode, after the session is established. The message is about the platform." }
+        d: { en: "This variable selects the Python interpreter of a managed server. The `cisco.nxos` modules don't run on the switch." }
+    references:
+      - title: "NXOS Platform Options — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/network/user_guide/platform_nxos.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dcnauto-qz-27-03
+    objective: "2.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        On each new switch, the first `terraform apply` enables the feature OSPF, but it reports an error for the resource `nxos_ospf`, because the feature isn't enabled yet. A second apply of the same code always succeeds. The exhibit shows the code.
+
+        What should the engineer change?
+    exhibits:
+      - id: cfg
+        title: { en: "main.tf (excerpt)" }
+        body:
+          en: |
+            ```text
+            resource "nxos_feature" "leaf" {
+              ospf = "enabled"
+            }
+
+            resource "nxos_ospf" "underlay" {
+              instances = {
+                "UNDERLAY" = {}
+              }
+            }
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Move the resource `nxos_ospf` to a file that comes after `main.tf` in alphabetical order" } }
+        - { id: b, text: { en: "Add `depends_on = [nxos_feature.leaf]` to the resource `nxos_ospf`" } }
+        - { id: c, text: { en: "Add `depends_on = [nxos_ospf.underlay]` to the resource `nxos_feature`" } }
+        - { id: d, text: { en: "Run each apply with `-refresh-only`, and then without this option" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          No argument of `nxos_ospf` refers to the feature, so Terraform sees two independent resources and creates them in parallel. The second run works only because the feature exists by then. `depends_on` in the resource that needs the feature states the order that Terraform can't deduce.
+      options:
+        a: { en: "Terraform reads all the `.tf` files as one configuration. Neither the file name nor the position of a block gives an order." }
+        c: { en: "This is the opposite dependency: the feature would wait for the OSPF instance, and each first apply would fail." }
+        d: { en: "This mode only updates the state. It doesn't enable the feature, so the first normal apply would still fail." }
+    references:
+      - title: "depends_on reference | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/language/meta-arguments/depends_on
+
+  # ------------------------------------------------------------------ 4
+  - id: dcnauto-qz-27-04
+    objective: "2.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Two teams prepare the same change for new switches, where the feature `interface-vlan` is disabled. The exhibits show a playbook and a Terraform configuration. In both, the VLAN interface comes before the feature that it needs.
+
+        Which code must be corrected?
+    exhibits:
+      - id: pb
+        title: { en: "Playbook (tasks)" }
+        body:
+          en: |
+            ```yaml
+            - name: Create the VLAN interface
+              cisco.nxos.nxos_interfaces:
+                config: [{name: Vlan110, enabled: true}]
+            - name: Enable the feature
+              cisco.nxos.nxos_feature:
+                feature: interface-vlan
+            ```
+      - id: tf
+        title: { en: "main.tf" }
+        body:
+          en: |
+            ```text
+            resource "nxos_svi_interface" "leaf" {
+              svi_interfaces = { "vlan110" = { admin_state = "up" } }
+              depends_on     = [nxos_feature.leaf]
+            }
+            resource "nxos_feature" "leaf" {
+              interface_vlan = "enabled"
+            }
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Both: the feature must come first in the two files" } }
+        - { id: b, text: { en: "Only the Terraform code: its two blocks must be exchanged" } }
+        - { id: c, text: { en: "Neither: the two tools find the order without help" } }
+        - { id: d, text: { en: "Only the playbook: its two tasks must be exchanged" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Ansible runs the tasks of a play from top to bottom, so the first task fails while the feature is disabled. Terraform ignores the position of the blocks and follows the dependencies: `depends_on` makes the VLAN interface wait for the feature.
+      options:
+        a: { en: "The order in the Terraform file can stay as it is, because `depends_on` already gives the right order." }
+        b: { en: "An exchange of the blocks would change nothing for Terraform, and the playbook would still fail." }
+        c: { en: "Ansible doesn't analyze dependencies between tasks. The author of the playbook is responsible for the order." }
+    references:
+      - title: "Ansible playbooks — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_intro.html
+      - title: "Create resource dependencies | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/tutorials/configuration-language/dependencies
+
+  # ------------------------------------------------------------------ 5
+  - id: dcnauto-qz-27-05
+    objective: "2.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A nightly playbook reports `changed` on every leaf switch, although nobody edits the ports. The exhibits show the task and the port on a switch after a run.
+
+        What is the cause?
+    exhibits:
+      - id: task
+        title: { en: "Task" }
+        body:
+          en: |
+            ```yaml
+            - name: Trunk to srv-01
+              cisco.nxos.nxos_config:
+                parents: interface Ethernet1/1
+                lines:
+                  - switchport mode trunk
+                  - switchport trunk allowed vlan 110,111,112
+            ```
+      - id: run
+        title: { en: "Running configuration (excerpt)" }
+        body:
+          en: |
+            ```text
+            interface Ethernet1/1
+              switchport
+              switchport mode trunk
+              switchport trunk allowed vlan 110-112
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "The line `switchport` is on the switch and is missing in the task" } }
+        - { id: b, text: { en: "The task isn't saved, so the switch loses the VLAN list after each run" } }
+        - { id: c, text: { en: "The text of the VLAN list in the task differs from the text on the switch" } }
+        - { id: d, text: { en: "The option `parents` must contain the abbreviated name `int eth1/1`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `nxos_config` compares lines of text, not values. The switch displays the list as `110-112`, so the line `110,111,112` is never found, and the module sends it again at each run. The task must contain the line as the running configuration shows it, or use `cisco.nxos.nxos_l2_interfaces`, which compares the VLANs.
+      options:
+        a: { en: "The module looks only for the lines of the task. An additional line on the switch doesn't cause a change." }
+        b: { en: "An unsaved configuration is lost at a reload, not after a run. The exhibit shows that the list is still on the port." }
+        d: { en: "The section must also be written as in the running configuration, `interface Ethernet1/1`. An abbreviation would add a second problem." }
+    references:
+      - title: "cisco.nxos.nxos_config module – Manage Cisco NXOS configuration sections — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/nxos/nxos_config_module.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dcnauto-qz-27-06
+    objective: "2.5.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A configuration for two new leaf switches is applied for the first time. NX-API was disabled by mistake on `N9K-2`, and the apply ends as the exhibit shows. An operator then runs `feature nxapi` on `N9K-2`. The code and the state backend are unchanged.
+
+        What should the engineer do to complete the deployment?
+    exhibits:
+      - id: out
+        title: { en: "terraform apply (excerpt)" }
+        body:
+          en: |
+            ```text
+            Plan: 4 to add, 0 to change, 0 to destroy.
+            nxos_vrf.leaf["N9K-1"]: Creation complete after 1s [id=sys]
+            nxos_bridge_domain.leaf["N9K-1"]: Creation complete after 1s [id=sys/bd]
+
+            Error: Client Error
+              with nxos_bridge_domain.leaf["N9K-2"],
+            ... dial tcp 192.0.2.12:443: connect: connection refused
+
+            Error: Client Error
+              with nxos_vrf.leaf["N9K-2"],
+            ... dial tcp 192.0.2.12:443: connect: connection refused
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Import the two resources of `N9K-1`, because a failed apply doesn't write the state" } }
+        - { id: b, text: { en: "Run `terraform destroy`, because a new apply needs an empty state after an error" } }
+        - { id: c, text: { en: "Run plan and apply again as they are, and expect a plan with `4 to add`" } }
+        - { id: d, text: { en: "Run plan and apply again as they are, and expect a plan with `2 to add`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Terraform doesn't roll back an apply that fails in the middle. Before it exits, it records in the state the resources that were created, here the two of `N9K-1`. After the correction on the switch, the next plan contains only what is missing: the VRF and the VLANs of `N9K-2`.
+      options:
+        a: { en: "The state is updated with each completed creation, even if the run ends with an error. An import of these resources isn't needed." }
+        b: { en: "Nothing requires an empty state. This command would remove the correct configuration of `N9K-1`." }
+        c: { en: "Four creations would mean that the changes on `N9K-1` were canceled or forgotten. Terraform does neither." }
+    references:
+      - title: "Apply Terraform configuration | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/tutorials/cli/apply
+
+  # ------------------------------------------------------------------ 7
+  - id: dcnauto-qz-27-07
+    objective: "2.5.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        During one week, a team that manages its data center with Terraform meets four situations. In each one, the plan isn't what the team wants, and nothing must be deleted from the devices.
+
+        Match each situation with the action that solves it. Each action can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: unlock, text: { en: "Run `terraform force-unlock` with the lock ID" } }
+        - { id: imp, text: { en: "Run `terraform import`, then align the code" } }
+        - { id: code, text: { en: "Change the value in the `.tf` file" } }
+        - { id: restore, text: { en: "Restore the previous version of the state from the backend" } }
+        - { id: removed, text: { en: "Replace the `resource` block with a `removed` block" } }
+        - { id: refresh, text: { en: "Run `terraform apply -refresh-only`, without another change" } }
+      targets:
+        - { id: t1, text: { en: "The plan shows `+` for all 80 resources that the pipeline created last month and that are still on the devices" } }
+        - { id: t2, text: { en: "The plan shows `+` for one bridge domain that an operator created by hand in the APIC GUI" } }
+        - { id: t3, text: { en: "The plan shows `~` for a VLAN name that an operator changed by hand and that must stay" } }
+        - { id: t4, text: { en: "The plan shows `-` for a VRF that another tool will manage from now on" } }
+    answer:
+      mapping: { t1: restore, t2: imp, t3: code, t4: removed }
+    explanation:
+      correct:
+        en: |
+          If everything appears as new although Terraform created it, the state was lost, and an earlier version restores all the links at once. A single object that Terraform never managed must be imported. A manual change that is right must be written in the code, because the code is what the plan wants to reach. A `removed` block with `destroy = false` takes the VRF out of the state and leaves it on the device.
+      options:
+        unlock: { en: "This command releases a lock left by a dead run. A lock stops the plan with an error; it doesn't change its content." }
+        refresh: { en: "This command writes the current values in the state. The code would still contain the old VLAN name, and the next plan would show `~` again." }
+    references:
+      - title: "Remove a resource from state | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/language/state/remove
+      - title: "Import resources overview | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/language/import
+
+  # ------------------------------------------------------------------ 8
+  - id: dcnauto-qz-27-08
+    objective: "2.5.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        `N9K-1` has the VLANs 1, 10, 20 and 99. VLAN 99 was created by hand and must disappear. The variable `leaf_vlans` of the playbooks lists the VLANs 1, 10 and 20 with their current names. The module `nxos_vlans` supports check mode. The state of Terraform contains the VLANs 10 and 20 in `nxos_bridge_domain.leaf`.
+
+        An engineer tries several operations, each one alone from this initial situation. After which three operations is VLAN 99 still on the switch? (Choose three.)
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "A task `cisco.nxos.nxos_vlans` with `config: \"{{ leaf_vlans }}\"` and `state: replaced`" } }
+        - { id: b, text: { en: "A task `cisco.nxos.nxos_vlans` with `config: \"{{ leaf_vlans }}\"` and `state: overridden`, run with `--diff`" } }
+        - { id: c, text: { en: "The same task with `state: overridden`, run with `--check --diff`" } }
+        - { id: d, text: { en: "`terraform apply`, with only `\"vlan-10\"` and `\"vlan-20\"` in the map `bridge_domains`" } }
+        - { id: e, text: { en: "`terraform apply` with `\"vlan-99\"` added to the map, then a second apply without this entry" } }
+        - { id: f, text: { en: "A task `cisco.nxos.nxos_config` with the line `no vlan 99`" } }
+    answer: { optionIds: [a, c, d] }
+    explanation:
+      correct:
+        en: |
+          `replaced` rewrites only the VLANs that are in the list, so it reports `ok` and ignores VLAN 99. With `--check`, `overridden` reports `changed` and shows `no vlan 99`, but it sends nothing. Terraform tracks only the declared entries: VLAN 99 isn't in the state, and the plan displays `No changes`.
+      options:
+        b: { en: "`overridden` deletes the VLANs that aren't in the list. `--diff` alone only adds a comparison to the output: the commands are sent." }
+        e: { en: "The first apply brings VLAN 99 under the management of Terraform. An entry that then leaves the map is deleted from the switch." }
+        f: { en: "The module sends the line to the switch, which deletes the VLAN." }
+    references:
+      - title: "cisco.nxos.nxos_vlans module – VLANs resource module — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/nxos/nxos_vlans_module.html
+      - title: "Validating tasks: check mode and diff mode — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_checkmode.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dcnauto-qz-27-09
+    objective: "2.5.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        An engineer runs a playbook from a new control node against a new switch. The only task uses `cisco.nxos.nxos_vlans` over NX-API with HTTPS. Five things are wrong: the password in the vault file is old, `feature nxapi` is missing on the switch, the collection isn't installed, the variable `ansible_connection` is missing, and the switch has a self-signed certificate. The variables for the platform and for HTTPS are correct, and certificate checking has its default value.
+
+        The engineer runs the playbook, corrects only the fault that the message shows, and starts again until the playbook works. In which order do the five messages appear? To answer, move all the messages from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: cert, text: "`[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed`" }
+        - { id: ssh, text: "`Connection type ssh is not valid for this module`" }
+        - { id: auth, text: "`HTTP Error 401: Unauthorized`" }
+        - { id: mod, text: "`couldn't resolve module/action 'cisco.nxos.nxos_vlans'`" }
+        - { id: ref, text: "`[Errno 111] Connection refused`" }
+    answer:
+      sequence: [mod, ssh, ref, cert, auth]
+    explanation:
+      correct:
+        en: |
+          Each message belongs to a later stage than the previous one. Ansible first loads the module, then checks that the connection type suits it: both faults are found on the control node. The TCP connection comes next, and it is refused while no process listens on the port. When NX-API is enabled, the TLS session starts and the certificate is checked. The credentials are sent only in this session, so the wrong password is the last fault to appear.
+    references:
+      - title: "ansible.netcommon.httpapi connection – Use httpapi to run command on network appliances — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/collections/ansible/netcommon/httpapi_connection.html
+      - title: "NXOS Platform Options — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/network/user_guide/platform_nxos.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dcnauto-qz-27-10
+    objective: "2.5.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A team uses Ansible (`httpapi` connection) and Terraform (provider `nxos`) from the same control node, with the same user name and HTTPS on port 443. Ansible verifies the certificates. The playbook works on `N9K-1` and `N9K-2`, and fails on `N9K-3`. The exhibit shows the results for `N9K-3`, obtained one minute apart. The state of Terraform contains the VLANs of the three switches.
+
+        Which two conclusions are correct? (Choose two.)
+    exhibits:
+      - id: out
+        title: { en: "Results for N9K-3 (excerpts)" }
+        body:
+          en: |
+            ```text
+            $ ansible-playbook vlans.yml --limit N9K-3
+            fatal: [N9K-3]: FAILED! => {"changed": false,
+            "msg": "HTTP Error 401: Unauthorized"}
+
+            $ terraform plan
+            nxos_bridge_domain.leaf["N9K-3"]: Refreshing state... [id=sys/bd]
+
+            No changes. Your infrastructure matches the configuration.
+            ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "NX-API must be enabled on `N9K-3`, or moved to the port that the playbook uses" } }
+        - { id: b, text: { en: "The password that Ansible finds for `N9K-3` differs from the one that Terraform uses" } }
+        - { id: c, text: { en: "The account is locked or missing on `N9K-3`, and it must be created again" } }
+        - { id: d, text: { en: "The certificate of `N9K-3` isn't the cause of the failure of the playbook" } }
+        - { id: e, text: { en: "Terraform didn't log in to `N9K-3`, because the plan contains no change" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          The message `401` comes from NX-API itself, so the port, the feature and the TLS session work, and a certificate problem would have stopped the playbook earlier with another message. Terraform read the VLANs of `N9K-3` with the same user name, so the account is valid. What remains is the password that Ansible sends to this host. `ansible-inventory --host N9K-3` shows the resolved variables, for example an old value in `host_vars`.
+      options:
+        a: { en: "If NX-API were disabled or used another port, the connection would be refused. A `401` is an answer of the service." }
+        c: { en: "Terraform used the same account on the same switch one minute later, and the refresh succeeded." }
+        e: { en: "The state contains the VLANs of `N9K-3`, so Terraform had to read them on the switch before it could report `No changes`." }
+    references:
+      - title: "ansible-inventory — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/cli/ansible-inventory.html
+      - title: "terraform-provider-nxos/docs/index.md at main · CiscoDevNet/terraform-provider-nxos · GitHub"
+        url: https://github.com/CiscoDevNet/terraform-provider-nxos/blob/main/docs/index.md

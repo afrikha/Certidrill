@@ -1,0 +1,397 @@
+chapter: 23-compute-cpu-gpu-memory
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcai-qz-23-01
+    objective: "2.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        A large language model (LLM) has 120 billion parameters. Its weights must fit on one GPU with 96 GB of memory, with room left for the KV cache.
+
+        Which precision of the weights allows this?
+    body:
+      options:
+        - { id: a, text: { en: "INT4 (0.5 byte)" } }
+        - { id: b, text: { en: "INT8 (1 byte)" } }
+        - { id: c, text: { en: "FP16 (2 bytes)" } }
+        - { id: d, text: { en: "FP32 (4 bytes)" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The memory of the weights is the number of parameters multiplied by the bytes of each one. In INT4, 120 billion × 0.5 byte = 60 GB, which leaves 36 GB for the KV cache and the runtime. The team must check that the loss of accuracy is acceptable.
+      options:
+        b: { en: "INT8 gives 120 billion × 1 byte = 120 GB, more than the 96 GB of the GPU." }
+        c: { en: "FP16 gives 240 GB, which needs at least three GPUs of this size for the weights alone." }
+        d: { en: "FP32 gives 480 GB, eight times the memory of INT4." }
+    references:
+      - title: "Cisco Compute Hyperconverged with Nutanix GPT-in-a-Box 2.0 - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/cch_nutanix_gpt.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dcai-qz-23-02
+    objective: "2.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The reference architecture of a GPU server asks for system memory modules on all the memory channels of both processors. To save slots, a buyer proposes the same total capacity on half as many modules of the same speed. Half of the channels would stay empty. The theoretical memory bandwidth is the sum of the bandwidths of the populated channels.
+
+        What does the proposal change?
+    body:
+      options:
+        - { id: a, text: { en: "The bandwidth is halved, and so is the capacity" } }
+        - { id: b, text: { en: "The capacity is halved, but not the bandwidth" } }
+        - { id: c, text: { en: "The bandwidth is halved, but not the capacity" } }
+        - { id: d, text: { en: "Nothing, because the total capacity is the same" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Each populated channel adds its bandwidth to the total. With half of the channels empty and modules of the same speed, the processors have the same capacity but only half of the theoretical bandwidth. This slows the work that depends on system memory, such as data preparation. Reference architectures therefore ask for an even population of all the channels.
+      options:
+        a: { en: "Half as many modules give the same total here, so each module is twice as large. Only the bandwidth falls." }
+        b: { en: "This is the reverse of the effect. The capacity is the sum of the modules, and the proposal keeps the same total." }
+        d: { en: "The capacity does not change, but the empty channels no longer carry data, so the bandwidth does." }
+    references:
+      - title: "Components"
+        url: https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory-h100-h200-b200/latest/components.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dcai-qz-23-03
+    objective: "2.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        In a pilot, an LLM uses 21 GB of GPU memory: 16 GB for the weights and 5 GB for the KV cache. For the production, the team multiplies the maximum batch size by four and the context length by two. The model and all precisions stay the same. The KV cache is sized for full batches at the full context length.
+
+        How much GPU memory do the weights and the KV cache need in production?
+    body:
+      options:
+        - { id: a, text: { en: "21 GB" } }
+        - { id: b, text: { en: "46 GB" } }
+        - { id: c, text: { en: "56 GB" } }
+        - { id: d, text: { en: "168 GB" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The KV cache grows in proportion to the batch size and to the context length, so the two factors multiply: 5 GB × 4 × 2 = 40 GB. The weights are loaded once and stay at 16 GB. The total is 56 GB, so a GPU with 48 GB, comfortable in the pilot, is now too small.
+      options:
+        a: { en: "The weights do not change, but the KV cache does: it stores keys and values for every token of every request in the batch." }
+        b: { en: "This adds the factors (4 + 2 = 6, so 30 GB of cache). The batch size and the context length multiply each other." }
+        d: { en: "This multiplies the whole 21 GB by eight. The weights are shared by all the requests and do not grow." }
+    references:
+      - title: "Cisco Compute Hyperconverged with Nutanix GPT-in-a-Box 2.0 - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/cch_nutanix_gpt.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dcai-qz-23-04
+    objective: "2.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Servers with eight PCIe GPUs have four backend adapters of 400 Gbps. GPUs 1 and 2 share the first adapter, GPUs 3 and 4 the second, GPUs 5 and 6 the third, and GPUs 7 and 8 the fourth. A job uses four GPUs in each of two servers. Nearly all its traffic goes between the servers, and every GPU sends at the same time through its own adapter. No other job runs.
+
+        Which GPUs should the job use in each server to get the most backend bandwidth?
+    body:
+      options:
+        - { id: a, text: { en: "GPUs 1, 2, 3 and 4" } }
+        - { id: b, text: { en: "GPUs 1, 2, 5 and 6" } }
+        - { id: c, text: { en: "GPUs 3, 4, 7 and 8" } }
+        - { id: d, text: { en: "GPUs 1, 3, 5 and 7" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          GPUs 1, 3, 5 and 7 use four different adapters, so each GPU has 400 Gbps for itself. The ratio of two GPUs for one adapter only halves the bandwidth when both GPUs of a pair send at the same time.
+      options:
+        a: { en: "These four GPUs share two adapters. Each one gets 200 Gbps, and the third and fourth adapters stay idle." }
+        b: { en: "GPUs 1 and 2 share an adapter, and so do GPUs 5 and 6. The job uses only two of the four adapters." }
+        c: { en: "GPUs 3 and 4 share the second adapter, and GPUs 7 and 8 the fourth. Each GPU gets 200 Gbps." }
+    references:
+      - title: "Cisco AI POD for Enterprise Training and Fine-Tuning Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/cisco_ai_pod_for_training_design.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dcai-qz-23-05
+    objective: "2.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A training server reads its dataset from local NVMe drives. The GPUs decode the data themselves. The processors are at 95% load, and most of this load comes from copies of the data through a buffer in system memory, between the drives and the GPUs. The GPUs often wait for data.
+
+        Which feature removes the cause of the processor load?
+    body:
+      options:
+        - { id: a, text: { en: "GPUDirect RDMA on the backend adapters" } }
+        - { id: b, text: { en: "GPUDirect Storage on the path to the drives" } }
+        - { id: c, text: { en: "NVLink bridges between the GPUs of the server" } }
+        - { id: d, text: { en: "A larger file cache in the system memory" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          GPUDirect Storage creates a direct path between the storage and the GPU memory. It avoids the buffer in system memory, which reduces the load of the processors. It helps here because the processors do not have to work on the data: the GPUs decode it.
+      options:
+        a: { en: "GPUDirect RDMA gives a network adapter direct access to GPU memory. The data of this server comes from local drives, not from the backend." }
+        c: { en: "NVLink speeds up the exchanges between GPUs. The copies described here are between the drives and the GPUs." }
+        d: { en: "A file cache keeps the data in system memory, so the processors must still copy it from there to the GPUs." }
+    references:
+      - title: "2. GPUDirect Storage Benefits — GPUDirect Storage Design Guide"
+        url: https://docs.nvidia.com/gpudirect-storage/design-guide/gpudirect-storage-benefits.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dcai-qz-23-06
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        One copy of an LLM is split evenly over two GPUs with 96 GB each. The runtime uses 4 GB of each GPU, and the rest is free for the weights and the KV cache. With the configuration of the exhibit, the service stops with an out-of-memory error at the start. The GPUs cannot be changed. 1 GB is 10^9 bytes.
+
+        Which two changes, each one alone, let the model run? (Choose two.)
+    exhibits:
+      - id: cfg
+        title: { en: "Configuration and sizing formulas" }
+        body:
+          en: |
+            ```text
+            Parameters        70 billion       Weight precision   FP16 (2 bytes)
+            Layers            80               Cache precision    FP16 (2 bytes)
+            Model dimension   8,192            Batch size         8
+                                               Context length     4,096 tokens
+
+            Weights  = parameters x weight precision
+            KV cache = 2 x batch size x context length x layers
+                         x model dimension x cache precision
+            ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Reduce the context length to 3,072 tokens" } }
+        - { id: b, text: { en: "Quantize the weights to INT8 (1 byte)" } }
+        - { id: c, text: { en: "Quantize the weights to INT8 and double the batch size" } }
+        - { id: d, text: { en: "Add 256 GB of system memory to the server" } }
+        - { id: e, text: { en: "Reduce the batch size to 4 requests" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          The two GPUs offer 2 × 92 = 184 GB. The weights take 140 GB and the KV cache 85.9 GB, or 225.9 GB in total. With INT8 weights, the total is 70 + 85.9 = 155.9 GB. With a batch size of 4, the cache is halved, and the total is 140 + 42.9 = 182.9 GB. Both fit, the second with very little margin.
+      options:
+        a: { en: "The cache falls by a quarter, to 64.4 GB. The total of 204.4 GB is still more than 184 GB." }
+        c: { en: "The weights fall to 70 GB, but the cache doubles to 171.8 GB. The total of 241.8 GB is larger than before." }
+        d: { en: "The weights and the KV cache of the formula are in GPU memory. More system memory does not change this need." }
+    references:
+      - title: "Cisco Compute Hyperconverged with Nutanix GPT-in-a-Box 2.0 - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/cch_nutanix_gpt.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dcai-qz-23-07
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A server has eight GPUs with 96 GB of memory each. For the four inference and training tasks of the exhibit, the software can split one copy of a model only over 1, 2, 4 or 8 GPUs, in equal parts. A GPU never holds parts of two copies. For inference, overhead adds 10% to the sum of the weights and the KV cache. The estimate for the fine-tuning includes everything.
+
+        Match each task with the minimum number of GPUs. Each number can be used once or not at all.
+    exhibits:
+      - id: tasks
+        title: { en: "Tasks to place" }
+        body:
+          en: |
+            ```text
+            Task   Description                                    KV cache per copy
+            A      Inference, 1 copy, 70 billion parameters,      60 GB
+                   FP16 (2 bytes)
+            B      Inference, 1 copy, 70 billion parameters,      10 GB
+                   INT8 (1 byte)
+            C      Inference, 2 copies, 34 billion parameters,    12 GB
+                   FP16 (2 bytes)
+            D      Full fine-tuning, 16-bit, estimate 600 GB      -
+            ```
+    body:
+      reuse: false
+      items:
+        - { id: n1, text: { en: "1" } }
+        - { id: n2, text: { en: "2" } }
+        - { id: n3, text: { en: "3" } }
+        - { id: n4, text: { en: "4" } }
+        - { id: n7, text: { en: "7" } }
+        - { id: n8, text: { en: "8" } }
+      targets:
+        - { id: ta, text: { en: "Task A" } }
+        - { id: tb, text: { en: "Task B" } }
+        - { id: tc, text: { en: "Task C" } }
+        - { id: td, text: { en: "Task D" } }
+    answer: { mapping: { ta: n4, tb: n1, tc: n2, td: n8 } }
+    explanation:
+      correct:
+        en: |
+          Task A: (140 + 60) × 1.1 = 220 GB, so 2.3 GPUs, and the next possible split is 4. Task B: (70 + 10) × 1.1 = 88 GB, which fits on 1 GPU. Task C: (68 + 12) × 1.1 = 88 GB for each copy, so 1 GPU per copy and 2 in total. Task D: 600 / 96 = 6.25 GPUs, and the next possible split is 8.
+      options:
+        n3: { en: "Three GPUs have enough memory for task A (288 GB), but the software cannot split the model over three." }
+        n7: { en: "Seven GPUs have enough memory for task D (672 GB), but seven is not a possible split." }
+    references:
+      - title: "Cisco Compute Hyperconverged with Nutanix GPT-in-a-Box 2.0 - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/cch_nutanix_gpt.html
+      - title: "Cisco AI POD for Enterprise Training and Fine-Tuning Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/cisco_ai_pod_for_training_design.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dcai-qz-23-08
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A GPU server has two processors with 12 memory channels each, and one slot per channel. Five memory configurations are on offer. In each one, the modules are spread evenly over both processors. The theoretical bandwidth of a populated channel is its speed in megatransfers per second (MT/s) multiplied by 8 bytes.
+
+        Arrange the configurations by the theoretical memory bandwidth of the server, from the highest to the lowest.
+    exhibits:
+      - id: dimms
+        title: { en: "Memory configurations" }
+        body:
+          en: |
+            ```text
+            Configuration   Modules        Speed
+            1               16 x 128 GB    6,400 MT/s
+            2               24 x 64 GB     6,400 MT/s
+            3               12 x 256 GB    6,400 MT/s
+            4               20 x 96 GB     6,400 MT/s
+            5               24 x 128 GB    4,800 MT/s
+            ```
+    body:
+      count: 5
+      actions:
+        - { id: c1, text: { en: "Configuration 1" } }
+        - { id: c2, text: { en: "Configuration 2" } }
+        - { id: c3, text: { en: "Configuration 3" } }
+        - { id: c4, text: { en: "Configuration 4" } }
+        - { id: c5, text: { en: "Configuration 5" } }
+    answer: { sequence: [c2, c4, c5, c1, c3] }
+    explanation:
+      correct:
+        en: |
+          The number of populated channels and their speed decide, not the capacity. Configuration 2: 24 × 51.2 = 1,229 GB/s. Configuration 4: 20 × 51.2 = 1,024 GB/s. Configuration 5: 24 × 38.4 = 922 GB/s. Configuration 1: 16 × 51.2 = 819 GB/s. Configuration 3: 12 × 51.2 = 614 GB/s.
+      options:
+        c2: { en: "This configuration has the smallest capacity (1,536 GB) but the highest bandwidth, because all 24 channels are populated at full speed." }
+        c3: { en: "This configuration has a large capacity (3,072 GB), but half of the channels are empty, so it has the lowest bandwidth." }
+        c5: { en: "All the channels are populated, but the modules are slower. The total falls below that of 20 channels at 6,400 MT/s." }
+    references:
+      - title: "Components"
+        url: https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory-h100-h200-b200/latest/components.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dcai-qz-23-09
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        An LLM service uses disaggregated serving. A prefill GPU in one server reads the prompt, then sends the complete KV cache of the request to a decode GPU in another server, and only then does the first token appear. The transfer uses one network port and does not overlap with the prefill. The first token must appear within 1.2 seconds. All the other steps, prefill included, take 0.9 seconds. Ignore latency and protocol overhead.
+
+        What is the lowest port speed that meets the target for the request of the exhibit?
+    exhibits:
+      - id: kv
+        title: { en: "Request and KV cache formula" }
+        body:
+          en: |
+            ```text
+            Prompt            10,000 tokens, one request
+            Layers            64
+            Model dimension   8,192
+            Cache precision   FP16 (2 bytes)
+
+            KV cache = 2 x requests x tokens x layers
+                         x model dimension x precision
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "200 Gbps" } }
+        - { id: b, text: { en: "400 Gbps" } }
+        - { id: c, text: { en: "800 Gbps" } }
+        - { id: d, text: { en: "1,600 Gbps" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The cache is 2 × 10,000 × 64 × 8,192 × 2 bytes = 21 GB, or 168 gigabits. The transfer has 1.2 − 0.9 = 0.3 seconds, so it needs at least 560 Gbps. At 800 Gbps, it takes 0.21 seconds.
+      options:
+        a: { en: "168 gigabits take 0.84 seconds at 200 Gbps. This speed looks sufficient only if the 21 GB are read as gigabits." }
+        b: { en: "The transfer takes 0.42 seconds at 400 Gbps. The first token would appear after 1.32 seconds." }
+        d: { en: "The transfer takes only 0.1 seconds, but 800 Gbps already meets the target. The question asks for the lowest speed." }
+    references:
+      - title: "Disaggregated Serving"
+        url: https://docs.nvidia.com/dynamo/knowledge-base/concepts/system-architecture/disaggregated-serving
+      - title: "Cisco Compute Hyperconverged with Nutanix GPT-in-a-Box 2.0 - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/cch_nutanix_gpt.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dcai-qz-23-10
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        A hospital group wants to run two copies of a 90-billion-parameter model on one Cisco UCS C845A M8, in FP16 (2 bytes per parameter). The KV cache takes 40 GB per copy, and overhead adds 10% to the sum of the weights and the KV cache. A copy can be split only over 1, 2 or 4 GPUs, in equal parts, and a GPU serves only one copy. The exhibit shows the other rules and four configurations.
+
+        Which configuration meets all the requirements with the fewest GPUs?
+    exhibits:
+      - id: offers
+        title: { en: "Rules and configurations" }
+        body:
+          en: |
+            ```text
+            - All traffic between the GPUs of a copy uses NVLink.
+            - At least 9 physical processor cores per GPU: 7 for the GPU
+              and 2 for the operating system.
+            - System memory: at least 2 TB with four H200 NVL,
+              4 TB with eight H200 NVL, 2 TB with eight RTX PRO 6000.
+
+            Config   GPUs                        NVLink bridges   Cores   Memory
+            1        4 x H200 NVL (141 GB)       two-way          64      2 TB
+            2        4 x H200 NVL (141 GB)       two-way          128     1 TB
+            3        8 x H200 NVL (141 GB)       four-way         128     4 TB
+            4        8 x RTX PRO 6000 (96 GB)    not supported    128     2 TB
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Configuration 1" } }
+        - { id: b, text: { en: "Configuration 2" } }
+        - { id: c, text: { en: "Configuration 3" } }
+        - { id: d, text: { en: "Configuration 4" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          One copy needs (180 + 40) × 1.1 = 242 GB. Two H200 NVL GPUs offer 282 GB, and a two-way bridge connects them, so the two copies need four GPUs. The 64 cores give 16 cores per GPU, above the minimum of 9, and 2 TB of system memory is the minimum for four of these GPUs.
+      options:
+        b: { en: "The GPUs and the bridges are correct, but 1 TB of system memory is half of the minimum for four H200 NVL GPUs. More cores do not compensate for it." }
+        c: { en: "With four GPUs per copy and four-way bridges, this configuration meets every rule, but it uses twice as many GPUs as necessary." }
+        d: { en: "A copy needs 242 / 96 = 2.5 GPUs, so four of them. These GPUs have no NVLink, and their traffic would use PCIe." }
+    references:
+      - title: "Cisco AI POD with FlashStack for Secure Enterprise AI Factories Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/flashstack_aipod_secure_enterprise_ai_factories_design_guide.html
+      - title: "Cisco Compute Hyperconverged with Nutanix GPT-in-a-Box 2.0 - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/cch_nutanix_gpt.html

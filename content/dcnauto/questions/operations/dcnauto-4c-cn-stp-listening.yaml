@@ -1,0 +1,39 @@
+id: dcnauto-4c-cn-stp-listening
+objective: "4.7.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    On a host, each new container has no connectivity for about 30 seconds, then works normally. During this time, an engineer runs the command in the exhibit. The bridge `br0` has only one uplink, `bond0`.
+
+    What causes the delay?
+exhibits:
+- id: ex1
+  title: {en: "State of the new port"}
+  body: |
+    ```text
+    # bridge link show dev veth-c4
+    12: veth-c4@if2: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 master br0
+            state listening priority 32 cost 2
+    ```
+body:
+  options:
+  - {id: a, text: {en: "The bond waits for the LACP packets of the leaf at each start."}}
+  - {id: b, text: {en: "The container waits for the expiration of an old ARP entry."}}
+  - {id: c, text: {en: "The leaf keeps its own port in the learning state for 30 seconds."}}
+  - {id: d, text: {en: "The spanning tree of `br0` holds the new port before forwarding."}}
+answer: {optionId: d}
+explanation:
+  correct:
+    en: |
+      When the spanning tree is enabled on a Linux bridge, a new port passes through the states listening and learning, 15 seconds each by default, before it forwards. The kernel disables this function by default, so somebody enabled it here. With only one uplink, `ip link set br0 type bridge stp_state 0` removes the delay.
+  options:
+    a: {en: "The bond is already up and serves the other containers."}
+    b: {en: "The output shows the state of the port, before any ARP exchange is possible."}
+    c: {en: "The port of the leaf doesn't change when a container starts on the host."}
+references:
+- title: "Ethernet Bridging — The Linux Kernel documentation"
+  url: https://docs.kernel.org/networking/bridge.html
+- title: "bridge(8) - Linux manual page"
+  url: https://man7.org/linux/man-pages/man8/bridge.8.html

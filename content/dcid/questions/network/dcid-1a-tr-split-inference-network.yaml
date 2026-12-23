@@ -1,0 +1,29 @@
+id: dcid-1a-tr-split-inference-network
+objective: "1.1.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An inference service uses the existing frontend. Each server holds a complete copy of the model. To scale the two phases separately, the team will read the prompts on one group of servers and generate the answers on another group. The working data of each request (the KV cache) moves from the first group to the second before the answer starts.
+
+    What does this change add to the network requirements?
+body:
+  options:
+    - { id: a, text: { en: "More capacity between users and servers, because each request is sent twice" } }
+    - { id: b, text: { en: "A fast path between servers, preferably RDMA, because a transfer now precedes each answer" } }
+    - { id: c, text: { en: "A shared storage network with more capacity, because each request writes a checkpoint" } }
+    - { id: d, text: { en: "No new requirement, because the traffic of inference stays between users and servers" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "Inference usually needs no fast network between servers, but this design is an exception. The KV cache of each request crosses the network before the first word of the answer is generated, so a slow transfer lengthens the response time. NVIDIA's documentation asks for an RDMA network when the two phases run on several nodes, and advises against the split without a fast path for the cache."
+  options:
+    a: { en: "The user sends the request once. The new traffic is between the two groups of servers." }
+    c: { en: "Checkpoints belong to training. Here, the working data goes from GPU to GPU, not to storage." }
+    d: { en: "This was true with a complete copy per server. The split creates traffic between servers for each request." }
+references:
+  - title: "Disaggregated Serving | NVIDIA Dynamo Documentation"
+    url: https://docs.nvidia.com/dynamo/dev/kubernetes/disaggregated-serving
+  - title: "Cisco AI POD for Enterprise Training and Fine-Tuning Design Guide - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/cisco_ai_pod_for_training_design.html

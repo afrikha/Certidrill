@@ -1,0 +1,44 @@
+id: spcor-1c-rtbh-send-community
+objective: "1.7.3"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The trigger router T1 runs IOS XE. It has one iBGP neighbor, the route reflector 10.0.0.1. The reflector and the edge routers run IOS XR. The edge routers set the next hop to discard for routes with the community 64500:666. During a test, they receive 203.0.113.10/32 from T1, but none of them drops the traffic. The exhibit shows T1.
+
+    What is the correction?
+exhibits:
+  - id: ex1
+    title: { en: "Configuration of T1 (extract)" }
+    body: |
+      ```text
+      ip route 203.0.113.10 255.255.255.255 Null0 tag 777
+      !
+      route-map TRIGGER permit 10
+       match tag 777
+       set community 64500:666 no-export
+      !
+      router bgp 64500
+       neighbor 10.0.0.1 remote-as 64500
+       neighbor 10.0.0.1 update-source Loopback0
+       redistribute static route-map TRIGGER
+      ```
+body:
+  options:
+    - { id: a, text: { en: "On T1, add `neighbor 10.0.0.1 send-community`." } }
+    - { id: b, text: { en: "On T1, change the tag of the static route to 666." } }
+    - { id: c, text: { en: "On T1, add `neighbor 10.0.0.1 next-hop-self`." } }
+    - { id: d, text: { en: "On T1, remove `no-export` from the `set community` command." } }
+answer:
+  optionId: a
+explanation:
+  correct:
+    en: "IOS XE doesn't send communities to a neighbor unless `send-community` is configured. The route arrives without 64500:666, so the policy of the edge routers doesn't recognize it. An IOS XR trigger sends the communities to its iBGP neighbors by default."
+  options:
+    b: { en: "The tag 777 is the one that the route map looks for, and the route is announced." }
+    c: { en: "The edge routers replace the next hop when they see the community. It is the community that is missing." }
+    d: { en: "This would let the route leave the AS. It wouldn't bring the community to the edge routers." }
+references:
+  - title: "Remotely Triggered Black Hole Filtering in IP Version 6 for Cisco IOS, Cisco IOS XE, and Cisco IOS XR Software"
+    url: https://sec.cloudapps.cisco.com/security/center/resources/ipv6_remotely_triggered_black_hole

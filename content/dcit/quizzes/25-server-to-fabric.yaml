@@ -1,0 +1,392 @@
+chapter: 25-server-to-fabric
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcit-qz-25-01
+    objective: "2.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Servers **app-1** and **app-2** are in VLAN 40. Their active vNICs are both on fabric interconnect A, which runs in end-host mode. A capture on the upstream switches shows no unicast frame between the two servers, although they exchange data all day.
+
+        What explains this?
+    body:
+      options:
+        - { id: a, text: { en: "The servers use the cluster links L1 and L2" } }
+        - { id: b, text: { en: "The fabric interconnect switches this traffic itself" } }
+        - { id: c, text: { en: "The servers send these frames through fabric interconnect B" } }
+        - { id: d, text: { en: "The upstream switches drop the frames before the capture" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "In end-host mode, unicast traffic between two servers of the same VLAN on the same fabric interconnect is switched locally. It never uses an uplink, so the upstream switches don't see it."
+      options:
+        a: { en: "L1 and L2 carry the management of the cluster, not the traffic of the servers." }
+        c: { en: "Both active vNICs are on fabric interconnect A. Traffic between the two fabrics would cross the upstream switches." }
+        d: { en: "The servers exchange data without a problem, so nothing drops their frames." }
+    references:
+      - title: "Cisco Unified Computing System Ethernet Switching Modes White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/unified-computing/whitepaper_c11-701962.html
+  # ------------------------------------------------------------------ 2
+  - id: dcit-qz-25-02
+    objective: "2.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A network engineer connects a new UCS domain in end-host mode to two Nexus switches. The switches receive no spanning tree BPDU from the fabric interconnects. The engineer fears a loop and wants to open a case.
+
+        What is the right conclusion?
+    body:
+      options:
+        - { id: a, text: { en: "Spanning tree is blocked by a missing VLAN on the uplinks" } }
+        - { id: b, text: { en: "The fabric interconnects wait for a BPDU of the root bridge" } }
+        - { id: c, text: { en: "The uplinks must first be grouped in a port channel" } }
+        - { id: d, text: { en: "This is normal: this mode doesn't run spanning tree" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "In end-host mode, a fabric interconnect looks like a host with several links to the upstream network. It doesn't run spanning tree. It avoids loops with its forwarding rules: for example, it never forwards traffic from one uplink to another."
+      options:
+        a: { en: "The VLANs of the uplinks don't change this behavior. No BPDU is sent in this mode." }
+        b: { en: "The fabric interconnect doesn't take part in spanning tree at all, so it waits for nothing." }
+        c: { en: "A port channel is a good design, but it doesn't make the fabric interconnect send BPDUs." }
+    references:
+      - title: "Cisco Unified Computing System Ethernet Switching Modes White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/unified-computing/whitepaper_c11-701962.html
+      - title: "Configuring UCS Domain Policies — Intersight SaaS Help Center"
+        url: https://intersight.com/help/saas/resources/domain_policies
+  # ------------------------------------------------------------------ 3
+  - id: dcit-qz-25-03
+    objective: "2.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Two servers in VLAN 60 can't reach each other. **srv-1** uses fabric A, which is connected to switch N9K-1. **srv-2** uses fabric B, which is connected to switch N9K-2. Each one reaches its default gateway, which is active on both switches. When both servers use fabric A, they reach each other.
+
+        What should be checked first?
+    body:
+      options:
+        - { id: a, text: { en: "VLAN 60 on the link between N9K-1 and N9K-2" } }
+        - { id: b, text: { en: "VLAN 60 on the vNICs of the two servers" } }
+        - { id: c, text: { en: "VLAN 60 on the cluster links L1 and L2" } }
+        - { id: d, text: { en: "VLAN 60 on the uplinks of fabric interconnect A" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "Traffic between a server on fabric A and a server on fabric B goes through the upstream switches. Each server reaches the gateway on its own switch, so the path up to this switch is good on both sides. The remaining segment is the link between the two switches."
+      options:
+        b: { en: "Both servers reach their gateway in VLAN 60, so both vNICs carry it." }
+        c: { en: "L1 and L2 carry no server traffic. No server VLAN is configured on them." }
+        d: { en: "srv-1 reaches its gateway through these uplinks, so they carry VLAN 60." }
+    references:
+      - title: "Cisco Unified Computing System Ethernet Switching Modes White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/unified-computing/whitepaper_c11-701962.html
+  # ------------------------------------------------------------------ 4
+  - id: dcit-qz-25-04
+    objective: "2.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team installs a Microsoft Network Load Balancing cluster in unicast mode on servers behind fabric interconnects in end-host mode. Clients in the network can't reach the address of the cluster. The same servers answer on their own addresses.
+
+        Which property of end-host mode causes this?
+    body:
+      options:
+        - { id: a, text: { en: "Broadcast frames from the servers aren't sent to the uplinks" } }
+        - { id: b, text: { en: "Each vNIC accepts only one VLAN from the network" } }
+        - { id: c, text: { en: "Unknown unicast frames from the network aren't flooded" } }
+        - { id: d, text: { en: "Traffic between two servers is always sent upstream" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "NLB in unicast mode depends on the flooding of unknown unicast frames, which brings the frames to all the nodes of the cluster. A fabric interconnect in end-host mode doesn't flood them, so the frames for the cluster address don't arrive. Cisco's white paper asks for switch mode in this case."
+      options:
+        a: { en: "Broadcast frames of the servers do leave through an uplink. Otherwise, the servers couldn't use ARP outside the domain." }
+        b: { en: "A vNIC can carry several VLANs, and the servers answer on their own addresses." }
+        d: { en: "Traffic between servers on the same fabric interconnect and in the same VLAN stays local. It isn't the cause for clients outside." }
+    references:
+      - title: "Cisco Unified Computing System Ethernet Switching Modes White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/unified-computing/whitepaper_c11-701962.html
+  # ------------------------------------------------------------------ 5
+  - id: dcit-qz-25-05
+    objective: "2.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        In an Intersight-managed domain, server **bi-3** has no network on fabric A. The exhibit shows extracts from the fabric interconnect and from the VLAN policy. No uplink has an Ethernet Network Group policy, and the domain has no disjoint networks.
+
+        Which action restores the vNIC with its three VLANs?
+    exhibits:
+      - id: ex1
+        title: { en: "Fabric interconnect A (extracts)" }
+        body:
+          en: |
+            ```text
+            FI-A(nx-os)# show interface brief
+            Veth812 1 virt trunk down ENM Source Pin Fail auto
+
+            interface Vethernet812
+              description SP bi-3, vNIC vnic-a
+              switchport trunk allowed vlan 210,220,230
+
+            interface Ethernet1/47
+              description Uplink
+              switchport trunk allowed vlan 210,220
+            ```
+      - id: ex2
+        title: { en: "VLAN policy of the domain" }
+        body:
+          en: |
+            ```text
+            VLAN   Auto Allow on Uplinks
+            210    Enabled
+            220    Enabled
+            230    Disabled
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Enter `no shutdown` on the interface Vethernet812" } }
+        - { id: b, text: { en: "Enable the automatic allowance of VLAN 230, then deploy the domain profile" } }
+        - { id: c, text: { en: "Deploy the server profile of bi-3 again, with all its associated policies selected" } }
+        - { id: d, text: { en: "Replace the cable between the chassis and the fabric interconnect" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The virtual interface is down because no uplink can take it: it needs VLANs 210, 220 and 230, and the uplinks carry only the first two. The option **Auto Allow on Uplinks** is disabled for VLAN 230. When it is enabled, the VLAN is allowed on all the uplinks, after the deployment of the domain profile."
+      options:
+        a: { en: "The interface isn't shut down. Its reason is a pinning failure." }
+        c: { en: "The vNIC already asks for the right VLANs. The missing VLAN is on the uplinks, which belong to the domain profile." }
+        d: { en: "The reason `ENM Source Pin Fail` concerns the uplink side, not the link of the chassis." }
+    references:
+      - title: "Troubleshoot IMM Network on UCS Domain with API Explorer and NXOS - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/intersight/217561-troubleshoot-imm-network-on-ucs-domain-w.html
+      - title: "Configuring UCS Domain Policies — Intersight SaaS Help Center"
+        url: https://intersight.com/help/saas/resources/domain_policies
+  # ------------------------------------------------------------------ 6
+  - id: dcit-qz-25-06
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        In Intersight, an engineer wants to evacuate the traffic of fabric interconnect A before its replacement. Both fabric interconnects are connected and healthy, and no other task is running. Intersight refuses, unless **Force Evacuation** is selected. The exhibit shows the domain. All the vNICs have fabric failover.
+
+        Which two statements are correct? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Links from the chassis to the fabric interconnects" }
+        body:
+          en: |
+            ```text
+            Chassis     Links to FI-A   Links to FI-B
+            chassis 1   4, all up       4, all up
+            chassis 2   2, all up       none installed
+            chassis 3   4, all up       4, all up
+            ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "With **Force Evacuation**, the servers of chassis 2 would lose the network" } }
+        - { id: b, text: { en: "With **Force Evacuation**, the servers of chassis 2 would fail over to fabric B" } }
+        - { id: c, text: { en: "With links from chassis 2 to both fabrics, **Force Evacuation** isn't needed" } }
+        - { id: d, text: { en: "With a new deployment of the domain profile, **Force Evacuation** isn't needed" } }
+        - { id: e, text: { en: "With **Force Evacuation**, the servers of chassis 1 would lose the network" } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: "Intersight doesn't allow an evacuation that can cause an outage. Chassis 2 is connected only to the fabric interconnect that would be evacuated, so its servers would have no path left. Forcing the action accepts this outage. The real correction is to connect chassis 2 to fabric interconnect B too: then every server keeps a path."
+      options:
+        b: { en: "Fabric failover needs a physical path to fabric B. Chassis 2 has no link to fabric interconnect B." }
+        d: { en: "A deployment doesn't add the missing links. An evacuation isn't even possible while a domain profile is being deployed." }
+        e: { en: "Chassis 1 is connected to both fabric interconnects, so the vNICs with failover move to fabric B." }
+    references:
+      - title: "Fabric Interconnects — Intersight SaaS Help Center"
+        url: https://intersight.com/help/saas/operate/fabric_interconnects
+  # ------------------------------------------------------------------ 7
+  - id: dcit-qz-25-07
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Fabric interconnect A runs in end-host mode. It has two individual uplinks, 1/17 and 1/18, which carry all the VLANs. All the uplinks of fabric interconnect B are up. All the vNICs below have their active path on fabric A.
+
+        Drag each result on the left to the event on the right. Each result can be used once, more than once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: same, text: { en: "The vNIC stays on fabric A and uses the other uplink" } }
+        - { id: other, text: { en: "The vNIC moves to fabric B" } }
+        - { id: down, text: { en: "The vNIC goes down and has no path" } }
+        - { id: up, text: { en: "The vNIC stays up on fabric A without any uplink" } }
+        - { id: split, text: { en: "The vNIC sends its traffic to both fabrics at once" } }
+      targets:
+        - { id: t1, text: { en: "Uplink 1/17 fails. The vNIC has dynamic pinning and fabric failover." } }
+        - { id: t2, text: { en: "Uplink 1/17 fails. The vNIC is hard pinned to 1/17 and has fabric failover." } }
+        - { id: t3, text: { en: "Uplink 1/17 fails. The vNIC is hard pinned to 1/17, without fabric failover." } }
+        - { id: t4, text: { en: "Both uplinks fail. The vNIC has dynamic pinning, and **Action on Uplink Fail** is **Warning**." } }
+    answer:
+      mapping: { t1: same, t2: other, t3: down, t4: up }
+    explanation:
+      correct:
+        en: "With dynamic pinning, the fabric interconnect moves the vNIC to another uplink of the same fabric. Fabric failover starts only when no uplink is left. With a hard pinned vNIC, the system can't choose another uplink: the vNIC fails over if it has fabric failover, and stays down if it doesn't. With **Warning**, the vNIC stays up without any uplink, and fabric failover is disabled."
+      options:
+        split: { en: "A vNIC has one active path at a time. The path on the other fabric is a backup." }
+    references:
+      - title: "Cisco Unified Computing System Ethernet Switching Modes White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/unified-computing/whitepaper_c11-701962.html
+      - title: "Configuring UCS Server Policies — Intersight SaaS Help Center"
+        url: https://intersight.com/help/saas/resources/server_policies
+  # ------------------------------------------------------------------ 8
+  - id: dcit-qz-25-08
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        During an upgrade, fabric interconnect A restarts, and fabric interconnect B takes all the traffic. Two of the three servers in the exhibit keep the network. **pay-3** loses it until fabric interconnect A is back. No vNIC has fabric failover, and the operating systems of the three servers use the same active-backup teaming.
+
+        Which change protects **pay-3** during the next restart?
+    exhibits:
+      - id: ex1
+        title: { en: "vNICs of the three servers" }
+        body:
+          en: |
+            ```text
+            Server   vNIC   Fabric   VLANs   Action on Uplink Fail
+            pay-1    eth0   A        81      Link Down
+                     eth1   B        81      Link Down
+            pay-2    eth0   B        82      Link Down
+                     eth1   A        82      Link Down
+            pay-3    eth0   A        82      Link Down
+                     eth1   A        82      Link Down
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Move eth1 of pay-3 to fabric B" } }
+        - { id: b, text: { en: "Change the teaming of pay-3 to LACP" } }
+        - { id: c, text: { en: "Add VLAN 82 to eth1 of pay-3" } }
+        - { id: d, text: { en: "Set **Action on Uplink Fail** to **Warning** for pay-3" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "The teaming in the operating system protects a server only if its two vNICs are on different fabrics. Both vNICs of pay-3 are on fabric A, so both fail together. The two other servers have one vNIC on each fabric."
+      options:
+        b: { en: "LACP between the vNICs of a server and the fabric interconnects isn't supported. Both vNICs would still depend on fabric A." }
+        c: { en: "eth1 already carries VLAN 82, like eth0. The VLAN isn't the difference." }
+        d: { en: "This value hides the loss of the uplinks from the server. It doesn't create a path when the fabric interconnect restarts." }
+    references:
+      - title: "Cisco Unified Computing System Ethernet Switching Modes White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/unified-computing/whitepaper_c11-701962.html
+      - title: "Configure UCS B/C/X/S/HyperFlex-Series Team and Bond Options with the VIC Card Connected to Fabric Interconnects - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/servers-unified-computing/ucs-b-series-blade-servers/200519-UCS-B-series-Teaming-Bonding-Options-wi.html
+  # ------------------------------------------------------------------ 9
+  - id: dcit-qz-25-09
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        All the uplinks of fabric interconnect A fail. The servers have one vNIC with fabric failover, active on fabric A until then. After the failure, the servers of VLAN 70 work, but those of VLAN 71 have no contact with the rest of the network. The exhibit shows the situation on side B. The domain runs in end-host mode.
+
+        What should be corrected?
+    exhibits:
+      - id: ex1
+        title: { en: "Fabric interconnect B (summary)" }
+        body:
+          en: |
+            ```text
+            Server   VLAN   Virtual interface   State   Pinned to
+            erp-1    70     Veth901             up      port-channel 12
+            erp-2    71     Veth902             up      port-channel 12
+
+            Uplink port-channel 12: up, VLANs 70,71
+            ```
+      - id: ex2
+        title: { en: "Upstream switch" }
+        body:
+          en: |
+            ```text
+            N9K-2# show running-config interface port-channel 12
+            interface port-channel12
+              switchport mode trunk
+              switchport trunk allowed vlan 70
+              spanning-tree port type edge trunk
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "The fabric failover setting of the vNICs in VLAN 71" } }
+        - { id: b, text: { en: "The VLANs of the uplink on fabric interconnect B" } }
+        - { id: c, text: { en: "The pinning of the vNICs that use VLAN 71" } }
+        - { id: d, text: { en: "The VLANs of port-channel 12 on switch N9K-2" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "The failover worked: the virtual interface of the server in VLAN 71 is up on fabric interconnect B and pinned to its uplink, which carries VLAN 71. The trunk of the upstream switch allows only VLAN 70, so the frames of VLAN 71 stop there. This backup path was never complete, but nobody noticed while fabric A was working."
+      options:
+        a: { en: "The vNIC is active on fabric interconnect B, so the failover took place." }
+        b: { en: "The uplink of fabric interconnect B already carries VLANs 70 and 71." }
+        c: { en: "The virtual interface appears under the uplink. A pinning failure would leave it down, without an uplink." }
+    references:
+      - title: "Cisco Unified Computing System Ethernet Switching Modes White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/unified-computing/whitepaper_c11-701962.html
+      - title: "Troubleshoot IMM Network on UCS Domain with API Explorer and NXOS - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/intersight/217561-troubleshoot-imm-network-on-ucs-domain-w.html
+  # ------------------------------------------------------------------ 10
+  - id: dcit-qz-25-10
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        At 08:10, all the uplinks of fabric interconnect A fail. The **web** servers keep the network. The **hr** servers still reach each other, but not their gateway, and their operating system shows an active link. Server **hr-9**, whose vNIC was already on fabric B, reaches the gateway in the same VLAN. The domain runs in end-host mode, and the exhibit shows the vNICs that were on fabric A.
+
+        Why did the **hr** servers lose their gateway?
+    exhibits:
+      - id: ex1
+        title: { en: "vNICs that were active on fabric A" }
+        body:
+          en: |
+            ```text
+                                     web servers    hr servers
+            Adapter model            same           same
+            VLAN                     50             60
+            Fabric failover          enabled        enabled
+            LAN pin group            none           none
+            Network control policy   NCP-web        NCP-hr
+              Action on Uplink Fail  Link Down      Warning
+              CDP                    enabled        disabled
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Their VLAN isn't allowed on the uplinks of fabric B" } }
+        - { id: b, text: { en: "Their vNICs are hard pinned to a failed uplink of fabric A" } }
+        - { id: c, text: { en: "Their network control policy keeps the vNICs up" } }
+        - { id: d, text: { en: "Their adapters don't support the fabric failover option" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "The policy NCP-hr has the value **Warning**. When no uplink is left, it keeps the vNICs up, so that servers on the same fabric interconnect can still talk, and it disables fabric failover. This explains the three symptoms: active link, local traffic, no gateway. The policy NCP-web has **Link Down**, so the web servers moved to fabric B."
+      options:
+        a: { en: "hr-9 uses the same VLAN on fabric B and reaches the gateway." }
+        b: { en: "The hr vNICs have no pin group. A hard pinned vNIC with failover would have moved to fabric B." }
+        d: { en: "All the servers have the same adapter model, and the failover works on the web servers." }
+    references:
+      - title: "Configuring UCS Server Policies — Intersight SaaS Help Center"
+        url: https://intersight.com/help/saas/resources/server_policies
+      - title: "Cisco Unified Computing System Ethernet Switching Modes White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/unified-computing/whitepaper_c11-701962.html

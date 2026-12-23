@@ -1,0 +1,403 @@
+chapter: 43-telemetry-subscriptions
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcnauto-qz-43-01
+    objective: "4.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Subscription 300 of `N9K-1` links sensor groups 200 and 210 to one receiver. The team no longer needs the data of sensor group 200. The data of sensor group 210 must continue to arrive.
+
+        What should the engineer do?
+    body:
+      options:
+        - { id: a, text: { en: "Set the sample interval of sensor group 200 to 0" } }
+        - { id: b, text: { en: "Set the depth of the paths of sensor group 200 to 0" } }
+        - { id: c, text: { en: "Remove the link to sensor group 200 from the subscription" } }
+        - { id: d, text: { en: "Remove the link to the destination group from the subscription" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The switch streams a sensor group only while a subscription links it to a destination group. Without its link, sensor group 200 sends nothing, and the link of sensor group 210 doesn't change.
+      options:
+        a: { en: "The value 0 doesn't stop the stream. It makes the subscription event-based: the objects are sent when they change." }
+        b: { en: "Depth 0 still sends the properties of the object named in the path. Only the child objects are left out." }
+        d: { en: "The destination group serves both sensor groups, so the data of sensor group 210 would stop too." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - Telemetry [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/chapter-3.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dcnauto-qz-43-02
+    objective: "4.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer creates a telemetry destination group on a Nexus 9000 switch. It contains one line, with the address, the port, the protocol and the encoding of the receiver.
+
+        Which VRF does the switch use to reach this receiver?
+    body:
+      options:
+        - { id: a, text: { en: "The management VRF" } }
+        - { id: b, text: { en: "The default VRF" } }
+        - { id: c, text: { en: "The VRF set with `grpc use-vrf`" } }
+        - { id: d, text: { en: "The first VRF that has a route to the receiver" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          When a destination group names no VRF, telemetry uses the management VRF. For a receiver behind another VRF, the engineer adds `use-vrf` in the destination group.
+      options:
+        b: { en: "The default VRF isn't the default of telemetry, in spite of its name. It must be written, with `use-vrf default`." }
+        c: { en: "This command concerns the gRPC agent, which accepts gNMI sessions from collectors. Dial-out telemetry has its own `use-vrf`." }
+        d: { en: "The switch doesn't search for a route through several VRFs. It uses one VRF for the destination." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - Telemetry [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/chapter-3.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dcnauto-qz-43-03
+    objective: "4.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team installs Telegraf on a new server, 192.0.2.60, for the dial-out telemetry of `N9K-1`. The switch sends to 192.0.2.60, port 57000, with gRPC and GPB. The server answers a ping from the switch, and no firewall blocks the port, but the transport session never connects. Neither side uses TLS. The exhibit shows the input on the server and its listening socket.
+
+        What should the team change?
+    exhibits:
+      - id: server
+        title: { en: "Telegraf input and listening socket of the server" }
+        body: |
+          ```text
+          [[inputs.cisco_telemetry_mdt]]
+            transport = "grpc"
+
+          $ ss -ltn | grep 57000
+          LISTEN 0      4096      127.0.0.1:57000      0.0.0.0:*
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Use the input `gnmi`, because this input receives only telemetry sent over TCP" } }
+        - { id: b, text: { en: "Set `service_address = \":57000\"`, so that the input listens on every address" } }
+        - { id: c, text: { en: "Set the port of the destination group to 50051, the port of gRPC on NX-OS" } }
+        - { id: d, text: { en: "Enable `feature grpc` on the switch, so that it can open the session" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Without `service_address`, this input listens on `127.0.0.1:57000`. Only a process on the server itself can connect to this address, and the session of the switch is refused. With `:57000`, the input also listens on 192.0.2.60.
+      options:
+        a: { en: "The input `gnmi` opens sessions to devices. `cisco_telemetry_mdt` is the one that receives dial-out telemetry, and its transport can be gRPC." }
+        c: { en: "50051 is the default port on which the gRPC agent of the switch listens for gNMI. In dial-out, the port is the one of the receiver, here 57000." }
+        d: { en: "This feature starts the gRPC agent, a server for gNMI and gNOI. Dial-out telemetry needs `feature telemetry`." }
+    references:
+      - title: "Cisco Model-Driven Telemetry (MDT) Input Plugin"
+        url: https://docs.influxdata.com/telegraf/v1/input-plugins/cisco_telemetry_mdt/
+
+  # ------------------------------------------------------------------ 4
+  - id: dcnauto-qz-43-04
+    objective: "4.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The dial-out telemetry of `N9K-1` arrives on a Telegraf server without encryption. The security team adds `tls_cert` and `tls_key` to the Telegraf input, and the switch can't connect any more. On the switch, the trustpoint `TP-COL` already exists with the required certificate, which is associated with the host name `collector.example.com`. The exhibit shows the rest of the configuration.
+
+        Which command must the engineer add on the switch?
+    exhibits:
+      - id: run
+        title: { en: "Telemetry configuration of N9K-1" }
+        body: |
+          ```text
+          feature telemetry
+
+          telemetry
+            destination-group 100
+              ip address 192.0.2.60 port 57000 protocol gRPC encoding GPB
+            sensor-group 200
+              data-source DME
+              path sys/bgp depth unbounded
+            subscription 300
+              dst-grp 100
+              snsr-grp 200 sample-interval 30000
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "`grpc certificate TP-COL`, in global configuration mode" } }
+        - { id: b, text: { en: "`use-nodeid collector.example.com`, in destination group 100" } }
+        - { id: c, text: { en: "`host collector.example.com port 443 protocol gRPC encoding GPB`, in destination group 100" } }
+        - { id: d, text: { en: "`certificate trustpoint TP-COL collector.example.com`, in telemetry mode" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          TLS must be active at both ends or at neither. The listener now expects TLS, but the switch still opens a session without it. The `certificate` command of the telemetry mode, with the trustpoint and the host name, makes the switch use TLS toward the receiver.
+      options:
+        a: { en: "This command gives a certificate to the gRPC agent, which answers gNMI collectors. The dial-out client doesn't use it." }
+        b: { en: "`use-nodeid` sets the identifier that the switch writes in its messages. It has no effect on encryption." }
+        c: { en: "The receiver can be given by name, but its port is still 57000, and the number 443 doesn't activate TLS by itself." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - Telemetry [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/chapter-3.html
+      - title: "Cisco Model-Driven Telemetry (MDT) Input Plugin"
+        url: https://docs.influxdata.com/telegraf/v1/input-plugins/cisco_telemetry_mdt/
+
+  # ------------------------------------------------------------------ 5
+  - id: dcnauto-qz-43-05
+    objective: "4.4.1"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A collector samples the state of 2,000 interfaces every 30 seconds through gNMI, and most values never change. The team wants fewer messages, but a new value must still arrive within 30 seconds. The tool must also get each value at least every 10 minutes, as a proof that the value is still valid.
+
+        Which two settings of the subscription should the team add? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "`updates_only`" } }
+        - { id: b, text: { en: "`heartbeat_interval` of 10 minutes" } }
+        - { id: c, text: { en: "`sample_interval` of 10 minutes" } }
+        - { id: d, text: { en: "`suppress_redundant`" } }
+        - { id: e, text: { en: "The list mode `POLL`" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          With `suppress_redundant`, the switch still samples every 30 seconds, but it sends only the values that have changed. Alone, this flag makes a stable value silent. `heartbeat_interval` corrects this: a value is sent once in each heartbeat interval, even if it is the same.
+      options:
+        a: { en: "This flag removes the initial state at the start of the stream, and NX-OS supports it with `ON_CHANGE` only." }
+        c: { en: "The volume would decrease, but a new value could arrive almost 10 minutes late." }
+        e: { en: "In `POLL` mode, the switch sends all the current values each time the collector asks. Values without a change aren't filtered." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - gNMI - Management Interface [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/m-gnmi.html
+      - title: "gNMI (gRPC Network Management Interface) Input Plugin"
+        url: https://docs.influxdata.com/telegraf/v1/input-plugins/gnmi/
+
+  # ------------------------------------------------------------------ 6
+  - id: dcnauto-qz-43-06
+    objective: "4.4.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        On `Leaf101`, destination group 100 contains collector A, and destination group 110 contains collector B. Both sessions are connected. The exhibit shows the rest of the telemetry configuration.
+
+        Which two statements about the data are correct? (Choose two.)
+    exhibits:
+      - id: run
+        title: { en: "Sensor groups and subscriptions of Leaf101" }
+        body: |
+          ```text
+            sensor-group 200
+              data-source DME
+              path sys/bgp depth unbounded
+            sensor-group 210
+              data-source DME
+              path sys/intf depth 0
+            subscription 300
+              dst-grp 100
+              dst-grp 110
+              snsr-grp 200 sample-interval 60000
+            subscription 310
+              dst-grp 110
+              snsr-grp 200 sample-interval 0
+              snsr-grp 210 sample-interval 300000
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Collector A receives the change of a BGP object as soon as it occurs" } }
+        - { id: b, text: { en: "Collector A receives the object `sys/intf` every 5 minutes" } }
+        - { id: c, text: { en: "Collector B receives the BGP objects every minute and also when they change" } }
+        - { id: d, text: { en: "Collector B receives `sys/intf` without the objects of the interfaces below it" } }
+        - { id: e, text: { en: "Collector B receives BGP data from subscription 300 only, because 0 stops the other link" } }
+    answer: { optionIds: [c, d] }
+    explanation:
+      correct:
+        en: |
+          Collector B is linked to both subscriptions. Subscription 300 sends it the BGP objects every 60,000 milliseconds, and subscription 310 sends the same objects when they change, because the interval is 0. Subscription 310 also sends `sys/intf` every 5 minutes, with depth 0: the properties of this object, without its children.
+      options:
+        a: { en: "The event-based link is in subscription 310, which has only destination group 110. Collector A waits for the next minute." }
+        b: { en: "Sensor group 210 is linked in subscription 310 only, and collector A isn't a destination of this subscription." }
+        e: { en: "An interval of 0 means on change. It doesn't disable the link, so subscription 310 also sends BGP data." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - Telemetry [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/chapter-3.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dcnauto-qz-43-07
+    objective: "4.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Destination group 100 of 60 leaf switches contains two receivers, 192.0.2.60 and 192.0.2.61. During the night, the disk of 192.0.2.60 is full, and this receiver answers dozens of messages with a gRPC error. In the morning, the disk is repaired and the receiver accepts new sessions, but no switch sends it any data. The receiver 192.0.2.61 still gets everything, and its stream must not be interrupted.
+
+        What should the engineer do on the switches?
+    body:
+      options:
+        - { id: a, text: { en: "Disable `feature telemetry`, enable it again, and copy the configuration back" } }
+        - { id: b, text: { en: "Remove the address of 192.0.2.60 from the destination group, and add it again" } }
+        - { id: c, text: { en: "Remove destination group 100 from the subscription, and link it again" } }
+        - { id: d, text: { en: "Wait for the next sample interval, because the switch tests the receiver each time" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          When a receiver has returned 20 errors, the switch disables the connection to it. The repair of the receiver doesn't cancel this state. Cisco's procedure is to remove the address of the receiver under the destination group and to configure it again. The line of 192.0.2.61 isn't touched.
+      options:
+        a: { en: "This removes the whole telemetry configuration for a time, so the stream to 192.0.2.61 is interrupted on every switch." }
+        c: { en: "Both receivers are in this group. Without its link, 192.0.2.61 gets nothing either." }
+        d: { en: "The connection is disabled after 20 errors, and it stays so until the receiver is configured again. A new sample doesn't open it." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - Telemetry [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/chapter-3.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dcnauto-qz-43-08
+    objective: "4.4.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A developer writes the gNMI subscriptions of a collector for Nexus 9000 switches.
+
+        Match each requirement with the subscription that meets it. Each subscription can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: once, text: { en: "`ONCE`" } }
+        - { id: poll, text: { en: "`POLL`" } }
+        - { id: chg, text: { en: "`STREAM`, path in `ON_CHANGE`" } }
+        - { id: smp, text: { en: "`STREAM`, path in `SAMPLE`" } }
+        - { id: sup, text: { en: "`STREAM`, path in `SAMPLE` with `suppress_redundant`" } }
+        - { id: tgt, text: { en: "`STREAM`, path in `TARGET_DEFINED`" } }
+      targets:
+        - { id: t1, text: { en: "Operational state of all the interfaces, with one wildcard path; only the values that changed are sent" } }
+        - { id: t2, text: { en: "All the current values, each time that an operator clicks Refresh, in the RPC that is already open" } }
+        - { id: t3, text: { en: "Octet counters of one interface, every 20 seconds, even if there is no traffic" } }
+        - { id: t4, text: { en: "State of one BGP neighbor, at the moment when it changes" } }
+        - { id: t5, text: { en: "All the current values, for a nightly report; the RPC then ends" } }
+    answer:
+      mapping: { t1: sup, t2: poll, t3: smp, t4: chg, t5: once }
+    explanation:
+      correct:
+        en: |
+          NX-OS doesn't accept a wildcard with `ON_CHANGE`, so the wildcard path needs `SAMPLE`, and `suppress_redundant` removes the values that didn't change. The counters need `SAMPLE` without this flag, because an idle interface must still send its values. `POLL` keeps the RPC open and answers each `Poll` message, whereas `ONCE` sends the values one time and ends.
+      options:
+        chg: { en: "`ON_CHANGE` looks right for the interfaces too, but it refuses a wildcard. The path of one neighbor contains none." }
+        tgt: { en: "With `TARGET_DEFINED`, the switch chooses the rhythm. No requirement leaves this choice to the switch." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - gNMI - Management Interface [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/m-gnmi.html
+      - title: "reference/rpc/gnmi/gnmi-specification.md at master · openconfig/reference · GitHub"
+        url: https://github.com/openconfig/reference/blob/master/rpc/gnmi/gnmi-specification.md
+
+  # ------------------------------------------------------------------ 9
+  - id: dcnauto-qz-43-09
+    objective: "4.4.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        An architect compares the rhythm of several subscriptions to the same Nexus 9000 switch. Some use gNMI, the others are configured in the telemetry mode of the switch. No default value was changed.
+
+        Which five settings send the data at a fixed interval, from the shortest interval to the longest? To answer, move the appropriate settings from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: s10, text: { en: "gNMI message: path mode `SAMPLE`, without `sampleInterval`" } }
+        - { id: s60, text: { en: "Telemetry mode: `snsr-grp 200 sample-interval 60000`" } }
+        - { id: s2, text: { en: "gNMI message: path mode `SAMPLE`, `\"sampleInterval\": \"2000000000\"`" } }
+        - { id: s0, text: { en: "Telemetry mode: `snsr-grp 230 sample-interval 0`" } }
+        - { id: s20, text: { en: "Telegraf input `gnmi`: `sample_interval = \"20s\"`" } }
+        - { id: s5, text: { en: "Telemetry mode: `snsr-grp 210 sample-interval 5000`" } }
+    answer:
+      sequence: [ s2, s5, s10, s20, s60 ]
+    explanation:
+      correct:
+        en: |
+          The gNMI message counts in nanoseconds: 2000000000 is 2 seconds. The telemetry mode counts in milliseconds: 5000 is 5 seconds, and 60000 is 60 seconds. A gNMI path in `SAMPLE` mode without an interval uses the NX-OS default, 10 seconds. Telegraf accepts a text with its unit, here 20 seconds.
+      options:
+        s0: { en: "The value 0 makes the subscription event-based. The data is sent when it changes, so there is no fixed interval." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - gNMI - Management Interface [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/m-gnmi.html
+      - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - Telemetry [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/chapter-3.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dcnauto-qz-43-10
+    objective: "4.4.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A team replaces the dial-out telemetry of `Leaf101` with gNMI. The Telegraf server reaches the switch only through the front-panel ports, at the address of `loopback0`, 192.0.2.11, in the default VRF. The user, the password and the certificates are correct. The exhibits show all the gRPC and telemetry commands of the switch and the input of the server. No data arrives.
+
+        Which three changes are necessary? (Choose three.)
+    exhibits:
+      - id: switch
+        title: { en: "Leaf101" }
+        body: |
+          ```text
+          feature grpc
+          grpc certificate GRPC-SRV
+          ```
+      - id: server
+        title: { en: "Telegraf server" }
+        body: |
+          ```text
+          [[inputs.gnmi]]
+            addresses = ["192.0.2.11:57000"]
+            username = "${GNMI_USERNAME}"
+            password = "${GNMI_PASSWORD}"
+            encoding = "proto"
+            tls_ca = "/etc/telegraf/ca.pem"
+
+            [[inputs.gnmi.subscription]]
+              name = "ifcounters"
+              origin = "openconfig"
+              path = "/interfaces/interface/state/counters"
+              subscription_mode = "sample"
+              sample_interval = "30s"
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Add `feature openconfig` on the switch" } }
+        - { id: b, text: { en: "Add `feature telemetry` on the switch, with a destination group for the server" } }
+        - { id: c, text: { en: "Add `grpc use-vrf default` on the switch" } }
+        - { id: d, text: { en: "Replace `encoding = \"proto\"` with `encoding = \"json\"` on the server" } }
+        - { id: e, text: { en: "Replace port 57000 with 50051 on the server" } }
+        - { id: f, text: { en: "Replace `sample_interval = \"30s\"` with `\"30000\"` on the server" } }
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: |
+          The gRPC agent answers in the management VRF only until `grpc use-vrf default` is configured, and the server arrives through the default VRF. The agent listens on port 50051 unless `grpc port` changes it; 57000 is the port of the old dial-out receiver. The path belongs to an OpenConfig model, so the switch also needs `feature openconfig`.
+      options:
+        b: { en: "In dial-in, the subscription is in the collector. The switch needs no telemetry feature, destination group or sensor group." }
+        d: { en: "NX-OS supports both encodings for `Subscribe`, so `proto` isn't the problem." }
+        f: { en: "Telegraf expects a duration with its unit and writes the nanoseconds of the gNMI message itself. Milliseconds are the unit of the telemetry mode on the switch." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - gRPC Agent [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/m-grpc-agent.html
+      - title: "gNMI (gRPC Network Management Interface) Input Plugin"
+        url: https://docs.influxdata.com/telegraf/v1/input-plugins/gnmi/

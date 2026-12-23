@@ -1,0 +1,379 @@
+chapter: 14-compute-gpus-nvlink
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcai-qz-14-01
+    objective: "1.5.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        In an HGX H200 server, each of the eight GPUs can communicate with any other GPU at the full NVLink speed.
+
+        Which component of the baseboard makes this possible?
+    body:
+      options:
+        - { id: a, text: { en: "The PCIe switches" } }
+        - { id: b, text: { en: "The NVLink bridges" } }
+        - { id: c, text: { en: "The NVSwitch chips" } }
+        - { id: d, text: { en: "The SuperNIC adapters" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The NVLinks of all eight GPUs end on the NVSwitch chips of the baseboard, which connect every GPU to every other one at 900 GB/s. There is nothing to cable inside the server.
+      options:
+        a: { en: "PCIe switches link the GPUs to the CPUs, the adapters and the drives. They do not carry NVLink traffic." }
+        b: { en: "Bridges join two or four PCIe cards. An HGX baseboard uses SXM modules and has no bridge." }
+        d: { en: "SuperNICs connect the GPUs to other servers, through the backend fabric." }
+    references:
+      - title: "Components | NVIDIA Reference Architectures"
+        url: https://docs.nvidia.com/reference-architectures/hgx-ai-factory-h100-h200-b200/components
+
+  # ------------------------------------------------------------------ 2
+  - id: dcai-qz-14-02
+    objective: "1.5.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A white paper describes a Cisco UCS C845A M8 node with the pattern 2-8-5-200.
+
+        What do the last two numbers, 5 and 200, mean?
+    body:
+      options:
+        - { id: a, text: { en: "Five network adapters, and 200 Gbps of backend bandwidth for the whole server" } }
+        - { id: b, text: { en: "Five network adapters, and 200 Gbps of backend bandwidth for each GPU" } }
+        - { id: c, text: { en: "Five PCIe switches, and 200 GB of GPU memory for each group of GPUs" } }
+        - { id: d, text: { en: "Five NVMe data drives, and 200 GB/s of NVLink bandwidth for each GPU" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The pattern gives CPUs, GPUs, network adapters and backend bandwidth per GPU in Gbps. This node has 2 CPUs, 8 GPUs and 5 adapters: one for the frontend and four of 400 Gbps for the backend. Two GPUs share each backend adapter, which gives 4 × 400 / 8 = 200 Gbps per GPU.
+      options:
+        a: { en: "The last number is a value per GPU. The backend bandwidth of the whole server is 1,600 Gbps." }
+        c: { en: "The third number counts network adapters. GPU memory does not appear in the pattern." }
+        d: { en: "Drives and NVLink do not appear in the pattern. The last number describes the network, in bits per second." }
+    references:
+      - title: "Cisco AI POD Infrastructure for the NVIDIA 2-8-5-200 Enterprise Reference Architecture White Paper"
+        url: https://www.cisco.com/c/en/us/products/collateral/computing/servers-unified-computing-systems/ucs-c-series-rack-servers/ai-pod-nvidia-2-8-5-200-era.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dcai-qz-14-03
+    objective: "1.5.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A server contains eight H200 NVL cards, joined in pairs by 2-way NVLink bridges. An inference engine splits one model over four of these cards, which form two complete pairs.
+
+        How do the four GPUs exchange their data?
+    body:
+      options:
+        - { id: a, text: { en: "Over NVLink between all four GPUs" } }
+        - { id: b, text: { en: "Over PCIe between all four GPUs, because one job uses both pairs" } }
+        - { id: c, text: { en: "Over NVLink inside a pair, and over the backend fabric between pairs" } }
+        - { id: d, text: { en: "Over NVLink inside a pair, and over PCIe between pairs" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A 2-way bridge connects its two cards only. The two pairs are separate NVLink islands in the same server, so the traffic from one pair to the other uses PCIe. A 4-way bridge would connect the four cards with NVLink.
+      options:
+        a: { en: "All-to-all NVLink needs NVSwitch chips, or a 4-way bridge for a group of four cards." }
+        b: { en: "Each bridge still works. The two cards of a pair use it, whatever the size of the job." }
+        c: { en: "The backend fabric connects different servers. These four cards are in the same server." }
+    references:
+      - title: "Cisco AI POD for Enterprise Training and Fine-Tuning Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/cisco_ai_pod_for_training_design.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dcai-qz-14-04
+    objective: "1.5.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A training job runs on two servers. On each server, the data that a GPU sends to the other server is first copied to system memory, and the network adapter then reads it from there. The team wants the adapter to read the GPU memory directly.
+
+        Which feature provides this path?
+    body:
+      options:
+        - { id: a, text: { en: "GPUDirect RDMA" } }
+        - { id: b, text: { en: "GPUDirect Storage" } }
+        - { id: c, text: { en: "Fabric Manager" } }
+        - { id: d, text: { en: "Multi-Instance GPU" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          GPUDirect RDMA opens a direct PCIe path between the memory of a GPU and another device, such as a network adapter. The copy in system memory disappears. The GPU and the adapter must share the same upstream PCIe root complex.
+      options:
+        b: { en: "It provides the direct path between storage and GPU memory, for datasets and checkpoints. The traffic here goes from GPU to GPU." }
+        c: { en: "This service configures the NVSwitch fabric inside an HGX server. It plays no part in the path to the network adapter." }
+        d: { en: "MIG divides one GPU into isolated instances. It does not change the path to the network." }
+    references:
+      - title: "1. Overview — GPUDirect RDMA 13.5 documentation"
+        url: https://docs.nvidia.com/cuda/gpudirect-rdma/
+
+  # ------------------------------------------------------------------ 5
+  - id: dcai-qz-14-05
+    objective: "1.5.2"
+    difficulty: 2
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A server has two CPUs, and GPU 0 is behind a PCIe switch of CPU 1. An engineer tests GPUDirect RDMA between GPU 0 and three network adapters of the same model.
+
+        Match each adapter with the result to expect according to NVIDIA. Each result can be used once or not at all.
+    exhibits:
+      - id: paths
+        title: { en: "Path between GPU 0 and each adapter" }
+        body: |
+          ```text
+          Adapter   Path
+          A         one PCIe switch, shared with GPU 0
+          B         PCIe switch, CPU 1, another slot of CPU 1
+          C         PCIe switch, CPU 1, link between the CPUs, CPU 2
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: limited, text: { en: "Performance may be extremely limited" } }
+        - { id: nvl, text: { en: "Same performance as NVLink" } }
+        - { id: best, text: { en: "Best performance" } }
+        - { id: worse, text: { en: "Works, with lower performance than the best path" } }
+      targets:
+        - { id: ta, text: { en: "Adapter A" } }
+        - { id: tb, text: { en: "Adapter B" } }
+        - { id: tc, text: { en: "Adapter C" } }
+    answer:
+      mapping: { ta: best, tb: worse, tc: limited }
+    explanation:
+      correct:
+        en: |
+          A path with only PCIe switches is the best one. A path through a single CPU works, but with lower performance. A path that crosses the link between two CPUs may be extremely limited. This is why the adapter of a GPU belongs behind the same PCIe switch.
+      options:
+        nvl: { en: "All three paths use PCIe. NVLink connects GPUs with each other, and its bandwidth is several times higher." }
+    references:
+      - title: "1. Overview — GPUDirect RDMA 13.5 documentation"
+        url: https://docs.nvidia.com/cuda/gpudirect-rdma/
+
+  # ------------------------------------------------------------------ 6
+  - id: dcai-qz-14-06
+    objective: "1.5.2"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        On a bare-metal HGX H100 server, the Fabric Manager service must be restarted after a change of its configuration. CUDA applications and the DCGM service are running. The service must start only after the GPUs have been cleared of their previous state, and DCGM must be active before the applications start.
+
+        Put the six required actions in the correct order. One action is not needed.
+    body:
+      count: 6
+      actions:
+        - { id: reset, text: { en: "Reset the GPUs" } }
+        - { id: startapps, text: { en: "Launch the CUDA applications" } }
+        - { id: stopfm, text: { en: "Stop the Fabric Manager service" } }
+        - { id: bridges, text: { en: "Reseat the NVLink bridges" } }
+        - { id: startdcgm, text: { en: "Start the DCGM service" } }
+        - { id: stopapps, text: { en: "Stop the CUDA applications and the DCGM service" } }
+        - { id: startfm, text: { en: "Start the Fabric Manager service" } }
+    answer: { sequence: [stopapps, stopfm, reset, startfm, startdcgm, startapps] }
+    explanation:
+      correct:
+        en: |
+          Stopping Fabric Manager loses the state of the NVLink fabric, and the GPUs must be reset to recover. Everything that uses the GPUs stops first, because a GPU in use cannot be reset. For HGX H100 and later systems, NVIDIA places the reset between the stop and the start of Fabric Manager. The GPUs can then register with the fabric before DCGM and the applications use them.
+      options:
+        bridges: { en: "Bridges belong to PCIe cards. On an HGX baseboard, the NVSwitch chips connect the GPUs." }
+    references:
+      - title: "NVIDIA Fabric Manager"
+        url: https://docs.nvidia.com/datacenter/tesla/fabric-manager-user-guide/index.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dcai-qz-14-07
+    objective: "1.5.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An architect reviews five sentences of a design document before its approval. The exhibit describes the two server types of the project. All bandwidths of the document are values for one GPU.
+
+        Which two sentences are wrong and must be corrected? (Choose two.)
+    exhibits:
+      - id: srv
+        title: { en: "Servers of the project" }
+        body: |
+          ```text
+                              Type 1                    Type 2
+          GPUs                8 x H200, HGX baseboard   8 x H200 NVL cards
+          GPU interconnect    NVLink, 900 GB/s per GPU  4-way NVLink bridges
+                              (bidirectional)
+          Backend adapters    8 x 400 Gb/s              4 x 400 Gb/s
+          PCIe slots          Gen5 x16                  Gen5 x16
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Type 1: a GPU can send up to 450 GB/s to the other GPUs of its server" } }
+        - { id: b, text: { en: "Type 1: a backend adapter gives a GPU almost half of its NVLink bandwidth" } }
+        - { id: c, text: { en: "Type 2: when all GPUs use the backend at once, each one has 25 GB/s per direction" } }
+        - { id: d, text: { en: "Type 2: the bridges connect every GPU with the seven other GPUs over NVLink" } }
+        - { id: e, text: { en: "Both types: a job on two servers of the same rack still uses the backend fabric" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          Sentence b compares 400 gigabits with 900 gigabytes. The adapter carries 400 / 8 = 50 GB/s per direction, one ninth of the 450 GB/s that NVLink offers in the same direction. Sentence d is wrong because a 4-way bridge joins four cards: eight cards form two groups, and PCIe carries the traffic between the groups.
+      options:
+        a: { en: "The sentence is right. 900 GB/s is the sum of both directions, so a GPU sends up to 450 GB/s." }
+        c: { en: "The sentence is right. Two GPUs share an adapter: 4 × 400 / 8 = 200 Gb/s per GPU, or 25 GB/s." }
+        e: { en: "The sentence is right. Neither the HGX baseboard nor the bridges extend NVLink to another server, even in the same rack." }
+    references:
+      - title: "Cisco AI POD for Enterprise Training and Fine-Tuning Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/cisco_ai_pod_for_training_design.html
+      - title: "Components | NVIDIA Reference Architectures"
+        url: https://docs.nvidia.com/reference-architectures/hgx-ai-factory-h100-h200-b200/components
+
+  # ------------------------------------------------------------------ 8
+  - id: dcai-qz-14-08
+    objective: "1.5.2"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Four training jobs are placed as the exhibit shows. No other job runs on these systems.
+
+        For one GPU of each job, how many other GPUs of the same job can it reach over NVLink? Match each job with a number. Each number can be used once or not at all.
+    exhibits:
+      - id: jobs
+        title: { en: "Placement of the jobs" }
+        body: |
+          ```text
+          Job   GPUs   Placement
+          1     16     two HGX H200 servers with eight GPUs each
+          2     36     nine of the compute trays of one GB200 NVL72 rack
+          3      8     one server with H200 NVL cards and 4-way bridges
+          4      8     one server with RTX PRO 6000 cards (no NVLink support)
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: n0, text: { en: "0" } }
+        - { id: n3, text: { en: "3" } }
+        - { id: n4, text: { en: "4" } }
+        - { id: n7, text: { en: "7" } }
+        - { id: n15, text: { en: "15" } }
+        - { id: n35, text: { en: "35" } }
+      targets:
+        - { id: j1, text: { en: "Job 1" } }
+        - { id: j2, text: { en: "Job 2" } }
+        - { id: j3, text: { en: "Job 3" } }
+        - { id: j4, text: { en: "Job 4" } }
+    answer:
+      mapping: { j1: n7, j2: n35, j3: n3, j4: n0 }
+    explanation:
+      correct:
+        en: |
+          NVLink ends where the NVLink domain ends. In job 1, the domain is one HGX server, so a GPU has 7 NVLink neighbors and reaches the 8 others over the backend fabric. In job 2, the switch trays connect all the GPUs of the rack, so the 35 other GPUs are reachable. In job 3, a 4-way bridge gives 3 neighbors, and in job 4 all the traffic uses PCIe.
+      options:
+        n15: { en: "This would need one NVLink domain over both HGX servers. Their baseboards are not connected by NVLink." }
+        n4: { en: "A 4-way bridge joins four cards in total, so each card has three neighbors." }
+    references:
+      - title: "Understanding Your Grace-Blackwell Systems — NVIDIA GB200 NVL Multi-Node Tuning Guide"
+        url: https://docs.nvidia.com/multi-node-nvlink-systems/multi-node-tuning-guide/system.html
+      - title: "Cisco AI POD for Enterprise Training and Fine-Tuning Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/cisco_ai_pod_for_training_design.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dcai-qz-14-09
+    objective: "1.5.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A job uses all eight PCIe GPUs in each of its servers. In every step, all the GPUs first send 36 GB each to a partner GPU of the same server, then 20 GB each to a GPU of another server. The two phases do not overlap, and only the bandwidths of the exhibit limit them.
+
+        The two phases must take less than 0.9 s together. Which single change is sufficient?
+    exhibits:
+      - id: srv
+        title: { en: "Current server and possible bridge" }
+        body: |
+          ```text
+          Path to the partner GPU    PCIe, 64 GB/s per direction,
+                                     not shared with another pair
+          Backend adapters           4 x 400 Gb/s, each shared by two GPUs
+          NVLink bridge (option)     900 GB/s per GPU, bidirectional
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Install eight backend adapters of 400 Gb/s, one for each GPU" } }
+        - { id: b, text: { en: "Join each GPU and its partner with an NVLink bridge" } }
+        - { id: c, text: { en: "Compress the data of the first phase to half of its size" } }
+        - { id: d, text: { en: "Enable GPUDirect Storage for the data of both phases" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Today, the first phase takes 36 / 64 = 0.56 s. In the second one, two GPUs share 400 Gb/s, so each has 25 GB/s and needs 20 / 25 = 0.8 s: 1.36 s in total. A bridge gives 450 GB/s in one direction, and the first phase falls to 36 / 450 = 0.08 s. The total becomes 0.88 s.
+      options:
+        a: { en: "Each GPU would have 50 GB/s, and the second phase would take 0.4 s. With 0.56 s for the first phase, the total is still 0.96 s." }
+        c: { en: "The first phase would take 0.28 s. With 0.8 s for the second phase, the total is 1.08 s." }
+        d: { en: "This feature concerns transfers between storage and GPU memory. Neither phase reads or writes storage." }
+    references:
+      - title: "Cisco AI POD Infrastructure for the NVIDIA 2-8-5-200 Enterprise Reference Architecture White Paper"
+        url: https://www.cisco.com/c/en/us/products/collateral/computing/servers-unified-computing-systems/ucs-c-series-rack-servers/ai-pod-nvidia-2-8-5-200-era.html
+      - title: "Cisco AI POD for Enterprise Training and Fine-Tuning Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/cisco_ai_pod_for_training_design.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dcai-qz-14-10
+    objective: "1.5.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An inference service needs four copies of a model. Each copy takes 600 GB of GPU memory, split evenly over four or eight GPUs. All the traffic between the GPUs of a copy must use NVLink, and a GPU belongs to one copy only. The exhibit shows the servers on offer.
+
+        Which purchase meets the requirements at the lowest price?
+    exhibits:
+      - id: offer
+        title: { en: "Servers on offer, eight GPUs each" }
+        body: |
+          ```text
+          Server   GPU        Memory per GPU   Interconnect           Price (units)
+          P        H200 NVL   141 GB           4-way NVLink bridges    8
+          Q        H100       80 GB            NVSwitch               10
+          R        H200       141 GB           NVSwitch               13
+          S        B200       180 GB           NVSwitch               19
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Two servers of type P" } }
+        - { id: b, text: { en: "Two servers of type R" } }
+        - { id: c, text: { en: "Four servers of type Q" } }
+        - { id: d, text: { en: "Two servers of type S" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A copy takes 600 / 4 = 150 GB per GPU over four GPUs, or 600 / 8 = 75 GB over eight. Only the B200 has 150 GB or more, so a server of type S holds two copies. Two servers hold the four copies for 2 × 19 = 38 units, less than the 40 units of four Q servers. The most expensive server gives the cheapest solution here.
+      options:
+        a: { en: "A bridge group has 4 × 141 = 564 GB, less than one copy. Over eight cards, part of the traffic would use PCIe." }
+        b: { en: "150 GB do not fit in a 141 GB GPU, so a copy occupies all eight GPUs. Two servers hold only two copies, although their total memory is 2,256 GB." }
+        c: { en: "It works, with one copy per server at 75 GB per GPU, but it costs 4 × 10 = 40 units." }
+    references:
+      - title: "Components | NVIDIA Reference Architectures"
+        url: https://docs.nvidia.com/reference-architectures/hgx-ai-factory-h100-h200-b200/components
+      - title: "Cisco AI POD for Enterprise Training and Fine-Tuning Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/cisco_ai_pod_for_training_design.html

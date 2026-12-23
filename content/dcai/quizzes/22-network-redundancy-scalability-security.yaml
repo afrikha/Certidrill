@@ -1,0 +1,402 @@
+chapter: 22-network-redundancy-scalability-security
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcai-qz-22-01
+    objective: "2.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A synchronous training job uses all the GPUs of a cluster. The backend is a non-blocking spine-leaf fabric. During the job, one of the links between a leaf switch and a spine switch fails.
+
+        What is the most likely effect on the job?
+    body:
+      options:
+        - { id: a, text: { en: "It stops, because one GPU has lost its connection" } }
+        - { id: b, text: { en: "It continues at full speed, because the fabric is non-blocking" } }
+        - { id: c, text: { en: "It continues without the GPUs of this leaf switch" } }
+        - { id: d, text: { en: "It continues, but it can be slower than before" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The other uplinks still connect the leaf switch to the fabric, so every GPU remains reachable. The remaining links must carry the traffic of the failed one. When all the GPUs send at the same time, some of these links can be overloaded, and the job waits for the slowest transfer.
+      options:
+        a: { en: "This is the effect of a failed link between a backend adapter and its leaf switch. A link to a spine switch does not disconnect a GPU." }
+        b: { en: "Non-blocking means that the uplinks have the same bandwidth as the GPU ports. With one uplink less, this is no longer true for this leaf switch." }
+        c: { en: "A synchronous job needs all its GPUs in every step. It does not drop some of them because the network is slower." }
+    references:
+      - title: "Cisco Data Center Networking Solutions: Addressing the Challenges of AI/ML Infrastructure - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-addressing-ai-ml-network-challenges.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dcai-qz-22-02
+    objective: "2.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company has three separate two-tier, non-blocking backend fabrics. Free ports were reserved on their spine switches. The company now wants training jobs that use GPUs of all three fabrics.
+
+        Which extension of the network fits this requirement?
+    body:
+      options:
+        - { id: a, text: { en: "Add a super-spine tier that connects the spine switches of the three fabrics" } }
+        - { id: b, text: { en: "Create one VXLAN EVPN VRF with the same name in each of the three fabrics" } }
+        - { id: c, text: { en: "Add two spine switches inside each fabric and cable the leaf uplinks again" } }
+        - { id: d, text: { en: "Send the traffic between the three fabrics through the oversubscribed frontend" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A third tier, the super-spine, interconnects several non-blocking fabrics. Jobs can then use GPUs of all of them. The price is more switches on the path between two fabrics, so more latency, and spine ports that cannot serve leaf switches.
+      options:
+        b: { en: "A VRF separates routing tables. The same name in three fabrics creates no physical path between them." }
+        c: { en: "More spine switches raise the size or the resilience of each fabric. The three fabrics stay separate." }
+        d: { en: "The exchanges between GPUs need a non-blocking path without loss. An oversubscribed frontend, shared with users and storage, would slow every step." }
+    references:
+      - title: "Cisco Data Center Networking Blueprint for AI/ML Applications - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-data-center-networking-blueprint-for-ai-ml-applications.html
+      - title: "Cisco AI POD for Enterprise Training and Fine-Tuning Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/cisco_ai_pod_for_training_design.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dcai-qz-22-03
+    objective: "2.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Several teams run applications on one Kubernetes platform for inference. Cisco AI Defense filters the prompts and answers of the models. In a security test, a tester takes control of a pod of one team and opens connections to the databases of the other teams.
+
+        What should be added to prevent this movement?
+    body:
+      options:
+        - { id: a, text: { en: "Stricter AI Defense guardrails on the prompts that reach the models" } }
+        - { id: b, text: { en: "A default-deny network policy in Isovalent Cilium, with explicit allow rules" } }
+        - { id: c, text: { en: "MACsec encryption on the links between the leaf switches and the Kubernetes nodes" } }
+        - { id: d, text: { en: "A Cisco Live Protect shield on the leaf switches of the frontend" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The tester moves from pod to pod over the network, which is a segmentation problem. Isovalent Cilium enforces network policies for Kubernetes workloads. With a default-deny policy, only the paths that an allow rule names stay open, so a compromised pod cannot reach the databases of other teams.
+      options:
+        a: { en: "AI Defense protects models, applications and agents: it examines prompts and responses. A direct connection to a database contains neither." }
+        c: { en: "MACsec encrypts frames on a link. It does not decide which pod can open a connection to which database." }
+        d: { en: "Live Protect shields a switch against a known vulnerability of its software until the update. It does not filter the traffic between pods." }
+    references:
+      - title: "Cisco AI POD with FlashStack for Secure Enterprise AI Factories Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/flashstack_aipod_secure_enterprise_ai_factories_design_guide.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dcai-qz-22-04
+    objective: "2.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Each GPU server has two 200-Gbps frontend ports in an active/active port channel, one to each of two leaf switches. In normal operation, a server needs 100 Gbps for storage and 200 Gbps for users. During the failure of a leaf switch, storage must keep its bandwidth, and the users accept half of theirs.
+
+        How do you evaluate this design?
+    body:
+      options:
+        - { id: a, text: { en: "It fails in both cases, because only one of the two ports is active" } }
+        - { id: b, text: { en: "It fails during a failure, because 300 Gbps don't fit on one port" } }
+        - { id: c, text: { en: "It meets the needs in normal operation and during a failure" } }
+        - { id: d, text: { en: "It meets the needs during a failure, but not in normal operation" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          In normal operation, the two active ports offer 400 Gbps for a need of 300 Gbps. During the failure, one port of 200 Gbps remains, and the reduced need is 100 Gbps for storage plus 100 Gbps for users, which is exactly 200 Gbps. A redundant pair must carry the load required during the failure on one member, not always the full load.
+      options:
+        a: { en: "The port channel is active/active, so both ports carry traffic in normal operation." }
+        b: { en: "300 Gbps is the need in normal operation. During a failure, the requirement accepts half of the user bandwidth, so the need falls to 200 Gbps." }
+        d: { en: "In normal operation, 2 × 200 Gbps is more than the 300 Gbps required." }
+    references:
+      - title: "Cisco AI POD for Enterprise Training and Fine-Tuning Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/cisco_ai_pod_for_training_design.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dcai-qz-22-05
+    objective: "2.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Leaf-1 sends 1,000 Gbps to Leaf-2 with ECMP, half through each of two spine switches. Each spine switch has two 400-Gbps links to Leaf-2. One of the two links between Spine-2 and Leaf-2 fails. Spine-2 is now congested towards Leaf-2, while Spine-1 still has free capacity. The company wants to remove the congestion until the link is repaired, without new hardware.
+
+        What should the network team do?
+    body:
+      options:
+        - { id: a, text: { en: "Shut down Spine-2, so that all the traffic uses Spine-1" } }
+        - { id: b, text: { en: "Enable PFC towards Leaf-2, so that Spine-2 drops no packet" } }
+        - { id: c, text: { en: "Bond the last link of Spine-2 with a link of Spine-1" } }
+        - { id: d, text: { en: "Use weighted ECMP, so that Leaf-1 sends less traffic to Spine-2" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Plain ECMP still sends 500 Gbps to each spine switch, but Spine-2 has only 400 Gbps left towards Leaf-2. Weighted ECMP takes the remaining bandwidth into account, 800 against 400 Gbps. Leaf-1 then sends about 667 Gbps to Spine-1 and 333 Gbps to Spine-2, and both shares fit.
+      options:
+        a: { en: "Spine-1 has only 800 Gbps towards Leaf-2. The full 1,000 Gbps would congest it." }
+        b: { en: "PFC would pause the senders instead of dropping packets. The 500 Gbps would still not fit on a 400-Gbps link." }
+        c: { en: "This would not change the share of the traffic that Leaf-1 sends to Spine-2, and the links belong to two different switches." }
+    references:
+      - title: "Cisco Data Center Networking Solutions: Addressing the Challenges of AI/ML Infrastructure - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-addressing-ai-ml-network-challenges.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dcai-qz-22-06
+    objective: "2.1.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A service provider rents GPUs to three customers who don't trust each other. The fabric uses VXLAN EVPN. NVLink connects the eight GPUs of each server, and nothing separates the GPUs inside a server. The exhibit shows the current state.
+
+        Which three findings break the isolation between the customers? (Choose three.)
+    exhibits:
+      - id: state
+        title: { en: "Current state of the platform" }
+        body:
+          en: |
+            ```text
+            Customer   GPUs                  VRF     Backend prefix
+            A          Servers 1 and 2, all  VRF-A   10.1.0.0/16
+            B          Server 3, GPUs 1-4    VRF-B   10.1.0.0/16
+            C          Server 3, GPUs 5-8    VRF-C   10.3.0.0/16
+
+            Frontend prefixes   Different for each customer
+            Storage             VRF-STO, routes leaked with each customer VRF
+            File exports        One per customer, any client address accepted
+            Server CIMC ports   In the frontend VRF of customer A
+            Spine switches      Shared by the three customers
+            ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Customers A and B use the same backend prefix" } }
+        - { id: b, text: { en: "Customers B and C use GPUs of the same server" } }
+        - { id: c, text: { en: "The three customers use the same spine switches" } }
+        - { id: d, text: { en: "The file exports accept any client address" } }
+        - { id: e, text: { en: "The CIMC ports are in the VRF of a customer" } }
+        - { id: f, text: { en: "Each customer VRF exchanges routes with VRF-STO" } }
+    answer: { optionIds: [b, d, e] }
+    explanation:
+      correct:
+        en: |
+          In Server 3, the GPUs of B and C can reach each other over NVLink, which no VRF controls: the server needs partitioning, or a single customer. The exports accept any client, so a customer can mount the data of another one through the shared storage network: access must be limited to the subnets of its owner. The CIMC ports give control of the servers and belong on a separate out-of-band network, not in the VRF of customer A.
+      options:
+        a: { en: "Each VRF has its own address space and routing table. Two customers can use the same prefix in different VRFs without reaching each other." }
+        c: { en: "Shared switches are the purpose of VXLAN EVPN. The VRF and the VNI of each customer keep the traffic apart." }
+        f: { en: "Leaking routes between each customer VRF and a shared storage VRF is a normal way to reach common storage. It does not connect the customer VRFs to each other." }
+    references:
+      - title: "Cisco AI POD for Enterprise Training and Fine-Tuning Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/cisco_ai_pod_for_training_design.html
+      - title: "Cisco AI POD with FlashStack for Secure Enterprise AI Factories Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/flashstack_aipod_secure_enterprise_ai_factories_design_guide.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dcai-qz-22-07
+    objective: "2.1.2"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A company must extend four fabrics. All the switches have 64 ports of 400 Gbps. The backends are two-tier and must stay non-blocking: each leaf switch has 32 ports for GPUs and 32 uplinks, and each GPU has one 400-Gbps port. The company wants the least disruptive change that meets each need.
+
+        Match each fabric with the change that it needs. Each change can be used once or not at all.
+    exhibits:
+      - id: fabrics
+        title: { en: "Fabrics to extend" }
+        body:
+          en: |
+            ```text
+            Fabric   Type       Spines   Situation             Need
+            1        Backend    2        96 GPUs connected     128 GPUs
+            2        Backend    2        128 GPUs connected    256 GPUs
+            3        Backend    32       2,048 GPUs connected  3,000 GPUs, one job on all
+            4        Frontend   2        Leaf to spine 4:1,    Remove the congestion,
+                                         uplinks 93 % busy     no new server
+            ```
+    body:
+      reuse: false
+      items:
+        - { id: uplinks, text: { en: "Add links between the existing leaf and spine switches" } }
+        - { id: tier, text: { en: "Add a super-spine tier" } }
+        - { id: leaf, text: { en: "Connect a new leaf switch to free spine ports" } }
+        - { id: bond, text: { en: "Bond the backend ports of the servers in pairs" } }
+        - { id: spine, text: { en: "Add spine switches and spread the existing uplinks again" } }
+        - { id: ports, text: { en: "Connect 48 GPUs to each leaf switch instead of 32" } }
+      targets:
+        - { id: f1, text: { en: "Fabric 1" } }
+        - { id: f2, text: { en: "Fabric 2" } }
+        - { id: f3, text: { en: "Fabric 3" } }
+        - { id: f4, text: { en: "Fabric 4" } }
+    answer: { mapping: { f1: leaf, f2: spine, f3: tier, f4: uplinks } }
+    explanation:
+      correct:
+        en: |
+          Two spine switches have 128 ports. Fabric 1 uses 96 of them, so a fourth leaf switch with 32 uplinks still fits. Fabric 2 uses all 128, so it needs more spine switches, and the uplinks of the existing leaf switches must be spread over all of them. Fabric 3 is at the two-tier limit of 64 × 64 / 2 = 2,048 GPUs, and needs a third tier. Fabric 4 has no new server: its 4:1 ratio was a starting point, and more uplinks reduce it.
+      options:
+        bond: { en: "Bonding connects no additional GPU. Each GPU is mapped to its own adapter, so link aggregation is not useful for GPU-to-GPU traffic." }
+        ports: { en: "With 48 GPU ports and 16 uplinks, a leaf switch has a ratio of 3:1. The backends must stay non-blocking." }
+    references:
+      - title: "Cisco AI POD for Enterprise Training and Fine-Tuning Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/cisco_ai_pod_for_training_design.html
+      - title: "Cisco Data Center Networking Blueprint for AI/ML Applications - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-data-center-networking-blueprint-for-ai-ml-applications.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dcai-qz-22-08
+    objective: "2.1.2"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        An architect tests five backend designs on paper. In each design, the uplinks of a leaf switch are spread evenly over the spine switches, and the number of spine switches shown in the exhibit fails. The GPUs of a leaf switch then all send at the same time to GPUs on other leaf switches. The load is spread evenly over the remaining uplinks, and the GPUs share them equally.
+
+        Arrange the designs by the bandwidth that each GPU gets after the failure, from the lowest to the highest.
+    exhibits:
+      - id: designs
+        title: { en: "Ports of each leaf switch and spine failures" }
+        body:
+          en: |
+            ```text
+            Design   Ports to GPUs          Uplinks      Spines   Failed
+                     (one per GPU)
+            1        16 x 400G              32 x 400G    4        2
+            2        32 x 400G              32 x 400G    2        1
+            3        64 x 200G              32 x 400G    4        1
+            4        32 x 800G              32 x 800G    8        3
+            5        32 x 400G              32 x 400G    8        1
+            ```
+    body:
+      count: 5
+      actions:
+        - { id: d1, text: { en: "Design 1" } }
+        - { id: d2, text: { en: "Design 2" } }
+        - { id: d3, text: { en: "Design 3" } }
+        - { id: d4, text: { en: "Design 4" } }
+        - { id: d5, text: { en: "Design 5" } }
+    answer: { sequence: [d3, d2, d5, d1, d4] }
+    explanation:
+      correct:
+        en: |
+          Divide the bandwidth of the remaining uplinks by the number of GPUs, with the port speed as the maximum. Design 3: 24 × 400 / 64 = 150 Gbps. Design 2: 16 × 400 / 32 = 200 Gbps. Design 5: 28 × 400 / 32 = 350 Gbps. Design 1: 16 × 400 / 16 = 400 Gbps. Design 4: 20 × 800 / 32 = 500 Gbps.
+      options:
+        d1: { en: "This design loses half of its uplinks, but the leaf switch has only 16 GPUs for 32 uplinks. The 16 that remain still carry the full 400 Gbps of each GPU." }
+        d3: { en: "The fabric keeps 75% of its uplinks, a better share than design 2. The 64 GPUs that share them started at 200 Gbps each, so each one gets less." }
+    references:
+      - title: "Cisco Data Center Networking Blueprint for AI/ML Applications - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-data-center-networking-blueprint-for-ai-ml-applications.html
+      - title: "Cisco Data Center Networking Solutions: Addressing the Challenges of AI/ML Infrastructure - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-addressing-ai-ml-network-challenges.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dcai-qz-22-09
+    objective: "2.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        A training job must continue after the failure of any single backend leaf switch, and every GPU must then keep at least 250 Gbps towards all the other GPUs. The exhibit shows four designs. The ports of a GPU go to different leaf switches, one per plane, and each leaf switch belongs to one plane. A server that supports several planes spreads the traffic of each GPU evenly over the planes that work. Other servers use only the first port of each GPU.
+
+        Which design meets the requirement?
+    exhibits:
+      - id: planes
+        title: { en: "Backend designs" }
+        body:
+          en: |
+            ```text
+            Design   Independent planes   Ports per GPU   Servers support
+                                                          several planes
+            1        1                    1 x 400G        Yes
+            2        2                    2 x 200G        Yes
+            3        4                    4 x 100G        Yes
+            4        4                    4 x 100G        No
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Design 1" } }
+        - { id: b, text: { en: "Design 2" } }
+        - { id: c, text: { en: "Design 3" } }
+        - { id: d, text: { en: "Design 4" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The planes are independent, so the failure of a leaf switch affects only one of them. In design 3, each GPU loses at most one of its four ports and keeps 3 × 100 = 300 Gbps. A multi-plane backend improves the availability only if the GPU servers can use the planes, which is the case here.
+      options:
+        a: { en: "Each GPU has a single port to a single leaf switch. When this switch fails, its GPUs are disconnected and the job stops, whatever the number of spine switches." }
+        b: { en: "The job continues, but each affected GPU keeps one port of 200 Gbps, less than the 250 Gbps required." }
+        d: { en: "The cabling is the same as in design 3, but the servers use only one plane. A GPU that loses its first leaf switch is disconnected." }
+    references:
+      - title: "Cisco Data Center Networking Solutions: Addressing the Challenges of AI/ML Infrastructure - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-addressing-ai-ml-network-challenges.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dcai-qz-22-10
+    objective: "2.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        A provider builds a two-tier backend for GPU servers with one 400-Gbps port per GPU. All the switches have 64 ports of 400 Gbps, and each leaf switch has the same number of links to every spine switch. The exhibit shows the requirements and four designs.
+
+        Which design meets all the requirements?
+    exhibits:
+      - id: req
+        title: { en: "Requirements and proposed designs" }
+        body:
+          en: |
+            ```text
+            1. Start with 256 GPUs and grow to 1,024 GPUs in year 2,
+               without moving a cable that is already in use.
+            2. Keep the fabric non-blocking.
+            3. Keep 90 % of the capacity between leaf switches when one
+               spine switch fails.
+            4. Tenants rent whole servers. They choose their own IP
+               addresses, which can be the same for two tenants.
+
+            Design  Leaf ports         Spines               Tenant isolation
+                    (GPUs / uplinks)
+            1       48 / 16            16 on day one        One VRF per tenant
+            2       32 / 32            16 on day one        One VRF per tenant
+            3       32 / 32            8, then 16 in year 2 One VRF per tenant
+            4       32 / 32            16 on day one        One VRF, with ACLs
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Design 1" } }
+        - { id: b, text: { en: "Design 2" } }
+        - { id: c, text: { en: "Design 3" } }
+        - { id: d, text: { en: "Design 4" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          For 1,024 GPUs, the fabric needs 1,024 uplinks, so 1,024 / 64 = 16 spine switches. With all of them present on day one, new leaf switches only use free ports. One failed spine switch out of 16 leaves 93.75% of the capacity. A VRF for each tenant has its own address space, so two tenants can use the same addresses.
+      options:
+        a: { en: "48 GPU ports for 16 uplinks is an oversubscription of 3:1. The fabric is not non-blocking." }
+        c: { en: "With 8 spine switches, one failure leaves 87.5%. The addition of 8 more in year 2 also requires the existing uplinks to be spread again over all 16." }
+        d: { en: "An ACL can block the traffic between tenants, but a single routing table cannot hold the same addresses for two of them." }
+    references:
+      - title: "Cisco AI POD for Enterprise Training and Fine-Tuning Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/cisco_ai_pod_for_training_design.html
+      - title: "Cisco Nexus 9000 Series NX-OS Unicast Routing Configuration Guide, Release 10.5(x) - Configure Layer 3 virtualization [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/105x/unicast-routing-configuration/cisco-nexus-9000-series-nx-os-unicast-routing-configuration-guide/m_configuring_layer_3_virtualization.html

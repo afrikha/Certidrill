@@ -1,0 +1,50 @@
+id: encc-3b-sig-traffic-bypasses
+objective: "3.1.4"
+type: multi
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Tunnel31 of R40 to a Cisco Secure Access hub is UP-ACTIVE, but the internet traffic of the users still leaves directly through the ISP. The users are in 10.44.0.0/20, behind GigabitEthernet0/0/1. GigabitEthernet0/0/0 is the WAN interface. The exhibit shows the configuration.
+
+    Which two changes are required so that the traffic goes through Secure Access as Cisco documents it? (Choose two.)
+exhibits:
+  - id: ex1
+    title: { en: "R40 configuration (extract)" }
+    body: |
+      ```text
+      ip access-list extended USERS-TO-SIG
+       deny ip 10.44.0.0 0.0.15.255 10.0.0.0 0.255.255.255
+       permit ip 10.44.0.0 0.0.15.255 any
+      route-map STEER-SIG permit 10
+       match ip address USERS-TO-SIG
+       set interface Tunnel31
+      interface GigabitEthernet0/0/0
+       ip nat outside
+       ip policy route-map STEER-SIG
+      interface GigabitEthernet0/0/1
+       ip nat inside
+      interface Tunnel31
+       ip nat outside
+      ```
+body:
+  choose: 2
+  options:
+    - { id: a, text: { en: "Remove `ip nat outside` from interface Tunnel31" } }
+    - { id: b, text: { en: "Remove the `deny` line from the ACL USERS-TO-SIG" } }
+    - { id: c, text: { en: "Apply the policy with `ip local policy route-map STEER-SIG`" } }
+    - { id: d, text: { en: "Move `ip policy route-map STEER-SIG` to GigabitEthernet0/0/1" } }
+    - { id: e, text: { en: "Add `ip nat outside` to GigabitEthernet0/0/1" } }
+answer: { optionIds: [a, d] }
+explanation:
+  correct:
+    en: "Policy-based routing applies to the packets that an interface receives, so the route map must be on the LAN interface, where the packets of the users arrive. Cisco also asks for no NAT command on the tunnel interface: Secure Access expects the private source addresses of the users."
+  options:
+    b: { en: "The `deny` line leaves traffic for internal 10.0.0.0/8 destinations to the routing table. It does not affect internet destinations." }
+    c: { en: "A local policy concerns only the packets that the router itself generates, not the packets of the users." }
+    e: { en: "This interface is the inside of the translation. The command would also break the existing internet translation." }
+references:
+  - title: "Configure Tunnels with Cisco ISR"
+    url: https://securitydocs.cisco.com/docs/csa/olh/121341.dita
+  - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - Policy-Based Routing [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_iri-pbr.html

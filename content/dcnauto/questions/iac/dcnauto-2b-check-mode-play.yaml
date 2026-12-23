@@ -1,0 +1,51 @@
+id: dcnauto-2b-check-mode-play
+objective: "2.3.1"
+type: multi
+difficulty: 2
+status: draft
+stem:
+  en: |
+    N9K-1 has VLANs 1, 10, 20 and 30. An engineer runs the tasks in the exhibit against it with the options `--check -v`. The `nxos_vlans` module supports check mode, and the `nxos_rollback` module does not.
+
+    Which two statements describe the result? (Choose two.)
+exhibits:
+  - id: tasks
+    title: { en: "Playbook tasks" }
+    body: |
+      ```yaml
+      - name: Save a checkpoint
+        cisco.nxos.nxos_rollback:
+          checkpoint_file: pre-change.cfg
+
+      - name: Create VLAN 210
+        cisco.nxos.nxos_vlans:
+          config: [{vlan_id: 210, name: DB}]
+          state: merged
+
+      - name: Collect the VLANs
+        cisco.nxos.nxos_vlans:
+          state: gathered
+        register: vlans
+      ```
+body:
+  choose: 2
+  options:
+    - { id: a, text: { en: "The first task is skipped, and no checkpoint file is created on the switch." } }
+    - { id: b, text: { en: "The run stops at the first task, because its module does not support check mode." } }
+    - { id: c, text: { en: "The third task returns VLAN 210 together with VLANs 1, 10, 20 and 30." } }
+    - { id: d, text: { en: "The second task reports `changed` and lists its commands, but sends none." } }
+    - { id: e, text: { en: "VLAN 210 exists in the running configuration until the next reload." } }
+answer: { optionIds: [a, d] }
+explanation:
+  correct:
+    en: |
+      In check mode, a module without support for it does nothing, so the checkpoint task is skipped and the run goes on. `nxos_vlans` supports check mode: it reads the switch, calculates the commands and reports `changed`, which here means "would change". Nothing is sent, so the third task still finds only VLANs 1, 10, 20 and 30.
+  options:
+    b: { en: "A module that does not support check mode reports nothing and does nothing. It does not end the play." }
+    c: { en: "The third task reads the real switch, where VLAN 210 was never created." }
+    e: { en: "Check mode sends no configuration command, so the running configuration does not change." }
+references:
+  - title: "Validating tasks: check mode and diff mode — Ansible Community Documentation"
+    url: https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_checkmode.html
+  - title: "cisco.nxos.nxos_vlans module – VLANs resource module — Ansible Community Documentation"
+    url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/nxos/nxos_vlans_module.html

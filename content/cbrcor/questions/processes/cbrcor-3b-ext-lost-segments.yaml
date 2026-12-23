@@ -1,0 +1,48 @@
+id: cbrcor-3b-ext-lost-segments
+objective: "3.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An analyst extracts a program from a capture in which no packet is missing. A colleague wants to discard the result: "The server announced 5,636 bytes, but the exported file has 14,848. The export has damaged the file."
+
+    How should the analyst answer?
+exhibits:
+  - id: ex1
+    title: { en: "Export of the download (some lines and columns removed)" }
+    body: |
+      ```text
+      $ tshark -r reader.pcap -Y http
+        4 10.20.14.37 → 203.0.113.80 HTTP GET /d/reader.exe HTTP/1.1
+       10 203.0.113.80 → 10.20.14.37 HTTP HTTP/1.1 200 OK
+      $ tshark -r reader.pcap -Y http.response -T fields -E header=y \
+          -e http.response.code -e http.content_encoding -e http.content_length
+      http.response.code   http.content_encoding   http.content_length
+      200                  gzip                    5636
+      $ tshark -q -r reader.pcap --export-objects http,out
+      $ ls -l out
+      14848 reader.exe
+      $ file out/reader.exe
+      out/reader.exe: PE32+ executable (console) x86-64, for MS Windows
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The server compressed the transfer, so the exported file can be used" } }
+    - { id: b, text: { en: "The export joined two responses, so the last 9,212 bytes must be cut" } }
+    - { id: c, text: { en: "The announced length is false, so the file must be downloaded again" } }
+    - { id: d, text: { en: "The file is encrypted, so its size and its hash have no meaning" } }
+answer:
+  optionId: a
+explanation:
+  correct:
+    en: "The response has the content encoding `gzip`, and `Content-Length` counts the bytes that were sent, after compression. The tool decompresses the content before it saves the object, so 14,848 bytes is the size of the original program. This is the file whose hash must be compared with the one on the workstation."
+  options:
+    b: { en: "The capture contains one request and one response. Cutting the file would destroy a complete program." }
+    c: { en: "The length is correct for the compressed content. A new download could warn the attacker and give another file." }
+    d: { en: "`gzip` is a compression, not an encryption. The `file` command recognizes a Windows program." }
+references:
+  - title: "RFC 9110: HTTP Semantics"
+    url: https://www.rfc-editor.org/rfc/rfc9110.html
+  - title: "tshark(1)"
+    url: https://www.wireshark.org/docs/man-pages/tshark.html

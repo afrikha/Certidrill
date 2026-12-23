@@ -1,0 +1,46 @@
+id: enna-2a-router-nat-inside
+objective: "2.1.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Router R8 hosts an Enterprise Agent. The agent pings 192.168.35.1 but reaches nothing on the internet, so it can't register. The router itself reaches the internet.
+
+    Based on the exhibit, what is missing?
+exhibits:
+  - id: ex1
+    title: { en: "Running configuration of R8 (extract)" }
+    body: |
+      ```text
+      interface VirtualPortGroup0
+       ip address 192.168.35.1 255.255.255.0
+      interface GigabitEthernet0/0/0
+       ip address 203.0.113.10 255.255.255.0
+       ip nat outside
+      ip nat inside source list TE-NAT interface GigabitEthernet0/0/0 overload
+      ip access-list extended TE-NAT
+       10 permit ip 192.168.35.0 0.0.0.255 any
+      app-hosting appid te_agent
+       app-vnic gateway0 virtualportgroup 0 guest-interface 0
+        guest-ipaddress 192.168.35.2 netmask 255.255.255.0
+       app-default-gateway 192.168.35.1 guest-interface 0
+       name-server0 198.51.100.53
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`ip nat outside` on VirtualPortGroup0" } }
+    - { id: b, text: { en: "`app-default-gateway 203.0.113.10` for the agent" } }
+    - { id: c, text: { en: "`switchport mode trunk` on GigabitEthernet0/0/0" } }
+    - { id: d, text: { en: "`ip nat inside` on VirtualPortGroup0" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "The agent has a private address behind VirtualPortGroup0. The router must translate it when the traffic leaves through GigabitEthernet0/0/0. The translation rule and the outside interface exist, but no interface is marked as inside, so nothing is translated."
+  options:
+    a: { en: "The virtual port group is on the side of the private addresses, which is the inside." }
+    b: { en: "The gateway must be in the subnet of the agent. 192.168.35.1 is right, and it answers." }
+    c: { en: "This interface is routed. The trunk toward an application port belongs to the design of a switch." }
+references:
+  - title: "Installing Enterprise Agents on Cisco Routers with Docker | ThousandEyes Documentation"
+    url: https://docs.thousandeyes.com/product-documentation/global-vantage-points/enterprise-agents/installing/cisco-devices/installation-methods/installing-enterprise-agents-on-cisco-routers-with-application-hosting

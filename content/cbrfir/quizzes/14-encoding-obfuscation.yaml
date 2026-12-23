@@ -1,0 +1,402 @@
+chapter: 14-encoding-obfuscation
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: cbrfir-qz-14-01
+    objective: "1.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A standard Base64 value found in a script ends with `==`.
+
+        What do these two characters say about the original data?
+    body:
+      options:
+        - { id: a, text: { en: "Its last group contained two bytes" } }
+        - { id: b, text: { en: "Its last group contained one byte" } }
+        - { id: c, text: { en: "Its length is a multiple of three bytes" } }
+        - { id: d, text: { en: "It was encrypted before it was encoded" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Base64 converts groups of three bytes into four characters. When only one byte is left for the last group, the encoder writes two characters and fills the group with `==`. For example, the single letter `A` becomes `QQ==`.
+      options:
+        a: { en: "Two remaining bytes give three characters and a single `=`: `AB` becomes `QUI=`." }
+        c: { en: "A length that is a multiple of three fills every group, so there is no padding at all: `ABC` becomes `QUJD`." }
+        d: { en: "Padding depends only on the number of bytes. Encrypted and clear data of the same length get the same padding." }
+    references:
+      - title: "RFC 4648: The Base16, Base32, and Base64 Data Encodings"
+        url: https://www.rfc-editor.org/rfc/rfc4648
+
+  # ------------------------------------------------------------------ 2
+  - id: cbrfir-qz-14-02
+    objective: "1.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An analyst has two copies of the same program: the original executable, and a copy that was compressed with a packer.
+
+        Which property is the same for both copies?
+    body:
+      options:
+        - { id: a, text: { en: "The SHA-256 value of the file on disk" } }
+        - { id: b, text: { en: "The number of readable strings in the file" } }
+        - { id: c, text: { en: "The entropy of the sections on disk" } }
+        - { id: d, text: { en: "The actions of the program when it runs" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A packer compresses or encrypts the executable and adds a small stub. At start, the stub restores the original code in memory and jumps to it, so the program does the same work as before. This is why detection based on behavior still works on a packed copy.
+      options:
+        a: { en: "The packed file contains different bytes, so its hash is different." }
+        b: { en: "Most strings are inside the compressed data and are no longer readable on disk." }
+        c: { en: "Compressed or encrypted sections have a much higher entropy than ordinary code." }
+    references:
+      - title: "Obfuscated Files or Information: Software Packing, Sub-technique T1027.002"
+        url: https://attack.mitre.org/techniques/T1027/002/
+
+  # ------------------------------------------------------------------ 3
+  - id: cbrfir-qz-14-03
+    objective: "1.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A SIEM stores the full command line of every new process. An analyst wants to find the hosts on which `whoami /groups` was the complete command given to `powershell.exe -EncodedCommand`.
+
+        Which text should the analyst search for in the command lines?
+    body:
+      options:
+        - { id: a, text: "`d2hvYW1pIC9ncm91cHM=`" }
+        - { id: b, text: "`770068006f0061006d00690020002f00670072006f00750070007300`" }
+        - { id: c, text: "`dwBoAG8AYQBtAGkAIAAvAGcAcgBvAHUAcABzAA==`" }
+        - { id: d, text: "`AHcAaABvAGEAbQBpACAALwBnAHIAbwB1AHAAcw==`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `-EncodedCommand` accepts the Base64 form of a command written in UTF-16LE. Each Latin letter is followed by a zero byte: `w` is `77 00`, `h` is `68 00`. The first three bytes, `77 00 68`, give `dwBo`. The zero bytes also explain the many `A` characters in the value.
+      options:
+        a: { en: "This is the Base64 form of the UTF-8 text. It has no zero bytes, and PowerShell would not read it as this command." }
+        b: { en: "These are the correct UTF-16LE bytes, but written in hexadecimal. The parameter expects Base64." }
+        d: { en: "This is the Base64 form of UTF-16BE text, with the zero byte before each letter (`00 77 00 68`). PowerShell expects the zero byte after the letter." }
+    references:
+      - title: "about_PowerShell_exe"
+        url: https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_powershell_exe?view=powershell-5.1
+      - title: "RFC 4648: The Base16, Base32, and Base64 Data Encodings"
+        url: https://www.rfc-editor.org/rfc/rfc4648
+
+  # ------------------------------------------------------------------ 4
+  - id: cbrfir-qz-14-04
+    objective: "1.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script on a workstation holds a long Base64 value that starts with `TVqQ`. The analyst decodes it from a working copy and obtains a Windows executable. Sysmon runs on the workstation and records SHA-256 values. The manager asks whether the embedded program ran there.
+
+        Which finding shows that it did?
+    body:
+      options:
+        - { id: a, text: { en: "A process creation event that contains the SHA-256 value of the decoded file" } }
+        - { id: b, text: { en: "A file creation event that shows the script writing the decoded file to a Temp folder" } }
+        - { id: c, text: { en: "A valid section table in the decoded file, with imports that can create processes" } }
+        - { id: d, text: { en: "A threat report that lists the SHA-256 value of the decoded file for the same actor" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The Base64 value proves only that the program is embedded in the script. Sysmon records the hash of the file from which a process starts, so a process creation event with the hash of the decoded file links that exact program to an execution on this workstation.
+      options:
+        b: { en: "This proves that the file was written to disk. A file can be written and never started." }
+        c: { en: "This describes what the program could do if it ran. It says nothing about this workstation." }
+        d: { en: "This identifies the program and its probable origin, not an execution on this workstation." }
+    references:
+      - title: "Sysmon - Sysinternals"
+        url: https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon
+      - title: "Deobfuscate/Decode Files or Information, Technique T1140"
+        url: https://attack.mitre.org/techniques/T1140/
+
+  # ------------------------------------------------------------------ 5
+  - id: cbrfir-qz-14-05
+    objective: "1.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A hunting rule reports every file with an entropy above 7.2 bits per byte. It does not report a text file of 900 KB that is made of one Base64 value. Once decoded, the value is a gzip archive with an entropy of 7.9 bits per byte.
+
+        Why did the rule miss the text file?
+    body:
+      options:
+        - { id: a, text: { en: "The `=` padding lowers the entropy of the whole file to a value close to zero" } }
+        - { id: b, text: { en: "Base64 uses 64 symbols, so its text stays at about 6 bits per byte" } }
+        - { id: c, text: { en: "The entropy of compressed data is always lower than that of encrypted data" } }
+        - { id: d, text: { en: "Base64 makes the data one third smaller, so the entropy falls by one third" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Entropy measures how varied the bytes of a file are. A Base64 character carries only 6 bits of data, so even perfectly random data gives a text of about 6 bits per byte. The rule measures the outer layer. To find such files, look for long runs of the Base64 alphabet, or decode the value and measure the result.
+      options:
+        a: { en: "Padding is at most two characters, which has no visible effect on a file of 900 KB." }
+        c: { en: "Both can be close to 8 bits per byte. The archive has an entropy of 7.9 and would have been reported without the encoding." }
+        d: { en: "Base64 makes the data about one third larger, not smaller, and entropy per byte is not calculated from the size." }
+    references:
+      - title: "RFC 4648: The Base16, Base32, and Base64 Data Encodings"
+        url: https://www.rfc-editor.org/rfc/rfc4648
+      - title: "Obfuscated Files or Information: Encrypted/Encoded File, Sub-technique T1027.013"
+        url: https://attack.mitre.org/techniques/T1027/013/
+
+  # ------------------------------------------------------------------ 6
+  - id: cbrfir-qz-14-06
+    objective: "1.4.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A malware laboratory groups executable files into four sets. Inside a set, all the files perform the same actions, but no two files have the same SHA-256 value. The exhibit compares the files inside each set.
+
+        Match each set with the explanation that fits its data. Each explanation can be used once or not at all.
+    exhibits:
+      - id: ex1
+        title: { en: "Comparison of the files inside each set" }
+        body: |
+          ```text
+                                    Set 1       Set 2       Set 3       Set 4
+          Code section on disk      different   different   different   identical
+          Unpacking or decryption
+            routine in the file     different   different   none        none
+          Main code in memory       identical   identical   different   identical
+          Data after last section   none        none        none        random bytes
+          A new file hash appears   with each   at each     with each   with each
+                                    campaign    infection   infection   download
+          Who creates the new file  operator    malware     malware     web server
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: append, text: { en: "Bytes are added to a program that is otherwise unchanged" } }
+        - { id: poly, text: { en: "The program encrypts its constant body again and changes the decryptor" } }
+        - { id: name, text: { en: "The same file is distributed under a different name" } }
+        - { id: meta, text: { en: "The program rewrites its own instructions" } }
+        - { id: repack, text: { en: "A person packs the same program again" } }
+      targets:
+        - { id: t1, text: { en: "Set 1" } }
+        - { id: t2, text: { en: "Set 2" } }
+        - { id: t3, text: { en: "Set 3" } }
+        - { id: t4, text: { en: "Set 4" } }
+    answer:
+      mapping: { t1: repack, t2: poly, t3: meta, t4: append }
+    explanation:
+      correct:
+        en: |
+          In sets 1 and 2, the outer layer changes and the main code in memory is constant. The last rows separate them: in set 1 the operator makes a new file for each campaign, which is manual repacking, while in set 2 the malware changes its own encryption layer at each infection (polymorphic). In set 3 there is no decryption routine and the main code itself differs, although the actions are the same (metamorphic). In set 4 the code is identical on disk and in memory: only the bytes after the last section change the hash.
+      options:
+        name: { en: "A file name is not part of the content that is hashed, so files that differ only by name have the same SHA-256 value." }
+    references:
+      - title: "SP 800-83, Guide to Malware Incident Prevention and Handling (2005 edition, withdrawn)"
+        url: https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-83.pdf
+      - title: "Obfuscated Files or Information: Software Packing, Sub-technique T1027.002"
+        url: https://attack.mitre.org/techniques/T1027/002/
+
+  # ------------------------------------------------------------------ 7
+  - id: cbrfir-qz-14-07
+    objective: "1.4.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        Investigators seize a server that an attacker used to prepare implants. It holds the build script shown in the exhibit. An implant file collected on a workstation, which is evidence, contains a field made by this script. The team must recover the address without running the implant.
+
+        Which five actions should the analyst perform, and in which order?
+    exhibits:
+      - id: ex1
+        title: { en: "Build script (functions described by the analyst) and field" }
+        body: |
+          ```text
+          wide(t)      text t as UTF-16LE bytes
+          mix(b, k)    every byte of b XORed with the byte k
+          shrink(b)    b compressed with gzip
+          text(b)      b written in Base64
+
+          field = text(shrink(mix(wide(address), 0x3c)))
+
+          Field in the implant:
+          H4sIAAAAAAAC/wux8QBCHxs2G2Eg5LVhteGzEbLhAWIQzQGEwjahNkE2XjYAg7CCQCoAAAA=
+          ```
+    body:
+      count: 5
+      actions:
+        - { id: xor, text: { en: "Apply XOR with the key 0x3c to every byte" } }
+        - { id: hex, text: { en: "Convert the characters from hexadecimal to bytes" } }
+        - { id: read, text: { en: "Read the bytes as UTF-16LE text and note the address" } }
+        - { id: b64, text: { en: "Decode the characters from Base64 to bytes" } }
+        - { id: hash, text: { en: "Hash the implant file and extract the field from a working copy" } }
+        - { id: split, text: { en: "Remove every second byte and decode the rest from Base64" } }
+        - { id: gz, text: { en: "Decompress the bytes with gzip" } }
+    answer:
+      sequence: [hash, b64, gz, xor, read]
+    explanation:
+      correct:
+        en: |
+          The nested call is evaluated from the inside: UTF-16LE, XOR, gzip, then Base64. The analyst removes the layers from the outside, in the reverse order, after hashing the evidence and extracting the field from a copy. The field confirms the first two layers: `H4sI` is the Base64 form of `1f 8b 08`, the start of gzip data. The XOR must come before the text is read, because the decompressed bytes are still encoded. The result is `http://192.0.2.44/inv`.
+      options:
+        hex: { en: "The field contains characters such as `H`, `s` and `/`, which do not exist in hexadecimal, and the script uses Base64." }
+        split: { en: "The zero bytes of UTF-16LE appear only after the XOR. No layer of Base64 is left at that point." }
+    references:
+      - title: "Obfuscated Files or Information: Encrypted/Encoded File, Sub-technique T1027.013"
+        url: https://attack.mitre.org/techniques/T1027/013/
+      - title: "SP 800-86, Guide to Integrating Forensic Techniques into Incident Response"
+        url: https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-86.pdf
+
+  # ------------------------------------------------------------------ 8
+  - id: cbrfir-qz-14-08
+    objective: "1.4.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A sample keeps one block of data that it decodes just before its first network connection. The analyst knows that the original block is a web address in Latin letters and that it was encoded with a repeating XOR key. The exhibit shows the complete block.
+
+        Which two statements about the block are correct? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Encoded block" }
+        body: |
+          ```text
+          00000000  cf a7 d3 a7 d3 a7 d7 a7  d4 a7 9d a7 88 a7 88 a7  |................|
+          00000010  c1 a7 ce a7 cb a7 c2 a7  d4 a7 89 a7 c2 a7 df a7  |................|
+          00000020  c6 a7 ca a7 d7 a7 cb a7  c2 a7 89 a7 c9 a7 c2 a7  |................|
+          00000030  d3 a7 88 a7 d2 a7 d7 a7                           |........|
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The key is one byte, `a7`" } }
+        - { id: b, text: { en: "The key is two bytes, `cf a7`" } }
+        - { id: c, text: { en: "The original text uses one byte for each character" } }
+        - { id: d, text: { en: "The original text is in UTF-16LE" } }
+        - { id: e, text: { en: "The original text is in UTF-16BE" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          Every second byte is `a7`. In UTF-16LE, a Latin letter is followed by a zero byte, and `00 XOR a7 = a7`, so these positions show the key. The other bytes confirm that the same key byte applies to them: `cf XOR a7 = 68` (`h`), `d3 XOR a7 = 74` (`t`), `d7 XOR a7 = 70` (`p`). The analyst applies `a7` to all the bytes and reads the result as UTF-16LE.
+      options:
+        b: { en: "`cf` is the first encoded byte. With the key `cf a7`, the first character would be a zero, and the next letters would not be readable (`d3 XOR cf = 1c`)." }
+        c: { en: "A web address with one byte for each character does not have the same character in every second position. The repeated `a7` comes from the zero bytes between the letters." }
+        e: { en: "In UTF-16BE, the zero byte comes before the letter, so `a7` would be the first byte of each pair. Here it is the second." }
+    references:
+      - title: "Obfuscated Files or Information: Encrypted/Encoded File, Sub-technique T1027.013"
+        url: https://attack.mitre.org/techniques/T1027/013/
+      - title: "Deobfuscate/Decode Files or Information, Technique T1140"
+        url: https://attack.mitre.org/techniques/T1140/
+
+  # ------------------------------------------------------------------ 9
+  - id: cbrfir-qz-14-09
+    objective: "1.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A deleted file was encoded with a repeating five-byte XOR key, applied from offset 0 of the file. The first 32 bytes were overwritten and cannot be recovered. The exhibit shows the next bytes at their original offsets in the file. In all files of this type, the bytes shown were zeros before the encoding.
+
+        Which key, written from its first byte, must the analyst apply from offset 0 of the file?
+    exhibits:
+      - id: ex1
+        title: { en: "Recovered bytes" }
+        body: |
+          ```text
+          00000020  b4 0d 93 6e 21 b4 0d 93  6e 21 b4 0d 93 6e 21 b4  |...n!...n!...n!.|
+          00000030  0d 93 6e 21 b4 0d 93 6e  21 b4 0d 93              |..n!...n!...|
+          ```
+    body:
+      options:
+        - { id: a, text: "`b4 0d 93 6e 21`" }
+        - { id: b, text: "`0d 93 6e 21 b4`" }
+        - { id: c, text: "`6e 21 b4 0d 93`" }
+        - { id: d, text: "`93 6e 21 b4 0d`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Zero bytes show the key itself, but the line does not start at the beginning of the key. Offset `0x20` is 32, and 32 = 6 x 5 + 2: the key was used six times, plus two bytes. The byte at `0x20` is therefore the third byte of the key. The key starts again at offset 35 (`0x23`), a multiple of five, where the exhibit shows `6e 21 b4 0d 93`.
+      options:
+        a: { en: "This is the pattern read from the start of the first line. It would be correct only if 32 were a multiple of five." }
+        b: { en: "This is the pattern read from offset `0x30`, which is 48. The remainder of 48 divided by 5 is 3, so this line starts with the fourth byte of the key." }
+        d: { en: "This is the pattern read from offset `0x22`, which is 34. That byte is the last one of the key, not the first." }
+    references:
+      - title: "Obfuscated Files or Information: Encrypted/Encoded File, Sub-technique T1027.013"
+        url: https://attack.mitre.org/techniques/T1027/013/
+      - title: "Deobfuscate/Decode Files or Information, Technique T1140"
+        url: https://attack.mitre.org/techniques/T1140/
+
+  # ------------------------------------------------------------------ 10
+  - id: cbrfir-qz-14-10
+    objective: "1.4.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An analyst examines the script `inv.ps1`, found on the workstation WS-114. The exhibits show the analysis notes and the recorded activity. The script is the only sample available. The server `files.example.net` no longer answers, and the proxy does not keep the content of responses.
+
+        Which three statements belong in the report? (Choose three.)
+    exhibits:
+      - id: ex1
+        title: { en: "Analysis notes" }
+        body: |
+          ```text
+          Value in the script   5,492 characters, only A-Z a-z 0-9 + /
+          After Base64          4,119 bytes, starts with 1f 8b 08
+          After gzip            4,096 bytes, entropy 7.95 bits per byte,
+                                no known header, no repeated pattern
+          Last lines            request 32 bytes from https://files.example.net/k,
+                                use them as AES key for the 4,096 bytes,
+                                run the result in the same process
+          Isolated laboratory   request fails, script stops, no other action
+          ```
+      - id: ex2
+        title: { en: "Activity of WS-114 (UTC)" }
+        body: |
+          ```text
+          08:12:03  process created   powershell.exe -File inv.ps1   PID 6700
+          08:12:05  proxy             GET https://files.example.net/k   200   32 bytes
+          08:40:10  memory image      acquired, PID 6700 still running
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "The laboratory run shows that the script does nothing harmful on a workstation" } }
+        - { id: b, text: { en: "The script alone is not enough to read the last layer, because the key is not in it" } }
+        - { id: c, text: { en: "The memory image must be searched for the key and for the decrypted code" } }
+        - { id: d, text: { en: "A test of the 255 one-byte XOR keys will reveal the content of the last layer" } }
+        - { id: e, text: { en: "The proxy record proves that the decrypted code completed its work" } }
+        - { id: f, text: { en: "Requests to `files.example.net` must be searched for in the logs of the other hosts" } }
+    answer: { optionIds: [b, c, f] }
+    explanation:
+      correct:
+        en: |
+          Base64 and gzip have no key, so the analyst removed them. The last layer is encrypted, and its key came from a server that no longer answers: static decoding stops there. WS-114 received 32 bytes, the size of the key, and the process was still running when its memory was acquired, so the image can hold the key or the code in clear. The server name, visible in the script and confirmed by the proxy, is an indicator that can find other affected hosts.
+      options:
+        a: { en: "In the laboratory, the script could not get its key, so the last layer never ran. An absence of activity under these conditions proves nothing about WS-114." }
+        d: { en: "The script uses AES with a key of 32 bytes. High entropy without a repeated pattern also fits real encryption, not a one-byte XOR." }
+        e: { en: "The record shows that 32 bytes were delivered. It does not show the decryption, the execution of the code or its result." }
+    references:
+      - title: "Deobfuscate/Decode Files or Information, Technique T1140"
+        url: https://attack.mitre.org/techniques/T1140/
+      - title: "Obfuscated Files or Information: Encrypted/Encoded File, Sub-technique T1027.013"
+        url: https://attack.mitre.org/techniques/T1027/013/

@@ -1,0 +1,429 @@
+chapter: 31-alert-logs-correlation
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: cbrfir-qz-31-01
+    objective: "3.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An analyst reads the message in the exhibit in the log of a Cisco Secure Firewall ASA.
+
+        What does the word `outbound` mean in this message?
+    exhibits:
+      - id: ex1
+        title: { en: "Firewall message" }
+        body: |
+          ```text
+          %ASA-6-302013: Built outbound TCP connection 51877 for outside:192.0.2.210/443 (192.0.2.210/443) to inside:10.20.6.19/50412 (198.51.100.10/50412)
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Most of the data went from the inside to the outside." } }
+        - { id: b, text: { en: "The inside host 10.20.6.19 opened the connection." } }
+        - { id: c, text: { en: "The outside host 192.0.2.210 opened the connection." } }
+        - { id: d, text: { en: "The firewall refused the packets of the inside host." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "In message 302013, `outbound` means that the connection was initiated from the inside, and `inbound` that it was initiated from the outside. The word describes who opened the connection, whatever the order of the addresses in the text."
+      options:
+        a: { en: "The message is written when the connection is created, before the data is exchanged. It says nothing about the volume." }
+        c: { en: "A connection opened by the outside host would be `inbound`. The outside address comes first in the text, but this order does not show the direction." }
+        d: { en: "`Built` means that the connection was created. A packet that an access list refuses gives a `Deny` message, for example 106023." }
+    references:
+      - title: "Cisco Secure Firewall ASA Series Syslog Messages - Syslog Messages 302003 to 342008 [Cisco Secure Firewall ASA] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/security/asa/syslog/asa-syslog/syslog-messages-302003-to-342008.html
+
+  # ------------------------------------------------------------------ 2
+  - id: cbrfir-qz-31-02
+    objective: "3.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        During a password attack, an analyst wants to correlate the 4771 events (Kerberos pre-authentication failed) of an Active Directory domain.
+
+        Which computers record this event?
+    body:
+      options:
+        - { id: a, text: { en: "The workstations where the passwords are entered" } }
+        - { id: b, text: { en: "The member servers that the users try to access" } }
+        - { id: c, text: { en: "All the computers that are members of the domain" } }
+        - { id: d, text: { en: "The domain controllers that receive the requests" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "Event 4771 is written when the Key Distribution Center can't issue a ticket-granting ticket, for example because the password is wrong. This service runs on the domain controllers, and only they generate the event. The field Client Address then gives the computer that sent the request."
+      options:
+        a: { en: "The workstation sends the Kerberos request. Its address appears in the event, but the event is not in its own log." }
+        b: { en: "Without a ticket-granting ticket, the user can't ask for a ticket to a server. The failure happens before the server is involved." }
+        c: { en: "The members of the domain can record logon failures as 4625. Event 4771 belongs to the domain controllers only." }
+    references:
+      - title: "4771(F) Kerberos pre-authentication failed. - Windows 10"
+        url: https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4771
+
+  # ------------------------------------------------------------------ 3
+  - id: cbrfir-qz-31-03
+    objective: "3.1.1"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An archive of old router messages is the only trace of an intrusion. The exhibit shows one line, in the legacy syslog format of RFC 3164. The analyst wants to add the messages to a timeline in UTC.
+
+        Which two pieces of information are missing from the line and must be found elsewhere? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Line of the archive" }
+        body: |
+          ```text
+          <189>Nov 30 23:52:17 edge-r3 configuration changed by user ops2 from 10.20.9.44
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The year of the message" } }
+        - { id: b, text: { en: "The severity of the message" } }
+        - { id: c, text: { en: "The time zone of the time stamp" } }
+        - { id: d, text: { en: "The facility of the message" } }
+        - { id: e, text: { en: "The host that sent the message" } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: "The RFC 3164 time stamp has the form `Mmm dd hh:mm:ss`, in the local time of the device. It has neither year nor time zone. Both must come from another source, such as the rotation dates of the archive and the clock configuration of the router. Here, a time zone error can even move the event to December."
+      options:
+        b: { en: "The severity is in the value at the beginning: 189 = 23 × 8 + 5, so severity 5 (Notice)." }
+        d: { en: "The same value contains the facility: 189 divided by 8 gives 23, which is local7." }
+        e: { en: "The host name follows the time stamp: `edge-r3`." }
+    references:
+      - title: "RFC 3164: The BSD Syslog Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc3164
+      - title: "RFC 5424: The Syslog Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc5424
+
+  # ------------------------------------------------------------------ 4
+  - id: cbrfir-qz-31-04
+    objective: "3.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An employee who has left the company is suspected of having copied a large part of the file server FS02 to a workstation in one evening. File and share access auditing was never configured on FS02, and the disk of the workstation has been replaced. The switch between the two computers exports flow records without sampling. All logs of that evening have been kept.
+
+        Which data gives the best evidence that such a copy took place?
+    body:
+      options:
+        - { id: a, text: { en: "The flow records between FS02 and the workstation, for the volume and the time" } }
+        - { id: b, text: { en: "The 4663 events of FS02, for the names of the files that the account has read" } }
+        - { id: c, text: { en: "The 4769 events of the domain controller, for the service tickets to FS02" } }
+        - { id: d, text: { en: "The DNS log, for the requests of the workstation about the name of FS02" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "The host can't answer, because nothing was configured to record file access. The network can: the flow records give the direction, the number of bytes and the hours of the exchange between the two addresses. They support a massive copy, but they do not give the names of the files."
+      options:
+        b: { en: "Event 4663 is generated only if the object has an auditing entry for the access that is used. Auditing was never configured, so these events do not exist." }
+        c: { en: "A service ticket shows that the account asked for access to FS02. It says nothing about the quantity of data." }
+        d: { en: "A name resolution shows an intention to contact FS02, not a copy. The workstation probably makes this request every day." }
+    references:
+      - title: "4663(S) An attempt was made to access an object. - Windows 10"
+        url: https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4663
+      - title: "SP 800-61 Rev. 2, Computer Security Incident Handling Guide"
+        url: https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-61r2.pdf
+
+  # ------------------------------------------------------------------ 5
+  - id: cbrfir-qz-31-05
+    objective: "3.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A SIEM alert reports a series of failed network logons on server APP03. The exhibit shows fields taken from the 4625 events, in the order in which they were recorded.
+
+        What can the analyst say about the passwords tried in the last two events?
+    exhibits:
+      - id: ex1
+        title: { en: "Fields from 4625 events on APP03" }
+        body: |
+          ```text
+          Time      TargetUserName  Status      SubStatus   IpAddress
+          03:12:01  adm-backup      0xC000006D  0xC000006A  10.20.9.61
+          03:12:02  adm-backup      0xC000006D  0xC000006A  10.20.9.61
+          03:12:02  adm-backup      0xC000006D  0xC000006A  10.20.9.61
+          03:12:03  adm-backup      0xC0000234  0x0         10.20.9.61
+          03:12:04  adm-backup      0xC0000234  0x0         10.20.9.61
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "They were wrong, as in the first three events of the series." } }
+        - { id: b, text: { en: "They were correct, because the error code is no longer the same." } }
+        - { id: c, text: { en: "Nothing, because the account was locked when they were tried." } }
+        - { id: d, text: { en: "Nothing, because no account of this name exists in the domain." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "`0xC000006A` means a wrong password on an existing account. After three of these failures, the code becomes `0xC0000234`: the account is locked. The refusal is due to the lock, so these events do not tell whether one of the passwords was right. The account must be treated as targeted, and its successful logons must be searched elsewhere and before the lock."
+      options:
+        a: { en: "A wrong password gives `0xC000006A`. The last two events give another reason for the refusal, the lock." }
+        b: { en: "A change of code does not reveal a correct password. The new code only reports the state of the account." }
+        d: { en: "A name that does not exist gives `0xC0000064`. The code `0xC000006A` shows that this account exists." }
+    references:
+      - title: "4625(F) An account failed to log on. - Windows 10"
+        url: https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4625
+      - title: "4776(S, F) The computer attempted to validate the credentials for an account. - Windows 10"
+        url: https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4776
+
+  # ------------------------------------------------------------------ 6
+  - id: cbrfir-qz-31-06
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A SIEM raises the alert "Data exfiltration to an external host". Its rule adds the `bytes` values of the 302014 messages for each pair of hosts and generates an alert above 1 GB per hour. The first exhibit shows the only two firewall messages that matched. The second one shows the flow records of the same connection, which are complete and unsampled.
+
+        What is the best interpretation?
+    exhibits:
+      - id: ex1
+        title: { en: "Firewall messages" }
+        body: |
+          ```text
+          %ASA-6-302013: Built outbound TCP connection 90417 for outside:192.0.2.90/443 (192.0.2.90/443) to inside:10.20.8.52/50233 (198.51.100.10/50233)
+          %ASA-6-302014: Teardown TCP connection 90417 for outside:192.0.2.90/443 to inside:10.20.8.52/50233 duration 0:18:22 bytes 2148301877 TCP FINs
+          ```
+      - id: ex2
+        title: { en: "Flow records, inside interface" }
+        body: |
+          ```text
+          SOURCE             DESTINATION               BYTES
+          10.20.8.52:50233   192.0.2.90:443       62,118,440
+          192.0.2.90:443     10.20.8.52:50233  2,171,406,212
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The alert is right: `outbound` shows that the 2.1 GB of the connection left the company." } }
+        - { id: b, text: { en: "The alert is wrong about the direction: the workstation received nearly all of the data." } }
+        - { id: c, text: { en: "The alert is wrong about the volume: the flow records show that only 62 MB were exchanged." } }
+        - { id: d, text: { en: "The alert can't be verified: the totals differ, so the records describe two connections." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The value `bytes` in message 302014 is one figure for the whole connection, without a direction, and `outbound` only means that the connection was opened from the inside. The rule therefore can't distinguish an upload from a download. The flow records can: 62 MB went out and 2.17 GB came in. The title of the alert is not supported, but the origin of this large download can still be checked."
+      options:
+        a: { en: "`outbound` describes who opened the connection, not the direction of the data." }
+        c: { en: "62 MB is the traffic of one direction only. The two records together show about 2.23 GB." }
+        d: { en: "The addresses and ports are the same. The totals differ by 4 %, which is normal when two devices do not count the same headers." }
+    references:
+      - title: "Cisco Secure Firewall ASA Series Syslog Messages - Syslog Messages 302003 to 342008 [Cisco Secure Firewall ASA] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/security/asa/syslog/asa-syslog/syslog-messages-302003-to-342008.html
+
+  # ------------------------------------------------------------------ 7
+  - id: cbrfir-qz-31-07
+    objective: "3.2.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        An intruder who controls the workstation WKS-21 used several stolen accounts to reach the member server FS01, and then the member server APP02. DC01 is the only domain controller. The audit policy of the four computers records all the events below, but the SIEM has not received them. The analyst must collect them from the Security logs.
+
+        Match each event with the computer that recorded it. Each computer can be used once, more than once or not at all.
+    body:
+      reuse: true
+      items:
+        - { id: wks, text: { en: "WKS-21" } }
+        - { id: fs, text: { en: "FS01" } }
+        - { id: app, text: { en: "APP02" } }
+        - { id: dc, text: { en: "DC01" } }
+      targets:
+        - { id: t1, text: { en: "4776: NTLM validation of a domain account, used from WKS-21 to open a share of FS01" } }
+        - { id: t2, text: { en: "4776: NTLM validation of the local account `fsadmin` of FS01, used from WKS-21 to open a share of FS01" } }
+        - { id: t3, text: { en: "4624, logon type 3: session opened on FS01 by a program that runs on WKS-21" } }
+        - { id: t4, text: { en: "4769: request for a Kerberos service ticket to APP02, sent by FS01" } }
+        - { id: t5, text: { en: "4697: installation of a service on APP02, through a session opened from FS01" } }
+    answer:
+      mapping: { t1: dc, t2: fs, t3: fs, t4: dc, t5: app }
+    explanation:
+      correct:
+        en: "Event 4776 is recorded by the computer that is authoritative for the account: the domain controller for a domain account, and FS01 itself for its local account. A 4624 event is recorded where the session is created, so on the computer that was accessed. Event 4769 exists only on domain controllers. A new service is recorded by the system on which it is installed."
+      options:
+        wks: { en: "WKS-21 is the source of the first actions. Its name or address appears in the events of the other computers, but none of these five events is in its own log." }
+    references:
+      - title: "4776(S, F) The computer attempted to validate the credentials for an account. - Windows 10"
+        url: https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4776
+      - title: "4624(S) An account was successfully logged on. - Windows 10"
+        url: https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4624
+
+  # ------------------------------------------------------------------ 8
+  - id: cbrfir-qz-31-08
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        Five alerts wait in the queue of a SOC. The runbook ranks them as follows, from the first to the last to handle:
+
+        1. An attack whose effect on a host is confirmed
+        2. Suspicious traffic from an internal host that reached the outside
+        3. An incoming attack that reached a target with the vulnerable software
+        4. An incoming attack that reached a target without this software
+        5. An attack that was stopped
+
+        Rule 1000052 detects an attack against an Apache module. In which order should the analyst handle the alerts? To answer, arrange the five alerts in the correct order.
+    exhibits:
+      - id: ex1
+        title: { en: "Alerts A to D (Snort 3) and E (endpoint agent)" }
+        body: |
+          ```text
+          A  12/21-04:10:07.118204 [drop] [**] [1:1000021:3] "LOCAL web shell upload attempt" [**]
+             [Priority: 1] {TCP} 203.0.113.45:51822 -> 10.20.5.31:80
+          B  12/21-04:11:32.402117 [**] [1:1000052:2] "LOCAL Apache module attack" [**]
+             [Priority: 1] {TCP} 203.0.113.45:51840 -> 10.20.5.34:80
+          C  12/21-04:11:36.530871 [would_drop] [**] [1:1000052:2] "LOCAL Apache module attack" [**]
+             [Priority: 1] {TCP} 203.0.113.45:51846 -> 10.20.5.33:80
+          D  12/21-04:12:50.007713 [**] [1:1000034:1] "LOCAL beacon pattern" [**]
+             [Priority: 2] {TCP} 10.20.8.23:50114 -> 198.51.100.66:8443
+          E  04:13:15  host 10.20.5.36  severity: low
+             the web service process started a shell, which created a local administrator account
+          ```
+      - id: ex2
+        title: { en: "Inventory" }
+        body: |
+          ```text
+          Address      Role         Web server
+          10.20.5.31   web server   Apache, with the module, not updated
+          10.20.5.33   web server   Apache, with the module, not updated
+          10.20.5.34   web server   IIS
+          10.20.5.36   web server   IIS
+          10.20.8.23   workstation  -
+          ```
+    body:
+      count: 5
+      actions:
+        - { id: a, text: { en: "Alert A (target 10.20.5.31)" } }
+        - { id: b, text: { en: "Alert B (target 10.20.5.34)" } }
+        - { id: c, text: { en: "Alert C (target 10.20.5.33)" } }
+        - { id: d, text: { en: "Alert D (source 10.20.8.23)" } }
+        - { id: e, text: { en: "Alert E (host 10.20.5.36)" } }
+    answer:
+      sequence: [ e, d, c, b, a ]
+    explanation:
+      correct:
+        en: "E is a confirmed effect: a shell started by the web service has created an administrator, whatever the severity given by the agent. D is outgoing traffic without any blocking action, so it passed. In C, `would_drop` means that the packet was not dropped, and the target has the vulnerable module. In B, the same attack passed, but the target is an IIS server. A was dropped. The priority belongs to the rule and says nothing about the action or the target."
+    references:
+      - title: "Alert Logging - Snort 3 Rule Writing Guide"
+        url: https://docs.snort.org/start/alert_logging
+      - title: "Rule Actions - Snort 3 Rule Writing Guide"
+        url: https://docs.snort.org/rules/headers/actions
+
+  # ------------------------------------------------------------------ 9
+  - id: cbrfir-qz-31-09
+    objective: "3.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An intruder used the service account `svc-scan` to open a network session on FS01. The first line of the exhibit is the 4624 event of this session. The account is also used every night by legitimate tasks on several servers. All clocks are synchronized.
+
+        Which three records belong to this session? (Choose three.)
+    exhibits:
+      - id: ex1
+        title: { en: "Fields from the Security logs, account svc-scan" }
+        body: |
+          ```text
+          #  Time (UTC)  Computer  Event  Logon ID  Detail
+          -  02:31:07    FS01      4624   0x6B2F1A  LogonType 3, IpAddress 10.20.8.17
+          1  02:31:09    FS01      5140   0x6B2F1A  share \\*\Finance
+          2  02:31:30    FS01      5140   0x69D004  share \\*\Reports
+          3  02:32:15    FS02      5140   0x6B2F1A  share \\*\Finance
+          4  02:33:40    FS01      4697   0x6B2F1A  service HelperSvc
+          5  02:40:12    FS01      4663   0x6B2F1A  ReadData, D:\Finance\payroll.xlsx
+          -  03:05:00    FS01      (restart of the server)
+          6  04:12:30    FS01      5140   0x6B2F1A  share \\*\Reports
+          ```
+    shuffle: false
+    body:
+      choose: 3
+      options:
+        - { id: r1, text: { en: "Record 1" } }
+        - { id: r2, text: { en: "Record 2" } }
+        - { id: r3, text: { en: "Record 3" } }
+        - { id: r4, text: { en: "Record 4" } }
+        - { id: r5, text: { en: "Record 5" } }
+        - { id: r6, text: { en: "Record 6" } }
+    answer: { optionIds: [r1, r4, r5] }
+    explanation:
+      correct:
+        en: "A Logon ID identifies one session on one computer, and only until this computer restarts. Records 1, 4 and 5 have the Logon ID of the 4624 event, on the same computer and before the restart. They show that the session opened the Finance share, installed a service and read a file."
+      options:
+        r2: { en: "The account and the computer are the same, but the Logon ID is different. This is another session, for example the one of a legitimate task." }
+        r3: { en: "FS02 assigns its own Logon IDs. The same value on another computer is a coincidence and proves no link with the session on FS01." }
+        r6: { en: "The restart ended the session, and the values can be used again after it. A new 4624 event must be found for this record." }
+    references:
+      - title: "L (Security Glossary) - Win32 apps"
+        url: https://learn.microsoft.com/en-us/windows/win32/secgloss/l-gly
+      - title: "4624(S) An account was successfully logged on. - Windows 10"
+        url: https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4624
+
+  # ------------------------------------------------------------------ 10
+  - id: cbrfir-qz-31-10
+    objective: "3.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Four employees received a message with a link to a false logon page. Each link contains the name of its recipient. The exhibit shows all the records about this page and all the sign-ins of the four accounts from 08:00 to 10:00 UTC. The proxy decrypts the traffic of the office computers. Phones do not go through it. The public address of the company is 203.0.113.10, and no employee uses 198.51.100.77.
+
+        The playbook has three decisions:
+
+        - **Evict**: the intruder has entered the account.
+        - **Reset**: the intruder has the password but has not entered the account.
+        - **Close**: the records show neither of these two situations.
+
+        Which decisions follow from the records?
+    exhibits:
+      - id: ex1
+        title: { en: "Correlated records (UTC)" }
+        body: |
+          ```text
+          Proxy log, site login.example.net
+          08:02:40  mail gateway (link scanner)  GET  /s/brandt /s/osei /s/lopez /s/silva
+          08:15:12  PC of k.osei                 GET  /s/osei
+          08:15:58  PC of k.osei                 POST /s/osei  (logon form)
+          08:21:30  PC of t.silva                GET  /s/silva
+
+          Sign-in and audit log of the cloud mail service
+          08:16:20  k.osei    from 198.51.100.77  password accepted, second factor refused
+          08:40:05  m.lopez   from 198.51.100.77  success
+          08:44:10  m.lopez   new inbox rule: forward messages to an external address
+          09:00:31  t.silva   from 203.0.113.10   success
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Evict: k.osei. Reset: t.silva. Close: a.brandt and m.lopez." } }
+        - { id: b, text: { en: "Evict: k.osei and m.lopez. Reset: t.silva. Close: a.brandt." } }
+        - { id: c, text: { en: "Evict: m.lopez. Reset: k.osei. Close: a.brandt and t.silva." } }
+        - { id: d, text: { en: "Evict: m.lopez. Reset: a.brandt, k.osei and t.silva. Close: none." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "The account m.lopez was entered from 198.51.100.77, and a forwarding rule followed. The proxy shows no visit by this employee, but a phone does not go through it. The user k.osei sent the form, and the same address then used the right password, but the second factor stopped the sign-in. The user t.silva opened the page without sending the form and signed in from the company. For a.brandt, the only visit is that of the link scanner."
+      options:
+        a: { en: "This decision relies on the proxy only. The absence of m.lopez in this log is a limit of the source, and the sign-in log shows the intrusion." }
+        b: { en: "The sign-in to k.osei was refused at the second factor, so the intruder did not enter. Nothing shows that t.silva sent a password." }
+        d: { en: "The visit for a.brandt was made by the scanner of the mail gateway, and t.silva only displayed the page. No record shows that their passwords are known." }
+    references:
+      - title: "SP 800-61 Rev. 2, Computer Security Incident Handling Guide"
+        url: https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-61r2.pdf
+      - title: "Email Collection: Email Forwarding Rule, Sub-technique T1114.003"
+        url: https://attack.mitre.org/techniques/T1114/003/

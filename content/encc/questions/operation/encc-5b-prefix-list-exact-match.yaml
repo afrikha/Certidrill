@@ -1,0 +1,51 @@
+id: encc-5b-prefix-list-exact-match
+objective: "5.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    FOUNDRY-R1 must advertise its campus subnets to an AWS transit gateway. The BGP session is up, but `show ip bgp neighbors 169.254.77.1 advertised-routes` lists no prefix.
+
+    Based on the exhibits, which prefix-list entry corrects the problem?
+exhibits:
+  - id: ex1
+    title: { en: "FOUNDRY-R1 BGP table (extract)" }
+    body: |
+      ```text
+           Network          Next Hop            Metric LocPrf Weight Path
+       *>  10.172.1.0/24    10.172.0.1               2         32768 ?
+       *>  10.172.2.0/24    10.172.0.1               2         32768 ?
+       *>  10.172.3.0/24    10.172.0.1               3         32768 ?
+      ```
+  - id: ex2
+    title: { en: "FOUNDRY-R1 configuration (extract)" }
+    body: |
+      ```text
+      ip prefix-list TO-AWS seq 5 permit 10.172.0.0/16
+      !
+      router bgp 65077
+       address-family ipv4
+        redistribute ospf 7
+        neighbor 169.254.77.1 activate
+        neighbor 169.254.77.1 prefix-list TO-AWS out
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`permit 10.172.0.0/16 le 24`" } }
+    - { id: b, text: { en: "`permit 10.172.0.0/16 ge 25`" } }
+    - { id: c, text: { en: "`permit 10.172.0.0/16 le 23`" } }
+    - { id: d, text: { en: "`permit 10.172.0.0/24 le 32`" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "Without `ge` or `le`, the entry permits only the exact prefix 10.172.0.0/16, which isn't in the BGP table. The three /24 prefixes meet the implicit deny at the end of the list. With `le 24`, the entry permits every prefix of the /16 with a length of 16 to 24."
+  options:
+    b: { en: "This entry permits the lengths 25 to 32. The campus prefixes are /24." }
+    c: { en: "This entry stops at /23, so the /24 prefixes are still denied." }
+    d: { en: "This entry permits only prefixes inside 10.172.0.0/24, and none of the three is." }
+references:
+  - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - Connecting to a Service Provider Using External BGP [Cisco IOS XE 17] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_irg-external-sp-0.html
+  - title: "Command Reference, Cisco IOS XE Cupertino 17.9.x (Catalyst 9200 Switches) - IP Routing Commands [Cisco Catalyst 9200 Series Switches] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9200/software/release/17-9/command_reference/b_179_9200_cr/ip_routing_commands.html

@@ -1,0 +1,47 @@
+id: dcnauto-3c-py-mu-script-review
+objective: "3.3.2"
+type: multi
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A reviewer reads the script in the exhibit. It must add a description to each interface named on the command line that is not up, and the descriptions must survive a reload of N9K-1. The user has the role network-admin.
+
+    Which three defects should the reviewer report? (Choose three.)
+exhibits:
+  - id: ex1
+    title: { en: "Script" }
+    body: |
+      ```python
+      import json, sys
+      from cli import *
+      data = json.loads(clip('show interface brief'))
+      rows = data['TABLE_interface']['ROW_interface']
+      state = {row['interface']: row['state'] for row in rows}
+      for name in sys.argv[1:]:
+          if state.get(name) != 'up':
+              cli('configure terminal')
+              cli('interface ' + name)
+              cli('description to be checked')
+      ```
+body:
+  choose: 3
+  options:
+    - { id: a, text: { en: "`json.loads()` receives nothing, because `clip()` prints the output." } }
+    - { id: b, text: { en: "`sys.argv[1:]` skips the first interface of the command line." } }
+    - { id: c, text: { en: "The three configuration commands lose their mode between calls." } }
+    - { id: d, text: { en: "`state.get(name)` raises a `KeyError` for an unknown interface." } }
+    - { id: e, text: { en: "Nothing copies the running configuration to the startup configuration." } }
+    - { id: f, text: { en: "`from cli import *` does not import `clid()`, `cli()` or `clip()`." } }
+answer: { optionIds: [a, c, e] }
+explanation:
+  correct:
+    en: |
+      `clip()` returns nothing to Python, so the script needs `clid()` to read values. Each call of `cli()` starts without the mode of the previous one, so the three commands belong in one call, separated by ` ; `. The change goes only to the running configuration, so `cli('copy running-config startup-config')` is needed for the reload.
+  options:
+    b: { en: "Index 0 is the name of the script. The slice from index 1 contains all the arguments." }
+    d: { en: "`get()` returns `None` for a missing key. Only `state[name]` would raise the exception." }
+    f: { en: "This line imports the three functions. It is the form used in the guide." }
+references:
+  - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - Python API [Cisco Nexus 9000 Series Switches] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/m-python-api.html

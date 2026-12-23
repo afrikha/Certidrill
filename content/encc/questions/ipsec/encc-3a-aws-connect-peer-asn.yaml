@@ -1,0 +1,57 @@
+id: encc-3a-aws-connect-peer-asn
+objective: "3.1.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    C8K-A is a Catalyst 8000V in a VPC, connected to a transit gateway with a Transit Gateway Connect attachment. The GRE tunnel passes traffic between the inside addresses, but no BGP session comes up. The router configuration must keep AS 65310. The exhibits show the Connect peer and the router configuration.
+
+    What should the engineer do?
+exhibits:
+  - id: peer
+    title: { en: "Connect peer" }
+    body: |
+      ```text
+      Transit gateway ASN           64533
+      Transit gateway GRE address   10.212.0.14
+      Peer GRE address              10.37.4.20
+      BGP inside CIDR               169.254.120.8/29
+      Peer BGP address              169.254.120.9
+      Transit gateway BGP           169.254.120.10, 169.254.120.11
+      Peer ASN                      (not specified)
+      ```
+  - id: cfg
+    title: { en: "C8K-A configuration" }
+    body: |
+      ```text
+      interface Tunnel70
+       ip address 169.254.120.9 255.255.255.248
+       tunnel source 10.37.4.20
+       tunnel destination 10.212.0.14
+      !
+      router bgp 65310
+       neighbor 169.254.120.10 remote-as 64533
+       neighbor 169.254.120.10 ebgp-multihop 2
+       neighbor 169.254.120.11 remote-as 64533
+       neighbor 169.254.120.11 ebgp-multihop 2
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Change the remote AS of both neighbors to 65310 on C8K-A" } }
+    - { id: b, text: { en: "Configure next-hop-self on C8K-A for both neighbors" } }
+    - { id: c, text: { en: "Re-create the Connect peer with 65310 as the peer ASN" } }
+    - { id: d, text: { en: "Add a static route to 169.254.120.8/29 through Tunnel70" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "No peer ASN was entered, so AWS used the ASN of the transit gateway and expects an iBGP session. C8K-A opens the session from AS 65310, which does not match. The Connect peer has to carry the ASN of the appliance, 65310. The session is then eBGP, for which the TTL of 2 is already configured."
+  options:
+    a: { en: "The router would then expect AS 65310 from the transit gateway, which uses AS 64533. The session would still fail." }
+    b: { en: "This attribute matters for routes that an iBGP peer sends to the transit gateway. It has no effect on a session that does not open." }
+    d: { en: "The inside prefix is directly connected to Tunnel70, and the inside addresses already reach each other." }
+references:
+  - title: "Connect attachments and Connect peers in AWS Transit Gateway - Amazon VPC"
+    url: https://docs.aws.amazon.com/vpc/latest/tgw/tgw-connect.html
+  - title: "Create a Connect peer in AWS Transit Gateway - Amazon VPC"
+    url: https://docs.aws.amazon.com/vpc/latest/tgw/create-tgw-connect-peer.html

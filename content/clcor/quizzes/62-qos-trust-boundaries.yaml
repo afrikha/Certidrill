@@ -1,0 +1,450 @@
+chapter: 62-qos-trust-boundaries
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: clcor-qz-62-01
+    objective: "6.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The phones of a branch register over the WAN to a Unified CM 15 cluster at the head office. The WAN routers send the audio first. The SIP signaling, the messages that start and end the calls, has no class of its own and waits with the web traffic.
+
+        What do users notice when the WAN link is full?
+    body:
+      options:
+        - { id: a, text: { en: "Gaps in the calls in progress, but new calls that start at once" } }
+        - { id: b, text: { en: "Clear calls in progress, but new calls that start slowly" } }
+        - { id: c, text: { en: "No difference, because signaling needs very little bandwidth" } }
+        - { id: d, text: { en: "An echo in all the calls, because the signaling is late" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "Audio and signaling are separate streams, and each needs its own treatment. Here the audio is protected and the signaling isn't. A class with a small guaranteed bandwidth is enough for the signaling."
+      options:
+        a: { en: "The audio is sent first, so the calls in progress stay clear. It is the signaling that waits." }
+        c: { en: "Its low rate doesn't help. In a full default class, a small message waits or is dropped like the others." }
+        d: { en: "The signaling carries no sound. Late SIP messages can't create an echo." }
+    references:
+      - title: "Preferred Architecture for Cisco Collaboration 14 Enterprise On-Premises Deployments, CVD - Bandwidth Management"
+        url: https://www.cisco.com/c/en/us/td/docs/solutions/CVD/Collaboration/enterprise/14/collbcvd/bwmgmt.html
+      - title: "RFC 4594: Configuration Guidelines for DiffServ Service Classes"
+        url: https://www.rfc-editor.org/rfc/rfc4594.txt
+
+  # ------------------------------------------------------------------ 2
+  - id: clcor-qz-62-02
+    objective: "6.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A phone of a Unified CM 15 system sends voice in tagged Ethernet frames with CoS 5. Its IP packets have DSCP 46. Router R1 receives a frame, removes the Ethernet header and sends the packet over a WAN link without VLAN tags. No device changes the DSCP.
+
+        What can router R2, at the other end of the link, use to recognize the voice?
+    body:
+      options:
+        - { id: a, text: { en: "The CoS value 5 only" } }
+        - { id: b, text: { en: "Both the CoS and the DSCP" } }
+        - { id: c, text: { en: "Neither the CoS nor the DSCP" } }
+        - { id: d, text: { en: "The DSCP value 46 only" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "The DSCP is in the IP header and travels with the packet from end to end, unless a device rewrites it. CoS lives on one Ethernet link at a time, and only in a tagged frame. This is why the DSCP is the reference between sites."
+      options:
+        a: { en: "CoS is a field of the VLAN tag. It disappeared with the Ethernet header on R1." }
+        b: { en: "Only one of them is in the IP header. The WAN link has no VLAN tags, so it carries no CoS." }
+        c: { en: "R1 removes the Ethernet header, not the IP header. The DSCP is still there." }
+    references:
+      - title: "Quality of Service Configuration Guide, Cisco IOS XE Dublin 17.12.x (Catalyst 9300 Switches) - Configuring QoS [Cisco Catalyst 9300 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-12/configuration_guide/qos/b_1712_qos_9300_cg/configuring_qos.html
+
+  # ------------------------------------------------------------------ 3
+  - id: clcor-qz-62-03
+    objective: "6.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        In a company with Unified CM 15, computers with a soft client (a program that makes calls) send all their packets with DSCP 0. A design proposes that only the WAN router recognizes the audio and writes EF. All the switches between the computers and this router have queues that read the DSCP.
+
+        What is the weakness of this design?
+    body:
+      options:
+        - { id: a, text: { en: "The audio crosses the switches without its marking" } }
+        - { id: b, text: { en: "A router can write a DSCP only on the packets that it creates" } }
+        - { id: c, text: { en: "The WAN queue reads the DSCP before the router writes it" } }
+        - { id: d, text: { en: "The phones of the other site ignore audio that was marked late" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "Up to the WAN router, the audio waits with the ordinary traffic in every switch. The marking should be decided as close as possible to the source, on the access switch. After that, each device only has to read the DSCP."
+      options:
+        b: { en: "A router can classify and mark the packets that it receives, with an input policy." }
+        c: { en: "An input policy marks the packet when it arrives. The output queue reads the new value." }
+        d: { en: "A phone plays the audio that it receives, whatever the DSCP is." }
+    references:
+      - title: "Preferred Architecture for Cisco Collaboration 14 Enterprise On-Premises Deployments, CVD - Bandwidth Management"
+        url: https://www.cisco.com/c/en/us/td/docs/solutions/CVD/Collaboration/enterprise/14/collbcvd/bwmgmt.html
+
+  # ------------------------------------------------------------------ 4
+  - id: clcor-qz-62-04
+    objective: "6.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An office uses Webex Calling. Its WAN router has a class for signaling, which matches CS3. The desk phones use it, but the signaling of the Webex App stays in the default class. The exhibit shows the traffic at the ports of the access switch.
+
+        What should the engineer add to the input policy of the access switch?
+    exhibits:
+      - id: ex1
+        title: { en: "Signaling toward Webex Calling" }
+        body:
+          en: |
+            ```text
+            Sender        Protocol   Source port        Destination port   DSCP
+            Desk phones   TCP        5060-5280          8934               24 (CS3)
+            Webex App     TCP        chosen by the OS   8934               0
+            Web browser   TCP        chosen by the OS   443                0
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "A class for TCP source ports 5060 to 5280, set to CS3" } }
+        - { id: b, text: { en: "A class for DSCP 0, set to CS3" } }
+        - { id: c, text: { en: "A class for TCP destination port 8934, set to CS3" } }
+        - { id: d, text: { en: "A class for UDP destination port 8934, set to CS3" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "The app doesn't mark its signaling, so the network must recognize it. Its source port changes from one computer to the other, but its destination port is always 8934. The access switch can write CS3 there, and the class of the WAN router then matches."
+      options:
+        a: { en: "These are the source ports of the desk phones, which already send CS3. The app uses other source ports." }
+        b: { en: "All the web traffic has DSCP 0 too. It would fill the class for signaling." }
+        d: { en: "This signaling uses TCP. A class for UDP would match none of its packets." }
+    references:
+      - title: "Port Reference Information for Webex Calling"
+        url: https://help.webex.com/en-us/article/b2exve/Port-Reference-Information-for-Webex-Calling
+
+  # ------------------------------------------------------------------ 5
+  - id: clcor-qz-62-05
+    objective: "6.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A port of a Catalyst 9300 has the command `trust device cisco-phone` and no QoS policy. The switch has detected a Cisco IP phone on it, registered to Unified CM 15. A visitor unplugs the phone and connects a laptop directly to the port. The laptop sends a file copy marked EF.
+
+        What does the switch do?
+    body:
+      options:
+        - { id: a, text: { en: "It still trusts the port, because the command stays in the configuration" } }
+        - { id: b, text: { en: "It still trusts EF, but refuses any other DSCP value" } }
+        - { id: c, text: { en: "It shuts the port down until the phone comes back" } }
+        - { id: d, text: { en: "It no longer trusts the port, because it detects no phone" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "This is conditional trust. The switch detects the phone with CDP, Cisco's discovery protocol. When it no longer detects a phone, it disables the trust, so that nobody can misuse the priority queue by taking the place of the phone."
+      options:
+        a: { en: "The command makes the trust depend on the phone. It doesn't trust the port itself." }
+        b: { en: "The feature decides on the trust of the port. It has no list of accepted values." }
+        c: { en: "The laptop stays connected. The feature changes the trust, not the state of the port." }
+    references:
+      - title: "Quality of Service Configuration Guide, Cisco IOS XE Dublin 17.12.x (Catalyst 9300 Switches) - Configuring QoS [Cisco Catalyst 9300 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-12/configuration_guide/qos/b_1712_qos_9300_cg/configuring_qos.html
+
+  # ------------------------------------------------------------------ 6
+  - id: clcor-qz-62-06
+    objective: "6.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Port GigabitEthernet1/0/10 of a Catalyst 9300 connects a phone of a Unified CM 15 system, with a computer behind it. The exhibit shows the input policy of the port. The switch uses the first class that a packet matches.
+
+        Which three packets leave the policy with a DSCP that differs from the one they had? (Choose three.)
+    exhibits:
+      - id: ex1
+        title: { en: "Input policy" }
+        body:
+          en: |
+            ```text
+            ip access-list extended PHONE-MEDIA
+             permit udp any range 17000 17999 any
+            ip access-list extended SOFT-AUDIO
+             permit udp any range 3000 3999 any
+            ip access-list extended SIP
+             permit tcp any any range 5060 5061
+            class-map match-all PHONE-AUDIO
+             match access-group name PHONE-MEDIA
+             match dscp ef
+            class-map match-all PHONE-VIDEO
+             match access-group name PHONE-MEDIA
+             match dscp af41
+            class-map match-any APP-AUDIO
+             match access-group name SOFT-AUDIO
+            class-map match-any SIGNALING
+             match access-group name SIP
+            ```
+      - id: ex2
+        title: { en: "Policy map" }
+        body:
+          en: |
+            ```text
+            policy-map ACCESS-IN
+             class PHONE-AUDIO
+              set dscp ef
+             class PHONE-VIDEO
+              set dscp af41
+             class APP-AUDIO
+              set dscp ef
+             class SIGNALING
+              set dscp cs3
+             class class-default
+              set dscp default
+            ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "UDP, source port 17020, DSCP 46" } }
+        - { id: b, text: { en: "TCP, destination port 445, DSCP 46" } }
+        - { id: c, text: { en: "UDP, source port 17044, DSCP 34" } }
+        - { id: d, text: { en: "TCP, destination port 5061, DSCP 0" } }
+        - { id: e, text: { en: "UDP, source port 17060, DSCP 0" } }
+        - { id: f, text: { en: "UDP, source port 3040, DSCP 0" } }
+    answer: { optionIds: [b, d, f] }
+    explanation:
+      correct:
+        en: "The file copy on port 445 matches no class for calls, so `class-default` changes 46 to 0. The SIP message to port 5061 changes from 0 to 24, and the audio of the soft client from 0 to 46. In the match-all classes, the port and the DSCP must both be right."
+      options:
+        a: { en: "PHONE-AUDIO matches the port and the DSCP. It writes the value that the packet already has." }
+        c: { en: "PHONE-VIDEO matches both conditions and writes AF41, which is 34: nothing changes." }
+        e: { en: "The port is right, but the DSCP matches neither 46 nor 34. The packet goes to `class-default` and keeps the value 0." }
+    references:
+      - title: "Preferred Architecture for Cisco Collaboration 14 Enterprise On-Premises Deployments, CVD - Bandwidth Management"
+        url: https://www.cisco.com/c/en/us/td/docs/solutions/CVD/Collaboration/enterprise/14/collbcvd/bwmgmt.html
+      - title: "Quality of Service Configuration Guide, Cisco IOS XE Dublin 17.12.x (Catalyst 9300 Switches) - Configuring QoS [Cisco Catalyst 9300 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-12/configuration_guide/qos/b_1712_qos_9300_cg/configuring_qos.html
+
+  # ------------------------------------------------------------------ 7
+  - id: clcor-qz-62-07
+    objective: "6.2.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        An on-premises Unified CM 15 system has wireless phones in four buildings, with different equipment. An engineer captures the audio of one call in each building. "UP" is the user priority of the Wi-Fi frame. Audio should have DSCP 46 on the cable and UP 6 on the air, in both directions.
+
+        Match each cause to the building where it explains the values. Each cause is used once or not at all.
+    exhibits:
+      - id: ex1
+        title: { en: "Audio packets around the access point (AP)" }
+        body:
+          en: |
+            ```text
+                         From the network to the phone    From the phone to the network
+                         DSCP before     UP on            UP on     DSCP in the    DSCP after
+                         the AP          the air          the air   Wi-Fi frame    the AP
+            Building 1   46              6                6         46             48
+            Building 2   46              5                6         46             46
+            Building 3   46              6                0         46             46
+            Building 4   0               0                6         46             46
+            ```
+    body:
+      reuse: false
+      items:
+        - { id: ap3, text: { en: "The access point copies the first three bits of the DSCP into the UP" } }
+        - { id: apx8, text: { en: "The access point multiplies the UP by 8 to write the DSCP" } }
+        - { id: wired, text: { en: "A wired device erases the marking before the access point" } }
+        - { id: client, text: { en: "The phone chooses a wrong UP for its own frames" } }
+        - { id: busy, text: { en: "Too many phones share one radio channel" } }
+        - { id: cs3, text: { en: "The phone gives its audio the marking of the signaling" } }
+      targets:
+        - { id: t1, text: { en: "Building 1" } }
+        - { id: t2, text: { en: "Building 2" } }
+        - { id: t3, text: { en: "Building 3" } }
+        - { id: t4, text: { en: "Building 4" } }
+    answer:
+      mapping:
+        t1: apx8
+        t2: ap3
+        t3: client
+        t4: wired
+    explanation:
+      correct:
+        en: "Building 1: the UP 6 is right, but 6 x 8 = 48 replaces 46 on the cable. Building 2: 46 is 101110 in binary, and its first three bits, 101, give UP 5, the video category. Building 3: the phone itself sends with UP 0 a packet that it marked 46. Building 4: the value is already 0 when the packet reaches the access point."
+      options:
+        busy: { en: "A busy channel delays the frames, but it changes neither the DSCP nor the UP." }
+        cs3: { en: "The signaling uses CS3, thus 24. This value appears in no capture." }
+    references:
+      - title: "RFC 8325: Mapping Diffserv to IEEE 802.11"
+        url: https://www.rfc-editor.org/rfc/rfc8325.txt
+
+  # ------------------------------------------------------------------ 8
+  - id: clcor-qz-62-08
+    objective: "6.3.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        An access switch must mark the traffic of a meeting room according to the exhibit. The input policy tests its classes from top to bottom, and a packet uses the first class that it matches. Every class matches only the conditions named in its line. The devices are used with Unified CM 15.
+
+        Which five classes give the marking of the exhibit, and in which order must the switch test them? To answer, move the appropriate classes from the list to the answer area and arrange them in the correct order.
+    exhibits:
+      - id: ex1
+        title: { en: "Marking to obtain (the ports are source ports)" }
+        body:
+          en: |
+            ```text
+            Traffic                                                   DSCP
+            Room system 10.1.5.20, UDP 17000-17999, received EF       EF
+            Room system 10.1.5.20, UDP 17000-17999, other DSCP        AF41
+            Other devices of 10.1.5.0/24, UDP 17000-17999, any DSCP   AF42
+            All other UDP packets of 10.1.5.0/24, any DSCP            AF21
+            Everything else                                           0
+            ```
+    body:
+      count: 5
+      actions:
+        - { id: sub, text: { en: "UDP from 10.1.5.0/24: set AF21" } }
+        - { id: host, text: { en: "UDP ports 17000-17999 from 10.1.5.20: set AF41" } }
+        - { id: anyport, text: { en: "UDP ports 17000-17999 from any address: set AF41" } }
+        - { id: rest, text: { en: "All packets: set 0" } }
+        - { id: hostef, text: { en: "UDP ports 17000-17999 from 10.1.5.20 with DSCP EF: set EF" } }
+        - { id: subport, text: { en: "UDP ports 17000-17999 from 10.1.5.0/24: set AF42" } }
+        - { id: subef, text: { en: "UDP from 10.1.5.0/24 with DSCP EF: set EF" } }
+    answer:
+      sequence: [hostef, host, subport, sub, rest]
+    explanation:
+      correct:
+        en: "Each class here is a part of the next one, so the most precise class must come first. If the class of the subnet came before those of the room system, the room system would get AF42. The class for all packets comes last: anywhere else, it would hide the classes below it."
+      options:
+        anyport: { en: "Devices outside 10.1.5.0/24 would get AF41. The exhibit gives them 0." }
+        subef: { en: "A computer of the subnet could enter the voice queue by writing EF. The exhibit trusts EF only from the room system." }
+    references:
+      - title: "Preferred Architecture for Cisco Collaboration 14 Enterprise On-Premises Deployments, CVD - Bandwidth Management"
+        url: https://www.cisco.com/c/en/us/td/docs/solutions/CVD/Collaboration/enterprise/14/collbcvd/bwmgmt.html
+      - title: "Quality of Service Configuration Guide, Cisco IOS XE Dublin 17.12.x (Catalyst 9300 Switches) - Configuring QoS [Cisco Catalyst 9300 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-12/configuration_guide/qos/b_1712_qos_9300_cg/configuring_qos.html
+
+  # ------------------------------------------------------------------ 9
+  - id: clcor-qz-62-09
+    objective: "6.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company with Unified CM 15 has room systems and soft clients on laptops. When the video class of the WAN is nearly full, the picture of the room systems must stay good, and the picture of the soft clients may lose quality. No other traffic may suffer. Today, both pictures break up together.
+
+        Based on the exhibit, which change meets the requirement?
+    exhibits:
+      - id: ex1
+        title: { en: "Present configuration" }
+        body:
+          en: |
+            ```text
+            Unified CM        room systems: picture AF41
+                              soft clients: picture AF41
+
+            Access switch,    UDP ports of the room systems, DSCP AF41 -> set AF41
+            input policy      UDP ports of the soft clients, any DSCP  -> set AF41
+
+            WAN router,       one queue for AF41 and AF42
+            class VIDEO       early drop: AF42 first, AF41 only if the queue still grows
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Set AF42 for the picture of soft clients in Unified CM" } }
+        - { id: b, text: { en: "Set AF42 for the picture of soft clients on the access switch" } }
+        - { id: c, text: { en: "Set EF for the picture of room systems on the access switch" } }
+        - { id: d, text: { en: "Set AF42 for the picture of room systems on the access switch" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The WAN router can treat the two pictures differently only if their markings differ. Here the access switch gives AF41 to both. With AF42 on the soft clients, the router drops their packets first, and they lower their bit rate. The change must be made on the last device that writes the DSCP."
+      options:
+        a: { en: "The soft clients would write AF42, but the access switch replaces every value from these ports with AF41." }
+        c: { en: "The picture would enter the priority queue and take the room of the audio, which must not suffer." }
+        d: { en: "This is the wrong way around: the router would drop the picture of the room systems first." }
+    references:
+      - title: "Preferred Architecture for Cisco Collaboration 14 Enterprise On-Premises Deployments, CVD - Bandwidth Management"
+        url: https://www.cisco.com/c/en/us/td/docs/solutions/CVD/Collaboration/enterprise/14/collbcvd/bwmgmt.html
+
+  # ------------------------------------------------------------------ 10
+  - id: clcor-qz-62-10
+    objective: "6.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Paul uses a soft client of a Unified CM 15 system on a Wi-Fi laptop at site A. He speaks to a colleague who has a video phone at site B. When the networks are busy, Paul hears gaps. The colleague hears Paul well, but the picture of Paul breaks up. The access point passes his packets to the switch without a tunnel. On a port without a policy, the switch keeps the DSCP that it receives. The WAN routers and the access point treat EF, AF41 and AF42 correctly, and site B sends the right markings.
+
+        Based on the exhibits, which two changes to the access switch of site A are needed? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Ports of the call" }
+        body:
+          en: |
+            ```text
+            Sender         Stream    UDP source port   UDP destination port
+            Paul           audio     3012              17010
+            Paul           picture   5012              17012
+            Colleague      audio     17010             3012
+            Colleague      picture   17012             5012
+            ```
+      - id: ex2
+        title: { en: "Access switch of site A" }
+        body:
+          en: |
+            ```text
+            ip access-list extended SOFT-AUDIO
+             permit udp any range 3000 3999 any
+            ip access-list extended SOFT-VIDEO
+             permit udp any any range 5000 5999
+            !
+            policy-map ACCESS-IN
+             class AUDIO-IN            (matches SOFT-AUDIO)
+              set dscp ef
+             class VIDEO-IN            (matches SOFT-VIDEO)
+              set dscp af42
+             class class-default
+              set dscp default
+            !
+            interface GigabitEthernet1/0/5
+             description access point
+             service-policy input ACCESS-IN
+            interface TenGigabitEthernet1/1/1
+             description uplink to the WAN router
+             service-policy input ACCESS-IN
+            ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Match UDP 5000-5999 as source ports in SOFT-VIDEO" } }
+        - { id: b, text: { en: "Match UDP 3000-3999 as destination ports in SOFT-AUDIO" } }
+        - { id: c, text: { en: "Attach ACCESS-IN to the uplink in the output direction too" } }
+        - { id: d, text: { en: "Remove the policy ACCESS-IN from the uplink" } }
+        - { id: e, text: { en: "Add a class with a priority queue to ACCESS-IN" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: "On the uplink, the audio of the colleague has the source port 17010. ACCESS-IN doesn't know this port and sets the DSCP to 0, so the access point sends the audio to Paul as ordinary traffic. The uplink comes from a managed network and should keep its markings. In the other direction, SOFT-VIDEO looks for 5000 to 5999 in the destination port, but Paul's picture has them as source ports: it gets 0 as well."
+      options:
+        b: { en: "Paul's audio leaves from these source ports, so the present line is right. The colleague hears Paul well." }
+        c: { en: "The policy already works where Paul's packets enter. A second pass with the same access lists would make the same choice." }
+        e: { en: "An input policy classifies and marks. Queues work at the output, and the WAN routers already have the right ones." }
+    references:
+      - title: "Preferred Architecture for Cisco Collaboration 14 Enterprise On-Premises Deployments, CVD - Bandwidth Management"
+        url: https://www.cisco.com/c/en/us/td/docs/solutions/CVD/Collaboration/enterprise/14/collbcvd/bwmgmt.html
+      - title: "Quality of Service Configuration Guide, Cisco IOS XE Dublin 17.12.x (Catalyst 9300 Switches) - Configuring QoS [Cisco Catalyst 9300 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-12/configuration_guide/qos/b_1712_qos_9300_cg/configuring_qos.html

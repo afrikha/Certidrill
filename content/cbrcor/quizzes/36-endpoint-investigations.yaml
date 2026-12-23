@@ -1,0 +1,458 @@
+chapter: 36-endpoint-investigations
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: cbrcor-qz-36-01
+    objective: "3.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A suspicious desktop is on, and nothing has been collected yet. One technician wants to shut it down from the operating system. Another wants to unplug it.
+
+        Which evidence is lost with both methods?
+    body:
+      options:
+        - { id: a, text: { en: "The browser history of the user" } }
+        - { id: b, text: { en: "The temporary files on the disk" } }
+        - { id: c, text: { en: "The security log of the system" } }
+        - { id: d, text: { en: "The contents of the memory" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Memory is volatile: it disappears when the computer is powered down, whatever the method. NIST SP 800-86 therefore recommends collecting the volatile data before deciding how to stop the computer. Network isolation often avoids this decision, because the computer stays on.
+      options:
+        a: { en: "The history is stored on the disk. It's still there after a shutdown or a power cut." }
+        b: { en: "A normal shutdown can delete them, but removing the power keeps them as they are." }
+        c: { en: "The log is a file on the disk. The next analysis of the disk finds it with both methods." }
+    references:
+      - title: "Guide to Integrating Forensic Techniques into Incident Response"
+        url: https://csrc.nist.gov/pubs/sp/800/86/final
+
+  # ------------------------------------------------------------------ 2
+  - id: cbrcor-qz-36-02
+    objective: "3.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        After a compromise, a team uses the EDR console to search 640 computers for the hash of a malicious file. The file is found on 3 computers and isn't found on 589. The other 48, mostly laptops, didn't answer.
+
+        How should the report describe these 48 computers?
+    body:
+      options:
+        - { id: a, text: { en: "Clean, because no sign was found on them" } }
+        - { id: b, text: { en: "Unknown, to be searched again when they connect" } }
+        - { id: c, text: { en: "Compromised, because their agent was disabled" } }
+        - { id: d, text: { en: "Out of scope, because they weren't on the network" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          No answer isn't a negative result. These computers may be off, asleep or away, and one of them may hold the same file. The scope stays open until each one has answered or has been examined in another way.
+      options:
+        a: { en: "No search ran on them, so nothing says that they are clean." }
+        c: { en: "A computer that is off gives the same silence. This conclusion needs evidence." }
+        d: { en: "A laptop can be compromised on any network, and it will come back to the company's network." }
+    references:
+      - title: "Guide to Malware Incident Prevention and Handling for Desktops and Laptops"
+        url: https://csrc.nist.gov/pubs/sp/800/83/r1/final
+      - title: "Incident Response Recommendations and Considerations for Cybersecurity Risk Management: A CSF 2.0 Community Profile"
+        url: https://csrc.nist.gov/pubs/sp/800/61/r3/final
+
+  # ------------------------------------------------------------------ 3
+  - id: cbrcor-qz-36-03
+    objective: "3.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The SIEM shows an EDR alert about a laptop. The laptop was offline until this morning, and its agent then sent the events that it had kept. All the clocks are correct.
+
+        Where should the analyst look for the actions that led to the alert?
+    exhibits:
+      - id: ex1
+        title: { en: "Alert and connections of the laptop (UTC)" }
+        body: |
+          ```text
+          Alert      Unknown program started, LT-0418
+          Event time            2026-12-14 22:40:09
+          Received by the SIEM  2026-12-16 08:31:52
+
+          VPN sessions of LT-0418
+          2026-12-11 08:02 to 17:20
+          2026-12-16 08:30 to (still open)
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "In the laptop's EDR events, around 22:40 on December 14" } }
+        - { id: b, text: { en: "In the laptop's EDR events, around 08:31 on December 16" } }
+        - { id: c, text: { en: "In the office firewall logs, around 22:40 on December 14" } }
+        - { id: d, text: { en: "In the office firewall logs, around 08:31 on December 16" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The program started at the time of the event, not at the time of arrival. At 22:40 on December 14, the laptop had no VPN session, so it was on another network. Only its own agent recorded what happened just before.
+      options:
+        b: { en: "At this time, the agent sent the events that it had kept for more than a day. The program had started long before." }
+        c: { en: "The period is right, but the laptop's traffic didn't cross the office firewall: no VPN session was open." }
+        d: { en: "The firewall sees the laptop again at this time, but only the delivery of old events coincides with it." }
+    references:
+      - title: "Event indexing delay"
+        url: https://help.splunk.com/en/splunk-enterprise/administer/troubleshoot/10.0/data-acquisition-problems/event-indexing-delay
+      - title: "Guide to Malware Incident Prevention and Handling for Desktops and Laptops"
+        url: https://csrc.nist.gov/pubs/sp/800/83/r1/final
+
+  # ------------------------------------------------------------------ 4
+  - id: cbrcor-qz-36-04
+    objective: "3.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An alert concerns 10.20.8.77, an address that isn't in the inventory. The wired device must be located before anyone decides how to contain it. The analyst has the output in the exhibit. SW1 is the gateway of the subnet.
+
+        What should the analyst do next?
+    exhibits:
+      - id: ex1
+        title: { en: "Commands on SW1 (extracts)" }
+        body: |
+          ```text
+          SW1# show ip arp 10.20.8.77
+          Protocol  Address      Age (min)  Hardware Addr   Type   Interface
+          Internet  10.20.8.77           3  0000.5e00.5377  ARPA   Vlan208
+
+          SW1# show mac address-table address 0000.5e00.5377
+          Vlan    Mac Address       Type        Ports
+           208    0000.5e00.5377    DYNAMIC     Te1/1/2
+
+          SW1# show cdp neighbors
+          Device ID    Local Intrfce    Capability    Port ID
+          SW3          Ten 1/1/2        S I           Ten 1/1/1
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Shut down port Te1/1/2 of SW1, where the device is connected" } }
+        - { id: b, text: { en: "Go to port Te1/1/1 of SW3, where the device is connected" } }
+        - { id: c, text: { en: "Search for 0000.5e00.5377 in the MAC address table of SW3" } }
+        - { id: d, text: { en: "Search for 10.20.8.77 in the MAC address table of SW3" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          SW1 learns the MAC address on Te1/1/2, and CDP shows that this port leads to another switch, SW3. The device is therefore behind SW3. The same lookup on SW3 gives the access port, or the next switch to examine.
+      options:
+        a: { en: "This port is the link to SW3. Shutting it down would cut every device behind SW3 without locating the right one." }
+        b: { en: "This is the other end of the same link between the two switches, not an access port." }
+        d: { en: "A MAC address table contains VLANs, MAC addresses and ports. It has no IP address." }
+    references:
+      - title: "Troubleshoot MAC Address Flap Notification Error"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/syslog/221140-troubleshoot-mac-address-flap-notificati.html
+
+  # ------------------------------------------------------------------ 5
+  - id: cbrcor-qz-36-05
+    objective: "3.5.1"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The threat defense app reports a risky app on an employee's own phone, which also opens company mail. The employee refuses any examination of the phone. The company's policy gives the security team rights over company accounts, applications and data only.
+
+        Which two actions can the team take without the employee's agreement? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Reset the phone to its factory settings" } }
+        - { id: b, text: { en: "Block the phone's access to company applications" } }
+        - { id: c, text: { en: "Extract the phone's content with a forensic tool" } }
+        - { id: d, text: { en: "Ask the mobile operator for the user's text messages" } }
+        - { id: e, text: { en: "Read the sign-in logs of the user's company account" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          The company decides who opens its applications, and it owns the logs of its accounts. Blocking the access contains the risk, and the sign-in logs show whether someone else used the account. For the content of the phone, the team asks the legal department.
+      options:
+        a: { en: "A reset would erase private data that the policy doesn't cover, together with the evidence." }
+        c: { en: "The content of the phone is private, and the employee has refused the examination." }
+        d: { en: "Private messages aren't company data. The policy gives no right to them." }
+    references:
+      - title: "Guidelines for Managing the Security of Mobile Devices in the Enterprise"
+        url: https://csrc.nist.gov/pubs/sp/800/124/r2/final
+
+  # ------------------------------------------------------------------ 6
+  - id: cbrcor-qz-36-06
+    objective: "3.5.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Five desktops that are still on are suspected of a compromise. The team stops ongoing damage before anything else. When there is none, it protects first the evidence that would be lost or changed. Desktops C, D and E must go to a laboratory today, turned off.
+
+        Match each desktop with the next step. Each step can be used once or not at all.
+    exhibits:
+      - id: ex1
+        title: { en: "State of the five desktops" }
+        body: |
+          ```text
+          Desktop  Network    Volatile data  Facts
+          A        connected  not collected  No damage seen; collection takes 5 minutes
+          B        connected  not collected  Large upload of client files in progress
+          C        isolated   collected      Disk encrypted; no copy of the recovery key
+          D        isolated   collected      Disk not encrypted; the malware deletes its
+                                             temporary files when the system shuts down
+          E        isolated   collected      Disk not encrypted; database files are open;
+                                             the malware does nothing at shutdown;
+                                             temporary files are of no interest
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: power, text: { en: "Remove the power" } }
+        - { id: scan, text: { en: "Restart it, then run a full antivirus scan" } }
+        - { id: iso, text: { en: "Isolate it, then collect its volatile data" } }
+        - { id: grace, text: { en: "Shut it down from the operating system" } }
+        - { id: vol, text: { en: "Collect its volatile data, then isolate it" } }
+        - { id: key, text: { en: "Save the recovery key" } }
+      targets:
+        - { id: t1, text: { en: "Desktop A" } }
+        - { id: t2, text: { en: "Desktop B" } }
+        - { id: t3, text: { en: "Desktop C" } }
+        - { id: t4, text: { en: "Desktop D" } }
+        - { id: t5, text: { en: "Desktop E" } }
+    answer:
+      mapping: { t1: vol, t2: iso, t3: key, t4: power, t5: grace }
+    explanation:
+      correct:
+        en: |
+          A is stable, so its connections and memory are collected before the isolation changes them. B is losing data now, so the isolation comes first. C could become unreadable once it's off, so the key is needed before any stop. D would lose evidence in a normal shutdown, and removing the power keeps the temporary files. E has open database files that a power cut could corrupt, and nothing to fear from a normal shutdown.
+      options:
+        scan: { en: "A restart destroys the memory of A and B. For C, D and E, a scan on the running system changes the disk that the laboratory must examine." }
+    references:
+      - title: "Guide to Integrating Forensic Techniques into Incident Response"
+        url: https://csrc.nist.gov/pubs/sp/800/86/final
+
+  # ------------------------------------------------------------------ 7
+  - id: cbrcor-qz-36-07
+    objective: "3.5.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A malicious app was installed on N. Berg's phone. Its only way to read the data of other apps was the accessibility service. While this service was on, the app could read the text typed on the phone and the text shown on its screen. The user's local time is UTC+1.
+
+        Which two passwords could the app have read? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "MDM record and interview of the user" }
+        body: |
+          ```text
+          MDM record (UTC)
+          2026-12-14 18:20  App installed from a web page
+          2026-12-15 07:05  Accessibility service turned on for the app
+          2026-12-17 12:00  App removed
+
+          Interview (local time)
+          Payroll         2026-12-14 20:10  typed on the phone
+          VPN             2026-12-15 07:30  typed on the phone
+          Webmail         2026-12-16 10:30  typed on the company laptop
+          Backup console  2026-12-16 22:10  shown on the phone by a password manager
+          CRM             2026-12-17 12:40  typed on the phone
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Payroll" } }
+        - { id: b, text: { en: "VPN" } }
+        - { id: c, text: { en: "Webmail" } }
+        - { id: d, text: { en: "Backup console" } }
+        - { id: e, text: { en: "CRM" } }
+    answer: { optionIds: [d, e] }
+    explanation:
+      correct:
+        en: |
+          In local time, the service was on from 08:05 on December 15 to 13:00 on December 17. The CRM password was typed 20 minutes before the app was removed. The password of the backup console was never typed on the phone, but it was shown on the screen during this period. Both must be changed first, from another device. A cautious team may then change the others too.
+      options:
+        a: { en: "The app was already installed, but its accessibility service was turned on only the next morning." }
+        b: { en: "07:30 local time is 06:30 UTC, 35 minutes before the service was turned on." }
+        c: { en: "The password was typed on another device. The app saw only the phone." }
+    references:
+      - title: "Abuse Accessibility Features, Technique T1453 - Mobile | MITRE ATT&CK®"
+        url: https://attack.mitre.org/techniques/T1453/
+      - title: "Input Capture: Keylogging, Sub-technique T1417.001 - Mobile | MITRE ATT&CK®"
+        url: https://attack.mitre.org/techniques/T1417/001/
+
+  # ------------------------------------------------------------------ 8
+  - id: cbrcor-qz-36-08
+    objective: "3.5.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        Malware runs on a door controller. It causes no damage at the moment, and the building manager accepts the work described in the exhibit. The team wants to keep the evidence, prevent a new infection at every moment of the repair and end with a trusted device.
+
+        Which six actions are needed, in which order? Move the appropriate actions to the answer area and arrange them in the correct order.
+    exhibits:
+      - id: ex1
+        title: { en: "What the team knows about the controller" }
+        body: |
+          ```text
+          Entry        Telnet from the internet, with the factory password
+          Infection    returns within minutes if the internet can reach Telnet
+                       and the password is the factory one
+          Malware      in memory only; stops its traffic as soon as its network
+                       access is restricted
+          Doors        need the management server only
+          Reset        restarts the device, erases its settings, restores the
+                       factory password
+          Firmware 3.2 installs only on a device that has just been reset;
+                       restores the factory password; first version in which
+                       Telnet can be turned off
+          ```
+    body:
+      count: 6
+      actions:
+        - { id: fw, text: { en: "Install firmware 3.2 from the vendor" } }
+        - { id: lift, text: { en: "Remove the network restriction and watch the device" } }
+        - { id: cap, text: { en: "Capture its traffic at the switch and export its settings" } }
+        - { id: agent, text: { en: "Install an EDR agent on the device" } }
+        - { id: pw, text: { en: "Set a new password and turn off Telnet" } }
+        - { id: acl, text: { en: "Permit only its traffic with the management server" } }
+        - { id: reset, text: { en: "Reset the device to its factory settings" } }
+        - { id: reboot, text: { en: "Restart the device to remove the malware from memory" } }
+    answer:
+      sequence: [cap, acl, reset, fw, pw, lift]
+    explanation:
+      correct:
+        en: |
+          The capture comes first, because the malware stops its traffic after the restriction and the reset erases the settings. The restriction comes before the reset, which brings back the factory password and would allow a new infection. The firmware needs a device that has just been reset. The password comes after the firmware, which restores the factory one. The restriction can be removed only when the password and Telnet are corrected.
+      options:
+        reboot: { en: "Before the capture, a restart destroys evidence. Later, it's useless, because the reset already restarts the device." }
+        agent: { en: "IoT devices like this one usually can't run an agent. The network and the management system give the evidence." }
+    references:
+      - title: "Considerations for Managing Internet of Things (IoT) Cybersecurity and Privacy Risks"
+        url: https://csrc.nist.gov/pubs/ir/8228/final
+      - title: "Guide to Malware Incident Prevention and Handling for Desktops and Laptops"
+        url: https://csrc.nist.gov/pubs/sp/800/83/r1/final
+
+  # ------------------------------------------------------------------ 9
+  - id: cbrcor-qz-36-09
+    objective: "3.5.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        The camera 10.40.7.19 is compromised. It contacts 203.0.113.55 every minute and looks for open Telnet ports. The attacker entered through Telnet, with the password that installer A sets on all its devices. The recorder 10.40.1.10 reads the video of all the cameras. The team gives one status to each other device:
+
+        - **Affected**: it shows at least one of the two activities of the compromised camera
+        - **Exposed**: it has the same weakness, and complete records show no sign
+        - **Unknown**: the records can't show whether there is a sign
+        - **Not concerned**: it doesn't have the weakness, and complete records show no sign
+
+        Match each device with its status. Each status can be used once, more than once, or not at all.
+    exhibits:
+      - id: ex1
+        title: { en: "Inventory, and flow records since the attack (one line per connection, flags sent by the source)" }
+        body: |
+          ```text
+          Device          Address      Installer  Telnet  Flow records
+          Camera 2        10.40.7.5    A          open    complete
+          Thermostat      10.40.7.6    A          open    none since 01:30 (export failed)
+          Printer         10.40.7.8    B          closed  complete
+          Badge reader    10.40.7.9    B          closed  complete
+          Intercom        10.40.7.12   A          open    complete
+
+          Start     Source       Destination         Flags  Packets
+          02:14:58  10.40.7.19   10.40.7.8:23        S      1
+          02:15:02  10.40.1.10   10.40.7.5:554       SPA    48210
+          02:21:40  10.40.7.12   203.0.113.55:8443   SPA    21
+          02:22:40  10.40.7.12   203.0.113.55:8443   SPA    20
+          02:31:07  10.40.7.9    203.0.113.55:8443   SPA    22
+          02:32:07  10.40.7.9    203.0.113.55:8443   SPA    21
+          ```
+    body:
+      reuse: true
+      items:
+        - { id: aff, text: { en: "Affected" } }
+        - { id: exp, text: { en: "Exposed" } }
+        - { id: unk, text: { en: "Unknown" } }
+        - { id: not, text: { en: "Not concerned" } }
+      targets:
+        - { id: t1, text: { en: "Camera 2" } }
+        - { id: t2, text: { en: "Thermostat" } }
+        - { id: t3, text: { en: "Printer" } }
+        - { id: t4, text: { en: "Badge reader" } }
+        - { id: t5, text: { en: "Intercom" } }
+    answer:
+      mapping: { t1: exp, t2: unk, t3: not, t4: aff, t5: aff }
+    explanation:
+      correct:
+        en: |
+          The intercom and the badge reader contact the same server at the same rhythm as the compromised camera. The badge reader has another installer and no Telnet, so the attacker has a second way in, and the root cause is still incomplete. Camera 2 only sends video to the recorder, but it has the same password and an open Telnet port. The absence of records for the thermostat proves nothing. The printer received one packet and has neither the weakness nor any activity of its own.
+      options:
+        not: { en: "To be the target of a scan isn't a sign of compromise. The badge reader isn't in this group, although it doesn't have the known weakness: its traffic decides." }
+        exp: { en: "The thermostat has the weakness too, but this status needs complete records." }
+    references:
+      - title: "Incident Response Recommendations and Considerations for Cybersecurity Risk Management: A CSF 2.0 Community Profile"
+        url: https://csrc.nist.gov/pubs/sp/800/61/r3/final
+      - title: "Considerations for Managing Internet of Things (IoT) Cybersecurity and Privacy Risks"
+        url: https://csrc.nist.gov/pubs/ir/8228/final
+
+  # ------------------------------------------------------------------ 10
+  - id: cbrcor-qz-36-10
+    objective: "3.5.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A desktop communicates with 203.0.113.55, a server used by an attacker. The analyst rebuilds the origin of the program from the exhibit. The process events are complete for the identifiers shown, and all the times use the same clock.
+
+        Where should the analyst look first to find out how the malicious file arrived?
+    exhibits:
+      - id: ex1
+        title: { en: "Connection at 10:20, and process events of the morning" }
+        body: |
+          ```text
+          C:\> netstat -ano                          (10:20)
+          TCP  10.20.14.52:51877  203.0.113.55:443  ESTABLISHED  7440
+
+          Time      Event  Process ID  Creator ID  Program
+          08:01:12  start  0x0b3c      0x0308      svchost.exe
+          08:55:10  start  0x2a1c      0x0f10      OUTLOOK.EXE
+          09:02:31  start  0x1d10      0x2a1c      WINWORD.EXE
+          09:40:12  end    0x1d10                  WINWORD.EXE
+          09:41:05  end    0x2a1c                  OUTLOOK.EXE
+          09:52:47  start  0x2a1c      0x0f10      msedge.exe
+          09:58:00  start  0x7440      0x0b3c      agent.exe
+          10:03:18  start  0x17d8      0x2a1c      invoice_view.exe
+          10:03:40  start  0x1d10      0x17d8      syncsvc.exe
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "In the mail gateway: a document received before 09:02" } }
+        - { id: b, text: { en: "In the web proxy: a download between 09:52 and 10:03" } }
+        - { id: c, text: { en: "In the task scheduler: a task that ran at 09:58" } }
+        - { id: d, text: { en: "In the mail gateway: a program received before 10:03" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `netstat` shows the process ID in decimal: 7440 is 0x1d10. At 10:20, this identifier belongs to `syncsvc.exe`, because Word had ended at 09:40. Its creator, 0x17d8, is `invoice_view.exe`, started by 0x2a1c. At 10:03, 0x2a1c is Edge, because Outlook had ended at 09:41. The browser started the file, so a download is the first lead. Windows reuses a process ID after the process ends: always compare the times.
+      options:
+        a: { en: "This follows the first use of 0x1d10. Word had ended 40 minutes before the connection was observed." }
+        c: { en: "This reads 7440 as a hexadecimal value. The identifier 0x7440 is 29760 in decimal." }
+        d: { en: "The end of the chain is right, but 0x2a1c no longer belonged to Outlook when `invoice_view.exe` started." }
+    references:
+      - title: "4688(S) A new process has been created. - Windows 10 | Microsoft Learn"
+        url: https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4688

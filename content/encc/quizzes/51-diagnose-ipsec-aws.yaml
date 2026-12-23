@@ -1,0 +1,426 @@
+chapter: 51-diagnose-ipsec-aws
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: encc-qz-51-01
+    objective: "5.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Router R1 runs IOS XE and connects an office to AWS with a Site-to-Site VPN connection. Its configuration uses IKEv2 and a pre-shared key.
+
+        Which output shows that the IKE security association of a tunnel is established?
+    body:
+      options:
+        - { id: a, text: { en: "`show interfaces Tunnel1`, with an MTU of 1,399 bytes" } }
+        - { id: b, text: { en: "`show crypto isakmp sa`, with the state `QM_IDLE`" } }
+        - { id: c, text: { en: "`show crypto ikev2 proposal`, with group 19" } }
+        - { id: d, text: { en: "`show crypto ikev2 sa`, with the status `READY`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          IOS XE keeps the IKEv2 security associations in their own table, which `show crypto ikev2 sa` displays. The status `READY` means that the two ends agreed on the algorithms and authenticated each other. The next layer to check is IPsec, with `show crypto ipsec sa`.
+      options:
+        a: { en: "The MTU of the interface is a configured value. It says nothing about the negotiation with AWS." }
+        b: { en: "This command and this state belong to IKEv1. The AWS troubleshooting page shows them, but they don't describe an IKEv2 tunnel." }
+        c: { en: "This command shows what the router is ready to propose, not what a peer has accepted." }
+    references:
+      - title: "Troubleshoot IOS IKEv2 Debugs for Site-to-Site VPN with PSKs - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/internet-key-exchange-ike/115934-technote-ikev2-00.html
+      - title: "Troubleshoot AWS Site-to-Site VPN connectivity with a Cisco IOS customer gateway device - AWS Site-to-Site VPN"
+        url: https://docs.aws.amazon.com/vpn/latest/s2svpn/Cisco_Troubleshooting.html
+
+  # ------------------------------------------------------------------ 2
+  - id: encc-qz-51-02
+    objective: "5.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer sees that the encryption counter of router R1 rises on the tunnel to AWS. Before looking for a filter on the path, the engineer wants to know whether these packets arrive at the AWS end of the tunnel.
+
+        Which CloudWatch metric of the VPN connection answers this question?
+    body:
+      options:
+        - { id: a, text: { en: "`TunnelDataIn`" } }
+        - { id: b, text: { en: "`TunnelDataOut`" } }
+        - { id: c, text: { en: "`TunnelState`" } }
+        - { id: d, text: { en: "`ConcentratorBandwidthUsage`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `TunnelDataIn` counts the bytes that AWS receives through the tunnel from the customer gateway, after decryption. If it follows the counter of R1, the packets cross the path and the search continues inside AWS.
+      options:
+        b: { en: "`TunnelDataOut` counts the opposite direction: the bytes that AWS sends to the router." }
+        c: { en: "`TunnelState` gives the state of the tunnel or of its BGP session. It doesn't count traffic." }
+        d: { en: "This metric exists only for connections that use a Site-to-Site VPN Concentrator, and it doesn't separate the directions." }
+    references:
+      - title: "Monitor AWS Site-to-Site VPN tunnels using Amazon CloudWatch - AWS Site-to-Site VPN"
+        url: https://docs.aws.amazon.com/vpn/latest/s2svpn/monitoring-cloudwatch-vpn.html
+
+  # ------------------------------------------------------------------ 3
+  - id: encc-qz-51-03
+    objective: "5.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Router R1 is moved behind a firewall that translates its address. The firewall permits UDP 500 and IP protocol 50 (ESP) between R1 and the two AWS outside addresses, in both directions. A capture on R1 shows that AWS answers the IKE_SA_INIT message, but the IKE_AUTH message that follows never gets an answer.
+
+        What should the engineer permit on the firewall?
+    body:
+      options:
+        - { id: a, text: { en: "TCP port 179" } }
+        - { id: b, text: { en: "IP protocol 47" } }
+        - { id: c, text: { en: "UDP port 4500" } }
+        - { id: d, text: { en: "IP protocol 51" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The IKE_SA_INIT exchange uses UDP 500 and detects the address translation. From then on, IKE and the encrypted packets travel on UDP 4500, so IKE_AUTH is the first message that the firewall drops. AWS asks for this port in addition to the usual rules when NAT traversal is used.
+      options:
+        a: { en: "BGP uses TCP 179, but inside the tunnel. The firewall never sees it, and the tunnel isn't up yet." }
+        b: { en: "Protocol 47 is GRE, which a Site-to-Site VPN tunnel doesn't use." }
+        d: { en: "Protocol 51 is AH. The tunnels to AWS use ESP, and AH doesn't survive an address translation." }
+    references:
+      - title: "Firewall rules for an AWS Site-to-Site VPN customer gateway device - AWS Site-to-Site VPN"
+        url: https://docs.aws.amazon.com/vpn/latest/s2svpn/FirewallRules.html
+      - title: "RFC 7296: Internet Key Exchange Protocol Version 2 (IKEv2)"
+        url: https://www.rfc-editor.org/rfc/rfc7296.html
+
+  # ------------------------------------------------------------------ 4
+  - id: encc-qz-51-04
+    objective: "5.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A brewery uses one Site-to-Site VPN connection with static routing. Its router is configured for both tunnels. A CloudWatch graph of `TunnelState` for the whole connection fell from 1 to 0.5 last night and has stayed there. Users don't notice anything.
+
+        How should the engineer read this value?
+    body:
+      options:
+        - { id: a, text: { en: "Half of the packets are lost on the internet path" } }
+        - { id: b, text: { en: "The BGP sessions are down, but IPsec still works" } }
+        - { id: c, text: { en: "Both tunnels are up, and one of them is idle" } }
+        - { id: d, text: { en: "One tunnel is down, and the other carries the traffic" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          With static routing, 1 means that a tunnel is up and 0 that it is down. For the whole connection, a value between 0 and 1 means that at least one tunnel isn't up. The service continues on the other tunnel, but without redundancy: the engineer should filter the metric by tunnel address and repair the failed one.
+      options:
+        a: { en: "`TunnelState` measures a state, not a loss rate." }
+        b: { en: "The connection uses static routing, so there is no BGP session. The metric follows the state of the tunnels." }
+        c: { en: "Two tunnels that are up give the value 1, whatever traffic they carry." }
+    references:
+      - title: "Monitor AWS Site-to-Site VPN tunnels using Amazon CloudWatch - AWS Site-to-Site VPN"
+        url: https://docs.aws.amazon.com/vpn/latest/s2svpn/monitoring-cloudwatch-vpn.html
+
+  # ------------------------------------------------------------------ 5
+  - id: encc-qz-51-05
+    objective: "5.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        This morning, the traffic between R1 and AWS moved from tunnel 1 to tunnel 2. Since then, users can open a remote session on the instances, but file copies hang after a few seconds. The IPsec security associations and the BGP sessions of both tunnels are up.
+
+        Based on the exhibit, which correction solves the problem?
+    exhibits:
+      - id: ex1
+        title: { en: "Tunnel interfaces of R1" }
+        body:
+          en: |
+            ```text
+            interface Tunnel1
+             ip address 169.254.10.2 255.255.255.252
+             ip mtu 1399
+             ip tcp adjust-mss 1359
+             tunnel mode ipsec ipv4
+            !
+            interface Tunnel2
+             ip address 169.254.11.2 255.255.255.252
+             tunnel mode ipsec ipv4
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Remove `ip mtu` and `ip tcp adjust-mss` from Tunnel1" } }
+        - { id: b, text: { en: "Set the same `ip mtu` and `ip tcp adjust-mss` on Tunnel2" } }
+        - { id: c, text: { en: "Permit UDP 4500 between R1 and the AWS address of tunnel 2" } }
+        - { id: d, text: { en: "Shorten the phase 2 lifetime of tunnel 2 at both ends" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Small packets pass and large ones are lost, which is the sign of an MTU problem. An AWS VPN connection doesn't support path MTU discovery, so the router must limit the packets itself. Only Tunnel1 has the limits: the fault was hidden until the traffic moved to Tunnel2.
+      options:
+        a: { en: "Tunnel1 worked with these values. Without them, it would have the same problem as Tunnel2." }
+        c: { en: "The security associations of tunnel 2 are up and carry small packets, so the path isn't blocked." }
+        d: { en: "The lifetime decides how often the keys are renewed. It doesn't change the size of the packets." }
+    references:
+      - title: "Requirements for an AWS Site-to-Site VPN customer gateway device - AWS Site-to-Site VPN"
+        url: https://docs.aws.amazon.com/vpn/latest/s2svpn/CGRequirements.html
+      - title: "Best practices for an AWS Site-to-Site VPN customer gateway device - AWS Site-to-Site VPN"
+        url: https://docs.aws.amazon.com/vpn/latest/s2svpn/cgw-best-practice.html
+
+  # ------------------------------------------------------------------ 6
+  - id: encc-qz-51-06
+    objective: "5.1.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Four offices report that a server in the office can't exchange data with an instance in AWS. In each office, the IPsec security associations of the VPN tunnel are up, and only one tunnel is in use. An engineer sends 60 pings from the server to the instance and notes how much the counters of `show crypto ipsec sa` increase on the office router.
+
+        Match each result to the place where the engineer should look first. Each place can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: route, text: { en: "Route of the router toward the VPC prefix" } }
+        - { id: ike, text: { en: "Algorithms of the IKEv2 proposal" } }
+        - { id: aws, text: { en: "Route tables, security group and network ACL in AWS" } }
+        - { id: lan, text: { en: "Path between the router and the server" } }
+        - { id: mtu, text: { en: "MTU and MSS of the tunnel interface" } }
+      targets:
+        - { id: t1, text: { en: "Encaps +60, decaps +60, but the server receives no reply" } }
+        - { id: t2, text: { en: "Encaps +0, decaps +0, although the pings reach the router" } }
+        - { id: t3, text: { en: "Encaps +60, decaps +0, and `TunnelDataIn` rises in CloudWatch" } }
+        - { id: t4, text: { en: "Encaps +60, decaps +60 and replies received, but only with small packets" } }
+    answer:
+      mapping: { t1: lan, t2: route, t3: aws, t4: mtu }
+    explanation:
+      correct:
+        en: |
+          The counters show how far each packet goes. If both rise, the tunnel works in both directions: a reply that doesn't reach the server is lost behind the router, and a fault that touches only large packets points to the MTU. If nothing is encrypted, the router doesn't send the pings into the tunnel. If AWS receives the pings and returns nothing, the routes and filters in AWS come first.
+      options:
+        ike: { en: "The security associations are up in the four offices, so the two ends agreed on the algorithms." }
+    references:
+      - title: "Troubleshoot Common L2L and Remote Access IPsec VPN Issues - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/security/asa-5500-x-series-next-generation-firewalls/81824-common-ipsec-trouble.html
+      - title: "Monitor AWS Site-to-Site VPN tunnels using Amazon CloudWatch - AWS Site-to-Site VPN"
+        url: https://docs.aws.amazon.com/vpn/latest/s2svpn/monitoring-cloudwatch-vpn.html
+
+  # ------------------------------------------------------------------ 7
+  - id: encc-qz-51-07
+    objective: "5.1.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        To have a reference for later incidents, an engineer records everything that happens on a healthy tunnel between R1 and AWS, from the first packet until two hours later. R1 is behind a NAT device. The tunnel uses IKEv2, PFS, BGP and a phase 2 lifetime of 3,600 seconds.
+
+        Which five events does the engineer record, and in which order?
+    body:
+      count: 5
+      actions:
+        - { id: child, text: { en: "A CREATE_CHILD_SA exchange with new Diffie-Hellman values" } }
+        - { id: auth, text: { en: "Mutual authentication and creation of the first IPsec SA pair" } }
+        - { id: quick, text: { en: "A quick mode exchange that creates the first IPsec SA pair" } }
+        - { id: port, text: { en: "Change from UDP port 500 to UDP port 4500" } }
+        - { id: bgp, text: { en: "Opening of the TCP session between the inside addresses" } }
+        - { id: gre, text: { en: "Exchange of GRE keepalives between the outside addresses" } }
+        - { id: init, text: { en: "Exchange of IKE proposals and Diffie-Hellman values" } }
+    answer:
+      sequence: [init, port, auth, bgp, child]
+    explanation:
+      correct:
+        en: |
+          IKE_SA_INIT negotiates the algorithms and detects the NAT device, so the next messages use UDP 4500. IKE_AUTH authenticates the peers and creates the first child SA without a new Diffie-Hellman exchange. BGP can then start inside the tunnel. PFS appears only when the child SA is renewed by CREATE_CHILD_SA, before the end of its 3,600 seconds.
+      options:
+        quick: { en: "Quick mode belongs to IKEv1. In IKEv2, the first IPsec SA pair is created during IKE_AUTH." }
+        gre: { en: "The tunnel interface toward AWS uses IPsec without GRE, so there are no GRE keepalives." }
+    references:
+      - title: "RFC 7296: Internet Key Exchange Protocol Version 2 (IKEv2)"
+        url: https://www.rfc-editor.org/rfc/rfc7296.html
+      - title: "Troubleshoot IOS IKEv2 Debugs for Site-to-Site VPN with PSKs - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/internet-key-exchange-ike/115934-technote-ikev2-00.html
+
+  # ------------------------------------------------------------------ 8
+  - id: encc-qz-51-08
+    objective: "5.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A museum restricts the options of a new AWS VPN tunnel. The tunnel comes up at 08:00 and carries traffic. Shortly before 09:00, the security associations can't be renewed and the traffic stops. The same thing happens after each manual restart of the tunnel. The security policy of the museum doesn't allow a longer lifetime or a weaker group.
+
+        Based on the exhibits, which change on R1 corrects the problem?
+    exhibits:
+      - id: ex1
+        title: { en: "AWS options of the tunnel" }
+        body:
+          en: |
+            ```text
+            Option                  Phase 1        Phase 2
+            ----------------------  -------------  -------------
+            Encryption              AES256         AES256
+            Integrity               SHA2-256       SHA2-256
+            Diffie-Hellman group    19             20
+            Lifetime (seconds)      28,800         3,600
+            ```
+      - id: ex2
+        title: { en: "R1, configuration and output at 08:10" }
+        body:
+          en: |
+            ```text
+            crypto ikev2 proposal PROP-AWS
+             encryption aes-cbc-256
+             integrity sha256
+             group 19
+            crypto ipsec transform-set TS-AWS esp-aes 256 esp-sha256-hmac
+            crypto ipsec profile IPSEC-AWS
+             set security-association lifetime seconds 3600
+             set transform-set TS-AWS
+             set pfs group19
+
+            R1# show crypto ipsec sa interface Tunnel1 | include PFS
+                 PFS (Y/N): N, DH group: none
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Replace `group 19` with `group 20` in the IKEv2 proposal" } }
+        - { id: b, text: { en: "Replace `set pfs group19` with `set pfs group20` in the IPsec profile" } }
+        - { id: c, text: { en: "Remove `set pfs group19`, because the output shows that PFS isn't used" } }
+        - { id: d, text: { en: "Add an IP SLA probe through Tunnel1, so that the tunnel is never idle" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The first IPsec SA pair is created during IKE_AUTH, without its own Diffie-Hellman exchange. The group of phase 2 is compared for the first time when the pair is renewed, near the end of the 3,600 seconds. AWS then accepts only group 20 and R1 proposes group 19, so the renewal fails.
+      options:
+        a: { en: "The IKEv2 proposal belongs to phase 1, where both ends use group 19. With group 20 there, the tunnel wouldn't come up at all." }
+        c: { en: "The line is normal before the first renewal, even on a correct tunnel. Without PFS on R1, the renewal still wouldn't match group 20, which AWS requires." }
+        d: { en: "An idle tunnel isn't the cause: the tunnel carries traffic when it fails, and always at the end of the phase 2 lifetime." }
+    references:
+      - title: "Troubleshoot IOS IKEv2 Debugs for Site-to-Site VPN with PSKs - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/internet-key-exchange-ike/115934-technote-ikev2-00.html
+      - title: "RFC 7296: Internet Key Exchange Protocol Version 2 (IKEv2)"
+        url: https://www.rfc-editor.org/rfc/rfc7296.html
+
+  # ------------------------------------------------------------------ 9
+  - id: encc-qz-51-09
+    objective: "5.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A hospital adds the laboratory network 10.24.8.0/22 behind R1. R1 reaches the VPC 10.80.0.0/16 through a Site-to-Site VPN connection to a virtual private gateway, with static routing. The older network 10.20.0.0/16 works. From the laboratory, a ping to the instance 10.80.4.10 fails, and a capture on the instance shows that it receives the requests and sends the replies.
+
+        Based on the exhibits, which correction is needed?
+    exhibits:
+      - id: ex1
+        title: { en: "R1, counters of the tunnel during the test from the laboratory" }
+        body:
+          en: |
+            ```text
+            R1# show crypto ipsec sa interface Tunnel1 | include pkts
+                #pkts encaps: 540, #pkts encrypt: 540, #pkts digest: 540
+                #pkts decaps: 0, #pkts decrypt: 0, #pkts verify: 0
+            ```
+      - id: ex2
+        title: { en: "AWS settings" }
+        body:
+          en: |
+            ```text
+            Setting                              Value
+            -----------------------------------  ----------------------------------------
+            Route table of the instance          10.80.0.0/16 local
+                                                 10.0.0.0/8 virtual private gateway
+            Static routes of the VPN connection  10.20.0.0/16
+            Security group, inbound              ICMP from 10.0.0.0/8
+            Network ACL, inbound and outbound    All traffic allowed
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "On R1, add a static route for 10.80.0.0/16 through Tunnel1" } }
+        - { id: b, text: { en: "In the security group, add an outbound rule for 10.24.8.0/22" } }
+        - { id: c, text: { en: "In the VPN connection, add a static route for 10.24.8.0/22" } }
+        - { id: d, text: { en: "In the route table, add 10.24.8.0/22 to the virtual private gateway" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The replies leave the instance and follow the route 10.0.0.0/8 to the virtual private gateway. This gateway sends traffic only to prefixes that it knows from BGP or from a static route of the VPN connection. It knows 10.20.0.0/16, but not the laboratory, so the replies never enter the tunnel.
+      options:
+        a: { en: "R1 already encrypts the requests, and the instance receives them. The route toward the VPC works." }
+        b: { en: "Security groups are stateful: the reply to a permitted request leaves without an outbound rule. The capture also shows the replies." }
+        d: { en: "The route 10.0.0.0/8 already sends this traffic to the virtual private gateway. A more specific route to the same target changes nothing." }
+    references:
+      - title: "Route tables and AWS Site-to-Site VPN route priority - AWS Site-to-Site VPN"
+        url: https://docs.aws.amazon.com/vpn/latest/s2svpn/vpn-route-priority.html
+
+  # ------------------------------------------------------------------ 10
+  - id: encc-qz-51-10
+    objective: "5.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        R1 terminates both tunnels of an AWS Site-to-Site VPN connection. Tunnel1, to 203.0.113.11, works. Tunnel2, to 203.0.113.12, has never come up. AWS identifies itself with the outside address of each tunnel. The keys, the algorithms and the inside addresses of both tunnels are correct, and the IPsec profiles of both tunnels refer to the same IKEv2 profile. There is no NAT.
+
+        Based on the exhibits, which two changes on R1 are both required to bring up Tunnel2? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "R1, IKEv2 profile and Tunnel2" }
+        body:
+          en: |
+            ```text
+            crypto ikev2 profile PROF-AWS
+             match identity remote address 203.0.113.11 255.255.255.255
+             authentication remote pre-share
+             authentication local pre-share
+             keyring local KR-AWS
+            !
+            interface Tunnel2
+             ip address 169.254.11.2 255.255.255.252
+             tunnel source GigabitEthernet1
+             tunnel mode ipsec ipv4
+             tunnel destination 203.0.113.12
+             tunnel protection ipsec profile IPSEC-AWS-T2
+            ```
+      - id: ex2
+        title: { en: "R1, access list applied inbound on GigabitEthernet1" }
+        body:
+          en: |
+            ```text
+            ip access-list extended WAN-IN
+             permit udp host 203.0.113.11 eq isakmp any eq isakmp
+             permit esp host 203.0.113.11 any
+             deny ip any any
+            ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Permit UDP 500 and ESP from 203.0.113.12 in WAN-IN" } }
+        - { id: b, text: { en: "Use another physical interface as the source of Tunnel2" } }
+        - { id: c, text: { en: "Permit TCP 179 from 169.254.11.1 in WAN-IN" } }
+        - { id: d, text: { en: "Change the mode of Tunnel2 to `tunnel mode gre ip`" } }
+        - { id: e, text: { en: "Match the remote identity 203.0.113.12 in PROF-AWS" } }
+    answer: { optionIds: [a, e] }
+    explanation:
+      correct:
+        en: |
+          The access list lets in only the first AWS endpoint, so the answers of 203.0.113.12 are dropped. Once they pass, the IKEv2 profile must also accept the identity of this endpoint, and it matches only 203.0.113.11. A profile can hold several `match identity remote` statements, and one match is enough.
+      options:
+        b: { en: "Both tunnels of a connection end on the same customer gateway address. They differ by their destination, so they can share the source interface." }
+        c: { en: "BGP travels inside the tunnel, encrypted in ESP. An access list on GigabitEthernet1 sees only the outside addresses." }
+        d: { en: "AWS accepts no additional encapsulation, such as GRE, in these tunnels. The present mode is the right one." }
+    references:
+      - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - Configuring Internet Key Exchange Version 2 [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-cfg-ikev2-flex.html
+      - title: "Firewall rules for an AWS Site-to-Site VPN customer gateway device - AWS Site-to-Site VPN"
+        url: https://docs.aws.amazon.com/vpn/latest/s2svpn/FirewallRules.html

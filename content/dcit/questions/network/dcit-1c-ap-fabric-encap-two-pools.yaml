@@ -1,0 +1,45 @@
+id: dcit-1c-ap-fabric-encap-two-pools
+objective: "1.4.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    `Leaf101` and `Leaf102` both deploy VLAN 1501 for `EPG-Web`, in the same bridge domain. After an upgrade of `Leaf102`, the spanning tree BPDUs of the external switches no longer cross the fabric in this VLAN. The exhibit shows what the two leaf switches use.
+
+    What does the exhibit prove?
+exhibits:
+  - id: ex1
+    title: { en: "Allocation on the two leaf switches (lines shortened)" }
+    body: |
+      ```text
+      Leaf101# moquery -c stpAllocEncapBlkDef
+      encapBlk : uni/infra/vlanns-[physvlans]-dynamic/from-[vlan-1500]-to-[vlan-1510]
+      base     : 8492
+      Leaf101# show system internal epm vlan all
+        VLAN ID    Type      Access Encap     Fabric
+                             (Type Value)     Encap
+      14            FD vlan 802.1Q       1501 8493
+
+      Leaf102# show system internal epm vlan all
+      27            FD vlan 802.1Q       1501 8795
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`Leaf102` should use 9993, the sum of the base and of the VLAN" } }
+    - { id: b, text: { en: "The two leaf switches use different access VLANs for the EPG" } }
+    - { id: c, text: { en: "`Leaf102` took the encapsulation from another pool with VLAN 1501" } }
+    - { id: d, text: { en: "The internal VLAN IDs 14 and 27 must be equal on both leaf switches" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "The fabric encapsulation is the base of the block plus the offset of the VLAN: 8492 + 1 = 8493, the value on `Leaf101`. `Leaf102` uses 8795, which this block can't give for VLAN 1501, so its value comes from another pool that also contains the VLAN. With two fabric encapsulations for one VLAN, BPDUs don't cross the fabric."
+  options:
+    a: { en: "The offset is counted from the first VLAN of the block: 8492 + (1501 – 1500) = 8493." }
+    b: { en: "Both outputs show 802.1Q VLAN 1501 as the access encapsulation." }
+    d: { en: "The internal VLAN ID is local to each leaf. It is normal that the values differ." }
+references:
+  - title: "Troubleshoot ACI Access Policies - Cisco"
+    url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/218029-troubleshoot-aci-access-policies.html
+  - title: "Overlapping VLAN validation | EPGs | Cisco APIC Layer 2 Networking Configuration Guide, Release 6.2(x) - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/l2-configuration/cisco-apic-layer-2-networking-configuration-guide-62x/epgs-62x/epgs-validating-overlapping-vlans.html

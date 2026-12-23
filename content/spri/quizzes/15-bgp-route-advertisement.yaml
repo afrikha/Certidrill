@@ -1,0 +1,530 @@
+chapter: 15-bgp-route-advertisement
+questions:
+- id: spri-qz-15-01
+  objective: "1.5.1"
+  difficulty: 1
+  status: draft
+  type: single
+  stem:
+    en: |
+      PE1 is a new IOS XR router in AS 64496. It has a session with PE2 in the same AS and a session with a customer in AS 64500. Both sessions are Established. No neighbor has a route policy, and `bgp unsafe-ebgp-policy` is not configured.
+
+      Which routes does PE1 exchange with its two neighbors?
+  body:
+    options:
+    - id: a
+      text:
+        en: "None with PE2, none with the customer"
+    - id: b
+      text:
+        en: "All with PE2, none with the customer"
+    - id: c
+      text:
+        en: "None with PE2, all with the customer"
+    - id: d
+      text:
+        en: "All with PE2, all with the customer"
+  answer:
+    optionId: b
+  explanation:
+    correct:
+      en: |
+        On IOS XR, an eBGP neighbor without a policy has no route accepted or advertised, although the session is up. The rule doesn't concern iBGP neighbors: without a policy, all their routes are accepted and advertised.
+    options:
+      a:
+        en: "Only eBGP neighbors need a policy. Without one, all the routes pass on an iBGP session."
+      c:
+        en: "This reverses the rule: the protection concerns the external neighbor."
+      d:
+        en: "IOS XE behaves like this. IOS XR asks for a policy on an eBGP session."
+  references:
+  - title: "BGP Configuration Guide for Cisco 8000 Series Routers, Cisco IOS XR Releases - Routing policy enforcement"
+    url: https://www.cisco.com/c/en/us/td/docs/iosxr/cisco8000/bgp/bgp-config-cisco8000/r-wrapper-route-filtering-and-policy-enforcement/routing-policy-enforcement.html
+  - title: "RFC 8212: Default External BGP (EBGP) Route Propagation Behavior without Policies"
+    url: https://www.rfc-editor.org/rfc/rfc8212.txt
+- id: spri-qz-15-02
+  objective: "1.5.1"
+  difficulty: 1
+  status: draft
+  type: single
+  stem:
+    en: |
+      PE2 is an IOS XR router with the default administrative distances. It learns 203.0.113.0/24 from PE1 by iBGP and from another router by OSPF. Both routes are usable.
+
+      Which route does PE2 install in its routing table?
+  body:
+    options:
+    - id: a
+      text:
+        en: "The BGP route, because its distance is 20"
+    - id: b
+      text:
+        en: "The BGP route, because of its local preference"
+    - id: c
+      text:
+        en: "Both routes, because the prefix is the same"
+    - id: d
+      text:
+        en: "The OSPF route, because its distance is lower"
+  answer:
+    optionId: d
+  explanation:
+    correct:
+      en: |
+        For the same prefix, the routing table compares the administrative distances: 110 for OSPF against 200 for iBGP. OSPF wins. The path can still be the best one in the BGP table.
+    options:
+      a:
+        en: "20 is the default distance of an eBGP route. PE2 learns this route by iBGP."
+      b:
+        en: "The local preference compares BGP paths with each other. It plays no role between two protocols."
+      c:
+        en: "Two protocols don't share a prefix in the routing table. The lower distance wins."
+  references:
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing BGP [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-bgp.html
+- id: spri-qz-15-03
+  objective: "1.5.1"
+  difficulty: 2
+  status: draft
+  type: single
+  stem:
+    en: |
+      PE1 and PE2 are IOS XR routers with an iBGP session. PE2 has no route to 203.0.113.0/24. The exhibit shows whether the prefix is in the output of three commands.
+
+      Where should the engineer look next?
+  exhibits:
+  - id: e1
+    title:
+      en: "Checks"
+    body:
+      en: |
+        ```text
+        Router   Command                                         203.0.113.0/24
+        PE1      show bgp ipv4 unicast                           present, best path
+        PE1      show bgp advertised neighbor 10.0.0.12 summary  present
+        PE2      show bgp neighbors 10.0.0.11 routes             absent
+
+        10.0.0.11 is PE1, 10.0.0.12 is PE2
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "The `network` statement on the router that originates the prefix"
+    - id: b
+      text:
+        en: "The outbound route policy of PE1 for the neighbor PE2"
+    - id: c
+      text:
+        en: "The inbound route policy of PE2 for the neighbor PE1"
+    - id: d
+      text:
+        en: "The administrative distance of the prefix on PE2"
+  answer:
+    optionId: c
+  explanation:
+    correct:
+      en: |
+        The route is best on PE1 and is advertised to PE2, so the gates of the sender are open. It isn't among the routes that PE2 accepts from PE1. The fault is therefore at the input of PE2, where the inbound policy is applied.
+    options:
+      a:
+        en: "PE1 has the prefix with a best path, so it is already in BGP."
+      b:
+        en: "The prefix is in the list that PE1 advertises to PE2, so the outbound policy lets it pass."
+      d:
+        en: "The distance matters after BGP has accepted a path. PE2 has accepted none."
+  references:
+  - title: "BGP Configuration Guide for Cisco NCS 540 Series Routers, IOS XR Release 7.8.x - Implementing BGP"
+    url: https://www.cisco.com/c/en/us/td/docs/iosxr/ncs5xx/routing/78x/b-bgp-cg-78x-ncs540/bgp-overview.html
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing BGP [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-bgp.html
+- id: spri-qz-15-04
+  objective: "1.5.1"
+  difficulty: 2
+  status: draft
+  type: single
+  stem:
+    en: |
+      R2 is an IOS XR router at the border of an old OSPF network that can't run BGP. The routers of this network must learn some BGP prefixes through OSPF. OSPF on R2 contains `redistribute bgp 64496` with a policy that accepts these prefixes. The prefixes that R2 learns from eBGP appear in OSPF. Those that it learns from iBGP don't, although R2 uses them.
+
+      What should the engineer add on R2, once the risk of a loop is excluded?
+  body:
+    options:
+    - id: a
+      text:
+        en: "`bgp redistribute-internal` in the BGP process"
+    - id: b
+      text:
+        en: "`next-hop-self` for the iBGP neighbors of R2"
+    - id: c
+      text:
+        en: "`route-reflector-client` for the iBGP neighbors"
+    - id: d
+      text:
+        en: "`default-information originate` in the OSPF process"
+  answer:
+    optionId: a
+  explanation:
+    correct:
+      en: |
+        By default, iBGP routes are not redistributed into an IGP, while eBGP routes are. `bgp redistribute-internal` permits it. The BGP routes must then be reinstalled with `clear route *`. Cisco warns that this can create routing loops inside the AS, so it is a solution for a limited case.
+    options:
+      b:
+        en: "This changes the next hop of the routes that R2 sends to these neighbors. It has no effect on OSPF."
+      c:
+        en: "This changes which BGP neighbors receive the routes. OSPF isn't a BGP neighbor."
+      d:
+        en: "OSPF would advertise a default route, not the BGP prefixes."
+  references:
+  - title: "BGP Configuration Guide for Cisco NCS 540 Series Routers, IOS XR Release 7.8.x - Implementing BGP"
+    url: https://www.cisco.com/c/en/us/td/docs/iosxr/ncs5xx/routing/78x/b-bgp-cg-78x-ncs540/bgp-overview.html
+- id: spri-qz-15-05
+  objective: "1.5.1"
+  difficulty: 2
+  status: draft
+  type: single
+  stem:
+    en: |
+      A provider replaces an IOS XE edge router by an IOS XR router and translates each BGP line of the old one, which had no filter. The session with the customer, 192.0.2.2, comes up, but no route passes in either direction. The other eBGP neighbors of the router must keep the default protection of IOS XR. The exhibit shows the state on the new router.
+
+      What should the engineer do?
+  exhibits:
+  - id: e1
+    title:
+      en: "PE1 (IOS XR)"
+    body:
+      en: |
+        ```text
+        RP/0/RP0/CPU0:PE1# show bgp ipv4 unicast summary
+        Neighbor        Spk    AS MsgRcvd MsgSent   TblVer  InQ OutQ  Up/Down  St/PfxRcd
+        10.0.0.12         0 64496     120     118       41    0    0 01:52:10         12
+        192.0.2.2         0 64500     115     116       41    0    0 01:50:33          0!
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "Configure `bgp unsafe-ebgp-policy` in the BGP process of PE1"
+    - id: b
+      text:
+        en: "Attach an inbound policy for 192.0.2.2 and keep the output as it is"
+    - id: c
+      text:
+        en: "Reset the session with `clear bgp 192.0.2.2` after the migration"
+    - id: d
+      text:
+        en: "Attach an inbound and an outbound policy for 192.0.2.2"
+  answer:
+    optionId: d
+  explanation:
+    correct:
+      en: |
+        The exclamation mark shows an external neighbor without an inbound or an outbound policy. IOS XR then accepts and advertises nothing, unlike IOS XE. Each direction needs its own policy, and the policies of this neighbor change nothing for the others.
+    options:
+      a:
+        en: "The routes would pass, but for all the eBGP neighbors. The others would lose their protection."
+      b:
+        en: "The customer's routes would enter, but the customer would still receive nothing."
+      c:
+        en: "The session works. A reset doesn't create the missing policies."
+  references:
+  - title: "BGP Configuration Guide for Cisco 8000 Series Routers, Cisco IOS XR Releases - Routing policy enforcement"
+    url: https://www.cisco.com/c/en/us/td/docs/iosxr/cisco8000/bgp/bgp-config-cisco8000/r-wrapper-route-filtering-and-policy-enforcement/routing-policy-enforcement.html
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 7.11.x - Implementing BGP"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/711x/routing/configuration/guide/b-routing-cg-asr9000-711x/implementing-bgp.html
+- id: spri-qz-15-06
+  objective: "1.5.1"
+  difficulty: 3
+  status: draft
+  type: multi
+  stem:
+    en: |
+      R1 is an IOS XR router in AS 64496 with the line `aggregate-address 10.32.0.0/14 summary-only`. Its BGP table contains 10.33.0.0/16 and 10.34.0.0/16, learned from customers, with a best path for each. Its routing table also contains 10.35.0.0/16, an OSPF route that is not in BGP. R1 has iBGP and eBGP neighbors, and their policies accept every route.
+
+      Which two statements are correct? (Choose two.)
+  body:
+    options:
+    - id: a
+      text:
+        en: "The eBGP neighbors receive the /14 and none of the /16 prefixes"
+    - id: b
+      text:
+        en: "The iBGP neighbors receive the /14 and the two customer prefixes"
+    - id: c
+      text:
+        en: "The aggregate disappears when 10.35.0.0/16 leaves the routing table"
+    - id: d
+      text:
+        en: "The aggregate remains when 10.33.0.0/16 leaves the BGP table"
+    - id: e
+      text:
+        en: "R1 deletes the two customer prefixes from its own BGP table"
+    choose: 2
+  answer:
+    optionIds:
+    - a
+    - d
+  explanation:
+    correct:
+      en: |
+        An aggregate exists as long as at least one more specific route is in the BGP table. Without 10.33.0.0/16, 10.34.0.0/16 is enough. With `summary-only`, R1 suppresses the advertisement of the more specific routes to all its neighbors, which receive the /14 only.
+    options:
+      b:
+        en: "`summary-only` suppresses the more specific routes for all the neighbors, iBGP included."
+      c:
+        en: "Only the BGP table counts. The OSPF route has no influence on the aggregate."
+      e:
+        en: "They are no longer advertised, but R1 keeps them and uses them to forward the traffic."
+  references:
+  - title: "Routing Command Reference for Cisco ASR 9000 Series Routers - BGP Commands [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/routing/command/reference/b-routing-cr-asr9000/bgp-commands.html
+  - title: "BGP Configuration Guide for Cisco NCS 540 Series Routers, IOS XR Release 7.8.x - Implementing BGP"
+    url: https://www.cisco.com/c/en/us/td/docs/iosxr/ncs5xx/routing/78x/b-bgp-cg-78x-ncs540/bgp-overview.html
+- id: spri-qz-15-07
+  objective: "1.5.1"
+  difficulty: 3
+  status: draft
+  type: ordering
+  stem:
+    en: |
+      PE1 is an IOS XR router. A customer says that it announces a new prefix, but the prefix isn't in the BGP table of PE1. The engineer suspects the prefix set of the inbound policy, wants the proof before changing the policy, and doesn't want to close the session. The memory of PE1 is limited, so nothing that was added for the diagnosis may remain.
+
+      Which five actions should the engineer perform in sequence? To answer, move the appropriate actions from the list to the answer area and arrange them in the correct order.
+  body:
+    count: 5
+    actions:
+    - id: s1
+      text:
+        en: "Add the new prefix to the prefix set of the inbound policy"
+    - id: s2
+      text:
+        en: "Remove `soft-reconfiguration inbound always` for the customer"
+    - id: s3
+      text:
+        en: "Reset the session with a hard `clear bgp` for the customer"
+    - id: s4
+      text:
+        en: "Configure `soft-reconfiguration inbound always` for the customer"
+    - id: s5
+      text:
+        en: "Check that the prefix is now among the routes accepted from the customer"
+    - id: s6
+      text:
+        en: "Compare the routes as received from the customer with the accepted ones"
+    - id: s7
+      text:
+        en: "Configure `bgp unsafe-ebgp-policy` in the BGP process"
+  answer:
+    sequence:
+    - s4
+    - s6
+    - s1
+    - s5
+    - s2
+  explanation:
+    correct:
+      en: |
+        With `soft-reconfiguration inbound always`, PE1 keeps a copy of the routes as they arrive, before the policy. If the prefix is there but not among the accepted routes, the policy drops it. The prefix set can then be corrected: IOS XR applies the change by a soft reset. After the check, the stored copy is no longer needed.
+    options:
+      s3:
+        en: "A hard reset closes the session and removes all the routes of the customer. IOS XR applies a changed policy with an automatic soft reset."
+      s7:
+        en: "This command concerns eBGP neighbors without a policy. The customer has one, and its prefix set is the suspect."
+  references:
+  - title: "BGP Configuration Guide for Cisco NCS 540 Series Routers, IOS XR Release 7.8.x - Implementing BGP"
+    url: https://www.cisco.com/c/en/us/td/docs/iosxr/ncs5xx/routing/78x/b-bgp-cg-78x-ncs540/bgp-overview.html
+  - title: "Routing Command Reference for Cisco ASR 9000 Series Routers - BGP Commands [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/routing/command/reference/b-routing-cr-asr9000/bgp-commands.html
+- id: spri-qz-15-08
+  objective: "1.5.1"
+  difficulty: 3
+  status: draft
+  type: dragdrop
+  stem:
+    en: |
+      Five prefixes of AS 64496 are missing where they are needed. All the routers run IOS XR, the sessions are up, and each case has one fault.
+
+      Drag the repairs on the left to the evidence on the right. Each repair can be used once or not at all.
+  body:
+    reuse: false
+    items:
+    - id: v1
+      text:
+        en: "`allowas-in` on the receiving router"
+    - id: v2
+      text:
+        en: "`next-hop-self` on the router that brings the route into the AS"
+    - id: v3
+      text:
+        en: "`bgp enforce-first-as disable` on the receiving router"
+    - id: v4
+      text:
+        en: "A static route to Null0 for the exact prefix"
+    - id: v5
+      text:
+        en: "The end of the redistribution of the prefix into OSPF"
+    - id: v6
+      text:
+        en: "A route reflector client setting on the sending router"
+    targets:
+    - id: t1
+      text:
+        en: "`network 203.0.113.0/24` is configured; the routing table has only the two /25 halves"
+    - id: t2
+      text:
+        en: "The sender has a best path of type `internal`; the missing router is its iBGP peer"
+    - id: t3
+      text:
+        en: "The receiver has accepted the path, and `show bgp nexthops` marks its next hop `[UR]`"
+    - id: t4
+      text:
+        en: "The receiver has a best BGP path, and its routing table shows `O E2` for the prefix"
+    - id: t5
+      text:
+        en: "The receiver is in the customer's second site; its own AS number is already in the AS path"
+  answer:
+    mapping:
+      t1: v4
+      t2: v6
+      t3: v2
+      t4: v5
+      t5: v1
+  explanation:
+    correct:
+      en: |
+        `network` needs the same prefix and mask in the routing table. An iBGP route isn't passed to an iBGP peer without reflection. An unreachable next hop is repaired on the router that brings the route into the AS. An OSPF route (110) wins against iBGP (200), so the second source must go. A router ignores an eBGP route that contains its own AS number, unless `allowas-in` permits it.
+    options:
+      v3:
+        en: "This is for a neighbor that doesn't put its AS number first in the path, such as a route server. No evidence shows that case."
+  references:
+  - title: "RFC 4271: A Border Gateway Protocol 4 (BGP-4)"
+    url: https://www.rfc-editor.org/rfc/rfc4271.txt
+  - title: "Routing Command Reference for Cisco ASR 9000 Series Routers - BGP Commands [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/routing/command/reference/b-routing-cr-asr9000/bgp-commands.html
+- id: spri-qz-15-09
+  objective: "1.5.1"
+  difficulty: 3
+  status: draft
+  type: single
+  stem:
+    en: |
+      PE1 is an IOS XR router. Its customer announces 203.0.113.0/24, and now also the two halves of this block, 203.0.113.0/25 and 203.0.113.128/25. PE1 stores the routes before the policy. The exhibit shows what PE1 receives and accepts, and its inbound policy. PE1 must accept the block and its two halves, and no smaller part of the block.
+
+      Which entry should replace `203.0.113.0/24` in the prefix set?
+  exhibits:
+  - id: e1
+    title:
+      en: "PE1 (IOS XR)"
+    body:
+      en: |
+        ```text
+        Prefix from the customer   Received   Accepted
+        203.0.113.0/24             yes        yes
+        203.0.113.0/25             yes        no
+        203.0.113.128/25           yes        no
+
+        prefix-set CUST-64500
+          203.0.113.0/24
+        end-set
+        route-policy CUST-IN
+          if destination in CUST-64500 then
+            pass
+          endif
+        end-policy
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "`203.0.113.0/24 eq 25`"
+    - id: b
+      text:
+        en: "`203.0.113.0/24 ge 25`"
+    - id: c
+      text:
+        en: "`203.0.113.0/24 le 25`"
+    - id: d
+      text:
+        en: "`203.0.113.0/24 le 32`"
+  answer:
+    optionId: c
+  explanation:
+    correct:
+      en: |
+        An entry without a keyword matches the exact length only, so the two /25 prefixes match nothing and are dropped at the end of the policy. With `le 25`, the entry matches the prefixes inside 203.0.113.0/24 whose length is 24 or 25: the block and its two halves.
+    options:
+      a:
+        en: "This matches the two halves only. PE1 would lose the /24."
+      b:
+        en: "This matches lengths 25 to 32: the /24 would be lost, and smaller parts would enter."
+      d:
+        en: "This matches the three prefixes, but also every smaller part of the block."
+  references:
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing Routing Policy [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-routing-policy.html
+- id: spri-qz-15-10
+  objective: "1.5.1"
+  difficulty: 3
+  status: draft
+  type: single
+  stem:
+    en: |
+      PE1 (10.0.0.11) and PE2 (10.0.0.12) are IOS XR routers in AS 64496. PE1 learns 203.0.113.0/24 from a customer, 192.0.2.2. The transit provider of PE2, AS 64510, should receive this prefix but doesn't. The IGP contains the loopbacks and the core links only, and all the sessions are up. The exhibit shows PE2.
+
+      The engineer adds `next-hop-self` on PE1 for the neighbor PE2 and changes nothing else. What is the result?
+  exhibits:
+  - id: e1
+    title:
+      en: "PE2 (IOS XR)"
+    body:
+      en: |
+        ```text
+        RP/0/RP0/CPU0:PE2# show bgp nexthops   (extract)
+        Next Hop        Status          Metric
+        192.0.2.2       [UR]        4294967295
+
+        router bgp 64496
+         address-family ipv4 unicast
+         !
+         neighbor 10.0.0.11
+          remote-as 64496
+          update-source Loopback0
+          address-family ipv4 unicast
+         !
+         neighbor 198.51.100.1
+          remote-as 64510
+          address-family ipv4 unicast
+           route-policy TRANSIT-IN in
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "PE2 uses the route, and AS 64510 receives it"
+    - id: b
+      text:
+        en: "PE2 uses the route, but AS 64510 does not receive it"
+    - id: c
+      text:
+        en: "PE2 can't use the route, because 192.0.2.0/30 is not in the IGP"
+    - id: d
+      text:
+        en: "PE2 can't use the route, because PE1 has no inbound policy there"
+  answer:
+    optionId: b
+  explanation:
+    correct:
+      en: |
+        With `next-hop-self` on PE1, the next hop becomes 10.0.0.11, which the IGP knows, so PE2 has a best path. PE2 may then advertise it to an eBGP neighbor, but IOS XR advertises nothing to such a neighbor without an outbound policy. PE2 has an inbound one only for AS 64510. An outbound policy that accepts the prefix is the second repair.
+    options:
+      a:
+        en: "The first fault is repaired, but the exhibit shows a second one: the neighbor in AS 64510 has no outbound policy."
+      c:
+        en: "After the change, the next hop on PE2 is 10.0.0.11, the loopback of PE1, which is in the IGP."
+      d:
+        en: "IOS XR asks for a policy on eBGP sessions only. PE1 is an iBGP neighbor of PE2."
+  references:
+  - title: "BGP Configuration Guide for Cisco 8000 Series Routers, Cisco IOS XR Releases - Routing policy enforcement"
+    url: https://www.cisco.com/c/en/us/td/docs/iosxr/cisco8000/bgp/bgp-config-cisco8000/r-wrapper-route-filtering-and-policy-enforcement/routing-policy-enforcement.html
+  - title: "BGP Configuration Guide for Cisco NCS 540 Series Routers, IOS XR Release 7.8.x - Implementing BGP"
+    url: https://www.cisco.com/c/en/us/td/docs/iosxr/ncs5xx/routing/78x/b-bgp-cg-78x-ncs540/bgp-overview.html

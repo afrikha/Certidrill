@@ -1,0 +1,46 @@
+id: clcor-6c-llq-class-order-udp
+objective: "6.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The phones of a Unified CM 15 system send voice marked EF from UDP ports between 16384 and 32767. The WAN router has the output policy in the exhibit. During calls, the class VOICE counts 0 packets, and the voice has gaps when the link is full.
+
+    What corrects the policy?
+exhibits:
+  - id: ex1
+    title: { en: "Output policy of the WAN router" }
+    body: |
+      ```text
+      ip access-list extended MEDIA-PORTS
+       permit udp any range 16384 32767 any
+      !
+      class-map match-any MEDIA-UDP
+       match access-group name MEDIA-PORTS
+      class-map match-all VOICE
+       match dscp ef
+      !
+      policy-map WAN-QUEUES
+       class MEDIA-UDP
+        bandwidth 5000
+       class VOICE
+        priority 1800
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Placing the class VOICE before the class MEDIA-UDP" } }
+    - { id: b, text: { en: "Creating the class map VOICE with `match-any`" } }
+    - { id: c, text: { en: "Adding `set dscp ef` to the class MEDIA-UDP" } }
+    - { id: d, text: { en: "Raising the value of `priority` in the class VOICE" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "The router reads the classes from top to bottom, and a packet belongs to the first class that it matches. The voice uses a port of the access list, so it stops at MEDIA-UDP and never reaches VOICE. With VOICE first, the EF packets enter the priority queue, and the other UDP media still find their class."
+  options:
+    b: { en: "The class map has one line, so `match-any` and `match-all` give the same result." }
+    c: { en: "The packets already have EF. The action of a class doesn't send them on to the next class." }
+    d: { en: "The class receives nothing, so its limit has no effect." }
+references:
+  - title: "Quality of Service Configuration Guide, Cisco IOS XE 17.x - Applying QoS Features Using the MQC [Cisco IOS XE 17] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/qos/b-quality-of-service/m_qos-mqc-0.html

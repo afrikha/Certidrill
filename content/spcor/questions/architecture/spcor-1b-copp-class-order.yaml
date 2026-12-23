@@ -1,0 +1,49 @@
+id: spcor-1b-copp-class-order
+objective: "1.5.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    R2 runs IOS XE. Each class of the policy in the exhibit matches the access list of the same name. The BGP session with 192.0.2.6 goes down each time somebody scans the TCP ports of R2. The counters of class BGP-PEER stay at 0, even when the session works.
+
+    What should the engineer change?
+exhibits:
+  - id: ex1
+    title: { en: "Configuration of R2 (IOS XE)" }
+    body: |
+      ```text
+      ip access-list extended TCP-ANY
+       permit tcp any any
+      ip access-list extended BGP-PEER
+       permit tcp host 192.0.2.6 any eq bgp
+       permit tcp host 192.0.2.6 eq bgp any
+      !
+      policy-map CONTROL-IN
+       class TCP-ANY
+        police rate 100 pps conform-action transmit exceed-action drop
+       class BGP-PEER
+        police rate 5000 pps conform-action transmit exceed-action drop
+      !
+      control-plane
+       service-policy input CONTROL-IN
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Raise the rate of class BGP-PEER above 5000 packets per second" } }
+    - { id: b, text: { en: "Place class BGP-PEER before class TCP-ANY in the policy map" } }
+    - { id: c, text: { en: "Attach the policy map with the keyword `output` instead of `input`" } }
+    - { id: d, text: { en: "Add the line `deny ip any any` at the end of list BGP-PEER" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "A policy map tests its classes in order, and a packet stops at the first one that matches. The BGP packets are TCP packets, so TCP-ANY takes them and its 100 packets per second are shared with the scan. The precise class must come before the general one."
+  options:
+    a: { en: "The class receives no packets, as its counters show. Its rate has no effect." }
+    c: { en: "With `output`, the policy would act on what R2 sends. The scan arrives at R2." }
+    d: { en: "An access list already ends this way. The packets never reach this class." }
+references:
+  - title: "Quality of Service Configuration Guide, Cisco IOS XE 17.x - Control Plane Policing [Cisco IOS XE 17] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/qos/b-quality-of-service/m_qos-plcshp-ctrl-pln-plc-0.html
+  - title: "Quality of Service Configuration Guide, Cisco IOS XE 17.x - Applying QoS Features Using the MQC [Cisco IOS XE 17] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/qos/b-quality-of-service/m_qos-mqc-0.html

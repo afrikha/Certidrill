@@ -1,0 +1,394 @@
+chapter: 21-network-bandwidth-latency
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcai-qz-21-01
+    objective: "2.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A rail-optimized backend has eight leaf switches, one for each rail. Every server has eight GPUs, and each GPU has its own backend port.
+
+        Which ports connect to Leaf-3?
+    body:
+      options:
+        - { id: a, text: { en: "The eight backend ports of Server-3" } }
+        - { id: b, text: { en: "The backend port of GPU 3 in every server" } }
+        - { id: c, text: { en: "The backend ports of three GPUs in every server" } }
+        - { id: d, text: { en: "The backend ports of every third server in the row" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A rail is the set of GPUs that have the same rank in all the servers. In a rail-optimized design, their adapters connect to the same leaf switch. With one leaf switch per rail, Leaf-3 receives GPU 3 of every server, and the traffic between these GPUs crosses one switch.
+      options:
+        a: { en: "This is top-of-rack cabling. The GPUs of one server already have a faster path inside the server, so sharing a leaf switch brings them little." }
+        c: { en: "A leaf switch can hold several rails in 2-way and 4-way designs, but this fabric has eight leaf switches for eight rails, so one GPU per server and per leaf." }
+        d: { en: "Rails follow the rank of the GPU in its server, not the position of the server in the row." }
+    references:
+      - title: "Cisco AI POD for Enterprise Training and Fine-Tuning Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/cisco_ai_pod_for_training_design.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dcai-qz-21-02
+    objective: "2.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The design of a training cluster accepts an oversubscription of 4:1 on the frontend fabric, but requires 1:1 on the backend fabric.
+
+        What justifies this difference?
+    body:
+      options:
+        - { id: a, text: { en: "The frontend uses TCP, which needs no bandwidth between leaf and spine" } }
+        - { id: b, text: { en: "The backend connects more servers than the frontend does" } }
+        - { id: c, text: { en: "On the backend, all the GPUs send at full rate at the same time" } }
+        - { id: d, text: { en: "On the backend, the average load is higher during the whole day" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          In synchronous training, all the GPUs start their exchange together and send at line rate. Any oversubscription then slows every step. The frontend carries varied traffic from users, storage and management, which rarely peaks at the same moment, so 4:1 is a reasonable starting point there.
+      options:
+        a: { en: "TCP reacts to congestion, but its traffic still crosses the uplinks and needs bandwidth. The transport protocol does not justify a ratio of 4:1." }
+        b: { en: "The same GPU servers connect to both fabrics. The number of servers does not explain the difference." }
+        d: { en: "The average load of a backend can be low, because its traffic comes in bursts. The simultaneous peak decides, not the average." }
+    references:
+      - title: "Cisco AI POD for Enterprise Training and Fine-Tuning Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/cisco_ai_pod_for_training_design.html
+      - title: "Cisco Data Center Networking Solutions: Addressing the Challenges of AI/ML Infrastructure - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-addressing-ai-ml-network-challenges.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dcai-qz-21-03
+    objective: "2.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        A leaf switch connects 48 GPUs with one 400-Gbps port each, and has 16 uplinks of 400 Gbps. In each step, all 48 GPUs send 10 GB (10 × 10^9 bytes) at the same time to GPUs on other leaf switches. The load is spread perfectly over the uplinks, and the GPUs share them equally. Ignore latency and protocol overhead.
+
+        How long does the exchange take?
+    body:
+      options:
+        - { id: a, text: { en: "About 0.07 seconds" } }
+        - { id: b, text: { en: "About 0.2 seconds" } }
+        - { id: c, text: { en: "About 0.3 seconds" } }
+        - { id: d, text: { en: "About 0.6 seconds" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The GPUs can send 48 × 400 = 19,200 Gbps, but the uplinks carry only 16 × 400 = 6,400 Gbps, a ratio of 3:1. Each GPU therefore gets 400 / 3 = 133 Gbps. Sending 80 gigabits at this rate takes 0.6 seconds, three times longer than in a non-blocking fabric.
+      options:
+        a: { en: "This divides the time of a 400-Gbps transfer by three. Oversubscription makes the exchange longer, not shorter." }
+        b: { en: "This is 80 gigabits at 400 Gbps, the time with a 1:1 ratio. Here the uplinks are the bottleneck." }
+        c: { en: "This would need 267 Gbps per GPU, or 32 uplinks for 48 GPUs. The leaf switch has only 16." }
+    references:
+      - title: "Cisco Data Center Networking Solutions: Addressing the Challenges of AI/ML Infrastructure - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-addressing-ai-ml-network-challenges.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dcai-qz-21-04
+    objective: "2.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A cluster uses servers with eight PCIe GPUs that have no NVLink connection. The backend has one leaf switch per rail. An engineer expects PXN, a function of NCCL, to keep the traffic between GPUs of different ranks in different servers off the spine switches.
+
+        Why is this expectation wrong?
+    body:
+      options:
+        - { id: a, text: { en: "PXN passes the data to another GPU of the server over NVLink" } }
+        - { id: b, text: { en: "PXN works only if all the adapters of a server share one leaf switch" } }
+        - { id: c, text: { en: "PXN is reserved for the traffic between GPUs of the same server" } }
+        - { id: d, text: { en: "PXN always sends the data through a spine switch to balance the load" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          With PXN, a GPU reaches an adapter that is not its own by passing the data over NVLink to an intermediate GPU. The data can then leave on the rail of the destination and cross one leaf switch. Without NVLink between the GPUs, this path does not exist, and changing rail means crossing the spine switches.
+      options:
+        b: { en: "PXN is useful when the adapters are on different leaf switches, because it chooses the adapter on the right rail." }
+        c: { en: "PXN serves communication between servers. Inside a server, GPUs exchange data without a network adapter." }
+        d: { en: "The purpose is the opposite: the change of rail takes place inside the server, so the data does not need a spine switch." }
+    references:
+      - title: "Environment Variables — NCCL 2.32.3 documentation"
+        url: https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html
+      - title: "Cisco AI POD for Enterprise Training and Fine-Tuning Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/cisco_ai_pod_for_training_design.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dcai-qz-21-05
+    objective: "2.1.1"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A cluster has servers with eight GPUs and one 400-Gbps backend port per GPU. The leaf switches have 64 ports of 400 Gbps, and the backend must be non-blocking. The storage rule asks for at least 12.5 Gbps per GPU.
+
+        Which two statements about this cluster are correct? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The storage rule means at least 100 GB/s for each server" } }
+        - { id: b, text: { en: "The backend ports of one server can send 400 GB/s together" } }
+        - { id: c, text: { en: "One leaf switch can connect the backend ports of eight servers" } }
+        - { id: d, text: { en: "One backend port needs 20 ms to send 8 GB of data" } }
+        - { id: e, text: { en: "One leaf switch needs 32 of its ports for uplinks to the spines" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          Eight ports of 400 Gbps give 3,200 Gbps, and 3,200 / 8 = 400 GB/s. In a non-blocking leaf switch with ports of one speed, the uplinks have the same bandwidth as the ports to the GPUs, so 32 of the 64 ports go to the spine switches.
+      options:
+        a: { en: "8 × 12.5 Gbps is 100 Gbps, which is 12.5 GB/s. The statement confuses bits and bytes." }
+        c: { en: "Eight servers need 64 ports and would leave none for uplinks. With 32 ports for GPUs, the leaf switch has room for the ports of four servers." }
+        d: { en: "8 GB is 64 gigabits, which takes 160 ms at 400 Gbps. In 20 ms, the port sends 1 GB." }
+    references:
+      - title: "Cisco AI POD for Enterprise Training and Fine-Tuning Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/cisco_ai_pod_for_training_design.html
+      - title: "Cisco Data Center Networking Blueprint for AI/ML Applications - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-data-center-networking-blueprint-for-ai-ml-applications.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dcai-qz-21-06
+    objective: "2.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A backend uses 4-way rail-optimized cabling. The plan puts GPUs 1 and 5 of every server on Leaf-1, GPUs 2 and 6 on Leaf-2, GPUs 3 and 7 on Leaf-3, and GPUs 4 and 8 on Leaf-4. The leaf switches are connected only through the spine switches. The exhibit shows the cabling that the neighbor discovery reports. PXN is disabled, so each GPU sends and receives through its own adapter.
+
+        Which two exchanges cross a spine switch? (Choose two.)
+    exhibits:
+      - id: cabling
+        title: { en: "Leaf switch connected to the adapter of each GPU" }
+        body:
+          en: |
+            ```text
+                       GPU number
+            Server     1    2    3    4    5    6    7    8
+            Server-1   L1   L2   L3   L4   L1   L2   L3   L4
+            Server-2   L1   L2   L3   L4   L1   L2   L3   L4
+            Server-3   L1   L2   L4   L3   L1   L2   L3   L4
+            Server-4   L1   L2   L3   L4   L2   L1   L3   L4
+            Server-5   L1   L2   L3   L4   L1   L2   L3   L4
+            ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "GPU 3 of Server-1 and GPU 3 of Server-3" } }
+        - { id: b, text: { en: "GPU 5 of Server-2 and GPU 1 of Server-5" } }
+        - { id: c, text: { en: "GPU 4 of Server-3 and GPU 7 of Server-4" } }
+        - { id: d, text: { en: "GPU 6 of Server-4 and GPU 6 of Server-5" } }
+        - { id: e, text: { en: "GPU 2 of Server-1 and GPU 6 of Server-3" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          An exchange stays on one switch only if both adapters are on the same leaf switch. In Server-3, the cables of GPUs 3 and 4 are swapped, so its GPU 3 is on Leaf-4 while GPU 3 of Server-1 is on Leaf-3. In Server-4, the cables of GPUs 5 and 6 are swapped, so its GPU 6 is on Leaf-1 while GPU 6 of Server-5 is on Leaf-2. Both exchanges have the same rank at each end, and should not need the spine switches.
+      options:
+        b: { en: "The ranks differ, but both adapters are on Leaf-1, which holds two rails. The exchange crosses one switch." }
+        c: { en: "The swapped cable puts GPU 4 of Server-3 on Leaf-3, where GPU 7 of Server-4 is also connected. This exchange crosses one switch." }
+        e: { en: "Leaf-2 holds the rails of GPUs 2 and 6, and both cables are correct. The exchange crosses one switch." }
+    references:
+      - title: "Cisco AI POD for Enterprise Training and Fine-Tuning Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/cisco_ai_pod_for_training_design.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dcai-qz-21-07
+    objective: "2.1.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A company measures small messages between GPU servers on an idle network. In each pod, every leaf switch connects to every spine switch. A super-spine tier connects the spine switches of Pod-1 and Pod-2. The spine switches of Pod-3, in another building, connect directly to the spine switches of Pod-1. Each switch crossed adds 1.5 microseconds, and the fiber adds 5 nanoseconds per meter. Ignore serialization and the time spent in the servers.
+
+        Match each pair of servers with its one-way latency on the shortest path. Each value can be used once or not at all.
+    exhibits:
+      - id: pairs
+        title: { en: "Pairs of servers" }
+        body:
+          en: |
+            ```text
+            Pair   Location of the two servers           Fiber on the path
+            A      Pod-1, same leaf switch                        40 m
+            B      Pod-1, different leaf switches                100 m
+            C      Pod-1 and Pod-2                               300 m
+            D      Pod-1 and Pod-3                             2,000 m
+            ```
+    body:
+      reuse: false
+      items:
+        - { id: v17, text: { en: "1.7 microseconds" } }
+        - { id: v50, text: { en: "5.0 microseconds" } }
+        - { id: v60, text: { en: "6.0 microseconds" } }
+        - { id: v90, text: { en: "9.0 microseconds" } }
+        - { id: v160, text: { en: "16.0 microseconds" } }
+        - { id: v175, text: { en: "17.5 microseconds" } }
+      targets:
+        - { id: pa, text: { en: "Pair A" } }
+        - { id: pb, text: { en: "Pair B" } }
+        - { id: pc, text: { en: "Pair C" } }
+        - { id: pd, text: { en: "Pair D" } }
+    answer: { mapping: { pa: v17, pb: v50, pc: v90, pd: v160 } }
+    explanation:
+      correct:
+        en: |
+          Count the switches crossed, then add the fiber. A: one leaf switch, 1.5 + 0.2 = 1.7. B: leaf, spine, leaf, 4.5 + 0.5 = 5.0. C: leaf, spine, super-spine, spine, leaf, so five switches, 7.5 + 1.5 = 9.0. D: leaf, spine, spine, leaf, so four switches, 6.0 + 10.0 = 16.0. For pair D, the distance costs more than all the switches together.
+      options:
+        v60: { en: "This counts only three switches for pair C (4.5 + 1.5). Traffic between two pods also crosses a second spine switch and the super-spine." }
+        v175: { en: "This counts five switches for pair D (7.5 + 10.0). The spine switches of Pod-1 and Pod-3 are connected directly, so there is no super-spine on this path." }
+    references:
+      - title: "Cisco Data Center Networking Blueprint for AI/ML Applications - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-data-center-networking-blueprint-for-ai-ml-applications.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dcai-qz-21-08
+    objective: "2.1.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        An architect compares five backend proposals, each for a different job. In every step, all the GPUs of a leaf switch send the volume of the exhibit at the same time to GPUs on other leaf switches. The load is spread evenly over the uplinks, and the GPUs share them equally. 1 GB is 10^9 bytes. Ignore latency and protocol overhead.
+
+        Arrange the five proposals by the time of the exchange, from the shortest to the longest.
+    exhibits:
+      - id: props
+        title: { en: "Ports of each leaf switch and volume of the exchange" }
+        body:
+          en: |
+            ```text
+            Proposal   Ports to GPUs (one per GPU)   Uplinks      Volume per GPU
+            1          32 x 400G                     32 x 400G    3 GB
+            2          48 x 400G                     16 x 400G    1.5 GB
+            3          32 x 800G                     32 x 800G    4 GB
+            4          64 x 200G                     32 x 400G    2 GB
+            5          32 x 800G                     16 x 800G    5 GB
+            ```
+    body:
+      count: 5
+      actions:
+        - { id: p1, text: { en: "Proposal 1" } }
+        - { id: p2, text: { en: "Proposal 2" } }
+        - { id: p3, text: { en: "Proposal 3" } }
+        - { id: p4, text: { en: "Proposal 4" } }
+        - { id: p5, text: { en: "Proposal 5" } }
+    answer: { sequence: [p3, p1, p4, p2, p5] }
+    explanation:
+      correct:
+        en: |
+          First find the bandwidth that each GPU really gets, then convert bytes to bits. Proposal 3: 1:1 at 800 Gbps, 32 gigabits in 40 ms. Proposal 1: 1:1 at 400 Gbps, 24 gigabits in 60 ms. Proposal 4: 1:1 at 200 Gbps, 16 gigabits in 80 ms. Proposal 2: 3:1, so 133 Gbps, 12 gigabits in 90 ms. Proposal 5: 2:1, so 400 Gbps, 40 gigabits in 100 ms.
+      options:
+        p2: { en: "At the port speed, this exchange would be the fastest (30 ms). The uplinks carry only 6,400 of the 19,200 Gbps that the GPUs send, which makes it three times longer." }
+        p5: { en: "The 800-Gbps ports suggest 50 ms, but the uplinks have half of the bandwidth of the GPU ports. The exchange takes 100 ms." }
+    references:
+      - title: "Cisco Data Center Networking Solutions: Addressing the Challenges of AI/ML Infrastructure - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-addressing-ai-ml-network-challenges.html
+      - title: "Cisco Data Center Networking Blueprint for AI/ML Applications - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-data-center-networking-blueprint-for-ai-ml-applications.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dcai-qz-21-09
+    objective: "2.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        A cluster has 16 servers with eight GPUs each. The frontend of each server carries the user traffic and all the storage traffic, checkpoints included. The exhibit shows the requirements. During a checkpoint, all the servers write an equal part of it, and the user traffic must keep its bandwidth. The storage system is fast enough. Ignore protocol overhead.
+
+        What is the minimum frontend bandwidth of each server?
+    exhibits:
+      - id: req
+        title: { en: "Requirements of the frontend" }
+        body:
+          en: |
+            ```text
+            User traffic          25 Gbps per GPU
+            All storage traffic   at least 12.5 Gbps per GPU
+            Checkpoint            24 TB (24 x 10^12 bytes) in at most 60 seconds
+            Storage bandwidth     the larger of the storage minimum and the checkpoint need
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "225 Gbps" } }
+        - { id: b, text: { en: "300 Gbps" } }
+        - { id: c, text: { en: "400 Gbps" } }
+        - { id: d, text: { en: "500 Gbps" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Each server writes 24 TB / 16 = 1.5 TB in 60 seconds, or 25 GB/s, which is 200 Gbps. This is more than the storage minimum of 8 × 12.5 = 100 Gbps, so the checkpoint decides the storage bandwidth. The user traffic needs 8 × 25 = 200 Gbps, for a total of 400 Gbps.
+      options:
+        a: { en: "This adds 25 to the 200 Gbps of the users, but the checkpoint needs 25 gigabytes per second, not 25 gigabits." }
+        b: { en: "This uses the minimum of 12.5 Gbps per GPU for storage. At 100 Gbps, the checkpoint would take 120 seconds." }
+        d: { en: "This adds the storage minimum of 100 Gbps to the checkpoint. The rule takes the larger of the two values, not their sum." }
+    references:
+      - title: "Cisco AI POD for Enterprise Training and Fine-Tuning Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/cisco_ai_pod_for_training_design.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dcai-qz-21-10
+    objective: "2.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        A company plans a rail-optimized backend for 96 servers with eight GPUs each and one 400-Gbps port per GPU. All the switches have 64 ports of 400 Gbps. The exhibit shows the requirements and four designs. In every design, each of the 24 leaf switches connects 32 GPUs and has 32 uplinks. Each group of leaf switches serves as many servers as its ports allow.
+
+        Which design meets all the requirements with the fewest switches?
+    exhibits:
+      - id: designs
+        title: { en: "Requirements and proposed designs" }
+        body:
+          en: |
+            ```text
+            Requirements
+            - The fabric is non-blocking.
+            - Every leaf has the same number of links to every spine.
+            - A job can get 32 servers between which the traffic of
+              GPUs of the same rank crosses only one switch.
+
+            Design   Leaf switches   Rails per leaf   Spine switches
+            1        24              1                12
+            2        24              1                16
+            3        24              2                16
+            4        24              1                32
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Design 1" } }
+        - { id: b, text: { en: "Design 2" } }
+        - { id: c, text: { en: "Design 3" } }
+        - { id: d, text: { en: "Design 4" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A leaf switch with 32 GPU ports and one rail holds 32 servers, so the same-rank traffic of a job on 32 servers crosses one switch. The 24 leaf switches have 768 uplinks, and 16 spine switches offer 1,024 ports. Each leaf switch spreads its 32 uplinks as two links to each spine switch, so the fabric is non-blocking and even.
+      options:
+        a: { en: "Twelve spine switches have exactly the 768 ports needed, but 32 uplinks do not divide by 12. Some pairs would have two links and others three." }
+        c: { en: "With two rails on each leaf switch, the 32 ports hold only 16 servers. A job on 32 servers must send part of its same-rank traffic through the spine switches." }
+        d: { en: "One link from each leaf switch to each of the 32 spine switches meets all the requirements, but it uses 16 switches more than necessary." }
+    references:
+      - title: "Cisco AI POD for Enterprise Training and Fine-Tuning Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/cisco_ai_pod_for_training_design.html
+      - title: "Building AI/ML Data Center Fabric using VXLAN EVPN for GPUaaS - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/building-aiml-dc-fabric-using-vxlan-evpn-for-gpuaas.html

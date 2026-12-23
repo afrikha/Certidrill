@@ -1,0 +1,317 @@
+chapter: 37-srv6
+questions:
+  - id: spcor-qz-37-01
+    objective: "3.3.7"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        PE4 has a customer VRF and allocates an SRv6 service segment identifier (SID) for it. PE1 must send the packets for this customer to that SID.
+
+        How does PE1 learn the service SID?
+    body:
+      options:
+        - { id: a, text: { en: "From IS-IS, together with the locators of the core" } }
+        - { id: b, text: { en: "From LDP, in a session between PE1 and PE4" } }
+        - { id: c, text: { en: "From BGP, together with the routes of the customer" } }
+        - { id: d, text: { en: "From the first packet that the customer sends" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "The egress router attaches the service SID to the VPN routes that it announces in BGP. PE1 then knows the prefix and the address to write in the outer header."
+      options:
+        a: { en: "IS-IS announces the locator of PE4, which brings the packet to this router. It carries no customer route and no service SID." }
+        b: { en: "LDP distributes labels for an MPLS core. An SRv6 service needs no label." }
+        d: { en: "Nothing is learned from the traffic. PE1 needs the route and its SID before it can send the first packet." }
+    references:
+      - title: "RFC 9252: BGP Overlay Services Based on Segment Routing over IPv6 (SRv6)"
+        url: https://www.rfc-editor.org/rfc/rfc9252.txt
+      - title: "Segment Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Configure Segment Routing over IPv6 (SRv6) with Micro-SIDs [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/segment-routing/configuration/guide/b-segment-routing-cg-asr9000-26xx/configure-srv6-micro-sid.html
+  - id: spcor-qz-37-02
+    objective: "3.3.7"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        PE1 sends VPN packets to PE4 over an SRv6 core, with one service segment identifier and no waypoint. P2 is a transit router on the shortest path.
+
+        What does P2 need to forward these packets?
+    body:
+      options:
+        - { id: a, text: { en: "An IPv6 route that covers the locator of PE4" } }
+        - { id: b, text: { en: "A label for the loopback address of PE4" } }
+        - { id: c, text: { en: "The VRF of the customer, with its routes" } }
+        - { id: d, text: { en: "A copy of the segment list written by PE1" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "The destination address of the outer header starts with the locator of PE4. For P2, this is an ordinary IPv6 packet: the longest match on the locator is enough, even if P2 has no SRv6 function."
+      options:
+        b: { en: "The packet has no label. The locator does the work of the transport label." }
+        c: { en: "Only the edge routers know the customer. PE4 finds the VRF with the function part of the segment identifier." }
+        d: { en: "The instruction is in the packet. The core keeps no state for each path." }
+    references:
+      - title: "RFC 9252: BGP Overlay Services Based on Segment Routing over IPv6 (SRv6)"
+        url: https://www.rfc-editor.org/rfc/rfc9252.txt
+      - title: "RFC 8986: Segment Routing over IPv6 (SRv6) Network Programming"
+        url: https://www.rfc-editor.org/rfc/rfc8986.txt
+  - id: spcor-qz-37-03
+    objective: "3.3.7"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        In an SR-MPLS core, PE1 uses the stack 16003, 24035, 24900: the node segment of R3, the adjacency segment of R3 toward R5, and the VPN label of PE4. The VRF contains IPv4 routes. The provider rebuilds this path in SRv6, with one segment for each label.
+
+        Which SRv6 behaviors replace the three labels, in the same order?
+    body:
+      options:
+        - { id: a, text: { en: "End.X of R3, End of R3, End.DT4 of PE4" } }
+        - { id: b, text: { en: "End of R3, End.DT4 of R3, End.X of PE4" } }
+        - { id: c, text: { en: "End of R3, End of R5, End.X of PE4" } }
+        - { id: d, text: { en: "End of R3, End.X of R3, End.DT4 of PE4" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "End is the equivalent of a node segment: go to this router, then to the next segment by the shortest path. End.X sends the packet to one chosen neighbor, as an adjacency segment does. End.DT4 removes the outer header and looks up the IPv4 packet in a table, the work of the VPN label."
+      options:
+        a: { en: "The three behaviors are right, but the first two are in the wrong order. The packet must reach R3 before it takes the chosen link." }
+        b: { en: "End.DT4 on R3 would open the customer packet in the middle of the path. The decapsulation belongs to PE4." }
+        c: { en: "An End segment of R5 leads to R5 by the shortest path, which may not use the chosen link. End.X on PE4 doesn't look into a VRF." }
+    references:
+      - title: "RFC 8986: Segment Routing over IPv6 (SRv6) Network Programming"
+        url: https://www.rfc-editor.org/rfc/rfc8986.txt
+  - id: spcor-qz-37-04
+    objective: "3.3.7"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A micro-segment domain uses a 32-bit block and 16-bit identifiers. P2 has the uN 22, P3 the uN 33 and PE4 the uN 44. On PE4, e004 is the uDT4 of a customer. Because of an error, a script on PE1 writes the destination `2001:db8:22:33:e004:44::`.
+
+        Which router reads e004 as one of its own identifiers?
+    body:
+      options:
+        - { id: a, text: { en: "PE4" } }
+        - { id: b, text: { en: "P3" } }
+        - { id: c, text: { en: "P2" } }
+        - { id: d, text: { en: "PE1" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "P2 removes 22, then P3 receives the packet with 33 as the active identifier. P3 removes 33, and e004 comes just after the block while the packet is still on P3. A local identifier must follow the uN of its owner, so 44 should come before e004."
+      options:
+        a: { en: "PE4 is the owner of the customer's uDT4, but the packet needs 44 at the first place to reach it." }
+        c: { en: "P2 reads only its own uN, 22. After the shift, 33 is the active identifier and leads to P3." }
+        d: { en: "PE1 writes the address and sends the packet toward 22. It executes none of these identifiers." }
+    references:
+      - title: "RFC 9800: Compressed SRv6 Segment List Encoding"
+        url: https://www.rfc-editor.org/rfc/rfc9800.txt
+      - title: "Segment Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Configure Segment Routing over IPv6 (SRv6) with Micro-SIDs [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/segment-routing/configuration/guide/b-segment-routing-cg-asr9000-26xx/configure-srv6-micro-sid.html
+  - id: spcor-qz-37-05
+    objective: "3.3.7"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A new edge router, PE6, serves an existing SRv6 L3VPN. On PE1, the VPN route 203.0.113.0/24 is present, with the service segment identifier `2001:db8:66:e004::`. PE1 has no IPv6 route for this address, not even a summary. The traffic to 203.0.113.0/24 is lost.
+
+        What must be corrected?
+    body:
+      options:
+        - { id: a, text: { en: "PE6 must announce its locator in the IGP" } }
+        - { id: b, text: { en: "PE6 must allocate another function for the VRF" } }
+        - { id: c, text: { en: "PE1 must import the route target of the VPN" } }
+        - { id: d, text: { en: "PE1 must receive a transport label for PE6" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "The VPN route and its segment identifier have arrived, so BGP works. What is missing is the way to PE6: a route for its locator, `2001:db8:66::/48`, which the IGP must carry."
+      options:
+        b: { en: "The function is read by PE6 only. The packets don't leave PE1, so another value changes nothing." }
+        c: { en: "The route is already in the VPN of PE1. Without the import, it would be absent." }
+        d: { en: "An SRv6 service uses no transport label. The locator route does this work." }
+    references:
+      - title: "RFC 9252: BGP Overlay Services Based on Segment Routing over IPv6 (SRv6)"
+        url: https://www.rfc-editor.org/rfc/rfc9252.txt
+      - title: "Segment Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Configure Segment Routing over IPv6 (SRv6) with Micro-SIDs [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/segment-routing/configuration/guide/b-segment-routing-cg-asr9000-26xx/configure-srv6-micro-sid.html
+  - id: spcor-qz-37-06
+    objective: "3.3.7"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A micro-segment domain uses the block 2001:db8::/32 and 16-bit identifiers. A packet follows the path PE1, P1, P2, P3, P5, PE4. PE1 writes the destination `2001:db8:22:33:e01a:44:e004::`. 22 is the uN of P2, 33 the uN of P3, e01a the uA of P3 toward P5, 44 the uN of PE4 and e004 a uDT4 of PE4.
+
+        Drag the destination addresses on the left to the links on the right. Each address can be used more than once, and some addresses aren't used.
+    body:
+      reuse: true
+      items:
+        - { id: full, text: { en: "`2001:db8:22:33:e01a:44:e004::`" } }
+        - { id: three, text: { en: "`2001:db8:33:e01a:44:e004::`" } }
+        - { id: adj, text: { en: "`2001:db8:e01a:44:e004::`" } }
+        - { id: four, text: { en: "`2001:db8:44:e004::`" } }
+        - { id: serv, text: { en: "`2001:db8:e004::`" } }
+      targets:
+        - { id: t1, text: { en: "PE1 to P1" } }
+        - { id: t2, text: { en: "P1 to P2" } }
+        - { id: t3, text: { en: "P2 to P3" } }
+        - { id: t4, text: { en: "P3 to P5" } }
+        - { id: t5, text: { en: "P5 to PE4" } }
+    answer:
+      mapping: { t1: full, t2: full, t3: three, t4: four, t5: four }
+    explanation:
+      correct:
+        en: |
+          P1 and P5 have no identifier in the address: they forward the packet without a change. P2 removes 22. P3 owns two identifiers in a row: it removes 33, finds its uA e01a, removes it too and sends the packet to P5. The address that leaves P3 starts with 44, and PE4 receives it like this.
+      options:
+        adj: { en: "This form exists only inside P3, between its two instructions. A local identifier doesn't travel at the first place on a link." }
+        serv: { en: "PE4 removes 44 itself, then executes e004. No other router sees this address." }
+    references:
+      - title: "RFC 9800: Compressed SRv6 Segment List Encoding"
+        url: https://www.rfc-editor.org/rfc/rfc9800.txt
+      - title: "Segment Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Configure Segment Routing over IPv6 (SRv6) with Micro-SIDs [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/segment-routing/configuration/guide/b-segment-routing-cg-asr9000-26xx/configure-srv6-micro-sid.html
+  - id: spcor-qz-37-07
+    objective: "3.3.7"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        PE4 is in an SRv6 core and PE7 in an SR-MPLS core. GW1 is the SRv6/MPLS Layer 3 service interworking gateway between them, and the routes are already in place. A host behind PE4 sends an IPv4 packet to a site behind PE7.
+
+        Which five events happen to this packet, in order? To answer, move the appropriate events from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: look, text: { en: "GW1 looks up the IPv4 destination in the VRF of the customer." } }
+        - { id: site, text: { en: "PE7 removes the VPN label and sends the packet to the site." } }
+        - { id: swap, text: { en: "GW1 replaces the segment identifier with a label, without a lookup." } }
+        - { id: enc, text: { en: "PE4 adds an IPv6 header with the service segment identifier of GW1." } }
+        - { id: push, text: { en: "GW1 adds the VPN label of PE7 and a transport label." } }
+        - { id: pe4l, text: { en: "PE4 adds the VPN label of PE7 under an IPv6 header." } }
+        - { id: dec, text: { en: "GW1 removes the outer IPv6 header." } }
+    answer:
+      sequence: [enc, dec, look, push, site]
+    explanation:
+      correct:
+        en: |
+          For PE4, the site is behind GW1, so the packet goes to the service segment identifier of GW1. The gateway ends this service: it removes the header and looks up the IPv4 packet in the VRF. The route found there came from PE7, with a VPN label. GW1 starts the MPLS service with this label and a transport label.
+      options:
+        swap: { en: "The gateway isn't a translator of identifiers. It opens the packet and uses the VRF between the two services." }
+        pe4l: { en: "PE4 doesn't know PE7 or its label. It has received the route from GW1, with a segment identifier." }
+    references:
+      - title: "Segment Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Configure Segment Routing over IPv6 (SRv6) with Micro-SIDs [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/segment-routing/configuration/guide/b-segment-routing-cg-asr9000-26xx/configure-srv6-micro-sid.html
+  - id: spcor-qz-37-08
+    objective: "3.3.7"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A provider introduces SRv6 step by step. PE1, PE4 and P3 support it. P2 doesn't: it runs IS-IS for IPv6, forwards IPv6 packets and ignores everything about segments. The path is PE1, P2, P3, PE4.
+
+        Which three designs work in this network? (Choose three.)
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "PE1 sends VPN packets to a service segment of PE4, without a waypoint" } }
+        - { id: b, text: { en: "PE1 uses an End segment of P2 as a waypoint before the service segment" } }
+        - { id: c, text: { en: "PE1 uses an End segment of P3 as a waypoint before the service segment" } }
+        - { id: d, text: { en: "PE1 uses an End.X segment of P2 to choose the link between P2 and P3" } }
+        - { id: e, text: { en: "P2 has a single summary route that covers the locators of P3 and PE4" } }
+        - { id: f, text: { en: "P2 reads the function of the service segment to choose a queue per VRF" } }
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: |
+          A router that isn't the endpoint of a segment only forwards IPv6. P2 can therefore carry the packets for PE4 and those for the waypoint P3. A locator is an ordinary prefix, so a summary that covers it is enough for the longest match on P2.
+      options:
+        b: { en: "A waypoint must execute its segment: it makes the next one active. P2 has no segment and can't do this." }
+        d: { en: "End.X is an instruction for its owner. P2 can neither announce such a segment nor execute it." }
+        f: { en: "The function has a meaning for PE4 only. P2 ignores the structure of the address and doesn't know the VRFs." }
+    references:
+      - title: "RFC 8986: Segment Routing over IPv6 (SRv6) Network Programming"
+        url: https://www.rfc-editor.org/rfc/rfc8986.txt
+      - title: "RFC 9252: BGP Overlay Services Based on Segment Routing over IPv6 (SRv6)"
+        url: https://www.rfc-editor.org/rfc/rfc9252.txt
+  - id: spcor-qz-37-09
+    objective: "3.3.7"
+    difficulty: 3
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        A micro-segment domain uses a 32-bit block and 16-bit identifiers. A policy on PE1 needs eight identifiers, the service identifier included. PE1 fills each address as much as possible and uses the reduced encapsulation: the first address is only in the destination field, and the others are in a segment routing header. The IPv6 header has 40 bytes, and the fixed part of the segment routing header has 8 bytes.
+
+        How many bytes does PE1 add to each customer packet?
+    body:
+      options:
+        - { id: a, text: { en: "40" } }
+        - { id: b, text: { en: "56" } }
+        - { id: c, text: { en: "64" } }
+        - { id: d, text: { en: "80" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "One address holds (128 - 32) / 16 = 6 identifiers, so eight need two addresses. The first is in the IPv6 header, and the second takes 16 bytes in the segment routing header: 40 + 8 + 16 = 64."
+      options:
+        a: { en: "40 bytes are enough for six identifiers at most. The seventh and the eighth need a second address." }
+        b: { en: "This counts the second address (40 + 16) without the fixed part of the segment routing header." }
+        d: { en: "This is the result if both addresses are written in the segment routing header: 40 + 8 + 32. The reduced form doesn't repeat the first one." }
+    references:
+      - title: "RFC 9800: Compressed SRv6 Segment List Encoding"
+        url: https://www.rfc-editor.org/rfc/rfc9800.txt
+      - title: "RFC 8986: Segment Routing over IPv6 (SRv6) Network Programming"
+        url: https://www.rfc-editor.org/rfc/rfc8986.txt
+  - id: spcor-qz-37-10
+    objective: "3.3.7"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        GW1 is the SRv6/MPLS Layer 3 service interworking gateway for the VRF of a customer. It uses one group of route targets (RT) with the MPLS side and another one, the stitching route targets, with the SRv6 side. PE7 receives the routes of the sites behind PE4, but PE4 receives nothing about the sites behind PE7. All the BGP sessions are up. 30 other routers of the SRv6 side have the same route targets as PE4.
+
+        Based on the exhibit, which change solves the problem with the least work?
+    exhibits:
+      - id: ex1
+        title: { en: "Route targets of the customer VRF" }
+        body: |
+          ```text
+          Router   Side     Import      Export
+          ------   ------   ---------   ---------
+          PE7      MPLS     64500:10    64500:10
+          GW1      MPLS     64500:10    64500:10
+          GW1      SRv6     64500:20    64500:21
+          PE4      SRv6     64500:20    64500:20
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "GW1 exports 64500:20 on the MPLS side" } }
+        - { id: b, text: { en: "PE7 exports 64500:20 as a second RT" } }
+        - { id: c, text: { en: "GW1 imports 64500:21 on the SRv6 side" } }
+        - { id: d, text: { en: "GW1 exports 64500:20 on the SRv6 side" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "GW1 imports the routes of PE7 and announces them again on the SRv6 side with 64500:21, which nobody imports there. With 64500:20, PE4 and the 30 other routers import them, and a single router is changed."
+      options:
+        a: { en: "This side already works: PE7 imports 64500:10 and receives the routes. The missing routes go toward the SRv6 side." }
+        b: { en: "GW1 announces the routes again with its own route targets for the SRv6 side. The one that is wrong would still be there." }
+        c: { en: "GW1 would accept routes that carry 64500:21, but the routers of the SRv6 side export 64500:20, which GW1 already imports." }
+    references:
+      - title: "Segment Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Configure Segment Routing over IPv6 (SRv6) with Micro-SIDs [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/segment-routing/configuration/guide/b-segment-routing-cg-asr9000-26xx/configure-srv6-micro-sid.html

@@ -1,0 +1,45 @@
+id: dcai-3a-roce-acl-return-path
+objective: "3.1.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    RDMA connections between Rack A and Rack B fail, but `ping` works. Connections inside each rack work. The exhibit shows the inbound access lists of the leaf ports toward the servers.
+
+    Which change corrects the problem?
+exhibits:
+  - id: ex1
+    title: { en: "Inbound access lists of the leaf ports" }
+    body: |
+      ```text
+      ip access-list RACK-A-IN
+        10 permit udp 10.20.1.0/24 10.20.2.0/24 eq 4791
+        20 permit icmp any any
+        30 deny ip any any
+
+      ip access-list RACK-B-IN
+        10 permit udp 10.20.2.0/24 eq 4791 10.20.1.0/24
+        20 permit icmp any any
+        30 deny ip any any
+      ```
+body:
+  options:
+    - { id: a, text: { en: "In RACK-A-IN, match 4791 as the source port" } }
+    - { id: b, text: { en: "In RACK-B-IN, permit TCP with destination port 4791" } }
+    - { id: c, text: { en: "In RACK-B-IN, match 4791 as the destination port" } }
+    - { id: d, text: { en: "In both lists, permit frames with EtherType `0x8915`" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      RoCEv2 is not like a client and a server that exchange their ports. Every RoCEv2 packet has the destination port 4791, also the acknowledgments, the data and the CNPs that Rack B sends. Their source port is another value, so the list of Rack B denies them.
+  options:
+    a: { en: "The packets from Rack A would be denied as well. Their source port changes with the flow." }
+    b: { en: "RoCEv2 uses UDP in both directions." }
+    d: { en: "This is RoCE v1, which cannot cross a routed fabric." }
+references:
+  - title: "RoCE Storage Implementation over NX-OS VXLAN Fabrics - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/roce-storage-implementation-over-nxos-vxlan-fabrics.html
+  - title: "RDMA over Converged Ethernet"
+    url: https://networking-docs.nvidia.com/doca/sdk/RDMA-over-Converged-Ethernet

@@ -1,0 +1,401 @@
+chapter: 12-mp-bgp
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcit-qz-12-01
+    objective: "1.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer checks the BGP sessions of LEAF-4 after a change. The exhibit shows the summary.
+
+        What does the last column show for the peer 10.0.0.2?
+    exhibits:
+      - id: ex1
+        title: { en: "BGP summary of LEAF-4 (extract)" }
+        body: |
+          ```text
+          LEAF-4# show bgp ipv4 unicast summary
+          BGP router identifier 10.0.0.14, local AS number 65001
+          Neighbor        V    AS MsgRcvd MsgSent   TblVer  InQ OutQ Up/Down  State/PfxRcd
+          10.0.0.1        4 65001     388     385       52    0    0 06:20:44 24
+          10.0.0.2        4 65001     371     384       52    0    0 06:09:31 0
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The session is down, and LEAF-4 waits for a TCP connection" } }
+        - { id: b, text: { en: "The session is established, but no prefix has been received" } }
+        - { id: c, text: { en: "The session is established, but LEAF-4 has advertised nothing" } }
+        - { id: d, text: { en: "The session is down, because the peer uses another AS number" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "A number in the State/PfxRcd column means that the session is established, and it counts the prefixes received from the peer. A session that isn't established shows the name of its state instead. The next check is what the peer 10.0.0.2 advertises."
+      options:
+        a: { en: "The column would show a word, such as Active or Connect. The session has also been up for more than six hours." }
+        c: { en: "The column counts what LEAF-4 receives. It says nothing about what LEAF-4 advertises." }
+        d: { en: "A wrong AS number prevents the Established state, so the column would show a word, not a number." }
+    references:
+      - title: "Understand Basic BGP Troubleshoot - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/220604-understand-basic-bgp-troubleshoot.html
+  # ------------------------------------------------------------------ 2
+  - id: dcit-qz-12-02
+    objective: "1.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        In AS 65001, four leaves have one iBGP session each, with SPINE-1. SPINE-1 has the routes of the four leaves in its BGP table, and they are the best paths. Each leaf receives the routes that SPINE-1 originates, but no route of another leaf. SPINE-1 has no policy configured and no `route-reflector-client` command.
+
+        Why don't the leaves receive the routes of each other?
+    body:
+      options:
+        - { id: a, text: { en: "An iBGP route isn't passed on to another iBGP peer" } }
+        - { id: b, text: { en: "The leaves reject routes that contain their own AS" } }
+        - { id: c, text: { en: "The iBGP routes have an administrative distance of 200" } }
+        - { id: d, text: { en: "The leaves can't resolve the next hop of the routes" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "A BGP speaker doesn't send a route that it learned from an internal peer to its other internal peers. A route reflector is the exception: with `route-reflector-client` under the leaves, SPINE-1 passes their routes on. Without it, the leaves would need a full mesh of iBGP sessions."
+      options:
+        b: { en: "The AS number isn't added to the path between internal peers, so the leaves don't see their own AS in it." }
+        c: { en: "The administrative distance decides in the routing table of the receiver. It doesn't stop the advertisement by SPINE-1." }
+        d: { en: "A path with an unreachable next hop still appears in the BGP table of the leaf. Here, the leaves receive nothing." }
+    references:
+      - title: "RFC 4271: A Border Gateway Protocol 4 (BGP-4)"
+        url: https://www.rfc-editor.org/rfc/rfc4271.txt
+      - title: "RFC 4456: BGP Route Reflection: An Alternative to Full Mesh Internal BGP (IBGP)"
+        url: https://www.rfc-editor.org/rfc/rfc4456.txt
+  # ------------------------------------------------------------------ 3
+  - id: dcit-qz-12-03
+    objective: "1.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        BL-2 has a new VRF, SENSORS, which uses only IPv6. Its eBGP neighbor in this VRF doesn't come up, although `ping6` to the neighbor works. The neighbor side is correct. The exhibit shows the complete BGP configuration of the VRF and all the interfaces that belong to it.
+
+        What must the engineer add on BL-2?
+    exhibits:
+      - id: ex1
+        title: { en: "VRF SENSORS on BL-2" }
+        body: |
+          ```text
+          interface Ethernet1/12
+            vrf member SENSORS
+            ipv6 address 2001:db8:12::1/64
+
+          router bgp 65001
+            vrf SENSORS
+              address-family ipv6 unicast
+              neighbor 2001:db8:12::2
+                remote-as 64710
+                address-family ipv6 unicast
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "`update-source ethernet 1/12` under the neighbor" } }
+        - { id: b, text: { en: "`address-family ipv4 unicast` under the neighbor" } }
+        - { id: c, text: { en: "`ebgp-multihop 2` under the neighbor" } }
+        - { id: d, text: { en: "A `router-id` for VRF SENSORS under BGP" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "The BGP router ID has the format of an IPv4 address. A VRF without any IPv4 interface has no address to take it from, and its IPv6 neighbors don't come up. Cisco recommends configuring a router ID in each VRF for IPv6 neighbors."
+      options:
+        a: { en: "The neighbor is on the connected subnet of Ethernet1/12, so BGP already uses the address of this interface." }
+        b: { en: "The IPv6 unicast family is configured under the neighbor. An IPv4 family isn't needed for IPv6 routes." }
+        c: { en: "Both addresses are in 2001:db8:12::/64. Multihop is for eBGP peers that aren't on a connected subnet." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Unicast Routing Configuration Guide, Release 10.6(x) - BGP [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/unicast-routing-configuration/cisco-nexus-9000-series-nx-os-unicast-routing-configuration-guide/configuring-bgp.html
+  # ------------------------------------------------------------------ 4
+  - id: dcit-qz-12-04
+    objective: "1.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        N9K-1 sets the community 65001:300 on its routes with an outbound route map toward its iBGP peer N9K-2. On N9K-2, an inbound route map must give these routes a local preference of 200, but it never matches. The routes arrive on N9K-2, and `show bgp ipv4 unicast` for one prefix displays no community there. Both route maps are correct.
+
+        Which command is missing?
+    body:
+      options:
+        - { id: a, text: { en: "`send-community` on N9K-2, under neighbor N9K-1" } }
+        - { id: b, text: { en: "`send-community extended` on N9K-1, under neighbor N9K-2" } }
+        - { id: c, text: { en: "`send-community` on N9K-1, under neighbor N9K-2" } }
+        - { id: d, text: { en: "`soft-reconfiguration inbound` on N9K-2, under neighbor N9K-1" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "NX-OS sends the community attribute to a peer only if `send-community` is configured in the address family of this neighbor. N9K-1 is the sender, so the command belongs there. Without it, the route arrives, but without the community that the route map of N9K-2 looks for."
+      options:
+        a: { en: "The command acts on the routes that N9K-2 sends. The community must travel in the other direction." }
+        b: { en: "65001:300 is a standard community. The keyword `extended` sends the extended communities, such as route targets." }
+        d: { en: "This command stores the routes as they were received. The routes already arrive without a community." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Unicast Routing Configuration Guide, Release 10.2(x) - Configuring Advanced BGP [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/102x/configuration/Unicast-routing/cisco-nexus-9000-series-nx-os-unicast-routing-configuration-guide-release-102x/m-n9k-configuring-advanced-bgp-102x.html
+  # ------------------------------------------------------------------ 5
+  - id: dcit-qz-12-05
+    objective: "1.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        N9K-3 has no `timers` command in its BGP configuration, so it uses the NX-OS defaults of 60 and 180 seconds. An engineer notices other values on the session with a firewall and suspects a fault. The exhibit shows the neighbor details.
+
+        How should the engineer interpret these values?
+    exhibits:
+      - id: ex1
+        title: { en: "Neighbor details on N9K-3 (extract)" }
+        body: |
+          ```text
+          BGP neighbor is 10.9.0.2, remote AS 64900, ebgp link
+            BGP state = Established, up for 3w2d
+            Last read 00:00:04, hold time = 30, keepalive interval is 10 seconds
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "N9K-3 lowered its timers after it had lost several keepalives" } }
+        - { id: b, text: { en: "The firewall proposed 30 seconds, and the lower hold time is used" } }
+        - { id: c, text: { en: "The firewall ignores the hold time of N9K-3, so the session will expire" } }
+        - { id: d, text: { en: "N9K-3 shows the timers of the firewall but applies its own hold time" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "Each peer proposes a hold time in its OPEN message, and both use the smaller value. The firewall is configured with 30 seconds, so the session uses 30 seconds on both sides. Different timers don't prevent a session and aren't a fault: this one has been up for more than three weeks."
+      options:
+        a: { en: "The hold time is fixed when the session is opened. It doesn't change with the keepalives that arrive or are lost." }
+        c: { en: "Both peers calculate the same value from the two OPEN messages. The last read, 4 seconds ago, shows that keepalives arrive." }
+        d: { en: "The value displayed is the one in use on this session. N9K-3 would close the session after 30 seconds of silence." }
+    references:
+      - title: "RFC 4271: A Border Gateway Protocol 4 (BGP-4)"
+        url: https://www.rfc-editor.org/rfc/rfc4271.txt
+      - title: "Understand Basic BGP Troubleshoot - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/220604-understand-basic-bgp-troubleshoot.html
+  # ------------------------------------------------------------------ 6
+  - id: dcit-qz-12-06
+    objective: "1.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        In an eBGP fabric of Nexus switches, all the leaves are in AS 65200 and SPINE-1 is in AS 65100. LEAF-8 doesn't receive the prefix 10.8.4.0/24 of LEAF-4. The engineer has entered `allowas-in` on LEAF-8 under neighbor SPINE-1, without any effect. The exhibit shows the next checks. No outbound policy is configured on SPINE-1.
+
+        Which command solves the problem?
+    exhibits:
+      - id: ex1
+        title: { en: "Checks for 10.8.4.0/24" }
+        body: |
+          ```text
+          Switch    Check                                    Result
+          --------  ---------------------------------------  ------------------------
+          SPINE-1   Path in the BGP table                    Valid, best, AS path 65200
+          SPINE-1   Advertised routes, neighbor LEAF-8       Prefix absent
+          SPINE-1   Advertised routes, neighbor FW-1         Prefix present
+                    (AS 64950)
+          LEAF-8    Session with SPINE-1                     Established
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "`allowas-in` on SPINE-1, under neighbor LEAF-4" } }
+        - { id: b, text: { en: "`route-reflector-client` on SPINE-1, under neighbor LEAF-8" } }
+        - { id: c, text: { en: "`disable-peer-as-check` on SPINE-1, under neighbor LEAF-8" } }
+        - { id: d, text: { en: "`disable-peer-as-check` on SPINE-1, under neighbor LEAF-4" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "By default, NX-OS doesn't advertise a route to an eBGP peer whose AS is the last one in the AS path. SPINE-1 has the route, sends it to FW-1 and holds it back from LEAF-8, which is in AS 65200. `disable-peer-as-check` removes this check for the neighbor that must receive the route. `allowas-in` on LEAF-8 is useful only after that."
+      options:
+        a: { en: "SPINE-1 has accepted the route, and its own AS, 65100, isn't in the path." }
+        b: { en: "Route reflection concerns iBGP. The session between SPINE-1 and LEAF-8 is eBGP." }
+        d: { en: "The check applies to the peer that receives the advertisement. This command would only help LEAF-4 receive the routes of the other leaves." }
+    references:
+      - title: "Configure disable-peer-as-check in BGP on Cisco Nexus Switches - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ios-nx-os-software/nx-os-software/214619-configure-disable-peer-as-check-in-bgp-o.html
+      - title: "Cisco Nexus 9000 Series NX-OS Unicast Routing Configuration Guide, Release 10.2(x) - Configuring Advanced BGP [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/102x/configuration/Unicast-routing/cisco-nexus-9000-series-nx-os-unicast-routing-configuration-guide-release-102x/m-n9k-configuring-advanced-bgp-102x.html
+  # ------------------------------------------------------------------ 7
+  - id: dcit-qz-12-07
+    objective: "1.1.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The eBGP session between BL-1 and a service provider dropped last night, when the provider advertised new customer networks. It has not come up since. The exhibit shows BL-1.
+
+        Which two statements are true? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Extracts from BL-1" }
+        body: |
+          ```text
+          router bgp 65001
+            neighbor 203.0.113.9
+              remote-as 64620
+              address-family ipv4 unicast
+                maximum-prefix 500 80
+
+          From the neighbor details:
+            Reset error sent major: 6 minor: 1
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The provider closed the session because of its own prefix limit" } }
+        - { id: b, text: { en: "BL-1 closed the session because it received more than 500 prefixes" } }
+        - { id: c, text: { en: "BL-1 closed the session when the provider reached 400 prefixes" } }
+        - { id: d, text: { en: "With the `restart` option, BL-1 would try to bring the session up again by itself" } }
+        - { id: e, text: { en: "With the `restart` option, BL-1 would keep the session and drop the excess prefixes" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: "Major 6, minor 1 is the code for a maximum number of prefixes that has been reached, and BL-1 sent it: its own limit of 500 was exceeded. Without an option, the session stays down until someone resets it. With `restart` and a time in minutes, BL-1 tries again by itself. First check that the new number of prefixes is expected, then adapt the limit."
+      options:
+        a: { en: "The error was sent by BL-1, not received. It is the limit configured on BL-1." }
+        c: { en: "80 is a threshold in percent. At 400 prefixes, BL-1 only logs a warning." }
+        e: { en: "`restart` acts after the session has been closed. It doesn't keep the session open." }
+    references:
+      - title: "Configure the BGP Maximum Prefix Feature - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/25160-bgp-maximum-prefix.html
+      - title: "Cisco Nexus 9000 Series NX-OS Unicast Routing Configuration Guide, Release 10.2(x) - Configuring Advanced BGP [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/102x/configuration/Unicast-routing/cisco-nexus-9000-series-nx-os-unicast-routing-configuration-guide-release-102x/m-n9k-configuring-advanced-bgp-102x.html
+      - title: "RFC 4486: Subcodes for BGP Cease Notification Message"
+        url: https://www.rfc-editor.org/rfc/rfc4486.txt
+  # ------------------------------------------------------------------ 8
+  - id: dcit-qz-12-08
+    objective: "1.1.2"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Five IPv4 prefixes should be used by LEAF-4, which receives its iBGP routes from SPINE-1. For each prefix, an engineer notes where it is lost. `soft-reconfiguration inbound` is configured on LEAF-4.
+
+        Match each cause to the finding that it explains. Each cause can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: inpol, text: { en: "An inbound route map on LEAF-4 denies the prefix" } }
+        - { id: vrf, text: { en: "The engineer reads the table of the wrong VRF" } }
+        - { id: nh, text: { en: "LEAF-4 can't resolve the next hop of the path" } }
+        - { id: hold, text: { en: "The two peers have different hold times" } }
+        - { id: outpol, text: { en: "An outbound route map on SPINE-1 denies the prefix" } }
+        - { id: ad, text: { en: "OSPF also knows the prefix" } }
+      targets:
+        - { id: t1, text: { en: "SPINE-1 has the prefix as best path, but not in the routes advertised to LEAF-4. It advertises the other prefixes of the same leaf" } }
+        - { id: t2, text: { en: "LEAF-4 has the prefix in the received routes of SPINE-1, but not in the accepted routes" } }
+        - { id: t3, text: { en: "LEAF-4 has a single path to the prefix in its BGP table, and it isn't selected as best" } }
+        - { id: t4, text: { en: "LEAF-4 has a best BGP path to the prefix, but the routing table uses another source" } }
+        - { id: t5, text: { en: "`show bgp ipv4 unicast` doesn't show the prefix, but the same command with `vrf PROD` shows it as best path" } }
+    answer:
+      mapping: { t1: outpol, t2: inpol, t3: nh, t4: ad, t5: vrf }
+    explanation:
+      correct:
+        en: "Each finding is one stop on the way of a prefix. The advertised routes come after the outbound policy of the sender. The received routes come before the inbound policy, the accepted routes after it. A single path that isn't the best one has no competitor, so its next hop is the first suspect. In the routing table, OSPF (110) wins against iBGP (200). A command without `vrf` reads the default VRF."
+      options:
+        hold: { en: "The peers use the lower hold time. A difference doesn't remove a prefix." }
+    references:
+      - title: "Understand Basic BGP Troubleshoot - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/220604-understand-basic-bgp-troubleshoot.html
+      - title: "Cisco Nexus 9000 Series NX-OS Unicast Routing Configuration Guide, Release 10.6(x) - BGP [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/unicast-routing-configuration/cisco-nexus-9000-series-nx-os-unicast-routing-configuration-guide/configuring-bgp.html
+      - title: "RFC 4271: A Border Gateway Protocol 4 (BGP-4)"
+        url: https://www.rfc-editor.org/rfc/rfc4271.txt
+  # ------------------------------------------------------------------ 9
+  - id: dcit-qz-12-09
+    objective: "1.1.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        In AS 65001, SPINE-1 (loopback0 10.0.0.1) reflects the IPv4 routes of BL-1 (loopback0 10.0.0.21) to the leaves. BL-1 has `next-hop-self` toward SPINE-1, and OSPF carries all the loopbacks. The design requires each leaf to use the address of the border leaf as next hop. LEAF-1 shows 10.0.0.1 as the next hop of the external prefixes. The exhibit shows SPINE-1.
+
+        Which two changes, each one alone, meet the requirement? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Neighbor LEAF-1 on SPINE-1" }
+        body: |
+          ```text
+          router bgp 65001
+            neighbor 10.0.0.11
+              remote-as 65001
+              update-source loopback0
+              address-family ipv4 unicast
+                route-reflector-client
+                next-hop-self all
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "On SPINE-1, remove `next-hop-self all` for LEAF-1" } }
+        - { id: b, text: { en: "On SPINE-1, remove `route-reflector-client` for LEAF-1" } }
+        - { id: c, text: { en: "On BL-1, add the keyword `all` to `next-hop-self`" } }
+        - { id: d, text: { en: "On SPINE-1, replace `next-hop-self all` with `next-hop-self`" } }
+        - { id: e, text: { en: "On BL-1, advertise the external subnet in OSPF" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: "With the keyword `all`, SPINE-1 writes its own address as next hop in all the routes that it sends to LEAF-1, reflected routes included. Without the command, or with `next-hop-self` alone, the reflected routes keep the next hop that BL-1 has set, 10.0.0.21."
+      options:
+        b: { en: "`next-hop-self all` would still be configured, so no route could reach LEAF-1 with the next hop 10.0.0.21." }
+        c: { en: "The routes already leave BL-1 with the next hop 10.0.0.21. SPINE-1 replaces it afterward." }
+        e: { en: "This makes the address of the external peer reachable. It doesn't stop SPINE-1 from writing its own address." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Unicast Routing Configuration Guide, Release 10.2(x) - Configuring Advanced BGP [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/102x/configuration/Unicast-routing/cisco-nexus-9000-series-nx-os-unicast-routing-configuration-guide-release-102x/m-n9k-configuring-advanced-bgp-102x.html
+  # ------------------------------------------------------------------ 10
+  - id: dcit-qz-12-10
+    objective: "1.1.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        LEAF-5 (AS 65105) and SPINE-1 (AS 65000) are directly connected and must have one eBGP session between their loopbacks, 10.0.0.15 and 10.0.0.1. The loopbacks ping each other. SPINE-1 is configured correctly: it waits for the TCP connection of LEAF-5 and accepts it only from 10.0.0.15. The exhibit shows the complete BGP configuration of LEAF-5. The engineer will reset the session after the change.
+
+        Which three commands must be added under neighbor 10.0.0.1 so that the session comes up? (Choose three.)
+    exhibits:
+      - id: ex1
+        title: { en: "BGP configuration of LEAF-5" }
+        body: |
+          ```text
+          router bgp 65105
+            router-id 10.0.0.15
+            address-family ipv4 unicast
+              network 10.15.0.0/24
+            neighbor 10.0.0.1
+              remote-as 65000
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "`local-as 65000`" } }
+        - { id: b, text: { en: "`update-source loopback0`" } }
+        - { id: c, text: { en: "`address-family ipv4 unicast`" } }
+        - { id: d, text: { en: "`timers 60 180`" } }
+        - { id: e, text: { en: "`ebgp-multihop 2`" } }
+        - { id: f, text: { en: "`allowas-in`" } }
+    answer: { optionIds: [b, c, e] }
+    explanation:
+      correct:
+        en: "Three independent conditions are missing. By default, the TCP connection leaves with the address of the outgoing interface, and SPINE-1 accepts only 10.0.0.15: `update-source loopback0` corrects this. An eBGP peer outside the connected subnets needs `ebgp-multihop` (or `disable-connected-check`). On NX-OS, a session also needs an address family under the neighbor. The one in the exhibit is under the BGP process, not under the neighbor."
+      options:
+        a: { en: "LEAF-5 must present its own AS, 65105. With 65000, it would announce the AS number of its peer." }
+        d: { en: "These are the default values, and different timers would not prevent the session." }
+        f: { en: "This command accepts routes that contain the local AS. It acts on routes, after the session is established." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Unicast Routing Configuration Guide, Release 10.2(x) - Configuring Advanced BGP [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/102x/configuration/Unicast-routing/cisco-nexus-9000-series-nx-os-unicast-routing-configuration-guide-release-102x/m-n9k-configuring-advanced-bgp-102x.html
+      - title: "Cisco Nexus 9000 Series NX-OS Unicast Routing Configuration Guide, Release 10.6(x) - BGP [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/unicast-routing-configuration/cisco-nexus-9000-series-nx-os-unicast-routing-configuration-guide/configuring-bgp.html

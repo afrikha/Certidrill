@@ -1,0 +1,45 @@
+id: cbrcor-3b-ext-byte-ranges
+objective: "3.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The EDR console gives the SHA-256 of a program that ran on 10.20.14.37. Its size is 14,848 bytes. The analyst wants to confirm that this program came from the captured download. The export gives three objects.
+
+    What should the analyst do before comparing the hash?
+exhibits:
+  - id: ex1
+    title: { en: "Responses and exported objects (lines shortened)" }
+    body: |
+      ```text
+      $ tshark -r ws.pcap -Y http.response -T fields -e frame.number \
+          -e http.response.code -e http.content_range
+      10   206   bytes 6000-11999/14848
+      24   206   bytes 0-5999/14848
+      36   206   bytes 12000-14847/14848
+      $ file out/*         (exported in this order: frame 10, 24, 36)
+      agent.bin:    data
+      agent(1).bin: PE32+ executable (console) x86-64, for MS Windows
+      agent(2).bin: data
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Join `agent.bin`, `agent(1).bin` and `agent(2).bin`, the order of the export" } }
+    - { id: b, text: { en: "Keep only `agent(1).bin`, because `file` recognizes it as a program" } }
+    - { id: c, text: { en: "Join `agent(1).bin`, `agent.bin` and `agent(2).bin`, the order of the bytes" } }
+    - { id: d, text: { en: "Hash the three objects and search the endpoint for the three values" } }
+answer:
+  optionId: c
+explanation:
+  correct:
+    en: "The server answered with three partial responses (206). `Content-Range` gives the position of each part: `agent(1).bin` holds bytes 0 to 5999, `agent.bin` bytes 6000 to 11999, and `agent(2).bin` the rest. Joined in this order, they give the 14,848 bytes of the file, whose hash can then be compared."
+  options:
+    a: { en: "The first exported object starts at byte 6000, so the header would end up in the middle of the file." }
+    b: { en: "It holds the first 6,000 bytes only. The header is there, but the hash of a part differs from the hash of the file." }
+    d: { en: "The endpoint holds one complete file. None of the parts exists there as a file." }
+references:
+  - title: "RFC 9110: HTTP Semantics"
+    url: https://www.rfc-editor.org/rfc/rfc9110.html
+  - title: "tshark(1)"
+    url: https://www.wireshark.org/docs/man-pages/tshark.html

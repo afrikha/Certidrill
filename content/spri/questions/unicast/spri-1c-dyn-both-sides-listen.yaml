@@ -1,0 +1,53 @@
+id: spri-1c-dyn-both-sides-listen
+objective: "1.5.8"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Hub R1 (10.20.0.1, AS 64500, IOS XR) and site router R8 (10.20.0.8, AS 64501, IOS XE) can ping each other, but neither one shows a BGP neighbor. The exhibits show their configurations. The route policies exist on R1.
+
+    Which change brings the session up?
+exhibits:
+  - id: ex1
+    title: { en: "R1, IOS XR" }
+    body: |
+      ```text
+      router bgp 64500
+       neighbor 10.20.0.0/24
+        remote-as 64501
+        address-family ipv4 unicast
+         route-policy SITE-IN in
+         route-policy SITE-OUT out
+      ```
+  - id: ex2
+    title: { en: "R8, IOS XE" }
+    body: |
+      ```text
+      router bgp 64501
+       bgp listen range 10.20.0.0/24 peer-group HUB
+       neighbor HUB peer-group
+       neighbor HUB remote-as 64500
+       address-family ipv4 unicast
+        neighbor HUB activate
+      ```
+body:
+  options:
+    - { id: a, text: { en: "On R1, add `maximum-peers 100` under the neighbor range." } }
+    - { id: b, text: { en: "On R8, configure `neighbor 10.20.0.1 remote-as 64500`." } }
+    - { id: c, text: { en: "On R8, add `bgp listen limit 200` under the BGP process." } }
+    - { id: d, text: { en: "On R1, change the range from 10.20.0.0/24 to 10.20.0.0/28." } }
+answer:
+  optionId: b
+explanation:
+  correct:
+    en: "A router with an address range waits for the remote peer to open the TCP session. Here, both routers have only a range, so nobody starts. One side needs an ordinary neighbor statement with the address of the other: the site router is the usual choice."
+  options:
+    a: { en: "The number of peers isn't reached: R1 has no dynamic neighbor at all." }
+    c: { en: "The limit restricts how many dynamic neighbors are created. It doesn't make R8 open a session." }
+    d: { en: "R8 is inside both ranges. A narrower range still only listens." }
+references:
+  - title: "BGP Configuration Guide for Cisco 8000 Series Routers, Cisco IOS XR Releases - BGP dynamic neighbors"
+    url: https://www.cisco.com/c/en/us/td/docs/iosxr/cisco8000/bgp/bgp-config-cisco8000/r-wrapper-bgp-dynamic-neighbors-and-resource-management/bgp-dynamic-neighbors.html
+  - title: "IP Routing Configuration Guide for Cisco Routing Platforms, IOS XE Releases - BGP Dynamic Neighbors [Cisco IOS XE 26] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/ip-routing/b-ip-routing/m_irg-bgp-dynamic-neighbors.html

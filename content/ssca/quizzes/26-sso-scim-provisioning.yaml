@@ -1,0 +1,388 @@
+chapter: 26-sso-scim-provisioning
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: ssca-qz-26-01
+    objective: "2.6.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Employees sign in to a project application through SAML. When someone leaves, the identity provider refuses the next login, but an audit still finds the active account of the former employee in the application.
+
+        What should the company add so that the account itself is disabled, even if nobody logs in?
+    body:
+      options:
+        - { id: a, text: { en: "A shorter session duration at the identity provider" } }
+        - { id: b, text: { en: "A second factor at each login to the application" } }
+        - { id: c, text: { en: "User provisioning with SCIM to the application" } }
+        - { id: d, text: { en: "Encryption of the assertion for the application" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          SAML authenticates a person at the moment of the login and doesn't manage accounts. With SCIM, the identity provider calls the API of the application directly to create, update and deactivate accounts, without any login.
+      options:
+        a: { en: "The user must then log in again more often. The account in the application doesn't change." }
+        b: { en: "A second factor protects the login. It has no effect on an account that remains in the application." }
+        d: { en: "Encryption hides the content of the assertion from the browser. It doesn't manage accounts." }
+    references:
+      - title: "RFC 7644: System for Cross-domain Identity Management: Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc7644
+
+  # ------------------------------------------------------------------ 2
+  - id: ssca-qz-26-02
+    objective: "2.6.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company adds its cloud identity provider to Duo Single Sign-On as a SAML authentication source. Its applications trust Duo.
+
+        What does Duo do after the cloud identity provider has checked the password of a user?
+    body:
+      options:
+        - { id: a, text: { en: "It applies its own second factor and the policy of the application." } }
+        - { id: b, text: { en: "It forwards the assertion of the cloud provider without any change." } }
+        - { id: c, text: { en: "It asks for the password again and compares it with its own copy." } }
+        - { id: d, text: { en: "It leaves the login, and the cloud provider answers the application." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The external identity provider performs only the primary authentication. Duo then asks for two-factor authentication, checks the access and the device, and sends its own assertion to the application.
+      options:
+        b: { en: "The application trusts Duo, not the cloud provider. Duo issues an assertion of its own." }
+        c: { en: "The password is checked by the authentication source only. Duo relies on the result." }
+        d: { en: "Duo stays in the path: it is a service provider for the cloud provider and the identity provider for the applications." }
+    references:
+      - title: "How to Use Duo Single Sign-On (SSO)"
+        url: https://duo.com/docs/sso
+
+  # ------------------------------------------------------------------ 3
+  - id: ssca-qz-26-03
+    objective: "2.6.1"
+    difficulty: 2
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        An application is connected to an identity provider with SAML web single sign-on and with SCIM provisioning.
+
+        Match the protocol to each description. Each protocol can be used more than once.
+    body:
+      reuse: true
+      items:
+        - { id: saml, text: "SAML" }
+        - { id: scim, text: "SCIM" }
+      targets:
+        - { id: t1, text: { en: "Its messages reach the application through the browser of the user." } }
+        - { id: t2, text: { en: "It sends JSON resources to a REST API of the application." } }
+        - { id: t3, text: { en: "The application verifies it with the signing certificate of the identity provider." } }
+        - { id: t4, text: { en: "It can create an account before the first login of the user." } }
+    answer:
+      mapping:
+        t1: saml
+        t2: scim
+        t3: saml
+        t4: scim
+    explanation:
+      correct:
+        en: |
+          SAML carries a signed XML assertion through the browser when a user logs in. SCIM is a REST protocol with JSON resources such as users and groups. The identity provider calls it directly, so an account can exist before its owner ever logs in. The two connections use different credentials and can fail separately.
+    references:
+      - title: "RFC 7644: System for Cross-domain Identity Management: Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc7644
+      - title: "Security Assertion Markup Language (SAML) V2.0 Technical Overview"
+        url: https://docs.oasis-open.org/security/saml/Post2.0/sstc-saml-tech-overview-2.0.html
+
+  # ------------------------------------------------------------------ 4
+  - id: ssca-qz-26-04
+    objective: "2.6.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An employee started a long leave in June, and a SCIM client sent the request in the exhibit. The application answered with success. The employee returns today and must find the same account and the same data.
+
+        Which request should the client send?
+    exhibits:
+      - id: exhibit
+        title: { en: "Request sent in June" }
+        body: |
+          ```text
+          PATCH /Users/2f81
+          {
+            "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+            "Operations": [
+              { "op": "replace", "path": "active", "value": false }
+            ]
+          }
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "`POST /Users` with the same `userName` and `active` set to true" } }
+        - { id: b, text: { en: "`DELETE /Users/2f81`, followed by `POST /Users` for the employee" } }
+        - { id: c, text: { en: "`GET /Users/2f81` with a filter on the attribute `active`" } }
+        - { id: d, text: { en: "`PATCH /Users/2f81` that replaces `active` with true" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The request of June changed one attribute, the administrative status. The resource `2f81` still exists with its identifier, so the client only has to replace `active` with true.
+      options:
+        a: { en: "`POST` creates a resource. The user name already exists in the application, so the answer would be the error 409." }
+        b: { en: "`DELETE` removes the account. The new one would have another identifier, and the data would no longer belong to it." }
+        c: { en: "`GET` only reads the resource. It changes nothing." }
+    references:
+      - title: "RFC 7644: System for Cross-domain Identity Management: Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc7644
+      - title: "RFC 7643: System for Cross-domain Identity Management: Core Schema"
+        url: https://www.rfc-editor.org/rfc/rfc7643
+
+  # ------------------------------------------------------------------ 5
+  - id: ssca-qz-26-05
+    objective: "2.6.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An administrator connects an external SAML identity provider to Duo Single Sign-On as an authentication source. In Duo, the username of an employee is `asilva`. In the identity provider, the same person has the employee number `40172`, the sign-in name `asilva` and the email address `ana.silva@example.com`. No username normalization or alias is used.
+
+        Which value must the identity provider send to Duo as the NameID?
+    body:
+      options:
+        - { id: a, text: { en: "The employee number, `40172`, because it never changes" } }
+        - { id: b, text: { en: "The sign-in name, `asilva`, because it is the Duo username" } }
+        - { id: c, text: { en: "A new random value at each login, to protect the privacy" } }
+        - { id: d, text: { en: "The entity ID of Duo, because Duo receives the assertion" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Duo uses the NameID to find the user for the second factor and the policies, so it must match the Duo username. The email address and the names are sent separately, as attributes.
+      options:
+        a: { en: "The number is stable, but no Duo user has it as a username." }
+        c: { en: "Duo couldn't link a random value to an existing user." }
+        d: { en: "The entity ID identifies the recipient of the assertion, not the user." }
+    references:
+      - title: "How to Use Duo Single Sign-On (SSO)"
+        url: https://duo.com/docs/sso
+
+  # ------------------------------------------------------------------ 6
+  - id: ssca-qz-26-06
+    objective: "2.6.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Cisco Secure Access has two VPN profiles that use the same SAML identity provider. Yesterday, an administrator changed the profile VPN-Admins. Since then, some VPN logins through this identity provider fail. The exhibit shows the SAML settings.
+
+        What should the administrator do?
+    exhibits:
+      - id: exhibit
+        title: { en: "SAML settings of the VPN profiles" }
+        body: |
+          ```text
+          Setting                      VPN-Staff              VPN-Admins
+          Identity provider            idp.example.com        idp.example.com
+          IdP metadata uploaded        3 March                21 December
+          IdP certificate              Serial 4A:10           Serial 7C:55
+          Forced re-authentication     Off                    On
+
+          Certificate that the identity provider uses now: serial 7C:55
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Restore the metadata of 3 March in VPN-Admins, and keep the forced re-authentication there" } }
+        - { id: b, text: { en: "Upload the new metadata in VPN-Staff, and keep a different re-authentication setting" } }
+        - { id: c, text: { en: "Use the new metadata and the same re-authentication setting in both profiles" } }
+        - { id: d, text: { en: "Upload the new metadata in the SSO authentication profile for zero trust access" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Secure Access doesn't support different settings for the same SAML identity provider in several VPN profiles. The metadata, the certificate and the re-authentication setting must be identical in all of them, or logins through this provider fail. The metadata must also contain the certificate that is in use, 7C:55.
+      options:
+        a: { en: "The provider no longer signs with the certificate of March, and the re-authentication settings would still differ." }
+        b: { en: "The certificates would then agree, but the re-authentication settings must be identical too." }
+        d: { en: "VPN profiles have their own SAML settings. The profile for zero trust access doesn't change them." }
+    references:
+      - title: "Add VPN Profiles Step 2 - SAML"
+        url: https://securitydocs.cisco.com/docs/csa/olh/121129.dita
+
+  # ------------------------------------------------------------------ 7
+  - id: ssca-qz-26-07
+    objective: "2.6.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Duo provisions users to a ticketing application with the settings in the exhibit. All the initial accounts have been created, and the connection works. An administrator makes five changes in Duo.
+
+        Which two changes does Duo send to the ticketing application? (Choose two.)
+    exhibits:
+      - id: exhibit
+        title: { en: "Provisioning settings in Duo" }
+        body: |
+          ```text
+          Groups to provision          Sales, Support
+          Exclude group information    Selected
+          Delete Users                 Not selected
+          Attribute mapping            Username       -> userName
+                                       Email address  -> emails
+                                       Job title      -> title
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The job title of a member of Sales is changed." } }
+        - { id: b, text: { en: "The group Support is renamed Customer Care." } }
+        - { id: c, text: { en: "A new user becomes a member of Finance only." } }
+        - { id: d, text: { en: "A user of Finance also becomes a member of Support." } }
+        - { id: e, text: { en: "The phone number of a member of Support is changed." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          Duo sends an update when a provisioned attribute of a member changes, and the job title is mapped. It also provisions each user who is added to a provisioned group, so the user of Finance receives an account when joining Support.
+      options:
+        b: { en: "With **Exclude group information**, Duo doesn't create or manage groups in the application, so the new name isn't sent." }
+        c: { en: "Finance isn't a provisioned group. A user who belongs only to this group stays out of the scope." }
+        e: { en: "The phone number isn't in the attribute mapping, so its change doesn't concern the application." }
+    references:
+      - title: "Duo Automated Provisioning"
+        url: https://duo.com/docs/automated-provisioning
+
+  # ------------------------------------------------------------------ 8
+  - id: ssca-qz-26-08
+    objective: "2.6.2"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A new Cisco Secure Access organization contains no user. Microsoft Entra ID must supply the users and groups, and the same employees must then sign in for zero trust access with SAML, also through Entra ID. No other directory exists.
+
+        Put the five steps in the correct order. Two steps in the list are wrong.
+    body:
+      count: 5
+      actions:
+        - { id: sso, text: { en: "In Secure Access, add an SSO authentication profile that uses the Entra ID directory." } }
+        - { id: cert, text: { en: "In Entra ID, enter the SAML signing certificate as the secret token of the provisioning." } }
+        - { id: tok, text: { en: "In Secure Access, add Entra ID as a cloud identity provider and generate the SCIM token." } }
+        - { id: test, text: { en: "Run the test configuration of the SSO authentication profile with a provisioned user." } }
+        - { id: prov, text: { en: "In Entra ID, enter the URL and the token, test the connection and start the provisioning." } }
+        - { id: conn, text: { en: "Start the Cisco AD Connector to import the same employees from the domain." } }
+        - { id: meta, text: { en: "In the SSO authentication profile, upload the SAML metadata of Entra ID." } }
+    answer:
+      sequence: [tok, prov, sso, meta, test]
+    explanation:
+      correct:
+        en: |
+          The receiving system, Secure Access, generates the token that Entra ID needs. Once the users are provisioned, an SSO authentication profile is added and associated with their directory. The metadata of the identity provider is part of this profile, and the test confirms at the end that a provisioned user can authenticate.
+      options:
+        cert: { en: "The provisioning uses the SCIM token of Secure Access. The signing certificate belongs to SAML." }
+        conn: { en: "Importing the same users from the AD Connector and from Entra ID at the same time isn't supported." }
+    references:
+      - title: "Add SSO Authentication Profiles"
+        url: https://securitydocs.cisco.com/docs/csa/olh/130101.dita
+      - title: "Configure Provisioning in Microsoft Entra ID"
+        url: https://securitydocs.cisco.com/docs/csa/olh/136571.dita
+
+  # ------------------------------------------------------------------ 9
+  - id: ssca-qz-26-09
+    objective: "2.6.2"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A company uses one cloud identity provider with Cisco Secure Access: SCIM provisioning, SAML for zero trust access and SAML for a VPN profile. Four incidents are reported at different times. Each time, everything else works.
+
+        Match the corrective action to each incident. Each action is used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: token, text: { en: "Generate a new SCIM token and enter it at the identity provider." } }
+        - { id: ssometa, text: { en: "Upload the new identity provider metadata in the SSO authentication profile." } }
+        - { id: vpnmeta, text: { en: "Upload the new identity provider metadata in the VPN profile." } }
+        - { id: nameid, text: { en: "Correct the NameID that the identity provider sends." } }
+        - { id: cookie, text: { en: "Enable decryption in the security profile for internet access." } }
+        - { id: conn, text: { en: "Install the Cisco AD Connector in the internal network." } }
+      targets:
+        - { id: t1, text: { en: "Employees hired this week don't exist in Secure Access. Colleagues sign in normally." } }
+        - { id: t2, text: { en: "After the identity provider changed its signing certificate, zero trust logins fail for everyone. VPN logins work." } }
+        - { id: t3, text: { en: "After the identity provider changed its signing certificate, VPN logins fail for everyone. Zero trust logins work." } }
+        - { id: t4, text: { en: "Provisioned users pass the login page of the identity provider, but Secure Access receives an employee number and recognizes nobody." } }
+    answer:
+      mapping:
+        t1: token
+        t2: ssometa
+        t3: vpnmeta
+        t4: nameid
+    explanation:
+      correct:
+        en: |
+          Missing new users point to the provisioning, and SAML doesn't use the SCIM token, so the others still sign in. After a change of the signing certificate, each SAML connection needs the new metadata, and the VPN profile has its own settings. The NameID must carry the user principal name of the provisioned user. Decryption concerns the web traffic of networks and tunnels, which isn't used here.
+    references:
+      - title: "SAML Certificate Renewal Options"
+        url: https://securitydocs.cisco.com/docs/csa/olh/119546.dita
+      - title: "Add VPN Profiles Step 2 - SAML"
+        url: https://securitydocs.cisco.com/docs/csa/olh/121129.dita
+
+  # ------------------------------------------------------------------ 10
+  - id: ssca-qz-26-10
+    objective: "2.6.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A group of companies has two linked Cisco Secure Access organizations that share one SAML identity provider. This provider validates the signature of the authentication requests and can import metadata from a URL. Users are provisioned with SCIM from Microsoft Entra ID. The exhibit shows the operating plan.
+
+        Which two decisions must be corrected? (Choose two.)
+    exhibits:
+      - id: exhibit
+        title: { en: "Operating plan" }
+        body: |
+          ```text
+          No.  Subject                              Decision
+          1    Service provider entity ID           Organization-specific entity ID in
+                                                    each organization
+          2    Renewal of the Secure Access         The identity provider reads the
+               service provider certificate         fixed metadata URL of Secure Access
+          3    SCIM token                           No task: Secure Access renews the
+                                                    token and sends it to Entra ID
+          4    Web traffic to the identity          Exempted from the secure web
+               provider                             gateway
+          5    User directory of the SSO profile    The directory provisioned from
+                                                    Entra ID
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Decision 1" } }
+        - { id: b, text: { en: "Decision 2" } }
+        - { id: c, text: { en: "Decision 3" } }
+        - { id: d, text: { en: "Decision 4" } }
+        - { id: e, text: { en: "Decision 5" } }
+    answer: { optionIds: [b, c] }
+    explanation:
+      correct:
+        en: |
+          Reading the metadata URL is the preferred method for a single organization, but it must not be used with organization-specific entity IDs. The certificate must be added by hand to the configuration of each organization at the identity provider. The administrators are also responsible for renewing the SCIM token and copying it to Entra ID: Secure Access doesn't do it.
+      options:
+        a: { en: "This decision is valid: two linked organizations that use the same identity provider need separate entity IDs." }
+        d: { en: "This decision is valid: it avoids an authentication loop at the secure web gateway." }
+        e: { en: "This decision is valid: the profile must be associated with the directory that provisions the users." }
+    references:
+      - title: "SAML Certificate Renewal Options"
+        url: https://securitydocs.cisco.com/docs/csa/olh/119546.dita
+      - title: "Provision Users and Groups from Microsoft Entra ID"
+        url: https://securitydocs.cisco.com/docs/csa/olh/119465.dita

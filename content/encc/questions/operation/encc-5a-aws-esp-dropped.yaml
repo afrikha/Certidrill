@@ -1,0 +1,45 @@
+id: encc-5a-aws-esp-dropped
+objective: "5.1.1"
+type: single
+difficulty: 1
+status: draft
+stem:
+  en: |
+    Router BR-R1 (198.51.100.77) sits behind a firewall that does no address translation. Its VPN tunnel to AWS shows IKE and IPsec SAs, but no traffic returns from the VPC.
+
+    Based on the exhibits, what should the engineer permit on the firewall in both directions?
+exhibits:
+  - id: ex1
+    title: { en: "BR-R1 output (extract)" }
+    body: |
+      ```text
+      BR-R1# show crypto ipsec sa interface Tunnel1
+         current_peer 203.0.113.61 port 500
+          #pkts encaps: 9035, #pkts encrypt: 9035, #pkts digest: 9035
+          #pkts decaps: 0, #pkts decrypt: 0, #pkts verify: 0
+      ```
+  - id: ex2
+    title: { en: "Firewall rules between BR-R1 and 203.0.113.61" }
+    body: |
+      ```text
+      Rule  Protocol       Ports        Action  Hits
+      10    UDP            500 to 500   permit  214
+      99    Any            Any          deny    9120
+      ```
+body:
+  options:
+    - { id: a, text: { en: "IP protocol 47" } }
+    - { id: b, text: { en: "IP protocol 50" } }
+    - { id: c, text: { en: "TCP port 179" } }
+    - { id: d, text: { en: "UDP port 4500" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "IKE uses UDP 500, which is permitted, so the SAs come up. The encrypted packets use ESP, IP protocol 50, and match the deny rule: the encaps counter rises and decaps stays at 0. AWS requires rules for UDP 500 and for protocol 50, in both directions, for each tunnel."
+  options:
+    a: { en: "Protocol 47 is GRE. An AWS Site-to-Site VPN tunnel carries ESP, without GRE encapsulation." }
+    c: { en: "BGP runs inside the encrypted tunnel, so the firewall never sees this port." }
+    d: { en: "This port is needed when NAT traversal is used. Here nothing translates the addresses, and the peer uses port 500." }
+references:
+  - title: "Firewall rules for an AWS Site-to-Site VPN customer gateway device - AWS Site-to-Site VPN"
+    url: https://docs.aws.amazon.com/vpn/latest/s2svpn/FirewallRules.html

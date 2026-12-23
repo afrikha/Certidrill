@@ -1,0 +1,46 @@
+id: dcnauto-2d-ts-plan-ok-apply-fails
+objective: "2.5.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An engineer writes a first configuration for N9K-7 with the provider `CiscoDevNet/nxos`. The state is empty. `terraform plan` ends normally, but `terraform apply` fails immediately, as the exhibit shows.
+
+    Why didn't the plan reveal the problem?
+exhibits:
+  - id: ex1
+    title: { en: "Output of the two commands (excerpt)" }
+    body: |
+      ```text
+      $ terraform plan
+      Plan: 1 to add, 0 to change, 0 to destroy.
+
+      $ terraform apply -auto-approve
+      Error: Client Error
+        with nxos_bridge_domain.leaf,
+      Failed to retrieve object, got error: Get
+      "https://192.0.2.17/api/mo/sys/bd.json?...": dial tcp 192.0.2.17:443:
+      connect: connection refused
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`terraform plan` never contacts a device, whatever the state contains." } }
+    - { id: b, text: { en: "The state holds no resource of the switch, so there was nothing to read." } }
+    - { id: c, text: { en: "The option `-auto-approve` skips the login that the plan performs." } }
+    - { id: d, text: { en: "The provider reported the error as a warning, because `insecure` is `true`." } }
+answer:
+  optionId: b
+explanation:
+  correct:
+    en: |
+      Before a plan, Terraform refreshes the objects that are in the state. The state is empty, so the provider has nothing to read and never contacts the switch. The first request is sent during the apply. A successful first plan therefore doesn't prove that the switch is reachable.
+  options:
+    a: { en: "When the state contains resources, the plan reads them on the device to detect drift." }
+    c: { en: "This option skips only the confirmation prompt." }
+    d: { en: "`insecure` concerns the verification of the certificate. No warning was hidden." }
+references:
+  - title: "terraform-provider-nxos/docs/index.md at main · CiscoDevNet/terraform-provider-nxos · GitHub"
+    url: https://github.com/CiscoDevNet/terraform-provider-nxos/blob/main/docs/index.md
+  - title: "terraform plan command reference | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/cli/commands/plan

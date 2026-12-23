@@ -1,0 +1,405 @@
+chapter: 15-yara-rules
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: cbrfir-qz-15-01
+    objective: "1.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An analyst applies a YARA rule written for one loader family to every file exported from a laptop. The scan ends without an error and prints nothing.
+
+        What can the analyst conclude?
+    body:
+      options:
+        - { id: a, text: { en: "The laptop has never run a program of this family" } }
+        - { id: b, text: { en: "The exported files are clean and can be released to the user" } }
+        - { id: c, text: { en: "The rule has no `meta` section, so its result is hidden" } }
+        - { id: d, text: { en: "No scanned file satisfies the condition of the rule" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          YARA reports a rule only when its condition is true for the scanned object. An empty result therefore says one thing: no exported file met this condition. A packed copy, an encrypted copy or a new variant of the family can still be among the files.
+      options:
+        a: { en: "The scan examined the content of files, not the activity of the laptop. The program may have run and been deleted, or it may be stored in a packed form." }
+        b: { en: "The rule describes one family. It says nothing about other malware, nor about a variant that the rule does not cover." }
+        c: { en: "The `meta` section is optional and only documents the rule. Its absence does not hide a match." }
+    references:
+      - title: Writing YARA rules
+        url: https://yara.readthedocs.io/en/stable/writingrules.html
+      - title: "Obfuscated Files or Information: Software Packing, Sub-technique T1027.002"
+        url: https://attack.mitre.org/techniques/T1027/002/
+
+  # ------------------------------------------------------------------ 2
+  - id: cbrfir-qz-15-02
+    objective: "1.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Every sample of a malware family contains the folder name `C:\ProgramData\krl\` in plain ASCII, always with the same capital letters. An analyst adds this path to a YARA rule as a text string.
+
+        How should the value of the string be written?
+    body:
+      options:
+        - { id: a, text: "`\"C:\\ProgramData\\krl\\\" nocase wide`" }
+        - { id: b, text: "`\"C:\\\\ProgramData\\\\krl\\\\\"`" }
+        - { id: c, text: "`\"C:/ProgramData/krl/\" nocase`" }
+        - { id: d, text: "`{ C:\\ProgramData\\krl\\ }`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          In a YARA text string, the backslash starts an escape sequence, as in the C language. A real backslash is therefore written `\\`, and each separator of a Windows path has to be doubled.
+      options:
+        a: { en: "The single backslashes are read as escape sequences, so the rule does not compile. The modifiers do not change this." }
+        c: { en: "The string looks for forward slashes, which are not in the samples. `nocase` affects letters only." }
+        d: { en: "Braces delimit a hexadecimal string, which accepts byte values and wildcards but not a path in clear text." }
+    references:
+      - title: Writing YARA rules
+        url: https://yara.readthedocs.io/en/stable/writingrules.html
+
+  # ------------------------------------------------------------------ 3
+  - id: cbrfir-qz-15-03
+    objective: "1.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A YARA rule contains the string `$s = "netsync"`. In the malware samples, the word always appears in the setting `mode=netsync;`. The rule also matches two legitimate programs, which contain the words `subnetsync` and `netsynchronizer`.
+
+        Which definition keeps the matches on the samples and removes the matches on the two programs?
+    body:
+      options:
+        - { id: a, text: "`$s = \"netsync\" fullword`" }
+        - { id: b, text: "`$s = \"netsync\" private`" }
+        - { id: c, text: "`$s = \"netsync\" ascii wide`" }
+        - { id: d, text: "`$s = \"netsync\" xor(0x01-0xff)`" }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          With `fullword`, the string matches only when no letter or digit touches it. In `mode=netsync;`, the neighbors are `=` and `;`, so the samples still match. In the two programs, a letter comes just before or just after the word.
+      options:
+        b: { en: "`private` hides the string in the output, but the string still counts in the condition, so the two programs still match." }
+        c: { en: "`ascii wide` adds the form with two bytes per character. It removes nothing from the current matches." }
+        d: { en: "This form searches only for encoded copies of the word. The samples contain it in clear text and would no longer match." }
+    references:
+      - title: Writing YARA rules
+        url: https://yara.readthedocs.io/en/stable/writingrules.html
+
+  # ------------------------------------------------------------------ 4
+  - id: cbrfir-qz-15-04
+    objective: "1.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        During an incident, an analyst receives the file `family.yarc` from a person whom the team does not know. The message says that the file contains 60 YARA rules already compiled with `yarac`. The analyst wants to use the rules on the forensic workstation.
+
+        What should the analyst do?
+    body:
+      options:
+        - { id: a, text: { en: "Load the file with `-C`, but only against working copies, because a scan never changes the evidence" } }
+        - { id: b, text: { en: "Check the file against the hash given in the message, then load it with `-C` on the workstation" } }
+        - { id: c, text: { en: "Ask for the rules in source form, review them, and compile them on the workstation if needed" } }
+        - { id: d, text: { en: "Load the file without `-C`, so that YARA converts the rules back to source form before the scan" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The YARA documentation warns that compiled rules from an untrusted source can lead to the execution of malicious code on the computer that loads them. Source rules are text: the analyst can read them, test them and compile a trusted copy.
+      options:
+        a: { en: "The danger is for the workstation that loads the compiled file, not for the evidence. Working copies do not reduce it." }
+        b: { en: "A hash from the same message shows that the file was not altered on the way. It does not make its author trustworthy." }
+        d: { en: "YARA does not convert compiled rules back to text. The option `-C` is required to load them, as a protection against accidental use." }
+    references:
+      - title: Running YARA from the command-line
+        url: https://yara.readthedocs.io/en/stable/commandline.html
+
+  # ------------------------------------------------------------------ 5
+  - id: cbrfir-qz-15-05
+    objective: "1.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team exported files from the disk images of 30 computers and scanned them with a rule for the Kestrel loader. The condition of the rule is `pe.is_pe and 2 of them`, for three strings specific to the family. The exhibit shows the result and the hashes of the two files. Neither hash is known to the team.
+
+        What does the result establish?
+    exhibits:
+      - id: ex1
+        title: { en: "Scan result and hashes (hashes shortened)" }
+        body: |
+          ```text
+          $ yara -r kestrel.yar /cases/118/files
+          Kestrel_Loader /cases/118/files/host14/svcupd.exe
+          Kestrel_Loader /cases/118/files/host22/tmp81.bin
+
+          SHA-256  svcupd.exe  4be1...90c7
+          SHA-256  tmp81.bin   d27a...1f3e
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Host 14 and host 22 ran the loader, because YARA reports only programs that were started" } }
+        - { id: b, text: { en: "Both files share traits of the family, but whether they ran must still be checked" } }
+        - { id: c, text: { en: "Both files are the same sample, because one rule name is printed for the two paths" } }
+        - { id: d, text: { en: "Host 22 is a false positive, because a `.bin` file cannot satisfy the test `pe.is_pe`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Each line means that the file is a Windows executable and contains at least two of the three strings. This is a strong lead for classification. It says nothing about execution, which the team must look for in the artifacts of the two hosts, after comparing the files with a known sample.
+      options:
+        a: { en: "The targets are files exported from disk images. YARA read their content and has no information about execution." }
+        c: { en: "The two SHA-256 values are different, so the contents are different. A rule can match many members of a family." }
+        d: { en: "`pe.is_pe` tests the structure of the content. The extension in the file name has no influence on it." }
+    references:
+      - title: Running YARA from the command-line
+        url: https://yara.readthedocs.io/en/stable/commandline.html
+      - title: PE module
+        url: https://yara.readthedocs.io/en/stable/modules/pe.html
+
+  # ------------------------------------------------------------------ 6
+  - id: cbrfir-qz-15-06
+    objective: "1.5.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Four files of the same case hold the marker `KrlStatus` in four different forms. The exhibit shows the bytes found in each file. File 3 is a script that contains an encoded PowerShell command. For each file, an analyst writes a separate YARA string that starts with `"KrlStatus"`.
+
+        Match each file with the modifiers that make the string match it. Each choice can be used once or not at all.
+    exhibits:
+      - id: ex1
+        title: { en: "Bytes of the marker in each file" }
+        body: |
+          ```text
+          File 1  53 33 4a 73 55 33 52 68 64 48 56 7a              |S3JsU3RhdHVz|
+
+          File 2  4b 00 72 00 6c 00 53 00 74 00 61 00 74 00 75 00  |K.r.l.S.t.a.t.u.|
+                  73 00                                            |s.|
+
+          File 3  53 77 42 79 41 47 77 41 55 77 42 30 41 47 45 41  |SwByAGwAUwB0AGEA|
+                  64 41 42 31 41 48 4d 41                          |dAB1AHMA|
+
+          File 4  53 00 33 00 4a 00 73 00 55 00 33 00 52 00 68 00  |S.3.J.s.U.3.R.h.|
+                  64 00 48 00 56 00 7a 00                          |d.H.V.z.|
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: m1, text: "`wide`" }
+        - { id: m2, text: "`base64wide`" }
+        - { id: m3, text: "`xor`" }
+        - { id: m4, text: "`base64`" }
+        - { id: m5, text: "`wide base64`" }
+      targets:
+        - { id: t1, text: { en: "File 1" } }
+        - { id: t2, text: { en: "File 2" } }
+        - { id: t3, text: { en: "File 3" } }
+        - { id: t4, text: { en: "File 4" } }
+    answer:
+      mapping: { t1: m4, t2: m1, t3: m5, t4: m2 }
+    explanation:
+      correct:
+        en: |
+          File 2 shows the readable marker with a zero after each letter: `wide`. File 1 is the Base64 form of the one-byte text: `base64`. File 4 holds the same Base64 characters as file 1, each followed by a zero, so the encoded result is stored in two bytes per character: `base64wide`. File 3 is Base64 stored in one byte per character, but its characters differ from file 1: an encoded PowerShell command is UTF-16LE text before the Base64 step, and `wide base64` applies the two operations in this order.
+      options:
+        m3: { en: "`xor` tries one-byte keys on the one-byte text. None of the four files contains the nine characters of the marker combined with a single key." }
+    references:
+      - title: Writing YARA rules
+        url: https://yara.readthedocs.io/en/stable/writingrules.html
+      - title: about_PowerShell_exe
+        url: https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_powershell_exe?view=powershell-5.1
+
+  # ------------------------------------------------------------------ 7
+  - id: cbrfir-qz-15-07
+    objective: "1.5.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An analyst scans the file `svcupd.exe` with the rule file in the first exhibit. The second exhibit lists what the file contains.
+
+        Which two rule names does YARA print for this file? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Rule file" }
+        body: |
+          ```text
+          private rule Is_Program { condition: uint16(0) == 0x5A4D }
+
+          rule Kestrel_Mutex  { strings: $m = "krl-7731" wide
+                                condition: Is_Program and $m }
+
+          rule Kestrel_Config { strings: $k = "krl_interval="
+                                condition: Is_Program and #k > 2 }
+
+          rule Kestrel_Agent  { strings: $a = "KestrelUpdate/1."
+                                condition: Is_Program and $a in (0..1024) }
+
+          rule Kestrel_NoUpx  { strings: $u1 = "UPX0" $u2 = "UPX1"
+                                condition: Is_Program and none of ($u*) }
+          ```
+      - id: ex2
+        title: { en: "Content of svcupd.exe" }
+        body: |
+          ```text
+          Offset     Content
+          0x0000     4D 5A 90 00
+          0x03F0     KestrelUpdate/1.4      (one byte per character)
+          0x1200     krl_interval=30        (one byte per character)
+          0x1900     krl_interval=600       (one byte per character)
+          0x2A40     krl-7731               (one byte per character)
+          No other text of the rules is present.
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "`Is_Program`" }
+        - { id: b, text: "`Kestrel_Mutex`" }
+        - { id: c, text: "`Kestrel_Config`" }
+        - { id: d, text: "`Kestrel_Agent`" }
+        - { id: e, text: "`Kestrel_NoUpx`" }
+    answer: { optionIds: [d, e] }
+    explanation:
+      correct:
+        en: |
+          The file starts with `4D 5A`, so `Is_Program` is true and the four other rules depend on their second test. `KestrelUpdate/1.` starts at offset 0x3F0, which is 1008 and lies between 0 and 1024. Neither `UPX0` nor `UPX1` is present, so `none of ($u*)` is true.
+      options:
+        a: { en: "The rule is satisfied, but it is private: other rules can use it, and YARA does not report it." }
+        b: { en: "`wide` without `ascii` searches only for two bytes per character. The file holds the text in one byte per character." }
+        c: { en: "`#k > 2` requires at least three occurrences. The file contains two." }
+    references:
+      - title: Writing YARA rules
+        url: https://yara.readthedocs.io/en/stable/writingrules.html
+
+  # ------------------------------------------------------------------ 8
+  - id: cbrfir-qz-15-08
+    objective: "1.5.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A malware family stores the text `krl-7731` in its configuration. The exhibit shows the bytes that hold this text in five samples; the analyst has already established that they all represent the same eight characters. The only string of a YARA rule is:
+
+        `$c = "krl-7731" ascii wide xor(0x01-0xff)`
+
+        Which two samples contain the string `$c`? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Stored value in each sample" }
+        body: |
+          ```text
+          Sample 1  6b 72 6c 2d 37 37 33 31                          |krl-7731|
+          Sample 2  5e 35 47 35 59 35 18 35 02 35 02 35 06 35 04 35  |^5G5Y5.5.5.5.5.5|
+          Sample 3  31 61 a8 5a 6d 24 f7 46                          |1a.Zm$.F|
+          Sample 4  41 58 46 07 1d 1d 19 1b                          |AXF.....|
+          Sample 5  61 33 4a 73 4c 54 63 33 4d 7a 45 3d              |a3JsLTc3MzE=|
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Sample 1" } }
+        - { id: b, text: { en: "Sample 2" } }
+        - { id: c, text: { en: "Sample 3" } }
+        - { id: d, text: { en: "Sample 4" } }
+        - { id: e, text: { en: "Sample 5" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          The definition covers the one-byte and the two-byte forms of the text, combined with every one-byte key except `00`. In sample 4, each byte differs from the clear text by the same key: `6b XOR 41 = 2a`, `72 XOR 58 = 2a`, and so on. In sample 2, the text has two bytes per character and every byte was combined with `35`: the zeros became `35`, and `6b XOR 5e = 35`.
+      options:
+        a: { en: "This is the clear text, which corresponds to key `00`. The range `0x01-0xff` leaves it out." }
+        c: { en: "The difference from the clear text changes from byte to byte (`5a`, `13`, `c4`, `77`, then again `5a`). It is a four-byte key, and `xor` tries only one-byte keys." }
+        e: { en: "This is the Base64 form of the text. It requires `base64`, which cannot be combined with `xor` on the same string." }
+    references:
+      - title: Writing YARA rules
+        url: https://yara.readthedocs.io/en/stable/writingrules.html
+
+  # ------------------------------------------------------------------ 9
+  - id: cbrfir-qz-15-09
+    objective: "1.5.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A YARA rule defines exactly three strings: `$a`, `$b` and `$c`. To choose its condition, a team tests five versions on a collection of eight files. The collection contains one file for each possible combination of the three strings, from no string to all three.
+
+        Arrange the five conditions in order, from the one that matches the fewest files to the one that matches the most files.
+    body:
+      count: 5
+      actions:
+        - { id: c1, text: "`2 of them`" }
+        - { id: c2, text: "`$a and $b or $c`" }
+        - { id: c3, text: "`all of them`" }
+        - { id: c4, text: "`any of them`" }
+        - { id: c5, text: "`$a and ($b or $c)`" }
+    answer:
+      sequence: [c3, c5, c1, c2, c4]
+    explanation:
+      correct:
+        en: |
+          `all of them` matches 1 file. `$a and ($b or $c)` matches 3 files: ab, ac and abc. `2 of them` means at least two strings and matches 4 files: ab, ac, bc and abc. In `$a and $b or $c`, `and` is evaluated first, so `$c` alone is enough: 5 files match (ab, abc, c, ac and bc). `any of them` matches the 7 files that contain at least one string. The parentheses alone separate 3 matches from 5.
+    references:
+      - title: Writing YARA rules
+        url: https://yara.readthedocs.io/en/stable/writingrules.html
+
+  # ------------------------------------------------------------------ 10
+  - id: cbrfir-qz-15-10
+    objective: "1.5.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A team is finishing a YARA rule for one malware family. The rule file imports the module `pe`. The string `$mtx` is a mutex name, and `$w1`, `$w2` and `$w3` are weaker strings. The exhibit shows the test set: the rule must match the three samples and none of the three clean files.
+
+        Which two conditions, each used alone, give the required result? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Test set (MZ = valid Windows executable)" }
+        body: |
+          ```text
+          File                          Type   Size     Strings present
+          sample1.exe                   MZ     300 KB   $mtx
+          sample2.dll                   MZ     420 KB   $w1, $w2
+          sample3.exe                   MZ     1.4 MB   $w2, $w3
+          clean1.exe (chat client)      MZ     90 KB    $w1
+          clean2.txt (incident report)  text   60 KB    $mtx, $w1, $w2
+          clean3.exe (antivirus)        MZ     6 MB     $w1, $w2, $w3
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "`pe.is_pe and filesize < 2MB and $mtx or 2 of ($w*)`" }
+        - { id: b, text: "`pe.is_pe and filesize < 2MB and $mtx or pe.is_pe and filesize < 2MB and 2 of ($w*)`" }
+        - { id: c, text: "`pe.is_pe and (filesize < 2MB and $mtx or 2 of ($w*))`" }
+        - { id: d, text: "`pe.is_pe and filesize < 2MB and ($mtx or any of ($w*))`" }
+        - { id: e, text: "`uint16be(0) == 0x4D5A and filesize < 2MB and ($mtx or 2 of ($w*))`" }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          A file must be an executable, be smaller than 2 MB, and contain either the mutex or two of the weaker strings. The condition with `uint16be` says this with parentheses; read in big-endian order, the bytes `4D 5A` give `0x4D5A`. The longer condition has no parentheses, but it repeats the type and size tests on each side of `or`. As `and` is evaluated first, both conditions give the same result on the six files.
+      options:
+        a: { en: "`and` is evaluated before `or`, so two `$w` strings are enough without any test of type or size. The text report and the antivirus file match." }
+        c: { en: "The parentheses apply the type test to both sides, but the size test only to `$mtx`. The 6 MB antivirus file matches." }
+        d: { en: "One `$w` string is enough here, so the chat client matches." }
+    references:
+      - title: Writing YARA rules
+        url: https://yara.readthedocs.io/en/stable/writingrules.html
+      - title: PE module
+        url: https://yara.readthedocs.io/en/stable/modules/pe.html

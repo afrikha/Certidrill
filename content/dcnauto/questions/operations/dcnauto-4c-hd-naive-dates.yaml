@@ -1,0 +1,44 @@
+id: dcnauto-4c-hd-naive-dates
+objective: "4.6.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A server in the time zone UTC+1 runs the script in the exhibit at 14:30 local time. An anomaly was raised at 14:10 local time, but the reply contains no record. The API interprets a date without an offset as UTC.
+
+    Which change makes the window correct, in summer and in winter?
+exhibits:
+- id: ex1
+  title: {en: "Extract of the script"}
+  body: |
+    ```text
+    from datetime import datetime, timedelta, timezone
+
+    end = datetime.now()
+    start = end - timedelta(hours=1)
+    reply = nd.get(f"{ND}/analyze/anomalies/details", timeout=(5, 60),
+                   params={"fabricName": "DC1",
+                           "startDate": start.isoformat(),
+                           "endDate": end.isoformat()})
+    ```
+body:
+  options:
+  - {id: a, text: {en: "Replace `datetime.now()` with `datetime.now(timezone.utc)`"}}
+  - {id: b, text: {en: "Remove `endDate`, so that the API uses the present time by default"}}
+  - {id: c, text: {en: "Send the two dates with `strftime(\"%d/%m/%Y %H:%M\")`"}}
+  - {id: d, text: {en: "Replace `isoformat()` with `timestamp()` for both dates"}}
+answer: {optionId: a}
+explanation:
+  correct:
+    en: |
+      `datetime.now()` returns a date without a time zone. The script sends 13:30 to 14:30, which the API reads as UTC, so the window begins at 14:30 local time, after the anomaly. With `timezone.utc`, the date carries its offset, `isoformat()` writes `+00:00`, and the window covers the last hour in every season.
+  options:
+    b: {en: "The start of the window would still be one hour too late."}
+    c: {en: "The API expects the ISO 8601 format, and this text still carries no offset."}
+    d: {en: "The API expects a date in the ISO 8601 format, not a number of seconds."}
+references:
+- title: "datetime — Basic date and time types — Python 3.15.3 documentation"
+  url: https://docs.python.org/3/library/datetime.html
+- title: "Nexus Dashboard Analyze v1"
+  url: https://pubhub.devnetcloud.com/media/nexus-dashboard-api-v1/docs/reference/nexus_dashboard_analyze_v_1_1_1_209.json

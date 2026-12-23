@@ -1,0 +1,52 @@
+id: spri-3a-table-policy-black-hole
+objective: "3.2.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The neighbors of R1 (IOS XR) send traffic for 203.0.113.0/24 to R1, which discards it. R1 has no default route.
+
+    What is the cause?
+exhibits:
+  - id: ex1
+    title: { en: "Configuration of R1, IOS XR" }
+    body: |
+      ```text
+      route-policy RIB-FILTER
+        if destination in (203.0.113.0/24) then
+          drop
+        endif
+        pass
+      end-policy
+      !
+      router bgp 64496
+       address-family ipv4 unicast
+        table-policy RIB-FILTER
+      ```
+  - id: ex2
+    title: { en: "Facts collected on R1" }
+    body: |
+      ```text
+      203.0.113.0/24 in the BGP table        present, best path
+      203.0.113.0/24 sent to the neighbors   yes
+      203.0.113.0/24 in the routing table    absent
+      Better route from another protocol     none
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The next hop of the best path can't be reached" } }
+    - { id: b, text: { en: "The policy keeps the prefix out of the routing table" } }
+    - { id: c, text: { en: "The policy refuses the prefix when a neighbor sends it" } }
+    - { id: d, text: { en: "The policy removes the prefix from the BGP table" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "The attach point gives `drop` its meaning. At `table-policy`, a dropped route isn't installed in the routing table, but BGP keeps it and still advertises it. The neighbors therefore send traffic that R1 can't forward. Cisco warns that this attach point can create a black hole."
+  options:
+    a: { en: "A path with an unreachable next hop couldn't be the best path, and R1 wouldn't advertise it." }
+    c: { en: "That would be the effect at a neighbor, inbound. The prefix is in the BGP table, so it was accepted." }
+    d: { en: "The prefix is still in the BGP table, as best path. The policy acts after the choice of the best path." }
+references:
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing Routing Policy [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-routing-policy.html

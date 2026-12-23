@@ -1,0 +1,44 @@
+id: dcit-1b-evpn-vpc-vtep-infra-vlan
+objective: "1.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    N9K-5 and N9K-6 are a vPC pair and share one VTEP address. During a test, both uplinks of N9K-6 are shut down. The peer link stays up. The VXLAN traffic of N9K-6 is lost, although VLAN 3600 was created as a backup path. The exhibit shows the same extract for both switches, whose OSPF adjacency in VLAN 3600 is FULL. `show system nve infra-vlans` lists no VLAN.
+
+    What is missing on both switches?
+exhibits:
+  - id: ex1
+    title: { en: "Extract of the configuration of both switches" }
+    body: |
+      ```text
+      vlan 3600
+      interface Vlan3600
+        no shutdown
+        mtu 9216
+        ip router ospf UNDERLAY area 0.0.0.0
+        ip pim sparse-mode
+      interface port-channel1
+        switchport trunk allowed vlan 10,20,3600
+        vpc peer-link
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The `layer3 peer-router` command in the vPC domain" } }
+    - { id: b, text: { en: "The `system nve infra-vlans 3600` command" } }
+    - { id: c, text: { en: "The `vn-segment` of VLAN 3600, with its own L2VNI" } }
+    - { id: d, text: { en: "The `vrf member` command of the tenant on Vlan3600" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "When a vPC peer loses its uplinks, its VXLAN traffic must cross the peer link through a VLAN interface of the underlay. This interface exists, its VLAN is allowed on the peer link, and OSPF works. The VLAN must also be declared with `system nve infra-vlans`, because a VLAN interface that is not in this list is not supported as a VXLAN uplink."
+  options:
+    a: { en: "This command is for a router that forms adjacencies over a vPC. Here, the adjacency is between the two peers, and it is FULL." }
+    c: { en: "VLAN 3600 belongs to the underlay. It must not be extended in the overlay." }
+    d: { en: "The backup interface must be in the default VRF, like the rest of the underlay." }
+references:
+  - title: "Configure VXLAN - Cisco"
+    url: https://www.cisco.com/c/en/us/support/docs/switches/nexus-9000-series-switches/118978-config-vxlan-00.html
+  - title: "Cisco Nexus 9000 Series NX-OS VXLAN Configuration Guide, Release 10.6(x) - Configure VXLAN [Cisco Nexus 9000 Series Switches] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/vxlan/cisco-nexus-9000-series-nx-os-vxlan-configuration-guide-release-106x/m_configuring_vxlan_93x.html

@@ -1,0 +1,432 @@
+chapter: 114-bgp-pic-additional-paths
+questions:
+- id: spri-qz-114-01
+  objective: "1.7.5"
+  difficulty: 1
+  status: draft
+  type: single
+  stem:
+    en: |
+      With BGP PIC, a router changes the path of 500,000 prefixes as fast as the path of 10 prefixes.
+
+      What makes this possible?
+  body:
+    options:
+    - id: a
+      text: { en: "The neighbors announce the prefixes in groups of the same size." }
+    - id: b
+      text: { en: "The prefixes with the same next hops share one path list." }
+    - id: c
+      text: { en: "The router installs only the prefixes that carry traffic." }
+    - id: d
+      text: { en: "The IGP carries the prefixes in place of BGP after a failure." }
+  answer:
+    optionId: b
+  explanation:
+    correct:
+      en: |
+        In a hierarchical forwarding table, the prefixes point to a shared object, the path list. After a failure, the router changes this object once, and all the prefixes follow. In a flat table, it must rewrite each prefix.
+    options:
+      a:
+        en: "The way the updates arrive doesn't matter. PIC acts before BGP announces anything new."
+      c:
+        en: "PIC doesn't remove prefixes from the forwarding table. All of them stay installed."
+      d:
+        en: "The IGP carries the routes to the BGP next hops only. It never replaces BGP for the external prefixes."
+  references:
+  - title: "IP Routing Configuration Guide for Cisco Routing Platforms, IOS XE Releases - BGP PIC Edge for IP and MPLS-VPN [Cisco IOS XE 26] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/ip-routing/b-ip-routing/m_irg-bgp-mp-pic-0.html
+- id: spri-qz-114-02
+  objective: "1.7.7"
+  difficulty: 1
+  status: draft
+  type: single
+  stem:
+    en: |
+      The BGP additional paths function adds a path identifier to each announced path.
+
+      What is this identifier for?
+  body:
+    options:
+    - id: a
+      text: { en: "It gives the order of preference of the paths." }
+    - id: b
+      text: { en: "It names the border router that learned the path." }
+    - id: c
+      text: { en: "It keeps several paths for one prefix apart on a session." }
+    - id: d
+      text: { en: "It tells the receiver which path to install as a backup." }
+  answer:
+    optionId: c
+  explanation:
+    correct:
+      en: |
+        Without an identifier, a second announcement of a prefix replaces the first one. With it, the receiver can store several paths for the same prefix, and the sender can withdraw each one separately.
+    options:
+      a:
+        en: "The value has no order. The receiver runs its own best-path selection with the usual attributes."
+      b:
+        en: "The value has only a local meaning on the session. The next hop and the originator ID give information about the border router."
+      d:
+        en: "The receiver chooses its backup path itself, from its own configuration."
+  references:
+  - title: "RFC 7911: Advertisement of Multiple Paths in BGP"
+    url: https://www.rfc-editor.org/rfc/rfc7911.txt
+- id: spri-qz-114-03
+  objective: "1.7.5"
+  difficulty: 2
+  status: draft
+  type: single
+  stem:
+    en: |
+      A regional provider has only one border router, R2. R1 receives 600,000 Internet routes, all with the loopback of R2 as the next hop. When a core link fails, the IGP finds another path to R2 in 200 ms, but R1 needs several seconds to update all the routes.
+
+      Which function removes these seconds?
+  body:
+    options:
+    - id: a
+      text: { en: "PIC core" }
+    - id: b
+      text: { en: "PIC edge" }
+    - id: c
+      text: { en: "Best external" }
+    - id: d
+      text: { en: "Diverse path" }
+  answer:
+    optionId: a
+  explanation:
+    correct:
+      en: |
+        The BGP next hop stays the same: only the IGP path to it changes. This is the case of PIC core. R1 updates the shared path to R2 once, and the 600,000 routes follow. No second BGP path is needed.
+    options:
+      b:
+        en: "PIC edge needs a backup path with another next hop. This network has one border router only."
+      c:
+        en: "Best external makes a second border router announce its external path. No second border router exists."
+      d:
+        en: "Diverse path announces the second-best path of a route reflector. Here, a prefix has a single path."
+  references:
+  - title: "IP Routing Configuration Guide for Cisco Routing Platforms, IOS XE Releases - BGP PIC Edge for IP and MPLS-VPN [Cisco IOS XE 26] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/ip-routing/b-ip-routing/m_irg-bgp-mp-pic-0.html
+- id: spri-qz-114-04
+  objective: "1.7.7"
+  difficulty: 2
+  status: draft
+  type: single
+  stem:
+    en: |
+      R5 is the route reflector of R1. Both run IOS XR. R5 has two paths for 203.0.113.0/24 and must announce both to R1. The policy ADD-ALL on R5 is correct. R1 receives only the best path, although the session was reset after the configuration.
+
+      Based on the exhibit, what should the engineer change before a new reset of the session?
+  exhibits:
+  - id: e1
+    title:
+      en: "BGP configuration (extract)"
+    body:
+      en: |
+        ```text
+        R5:
+        router bgp 64500
+         address-family ipv4 unicast
+          additional-paths send
+          additional-paths selection route-policy ADD-ALL
+
+        R1:
+        router bgp 64500
+         address-family ipv4 unicast
+          additional-paths send
+        ```
+  body:
+    options:
+    - id: a
+      text: { en: "Configure `additional-paths receive` on R5" }
+    - id: b
+      text: { en: "Configure `advertise best-external` on R5" }
+    - id: c
+      text: { en: "Attach the policy ADD-ALL to the selection on R1" }
+    - id: d
+      text: { en: "Configure `additional-paths receive` on R1" }
+  answer:
+    optionId: d
+  explanation:
+    correct:
+      en: |
+        The capability has a direction. For several paths from R5 to R1, R5 must announce that it can send and R1 that it can receive. Here, both routers only offer to send, so R5 uses the ordinary behavior and announces the best path.
+    options:
+      a:
+        en: "This would allow several paths from R1 to R5, the opposite direction."
+      b:
+        en: "Best external is for a router whose best path is internal, to announce its external path. It doesn't add a second path on this session."
+      c:
+        en: "The policy selects what R1 announces or installs. R1 must first be able to receive two paths."
+  references:
+  - title: "Routing Command Reference for Cisco ASR 9000 Series Routers - BGP Commands [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/routing/command/reference/b-routing-cr-asr9000/bgp-commands.html
+  - title: "RFC 7911: Advertisement of Multiple Paths in BGP"
+    url: https://www.rfc-editor.org/rfc/rfc7911.txt
+- id: spri-qz-114-05
+  objective: "1.7.7"
+  difficulty: 2
+  status: draft
+  type: single
+  stem:
+    en: |
+      R1 has a single BGP session, with the route reflector R5, without the additional paths capability. R5 announces 203.0.113.0/24 with the next hop 10.0.255.2. Later, R5 announces the same prefix with the next hop 10.0.255.3. It sends no withdrawal.
+
+      Which paths does R1 have for this prefix after the second announcement?
+  body:
+    options:
+    - id: a
+      text: { en: "The two paths; the first one is the best." }
+    - id: b
+      text: { en: "Only the path with the next hop 10.0.255.3." }
+    - id: c
+      text: { en: "Only the path with the next hop 10.0.255.2." }
+    - id: d
+      text: { en: "The two paths; the second one is the backup." }
+  answer:
+    optionId: b
+  explanation:
+    correct:
+      en: |
+        On an ordinary session, a neighbor has one path for each prefix. A new announcement replaces the previous one: this is an implicit withdrawal. So R1 can't have a backup path from this session, even with PIC configured.
+    options:
+      a:
+        en: "Two paths from the same neighbor need the path identifier, so the additional paths capability."
+      c:
+        en: "The new announcement isn't refused. It takes the place of the old one."
+      d:
+        en: "A router can install a backup only if it has two paths. The first path has been replaced."
+  references:
+  - title: "IP Routing Configuration Guide for Cisco Routing Platforms, IOS XE Releases - BGP Additional Paths [Cisco IOS XE 26] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/ip-routing/b-ip-routing/m_irg-additional-paths.html
+- id: spri-qz-114-06
+  objective: "1.7.5"
+  difficulty: 3
+  status: draft
+  type: multi
+  stem:
+    en: |
+      R1 (IOS XE) receives 500,000 Internet prefixes from two border routers, R2 (10.0.255.2) and R3 (10.0.255.3), and prefers R2. R1 has `bgp additional-paths install` and `bgp recursion host`, and the forwarding table has a backup path through R3 for every prefix. The exhibit shows other routes of R1. R2 loses its power, and the IGP removes its loopback.
+
+      Which two statements describe the behavior of R1? (Choose two.)
+  exhibits:
+  - id: e1
+    title:
+      en: "Routes of R1 before the failure"
+    body:
+      en: |
+        ```text
+        Prefix           Source   Next hop
+        0.0.0.0/0        static   10.0.19.9
+        10.0.255.2/32    IS-IS    10.0.12.2
+        10.0.255.3/32    IS-IS    10.0.13.3
+        ```
+  body:
+    options:
+    - id: a
+      text: { en: "It waits for the hold timer of the BGP session with R2 before it uses R3" }
+    - id: b
+      text: { en: "It reaches 10.0.255.2 through the default route until BGP converges" }
+    - id: c
+      text: { en: "It needs about the same time as it would for 1,000 prefixes" }
+    - id: d
+      text: { en: "It uses the backup next hop as soon as the /32 route has disappeared" }
+    - id: e
+      text: { en: "It asks R3 to announce its routes again before the switch" }
+    choose: 2
+  answer:
+    optionIds: [c, d]
+  explanation:
+    correct:
+      en: |
+        The IGP tells R1 that the next hop is lost. The forwarding table then uses the backup next hop, already installed, for all the prefixes together. The time depends on the detection and on the IGP, not on the number of prefixes.
+    options:
+      a:
+        en: "The loss of the /32 route in the IGP is enough. PIC doesn't wait for the BGP session to close."
+      b:
+        en: "With `bgp recursion host`, only a host route can resolve the next hop. The default route doesn't keep it alive."
+      e:
+        en: "R1 already has the routes of R3 and has installed them as the backup."
+  references:
+  - title: "IP Routing Configuration Guide for Cisco Routing Platforms, IOS XE Releases - BGP PIC Edge for IP and MPLS-VPN [Cisco IOS XE 26] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/ip-routing/b-ip-routing/m_irg-bgp-mp-pic-0.html
+  - title: "Cisco IOS IP Routing: BGP Command Reference"
+    url: https://www.cisco.com/c/en/us/td/docs/ios/iproute_bgp/command/reference/irg_book.pdf
+- id: spri-qz-114-07
+  objective: "1.7.7"
+  difficulty: 3
+  status: draft
+  type: dragdrop
+  stem:
+    en: |
+      All the routers run IOS XR. R1 is an ingress router, and R5 its only route reflector. R2 (10.0.255.2) and R3 (10.0.255.3) are border routers. In four different networks with this design, R1 has no backup path for a labeled route, each time for another reason.
+
+      Drag the corrections on the left to the evidence on the right. Each correction can be used once or not at all.
+  body:
+    reuse: false
+    items:
+    - id: v1
+      text: { en: "Install a backup path on R1" }
+    - id: v2
+      text: { en: "Announce the best external path on R3" }
+    - id: v3
+      text: { en: "Negotiate additional paths from R5 to R1" }
+    - id: v4
+      text: { en: "Provide a path with another next hop" }
+    - id: v5
+      text: { en: "Enable PIC core on R1" }
+    targets:
+    - id: t1
+      text: { en: "R5 has the paths of R2 and R3; R1 has the path of R2 only" }
+    - id: t2
+      text: { en: "R5 has the path of R2 only; R3 has its own external path but prefers the path of R2" }
+    - id: t3
+      text: { en: "R1 has the paths of R2 and R3 in BGP; its forwarding table has the path of R2 only" }
+    - id: t4
+      text: { en: "R1 has two paths in BGP and a policy that installs a backup; both paths lead to 10.0.255.2" }
+  answer:
+    mapping:
+      t1: v3
+      t2: v2
+      t3: v1
+      t4: v4
+  explanation:
+    correct:
+      en: |
+        Follow the second path from its source. If R3 keeps it, only R3 can correct the problem, with best external. If R5 has it but R1 doesn't, the reflector must announce more than the best path. If R1 has it in BGP, R1 must install it. A backup must have a next hop different from the one of the best path: two paths through R2 give none.
+    options:
+      v5:
+        en: "PIC core makes the change of an IGP path faster. It doesn't give a second BGP path or a backup next hop."
+  references:
+  - title: "Routing Command Reference for Cisco ASR 9000 Series Routers - BGP Commands [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/routing/command/reference/b-routing-cr-asr9000/bgp-commands.html
+  - title: "BGP Configuration Guide for Cisco NCS 5500 Series Routers, IOS XR Release 7.9.x - BGP Prefix Independent Convergence [Cisco Network Convergence System 5500 Series] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/iosxr/ncs5500/bgp/79x/b-bgp-cg-ncs5500-79x/bgp-pic.html
+- id: spri-qz-114-08
+  objective: "1.7.5"
+  difficulty: 3
+  status: draft
+  type: ordering
+  stem:
+    en: |
+      R2 and R3 connect a provider to AS 64497. Both set themselves as the next hop toward iBGP, and each one prefers its own external path. R1 prefers the paths of R2. BGP PIC with backup paths is enabled on the three routers, and BFD runs on the external links. The external link of R2 is cut, and R2 stays up.
+
+      Which five events follow, and in which order? To answer, move the appropriate events from the list to the answer area and arrange them in the correct order.
+  body:
+    count: 5
+    actions:
+    - id: s1
+      text: { en: "R2 withdraws its external paths from iBGP" }
+    - id: s2
+      text: { en: "The packets of R1 go to R3 without crossing R2" }
+    - id: s3
+      text: { en: "The IGP removes the loopback of R2 on R1" }
+    - id: s4
+      text: { en: "R2 detects the failure of its external link" }
+    - id: s5
+      text: { en: "R1 selects the paths of R3 as its best paths" }
+    - id: s6
+      text: { en: "R2 forwards the packets that it receives from R1 to R3" }
+    - id: s7
+      text: { en: "R1 activates its backup because the next hop is lost" }
+  answer:
+    sequence: [s4, s6, s1, s5, s2]
+  explanation:
+    correct:
+      en: |
+        R1 can't see this failure: the next hop is the loopback of R2, which stays in the IGP. R2 repairs first, with the backup path that it has installed, and the packets make a detour R1–R2–R3. BGP then converges: R2 withdraws the paths, R1 selects those of R3, and the detour ends.
+    options:
+      s3:
+        en: "R2 is still up, and its core links work. Its loopback stays in the IGP."
+      s7:
+        en: "The next hop of R1, the loopback of R2, is still reachable. This event belongs to the failure of the router R2."
+  references:
+  - title: "IP Routing Configuration Guide for Cisco Routing Platforms, IOS XE Releases - BGP PIC Edge for IP and MPLS-VPN [Cisco IOS XE 26] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/ip-routing/b-ip-routing/m_irg-bgp-mp-pic-0.html
+- id: spri-qz-114-09
+  objective: "1.7.7"
+  difficulty: 3
+  status: draft
+  type: single
+  stem:
+    en: |
+      RR1 (IOS XE) has five paths for each Internet prefix. The five paths have different next hops, and all come from the same neighboring AS, 64497. The clients have little memory left: each one must receive the best path and the second-best path, and nothing more. The capability is already negotiated in the right direction.
+
+      Which values should the engineer use in `bgp additional-paths select` and in `neighbor … advertise additional-paths`?
+  body:
+    options:
+    - id: a
+      text: { en: "Select `best 2`, advertise `best 2`" }
+    - id: b
+      text: { en: "Select `all`, advertise `all`" }
+    - id: c
+      text: { en: "Select `best 2`, advertise `all`" }
+    - id: d
+      text: { en: "Select `group-best`, advertise `group-best`" }
+  answer:
+    optionId: a
+  explanation:
+    correct:
+      en: |
+        `best 2` means the best path and the second-best path. The first command marks these two candidates, and the second one announces what is marked. The announced set is a part of the selected set, so both paths are sent.
+    options:
+      b:
+        en: "All the paths with different next hops are sent: five for each prefix, too many for the clients."
+      c:
+        en: "`all` isn't a part of `best 2`. RR1 then announces the best path only."
+      d:
+        en: "`group-best` keeps the best path of each neighboring AS. All the paths come from AS 64497, so only one remains."
+  references:
+  - title: "IP Routing Configuration Guide for Cisco Routing Platforms, IOS XE Releases - BGP Additional Paths [Cisco IOS XE 26] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/ip-routing/b-ip-routing/m_irg-additional-paths.html
+- id: spri-qz-114-10
+  objective: "1.7.7"
+  difficulty: 3
+  status: draft
+  type: single
+  stem:
+    en: |
+      All the routers of AS 64500 run IOS XR. R2 and R3 receive the same Internet routes from AS 64497, with the same attributes. They are plain IPv4 unicast routes, without labels. The route reflector R5 announces to R1 all the paths that it has, and R1 installs a backup path when it can. R1 has no backup for these routes. Either exit is acceptable for the traffic.
+
+      Based on the exhibit, which change gives R1 a second path?
+  exhibits:
+  - id: e1
+    title:
+      en: "State for 203.0.113.0/24"
+    body:
+      en: |
+        ```text
+        Router   Paths in BGP                      Best path
+        R2       external (local preference 200)   external
+        R3       external (local preference 100)   from R5, through R2
+                 internal (local preference 200)
+        R5       from R2                           from R2
+        R1       from R5, through R2               through R2
+        ```
+  body:
+    options:
+    - id: a
+      text: { en: "Configure `advertise best-external` on R3" }
+    - id: b
+      text: { en: "Set the local preference to 300 on R3" }
+    - id: c
+      text: { en: "Set the local preference to 200 on R3" }
+    - id: d
+      text: { en: "Configure `additional-paths receive` on R3" }
+  answer:
+    optionId: c
+  explanation:
+    correct:
+      en: |
+        R3 hides its external path because it prefers the internal one, which has a higher local preference. With 200 on both border routers, the attributes are equal, and each one prefers its external path to the internal one. R3 then announces its path, R5 has two paths and sends both to R1.
+    options:
+      a:
+        en: "This is the usual answer for a hidden external path, but IOS XR doesn't support it for unlabeled routes, because of the risk of a loop."
+      b:
+        en: "The problem changes sides: R2 now prefers the internal path through R3 and stops announcing its own. R5 still has one path."
+      d:
+        en: "R3 doesn't need more paths. It has two and announces none."
+  references:
+  - title: "Routing Command Reference for Cisco ASR 9000 Series Routers - BGP Commands [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/routing/command/reference/b-routing-cr-asr9000/bgp-commands.html

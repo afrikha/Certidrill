@@ -1,0 +1,57 @@
+id: dcnauto-2d-ts-graph-missing-edges
+objective: "2.5.1"
+type: multi
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The team wants each run of `terraform apply` to create the tenant first, then the VRF, then the bridge domain. The exhibits show the resources and the edges that `terraform graph` prints. The tenant is the resource `aci_tenant.prod`, named `PROD`.
+
+    Which two changes give Terraform the missing dependencies? (Choose two.)
+exhibits:
+  - id: ex1
+    title: { en: "main.tf (excerpt)" }
+    body: |
+      ```text
+      resource "aci_vrf" "prod" {
+        parent_dn = "uni/tn-PROD"
+        name      = "PROD-VRF"
+      }
+
+      resource "aci_bridge_domain" "web" {
+        parent_dn = aci_tenant.prod.id
+        name      = "WEB-BD"
+        relation_to_vrf = {
+          vrf_name = "PROD-VRF"
+        }
+      }
+      ```
+  - id: ex2
+    title: { en: "terraform graph (edges)" }
+    body: |
+      ```text
+        "aci_bridge_domain.web" -> "aci_tenant.prod";
+      ```
+body:
+  choose: 2
+  options:
+    - { id: a, text: { en: "Run each apply with `-parallelism=1`." } }
+    - { id: b, text: { en: "Set `parent_dn = aci_tenant.prod.id` in the VRF." } }
+    - { id: c, text: { en: "Write the blocks in the order tenant, VRF, bridge domain." } }
+    - { id: d, text: { en: "Set `parent_dn = \"uni/tn-PROD\"` in the bridge domain." } }
+    - { id: e, text: { en: "Set `vrf_name = aci_vrf.prod.name` in the bridge domain." } }
+answer:
+  optionIds: [b, e]
+explanation:
+  correct:
+    en: |
+      The graph has only one edge, from the bridge domain to the tenant. The literal values `"uni/tn-PROD"` and `"PROD-VRF"` are correct for the APIC, but they hide the dependencies. A reference to the tenant and a reference to the VRF give the same values and add the missing edges.
+  options:
+    a: { en: "One operation at a time doesn't mean the right order. Terraform still ignores the dependencies." }
+    c: { en: "The order of the blocks in a file has no effect." }
+    d: { en: "This would remove the only edge that exists." }
+references:
+  - title: "depends_on reference | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/language/meta-arguments/depends_on
+  - title: "terraform graph command reference | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/cli/commands/graph

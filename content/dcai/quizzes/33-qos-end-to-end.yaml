@@ -1,0 +1,404 @@
+chapter: 33-qos-end-to-end
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcai-qz-33-01
+    objective: "3.1.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A new GPU node sends untagged RoCEv2 packets with DSCP 24 to a Nexus 9000 switch. The switch has only its default QoS configuration.
+
+        How does the switch forward these packets?
+    body:
+      options:
+        - { id: a, text: { en: "DSCP 24 is kept, and the packets use the default queue." } }
+        - { id: b, text: { en: "DSCP 24 is reset to 0, and the packets use the default queue." } }
+        - { id: c, text: { en: "DSCP 24 is kept, and the packets use a no-drop queue." } }
+        - { id: d, text: { en: "The packets are dropped until a class map matches DSCP 24." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A Nexus 9000 switch trusts the DSCP and leaves it unchanged when no policy modifies it. But without a `type qos` policy, nothing uses this value to choose a queue. The packets stay in qos-group 0, the default class, which can drop them during congestion.
+      options:
+        b: { en: "The DSCP changes only if a policy contains a `set dscp` action." }
+        c: { en: "The switch does not link DSCP 24 to a no-drop class by itself. A classification policy and a network-qos policy are needed." }
+        d: { en: "Packets that no class matches are still forwarded, in the default class." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Quality of Service Configuration Guide, Release 10.6(x) - Configuring Marking [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/configuring-marking.html
+      - title: "Cisco Nexus 9000 Series NX-OS Quality of Service Configuration Guide, Release 10.6(x) - Using Modular QoS CLI [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/configuring-mqc.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dcai-qz-33-02
+    objective: "3.1.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A leaf switch already places RoCEv2 packets in qos-group 3. The engineer must now make this qos-group no-drop with the command `pause pfc-cos 3`.
+
+        In which policy map does this command belong?
+    body:
+      options:
+        - { id: a, text: { en: "A policy map of `type qos`" } }
+        - { id: b, text: { en: "A policy map of `type queuing`" } }
+        - { id: c, text: { en: "A policy map of `type network-qos`" } }
+        - { id: d, text: { en: "A policy map of `type control-plane`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Each policy type has one job. The network-qos policy describes the classes of the whole switch: whether they are no-drop, and the MTU used to size their buffers. The command goes under the class `c-8q-nq3`, whose number is the qos-group.
+      options:
+        a: { en: "A `type qos` policy classifies and marks packets on ingress. It chose qos-group 3, but it cannot make the class lossless." }
+        b: { en: "A queuing policy sets priority, bandwidth shares, shaping and WRED with ECN for the egress queues." }
+        d: { en: "This type protects the CPU of the switch. It has no effect on the traffic between servers." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Quality of Service Configuration Guide, Release 10.6(x) - Configuring Network QoS [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/m-configuring-network-qos.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dcai-qz-33-03
+    objective: "3.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        After a test, an engineer enters `no service-policy type queuing output AI-OUT` under `system qos` on a Nexus 9300 switch. The switch works in the default 8-queue mode, and no interface has a queuing policy of its own.
+
+        Which queuing behavior do the ports have now?
+    body:
+      options:
+        - { id: a, text: { en: "No scheduling: all packets leave through one queue." } }
+        - { id: b, text: { en: "The system default queuing policy is active again." } }
+        - { id: c, text: { en: "AI-OUT stays active until the next reload." } }
+        - { id: d, text: { en: "The network-qos policy sets the bandwidth shares." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The `no` form of the command under `system qos` restores the default service policy. In 8-queue mode, this is `default-8q-out-policy`, which applies to every port without its own queuing policy. A port is therefore never without a queuing policy, but the shares and the ECN thresholds of AI-OUT are lost.
+      options:
+        a: { en: "The default policy keeps the eight system queues. It does not remove the scheduler." }
+        c: { en: "The change takes effect when the command is entered. No reload is needed." }
+        d: { en: "A network-qos policy defines no-drop classes and their MTU. It has no bandwidth command." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Quality of Service Configuration Guide, Release 10.6(x) - Using Modular QoS CLI [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/configuring-mqc.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dcai-qz-33-04
+    objective: "3.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        The exhibit shows the queues of an 800 Gbps leaf port at one moment. The scheduler serves the priority queue first. It then shares what is left between the queues that have packets waiting, in proportion to their `bandwidth remaining percent`.
+
+        How much bandwidth does the RoCEv2 queue get at this moment?
+    exhibits:
+      - id: ex1
+        title: { en: "Egress queues of the port" }
+        body: |
+          ```text
+          Queue           Setting                          State
+          7  CNP          priority level 1                 sends 20 Gbps
+          3  RoCEv2       bandwidth remaining percent 60   packets waiting
+          2  Storage      bandwidth remaining percent 25   empty
+          0  Default      bandwidth remaining percent 15   packets waiting
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "468 Gbps" } }
+        - { id: b, text: { en: "480 Gbps" } }
+        - { id: c, text: { en: "624 Gbps" } }
+        - { id: d, text: { en: "640 Gbps" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          After the priority queue, 800 - 20 = 780 Gbps remain. The storage queue is empty, so only the shares 60 and 15 count: 60 / 75 = 80 %, and 80 % of 780 Gbps is 624 Gbps. The share of 60 % is a minimum for a full port, not a cap.
+      options:
+        a: { en: "This is 60 % of 780 Gbps, the result when the storage queue is also full." }
+        b: { en: "This is 60 % of the port speed. It ignores the priority queue and the empty storage queue." }
+        d: { en: "This is 80 % of 800 Gbps. The bandwidth used by the priority queue must be subtracted first." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Quality of Service Configuration Guide, Release 10.6(x) - Configure Queuing and Scheduling [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/m-configuring-queuing-and-scheduling.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dcai-qz-33-05
+    objective: "3.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A template sets `mtu 4200` in the no-drop class of the network-qos policy. All interfaces of the NX-OS 10.6(x) switches have an MTU of 9216, and the GPU nodes send RoCEv2 packets of up to 9,000 bytes. The design team raises the value of the template to 9216.
+
+        Which problem does this change prevent?
+    body:
+      options:
+        - { id: a, text: { en: "The switch drops every RoCEv2 packet larger than 4,200 bytes." } }
+        - { id: b, text: { en: "The switch divides the large RoCEv2 packets into fragments." } }
+        - { id: c, text: { en: "The GPU nodes reduce their own MTU to 4,200 bytes." } }
+        - { id: d, text: { en: "The PFC buffers are sized for packets that are too small." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          In a network-qos policy, the MTU is used only for buffer carving when no-drop classes exist. With 4,200, the switch calculates the buffers of the no-drop class for packets of less than half the real size. A Cisco AI POD design makes the same correction, from 4200 to 9216.
+      options:
+        a: { en: "The interface MTU decides which packets may pass, and it is 9216 here." }
+        b: { en: "The packets are smaller than the interface MTU, so there is no reason to fragment them." }
+        c: { en: "The MTU of a host is set on its own interface. The network-qos policy does not change it." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Quality of Service Configuration Guide, Release 10.6(x) - Configuring Network QoS [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/m-configuring-network-qos.html
+      - title: "Cisco Al POD for Enterprise Training and Fine-Tuning with Everpure Deployment Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/cisco_aipod_pure.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dcai-qz-33-06
+    objective: "3.1.3"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        An AI fabric of Nexus 9300 switches works with one complete QoS policy set: classification on every ingress port, one queuing policy and one network-qos policy for each switch. Four change requests arrive.
+
+        Match each request with the only place that must change. Each place can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: nq, text: { en: "The no-drop class of the network-qos policy" } }
+        - { id: qsys, text: { en: "The queuing policy attached under `system qos`" } }
+        - { id: qint, text: { en: "A second queuing policy, attached to one interface" } }
+        - { id: cmap, text: { en: "The class map of `type qos` on every switch" } }
+        - { id: mtu, text: { en: "The `mtu` command of the interface" } }
+      targets:
+        - { id: t1, text: { en: "New GPU nodes mark their RoCEv2 data with DSCP 26, and nobody can change these nodes" } }
+        - { id: t2, text: { en: "On every port of a switch, ECN marking must start at a lower queue depth" } }
+        - { id: t3, text: { en: "Only the port of the backup array needs a larger share for qos-group 2" } }
+        - { id: t4, text: { en: "A port added yesterday drops 9,000-byte packets but forwards 1,500-byte packets" } }
+    answer:
+      mapping: { t1: cmap, t2: qsys, t3: qint, t4: mtu }
+    explanation:
+      correct:
+        en: |
+          A new DSCP value is a classification problem, and each switch classifies again, so every class map must accept it. The ECN thresholds are part of the queuing policy, and the one under `system qos` serves all ports. An interface queuing policy replaces it on a single port. Large packets that a port refuses point to the interface MTU.
+      options:
+        nq: { en: "This class sets no-drop and the MTU used for buffer sizes. It does not read the DSCP, mark ECN, share bandwidth or limit the packets that an interface forwards." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Quality of Service Configuration Guide, Release 10.6(x) - Using Modular QoS CLI [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/configuring-mqc.html
+      - title: "Cisco Nexus 9000 Series NX-OS Quality of Service Configuration Guide, Release 10.6(x) - Configure Queuing and Scheduling [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/m-configuring-queuing-and-scheduling.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dcai-qz-33-07
+    objective: "3.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A storage array sends three types of traffic to a leaf port: NFS over TCP, RoCEv2 with DSCP 24, and CNPs with DSCP 48. Each type needs its own qos-group: 2, 3 and 7. The policy in the exhibit is attached to the port, but all the traffic of the array is counted in qos-group 2.
+
+        Which change gives the expected result?
+    exhibits:
+      - id: ex1
+        title: { en: "Leaf policy and matching rules" }
+        body: |
+          ```text
+          ip access-list ARRAY
+            10 permit ip 10.20.5.0/24 any
+          policy-map type qos STORAGE-IN
+            class ARRAY-ALL          (match access-group name ARRAY)
+              set qos-group 2
+            class ROCEV2             (match dscp 24)
+              set qos-group 3
+            class CNP                (match dscp 48)
+              set qos-group 7
+
+          Rule 1  A packet is compared with the classes in order.
+                  The first class that matches gives the action.
+          Rule 2  "permit" and "deny" in the ACL are ignored
+                  for class matching.
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Add a line `5 deny udp any any eq 4791` to the ACL, before line 10." } }
+        - { id: b, text: { en: "Place the class ARRAY-ALL after the classes ROCEV2 and CNP." } }
+        - { id: c, text: { en: "Replace `match dscp 24` with `match ip roce 4791` in class ROCEV2." } }
+        - { id: d, text: { en: "Add `pause pfc-cos 3` to c-8q-nq2 in the network-qos policy." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The ACL matches every packet of the array, whatever its DSCP. As this class is the first of the policy, the two other classes never see a packet of the array. With the specific classes first, DSCP 24 goes to qos-group 3, DSCP 48 to qos-group 7, and only the rest, NFS, reaches ARRAY-ALL.
+      options:
+        a: { en: "The keyword is ignored for class matching, so this line would also match the RoCEv2 packets and send them to qos-group 2." }
+        c: { en: "The new condition is correct for RoCEv2, but the packet has already matched the first class." }
+        d: { en: "This makes qos-group 2 no-drop for all the traffic of the array, NFS included. The three types stay mixed." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Quality of Service Configuration Guide, Release 10.6(x) - Using Modular QoS CLI [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/configuring-mqc.html
+      - title: "Cisco Nexus 9000 Series NX-OS Quality of Service Configuration Guide, Release 10.6(x) - Configure QoS Classification [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/configuring-classification.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dcai-qz-33-08
+    objective: "3.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        In a routed Nexus 9000 fabric, node A on LEAF1 sends only RoCEv2 data to node B on LEAF3. The traffic is spread over two spines. All switches should use the same policies: `match dscp 24`, qos-group 3, no-drop. The engineer cleared the QoS statistics, ran a test of 60 seconds and collected the ingress counters in the exhibit. Some packets were lost on SPINE2.
+
+        What is the fault?
+    exhibits:
+      - id: ex1
+        title: { en: "Ingress classification during the test, in millions of packets" }
+        body: |
+          ```text
+          Switch   Ingress ports         ROCEV2   class-default
+          LEAF1    Port of node A           500               0
+          SPINE1   Port to LEAF1            240               0
+          SPINE2   Port to LEAF1              0             259
+          LEAF3    Ports to the spines      499               0
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Node A marks about half of its packets with a DSCP other than 24." } }
+        - { id: b, text: { en: "SPINE2 changes the DSCP to 0 before it sends the packets on." } }
+        - { id: c, text: { en: "The classification policy of SPINE2 does not match DSCP 24." } }
+        - { id: d, text: { en: "LEAF1 sends more than its fair share of the traffic to SPINE2." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Follow the marking. LEAF1 recognizes all packets as DSCP 24, and LEAF3 recognizes them again after both spines. The DSCP is therefore correct on the whole path, and only SPINE2 does not use it. Its class map or the policy on its ingress port differs, so the packets cross SPINE2 in the default queue, where they can be dropped.
+      options:
+        a: { en: "LEAF1 would then count these packets in class-default. It counts all 500 million in ROCEV2." }
+        b: { en: "LEAF3 would then see DSCP 0 for half of the traffic. It counts 499 million packets in ROCEV2." }
+        d: { en: "The two spines get almost the same load, 240 and 259 million, and the load does not choose the class." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Quality of Service Configuration Guide, Release 10.6(x) - Configuring Marking [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/configuring-marking.html
+      - title: "Cisco Nexus 9000 Series NX-OS Quality of Service Configuration Guide, Release 10.6(x) - Monitoring QoS Statistics [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/m-monitoring-qos-statistics.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dcai-qz-33-09
+    objective: "3.1.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A leaf switch must give RoCEv2 (DSCP 24) the same treatment in both directions: a no-drop class for qos-group 3, and ECN marking before the queue is full. The exhibit shows the configuration before the review. AI-IN correctly sets qos-group 3 for DSCP 24, both AI-OUT and AI-NQ are attached under `system qos`, and PFC is on for all ports.
+
+        Which three corrections are needed? (Choose three.)
+    exhibits:
+      - id: ex1
+        title: { en: "Leaf switch, extract" }
+        body: |
+          ```text
+          policy-map type queuing AI-OUT
+            class type queuing c-out-8q-q3
+              bandwidth remaining percent 60
+              random-detect minimum-threshold 950 kbytes maximum-threshold
+                3000 kbytes drop-probability 7 weight 0
+          policy-map type network-qos AI-NQ
+            class type network-qos c-8q-nq2
+              pause pfc-cos 3
+              mtu 9216
+          interface Ethernet1/1-32           (GPU nodes)
+            mtu 9216
+            service-policy type qos input AI-IN
+          interface Ethernet1/49-52          (spines)
+            mtu 9216
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Attach AI-IN in the input direction on Ethernet1/49-52." } }
+        - { id: b, text: { en: "Attach AI-NQ to Ethernet1/1-32 and Ethernet1/49-52." } }
+        - { id: c, text: { en: "Add `priority level 1` to class c-out-8q-q3." } }
+        - { id: d, text: { en: "Add the keyword `ecn` to the `random-detect` command." } }
+        - { id: e, text: { en: "Set `mtu 9000` in the network-qos class and on all ports." } }
+        - { id: f, text: { en: "Configure the no-drop settings under class c-8q-nq3." } }
+    answer: { optionIds: [a, d, f] }
+    explanation:
+      correct:
+        en: |
+          Data from the other racks enters through the uplinks, so AI-IN must classify there too. Without `ecn`, WRED drops packets instead of marking them. The number in a system class name is the qos-group: c-8q-nq2 makes qos-group 2 no-drop, while RoCEv2 is in qos-group 3. The value 3 in `pause pfc-cos 3` is only the priority written in the pause frames.
+      options:
+        b: { en: "A network-qos policy has one attach point, `system qos`, where AI-NQ is already active." }
+        c: { en: "Strict priority would let long GPU transfers starve the other queues. RoCEv2 needs a large share and no drops." }
+        e: { en: "9216 is the usual value and leaves room for the headers that the network adds. It is not a fault." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Quality of Service Configuration Guide, Release 10.6(x) - Using Modular QoS CLI [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/configuring-mqc.html
+      - title: "Cisco Nexus 9000 Series NX-OS Quality of Service Configuration Guide, Release 10.6(x) - Configure Queuing and Scheduling [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/m-configuring-queuing-and-scheduling.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dcai-qz-33-10
+    objective: "3.1.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Two teams configured the switches between GPU nodes A and B. The exhibit compares the settings on the path. PFC is on for every port, and all links are routed and untagged. On every switch, the class for the CNP value shown uses the strict-priority queue. A PFC pause frame stops only the priority that it names.
+
+        The RoCEv2 data must be lossless on every link, and CNPs must use the priority queue on every switch. Which two corrections are required? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "QoS settings on the path (Nexus 9300 switches)" }
+        body: |
+          ```text
+                                Node A  LEAF1  SPINE1  LEAF2  Node B
+          Data: DSCP                24     24      24     24      24
+          Data: qos-group            -      3       4      3       -
+          Data: no-drop priority     3      3       3      4       3
+            (pause pfc-cos)
+          CNP: DSCP                 48     48      46     48      48
+          CNP: qos-group             -      7       7      7       -
+          Interface MTU           9000   9216    9216   9216    9000
+          No-drop class MTU          -   9216    9216   9216       -
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Change the data qos-group on SPINE1 from 4 to 3." } }
+        - { id: b, text: { en: "Change the no-drop priority on LEAF2 from 4 to 3." } }
+        - { id: c, text: { en: "Change the interface MTU of the nodes to 9216." } }
+        - { id: d, text: { en: "Change the CNP value on SPINE1 from 46 to 48." } }
+        - { id: e, text: { en: "Change the CNP class on all switches to no-drop." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          When LEAF2 is congested, it sends pause frames for priority 4, but SPINE1 and node B use priority 3 for this data. LEAF2 cannot stop SPINE1, and it does not stop its own queue when node B pauses priority 3. The nodes send CNPs with DSCP 48, so SPINE1, which matches 46, leaves them in the default queue. The DSCP and the PFC priority are visible on the wire: they must agree between neighbors.
+      options:
+        a: { en: "The qos-group is internal to one switch. Cisco advises the same number as the PFC priority but does not require it on these switches, and SPINE1 pauses the correct priority." }
+        c: { en: "The switches are set higher than the hosts on purpose, to leave room for headers that the network adds." }
+        e: { en: "CNPs are small and need to be sent first. Strict priority gives this, and PFC is not needed for them." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Quality of Service Configuration Guide, Release 10.6(x) - Configuring Priority Flow Control [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/m-configuring-priority-flow-control.html
+      - title: "Cisco Nexus 9000 Series NX-OS Quality of Service Configuration Guide, Release 10.6(x) - Configuring Marking [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/configuring-marking.html

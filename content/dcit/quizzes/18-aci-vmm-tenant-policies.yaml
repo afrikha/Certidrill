@@ -1,0 +1,378 @@
+chapter: 18-aci-vmm-tenant-policies
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcit-qz-18-01
+    objective: "1.4.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A new VM in EPG `Web` resolves the address of its gateway by ARP and pings the gateway. It can't open any connection to the servers of EPG `DB`, in the same VRF. The VRF is enforced and uses neither vzAny nor a preferred group.
+
+        What should the engineer examine first?
+    body:
+      options:
+        - { id: a, text: { en: "The LLDP adjacency between the host and the leaf" } }
+        - { id: b, text: { en: "The VLAN of the port group on the leaf port" } }
+        - { id: c, text: { en: "The contract between the two EPGs" } }
+        - { id: d, text: { en: "The connection between the APIC and vCenter" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "The answer to the ARP request proves that the frames of the VM reach the leaf in the right VLAN. In an enforced VRF, unicast traffic between two EPGs needs a contract, while ARP is permitted without one. The missing part is therefore the contract, or its rule for this traffic."
+      options:
+        a: { en: "Without this adjacency, the VLAN would be missing from the port with the immediacy Immediate or On Demand, and ARP would fail." }
+        b: { en: "The VM would not resolve its gateway if the VLAN were absent from the port." }
+        d: { en: "The port group and the VLAN are in place and carry traffic. The state of this connection does not filter the packets." }
+    references:
+      - title: "Troubleshoot ACI Security Policies - Contracts - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/218030-troubleshoot-aci-security-policies-con.html
+      - title: "Troubleshoot ACI VMM Integration - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/218032-troubleshoot-aci-vmm-integration.html
+  # ------------------------------------------------------------------ 2
+  - id: dcit-qz-18-02
+    objective: "1.4.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A VMware administrator changes a setting of a port group directly in vCenter. The APIC created this port group for an EPG. The APIC then raises fault F0133 for the controller, which stays online.
+
+        How should the fault be corrected?
+    body:
+      options:
+        - { id: a, text: { en: "Undo the change in vCenter, then trigger an inventory sync" } }
+        - { id: b, text: { en: "Enter the password of the vCenter account again in the APIC" } }
+        - { id: c, text: { en: "Delete the EPG, then create it again under another name" } }
+        - { id: d, text: { en: "Open TCP port 443 between the leader APIC and vCenter" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "The APIC owns the VDS and the port groups that it pushes to vCenter. A change made on the vCenter side is an unsupported operation. The administrator undoes it, then an inventory sync aligns the APIC with vCenter."
+      options:
+        b: { en: "Wrong credentials take the controller offline or block every new deployment. Here the controller is online, and the fault follows a change." }
+        c: { en: "The EPG is correct. The difference is in the port group in vCenter." }
+        d: { en: "The controller is online, so the APIC reaches vCenter on this port." }
+    references:
+      - title: "Troubleshoot ACI VMM Integration - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/218032-troubleshoot-aci-vmm-integration.html
+  # ------------------------------------------------------------------ 3
+  - id: dcit-qz-18-03
+    objective: "1.4.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        ESXi hosts are connected to a third-party blade switch, whose uplink goes to Eth1/22 of Leaf101. The VMs of EPG `App` don't resolve their gateway. The engineer verifies the leaf and then asks the server team to allow a VLAN on the blade switch. The exhibit shows the leaf.
+
+        Which VLAN must the blade switch carry between the hosts and the leaf?
+    exhibits:
+      - id: vlan
+        title: { en: "VLAN of EPG App on Leaf101" }
+        body:
+          en: |
+            ```text
+            Leaf101# show vlan encap-id 1047
+
+             VLAN Name                             Status    Ports
+             ---- -------------------------------- --------- -------------------------------
+             27   Retail:Shop:App                  active    Eth1/22
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "VLAN 27 only" } }
+        - { id: b, text: { en: "VLAN 1047 only" } }
+        - { id: c, text: { en: "VLAN 27 toward the leaf, VLAN 1047 toward the hosts" } }
+        - { id: d, text: { en: "The infra VLAN of the fabric" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The number in the first column is an internal VLAN of Leaf101. The encapsulation on the wire is 1047: the port group tags the frames with it, and the leaf expects it on Eth1/22. The APIC does not program third-party switches, so VLAN 1047 must be created and allowed on the blade switch, on the uplink and on the host ports."
+      options:
+        a: { en: "VLAN 27 has a meaning only inside Leaf101. Another leaf can use another number for the same EPG." }
+        c: { en: "The leaf expects the encapsulation 1047 on its port. No device has to translate it into 27." }
+        d: { en: "The infra VLAN serves the fabric itself. The traffic of this EPG uses the VLAN of its port group." }
+    references:
+      - title: "Troubleshoot ACI VMM Integration - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/218032-troubleshoot-aci-vmm-integration.html
+  # ------------------------------------------------------------------ 4
+  - id: dcit-qz-18-04
+    objective: "1.4.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Users say that the application in EPG `Web` (class 32771) can't reach the database 10.20.2.21 in EPG `DB` (class 32772) on TCP 5432, and that "ACI blocks it". Both servers are on Leaf101, and each one reaches its gateway. The exhibit shows the counters of Leaf101 before and after a test that sends ten TCP requests. Nobody else uses this contract, and the deny log shows no line for the two addresses.
+
+        What should the engineer examine next?
+    exhibits:
+      - id: hits
+        title: { en: "Hits of the rules on Leaf101" }
+        body:
+          en: |
+            ```text
+            Source  Destination  TCP ports           Action   Before   After
+            ------  -----------  ------------------  -------  -------  -------
+            32771   32772        destination 5432    permit   120      130
+            32772   32771        source 5432         permit   0        0
+            any     any          implicit            deny     57       57
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "The roles of the contract, which are reversed" } }
+        - { id: b, text: { en: "The scope of the contract, which is too small" } }
+        - { id: c, text: { en: "The filter of the contract, which lacks a port" } }
+        - { id: d, text: { en: "The database server, which sends no reply" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "Each request adds a hit to the permit rule, so Leaf101 accepts the requests. The rule for the replies stays at 0, and the implicit deny does not move: no reply comes from the server, and none is dropped. The contract works. The next step is the server: its service, the address on which it listens and its own firewall."
+      options:
+        a: { en: "With reversed roles, the rule from 32771 to 32772 would have 5432 as its source port, and the requests would meet the implicit deny." }
+        b: { en: "With a scope that is too small, there would be no rule for these two classes." }
+        c: { en: "The filter contains the port 5432, and the hits prove that the requests match it." }
+    references:
+      - title: "Troubleshoot ACI Security Policies - Contracts - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/218030-troubleshoot-aci-security-policies-con.html
+  # ------------------------------------------------------------------ 5
+  - id: dcit-qz-18-05
+    objective: "1.4.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        ESXi hosts run on blades behind a pair of UCS fabric interconnects, which are connected to an ACI fabric. Each host has one adapter per fabric interconnect. The VMs lose packets at intervals, and their MAC addresses move from one fabric interconnect to the other. In vCenter, the port groups use **Route based on IP hash**.
+
+        Which port channel policy should the vSwitch policy of the VMM domain use?
+    body:
+      options:
+        - { id: a, text: { en: "Static Channel - Mode On" } }
+        - { id: b, text: { en: "MAC Pinning" } }
+        - { id: c, text: { en: "LACP Active" } }
+        - { id: d, text: { en: "LACP Passive" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The two fabric interconnects have no common data plane, so they can't be the two ends of one bundle. IP hash sends the frames of one VM through both, and its MAC address flaps. MAC Pinning gives the port groups the teaming **Route based on originating virtual port**: a VM uses one adapter at a time, and no port channel is needed."
+      options:
+        a: { en: "The static channel corresponds to IP hash, the setting that causes the problem here." }
+        c: { en: "LACP needs one port channel at the other end. The two fabric interconnects don't form one for a blade." }
+        d: { en: "The passive mode needs a port channel too. It only waits for the other end to start." }
+    references:
+      - title: "Troubleshoot ACI VMM Integration - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/218032-troubleshoot-aci-vmm-integration.html
+  # ------------------------------------------------------------------ 6
+  - id: dcit-qz-18-06
+    objective: "1.4.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Two hosts share one VDS. The VMs of EPG `Billing` work on `esx-01` and have no gateway on `esx-02`. The EPG uses the resolution immediacy Immediate. On Leaf101, the VLAN of the EPG is active on Eth1/11 and absent from Eth1/12. The exhibit shows the configuration.
+
+        Which two changes would each bring the VLAN to Eth1/12, without a risk for `esx-01`? (Choose two.)
+    exhibits:
+      - id: conf
+        title: { en: "Hosts, leaf ports and VMM domain" }
+        body:
+          en: |
+            ```text
+            Item                            esx-01        esx-02
+            ------------------------------  ------------  ------------
+            Port of Leaf101                 Eth1/11       Eth1/12
+            Interface policy group          PG-ESX-A      PG-ESX-B
+            LLDP policy of the group        enabled       disabled
+            CDP policy of the group         disabled      enabled
+            AAEP of the group               AAEP-VMM      AAEP-VMM
+            VMM domain in this AAEP         VMM-Prod      VMM-Prod
+            vSwitch policy of VMM-Prod      LLDP enabled, CDP disabled
+            ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Change the vSwitch policy of VMM-Prod from LLDP to CDP" } }
+        - { id: b, text: { en: "Add the VMM domain VMM-Prod to a second AAEP for Eth1/12" } }
+        - { id: c, text: { en: "Enable LLDP in the interface policy group PG-ESX-B" } }
+        - { id: d, text: { en: "Set the resolution immediacy of the EPG to On Demand" } }
+        - { id: e, text: { en: "Set the resolution immediacy of the EPG to Pre-provision" } }
+    answer: { optionIds: [c, e] }
+    explanation:
+      correct:
+        en: "The VDS speaks LLDP and Eth1/12 speaks CDP only, so the leaf and `esx-02` have no adjacency. With Immediate, the VLAN is programmed only on ports with a known adjacency. LLDP on PG-ESX-B gives both ends the same protocol. Pre-provision needs no adjacency: the VLAN goes to all the ports whose AAEP contains the VMM domain, and AAEP-VMM serves both ports."
+      options:
+        a: { en: "The adjacency of `esx-02` would work, but `esx-01` would lose its own, because PG-ESX-A has CDP disabled." }
+        b: { en: "The AAEP of Eth1/12 already contains the domain. This link of the chain is complete." }
+        d: { en: "On Demand is stricter: it needs the adjacency and also a VM in the port group." }
+    references:
+      - title: "Troubleshoot ACI VMM Integration - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/218032-troubleshoot-aci-vmm-integration.html
+  # ------------------------------------------------------------------ 7
+  - id: dcit-qz-18-07
+    objective: "1.4.4"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        EPG `Web` (class 32771) and EPG `DB` (class 32772) are in one enforced VRF, without vzAny, preferred group or intra-EPG isolation. The exhibit shows the only contract rules of the VRF, with the ports of their filters.
+
+        Drag each result on the left to the packet on the right. Each result can be used once, more than once, or not at all.
+    exhibits:
+      - id: rules
+        title: { en: "Rules and filter ports" }
+        body:
+          en: |
+            ```text
+            Rule   SrcEPG   DstEPG   Protocol   Source port   Destination port   Action
+            ----   ------   ------   --------   -----------   ----------------   ------
+            4301   32771    32772    tcp        unspecified   5432               permit
+            4302   32772    32771    tcp        5432          unspecified        permit
+            ```
+    body:
+      reuse: true
+      items:
+        - { id: rule, text: { en: "Permitted by rule 4301 or by rule 4302" } }
+        - { id: free, text: { en: "Permitted, although no contract rule matches" } }
+        - { id: drop, text: { en: "Dropped by the implicit deny rule" } }
+      targets:
+        - { id: t1, text: { en: "`DB` to `Web`, TCP, source port 5432, destination port 41200" } }
+        - { id: t2, text: { en: "`DB` to `Web`, TCP, source port 41200, destination port 5432" } }
+        - { id: t3, text: { en: "`Web` to `DB`, ICMP echo request" } }
+        - { id: t4, text: { en: "`Web` to another host of `Web`, TCP, destination port 22" } }
+        - { id: t5, text: { en: "`Web` to `DB`, TCP, source port 41200, destination port 5432" } }
+    answer:
+      mapping: { t1: rule, t2: drop, t3: drop, t4: free, t5: rule }
+    explanation:
+      correct:
+        en: "The rules are stateless: only the classes, the protocol and the ports count. The request to port 5432 matches rule 4301, and the reply from port 5432 matches rule 4302. A session that `DB` opens to port 5432 of `Web` has the port on the wrong side for rule 4302. The filter contains TCP only, so ICMP between the two EPGs is dropped. Inside one EPG, no contract is needed."
+    references:
+      - title: "Troubleshoot ACI Security Policies - Contracts - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/218030-troubleshoot-aci-security-policies-con.html
+      - title: "Cisco ACI Contract Guide White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/application-centric-infrastructure/white-paper-c11-743951.html
+  # ------------------------------------------------------------------ 8
+  - id: dcit-qz-18-08
+    objective: "1.4.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        EPG `Reports` in `VRF-A` consumes the contract `sql`, and EPG `Ledger` in `VRF-B` provides it. The application works. During an audit, an engineer looks for the rules of this contract and finds none on Leaf104. The report says: "The traffic from `VRF-A` is not filtered." The exhibit shows where the EPGs are.
+
+        What is the right answer to the auditor?
+    exhibits:
+      - id: loc
+        title: { en: "Location of the endpoints" }
+        body:
+          en: |
+            ```text
+            EPG       VRF     Role       Leaf
+            -------   -----   --------   -------
+            Reports   VRF-A   consumer   Leaf101
+            Ledger    VRF-B   provider   Leaf104
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "The report is right: a contract between two VRFs opens the routing but filters nothing" } }
+        - { id: b, text: { en: "The policy CAM of Leaf104 is full, so the leaf forwards the traffic without its rules" } }
+        - { id: c, text: { en: "The rules are on the spines, because the traffic between two VRFs crosses them" } }
+        - { id: d, text: { en: "The rules are in the consumer VRF, so they must be searched on Leaf101" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "For traffic between two VRFs, ACI applies the policy in the consumer VRF, for both directions. The provider leaf Leaf104 has only `VRF-B`, so the absence of the rules there is normal. `show zoning-rule scope` on Leaf101, with the scope of `VRF-A`, shows the rules of the contract."
+      options:
+        a: { en: "A contract between VRFs filters like any other contract, provided that its scope is large enough." }
+        b: { en: "When the policy CAM is full, new rules can't be programmed, and the traffic without a rule is denied. Here the application works." }
+        c: { en: "The rules exist on leaf switches only. The spines forward the packets without a contract lookup." }
+    references:
+      - title: "Cisco ACI Contract Guide White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/application-centric-infrastructure/white-paper-c11-743951.html
+      - title: "Troubleshoot ACI Security Policies - Contracts - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/218030-troubleshoot-aci-security-policies-con.html
+  # ------------------------------------------------------------------ 9
+  - id: dcit-qz-18-09
+    objective: "1.4.3"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A new ESXi host is added to the VDS of a VMM domain and cabled to Leaf103. The EPG `Kiosk` uses the resolution immediacy Immediate. The VMs of this EPG on the new host have no gateway, and the engineer follows the information from the cable to the VM to find where it stops.
+
+        Which five events must happen before a VM gets an answer from its gateway, and in which order? To answer, move the appropriate events from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: vc, text: { en: "The host reports its neighbor, Leaf103, to vCenter" } }
+        - { id: prog, text: { en: "The VLAN of the EPG is programmed on the port of Leaf103" } }
+        - { id: tlv, text: { en: "Leaf103 sends the VLAN of the EPG to the host in an LLDP frame" } }
+        - { id: arp, text: { en: "The ARP request of the VM is accepted on the port of Leaf103" } }
+        - { id: lldp, text: { en: "The host and Leaf103 exchange LLDP or CDP frames" } }
+        - { id: stat, text: { en: "An administrator adds a static port for the host to the EPG" } }
+        - { id: apic, text: { en: "The APIC learns from vCenter which leaf port the host uses" } }
+    answer:
+      sequence: [lldp, vc, apic, prog, arp]
+    explanation:
+      correct:
+        en: "The leaf and the hypervisor exchange LLDP or CDP. The host reports the adjacency to vCenter, and the APIC receives it from there. With Immediate, the known adjacency is the condition for the policy, so the VLAN then goes to the port of Leaf103. Only now does the leaf accept the frames of the VM. The host side is therefore the first place to check: if ESXi shows no neighbor, nothing after it can happen."
+      options:
+        tlv: { en: "The host does not learn the VLAN from the leaf. The APIC writes it into the port group in vCenter." }
+        stat: { en: "The VMM domain replaces the static ports: the APIC finds the leaf port by itself." }
+    references:
+      - title: "Troubleshoot ACI VMM Integration - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/218032-troubleshoot-aci-vmm-integration.html
+  # ------------------------------------------------------------------ 10
+  - id: dcit-qz-18-10
+    objective: "1.4.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An online shop adds the VM 10.20.1.15 to its web servers. It must have exactly the same access as the other web servers, which work. The new VM pings its gateway but can't open a connection to the database 10.20.2.21. The EPGs `Web` and `Web-Test` belong to the same VMM domain and to the same bridge domain. The exhibit shows what the engineer has collected on the leaf of the VM.
+
+        Which action corrects the problem?
+    exhibits:
+      - id: ev
+        title: { en: "Endpoints, rule and deny log" }
+        body:
+          en: |
+            ```text
+            Endpoint      Encapsulation   EPG        Class
+            ----------    -------------   --------   -----
+            10.20.1.11    vlan-1035       Web        32771
+            10.20.1.12    vlan-1035       Web        32771
+            10.20.1.15    vlan-1048       Web-Test   49155
+
+            Permit rule   32771 to 32772 (DB), tcp, destination port 5432
+
+            Deny log      SIP: 10.20.1.15, DIP: 10.20.2.21, SPort: 40877,
+                          DPort: 5432, Proto: 6
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Add an entry for TCP source port 40877 to the filter of the contract" } }
+        - { id: b, text: { en: "Exchange the provider and the consumer of the contract for the database" } }
+        - { id: c, text: { en: "Connect the vNIC of the VM to the port group of the EPG `Web` in vCenter" } }
+        - { id: d, text: { en: "Add VLAN 1048 to the pool of the VMM domain, then start an inventory sync" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "The leaf classifies an endpoint by its port and its encapsulation, not by its address. The VM uses VLAN 1048, so it belongs to `Web-Test`, with class 49155. The permit rule is for class 32771, and the packet meets the implicit deny. In the port group of `Web`, the VM gets VLAN 1035, class 32771 and the access of the other web servers."
+      options:
+        a: { en: "The source port of a client changes for each session. The destination port, 5432, is already in the filter; the class is what differs." }
+        b: { en: "The rule has 5432 as the destination port toward `DB`, and the other web servers work. The roles are correct." }
+        d: { en: "VLAN 1048 already works: the VM reaches its gateway, and the leaf has learned it in this VLAN." }
+    references:
+      - title: "Cisco ACI Contract Guide White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/application-centric-infrastructure/white-paper-c11-743951.html
+      - title: "Troubleshoot ACI Security Policies - Contracts - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/218030-troubleshoot-aci-security-policies-con.html

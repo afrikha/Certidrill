@@ -1,0 +1,413 @@
+chapter: 43-netflow-wireshark
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: cbrfir-qz-43-01
+    objective: "4.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An analyst has thousands of unsampled flow records for the TCP connections of one workstation. The analyst wants to keep only the connections that were opened, carried data and were closed normally within a single record.
+
+        Which value of the cumulative TCP flags field should the analyst look for?
+    body:
+      options:
+        - { id: a, text: { en: "`0x02`" } }
+        - { id: b, text: { en: "`0x12`" } }
+        - { id: c, text: { en: "`0x14`" } }
+        - { id: d, text: { en: "`0x1B`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "A flow record combines all the flags seen in the flow. `0x1B` is the sum of FIN (`0x01`), SYN (`0x02`), PSH (`0x08`) and ACK (`0x10`): the record contains the start of the connection, data and the normal end."
+      options:
+        a: { en: "This is SYN alone, an attempt with no completed handshake." }
+        b: { en: "This is SYN and ACK. The port answered, but the record shows no data and no end." }
+        c: { en: "This is RST and ACK, the answer of a host that refuses the connection." }
+    references:
+      - title: "RFC 3954: Cisco Systems NetFlow Services Export Version 9"
+        url: https://www.rfc-editor.org/rfc/rfc3954.html
+      - title: "RFC 9293: Transmission Control Protocol (TCP)"
+        url: https://www.rfc-editor.org/rfc/rfc9293.html
+  # ------------------------------------------------------------------ 2
+  - id: cbrfir-qz-43-02
+    objective: "4.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The file `case17.pcapng` was saved last week. An analyst wants TShark to print only its DNS TXT queries and prepares this command, in which one option is missing:
+
+        `tshark -r case17.pcapng ____ "dns.qry.type == 16"`
+
+        Which option completes the command?
+    body:
+      options:
+        - { id: a, text: { en: "`-f`" } }
+        - { id: b, text: { en: "`-Y`" } }
+        - { id: c, text: { en: "`-e`" } }
+        - { id: d, text: { en: "`-w`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "`dns.qry.type == 16` is written in the display filter language, and `-Y` applies a display filter. TShark prints the packets that match and leaves the original file unchanged."
+      options:
+        a: { en: "`-f` sets a capture filter, which has another syntax and applies while packets are being captured." }
+        c: { en: "`-e` names a field to print, together with `-T fields`. It selects no packets." }
+        d: { en: "`-w` gives the name of an output file for the packets." }
+    references:
+      - title: "tshark(1)"
+        url: https://www.wireshark.org/docs/man-pages/tshark.html
+  # ------------------------------------------------------------------ 3
+  - id: cbrfir-qz-43-03
+    objective: "4.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        To estimate how many TCP connections a workstation requested, an analyst applies the filter `ip.src == 10.20.5.41 && tcp.flags.syn` in Wireshark 4. The result is 90,000 packets, and most of them come from the middle of long file transfers.
+
+        Why does the filter return these packets?
+    body:
+      options:
+        - { id: a, text: { en: "The `&&` operator keeps every packet that meets at least one of the two conditions" } }
+        - { id: b, text: { en: "The SYN flag stays set in each packet until the client closes the connection" } }
+        - { id: c, text: { en: "The SYN field exists in each TCP packet, and the filter does not test its value" } }
+        - { id: d, text: { en: "The file was made without a capture filter, so a display filter cannot select flags" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "A field name alone asks whether the field is present. `tcp.flags.syn` is present in every TCP packet, whether the flag is set or not. The analyst must write `tcp.flags.syn == 1`, and add `tcp.flags.ack == 0` to leave out the answers that the workstation gives to other hosts."
+      options:
+        a: { en: "This describes `||`. With `&&`, both conditions must be true." }
+        b: { en: "SYN is used to open the connection. The packets of the transfer do not have it." }
+        d: { en: "A display filter works on any saved file, with or without a capture filter." }
+    references:
+      - title: "6.4. Building Display Filter Expressions"
+        url: https://www.wireshark.org/docs/wsug_html_chunked/ChWorkBuildDisplayFilterSection.html
+      - title: "Display Filter Reference: Transmission Control Protocol"
+        url: https://www.wireshark.org/docs/dfref/t/tcp.html
+  # ------------------------------------------------------------------ 4
+  - id: cbrfir-qz-43-04
+    objective: "4.3.1"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A program sends clear HTTP requests to several servers. The exhibit lists all the values of the Host header in the capture. The analyst wants to display every request to a server of `example.net`, and no other request.
+
+        Which two display filters meet this requirement? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Values of http.host in the capture" }
+        body: |
+          ```text
+          files.example.net
+          Files.Example.net
+          cdn.Example.net
+          api.example.net
+          www.example.org
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: '`http.host matches "example\\.net$"`' } }
+        - { id: b, text: { en: '`http.host contains "example.net"`' } }
+        - { id: c, text: { en: '`http.host == "example.net"`' } }
+        - { id: d, text: { en: '`http.host contains "EXAMPLE.NET"`' } }
+        - { id: e, text: { en: '`http.host contains "example.net" or http.host contains "Example.net"`' } }
+    answer: { optionIds: [a, e] }
+    explanation:
+      correct:
+        en: "`matches` applies a regular expression and ignores case, so it finds the four hosts. `contains` compares the exact characters, so each spelling needs its own condition: the capture has only two spellings of the domain, and the long filter names both."
+      options:
+        b: { en: "`contains` respects case. The two hosts written with `Example.net` are missing." }
+        c: { en: "This compares the whole value. No host is named only `example.net`, so the list is empty." }
+        d: { en: "Capital letters do not make the search ignore case. No value contains this exact text." }
+    references:
+      - title: "wireshark-filter(4)"
+        url: https://www.wireshark.org/docs/man-pages/wireshark-filter.html
+      - title: "Display Filter Reference: Hypertext Transfer Protocol"
+        url: https://www.wireshark.org/docs/dfref/h/http.html
+  # ------------------------------------------------------------------ 5
+  - id: cbrfir-qz-43-05
+    objective: "4.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An unknown program of 8,100,000 bytes ran on the workstation 10.20.5.41. The exhibit shows all the flow records between this workstation and four servers during that hour. The records are unsampled.
+
+        On which server should the analyst look first for a copy of the program sent by the workstation?
+    exhibits:
+      - id: ex1
+        title: { en: "Flow records, TCP" }
+        body: |
+          ```text
+          SOURCE             DESTINATION        FLAGS  PACKETS      BYTES
+          10.20.5.41:51820   10.20.8.21:445     0x02         1         52
+          10.20.5.41:51822   10.20.8.22:445     0x02         1         52
+          10.20.8.22:445     10.20.5.41:51822   0x14         1         40
+          10.20.5.41:51823   10.20.8.23:445     0x1B     2,930    158,220
+          10.20.8.23:445     10.20.5.41:51823   0x1B     5,850  8,396,000
+          10.20.5.41:51824   10.20.8.24:445     0x1B     5,870  8,421,300
+          10.20.8.24:445     10.20.5.41:51824   0x1B     2,941    158,814
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "10.20.8.21" } }
+        - { id: b, text: { en: "10.20.8.22" } }
+        - { id: c, text: { en: "10.20.8.23" } }
+        - { id: d, text: { en: "10.20.8.24" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "Each record describes one direction. In the session with 10.20.8.24, the workstation is the source of 8.4 MB, a little more than the size of the program, and the server returns only small packets. This fits a copy from the workstation to the server over SMB. The records do not show the content, so the file must be searched on the server."
+      options:
+        a: { en: "The record contains one SYN and no answer. No session was opened." }
+        b: { en: "The server refused the connection with RST and ACK (`0x14`), so no file was transferred." }
+        c: { en: "The volume is similar, but the server is the source: the data went to the workstation. The program may have come from there, which is another question." }
+    references:
+      - title: "RFC 3954: Cisco Systems NetFlow Services Export Version 9"
+        url: https://www.rfc-editor.org/rfc/rfc3954.html
+      - title: "Lateral Tool Transfer, Technique T1570 - Enterprise | MITRE ATT&CK®"
+        url: https://attack.mitre.org/techniques/T1570/
+  # ------------------------------------------------------------------ 6
+  - id: cbrfir-qz-43-06
+    objective: "4.3.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        The workstation 10.20.5.41 scanned the internal network, and other hosts also connected to it. An analyst has a complete capture made on the port of the workstation. Hosts refuse a connection with a TCP reset.
+
+        Match each question with the display filter that answers it most directly. Each filter can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: f1, text: { en: "`ip.src == 10.20.5.41 && tcp.flags.syn == 1 && tcp.flags.ack == 0`" } }
+        - { id: f2, text: { en: "`ip.src == 10.20.5.41 && tcp.flags.syn == 1 && tcp.flags.ack == 1`" } }
+        - { id: f3, text: { en: "`ip.src == 10.20.5.41 && tcp.flags.reset == 1`" } }
+        - { id: f4, text: { en: "`ip.dst == 10.20.5.41 && tcp.flags.syn == 1 && tcp.flags.ack == 0`" } }
+        - { id: f5, text: { en: "`ip.dst == 10.20.5.41 && tcp.flags.syn == 1 && tcp.flags.ack == 1`" } }
+        - { id: f6, text: { en: "`ip.dst == 10.20.5.41 && tcp.flags.reset == 1`" } }
+      targets:
+        - { id: t1, text: { en: "Which scanned ports accepted a connection request from the workstation?" } }
+        - { id: t2, text: { en: "Which scanned ports refused a connection request from the workstation?" } }
+        - { id: t3, text: { en: "Which hosts tried to open a connection to the workstation, successfully or not?" } }
+        - { id: t4, text: { en: "Which ports of the workstation accepted a connection request from another host?" } }
+    answer:
+      mapping: { t1: f5, t2: f6, t3: f4, t4: f2 }
+    explanation:
+      correct:
+        en: "The side that accepts a connection sends SYN and ACK. An open port of a scanned host therefore gives a SYN-ACK sent to the workstation, and an open port of the workstation gives a SYN-ACK sent by it. A refusal by a scanned host is a reset received by the workstation. A request is a SYN without ACK, and those of other hosts have the workstation as destination."
+      options:
+        f1: { en: "This lists every request that the workstation sent. It does not show whether the ports accepted, refused or gave no answer." }
+        f3: { en: "This lists the resets that the workstation sent, for example when it refused the request of another host." }
+    references:
+      - title: "Display Filter Reference: Transmission Control Protocol"
+        url: https://www.wireshark.org/docs/dfref/t/tcp.html
+      - title: "RFC 9293: Transmission Control Protocol (TCP)"
+        url: https://www.rfc-editor.org/rfc/rfc9293.html
+  # ------------------------------------------------------------------ 7
+  - id: cbrfir-qz-43-07
+    objective: "4.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An analyst lists the TLS connections of a workstation with the filter `ip.src == 10.20.5.41 && tls.handshake.type == 1`. The exhibit shows the result. A colleague reads the second column and concludes that the workstation contacts no server at a regular interval.
+
+        What should the analyst answer?
+    exhibits:
+      - id: ex1
+        title: { en: "TShark output (four fields)" }
+        body: |
+          ```text
+          frame.time_relative  frame.time_delta_displayed  ip.dst         tls.handshake.extensions_server_name
+          10.114               0.000                       203.0.113.77   telemetry.example.net
+          84.290               74.176                      198.51.100.24  www.example.com
+          131.507              47.217                      198.51.100.24  www.example.com
+          250.420              118.913                     203.0.113.77   telemetry.example.net
+          262.133              11.713                      198.51.100.30  news.example.org
+          489.655              227.522                     203.0.113.77   telemetry.example.net
+          601.318              111.663                     198.51.100.24  www.example.com
+          655.041              53.723                      198.51.100.30  news.example.org
+          730.518              75.477                      203.0.113.77   telemetry.example.net
+          970.236              239.718                     203.0.113.77   telemetry.example.net
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "203.0.113.77 is contacted about every 240 seconds: add `ip.dst == 203.0.113.77` to the filter" } }
+        - { id: b, text: { en: "203.0.113.77 is contacted about every 240 seconds: print `frame.time_delta` as the second column" } }
+        - { id: c, text: { en: "198.51.100.24 is contacted about every 240 seconds: add `ip.dst == 198.51.100.24` to the filter" } }
+        - { id: d, text: { en: "The colleague is right: the column would show a constant value if one of the servers were a beacon" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "`frame.time_delta_displayed` measures the time since the previous displayed packet, whatever its destination. Here three servers are mixed. The first column gives the intervals for 203.0.113.77: 240.3, 239.2, 240.9 and 239.7 seconds. With a filter on this address, the second column shows them directly. The regular rhythm indicates an automatic process, which must then be identified on the endpoint."
+      options:
+        b: { en: "The interval is right, but `frame.time_delta` measures from the previous captured packet, displayed or not, so it is even less useful here." }
+        c: { en: "The connections to this address come at 84, 131 and 601 seconds, which is not regular." }
+        d: { en: "The column mixes the connections to all servers. It would be constant only if the beacon were alone in the list." }
+    references:
+      - title: "Display Filter Reference: Frame"
+        url: https://www.wireshark.org/docs/dfref/f/frame.html
+      - title: "Display Filter Reference: Transport Layer Security"
+        url: https://www.wireshark.org/docs/dfref/t/tls.html
+  # ------------------------------------------------------------------ 8
+  - id: cbrfir-qz-43-08
+    objective: "4.3.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A collector stores unsampled flow records from the switch SW-CORE, whose times are in UTC, and from the router R-EDGE, whose times are in local time (UTC+2). R-EDGE records the internal addresses, before their translation. The collector joins the partial records of a long flow into one line. The exhibit is sorted by volume. In each line, the source is the side that sent the bytes.
+
+        Which five activities do the records show, and in which order did they start? Move the five activities to the answer area and arrange them from the earliest to the latest.
+    exhibits:
+      - id: ex1
+        title: { en: "Flow records of one night" }
+        body: |
+          ```text
+          EXPORTER  SOURCE            DESTINATION           LAST SEEN  DURATION        BYTES
+          R-EDGE    10.20.8.13:50207  203.0.113.90:443      06:31:50   00:26:40  910,442,108
+          SW-CORE   10.20.9.20:445    10.20.8.13:50110      03:48:09   00:37:47  905,118,440
+          SW-CORE   10.20.5.41:51823  10.20.8.13:445        02:41:19   00:00:12    6,291,840
+          R-EDGE    10.20.5.41:51790  203.0.113.77:443      06:49:30   02:12:00      210,336
+          SW-CORE   10.20.5.41        51 hosts, port 445    02:38:41   00:00:41        2,652
+          ```
+    body:
+      count: 5
+      actions:
+        - { id: collect, text: { en: "10.20.8.13 receives about 905 MB from the file server 10.20.9.20." } }
+        - { id: quiet, text: { en: "10.20.5.41 opens a long connection with little data to 203.0.113.77." } }
+        - { id: exfil, text: { en: "10.20.8.13 sends about 910 MB to 203.0.113.90." } }
+        - { id: wrong, text: { en: "10.20.5.41 receives about 905 MB from the file server 10.20.9.20." } }
+        - { id: scan, text: { en: "10.20.5.41 sends one small packet to port 445 of each of 51 hosts." } }
+        - { id: copy, text: { en: "10.20.5.41 sends about 6 MB to 10.20.8.13." } }
+    answer:
+      sequence: [quiet, scan, copy, collect, exfil]
+    explanation:
+      correct:
+        en: "The start is the last time minus the duration, and two hours must be subtracted from the times of R-EDGE. The long connection starts at 02:37:30 UTC, the scan at 02:38:00, the copy at 02:41:07, the collection at 03:10:22 and the upload at 04:05:10. The records suggest that 10.20.5.41 was controlled from outside before the scan, and that 10.20.8.13 then gathered and sent the data."
+      options:
+        wrong: { en: "The destination of the 905 MB is 10.20.8.13. No record shows data from the file server to the workstation 10.20.5.41." }
+    references:
+      - title: "RFC 3954: Cisco Systems NetFlow Services Export Version 9"
+        url: https://www.rfc-editor.org/rfc/rfc3954.html
+      - title: "Lateral Tool Transfer, Technique T1570 - Enterprise | MITRE ATT&CK®"
+        url: https://attack.mitre.org/techniques/T1570/
+  # ------------------------------------------------------------------ 9
+  - id: cbrfir-qz-43-09
+    objective: "4.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A workstation uploaded data to an external server in one clear HTTP connection. The capture contains the whole connection, without lost or repeated packets. The analyst applies the filter `tcp.stream == 31 && http.request.method == "POST" && http.content_length > 1000000`, obtains the first exhibit, and reports an upload of 8,388,608 bytes.
+
+        The second exhibit is the unsampled flow record of the same direction. Its bytes include the IP and TCP headers, which are 52 bytes per packet on average.
+
+        What should the analyst conclude and do?
+    exhibits:
+      - id: ex1
+        title: { en: "Requests displayed by the filter" }
+        body: |
+          ```text
+          tcp.stream  http.request.method  http.request.uri  http.content_length
+          31          POST                 /u/9c1?part=1                 2097152
+          31          POST                 /u/9c1?part=2                 2097152
+          31          POST                 /u/9c1?part=3                 2097152
+          31          POST                 /u/9c1?part=4                 2097152
+          ```
+      - id: ex2
+        title: { en: "Flow record, workstation to server" }
+        body: |
+          ```text
+          SOURCE            DESTINATION        FLAGS  PACKETS      BYTES
+          10.20.5.41:50444  198.51.100.90:80   0x1B     6,428  9,624,688
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The headers explain the whole difference: keep the total of 8,388,608 bytes in the report" } }
+        - { id: b, text: { en: "The record also counts the answers of the server: subtract the volume of the other direction" } }
+        - { id: c, text: { en: "The filter deleted about 0.9 MB from the file: extract the connection again from the original" } }
+        - { id: d, text: { en: "About 0.9 MB more was sent: display the requests of the stream without the size condition" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "The headers take 6,428 × 52 = 334,256 bytes. This leaves 9,290,432 bytes of TCP data, about 902,000 more than the four requests. The HTTP headers of a few requests are far too small to explain this. A last part smaller than 1,000,000 bytes fits the gap, and the condition on `http.content_length` hides it. The packets are still in the file, so a wider filter shows them."
+      options:
+        a: { en: "The headers explain about 334,000 of the 1,236,080 bytes of difference." }
+        b: { en: "A flow record counts one direction. The answers of the server are in another record." }
+        c: { en: "A display filter only hides packets. Nothing was removed from the file." }
+    references:
+      - title: "Display Filter Reference: Hypertext Transfer Protocol"
+        url: https://www.wireshark.org/docs/dfref/h/http.html
+      - title: "RFC 3954: Cisco Systems NetFlow Services Export Version 9"
+        url: https://www.rfc-editor.org/rfc/rfc3954.html
+  # ------------------------------------------------------------------ 10
+  - id: cbrfir-qz-43-10
+    objective: "4.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The switch SW-CORE routes all the internal networks and exports unsampled flow records. An analyst wants the packets of the sessions in the first exhibit and opens the only capture of that day, described in the second exhibit. The filter `ip.addr == 10.20.5.41` displays nothing. A colleague concludes that the flow records are wrong.
+
+        All the clocks are correct. Which three statements are true? (Choose three.)
+    exhibits:
+      - id: ex1
+        title: { en: "Flow records of SW-CORE (UTC), source 10.20.5.41, TCP" }
+        body: |
+          ```text
+          SRC PORT  DESTINATION         START     END       FLAGS        BYTES
+          51830     10.20.8.13:445      14:21:04  14:22:10  0x1B     6,291,840
+          52077     203.0.113.77:443    13:40:00  14:10:00  0x1A   402,000,000
+          52077     203.0.113.77:443    14:10:00  14:40:00  0x18   398,000,000
+          52077     203.0.113.77:443    14:40:00  14:52:30  0x19   166,000,000
+          52101     198.51.100.24:80    14:20:11  14:20:39  0x1B        48,220
+          ```
+      - id: ex2
+        title: { en: "Capture sheet" }
+        body: |
+          ```text
+          Position        internet link, outside the firewall
+          Translation     firewall: 10.20.0.0/16 to 192.0.2.10, ports changed
+          Period          15:00 to 16:00, local time (UTC+1)
+          Capture filter  tcp port 443
+          Lost packets    0
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "The filter `ip.addr == 192.0.2.10 && tcp.port == 80` displays the session with 198.51.100.24" } }
+        - { id: b, text: { en: "The filter `ip.addr == 192.0.2.10 && ip.addr == 203.0.113.77` displays a part of the long session" } }
+        - { id: c, text: { en: "The session with 10.20.8.13 would be missing even if no capture filter had been used" } }
+        - { id: d, text: { en: "The session with 203.0.113.77 was already finished when the capture started" } }
+        - { id: e, text: { en: "The first packets of the session with 203.0.113.77 cannot be found in this capture" } }
+        - { id: f, text: { en: "The total volume sent to 203.0.113.77 can be measured in the capture alone" } }
+    answer: { optionIds: [b, c, e] }
+    explanation:
+      correct:
+        en: "Outside the firewall, the source address is 192.0.2.10, so a filter on the internal address finds nothing. The capture runs from 14:00 to 15:00 UTC. The long session lasts from 13:40:00 to 14:52:30, so its first 20 minutes are missing and the rest is present, on port 443. The SMB session stays between internal networks and never crosses the internet link. The flow records and the capture do not contradict each other."
+      options:
+        a: { en: "The address is right, but the capture filter saved only port 443. The packets of port 80 are not in the file." }
+        d: { en: "This compares local time with UTC. 15:00 at UTC+1 is 14:00 UTC, before the end of the session at 14:52:30." }
+        f: { en: "The capture starts 20 minutes after the session. Only the three flow records, added together, give the total of 966 MB." }
+    references:
+      - title: "4.10. Filtering while capturing"
+        url: https://www.wireshark.org/docs/wsug_html_chunked/ChCapCaptureFilterSection.html
+      - title: "RFC 3022: Traditional IP Network Address Translator (Traditional NAT)"
+        url: https://www.rfc-editor.org/rfc/rfc3022.html

@@ -1,0 +1,50 @@
+id: dcnauto-2b-acl-exact
+objective: "2.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The exhibits show the running configuration of N9K-1 and a task. An operator added entry 20 by hand. The task runs every night and reports `ok`, and entry 20 stays in the list. The team wants the task to rebuild the whole ACL when it differs from the task in any way, and to change nothing when it is identical.
+
+    Which option should the engineer add to the task?
+exhibits:
+  - id: run
+    title: { en: "Running configuration of N9K-1" }
+    body: |
+      ```text
+      ip access-list MGMT-IN
+        10 permit tcp 10.0.10.0/24 any eq 22
+        20 permit tcp 10.0.99.0/24 any eq 22
+        30 deny ip any any
+      ```
+  - id: task
+    title: { en: "Playbook task" }
+    body: |
+      ```yaml
+      - name: Management ACL
+        cisco.nxos.nxos_config:
+          before: no ip access-list MGMT-IN
+          parents: ip access-list MGMT-IN
+          lines:
+            - 10 permit tcp 10.0.10.0/24 any eq 22
+            - 30 deny ip any any
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`match: none`" } }
+    - { id: b, text: { en: "`match: exact`" } }
+    - { id: c, text: { en: "`replace: block`" } }
+    - { id: d, text: { en: "`diff_against: running`" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      By default (`match: line`), the module only checks that each line of the task exists in the section. Both lines exist, so the extra entry is not noticed and `before` is not sent. With `match: exact`, the section must be equal to the task. Entry 20 is then a difference, and the module sends `no ip access-list MGMT-IN` followed by the full list. When the two are equal, nothing is sent.
+  options:
+    a: { en: "`match: none` skips the comparison, so the ACL would be deleted and rebuilt every night, even when it is correct." }
+    c: { en: "`replace: block` sends the whole block only when a difference is found. With the default line matching, none is found." }
+    d: { en: "`diff_against: running` only selects what the option `--diff` displays. The lines are still compared one by one, so entry 20 stays." }
+references:
+  - title: "cisco.nxos.nxos_config module – Manage Cisco NXOS configuration sections — Ansible Community Documentation"
+    url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/nxos/nxos_config_module.html

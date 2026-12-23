@@ -1,0 +1,430 @@
+chapter: 211-network-analysis-captures
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: cbrcor-qz-211-01
+    objective: "2.22.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A SOC has an IDS, a SIEM and a sensor that records every packet for three days. A new analyst wants to begin each investigation by reading the recorded packets.
+
+        Which limitation of packet capture makes this a poor starting point?
+    body:
+      options:
+        - { id: a, text: { en: "It keeps the headers only, so the content is never available" } }
+        - { id: b, text: { en: "It doesn't indicate which of the packets are malicious" } }
+        - { id: c, text: { en: "It records blocked connections only, so normal ones are missing" } }
+        - { id: d, text: { en: "It has no time stamps, so events can't be placed in order" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "A sniffer collects more information than any other network source, but it mixes a few interesting packets with a huge volume of normal ones and marks none of them. An IDS or SIEM alert gives the hosts and the time to look for. The packets then add the details."
+      options:
+        a: { en: "A full capture holds headers and content. It is flow records that have no payload." }
+        c: { en: "A sniffer copies the traffic that passes in front of it. It makes no decision and doesn't sort by decision." }
+        d: { en: "Each packet is saved with the time at which it was captured." }
+    references:
+      - title: "Guide to Integrating Forensic Techniques into Incident Response"
+        url: https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-86.pdf
+
+  # ------------------------------------------------------------------ 2
+  - id: cbrcor-qz-211-02
+    objective: "2.23.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An IDS reports that server 10.20.0.40 received an exploit attempt on 2026-12-17 at 09:05:12 UTC. An analyst gets one capture file of the server's traffic and finds no trace of the attempt. The clocks of the two systems are synchronized.
+
+        What should the analyst conclude?
+    exhibits:
+      - id: ex1
+        title: { en: "Extract of the capinfos output (times in UTC)" }
+        body: |
+          ```text
+          Packet size limit:   file hdr: 262144 bytes
+          Number of packets:   7330
+          Capture duration:    1832.250000 seconds
+          First packet time:   2026-12-17 08:31:00.000000
+          Last packet time:    2026-12-17 09:01:32.250000
+          Strict time order:   True
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The alert is false, because the file holds all the packets of the server" } }
+        - { id: b, text: { en: "The server was not affected, because it sent no reply to the attempt" } }
+        - { id: c, text: { en: "The packets were cut, so the content of the attempt was not saved" } }
+        - { id: d, text: { en: "This file can neither confirm nor exclude the attempt" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "The last packet was captured at 09:01:32, almost four minutes before the alert. The file doesn't cover the time of the event, so the absence of the attempt means nothing. The analyst needs a capture that covers 09:05, or another source such as the server's logs."
+      options:
+        a: { en: "The file covers 08:31:00 to 09:01:32 only. The alert is later." }
+        b: { en: "The capture had already stopped. It shows neither the attempt nor a possible reply." }
+        c: { en: "The limit of 262,144 bytes is far above the size of a normal packet. The problem is the period, not the length." }
+    references:
+      - title: "capinfos(1) Manual Page"
+        url: https://www.wireshark.org/docs/man-pages/capinfos.html
+      - title: "Guide to Integrating Forensic Techniques into Incident Response"
+        url: https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-86.pdf
+
+  # ------------------------------------------------------------------ 3
+  - id: cbrcor-qz-211-03
+    objective: "2.22.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A flow collector names the application of each record from the destination port. The record below comes from a workstation. The workstations of the company must use the internal resolver, 10.10.0.53.
+
+        How should the analyst read the value `DNS`?
+    exhibits:
+      - id: ex1
+        title: { en: "Flow record" }
+        body: |
+          ```text
+          Source              Destination         Proto  Application  Duration  Sent     Received
+          10.10.4.96:51877    203.0.113.53:53     TCP    DNS          1,140 s   1.2 GB   9 MB
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "It only reflects port 53, so the content must be checked elsewhere" } }
+        - { id: b, text: { en: "It proves DNS traffic, because the collector examined the payload" } }
+        - { id: c, text: { en: "It proves a zone transfer, because the session uses TCP on port 53" } }
+        - { id: d, text: { en: "It is a collector error, because DNS messages never travel over TCP" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "Most services can run on any port, so a name taken from the port number is only an assumption. Here 1.2 GB sent to an external host in 19 minutes doesn't look like name resolution. The analyst needs a packet capture or a tool that analyzes the protocol, and the process on the workstation."
+      options:
+        b: { en: "This collector takes the name from the port. A basic flow record holds no payload." }
+        c: { en: "A zone transfer uses TCP port 53, but the port doesn't prove it. In addition, the workstation sends the data instead of receiving it." }
+        d: { en: "DNS can use TCP, for example for long answers. The value isn't an error, but it proves little." }
+    references:
+      - title: "Guide to Integrating Forensic Techniques into Incident Response"
+        url: https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-86.pdf
+
+  # ------------------------------------------------------------------ 4
+  - id: cbrcor-qz-211-04
+    objective: "2.23.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An analyst examines the logon requests that one external address sent to a web portal. The capture was made behind the device that decrypts TLS.
+
+        Which reading of the responses is correct?
+    exhibits:
+      - id: ex1
+        title: { en: "Responses to the POST /login requests" }
+        body: |
+          ```text
+          Stream  User        Status  Response
+          4       a.keller    200     Page: "Unknown user name or password"
+          5       a.keller    200     Page: "Unknown user name or password"
+          6       a.keller    200     Page: "Unknown user name or password"
+          7       a.keller    302     Location: /account, new session cookie
+          7       (next)      200     GET /account: "Welcome, A. Keller"
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Streams 4, 5 and 6 are successful logons, because their status is 200" } }
+        - { id: b, text: { en: "All the logons failed, because a success would return an account page with 200 at once" } }
+        - { id: c, text: { en: "Only stream 7 is a successful logon, as the page bodies and the cookie show" } }
+        - { id: d, text: { en: "The result is unknown, because a refused logon always returns the status 401" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "In streams 4 to 6, status 200 only says that the server processed the request: the page itself refuses the logon. In stream 7, the server creates a session, redirects the client to the account page, and then serves it. The analyst must read the body and the next request, not only the status code."
+      options:
+        a: { en: "The pages say that the user name or the password is unknown. This application returns 200 with an error page." }
+        b: { en: "A redirection after a logon is normal, and the account page is served in the next exchange of the stream." }
+        d: { en: "Many applications use a form and return an ordinary page after a refusal, as this one does." }
+    references:
+      - title: "HTTP Semantics"
+        url: https://www.rfc-editor.org/rfc/rfc9110.html
+
+  # ------------------------------------------------------------------ 5
+  - id: cbrcor-qz-211-05
+    objective: "2.22.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The log of the internal DNS resolver records the queries of all workstations. For today it holds none from 10.10.4.60, although its user opened many websites. Flow records show hundreds of small sessions from this workstation to 198.51.100.8, TCP port 443, each just before a session to a website. This address belongs to a public DNS service.
+
+        What best explains the empty log?
+    body:
+      options:
+        - { id: a, text: { en: "The resolver answered from its cache, and an answer from the cache needs no query" } }
+        - { id: b, text: { en: "The workstation sends its DNS queries over HTTPS to an external service" } }
+        - { id: c, text: { en: "The workstation opened the websites by address, without any name resolution" } }
+        - { id: d, text: { en: "The flow exporter removed the DNS queries from the log to save storage" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "With DNS over HTTPS, the queries travel inside a TLS session on port 443 to the chosen service. The internal resolver never receives them, and a capture can't read them. The names must be found elsewhere, for example on the endpoint. The empty log isn't evidence that no name was requested."
+      options:
+        a: { en: "The cache of the resolver avoids queries to other servers. The workstation still has to ask the resolver, and the log records it." }
+        c: { en: "The sessions to a DNS service just before each website show that names are resolved." }
+        d: { en: "A flow exporter creates its own records. It doesn't change the log of the resolver." }
+    references:
+      - title: "DNS Queries over HTTPS (DoH)"
+        url: https://www.rfc-editor.org/rfc/rfc8484.html
+
+  # ------------------------------------------------------------------ 6
+  - id: cbrcor-qz-211-06
+    objective: "2.22.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A collector stores flow records exactly as the exporter sends them, without joining them. A colleague sees a new record every 30 minutes for the same pair of hosts and reports a beacon.
+
+        Which two conclusions do the records support? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Exporter settings (seconds, no sampling)" }
+        body: |
+          ```text
+          cache timeout active 1800
+          cache timeout inactive 15
+          ```
+      - id: ex2
+        title: { en: "Flow records from 10.10.4.52:50918 to 203.0.113.140:443" }
+        body: |
+          ```text
+          First packet   Last packet   Sent      TCP flags seen
+          21:04:10       21:34:09      412 MB    SYN, ACK, PSH
+          21:34:10       22:04:09      380 MB    ACK, PSH
+          22:04:10       22:34:09      395 MB    ACK, PSH
+          22:34:10       23:04:09      401 MB    ACK, PSH
+          23:04:10       23:21:55      262 MB    ACK, PSH, FIN
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The workstation opened five connections, one every 30 minutes" } }
+        - { id: b, text: { en: "The workstation sent 262 MB, the final total of the last record" } }
+        - { id: c, text: { en: "The five records describe a single connection of over two hours" } }
+        - { id: d, text: { en: "The connection was idle for a time before each new record" } }
+        - { id: e, text: { en: "The workstation sent about 1.85 GB in total to this external host" } }
+    answer: { optionIds: [c, e] }
+    explanation:
+      correct:
+        en: "The active timeout ends the record of a long flow after 1,800 seconds, and the next packets start a new record. The source port never changes, SYN appears only in the first record and FIN only in the last: this is one connection, cut by the exporter. Each record counts its own period, so the volumes are added: 412 + 380 + 395 + 401 + 262 = 1,850 MB."
+      options:
+        a: { en: "Five connections would show a SYN in each record, and normally different source ports. The 30-minute rhythm is that of the exporter, not of the workstation." }
+        b: { en: "A new record starts from zero. The value 262 MB covers only the period from 23:04:10 to 23:21:55." }
+        d: { en: "The inactive timeout is 15 seconds, but each record follows the previous one after about one second. The records end because of the active timeout." }
+    references:
+      - title: "Cisco IOS Flexible NetFlow Command Reference - cache (Flexible NetFlow) through match flow"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/fnetflow/command/fnf-cr-book/fnf-c1.html
+
+  # ------------------------------------------------------------------ 7
+  - id: cbrcor-qz-211-07
+    objective: "2.23.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        An analyst checks four TCP streams of one file. The capture point is on the path of both directions, and Wireshark's TCP analysis is turned off. Each extract shows every packet that the file holds for that moment.
+
+        Match each stream to the most likely reading.
+
+        To answer, drag the appropriate reading to each stream. Each reading may be used once or not at all.
+    exhibits:
+      - id: ex1
+        title: { en: "Streams 1 and 2 (S = server, C = client, relative numbers, time in seconds)" }
+        body: |
+          ```text
+          Stream 1                              Stream 2
+          0.1000  S > C  Seq=1    Len=1460      0.1000  S > C  Seq=1    Len=1460
+          0.1002  C > S  Ack=1461               0.1002  S > C  Seq=2921 Len=1460
+          0.1005  S > C  Seq=2921 Len=1460      0.1005  C > S  Ack=4381
+          0.1007  C > S  Ack=1461               0.1300  S > C  Seq=4381 Len=1460
+          0.1600  S > C  Seq=1461 Len=1460      0.1302  C > S  Ack=5841
+          0.1605  C > S  Ack=4381
+          ```
+      - id: ex2
+        title: { en: "Streams 3 and 4" }
+        body: |
+          ```text
+          Stream 3                              Stream 4
+          0.0000  C > S  [SYN]                  0.1000  S > C  Seq=1    Len=1460
+          1.0000  C > S  [SYN]                  0.1005  C > S  Ack=1461 Win=0
+          3.0000  C > S  [SYN]                  4.9000  C > S  Ack=1461 Win=64240
+                                                4.9300  S > C  Seq=1461 Len=1460
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: miss, text: { en: "The capture lacks data that the client received" } }
+        - { id: full, text: { en: "The client could not accept more data for a time" } }
+        - { id: slow, text: { en: "The server needed a long time to prepare its data" } }
+        - { id: late, text: { en: "The network lost or delayed data, but the file holds it all" } }
+        - { id: closed, text: { en: "The server refused the connection to a closed port" } }
+        - { id: filter, text: { en: "The server is unreachable, or a device drops the requests" } }
+      targets:
+        - { id: t1, text: { en: "Stream 1" } }
+        - { id: t2, text: { en: "Stream 2" } }
+        - { id: t3, text: { en: "Stream 3" } }
+        - { id: t4, text: { en: "Stream 4" } }
+    answer:
+      mapping: { t1: late, t2: miss, t3: filter, t4: full }
+    explanation:
+      correct:
+        en: "In stream 1, bytes 1461 to 2920 are absent at first: the client keeps asking for 1461, and the segment arrives at 0.1600. In stream 2, the same bytes never appear, yet the client acknowledges them with Ack=4381: it received them, the capture did not. In stream 3, repeated SYN packets get no answer at all. In stream 4, the client announces a window of 0, and the server can send again only after the update at 4.9000."
+      options:
+        slow: { en: "In stream 4, the delay comes from the client, which closed its receive window. The server continued 30 ms after the window opened." }
+        closed: { en: "A closed port normally answers with a reset. Stream 3 contains no answer." }
+    references:
+      - title: "7.5. TCP Analysis"
+        url: https://www.wireshark.org/docs/wsug_html_chunked/ChAdvTCPAnalysis.html
+      - title: "Transmission Control Protocol (TCP)"
+        url: https://www.rfc-editor.org/rfc/rfc9293.html
+
+  # ------------------------------------------------------------------ 8
+  - id: cbrcor-qz-211-08
+    objective: "2.23.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        Two sensors captured parts of the same TCP connection between an external host (S) and a workstation (C). Their clocks were wrong, so the time stamps can't be used. The TCP handshake is complete. After it, the two hosts take turns: each one sends a message only when it has received the whole previous message of the other, and it acknowledges all of it. No packet was lost or sent twice.
+
+        Six packets are listed, with relative numbers. One of them belongs to another connection.
+
+        Which five packets form the exchange? Move them to the answer area and arrange them in the order in which they were sent.
+    body:
+      count: 5
+      actions:
+        - { id: c2, text: "C > S  Seq=19 Ack=65 Len=6" }
+        - { id: s3, text: "S > C  Seq=65 Ack=25 Len=310" }
+        - { id: x, text: "C > S  Seq=19 Ack=40 Len=6" }
+        - { id: s1, text: "S > C  Seq=1 Ack=1 Len=24" }
+        - { id: c1, text: "C > S  Seq=1 Ack=25 Len=18" }
+        - { id: s2, text: "S > C  Seq=25 Ack=19 Len=40" }
+    answer:
+      sequence: [s1, c1, s2, c2, s3]
+    explanation:
+      correct:
+        en: "The Ack value is the next byte expected: Seq + Len of the last message received. S speaks first, because its first message has Ack=1. C then acknowledges 1 + 24 = 25, S acknowledges 1 + 18 = 19, C acknowledges 25 + 40 = 65, and S acknowledges 19 + 6 = 25. The external host starts the dialogue and the workstation answers, which is a reason to read the content of this stream."
+      options:
+        x: { en: "Ack=40 takes the length of the third message for the next byte expected. This message covers bytes 25 to 64, so the correct acknowledgment is 65." }
+    references:
+      - title: "Transmission Control Protocol (TCP)"
+        url: https://www.rfc-editor.org/rfc/rfc9293.html
+
+  # ------------------------------------------------------------------ 9
+  - id: cbrcor-qz-211-09
+    objective: "2.23.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A capture is made between a company's reverse proxy, 10.20.0.5, and a web server, 10.20.0.15. The reverse proxy keeps a `Forwarded` field that it receives and adds, at the end, the address of the host that connected to it. The company controls the reverse proxy.
+
+        The analyst wants to find the matching connection in the log of the internet firewall, which is in front of the reverse proxy. Which source address should the analyst search for?
+    exhibits:
+      - id: ex1
+        title: { en: "Request in the capture, 10.20.0.5 to 10.20.0.15" }
+        body: |
+          ```text
+          POST /api/orders/export HTTP/1.1
+          Host: shop.example.com
+          User-Agent: Mozilla/5.0
+          Forwarded: for=192.0.2.15, for=198.51.100.34
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "192.0.2.15, because the first address of the list is always the original client" } }
+        - { id: b, text: { en: "10.20.0.5, because it is the source of a completed TCP session with the web server" } }
+        - { id: c, text: { en: "198.51.100.34, because the company's own proxy wrote this address" } }
+        - { id: d, text: { en: "Neither address of the list, because the client can forge the whole field" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "An artifact is worth as much as the party that wrote it. The reverse proxy added the last address from its own TCP connection, so the firewall in front of it saw the same source. Everything before this entry arrived with the request, and the sender could have written anything. 198.51.100.34 may itself be a proxy or a relay: it is the host that connected, not necessarily the person behind the request."
+      options:
+        a: { en: "This address was already in the request when it reached the reverse proxy. Another proxy may have added it, or the client may have invented it." }
+        b: { en: "This is the reverse proxy. It opened the second connection, to the web server, inside the company. The internet firewall doesn't record it as the source of the request." }
+        d: { en: "The client can forge only what it sends. The last entry was added later, by a device of the company." }
+    references:
+      - title: "Forwarded HTTP Extension"
+        url: https://www.rfc-editor.org/rfc/rfc7239.html
+      - title: "Guide to Integrating Forensic Techniques into Incident Response"
+        url: https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-86.pdf
+
+  # ------------------------------------------------------------------ 10
+  - id: cbrcor-qz-211-10
+    objective: "2.23.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An analyst receives a complete capture of the traffic of workstation 10.10.4.71. It starts at 22:00:00, lasts exactly 900 seconds and has no lost packets. No other evidence is available yet.
+
+        Which three conclusions does the capture support? (Choose three.)
+    exhibits:
+      - id: ex1
+        title: { en: "TCP conversations of 10.10.4.71 (times in seconds from the start)" }
+        body: |
+          ```text
+          Stream  Remote host        SYN from    First  Last   Sent    Received  End
+          0       203.0.113.61:443   10.10.4.71  12.4   899.5  41 KB   9 KB      no FIN or RST
+          1       10.20.0.30:445     10.10.4.71  96.0   214.0  2 MB    612 MB    FIN
+          2       198.51.100.90:443  10.10.4.71  251.0  899.9  655 MB  5 MB      no FIN or RST
+          ```
+      - id: ex2
+        title: { en: "Stream 0, first data (Node 1 is indented)" }
+        body: |
+          ```text
+          Node 0: 10.10.4.71:50733
+          Node 1: 203.0.113.61:443
+              whoami
+          example\l.haddad
+              hostname
+          WS-0471
+          ```
+      - id: ex3
+        title: { en: "Stream 2, first data" }
+        body: |
+          ```text
+          10.10.4.71 > 198.51.100.90    TLSv1.3  Client Hello (SNI=files.example.net)
+          198.51.100.90 > 10.10.4.71    TLSv1.3  Server Hello, Application Data
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "The internet firewall let 203.0.113.61 open a connection to the workstation" } }
+        - { id: b, text: { en: "The external host of stream 0 sends the commands, and the workstation executes them" } }
+        - { id: c, text: { en: "The data of stream 2 is the data that the workstation read in stream 1" } }
+        - { id: d, text: { en: "The volume sent in stream 2 is a minimum, because the transfer may have continued" } }
+        - { id: e, text: { en: "A rule that permits HTTPS by its port number alone would let stream 0 pass" } }
+        - { id: f, text: { en: "The user l.haddad took part in the activity, because the session has this name" } }
+    answer: { optionIds: [b, d, e] }
+    explanation:
+      correct:
+        en: "In stream 0, Node 1 sends commands and the workstation returns their results: the roles are inverted, although the workstation opened the connection. The text is readable on port 443, so this isn't TLS, and a rule based on the port alone doesn't see the difference. Stream 2 was still active 0.1 second before the end of the capture and shows no FIN or RST, so 655 MB is only what had been sent by then."
+      options:
+        a: { en: "The workstation sent the first SYN. For the firewall, stream 0 is an outgoing connection." }
+        c: { en: "The order and the volumes make it a serious hypothesis, but stream 2 is encrypted. The endpoint or the decrypted content must confirm it." }
+        f: { en: "The commands run with the rights of this account. They were sent by the external host, and nothing shows that the user knew about it." }
+    references:
+      - title: "7.2. Following Protocol Streams"
+        url: https://www.wireshark.org/docs/wsug_html_chunked/ChAdvFollowStreamSection.html
+      - title: "8.5. Conversations"
+        url: https://www.wireshark.org/docs/wsug_html_chunked/ChStatConversations.html
