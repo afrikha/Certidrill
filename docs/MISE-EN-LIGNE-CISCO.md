@@ -82,7 +82,11 @@ npm run content:check
 npm run typecheck && npm run lint && npx vitest run
 ```
 
-Puis un **examen blanc de bout en bout** dans l'application, en local, avec `EXAM_INCLUDE_UNPUBLISHED="true"` dans le `.env` local et la certification rendue active dans la base locale seulement. Il n'a été fait pour aucune des 18 nouvelles certifications.
+**Répétition faite le 23/12/2026** sur une base jetable, avec les 87 certifications publiées et activées par les mêmes fonctions que le back-office :
+
+- la banque de chacune permet des examens complets, et chacune a ses 5 questions d'exemple ;
+- `check:cert-pages` : 174 pages sur 174 sans échec ;
+- un examen créé, rempli avec le corrigé et noté pour chacune des 28 certifications : 28 réussis sur 28, sans question manquante. Ce test passe par le moteur d'examen, pas par l'interface.
 
 ### 4.5 Remise au propriétaire
 
@@ -97,12 +101,14 @@ cd /opt/certidrill
 df -h /          # le contenu a beaucoup grossi : vérifier la place avant de construire l'image
 docker compose exec backup pg_dump -h db -U certidrill -d certidrill -Fc -f /backups/avant-maj-$(date +%F-%H%M).dump
 git pull --ff-only --tags origin main
+docker compose build migrate
+docker compose run --rm migrate     # charge le contenu pendant que le site actuel tourne encore
 APP_VERSION=$(git describe --tags --always) docker compose up -d --build
 docker compose ps -a                # migrate : Exited (0) ; app, db, backup : Up
 curl -sI https://certidrill.com | head -3
 ```
 
-Le seed lit maintenant environ 60 000 questions, contre 13 000 quand le README a mesuré 50 s : prévoir plusieurs minutes.
+Le seed lit maintenant environ 60 000 questions de banque. Lors de la répétition du 23/12/2026, le premier chargement des 87 certifications dans une base vide a pris 12 minutes, avec d'autres travaux en cours sur la machine. `docker compose up` ne démarre la nouvelle application qu'une fois `migrate` terminé, et l'ancienne peut être arrêtée entre-temps. D'où le chargement lancé **avant**, avec `docker compose run --rm migrate` : celui de `up` n'a alors presque rien à écrire. Prévoir tout de même quelques minutes d'interruption et choisir une heure calme.
 
 À ce stade, le lot est dans le back-office, toujours invisible des candidats.
 
