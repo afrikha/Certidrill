@@ -1,0 +1,372 @@
+chapter: 56-storage-security-fabric-binding
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcit-qz-56-01
+    objective: "5.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Fabric binding is active in VSAN 10 on MDS-1, and port security isn't enabled. The HBA of a new server can't log in on fc1/9. An engineer suspects fabric binding, because the server is in none of its lists.
+
+        Why is this suspicion wrong?
+    body:
+      options:
+        - { id: a, text: { en: "Fabric binding learns each new HBA at its first login." } }
+        - { id: b, text: { en: "Fabric binding checks an HBA only after zoning." } }
+        - { id: c, text: { en: "Fabric binding works only in FICON VSANs." } }
+        - { id: d, text: { en: "Fabric binding checks switches, not servers." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "Fabric binding works at the switch level: its list contains switch WWNs, and it decides which switches can join the fabric. It doesn't check the login of a server. Port security could do it, but it isn't enabled here."
+      options:
+        a: { en: "Fabric binding learns nothing: its list is configured by hand on each switch. Learning is a function of port security." }
+        b: { en: "The list contains no HBA at all. Zoning decides which devices can communicate after their login." }
+        c: { en: "Fabric binding also works in Fibre Channel VSANs, where it is optional." }
+    references:
+      - title: "Cisco MDS 9000 Series Security Configuration Guide, Release 9.x - Configuring Fabric Binding [Cisco MDS 9000 NX-OS and SAN-OS Software] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/security/cisco-mds-9000-nx-os-security-configuration-guide-9x/configuring_fabric_binding.html
+  # ------------------------------------------------------------------ 2
+  - id: dcit-qz-56-02
+    objective: "5.6.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        On MDS-1, a user has one role. Its rules permit the `show` and configuration commands of zoning, and its VSAN policy permits only VSANs 10 to 30. The user can display the zones of VSAN 40, but can't change them.
+
+        Why can the user display them?
+    body:
+      options:
+        - { id: a, text: { en: "The VSAN policy doesn't apply to `show` commands." } }
+        - { id: b, text: { en: "The VSAN policy of the role waits for a commit." } }
+        - { id: c, text: { en: "A role without a rule for a VSAN gives read access to it." } }
+        - { id: d, text: { en: "The user also gets the default role network-operator." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "On MDS switches, the VSAN policy of a role is enforced only for commands other than `show`. So the user sees all the VSANs, but can change only VSANs 10 to 30. A successful display doesn't prove a right to configure."
+      options:
+        b: { en: "The policy is active: it refuses the change in VSAN 40." }
+        c: { en: "Rules concern commands and features, not VSANs. Without a rule that permits a command, the command is denied." }
+        d: { en: "The stem gives one role. The default role is for remote users for whom the AAA server returns no role." }
+    references:
+      - title: "Cisco MDS 9000 Series Security Configuration Guide, Release 9.x - Configuring User Accounts and RBAC [Cisco MDS 9000 NX-OS and SAN-OS Software] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/security/cisco-mds-9000-nx-os-security-configuration-guide-9x/configuring_users_and_common_roles.html
+  # ------------------------------------------------------------------ 3
+  - id: dcit-qz-56-03
+    objective: "5.6.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        In VSAN 10 of MDS-1, port security is active and CFS distribution is disabled. Learning was stopped last month. The exhibit shows the two databases this morning, before the change. An engineer then adds the pWWN of a new server to the configuration database. `port-security activate vsan 10` is rejected, so the engineer repeats it with `force`.
+
+        Which devices lose their access?
+    exhibits:
+      - id: ex1
+        title: { en: "Port security databases of VSAN 10 before the change" }
+        body:
+          en: |
+            ```text
+            Device      Interface  Configuration database  Active database
+            ----------  ---------  ----------------------  ---------------
+            Storage 1   fc1/1      Yes                     Yes
+            Storage 2   fc1/2      Yes                     Yes
+            Server 1    fc1/5      No                      Yes
+            Server 2    fc1/6      No                      Yes
+            Server 3    fc1/7      No                      Yes
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "The new server only" } }
+        - { id: b, text: { en: "Servers 1, 2 and 3" } }
+        - { id: c, text: { en: "Storage ports 1 and 2" } }
+        - { id: d, text: { en: "None: `force` keeps the devices that are logged in" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "An activation replaces the active database with the configuration database. The learned servers 1, 2 and 3 were never copied to it, which is why the first activation was rejected. With `force`, the database is activated in spite of this difference, and the devices that violate it are logged out. `port-security database copy vsan 10` before the change would have prevented the outage."
+      options:
+        a: { en: "The new server is in the configuration database, so it is authorized after the activation." }
+        c: { en: "The two storage ports are in both databases." }
+        d: { en: "The option `force` protects nobody. It ignores the conflict that the normal activation reported." }
+    references:
+      - title: "Cisco MDS 9000 Series Security Configuration Guide, Release 9.x - Configuring Port Security [Cisco MDS 9000 NX-OS and SAN-OS Software] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/security/cisco-mds-9000-nx-os-security-configuration-guide-9x/configuring_port_security.html
+  # ------------------------------------------------------------------ 4
+  - id: dcit-qz-56-04
+    objective: "5.6.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Two fabrics, both with CFS distribution of the roles, are joined by an ISL. The log then shows `%VSHD-4-VSHD_ROLE_DATABASE_OUT_OF_SYNC`. The role `zone-ops` permits the configuration of zones on the switches of fabric A, but not on those of fabric B, exactly as before the merge. The rules of fabric A are the right ones for all the switches.
+
+        What should the administrator do?
+    body:
+      options:
+        - { id: a, text: { en: "Wait until CFS copies the most recent role database to all the switches" } }
+        - { id: b, text: { en: "Shut down the ISL and enable it again to restart the merge of the roles" } }
+        - { id: c, text: { en: "Make the role right on one switch and enter `role commit` there" } }
+        - { id: d, text: { en: "Enter `clear role session` to release the lock of the merge" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "A merge of fabrics doesn't change the role databases. The switch only reports that they are different. The administrator must decide which one is right, edit it on one switch and commit it, so that CFS sends it to all the switches."
+      options:
+        a: { en: "CFS never chooses a role database by itself after a merge. The difference would stay." }
+        b: { en: "A new merge would give the same result: an alert, and no change of the databases." }
+        d: { en: "This command ends a distribution session and drops its pending changes. No session is mentioned, and the databases would stay different." }
+    references:
+      - title: "Cisco MDS 9000 Series Security Configuration Guide, Release 9.x - Configuring User Accounts and RBAC [Cisco MDS 9000 NX-OS and SAN-OS Software] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/security/cisco-mds-9000-nx-os-security-configuration-guide-9x/configuring_users_and_common_roles.html
+  # ------------------------------------------------------------------ 5
+  - id: dcit-qz-56-05
+    objective: "5.6.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The ISL between MDS-1 and MDS-3 is isolated in VSAN 10. The network plan gives the domain ID 21 to MDS-3, and this ID is configured on MDS-3. The active fabric binding list of MDS-1 contains `swwn 20:00:00:0d:ec:3a:21:c0 domain 15`. The exhibit shows the violation.
+
+        What does the comparison show?
+    exhibits:
+      - id: ex1
+        title: { en: "Violations on MDS-1" }
+        body:
+          en: |
+            ```text
+            MDS-1# show fabric-binding violations
+            VSAN Switch WWN [domain]     Last-Time             [Repeat count] Reason
+            10   20:00:00:0d:ec:3a:21:c0 [0x15] Dec 22 07:31:06 2026   [2]    Domain mismatch
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "MDS-3 uses domain 15, and its configuration must be changed to 21." } }
+        - { id: b, text: { en: "Domain 15 is used by two switches, and one of them must change it." } }
+        - { id: c, text: { en: "The list is right, but it was never activated on MDS-1." } }
+        - { id: d, text: { en: "MDS-3 uses domain 21, and the list of MDS-1 must be corrected." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "The violation prints the domain ID in hexadecimal: 0x15 is 1 × 16 + 5 = 21. MDS-3 joined with 21, as planned, and the list authorizes it only with 15. The entry must be corrected to `domain 21`, and the list activated again."
+      options:
+        a: { en: "This reads 0x15 as a decimal number. MDS-3 already uses 21." }
+        b: { en: "The reason `Domain mismatch` compares a switch with its entry in the list. It isn't a conflict between two switches." }
+        c: { en: "The stem quotes the active list. Without an active list, fabric binding would refuse nothing." }
+    references:
+      - title: "Cisco MDS 9000 Series Security Configuration Guide, Release 9.x - Configuring Fabric Binding [Cisco MDS 9000 NX-OS and SAN-OS Software] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/security/cisco-mds-9000-nx-os-security-configuration-guide-9x/configuring_fabric_binding.html
+  # ------------------------------------------------------------------ 6
+  - id: dcit-qz-56-06
+    objective: "5.6.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        TACACS+ distribution is enabled in a fabric. An engineer configures TACACS+ on MDS-1 and enters `tacacs+ commit`. The administrators log in to MDS-1 with TACACS+ and get the role network-admin. The same logins must now work on MDS-2. The exhibit compares the two switches after the commit. The login method of MDS-2 will be set to the group TAC-SAN as the last step.
+
+        Which two items must be configured on MDS-2 before this step? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Findings on the two switches" }
+        body:
+          en: |
+            ```text
+            Item                                  MDS-1     MDS-2
+            ------------------------------------  --------  --------
+            TACACS+ feature and distribution      Enabled   Enabled
+            Server 10.1.1.5, port and timeout     Present   Present
+            Ping to 10.1.1.5                      Success   Success
+            Distribution session                  None      None
+            Test request, seen by the server      Accepted  Not readable
+            show tacacs-server groups             TAC-SAN   No group
+            Default role for remote users         Enabled   Disabled
+            ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The default role for remote users" } }
+        - { id: b, text: { en: "The server group with 10.1.1.5" } }
+        - { id: c, text: { en: "A new commit of the TACACS+ configuration" } }
+        - { id: d, text: { en: "The key that MDS-2 shares with the server" } }
+        - { id: e, text: { en: "The address of the server, entered by hand" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: "CFS distributes the servers and the global parameters, but neither the keys nor the server groups. MDS-2 therefore knows 10.1.1.5, but its requests can't be read without the right key, and the login method can't use a group that doesn't exist on this switch."
+      options:
+        a: { en: "The default role is for users for whom the server returns no role. These administrators get network-admin from the server." }
+        c: { en: "No session is open, and the distributed part is already on MDS-2. Another commit wouldn't carry the keys or the groups either." }
+        e: { en: "The server is already present on MDS-2, with its port and timeout, thanks to the commit." }
+    references:
+      - title: "Cisco MDS 9000 Series Security Configuration Guide, Release 9.x - Configuring Security Features on an External AAA Server [Cisco MDS 9000 NX-OS and SAN-OS Software] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/security/cisco-mds-9000-nx-os-security-configuration-guide-9x/configuring_security_features_on_external_aaa_server.html
+  # ------------------------------------------------------------------ 7
+  - id: dcit-qz-56-07
+    objective: "5.3.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A SAN team receives five tickets about VSANs where port security, fabric binding and zoning are all active. The switches and hosts of the tickets have no hardware fault.
+
+        Drag each mechanism on the left to the ticket on the right that it explains. Each mechanism can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: zone, text: { en: "Zoning" } }
+        - { id: ps, text: { en: "Port security, active database" } }
+        - { id: over, text: { en: "Overlap of domain IDs" } }
+        - { id: fb, text: { en: "Fabric binding" } }
+        - { id: cfs, text: { en: "Port security, change without commit" } }
+        - { id: vsan, text: { en: "VSAN policy of a role" } }
+      targets:
+        - { id: t1, text: { en: "After an HBA replacement, the login of a server is refused on fc1/9; with the old HBA back in place, the login works again" } }
+        - { id: t2, text: { en: "After a chassis replacement with the same domain ID, a trunk carries VSAN 20 but is isolated in VSAN 10; port security has an `any-wwn` entry for this port" } }
+        - { id: t3, text: { en: "A server appears in `show flogi database`, but sees no storage port" } }
+        - { id: t4, text: { en: "`Session Lock Taken` is displayed, and the new entry of a server has no effect on any switch" } }
+        - { id: t5, text: { en: "An administrator creates zones in VSAN 10; in VSAN 40, the same commands are refused, but the display works" } }
+    answer:
+      mapping: { t1: ps, t2: fb, t3: zone, t4: cfs, t5: vsan }
+    explanation:
+      correct:
+        en: "Port security binds a WWN to an interface, so the new pWWN is refused on the port that is reserved for the old one. Fabric binding compares the switch WWN with a list per VSAN: a new chassis has a new switch WWN, and the `any-wwn` entry excludes port security. A server in the FLOGI database has passed the login, so zoning is the next suspect. With CFS distribution, a port security change stays pending, with a lock, until `port-security commit`. The VSAN policy of a role filters the configuration commands, not the `show` commands."
+      options:
+        over: { en: "An overlap can isolate a VSAN on an ISL, but the replaced chassis has the domain ID of the old one, which was accepted before. No other ticket concerns an ISL." }
+    references:
+      - title: "Cisco MDS 9000 Series Security Configuration Guide, Release 9.x - Configuring Port Security [Cisco MDS 9000 NX-OS and SAN-OS Software] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/security/cisco-mds-9000-nx-os-security-configuration-guide-9x/configuring_port_security.html
+      - title: "Cisco MDS 9000 Series Security Configuration Guide, Release 9.x - Configuring Fabric Binding [Cisco MDS 9000 NX-OS and SAN-OS Software] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/security/cisco-mds-9000-nx-os-security-configuration-guide-9x/configuring_fabric_binding.html
+  # ------------------------------------------------------------------ 8
+  - id: dcit-qz-56-08
+    objective: "5.6.2"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        In VSAN 10 of MDS-1, port security is active, auto-learning is on, and CFS distribution is disabled. Forty learned servers are only in the active database. Server SRV-9 has a new HBA, and its login on fc1/9 was refused, because the active database binds the old pWWN to this port. The refused login shut down fc1/9.
+
+        SRV-9 must be authorized with its new pWWN, no other server may lose its access, and new devices must be refused at the end. Which five actions should the engineer perform, in order? To answer, move the appropriate actions from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: act, text: { en: "Enter `port-security activate vsan 10 no-auto-learn`." } }
+        - { id: force, text: { en: "Enter `port-security activate vsan 10 force`." } }
+        - { id: copy, text: { en: "Enter `port-security database copy vsan 10`." } }
+        - { id: nosh, text: { en: "Enter `no shutdown` on fc1/9." } }
+        - { id: stop, text: { en: "Enter `no port-security auto-learn vsan 10`." } }
+        - { id: commit, text: { en: "Enter `port-security commit vsan 10`." } }
+        - { id: edit, text: { en: "Replace the old pWWN of fc1/9 in the configuration database." } }
+    answer: { sequence: [stop, copy, edit, act, nosh] }
+    explanation:
+      correct:
+        en: "An activation is rejected while auto-learning is on, so learning stops first, which also makes the learned entries static. The copy then writes the forty servers to the configuration database. The pWWN is corrected after the copy, because the copy brings back the old entry of fc1/9. The activation makes the corrected list active. At last, `no shutdown` is needed: a port that was shut down by a refused login doesn't come up when the database changes."
+      options:
+        commit: { en: "A commit belongs to CFS distribution, which is disabled here." }
+        force: { en: "The option `force` ignores conflicts and can log devices out. After the copy, the list is complete." }
+    references:
+      - title: "Cisco MDS 9000 Series Security Configuration Guide, Release 9.x - Configuring Port Security [Cisco MDS 9000 NX-OS and SAN-OS Software] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/security/cisco-mds-9000-nx-os-security-configuration-guide-9x/configuring_port_security.html
+  # ------------------------------------------------------------------ 9
+  - id: dcit-qz-56-09
+    objective: "5.6.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        VSAN 10 connects four MDS switches, all in production. An engineer prepares fabric binding, which has never been active in this VSAN. On MDS-1, `fabric-binding activate vsan 10` is rejected. The exhibit compares the configured list with the fabric. The domain IDs in the fabric are the ones of the network plan.
+
+        Which two changes let the activation succeed without isolating a switch? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Configured list of MDS-1 and state of VSAN 10" }
+        body:
+          en: |
+            ```text
+            Switch  sWWN                     Domain in the list  Domain in the fabric
+            ------  -----------------------  ------------------  --------------------
+            MDS-1   20:00:00:0d:ec:24:5a:40  10                  10
+            MDS-2   20:00:00:0d:ec:3a:21:c0  12                  11
+            MDS-3   20:00:00:0d:ec:51:0e:80  (not in the list)   12
+            MDS-4   20:00:00:0d:ec:77:01:a0  14                  14
+            ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Add the option `force` to the activation." } }
+        - { id: b, text: { en: "Add the sWWN of MDS-3 with domain 12." } }
+        - { id: c, text: { en: "Give the domain ID 12 to MDS-2 in the fabric." } }
+        - { id: d, text: { en: "Add the pWWNs of the hosts of MDS-3." } }
+        - { id: e, text: { en: "Change the entry of MDS-2 to domain 11." } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: "The activation is rejected when the configured list conflicts with the present state of the fabric. There are two conflicts: MDS-2 is listed with domain 12 but uses 11, and MDS-3 is in the fabric but not in the list. When both entries match the fabric, the activation isolates nobody."
+      options:
+        a: { en: "The list would be activated with its two errors, and the switches that violate it, MDS-2 and MDS-3, would be logged out." }
+        c: { en: "Domain 12 is the ID of MDS-3 in the network plan. The list is wrong, not the fabric." }
+        d: { en: "Fabric binding lists switch WWNs. The pWWNs of hosts belong to port security or zoning." }
+    references:
+      - title: "Cisco MDS 9000 Series Security Configuration Guide, Release 9.x - Configuring Fabric Binding [Cisco MDS 9000 NX-OS and SAN-OS Software] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/security/cisco-mds-9000-nx-os-security-configuration-guide-9x/configuring_fabric_binding.html
+  # ------------------------------------------------------------------ 10
+  - id: dcit-qz-56-10
+    objective: "5.6.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        In VSAN 10, fabric binding and port security are active, and CFS distribution is enabled for port security. The new switch MDS-5 must join through fc1/20 of MDS-1. The first attempt came too early: port security refused MDS-5, and this refusal shut down fc1/20. The engineer then configured both features. Zones aren't in question, and MDS-5 is ready. The exhibit shows the state of today.
+
+        Which two actions on MDS-1 are still needed to bring up the ISL? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "State of VSAN 10" }
+        body:
+          en: |
+            ```text
+            Fabric binding, all switches
+              Active list               Contains the sWWN and domain ID of MDS-5
+            Port security, MDS-1
+              Active database           No entry for MDS-5 or fc1/20
+              Pending changes           Entry sWWN of MDS-5 on fc1/20,
+                                        activation without learning
+              Auto-learning             Disabled
+              Session                   Lock taken by the engineer
+            Interface fc1/20 of MDS-1   Shut down after the refused login
+            ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Enter `port-security commit vsan 10`." } }
+        - { id: b, text: { en: "Enter `fabric-binding activate vsan 10`." } }
+        - { id: c, text: { en: "Enter `port-security database copy vsan 10`." } }
+        - { id: d, text: { en: "Enter `no shutdown` on fc1/20." } }
+        - { id: e, text: { en: "Enter `clear port-security session vsan 10`." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: "Fabric binding is ready: the active list of all the switches contains MDS-5. On an ISL, port security adds its own check, and its active database still has no entry for MDS-5. The entry and the activation wait in the CFS session, so they need a commit. The port was shut down by the refused login and doesn't come back when the database changes: it needs `no shutdown`."
+      options:
+        b: { en: "The active fabric binding lists already contain MDS-5 with its domain ID. A new activation changes nothing." }
+        c: { en: "This copy goes from the active database to the configuration database. The active database has no entry for MDS-5." }
+        e: { en: "This command releases the lock but throws away the pending entry and the activation." }
+    references:
+      - title: "Cisco MDS 9000 Series Security Configuration Guide, Release 9.x - Configuring Port Security [Cisco MDS 9000 NX-OS and SAN-OS Software] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/security/cisco-mds-9000-nx-os-security-configuration-guide-9x/configuring_port_security.html
+      - title: "Cisco MDS 9000 Series Security Configuration Guide, Release 9.x - Configuring Fabric Binding [Cisco MDS 9000 NX-OS and SAN-OS Software] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/security/cisco-mds-9000-nx-os-security-configuration-guide-9x/configuring_fabric_binding.html
