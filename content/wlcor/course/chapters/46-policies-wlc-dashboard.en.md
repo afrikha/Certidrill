@@ -23,16 +23,19 @@ WLC-1(config-wireless-policy)# no shutdown
 
 | Setting | What it decides | Watch out for |
 | --- | --- | --- |
-| `vlan` | The client's VLAN if nothing else gives one | With local switching, the flex profile must know it too |
+| `vlan` | The client's VLAN if nothing else gives one | With local switching, the flex profile must know it too. With central switching, ID 1 means the wireless management VLAN; for the real VLAN 1, use the name `default` |
 | `ipv4 acl` | Permitted destinations | First match wins, and an implicit deny ends the list: without line 20, everything is blocked |
 | `ipv4 dhcp required` | A client without a DHCP lease can't pass traffic | Not for voice, or for devices with a static address |
-| `session-timeout` | Time before the client must authenticate again | Cisco recommends 28,800 seconds (8 hours) |
-| `idle-timeout` | Time after which a silent client is removed | About 300 seconds in dense places; 3,600 for devices that sleep often |
-| `exclusionlist timeout` | How long an excluded client stays blocked | 0 means **without limit**, not "disabled" |
+| `session-timeout` | Time before the client must authenticate again | Cisco recommends 28,800 seconds (8 hours). With 802.1X, since 17.4.1, a value from 0 to 300 becomes 86,400 |
+| `idle-timeout` | Time after which a silent client is removed | About 300 seconds in dense places; 3,600 for devices that sleep often. With `idle-threshold`, a client that sends fewer bytes than this value during the timeout is removed too |
+| `passive-client` | Accepts a client that sends no DHCP or ARP packet after authentication | For example, a printer with a static address |
+| `exclusionlist timeout` | How long an excluded client stays blocked | 0 means **without limit**, not "disabled"; the `no` form disables exclusion |
 
-Session and idle timeouts answer two different questions. The session timeout also ends the session of an **active** client; the idle timeout concerns only a **silent** one. A barcode scanner that must log in again after each pause has a problem with the second.
+The session timeout also ends the session of an **active** client; the idle timeout concerns only a **silent** one. A barcode scanner that must log in again after each pause has a problem with the second.
 
-Disable the policy profile before you change it: all clients that use it are disconnected, on every WLAN and in every policy tag that contains it.
+The `vlan` can also be a **VLAN group**. Clients with a static address then need a Layer 3 interface (SVI) in each VLAN of the group.
+
+Disable the policy profile before you change it. While it is disabled, the WLANs linked to it aren't sent to the access points: the service stops on every WLAN and in every policy tag that uses it.
 
 > **Exam trap.** Two buildings use the same WLAN, and only one needs an ACL. Don't put the ACL in the shared policy profile. Create a second policy profile, and link it to the same WLAN in the policy tag of that building.
 
@@ -46,7 +49,9 @@ Disable the policy profile before you change it: all clients that use it are dis
 - three consecutive web authentication failures;
 - the use of an IP address that belongs to another device (*IP theft*).
 
-The triggers are global, in the wireless protection policies. The duration is in each policy profile: 60 seconds by default. Exclusion also protects the RADIUS server against endless attempts, so Cisco advises you to keep it.
+`wireless client max-user-login` is another protection: it limits the devices connected at the same time with one user name (0, the default, means no limit). The 17.18 guide counts them per wireless process of the controller (WNCD), so the total can be higher than the value.
+
+The triggers of exclusion are global, in the wireless protection policies. The duration is in each policy profile: 60 seconds by default. Exclusion also protects the RADIUS server against endless attempts, so Cisco advises you to keep it.
 
 ```text
 WLC-1# show wireless exclusionlist
@@ -116,7 +121,7 @@ Three limits decide many questions:
 - FlexConnect with local authentication and local switching isn't supported.
 - The time condition is checked when the client **joins**. A client that joined at 10:59 isn't affected by a rule that starts at 11:00.
 
-**Order of priority.** Cisco's rate-limiting note gives this order for a client's policies, from the strongest to the weakest: AAA override, local policy, policy configured in the policy profile, default policy. To see the result, use `show wireless client mac-address`, the address and `detail`: it lists the *local*, *server* and *resultant* policies. Only the **resultant** ones apply.
+**Order of priority.** Cisco's rate-limiting note gives this order for a client's policies, from the strongest to the weakest: AAA override, local policy, policy configured in the policy profile, default policy. The details of the client show the result, under *Resultant Policies* (chapter 47).
 
 > **Exam trap.** A device type is a guess from traffic that the client controls. It is convenient for comfort rules (VLAN of kiosks, bandwidth of tablets), but it isn't proof of identity. For security, use certificates (chapter 51).
 
@@ -140,11 +145,11 @@ A group policy does nothing until it is **applied**:
 
 **Schedule.** Only the elements marked with a clock follow the schedule; the others apply all the time.
 
-**Device type** has weaknesses. The access point reads the browser identification in the client's first HTTP request, so a wrong classification is possible. The policy is then written in the client's entry and stays there. Changing the option of the SSID later doesn't correct clients that are already known: change their policy by hand.
+**Device type.** The access point reads the browser identification in the client's first HTTP request, so a wrong classification is possible. The policy is then written in the client's entry and stays there. Changing the option of the SSID later doesn't correct clients that are already known: change their policy by hand. Remove the device type from the SSID first, otherwise the policy comes back at the next association.
 
-**Concrete case.** A school has one SSID with a limit of 5 Mbps per client. Teachers need 20 Mbps and VLAN 40; loaned tablets must reach only the internet between 08:00 and 17:00. The answer is two group policies. `Teachers` contains the bandwidth and the VLAN, and the RADIUS server sends its name for members of the teachers' group. `Loan-Tablets` contains the firewall rules and the schedule, and an administrator applies it to each tablet. Everybody else keeps the settings of the SSID.
+**Concrete case.** A school has one SSID with a limit of 5 Mbps per client. Teachers need 20 Mbps and VLAN 40; loaned tablets must reach only the internet between 08:00 and 17:00. Two group policies are necessary. `Teachers` contains the bandwidth and the VLAN, and the RADIUS server sends its name for members of the teachers' group. `Loan-Tablets` contains the firewall rules and the schedule, and an administrator applies it to each tablet.
 
-> **Exam trap.** The policy "Tablets: 5 Mbps" exists on the *Group policies* page, and tablets still download at full speed. Creating isn't applying. Check the method, then the policy shown on the client's page.
+> **Exam trap.** The policy "Tablets: 5 Mbps" exists on the *Group policies* page, and tablets still download at full speed. Creating isn't applying. Check the policy shown on the client's page.
 
 <!-- section: allow-block-firewall | objectives: 4.5.2 -->
 ## Allow list, block list and firewall of the SSID
@@ -153,19 +158,21 @@ Two built-in policies need no preparation:
 
 | Policy | Effect | What it does **not** do |
 | --- | --- | --- |
-| **Allow list** | The client ignores Layer 3 and Layer 7 firewall rules, splash pages, shaping rules and the per-client bandwidth limit | It doesn't replace authentication, and the limit per SSID remains |
+| **Allow list** | The client ignores Layer 3 and Layer 7 firewall rules, splash pages, shaping rules and the per-client bandwidth limit | It doesn't replace authentication, and two limits remain: the one per SSID, and the one that RADIUS sends |
 | **Blocked** | All its traffic through the access point is stopped; a web page says so | The client can still associate, authenticate and get an address |
 
 So a blocked client that is "connected" with an IP address is normal. You can prepare a policy for a device that has never connected: add its MAC address in the client list. A phone with a randomized address may present another address than the one that you entered.
 
-**Firewall rules of the SSID** are read from top to bottom. The last ones include *Local LAN*: all private addresses (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16). To give visitors only the internet, set this rule to **Deny**. DNS isn't blocked by it. To permit one internal server, add an allow rule **above** it.
+**Firewall rules of the SSID** are read from top to bottom. The last ones include *Local LAN*: all private addresses (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16). To give visitors only the internet, set this rule to **Deny**. DNS isn't blocked by it. To permit one internal server, add an allow rule **above** it. On access points, traffic that matches a **custom** Layer 3 allow rule skips the Layer 7 rules; the default allow rule doesn't have this effect.
 
-**Layer 2 isolation** is a different setting. In bridged mode, it is off by default. When you enable it, a client can talk only to its default gateway. A client with a static address then can't work, because the access point learns the gateway from DHCP.
+**Traffic shaping rules** can exempt some traffic from the per-client limit. In a custom expression, `localnet` compares the **source** address and `net` the **destination**. **SpeedBurst** permits up to four times the limit for up to five seconds.
+
+**Layer 2 isolation** is a different setting. In bridged mode, it is off by default. When you enable it, a client can talk only to its default gateway; servers in other VLANs stay reachable through this gateway. *Deny Local LAN* is stricter: it blocks **all** private addresses, neighbors in the same subnet included. A client with a static address then can't work, because the access point learns the gateway from DHCP.
 
 | Requirement | Setting |
 | --- | --- |
-| Visitors mustn't reach internal servers | Deny Local LAN |
-| Visitors mustn't reach each other in the same VLAN | Layer 2 isolation, or NAT mode |
+| Visitors must reach only the internet | Deny Local LAN |
+| Visitors mustn't reach each other, but need a server in another VLAN | Layer 2 isolation |
 | One director without a bandwidth limit | Group policy on the client |
 | A stolen tablet, immediately | Blocked |
 
@@ -189,4 +196,4 @@ So a blocked client that is "connected" with an IP address is normal. You can pr
 - Local policy: class map, service template, policy map, policy profile. AAA override has priority over it.
 - Dashboard: one group policy at a time per client, and it must be applied.
 - Allow list = no restrictions, but still authentication. Blocked = associated, but no traffic.
-- Deny Local LAN protects internal subnets; Layer 2 isolation separates clients of the same VLAN.
+- Deny Local LAN blocks all private addresses; Layer 2 isolation blocks only the client's own VLAN, except the gateway.

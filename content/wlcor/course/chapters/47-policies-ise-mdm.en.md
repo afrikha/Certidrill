@@ -40,12 +40,14 @@ WLC-1(config-wireless-policy)# no shutdown
 
 | Setting | Needed when | Symptom if it is missing |
 | --- | --- | --- |
-| `aaa-override` | ISE sends a VLAN, an ACL, a QoS policy or a duration | The client connects, but keeps the settings of the policy profile |
-| `nac` | ISE sends a redirection to a portal (registration, posture, guest) | No portal |
+| `aaa-override` | ISE sends a VLAN, an ACL, a redirection, a QoS policy or a duration | The client connects, but keeps the settings of the policy profile |
+| `nac` | ISE sends a redirection to a portal (guest, registration, posture), then a CoA | The policy profile doesn't accept the CoA that opens the access |
 | `dynamic-author` | ISE must change a session that is already open | The new decision waits for the next authentication |
 | `authorization network` | ISE sends a downloadable ACL | The controller can't download it |
 
 **A VLAN** arrives in three attributes: 64 (type: VLAN), 65 (medium: 802) and 81 (number or name). The VLAN must exist on the controller and be allowed on its uplink.
+
+**In the other direction**, the request can tell ISE where the client is. `radius-server attribute wireless authentication call-station-id ap-macaddress-ssid-sitetagname` puts the access point, the SSID and the site tag in Called-Station-ID. The NAS-ID combines up to three elements in a wireless AAA policy, which you attach to the policy profile.
 
 **An ACL** can arrive in two ways:
 
@@ -71,7 +73,7 @@ ISE has sent `STAFF_LIMITED`; the controller has an ACL called `STAFF-LIMITED`. 
 
 For VLANs only, there is a safety net: `aaa-override vlan fallback` in the policy profile. If the VLAN sent by ISE isn't defined at the site, the client gets the VLAN of the policy profile. Use it when one ISE rule serves many sites that don't all have the same VLANs. Make sure that the fallback VLAN is acceptable for these clients.
 
-**FlexConnect with local switching.** The access point puts the client in the VLAN, so the VLAN must be declared in the **flex profile** of the site. This is the first check when a rule works at headquarters and not in a branch.
+**FlexConnect with local switching.** The access point puts the client in the VLAN, so the VLAN must be declared in the **flex profile** of the site. This is the first check when a rule works at headquarters and not in a branch. If the VLAN isn't there and the fallback is configured, the client gets the VLAN of the policy profile. ISE can also send a VLAN **name**: each flex profile maps it to the ID used at its site, so one rule serves all the branches.
 
 **Reading the result.** On the controller, the details of the client separate three blocks:
 
@@ -109,7 +111,7 @@ RADIUS override works with Enterprise security and MAC-based access control, not
 
 Look at Airespace-ACL-Name in particular. On a Catalyst 9800, its value is the name of an **ACL** configured on the controller. On the dashboard, it is the name of a **group policy**, which can contain firewall rules, a VLAN and a bandwidth limit. The same ISE rule therefore can't always serve both platforms: use the type of network device as a condition, and one authorization profile for each.
 
-For CoA, ISE must be able to reach the access points on UDP 1700. The access point accepts a CoA only from a server that is configured on the SSID.
+For CoA, ISE must be able to reach the access points on UDP 1700. The access point accepts a CoA only from an address that is configured on the SSID as a RADIUS server. Behind a load balancer, a CoA from the real address of the ISE node is ignored.
 
 > **Exam trap.** ISE sends `Contractors` and the dashboard has a group policy called `Contractor`. The client connects without the policy planned for it. Compare the spelling before you change a rule.
 
@@ -131,7 +133,7 @@ For the first job, it sends a **Wi-Fi profile**. For an EAP-TLS network, three e
 
 Send the three to the **same groups**. A device that receives the Wi-Fi profile without the certificates knows the network but can't authenticate. With the server names and the root certificate in the profile, the user doesn't have to approve an unknown certificate.
 
-Removing the MDM's profile from a lost phone, or erasing the phone, is an MDM action. The wireless network doesn't erase anything: it only refuses access.
+Cleaning a device is an MDM action. In Intune, **Retire** removes the company's settings and data and keeps the personal content; **Wipe** resets the device to its factory settings. The wireless network doesn't erase anything: it only refuses access.
 
 <!-- section: mdm-compliance | objectives: 4.5.6 -->
 ## Compliance: a state that ISE reads
@@ -152,6 +154,8 @@ The sequence for a new phone:
 4. ISE asks again. If the device is compliant, it receives normal access.
 
 **A change during the session.** ISE asks the MDM for noncompliant devices every **240 minutes** by default. It then sends a CoA for those with an open session. So a phone on which the user removes the PIN code at 10:00 can keep its access for some time: the MDM must notice the change, and ISE must learn it. This delay isn't a fault of the controller.
+
+A shorter interval isn't always possible: Intune accepts the request for **all** noncompliant devices once every four hours at most, and answers more frequent ones with an HTTP error 503.
 
 The MDM can also add a delay itself. In Intune, a device is marked noncompliant immediately by default, but an administrator can configure a grace period.
 
@@ -178,7 +182,7 @@ The MDM can also add a delay itself. In Intune, a device is marked noncompliant 
 <!-- section: key-points -->
 ## Key points
 
-- ISE decides, the wireless platform applies. The 9800 needs `aaa-override`, `nac` for redirections and CoA for changes.
+- ISE decides, the wireless platform applies. The 9800 needs `aaa-override`, plus `nac` and `dynamic-author` when a CoA changes the access.
 - A missing ACL or VLAN excludes the client; `aaa-override vlan fallback` covers VLANs only.
 - Downloadable ACLs don't work with FlexConnect local switching.
 - On the dashboard, an attribute names a **group policy**; the names must be identical.

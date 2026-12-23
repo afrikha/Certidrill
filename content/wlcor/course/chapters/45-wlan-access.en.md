@@ -1,4 +1,4 @@
-A user sees a network name and connects, or doesn't. Behind this name are a WLAN on a Catalyst 9800 or an SSID on the Meraki dashboard, with a state, bands, a security method and rules for its clients. This chapter covers objective 4.4.1 on both platforms: create the WLAN, make it available where and when it must be, choose its security, and find why it isn't visible. Tags are explained in chapter 41, keys and encryption in chapters 51 to 53, and what the client gets once connected (VLAN, ACL, limits) in chapter 46.
+Behind a network name are a WLAN on a Catalyst 9800 or an SSID on the Meraki dashboard. This chapter covers objective 4.4.1 on both platforms: create the WLAN, make it available where and when it must be, choose its security, and find why it isn't visible. Tags are explained in chapter 41, keys and encryption in chapters 51 to 53, and what the client gets once connected (VLAN, ACL, limits) in chapter 46.
 
 <!-- section: wlan-controller | objectives: 4.4.1 -->
 ## Catalyst 9800: from a WLAN profile to a visible SSID
@@ -36,9 +36,11 @@ An access point announces the SSID only when all these conditions are true:
 4. this policy tag is assigned to **this** access point;
 5. the WLAN is permitted on the band, and its security is valid for the band.
 
-**The default policy tag.** It links the WLANs with IDs **1 to 16** to the default policy profile, and you can't edit these links. A WLAN with ID 20 therefore appears nowhere until you put it in a policy tag of your own.
+For access points in **local mode**, the policy profile must also use central switching, central authentication and central DHCP.
 
-**Changes in production.** When you change or disable a WLAN or its policy profile, its clients can be disconnected. Cisco recommends avoiding such changes during working hours.
+**The default policy tag.** It links the WLANs with IDs **1 to 16** to the default policy profile, and you can't edit these links. A WLAN with ID 20 therefore appears nowhere until you put it in a policy tag of your own. Your tag **replaces** the default one on the access point: add to it every WLAN that this access point must announce, IDs 1 to 16 included.
+
+**Changes in production.** When you change or disable a WLAN or its policy profile, its clients can be disconnected. Avoid such changes during working hours.
 
 > **Exam trap.** The policy tag refers to the **profile name**, not to the SSID. Here, `wlan Clinic-Staff policy ...` would name a profile that doesn't exist.
 
@@ -65,9 +67,9 @@ Operational State of Radio Bands
 6ghz : DOWN (Required config: Disable WPA2 and Enable WPA3 & dot11ax)
 ```
 
-*Configured* on all bands, *operational* on two. The radio isn't faulty: the controller itself says which security it needs.
+*Configured* on all bands, *operational* on two. This WLAN has no WPA3.
 
-A safe design for a mixed population on the controller is two WLANs: one for 2.4 and 5 GHz that older clients accept, and one with WPA3 only for 6 GHz.
+**Old and new clients on the controller.** Since IOS XE 17.12.1, one WLAN is enough: with WPA2 **and** WPA3, it works in transition mode in 2.4 and 5 GHz, and only its WPA3 settings are used in 6 GHz. The other design is two WLANs: WPA2 for 2.4 and 5 GHz, WPA3 for 6 GHz. A client that changes from one WLAN to the other authenticates again in full.
 
 > **Exam trap.** "The new laptops support 6 GHz but always connect in 5 GHz." Before you change the power or the channels, check that the WLAN is up in 6 GHz.
 
@@ -93,14 +95,14 @@ WLC-1(config-wlan)# no shutdown
 | `peer-blocking forward-upstream` | Sends this traffic to the switch, which decides | Not supported with FlexConnect local switching: the traffic is dropped |
 | `client association limit` | Maximum number of clients per WLAN, per access point (`ap`) or per radio (`radio`) | Clients over the limit are refused |
 | Band select | Delays the answers in 2.4 GHz so that clients prefer 5 GHz | Disabled by default; not for voice or video |
-| Aggressive load balancing | Moves new clients away from a busy access point | Only with good coverage; can disturb voice |
+| Aggressive load balancing | Refuses new clients on a busy access point, as many times as the *denial count* says | Only between access points of the same **named** site tag, not with `default-site-tag`; can disturb voice |
 | Client steering | Encourages capable clients to move to 6 GHz | Doesn't work with OWE transition mode |
 
 With FlexConnect local switching, peer blocking works only between clients of the **same access point**. It never blocks multicast traffic.
 
-**How many SSIDs?** Each one sends its beacons at the lowest mandatory rate, on every radio, even without clients. An access point can announce 16, but Cisco recommends **one to three per band** in a company. Before you add an SSID "for contractors", check whether RADIUS can give another VLAN or ACL to these users on the existing SSID (chapter 47).
+**How many SSIDs?** Each one sends its beacons at the lowest mandatory rate, on every radio, even without clients. An access point can announce 16, but Cisco recommends **one to three per band** in a company.
 
-> **Exam tip.** Ten departments, ten VLANs, one security method: one SSID with a VLAN assigned per user. A different **security method** is a good reason for a second SSID; a different VLAN isn't.
+> **Exam tip.** Ten departments, ten VLANs, one security method: one SSID with a VLAN assigned per user by RADIUS (chapter 47). A different **security method** is a good reason for a second SSID; a different VLAN isn't.
 
 <!-- section: ssid-dashboard | objectives: 4.4.1 -->
 ## Meraki dashboard: the SSID and its access control
@@ -119,6 +121,8 @@ A sign-on splash page can't be combined with Enterprise security or MAC-based ac
 
 **WPA3 transition.** For an Enterprise SSID, the dashboard uses WPA2 in 2.4 and 5 GHz and WPA3 in 6 GHz, under the same name.
 
+**Wi-Fi 7.** SSIDs work in groups of four: 1 to 4, 5 to 8, and so on. If the security of one SSID doesn't meet the Wi-Fi 7 requirements, its whole group falls back to Wi-Fi 6E (settings per group since MR 32.1.4).
+
 **Client IP and VLAN** is the choice with the most consequences:
 
 | Mode | Address of the client | VLAN tag | Consequences |
@@ -128,7 +132,9 @@ A sign-on splash page can't be combined with Enterprise security or MAC-based ac
 | External DHCP, with Layer 3 roaming | From the LAN, kept when roaming to another subnet | Possible | Traffic is tunneled between access points if the VLAN isn't present |
 | Tunneled to a concentrator | From a VLAN behind the concentrator | VLAN of the concentrator | Teleworkers, central guest exit |
 
-In NAT mode, the wired network sees only the address of the access point. It fits a small guest network with internet access only. It doesn't fit printers, casting or phones that roam.
+In bridged mode, the VLAN can depend on the **tag** of the access point. The VLAN ID 0 means untagged: the traffic enters the native VLAN of the switch port.
+
+In NAT mode, the wired network sees only the address of the access point. It fits a small guest network, not printers, casting or phones that roam.
 
 > **Exam trap.** Users complain that calls drop at each change of access point, and the SSID uses NAT mode. Fast roaming settings won't help: the source address changes with the access point. Choose the bridged mode.
 
@@ -137,7 +143,7 @@ In NAT mode, the wired network sees only the address of the access point. It fit
 
 The **SSID availability** page has three independent controls:
 
-- **Visibility**: announce the SSID, or hide it;
+- **Visibility**: announce the SSID, or hide it. A hidden SSID still sends beacons, with an empty name, and each client needs a profile with the exact name;
 - **Per access point**: enable the SSID only on access points that have one of the chosen **tags**. The case of the letters matters: `Public` isn't `public`;
 - **Schedule**: days and hours, in the time zone of the **network**.
 
@@ -164,7 +170,7 @@ When an SSID isn't visible, first ask **where** it is missing:
 | Nowhere | WLAN or policy profile disabled, WLAN in no assigned policy tag | SSID disabled, or outside its schedule |
 | Missing on some access points | Different policy tag, often the default one | Missing or misspelled tag |
 | Missing in 6 GHz only | Security, radio policy | Security, band selection |
-| Missing for some clients only | The client: band, WPA3 or country support | Same |
+| Missing for some clients only | The client: band, channel, channel width or WPA3 support | Same |
 
 Useful commands: `show wlan summary` (ID, names, state), `show wlan id 20` (all settings), and `show ap tag summary` (which policy tag each access point has).
 
@@ -175,7 +181,7 @@ Useful commands: `show wlan summary` (ID, names, state), `show wlan id 20` (all 
 
 - A new WLAN on the 9800 is disabled and uses WPA2 with 802.1X. WLAN and policy profile must both be enabled, linked in a policy tag, and the tag assigned.
 - The policy tag uses the profile name. The default policy tag covers only IDs 1 to 16.
-- 6 GHz needs WPA3 or OWE, with protected management frames. The *operational* state shows what is missing.
+- 6 GHz needs WPA3 or OWE, with protected management frames. Since 17.12.1, a WLAN with WPA2 and WPA3 uses only WPA3 there.
 - Few SSIDs: one to three per band. Use AAA for different VLANs.
 - Dashboard: an enabled SSID is on all access points unless availability restricts it by tag or by time.
 - NAT mode isolates clients, forbids VLAN tags and breaks sessions when clients roam; bridged mode puts clients on the LAN.

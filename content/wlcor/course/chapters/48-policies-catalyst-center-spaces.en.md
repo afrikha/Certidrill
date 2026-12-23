@@ -35,10 +35,11 @@ The options of the SSID are the client policy. The most useful ones:
 | **Client exclusion** | Blocks a client for a time after failures | On by default, 180 seconds |
 | **Client user idle timeout** | Removes a silent client | On by default, 300 seconds |
 | **Client rate limit** | Bandwidth per client | In bits per second, in multiples of 500 |
+| **SSID scheduler** | *Client Deny* refuses clients during the period; *Enable SSID* broadcasts the SSID during it | Two opposite meanings of the same hours |
 
 These are the defaults of Catalyst Center, not of a WLAN written by hand.
 
-A **Guest** SSID adds layer 3 security: central web authentication, web authentication or web passthrough, with an internal or external page. For central web authentication, at least one AAA server or ISE policy service node is required.
+A **Guest** SSID adds layer 3 security: central web authentication, web authentication or web passthrough, with an internal or external page. For central web authentication, at least one AAA server or ISE policy service node is required. Catalyst Center generates the preauthentication ACL itself; if you disable these automatic rules, your list must permit the DHCP, DNS and AAA servers.
 
 > **Exam trap.** "AAA override can't be selected in Catalyst Center" isn't a missing right or a wrong release. The option needs an AAA server on the SSID first. If no server is configured at all, Catalyst Center pushes local authentication.
 
@@ -51,7 +52,7 @@ Many settings can be overridden: layer 2 security, AAA servers, protected manage
 
 Two consequences matter:
 
-- **Different AAA servers create a new WLAN profile.** Each set of overridden AAA settings gives one more WLAN profile on the controller, with the same SSID. The controller must be provisioned again.
+- **Different AAA servers create a new WLAN profile.** Each set of overridden AAA settings gives one more WLAN profile on the controller, with the same SSID: an override on three floors gives three. The controller must be provisioned again.
 - **Names must differ.** If two overridden sites use the same WLAN or policy profile name on one controller, provisioning **fails**.
 
 A case: a retailer has 60 shops with one SSID, `SHOP-CORP`, and one pair of RADIUS servers. A new country needs its own servers. The administrator overrides the AAA setting at the site of that country, gives another WLAN profile name, and provisions the controller again. No second SSID is needed.
@@ -153,18 +154,19 @@ WLC-1(config-wireless-policy)# urlfilter list pre-auth-filter SPACES-URL
 WLC-1(config-wireless-policy)# no shutdown
 ```
 
-Three details cause most failures:
+Four details to check:
 
 - **The URL filter.** The controller opens only one portal address before login, and Spaces uses two. The filter opens the portal's domain, whatever its address.
 - **PAP.** The RADIUS service of Spaces accepts only PAP from the controller.
 - **The virtual IP address** of the global parameter map. Without one, visitors are sent to the controller's internal page instead of Spaces. Set an IPv4 and an IPv6 address.
+- **The location hierarchy.** If the controller isn't in the one of Spaces, clients get an error 503 during the redirection.
 
 <!-- section: tags-engagement | objectives: 4.5.5 -->
 ## Tags and engagement rules
 
 A **tag** is a label on a visitor. Rules in the **Location Personas** app create tags from behavior: for example, *Regular* for visitors who came at least 10 times. Captive portal rules can then include or exclude that tag.
 
-An **engagement rule** sends a message by SMS, email or API when a connected visitor enters a location, stays there for some time or has been away. It applies to **all** the SSIDs of the chosen locations.
+An **engagement rule** sends a message by SMS, email or API when a connected visitor enters a location, stays there for some time or has been away. It applies to **all** the SSIDs of the chosen locations. *Only Once* sends the message once per user; *Once In* repeats it after the interval that you choose.
 
 | Requirement | Rule |
 | --- | --- |
