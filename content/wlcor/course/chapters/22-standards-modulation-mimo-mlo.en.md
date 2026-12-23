@@ -18,7 +18,9 @@ Two organizations define Wi-Fi: the IEEE writes the standard and the Wi-Fi Allia
 | 802.11e | Quality of service |
 | **802.11i** | Security |
 | **802.11w** | Protected management frames |
-| **802.11k, r, v** | Radio measurement, fast roaming, network management |
+| **802.11k** | Radio measurement: gives a client a list of neighbors |
+| **802.11r** | Fast roaming: a shorter key exchange |
+| **802.11v** | Network management: suggests a move, which the client may refuse |
 | 802.11s | Mesh |
 
 The IEEE doesn't test products and gives no logo. It doesn't decide which channels are legal: regulators do (chapter 21).
@@ -36,6 +38,7 @@ The **Wi-Fi Alliance** is an association of companies. It owns the name Wi-Fi an
 | **Wi-Fi 6E** | 802.11ax in the 6 GHz band |
 | **WPA3** | Security; mandatory for new certified devices |
 | **Wi-Fi Enhanced Open** | OWE: encryption without authentication |
+| **Passpoint** | Automatic network authentication, without a portal or a password to type |
 | WMM | Quality of service |
 
 A program is not a copy of the standard. The Wi-Fi Alliance selects the functions that a product must have, and leaves others optional. For Wi-Fi 7, Cisco's Meraki guide lists multi-link operation and preamble puncturing as mandatory, but 320 MHz and 4096-QAM as optional. So "Wi-Fi 7" on a box doesn't promise a 320 MHz radio.
@@ -109,6 +112,8 @@ With OFDM alone, one transmission uses the whole channel, even for a short voice
 
 OFDMA doesn't raise the maximum speed of one client. It reduces waiting when many clients send small packets.
 
+A downlink exchange has five steps: the AP reserves the channel and announces the RUs (MU-RTS), the clients answer (CTS), the AP sends the data to all of them, then asks for confirmation (block ACK request), and the clients confirm in parallel. Management and control frames still use OFDM, and a client older than 802.11ax still needs the whole channel.
+
 In 802.11ax, a client gets one RU for a transmission. In 802.11be, it can get several (**multiple RU**). **Preamble puncturing** is a related function: when interference covers 20 MHz of an 80 MHz channel, the AP leaves out that part and uses the other 60 MHz.
 
 <!-- section: mimo | objectives: 2.3.3 -->
@@ -166,6 +171,8 @@ The MAC layer has two parts. The upper part is common to all links: association,
 | **MLSR** | One | Several links are ready, one is used at a time |
 | **EMLSR** (enhanced) | One, with its chains divided to listen | Listens on two links, then moves all its chains to the link that is free. Common in clients |
 | **MLMR with STR** | Several | Sends and receives on several links at the same time (simultaneous transmit and receive). Highest throughput |
+
+STR needs good isolation between the radios of the client. This is harder between 5 and 6 GHz than between 2.4 and 5 GHz. Without STR (**NSTR**), a client with several radios must wait until both links are free. This mode isn't part of the Wi-Fi 7 certification.
 
 MLO brings three possible benefits: more throughput (aggregation), less delay (the first free link is used) and more reliability (the same data on two links).
 

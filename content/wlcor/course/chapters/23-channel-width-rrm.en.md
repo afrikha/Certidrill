@@ -75,7 +75,7 @@ Access points measure neighbors, noise, interference and load, and RRM corrects 
 | **Event-driven RRM** | An immediate channel change after strong interference | Triggered by an access point with CleanAir |
 | **Flexible Radio Assignment (FRA)** | The role of flexible radios: another band, client service or monitoring | Before DCA; its interval must be equal to or longer than that of DCA |
 
-**RF group.** Controllers with the same **RF group name** can plan together. Their access points send neighbor messages over the air, authenticated with the group name. When access points of two controllers hear each other's valid messages at −80 dBm or stronger, the controllers form a group and elect a **leader** for each band.
+**RF group.** Controllers with the same **RF group name** (case-sensitive) can plan together. Their access points send neighbor messages over the air, authenticated with the group name. When access points of two controllers hear each other's valid messages at −80 dBm or stronger, the controllers form a group and elect a **leader** for each band.
 
 > **Exam trap.** RF group and mobility group are different things. The RF group shares channel and power calculations; the mobility group lets clients roam between controllers (chapter 55). An access point with another RF group name fails the check and can be reported as a rogue.
 
@@ -84,7 +84,7 @@ Access points measure neighbors, noise, interference and load, and RRM corrects 
 
 DCA compares channels by received energy from other access points, noise and interference. Client load can be added, but is off by default. A change disturbs clients, so DCA moves only when the gain is large enough. Its **sensitivity** gives that threshold:
 
-| Sensitivity | Required improvement in 5 GHz | Result |
+| Sensitivity | Required improvement (17.18) | Result |
 | --- | --- | --- |
 | High | 5 dB | Many changes |
 | Medium (default) | 15 dB | Balanced |
@@ -92,8 +92,10 @@ DCA compares channels by received energy from other access points, noise and int
 
 - **Interval:** 10 minutes by default. In a stable network, Cisco suggests some hours, with an **anchor time** that fixes the hour of the first run.
 - **Startup mode:** after `dca restart`, ten runs of 10 minutes with high sensitivity. Do it in a maintenance window.
+- **Freeze mode:** locks the present channels. Use it after DCA has run and the plan is stable.
 - **Channel list:** RRM uses only the channels in the DCA list. An access point fixed on a channel outside it doesn't take part in RF grouping.
-- **Width:** 20 MHz by default in 5 GHz. The value `best` turns on DBS, which chooses a width for each access point; a maximum keeps it reasonable.
+- **Width:** the value `best` turns on DBS, which chooses a width for each access point; a maximum keeps it reasonable. Cisco's pages disagree on the default (20 MHz or `best`), so set the width yourself. In 6 GHz, DCA stops at 160 MHz until you enable 320 MHz in the RF profile.
+- **RF profile:** its RRM settings override the global ones for the access points that receive it through an RF tag (chapter 41).
 
 ```text
 WLC-1(config)# wireless rf-network CAMPUS-RF
@@ -118,7 +120,7 @@ ideal power = maximum power + (threshold − level at which the third neighbor h
 
 **Worked case.** Maximum power 20 dBm, default threshold −70 dBm, third neighbor at −58 dBm. Ideal power = 20 + (−70 + 58) = **8 dBm**. With a threshold of −65 dBm, the result is 20 + (−65 + 58) = **13 dBm**. A higher threshold (closer to zero) gives larger cells.
 
-The power moves by steps of 3 dB, one step at each run. A minimum and a maximum limit TPC, between −10 and 30 dBm.
+The power moves by steps of 3 dB, one step at each run. Cisco's RRM white paper adds a margin: TPC lowers the power only if it is more than 6 dB above the ideal value, and raises it only if it is more than 3 dB below. The real level can therefore stay above the ideal one. A minimum and a maximum limit TPC, between −10 and 30 dBm.
 
 **Coverage hole detection** works in the other direction. The access point sees clients whose signal is too weak. The controller raises the power of that access point when **both** the number and the percentage of failed clients reach their limits during 90 seconds.
 
@@ -146,7 +148,9 @@ The dashboard uses the same function names, and its event log now says **RRM** w
 | Limits of power | Minimum and maximum of TPC | Range in the RF profile; never below 2 dBm in 2.4 and 5 GHz |
 | Coverage hole detection | Can be turned off | Always on |
 
-A manual channel or power on one access point overrides the profile. If the site loses its cloud connection, the access points keep their channel and power, but the optimization stops.
+A TPC run has four steps: each access point measures its neighbors, the cloud requests the reports, it combines them and finds the direct neighbors, then it sends the corrections.
+
+A manual channel or power on one access point overrides the profile. If the site loses its cloud connection, the access points keep their channel and power, but the optimization stops. After a loss of power, an access point receives its last RRM settings again if it returns within **seven days**.
 
 <!-- section: rrm-symptoms | objectives: 2.2.3, 2.3.2 -->
 ## Reading the symptoms

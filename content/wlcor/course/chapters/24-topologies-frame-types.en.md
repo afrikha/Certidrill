@@ -55,7 +55,7 @@ You don't need to learn the values: exhibits give the names. Remember the logic:
 
 | Frame | Sent by | What to read in it |
 | --- | --- | --- |
-| **Beacon** | Access point, about every 100 ms for each SSID | SSID, supported rates, channel, security (ciphers, key management, PMF capable or required), waiting traffic for sleeping clients |
+| **Beacon** | Access point, about every 100 ms for each SSID | SSID, supported rates, channel, security (ciphers, key management, PMF capable or required), waiting traffic for sleeping clients, DTIM period |
 | **Probe request** | Client | The SSID it looks for, or none; its rates and capabilities |
 | **Probe response** | Access point | Almost the same information as the beacon, to one client |
 | **Authentication** | Both | Open system: one request and one response. With SAE: commit and confirm |
@@ -68,7 +68,9 @@ You don't need to learn the values: exhibits give the names. Remember the logic:
 
 **Active and passive scanning.** A client that sends probe requests scans actively. A client that only listens for beacons scans passively. In 6 GHz, it can learn of the access point from the beacons of the other bands.
 
-**The cost of SSIDs.** Each SSID on each radio sends its own beacons, at a low mandatory rate so that all clients can read them. Five SSIDs therefore cost five times the beacons of one. Cisco recommends one to three SSIDs per band for a company network.
+**Sleeping clients.** The access point keeps broadcast and multicast frames for them. The **DTIM period** says after which beacons it sends these frames: 1 is every beacon, 2 is every second one.
+
+**The cost of SSIDs.** In 2.4 and 5 GHz, each SSID on each radio sends its own beacons, at the lowest mandatory rate so that all clients can read them. Five SSIDs therefore cost five times the beacons of one. In 6 GHz, one beacon describes several BSSIDs: up to four WLANs on a Catalyst 9800. Cisco recommends one to three SSIDs per band for a company network.
 
 **Protection.** Beacons and probes are never encrypted. Protected management frames (PMF, 802.11w) protect only disassociation, deauthentication and *robust* action frames, once the keys exist. Without PMF, anyone can forge a deauthentication (chapter 52).
 
@@ -119,7 +121,7 @@ Both sides already have the same **pairwise master key (PMK)**. The handshake pr
 
 The **PTK** protects unicast traffic and is unique to each client. The **GTK** protects broadcast and multicast and is shared by the clients of the BSS. In local mode with a Catalyst 9800, the access point relays these messages and the controller manages the keys.
 
-> **Exam trap.** With a wrong pre-shared key, M1 arrives and M2 leaves. The network can't validate the MIC of M2, so M3 never comes, and M1 and M2 repeat. A capture that stops after M2 points to the key, not to the radio signal.
+> **Exam trap.** With a wrong pre-shared key, M1 arrives and M2 leaves. The network can't validate the MIC of M2, so M3 never comes, and M1 and M2 repeat. A capture that stops after M2 points to the key, not to the radio signal. If M3 appears, the network accepted M2, so the key is right.
 
 <!-- section: ds-bits | objectives: 2.3.4, 2.3.5 -->
 ## Direction: To DS and From DS
@@ -166,6 +168,8 @@ No  Transmitter  Receiver   Frame
 - The WLAN uses 802.1X (frame 1), so there is no shared password to check.
 - The failure comes in frame 8, during EAP. The 4-way handshake never started, which is normal: there is no PMK yet.
 - The next place to look is the RADIUS server log (chapter 51), not another capture.
+
+If the capture shows EAP success and all four handshake messages, the 802.11 connection is complete. A client that still has no address then points to DHCP or to the client VLAN.
 
 <!-- section: key-points -->
 ## Key points

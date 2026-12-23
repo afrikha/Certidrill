@@ -66,7 +66,7 @@ Many countries opened only the lower part. The European Union, the United Kingdo
 | 160 MHz | 7 | 3 |
 | 320 MHz | 3 | 1 |
 
-In 6 GHz, a client that looks for a network checks the **preferred scanning channels (PSC)** first: 15 channels in the US, 80 MHz apart (5, 21, 37 and so on). Clients also learn about 6 GHz cells from beacons in 2.4 and 5 GHz.
+In 6 GHz, a client that looks for a network checks the **preferred scanning channels (PSC)** first: 15 channels in the US, 80 MHz apart (5, 21, 37 and so on). A cell on another channel can be found late. Many clients avoid this search: they read the **reduced neighbor report** in the 2.4 and 5 GHz beacons, which describes the 6 GHz cells.
 
 > **Exam trap.** A plan with seven 160 MHz channels in 6 GHz works in the US and fails in France, where there are only three.
 
@@ -78,10 +78,11 @@ Radar has priority in U-NII-2A and U-NII-2C. **Dynamic Frequency Selection (DFS)
 1. Before it transmits on a DFS channel, the AP listens for **60 seconds** (channel availability check).
 2. Without radar, it can use the channel, and it continues to listen.
 3. If radar appears, all transmission stops on the channel within **10 seconds**, and the AP moves.
+4. The channel can't be used again for at least **30 minutes** after the detection.
 
 For clients, this looks like a short interruption and a new channel.
 
-Don't refuse these channels by reflex: they are more than half of the 5 GHz band. Near an airport or a weather radar, look at the history of radar events and remove the channels that are often hit.
+Don't refuse these channels by reflex: they are more than half of the band. Near an airport or a weather radar, look at the history of radar events and remove the channels that are often hit.
 
 <!-- section: eirp-limits | objectives: 2.2.1 -->
 ## EIRP limits in 2.4 and 5 GHz
@@ -136,7 +137,7 @@ In 6 GHz, Wi-Fi shares the band with licensed users, such as microwave links. Th
 | **Low-power indoor (LPI)** | U-NII-5 to 8 | 5 dBm/MHz | 30 dBm | Indoor only, integrated antenna, no AFC |
 | **Very low power (VLP)** | U-NII-5 to 8 | -5 dBm/MHz | 14 dBm | Indoor or outdoor, not on fixed outdoor structures, no AFC |
 
-The US rules also have a geofenced variable power class (24 dBm).
+The US rules also have a geofenced variable power class (24 dBm), which must ask a geofencing system for its allowed frequencies.
 
 With a PSD limit, the maximum EIRP grows with the width, until the total limit:
 
@@ -153,7 +154,7 @@ Width      US low-power indoor      US standard power
 
 For a low-power indoor AP in the US, a double width gives 3 dB more power and collects 3 dB more noise. The SNR stays the same. For standard power, the EIRP is already at 36 dBm with 20 MHz, so a wider channel loses SNR.
 
-**Europe** is different. For low-power indoor use in 5.945–6.425 GHz, the maximum is 23 dBm EIRP and 10 dBm/MHz. The limit of 23 dBm is reached with 20 MHz already, so a wider channel brings no more power. For very low power, the maximum is 14 dBm.
+**Europe** is different. For low-power indoor use in 5.945–6.425 GHz, the CEPT decision sets 23 dBm EIRP and 10 dBm/MHz. The limit of 23 dBm is reached with 20 MHz already, so a wider channel brings no more power. For very low power, the maximum is 14 dBm.
 
 **Clients** have lower limits. In the US, a client of a low-power indoor AP is limited to 24 dBm and -1 dBm/MHz, 6 dB below the AP. The uplink is therefore the weak side.
 
@@ -165,9 +166,9 @@ For a low-power indoor AP in the US, a double width gives 3 dB more power and co
 1. The AP learns its **position** from a GNSS receiver (GPS), or from a neighbor AP that has one. The administrator enters its **height**.
 2. The controller or the dashboard sends the request to the AFC provider, as a proxy.
 3. The provider compares the position with the database of licensed links. It returns the channels and the maximum power, between 21 and 36 dBm.
-4. The request is repeated at least **every 24 hours**.
+4. The request is repeated at least **every 24 hours**. After a missed day, the US rule allows operation until the end of the next day.
 
-Without a valid answer, an indoor AP goes back to low power. An outdoor AP must switch off its 6 GHz radio.
+Without a valid authorization, an indoor AP goes back to low power. An outdoor AP must switch off its 6 GHz radio.
 
 Cisco supports AFC in the US and in Canada, where U-NII-6 is also allowed.
 
@@ -182,13 +183,17 @@ Cisco supports AFC in the US and in Canada, where U-NII-6 is also allowed.
 WLC-1# show wireless country supported
 WLC-1# configure terminal
 WLC-1(config)# ap dot11 5ghz shutdown
-WLC-1(config)# ap country FR
+WLC-1(config)# wireless country FR
 WLC-1(config)# no ap dot11 5ghz shutdown
 WLC-1(config)# end
 WLC-1# show wireless country configured
 ```
 
-Do the same with the 24ghz and 6ghz keywords. Some APs have a fixed regulatory domain, such as **-B** (United States) or **-E** (Europe): at least one country of that domain must be enabled. Others belong to **-ROW** (rest of the world): their country comes from the **AP join profile** and must also be enabled globally. Without it, the 5 GHz radio stays down.
+Do the same with the 24ghz and 6ghz keywords. Since IOS XE 17.3.1, `wireless country` replaces `ap country`, which still works.
+
+With **several countries** on one controller, RRM uses only the channels and power levels that they have in common. In an RF group (chapter 23), all the controllers need the same countries in the same order.
+
+Some APs have a fixed regulatory domain, such as **-B** (United States) or **-E** (Europe): at least one country of that domain must be enabled. Others belong to **-ROW** (rest of the world): their country comes from the **AP join profile** and must also be enabled globally. Without it, the 5 GHz radio stays down. A valid country in the join profile wins over the one selected on a single AP.
 
 **Meraki dashboard.** One network has one country. The dashboard compares it with the location of the public IP address and raises an alert if they differ. A VPN that exits in another country can cause this.
 
