@@ -1,0 +1,354 @@
+chapter: 42-stateful-switchover
+questions:
+  - id: wlsd-qz-42-01
+    objective: "4.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        WLC-1 is the active controller of an SSO pair, and WLC-2 is the standby. An access point in local mode joins the network.
+
+        Which CAPWAP tunnels does this access point build?
+    body:
+      options:
+        - { id: a, text: { en: "Two tunnels, one to each controller" } }
+        - { id: b, text: { en: "One tunnel, to the active controller" } }
+        - { id: c, text: { en: "One tunnel, to the RMI address of WLC-2" } }
+        - { id: d, text: { en: "Two tunnels, both to the active controller" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "At any time, there is a single tunnel, between the access point and the active controller. The active controller copies the state of the access point to the standby, so the access point doesn't know that there are two controllers."
+      options:
+        a: { en: "The standby knows the access point through the copy of the database, not through a tunnel of its own." }
+        c: { en: "The RMI address lets the controllers see each other and test the gateway. Access points don't use it." }
+        d: { en: "One tunnel is enough. A second one to the same controller would protect nothing." }
+    references:
+      - title: "High Availability SSO Deployment Guide for Cisco Catalyst 9800 Series Wireless Controllers, Cisco IOS XE Bengaluru 17.6"
+        url: https://www.cisco.com/c/dam/en/us/td/docs/wireless/controller/9800/17-6/deployment-guide/c9800-ha-sso-deployment-guide-rel-17-6.pdf
+
+  - id: wlsd-qz-42-02
+    objective: "4.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The active controller of an SSO pair stops, and the standby takes over.
+
+        How does the network learn where to send the traffic of the access points now?
+    body:
+      options:
+        - { id: a, text: { en: "The DNS server gives the access points another address." } }
+        - { id: b, text: { en: "The access points try the next controller of their list." } }
+        - { id: c, text: { en: "The standby announces the shared address as its own." } }
+        - { id: d, text: { en: "The gateway sends the traffic to the RMI address of the standby." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "The pair shares one wireless management address. The new active controller announces with a gratuitous ARP message that this address now belongs to it. The access points keep the same destination and don't start a discovery."
+      options:
+        a: { en: "The address of the controller doesn't change, so no name has to be resolved again." }
+        b: { en: "This is how N+1 works. With SSO, the access points don't search for a controller." }
+        d: { en: "The RMI address isn't the destination of the access points. The shared management address moves to the new active controller." }
+    references:
+      - title: "High Availability SSO Deployment Guide for Cisco Catalyst 9800 Series Wireless Controllers, Cisco IOS XE Bengaluru 17.6"
+        url: https://www.cisco.com/c/dam/en/us/td/docs/wireless/controller/9800/17-6/deployment-guide/c9800-ha-sso-deployment-guide-rel-17-6.pdf
+
+  - id: wlsd-qz-42-03
+    objective: "4.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Two identical controllers will form an SSO pair. Each one has a copper and a fiber redundancy port. An installer finds only a copper cable near WLC-1 and only a fiber near WLC-2. The proposal is to use the copper port of WLC-1, a media converter, and the fiber port of WLC-2.
+
+        What should the designer answer?
+    body:
+      options:
+        - { id: a, text: { en: "Refuse: both ends must use the same type of redundancy port." } }
+        - { id: b, text: { en: "Accept, if the whole path is shorter than 30 m." } }
+        - { id: c, text: { en: "Refuse: only a copper cable can join two redundancy ports." } }
+        - { id: d, text: { en: "Accept, if the round trip stays below 80 ms." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "A pair can't be formed between a copper redundancy port and a fiber one. The design must bring the same medium to both controllers, and fiber is the choice beyond 30 m."
+      options:
+        b: { en: "30 m is the limit of a direct copper cable. A short path doesn't make two different ports compatible." }
+        c: { en: "Fiber is supported, with the SFP modules that Cisco lists, if both controllers use it." }
+        d: { en: "80 ms is a real requirement of the redundancy link, but it comes in addition to the same port type." }
+    references:
+      - title: "High Availability SSO Deployment Guide for Cisco Catalyst 9800 Series Wireless Controllers, Cisco IOS XE Bengaluru 17.6"
+        url: https://www.cisco.com/c/dam/en/us/td/docs/wireless/controller/9800/17-6/deployment-guide/c9800-ha-sso-deployment-guide-rel-17-6.pdf
+
+  - id: wlsd-qz-42-04
+    objective: "4.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The standby controller of an SSO pair restarted three minutes ago. It still copies the states and isn't a hot standby yet. At this moment, an essential process of the active controller crashes. There is no other controller.
+
+        What happens to the clients in the RUN state?
+    body:
+      options:
+        - { id: a, text: { en: "They stay connected, because their state was copied yesterday." } }
+        - { id: b, text: { en: "They stay connected, but they receive a new address." } }
+        - { id: c, text: { en: "They lose only the applications that use voice or video." } }
+        - { id: d, text: { en: "They lose the Wi-Fi, because no controller can take over." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "A standby that isn't hot can't take over with the states. In this case, both controllers restart and there is no stateful switchover. This is why two maintenance operations must be separated by a check of the state of the pair."
+      options:
+        a: { en: "The restart erased the earlier copy. The standby must receive all the states again before it is ready." }
+        b: { en: "The clients can't stay connected: their access points have lost the only working controller." }
+        c: { en: "The failure touches the access points and all their centrally managed clients, whatever the application." }
+    references:
+      - title: "High Availability SSO Deployment Guide for Cisco Catalyst 9800 Series Wireless Controllers, Cisco IOS XE Bengaluru 17.6"
+        url: https://www.cisco.com/c/dam/en/us/td/docs/wireless/controller/9800/17-6/deployment-guide/c9800-ha-sso-deployment-guide-rel-17-6.pdf
+
+  - id: wlsd-qz-42-05
+    objective: "4.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An SSO pair uses RMI and the gateway check. The uplinks of the standby controller fail for ten minutes, then they are repaired. The redundancy port link worked all the time, and the active controller had no problem.
+
+        What must the team do to have a redundant pair again?
+    body:
+      options:
+        - { id: a, text: { en: "Restart the standby controller" } }
+        - { id: b, text: { en: "Nothing, the standby returns by itself" } }
+        - { id: c, text: { en: "Force a switchover to the standby" } }
+        - { id: d, text: { en: "Form the pair again from the beginning" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "Without its gateway, the standby goes into recovery and can't take over. Its copy of the states stays up to date through the redundancy port. When the gateway answers again, it returns to the standby state without a restart."
+      options:
+        a: { en: "A restart is necessary after the loss of the redundancy port link, because the states are no longer up to date. Here, this link worked." }
+        c: { en: "A switchover repairs nothing, and it would expose the clients to a useless operation." }
+        d: { en: "The pair was never broken. The standby only lacked one of the resources that it needs to take over." }
+    references:
+      - title: "Cisco Catalyst 9800 Series Wireless Controller Software Configuration Guide, Cisco IOS XE 17.18.x - High Availability"
+        url: https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/17-18/config-guide/b_wl_17_18_cg/m_vewlc_high_availability.html
+
+  - id: wlsd-qz-42-06
+    objective: "4.1.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The active controller of a future SSO pair stands in the data center. A team looks for a place for the standby, an identical controller with the same release. The pair must survive a fire in the data center, and the cut of one cable route must never separate the two controllers completely. Every place has its own path to the default gateway of each VLAN that exists there.
+
+        Based on the exhibit, which two places are suitable? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Places for the standby controller" }
+        body: |
+          ```text
+          Place        RP latency  RP route       RMI route    Mgmt, client VLANs
+          Data center  under 1 ms  4 m of copper  other cable  present
+          Building B   1 ms        south duct     north duct   present
+          Building C   1 ms        east duct      east duct    present
+          City 2       38 ms       provider X     provider Y   present
+          City 3       12 ms       provider X     provider Y   absent (routed)
+
+          RP: redundancy port link, 1 Gb/s and MTU of 1,500 bytes everywhere
+          Latency: round trip
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Data center" } }
+        - { id: b, text: { en: "Building B" } }
+        - { id: c, text: { en: "Building C" } }
+        - { id: d, text: { en: "City 2" } }
+        - { id: e, text: { en: "City 3" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: "Building B is outside the data center, has the VLANs, and uses two ducts for RP and RMI. City 2 is farther away, but its link respects the limits (at most 80 ms, at least 60 Mb/s, MTU of at least 1,500), its VLANs are extended, and RP and RMI use two providers."
+      options:
+        a: { en: "Everything is technically right, but a fire in the data center destroys both controllers." }
+        c: { en: "RP and RMI share the east duct. One cut separates the controllers completely, and both can become active." }
+        e: { en: "The redundancy link is faster than that of City 2, but the management VLAN doesn't exist there. The standby couldn't take over the shared address." }
+    references:
+      - title: "Cisco Catalyst 9800 Series Wireless Controller Software Configuration Guide, Cisco IOS XE 17.18.x - High Availability"
+        url: https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/17-18/config-guide/b_wl_17_18_cg/m_vewlc_high_availability.html
+
+  - id: wlsd-qz-42-07
+    objective: "4.1.2"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        WLC-1 is active and WLC-2 is a hot standby. The pair uses RMI and the gateway check. A wrong change on a switch cuts WLC-1 off from the gateway, while WLC-2 still reaches it. The change is corrected while WLC-1 restarts.
+
+        Which five events take place, and in which order? Move the five events to the answer area and arrange them from first to last.
+    body:
+      count: 5
+      actions:
+        - { id: disc, text: { en: "The access points look for another controller." } }
+        - { id: ping, text: { en: "The probes from WLC-1 to the gateway get no answer." } }
+        - { id: lost, text: { en: "The gateway of WLC-1 is declared lost." } }
+        - { id: take, text: { en: "WLC-2 becomes active with the shared address." } }
+        - { id: copy, text: { en: "WLC-1 receives the configuration and the states from WLC-2." } }
+        - { id: hot, text: { en: "WLC-1 is a hot standby." } }
+        - { id: back, text: { en: "WLC-1 becomes active again." } }
+    answer:
+      sequence: [ping, lost, take, copy, hot]
+    explanation:
+      correct:
+        en: "The gateway check needs several failed probes, about eight by default, before it declares the gateway lost. WLC-1 then restarts, and WLC-2 takes over the shared address. When WLC-1 is back, it takes the role that is free: it copies everything from WLC-2 and becomes the hot standby."
+      options:
+        disc:
+          en: "The access points keep the same address as destination, so they don't start a discovery."
+        back:
+          en: "There is no preemption. WLC-1 stays the standby until something happens to WLC-2."
+    references:
+      - title: "Cisco Catalyst 9800 Series Wireless Controller Software Configuration Guide, Cisco IOS XE 17.18.x - High Availability"
+        url: https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/17-18/config-guide/b_wl_17_18_cg/m_vewlc_high_availability.html
+      - title: "High Availability SSO Deployment Guide for Cisco Catalyst 9800 Series Wireless Controllers, Cisco IOS XE Bengaluru 17.6"
+        url: https://www.cisco.com/c/dam/en/us/td/docs/wireless/controller/9800/17-6/deployment-guide/c9800-ha-sso-deployment-guide-rel-17-6.pdf
+
+  - id: wlsd-qz-42-08
+    objective: "4.1.2"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Five customers each have two identical controllers and want an SSO pair. Each one adds a requirement that the pair alone, with only its redundancy port link, doesn't meet.
+
+        Drag each design element on the left to the requirement that it meets on the right. Each element can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: rmi, text: { en: "A redundancy management interface on each controller" } }
+        - { id: gw, text: { en: "The gateway check, with a static route" } }
+        - { id: mac, text: { en: "A mobility MAC address that is set explicitly" } }
+        - { id: n1, text: { en: "A third controller, on another site" } }
+        - { id: big, text: { en: "Two controllers of a larger model" } }
+        - { id: prio, text: { en: "A higher priority for one of the controllers" } }
+      targets:
+        - { id: t1, text: { en: "Guests keep their tunnel to the anchor after a switchover." } }
+        - { id: t2, text: { en: "The cut of the redundancy cable alone doesn't give two active controllers." } }
+        - { id: t3, text: { en: "The service continues when the active controller works but has lost its uplinks." } }
+        - { id: t4, text: { en: "2,600 access points stay joined after a failure. Each present controller supports 2,000." } }
+        - { id: t5, text: { en: "The branches find a controller again after the loss of the only data center." } }
+    answer:
+      mapping: { t1: mac, t2: rmi, t3: gw, t4: big, t5: n1 }
+    explanation:
+      correct:
+        en: "Without an explicit mobility MAC address, the mobility tunnels go down at the switchover. RMI gives the standby a second way to see that the active controller is alive. The gateway check discovers a controller that is healthy but isolated. A pair has the capacity of one controller, so 2,600 access points need a larger model on both sides. Nothing inside the data center helps when it is lost: the branches need a controller elsewhere."
+      options:
+        prio:
+          en: "The priority only influences which controller becomes active in an election. It meets none of the five requirements."
+    references:
+      - title: "Cisco Catalyst 9800 Series Configuration Best Practices - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/technical-reference/c9800-best-practices.html
+      - title: "High Availability SSO Deployment Guide for Cisco Catalyst 9800 Series Wireless Controllers, Cisco IOS XE Bengaluru 17.6"
+        url: https://www.cisco.com/c/dam/en/us/td/docs/wireless/controller/9800/17-6/deployment-guide/c9800-ha-sso-deployment-guide-rel-17-6.pdf
+
+  - id: wlsd-qz-42-09
+    objective: "4.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A steelworks has a healthy SSO pair. All WLANs are centrally switched, and the guest WLAN is exported to an anchor controller in the DMZ. The team will force a switchover. The exhibit shows the clients at this moment.
+
+        How many clients keep both their connection and their traffic, without starting again?
+    exhibits:
+      - id: ex1
+        title: { en: "Clients before the switchover" }
+        body: |
+          ```text
+          Access points                     WLAN     In RUN   Not yet in RUN
+          --------------------------------  -------  ------   --------------
+          Cabled, in the offices            STAFF    2,100         60
+          Cabled, in the offices            GUEST      300         25
+          Root access points of the yard    STAFF       80          4
+          Mesh access points of the yard    STAFF      150          6
+
+          Mobility MAC address of the pair: not configured
+          ```
+    shuffle: false
+    body:
+      options:
+        - { id: a, text: { en: "2,180" } }
+        - { id: b, text: { en: "2,330" } }
+        - { id: c, text: { en: "2,480" } }
+        - { id: d, text: { en: "2,630" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "Only clients in RUN are kept: 2,630 in all. The mesh access points disconnect and join again, which takes away 150 clients. Without an explicit mobility MAC address, the tunnel to the anchor goes down after the switchover, which stops the traffic of the 300 guests. 2,100 + 80 = 2,180 clients remain. The root access points are cabled and keep their state."
+      options:
+        b: { en: "2,330 leaves out the guests, but counts the 150 clients of the mesh access points, which must join again." }
+        c: { en: "2,480 leaves out the mesh, but counts the 300 guests, whose tunnel to the anchor goes down." }
+        d: { en: "2,630 is the number of all the clients in RUN. This state is necessary, but not sufficient here." }
+    references:
+      - title: "Cisco Catalyst 9800 Series Wireless Controller Software Configuration Guide, Cisco IOS XE 17.18.x - Mesh Access Points"
+        url: https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/17-18/config-guide/b_wl_17_18_cg/m_mesh_ewlc.html
+      - title: "Cisco Catalyst 9800 Series Configuration Best Practices - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/technical-reference/c9800-best-practices.html
+
+  - id: wlsd-qz-42-10
+    objective: "4.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An airport pays for a pair of controllers that must always be able to replace a failed one. The SSO pair uses RMI and the gateway check. After an unusual day, the customer asks for how long the pair could not have covered a failure of the controller that was active at that time.
+
+        Based on the exhibit, and without the seconds of detection, what is the answer for the period from 08:00 to 18:00?
+    exhibits:
+      - id: ex1
+        title: { en: "Journal of the day" }
+        body: |
+          ```text
+          08:00  The pair is healthy.
+          09:00  The active controller loses its power. The standby takes over.
+          09:20  The power is back, and the first controller starts.
+          09:35  The first controller is a hot standby.
+          11:00  A filter blocks the traffic between the RMI addresses only.
+          11:40  The filter is removed.
+          13:00  The standby loses the gateway. The active still reaches it.
+          13:10  The gateway answers the standby again.
+          15:00  The redundancy port cable is damaged. RMI works.
+          15:30  The cable is replaced, and the standby restarts.
+          15:45  The standby is hot again.
+          ```
+    shuffle: false
+    body:
+      options:
+        - { id: a, text: { en: "60 minutes" } }
+        - { id: b, text: { en: "80 minutes" } }
+        - { id: c, text: { en: "90 minutes" } }
+        - { id: d, text: { en: "130 minutes" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "From 09:00 to 09:35, there is no hot standby: 35 minutes. From 13:00 to 13:10, the standby is in recovery without its gateway, then returns without a restart: 10 minutes. From 15:00 to 15:45, it has lost the redundancy port link, and it must restart and copy the states after the repair: 45 minutes. In all, 90 minutes."
+      options:
+        a: { en: "60 minutes stops the first and the last period when the power and the cable are back. A controller that starts isn't ready before it is a hot standby." }
+        b: { en: "80 minutes forgets the ten minutes without the gateway. A standby that doesn't reach it can't take over." }
+        d: { en: "130 minutes includes the 40 minutes of the filter. Without RMI, but with the redundancy port link, the standby stays ready." }
+    references:
+      - title: "High Availability SSO Deployment Guide for Cisco Catalyst 9800 Series Wireless Controllers, Cisco IOS XE Bengaluru 17.6"
+        url: https://www.cisco.com/c/dam/en/us/td/docs/wireless/controller/9800/17-6/deployment-guide/c9800-ha-sso-deployment-guide-rel-17-6.pdf
+      - title: "Cisco Catalyst 9800 Series Wireless Controller Software Configuration Guide, Cisco IOS XE 17.18.x - High Availability"
+        url: https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/17-18/config-guide/b_wl_17_18_cg/m_vewlc_high_availability.html
