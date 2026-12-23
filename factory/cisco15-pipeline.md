@@ -149,6 +149,7 @@ Set up on 2026-12-23, during the correction passes of wave 14, on the owner's in
 | FIX-clhct-bank-cloudmgmt | 68 questions relues, 11 fichiers modifiés, aucune clé fausse ; à relire d'abord : 2a-scim-migrate-existing-app-fails, 2b-windows-one-shared-port |
 | FIX-clhct-bank-management | 171 questions relues, 7 fichiers modifiés dont 2 quasi-doublons réécrits, aucune clé fausse |
 | FIX-clhct-bank-config | 171 questions relues, 3 corrigées (sso-jit-second-group, alias-of-the-proxy, cq-policy-priority) |
+| FIX-clhct-bank-admin | 68 questions relues, 11 corrigées, 0 problème ; six à relire d'abord (voir le rapport) |
 
 ## Review / FIX notes
 - CLCOR: 41 chapters accepted (telephony starts from zero). Chapter 11 owns the general vocabulary; the other chapters define a term in a few words and refer to it. The order of partitions as a tie-breaker, and the closest match with an urgent pattern, need a page that opens today (A-clcor, section 'Read today'): until then, no question rests on them. The SRND 12 pages open on a landing page: don't cite them.
