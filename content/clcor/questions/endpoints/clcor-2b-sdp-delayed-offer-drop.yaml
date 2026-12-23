@@ -1,0 +1,42 @@
+id: clcor-2b-sdp-delayed-offer-drop
+objective: "2.2.2"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Calls from some phones of a Unified CM 15 cluster to a CUBE are answered and end in the same second. These phones support only G.711, and no transcoder is available. The exhibit shows one of these calls.
+
+    Why does the call end just after the answer?
+exhibits:
+  - id: ex1
+    title: { en: "Messages between Unified CM and CUBE1" }
+    body: |
+      ```text
+      INVITE   Unified CM -> CUBE1    Content-Length: 0
+      180      CUBE1 -> Unified CM
+      200 OK   CUBE1 -> Unified CM    m=audio 16500 RTP/AVP 18 101
+                                      a=rtpmap:18 G729/8000
+                                      a=rtpmap:101 telephone-event/8000
+      ACK      Unified CM -> CUBE1    m=audio 0 RTP/AVP 18
+      BYE      Unified CM -> CUBE1
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The INVITE had no SDP body, which obliges CUBE1 to end the call after the 200 OK" } }
+    - { id: b, text: { en: "The ACK never reached CUBE1, which then repeated its 200 OK and sent a BYE" } }
+    - { id: c, text: { en: "The offer came in the 200 OK and contained no codec that the phone supports" } }
+    - { id: d, text: { en: "CUBE1 didn't list `telephone-event`, which the phone needs to open the audio" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "With a delayed offer, the caller learns the codecs of the called side only in the 200 OK, thus after the answer. CUBE1 offers only G.729. The calling side must still send a valid answer in the ACK, here with the audio refused, and then ends the call with a BYE."
+  options:
+    a: { en: "An INVITE without SDP is a delayed offer, which is permitted. Here CUBE1 did answer it with an offer." }
+    b: { en: "The exhibit shows one 200 OK and one ACK. The BYE comes from Unified CM, not from CUBE1." }
+    d: { en: "Payload type 101 is in the offer. In any case, a missing DTMF format doesn't prevent the voice." }
+references:
+  - title: "RFC 3261: SIP: Session Initiation Protocol"
+    url: https://www.rfc-editor.org/rfc/rfc3261.html
+  - title: "RFC 3264: An Offer/Answer Model with Session Description Protocol (SDP)"
+    url: https://www.rfc-editor.org/rfc/rfc3264.html
