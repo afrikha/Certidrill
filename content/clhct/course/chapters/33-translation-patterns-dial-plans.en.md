@@ -26,7 +26,7 @@ Outgoing permissions are checked after this search, when the destination is know
 | **Verify Call Routing** | For a chosen source (user, workspace, virtual line or trunk): the translations applied, then the routing result, with permissions, digit patterns and call intercept | A real call: it is a simulation |
 | Call history | What happened to a real call: **Dialed digits**, **Called number**, call type, outbound trunk, route group | Why another pattern lost |
 
-In the call history, compare two fields. **Dialed digits** is what the user typed, before the translations. **Called number** is what Webex Calling tried to reach. If they are identical, no translation had an effect.
+In the call history, compare two fields. **Dialed digits** is what the user typed, before the translations. **Called number** is what Webex Calling tried to reach. If they are identical, no translation had an effect. If they differ, a translation is only one possible reason: a dialed extension or an outbound digit changes the string too. **Verify Call Routing** tells which one.
 
 The history on the phone or in the Webex App displays the **translated** number. A user who says "I never dialed that number" is right.
 
@@ -56,7 +56,7 @@ Organization     Old desks    3[0-4]XX    2999
 
 **Dialing 3242.** Only `3[0-4]XX` matches, so the call goes to `2999`. An administrator who expected the factory finds the cause here: `31(XX)` doesn't cover `32`.
 
-When two patterns have the same number of expansions, the exact digit wins over the range, the range over X, and X over `!`, at the first position where they differ.
+When two patterns have the same number of expansions, the exact digit wins over the range, the range over X, and X over `!`, at the first position where they differ. The last tie goes to the first pattern in character order. A pattern with `!` isn't always the loser: for `1234`, `123!` counts 10 and wins over `XXXX`, which counts 10,000.
 
 > **Exam trap.** The order of creation and the order on the page play no role. Moving or recreating a pattern doesn't change the choice. Making it more specific does, or creating it at the level of the location.
 
@@ -71,7 +71,7 @@ The level of an existing pattern can't be edited. To limit an organization patte
 | The replaced number has too many digits | `$0` is the whole matched number, `$1` only the first group | With the match `31(XX)`, write `83611$1`, not `83611$0` |
 | The pattern doesn't match a longer number | X is exactly one digit | Use `!` at the end for a variable length |
 | The pattern is refused | `!` isn't at the end, or `+` isn't at the beginning | `!` is allowed only as the last character, and `+` only as the first, apart from the parentheses of a group |
-| An emergency call or a call-center callback isn't translated | Translation patterns don't apply to these calls | This is normal: don't look for a fault |
+| An emergency call, a call-center callback or a retrieval with `*88` isn't translated | Translation patterns don't apply to these calls, nor to the few access codes that join an existing call | This is normal: don't look for a fault |
 | A forwarded or transferred call is translated unexpectedly | Patterns apply to redirected calls too | Check the forwarding destination as a dialed string |
 
 The second line is easy to check by hand. With `3142`, `83611$0` gives `836113142`, nine digits. `83611$1` gives `8361142`, the seven digits of the on-net number.
@@ -91,7 +91,7 @@ Pass 2  12145550142     no user, no dial plan match; national plan -> +121455501
 Pass 3  +12145550142    dial plan +121455501XX matches -> RG-Factory
 ```
 
-The dial plan matched in pass 3 only. In pass 2 the string had no `+` yet, and Webex Calling doesn't add it for the comparison with a dial plan. This explains the most frequent fault. If the administrator writes the pattern as `21455501XX`, no pass matches it: the call is a valid national number, so it leaves by the PSTN connection of the location.
+The dial plan matched in pass 3 only. In pass 2 the string had no `+` yet, and Webex Calling doesn't add it for the comparison with a dial plan. This explains the most frequent fault. If the administrator writes the pattern as `21455501XX`, no pass matches it: the call is a valid national number, so it leaves by the PSTN connection of the location. With `121455501XX`, pass 2 would match, but not the same number dialed in +E.164, from a contact for example.
 
 The evidence in the call history is clear:
 
@@ -157,7 +157,7 @@ So `5501` can work from Chicago and fail from Dallas with the same dial plan: th
 
 - Follow the string through the steps and find the one where it leaves the expected path. A changed string goes back to the top.
 - **Test Pattern** judges one pattern. **Verify Call Routing** shows every translation, the route and the permissions for a given source.
-- Different values of **Dialed digits** and **Called number** reveal a translation.
+- Identical **Dialed digits** and **Called number**: no translation had an effect. Different values don't prove one: confirm with **Verify Call Routing**.
 - A translation pattern of the location hides that of the organization. Then the fewest possible expansions win, never the order on the page.
 - `$0` is the whole number, `$1` the first group. A result can be translated again.
 - A +E.164 pattern in a dial plan matches only after the string has received its `+`. A national pattern sends the call to the PSTN without an error.

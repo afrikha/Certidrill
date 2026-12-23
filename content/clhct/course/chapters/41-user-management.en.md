@@ -27,7 +27,7 @@ Three settings act at the moment of creation. Prepare them first.
 
 **Licences.** An **automatic licence assignment** gives services to new users, for the whole organization or for a group. Without it, a user who arrives by synchronization has an account but no paid service.
 
-**Emails.** By default, each new user receives an invitation. If the setting for automatic activation emails is off, nobody receives one: send your own message with the instructions.
+**Emails.** By default, each new user receives an invitation. If the setting for automatic activation emails is off, new users don't receive one: send your own message with the instructions. Users converted from a free account still receive theirs.
 
 **Domain.** When the domain is verified and claimed, single sign-on is active and the emails are suppressed, accounts are ready before the first sign-in. Chapter 42 explains verified and claimed domains.
 
@@ -40,7 +40,7 @@ The rules of automatic assignment are tested in detail:
 | User in a group nested inside the group | Nothing: only direct members count |
 | Existing users | Concerned only if you choose **Existing users** |
 | User created with specific licences, by file, by API or by hand | The automatic assignment doesn't apply |
-| Assignment deleted later | **Preserve licenses for existing users** decides: on, the users keep the licences; off, they lose them |
+| Assignment deleted later, or user removed from the group | **Preserve licenses for existing users** decides: on, the users keep the licences; off, they lose them, and those given by hand too |
 
 > **Exam trap.** The administrator creates a group assignment, and only the people added afterwards receive the service. The assignment was limited to **Future users**. No synchronization or new invitation corrects this: edit the scope to include existing users.
 
@@ -66,7 +66,9 @@ karim.haddad@example.com   TRUE        FALSE      TRUE
 
 Today, both users have the three services. With **Add services only**, nothing changes. With **Add and remove services**, Ana loses calling and Karim loses meetings: four licences remain out of six. Same file, two results.
 
-For new users who should receive the automatic licences, leave the service columns empty.
+For new users who should receive the automatic licences, leave the service columns empty and choose **Add services only**.
+
+Never change the column **User ID/Email** to give somebody a new address: the import creates a *second* user, without the old data.
 
 One more classic: a spreadsheet program can remove the `+` at the start of phone numbers when it saves the file. Check the numbers before the import.
 
@@ -94,7 +96,7 @@ What the user sees: an email explains that the company now manages the account. 
 
 In both cases, the old messages and files **don't move** to the managed account.
 
-A claim is presented as permanent. There is one way back, **Retract user claim**, and it is narrow: the user hasn't signed in since the claim, the claim is recent, and the domain isn't claimed at that moment. Once the person has signed in, it is too late.
+A claim is presented as permanent. There is one way back, **Retract user claim**, and it is narrow: the user hasn't signed in since the claim, the claim is at most 14 days old, and the domain isn't claimed at that moment. If it is claimed, release it, retract the claim, then claim the domain again. Once the person has signed in, it is too late.
 
 > **Exam trap.** *Claim a domain* and *claim a user* are different actions. Claiming the domain reserves it for the future: new sign-ups arrive in your organization. It doesn't move a single existing account. For those, claim the users.
 
@@ -144,12 +146,12 @@ The alternative address solves a frequent case: people sign in with one address 
 
 When someone leaves, choose between two actions:
 
-- **Deactivate**: the user can't sign in, but the account still exists. This is right for a long leave, or while someone checks what must be kept. After a configurable delay, a deactivated user who isn't synchronized is deleted.
+- **Deactivate**: the user can't sign in, but the account still exists. This is right for a long leave, or while someone checks what must be kept. After a configurable delay, a deactivated user who isn't synchronized is deleted. A user deactivated in the *directory* is kept without a time limit.
 - **Delete**: the user loses the services and disappears from spaces and teams. The messages already posted in spaces **aren't** deleted with the account: the retention policy of the space's owner decides.
 
 If the user had a multiplatform desk phone, the deletion also removes the phone from Control Hub. The phone resets itself if it is online; otherwise, reset it by hand (chapter 36).
 
-For synchronized users, both actions belong to the directory. In Control Hub, you can resend an invitation, but not deactivate or delete. A synchronized user who was deleted stays for a few days in the list of deleted users, and a permanent deletion from there frees the licence earlier.
+For synchronized users, both actions belong to the directory. In Control Hub, you can resend an invitation, but not deactivate or delete. A synchronized user who was deleted stays for a few days in the list of deleted users, and a permanent deletion from there frees the licence earlier. To disable Directory Connector doesn't shorten this wait.
 
 A case to finish. An employee leaves a company on Friday, and the manager asks: "Block the access now, and keep the messages for the lawyers." The users come from Active Directory. The right action is to **disable** the account in Active Directory and run a synchronization. Deleting it starts a countdown, and an action in Control Hub isn't possible. Keeping content for a legal case is the work of the compliance officer (chapter 62).
 

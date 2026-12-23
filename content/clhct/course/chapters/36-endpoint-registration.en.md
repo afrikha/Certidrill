@@ -48,10 +48,10 @@ Every connection to Webex uses TLS. The device checks the certificate of the ser
 
 Cisco describes the symptoms: the device can't connect to the Webex service, it reports a certificate or security error, or it stays on "Registering". A warning says that the NTP server can't be reached. The most visible sign is the **date**: a day of November 2015.
 
-A video device in a new office shows this:
+A desk phone in a new office shows this:
 
 ```text
-Device            Board in meeting room Oslo
+Device            Phone in meeting room Oslo
 Network           Connected, 192.0.2.87
 DNS server        192.0.2.53     answers
 NTP server        192.0.2.1      not reachable  (source: DHCP)
@@ -68,6 +68,8 @@ The address and DNS are fine, the clock isn't. The NTP server was given by **DHC
 
 After the correction, **restart the device**, so that it asks DHCP again and sets its clock.
 
+Boards, Desk and Room devices registered to the cloud are less exposed: they receive the system time from `activation.webex.com`, over HTTPS. For them, check TCP 443 first.
+
 > **Exam trap.** A certificate error with a date in 2015 isn't a certificate problem. A new certificate or a new activation code changes nothing while the clock is wrong.
 
 <!-- section: proxy | objectives: 3.5.1 -->
@@ -82,7 +84,9 @@ A phone that activates correctly and then never registers its line fits this pic
 
 Then look at the type of proxy. Phones and video devices accept a manual address, automatic discovery (WPAD) or a PAC file, and no authentication, Basic or Digest. A proxy that accepts only NTLM, which is common for computers, refuses these devices. The Webex App works on a computer of the same network, so it isn't a valid comparison.
 
-A proxy that **inspects TLS** presents its own certificate in place of the one from Webex. The device refuses it, unless the authority that signed it is in the trust store of the device. Exempt the Webex domains from inspection, or have the certificate of the authority installed on the devices.
+In the logs of the device, the answer **407** means that the proxy asks for a user name and a password. The screen may only say that a firewall could be blocking the connection. A RoomOS device can also present a client certificate to an HTTPS proxy; activate this certificate for the purpose `HttpProxy`. If the PAC file is on an HTTPS server, the device checks the certificate of this server too.
+
+A proxy that **inspects TLS** presents its own certificate in place of the one from Webex. The device refuses it, unless the authority that signed it is in the trust store of the device. Exempt the Webex domains from inspection, or have the certificate of the authority installed on the devices (for video devices, Cisco names a request to its support, the TAC).
 
 | | Wrong clock | TLS inspection |
 | --- | --- | --- |
@@ -103,19 +107,21 @@ On a new video device, the proxy options are on the registration screen. Set the
 | After a factory reset | A **new** code is needed | The phone finds its settings again |
 | Typical mistakes | Code expired, already used, or typed on another device | A wrong character in the address, or a device that wasn't reset |
 
-A code belongs to one device, is used once, and expires. The status **Activating** in Control Hub means that the code exists and that the device has not yet been onboarded. If a technician comes back weeks later with an old sheet of codes, generate new ones.
+A code belongs to one device, is used once, and expires. The status **Activating** in Control Hub means that the code exists and that the device has not yet been onboarded. If a technician comes back weeks later with an old sheet of codes, generate new ones. For an analog adapter (ATA), finish the network settings *before* the activation.
 
-Video devices normally use a code. Recent RoomOS versions can also start an automatic onboarding by MAC address. If the welcome screen doesn't offer it, check the address entered in Control Hub, the factory reset, the internet access and the software version.
+Video devices normally use a code. Recent RoomOS versions can also start an automatic onboarding by MAC address: assign the device in Control Hub, reset it, then connect it. If the welcome screen doesn't offer it, check the address entered in Control Hub (that of the **wired** interface), the factory reset, the internet access and the software version.
 
 **Moving a phone** from Ana to Karim has its own order:
 
 1. Delete the device from the first user or workspace in Control Hub.
 2. If the phone was online at that moment, it resets itself. If it was offline, make the factory reset by hand.
-3. Add it to the new owner, by code or by MAC address.
+3. Add it to the new owner, by code or by MAC address. With a MAC address, enter `#000` on the activation code screen.
+
+Without step 1, a reset changes nothing: a phone added by MAC address comes back to its first owner.
 
 > **Exam trap.** The phone was unplugged when it was deleted from Control Hub. It must now serve another user. The missing action is the manual **factory reset**, not a firewall rule.
 
-Alerts name other mismatches. "The owner of this device cannot be found" means that the user or workspace no longer exists in the organization: reset the device and activate it for a valid owner, or delete it. A device prepared for Webex Edge but activated with an ordinary Webex code, or the reverse, reports a provisioning conflict: activate it again with a code of the right type.
+Alerts name other mismatches. "The owner of this device cannot be found" means that the user or workspace no longer exists in the organization: reset the device and activate it for a valid owner, or delete it. A device prepared for Webex Edge but activated with an ordinary Webex code, or the reverse, reports a provisioning conflict: activate it again with a code of the right type. **Registration Pending**, for a device linked through Device Connector, isn't an error: Webex tries until the code expires, after 7 days.
 
 <!-- section: status | objectives: 3.5.1 -->
 ## What the status in Control Hub proves
@@ -129,7 +135,7 @@ Alerts name other mismatches. "The owner of this device cannot be found" means t
 | **Offline** | Neither, for several hours | Power, LAN, DNS, internet access |
 | **Expired** | Neither, for months | Is this device still in use? |
 
-The status **Issues** exists for phones with PhoneOS. The older multiplatform phones don't report it. Read the registration state of the line on the page of the device instead.
+The status **Issues** exists for phones with PhoneOS, and Cisco's table adds the RoomOS devices that register natively with SIP. The older multiplatform phones don't report it. Read the registration state of the line on the page of the device instead.
 
 **Offline** isn't immediate: Control Hub waits before it shows this status. A phone unplugged ten minutes ago can still look healthy.
 
@@ -145,7 +151,7 @@ When SIP is not registered although the platform is reached, three network funct
 | Question | Tool |
 | --- | --- |
 | Is Webex itself in trouble? | The public status page, `status.webex.com` |
-| Can this device reach the platform? | **Issues and diagnostics** on the device: connection details and connectivity test |
+| Can this device reach the platform? | **Issues and diagnostics** on the device: connection details and connectivity test. On a new video device, **Cloud Connection Test** in the setup wizard |
 | What does the cloud know? | The device page in Control Hub: status, issues, events |
 | What does support need? | **Report Problem** from Control Hub, or the logs sent from the device, with their identifier |
 
@@ -161,7 +167,7 @@ A design agency, Aldermoor, opens a site. Most devices register. Three don't:
 ```text
 Device               Clock   Webex services   SIP registered   Note
 Phone, reception     right   connected        no               proxy set, HTTPS only
-Board, room Oslo     2015    not connected    -                NTP not reachable
+Phone, room Oslo     2015    not connected    no               NTP not reachable
 Phone, Karim         right   not connected    no               deleted from Ana while offline
 ```
 

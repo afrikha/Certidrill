@@ -7,7 +7,7 @@ A call that ends in the wrong place leaves a trace. Open the call history (chapt
 
 | Question | Where to look | What it separates |
 | --- | --- | --- |
-| Was the call redirected? | **Original reason** and **Redirect reason** | `TimeOfDay`: a redirection by time, for example a mode. `Unconditional`: a forwarding that is always active |
+| Was the call redirected? | **Original reason** and **Redirect reason** | `TimeOfDay`: a mode, or a selective forwarding. **Related reason** separates them: `CallForwardModeBased` or `CallForwardSelective`. `Unconditional`: a forwarding that is always active |
 | Was the call refused? | **Call outcome** and its reason | `UnassignedNumber`: the number isn't assigned to any user or service |
 | Who is affected? | Compare one feature, one location, all locations | Feature: its forwarding. Location: main number, PSTN connection, dialing options. All: organization settings |
 
@@ -31,11 +31,13 @@ The retailer creates a mode named Stocktake, and nothing changes for the callers
 | The mode can't be found in the list of choices | It was created for another location | Use a mode of the organization, or one of the feature's own location |
 | The mode is in the list, with **Normal operation** turned off | The schedule no longer takes part in the normal operation of the feature | Turn the toggle on |
 
+In each feature, an assigned mode uses either the **default destination** of the mode or a destination of its own. If you change the default, the features with their own destination don't follow.
+
 The type of a mode's schedule can't be changed after creation. If it was the wrong choice, create another mode and assign it.
 
 A manager who switches modes from the Webex App can meet the first cause too. If an administrator selects another type of forwarding, the feature stays in the manager's list, marked as having mode-based forwarding disabled. Restore the forwarding type, not the manager's rights.
 
-> **Exam trap.** A manager who doesn't see a feature at all has another problem. **Mode Management** is assigned to the user, feature by feature. Being an agent of the queue doesn't give it, and it doesn't require being an agent.
+> **Exam trap.** A manager who doesn't see a feature at all has another problem. **Mode Management** is assigned to the user, feature by feature. Being an agent of the queue doesn't give it, and it doesn't require being an agent. On a desk phone, the **Mode Management** line keys also need a **custom layout**. The phone of a workspace doesn't support them: they stay open keys.
 
 <!-- section: mode-wrong | objectives: 3.2.1 -->
 ## The wrong mode is active
@@ -61,10 +63,12 @@ The second cause of a wrong mode is an **exception**: somebody switched by hand.
 | Status | Meaning | What to expect |
 | --- | --- | --- |
 | Green | Normal operation | The schedule and the order decide |
-| Amber | A mode was started early or extended | The feature returns to its schedule by itself |
-| Red | A mode was activated by hand | Nothing changes until somebody switches back |
+| Amber | An exception with *automatic* switch back: a mode was started early, extended, or chosen during its own hours although another one is higher in the list | The feature returns to its schedule by itself |
+| Red | An exception with *manual* switch back: a mode was activated, or extended, until further notice | Nothing changes until somebody switches back |
 
 So a queue that still plays the stocktake message three days later, with a correct schedule, points to a red status. An administrator can return the feature to normal operation. A bulk switch of many features must also be reverted by hand.
+
+Outside every mode period, there is nothing to extend: the **Extend** softkey of the phone is disabled.
 
 > **Exam trap.** With a red status, editing the hours of the mode has no visible effect. End the exception first, then judge the schedule.
 
@@ -101,9 +105,11 @@ When every phone of one site has the same problem, look at the location before t
 | Internal calls work; nobody in the location reaches the PSTN | No PSTN connection chosen for the location | Choose the PSTN connection: a cloud provider, or a trunk or route group on the premises |
 | The address of the location can't be edited directly | PSTN and the emergency service address are already set | Change the address through the emergency service address |
 
-The first line surprises people, because it reaches further than the PSTN. Without a main number, users who have only an extension can't make or receive **internal** calls either.
+The first line reaches further than the PSTN. Without a main number, users who have only an extension can't make or receive **internal** calls either.
 
-A location has one PSTN connection. A store that needs a second gateway uses a route group with several trunks (chapter 34).
+A location has one PSTN connection. A store that needs a second gateway uses a route group with several trunks (chapter 34). A location whose Local Gateway serves other locations can't be deleted.
+
+Check also the **emergency callback number (ECBN)**. A toll-free main number has no emergency service address: choose another callback number. If the owner of a callback number is deleted, the users who relied on it fall back to their own number, or to the default ECBN of the location.
 
 <!-- section: location-dialing | objectives: 3.2.2 -->
 ## The extension that reaches a stranger
@@ -131,7 +137,7 @@ Other dialing faults look like broken numbers:
 | An employee dials a local number and reaches a colleague | The extension is identical to the national number, and the extension wins | Use an outbound dial digit for external calls |
 | Forwarding to an external number stopped after a change of dialing rules | The outbound dial digit is now enforced, and the destination was saved without it | Save the destination with the digit, or in E.164 format |
 
-> **Exam tip.** Extensions shouldn't begin with the steering digit or with the outbound dial digit. After a change of the dialing preferences, users must also restart their phones.
+> **Exam tip.** Extensions shouldn't begin with the steering digit or with the outbound dial digit. After a change of the dialing preferences, users must also restart their phones. If you make the extensions longer, the existing speed dials to extensions aren't updated.
 
 <!-- section: numbers | objectives: 3.2.3 -->
 ## Numbers: assigned, active, in the right location
@@ -155,11 +161,16 @@ Other operations on numbers are refused for precise reasons:
 | Refused operation | Check | Rule |
 | --- | --- | --- |
 | Delete one number: no such option | Is it assigned? | Remove the assignment first |
+| Delete the last number of the organization | Is there another one? | Add a temporary number first |
 | Delete one number of a block | Are all the numbers of the block unassigned? | The block is deleted as a whole: select the complete range |
 | Move a number to another location | Country, PSTN connection, state, role | Same country, same PSTN provider or Local Gateway, active, unassigned, and not the main number |
 | Activate, delete or modify any number | Are the numbers managed by an external party? | External number management removes these actions from Control Hub |
 
 The retailer wants to move `+1 303 555 0111` to a new warehouse that uses the same provider in the same country. The number is active, but the move is refused because it belongs to Priya Shah. Unassign it, move it, then assign it again. `+1 303 555 0110` has another blocker: it is the main number.
+
+To move the *user* is another operation. Webex keeps the number and the extension when the new location allows it, but the user leaves the call park and pickup groups, and loses the alternate and fax numbers. A user with an ATA or a DECT phone can't be moved. In a CSV file, the name of the location is case-sensitive.
+
+The **primary work number** in the user's record is separate from the Webex Calling number: a change of one can leave the other as it was. If Active Directory supplies it, change it there.
 
 > **Exam trap.** The filter **Unassigned** doesn't show Tom's number, since it is assigned. Use the filter **Inactive** when a user has a number and external callers can't reach it.
 

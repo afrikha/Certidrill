@@ -42,17 +42,19 @@ The administrator's options:
 | Option | Effect |
 | --- | --- |
 | **Enable AI Assistant in meeting** | The main switch. Without it, the others have no effect |
-| **AI Assistant while recording a meeting** | Starts with the recording |
+| **AI Assistant while recording a meeting** | Starts with the recording, in *internal* meetings only |
 | **Allow external participant for AI Assistant** | People from outside may use it too |
 | **Allow meeting participants to request AI Assistant** | A participant can ask the host to start it |
 | Audio announcement | Can be turned off for *internal* meetings only |
 | Content after the meeting | Keep the summaries, the transcripts or the meeting messages, or not |
 
-The audio announcement has two limits. The visual notice stays, and people who joined by telephone always hear the announcement: they have no screen.
+The audio announcement has two limits. The visual notice stays, and people who joined by telephone always hear the announcement: they have no screen. In a meeting with outside people, everybody hears it.
+
+If the host stops the summary and starts it again, the part in between is missing from the summary and from the transcript.
 
 > **Exam trap.** In a meeting hosted by your company, a customer sees the AI Assistant button but can't use it. Nothing is broken on the customer's side. The option for **external participants** is off in *your* organization.
 
-**Explicit consent** goes further than a notice. When the administrator enables it, each participant must accept recordings, transcripts and AI Assistant. A person who declines can stay in the meeting, but only listens.
+**Explicit consent** goes further than a notice. When the administrator enables it, each participant must accept recordings, transcripts and AI Assistant. A person who declines can stay in the meeting, but only listens. People who call in, or who use an old client or a standalone device, aren't asked: they join as before.
 
 One incompatibility explains many "missing" buttons: in a meeting with **Zero-Trust end-to-end encryption**, the cloud can't read the media. So there is no AI Assistant, no transcript and no cloud recording. The user must choose between the two when scheduling.
 
@@ -65,8 +67,10 @@ For the calls of the users, AI Assistant offers:
 
 - **Summary and transcript after the call**, in the call history of the user.
 - **Share a summary** when transferring or adding a person: the colleague knows the subject before speaking.
-- **Caller intent**: before answering, the user sees why this person is probably calling, based on their earlier exchanges.
+- **Caller intent**: before answering, the user sees why this person is probably calling, based on their earlier exchanges. For a redirected call, it concerns the person who redirected it.
 - **Summaries of call recordings**, for the calls that are recorded.
+
+Shared lines and virtual lines have no summaries.
 
 The administrator enables the assistant for calling, then each function, and decides on the notifications for internal calls and for external calls separately.
 
@@ -74,11 +78,13 @@ The administrator enables the assistant for calling, then each function, and dec
 
 | Part | Role | Typical fault |
 | --- | --- | --- |
-| **Knowledge base** | Documents and company information: opening hours, address, parking | Old document, wrong answer |
-| **Intents** | A name, a *description in plain language* and a destination: "invoices, payments, reminders" → billing queue | Vague description: calls aren't transferred, or go to the wrong team |
+| **Knowledge base** | Documents and company information: opening hours, address, parking | Old document, wrong answer. The pages of a website aren't refreshed automatically: use **Sync now** |
+| **Intents** | A name, a *description in plain language* and a destination: "invoices, payments, reminders" → billing queue | Vague description: calls aren't transferred. Two descriptions that overlap: calls go to the wrong team |
 | **Default action** | What happens when no intent fits: a message, or a transfer | A message that ends the call, when customers expected a person |
 
 It also has a disclosure, **AI transparency**: a sentence tells the caller that they are talking to an AI. It plays first, and the caller can't interrupt it. An administrator who turns it off must give a reason, and the change is recorded.
+
+Its report shows what to improve. Many default transfers: the requests aren't covered by the knowledge base or the intents. Few transfers by intent: the descriptions aren't clear. If its calls are recorded, this recording ends at the transfer; then the settings of the destination apply.
 
 A clinic wants AI Receptionist to answer in the evening only. AI Receptionist has no schedule of its own. So the public number goes to an **auto attendant**, which has the schedule:
 
@@ -97,7 +103,7 @@ AI Receptionist 7100
 <!-- section: devices-audio | objectives: 4.2.1 -->
 ## Devices, sound and captions
 
-On Board, Desk and Room devices, AI Assistant for meetings works on the screen of the device: a person who joins late can catch up. It depends on the same main switch as the meetings, so a device has no assistant if it is off in Control Hub. **AI Notes** takes notes of a conversation in the room, even without an online meeting; the administrator enables it.
+On Board, Desk and Room devices, AI Assistant for meetings works on the screen of the device: a person who joins late can catch up. It depends on the same main switch as the meetings, so a device has no assistant if it is off in Control Hub. **AI Notes**, on RoomOS devices, takes notes of a Webex meeting. For people who talk in the same room, without an online meeting, the function is **Notetaker**; the administrator enables it in the general AI settings.
 
 The **smart audio** of the Webex App cleans the sound of a participant. The user, not the administrator, chooses the mode:
 

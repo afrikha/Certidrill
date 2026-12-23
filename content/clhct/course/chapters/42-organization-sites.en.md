@@ -40,7 +40,7 @@ A claimed domain directs the sign-in and registration requests of all its addres
 - **A service provider** manages the organizations of its customers. It claims only the domain of its own employees, never those of the customers.
 - **The domain is verified in two organizations** of the same group. Neither can claim it until the other one removes it.
 
-The way back has two steps. **Release** a claimed domain: it becomes simply verified again. **Remove** a verified domain: it disappears from the organization. To give a domain to another organization after a sale, do both, in this order.
+The way back has two steps. **Release** a claimed domain: it becomes simply verified again. The existing users stay; new people can again join another organization. **Remove** a verified domain: it disappears from the organization. To give a domain to another organization after a sale, do both, in this order.
 
 <!-- section: settings-priority | objectives: 4.1.2 -->
 ## Settings: which floor wins
@@ -82,17 +82,17 @@ Chapter 61 teaches how to protect an organization. Here, know what each setting 
 
 | Requirement | Setting |
 | --- | --- |
-| Administrators must be signed out of Control Hub when they do nothing | **Idle timeout** of Control Hub. It doesn't concern the Webex App |
+| Administrators must be signed out of Control Hub when they do nothing | **Idle timeout** of Control Hub. It doesn't concern the Webex App, and work in another browser tab doesn't count as activity |
 | Block one type of client, for example mobile | The policy for app access |
 | Prevent people from creating accounts with our domain | Self-registration turned off; needs a claimed domain |
 | Send users to our own help page | **Redirect user support**, in the settings for branding and support |
 | No automatic invitation to new users | Automatic emails turned off |
 
-One decision can't be changed later: the **data residency**. The country chosen when the organization is created sets the region where identities, encryption keys and messages are kept. There is no migration from one region to another.
+One decision can't be changed later: the **data residency**. The country chosen when the organization is created sets the region where identities, encryption keys and messages are kept. There is no migration from one region to another. Choose the country where most users work, even if the business address is elsewhere.
 
-The messages of a space with several companies are kept in the region of the organization that **owns** the space, not in the region of each participant.
+The messages of a space with several companies are kept in the region of the organization that **owns** the space, not in the region of each participant. A space created inside a team belongs to the organization of the team's creator. A space moved into a team keeps its owner.
 
-> **Exam tip.** The data of Webex Meetings follows the *site*, and the time zone chosen at its creation plays a role. "Our organization is in Europe, so our recordings are too" isn't a safe conclusion.
+> **Exam tip.** The data of Webex Meetings follows the *site*, and the time zone chosen at its creation decides the data center. "Our organization is in Europe, so our recordings are too" isn't a safe conclusion.
 
 <!-- section: integrations-bots | objectives: 4.1.2 -->
 ## Integrations and bots
@@ -139,7 +139,7 @@ norvane-us               -                        60
 Total                  200                       200
 ```
 
-If ten more hosts move to the United States later, **Redistribute** the licences: 130 and 70. This works between sites of the same subscription.
+If ten more hosts move to the United States later, **Redistribute** the licences: 130 and 70. This takes free licences of one site for another site of the same subscription.
 
 A user receives a licence *for a site*. The same person can be host on `norvane` and attendee on `norvane-us`. "I can schedule meetings on one site but not on the other" is first a question of licence.
 
@@ -154,14 +154,18 @@ Older sites can still be managed in **Site Administration**. The difference deci
 | --- | --- | --- |
 | Users | One list for all services and sites | One list for each site |
 | Services covered | All of Webex | Meetings only |
-| Password and SSO | One sign-in for all the sites of the organization | Set for each site |
+| Password and SSO | One sign-in for all the sites of the organization | Set for each site, even with a different identity provider |
 | Directory Connector, groups, templates | Yes | No |
 | Full administrator of the organization | Has access to all these sites | Needs an access given for each site |
 | Administrator without a licence | Possible, but can't host meetings | Uses a licence |
 
 > **Exam trap.** A company wants two sites managed in Control Hub, each with separate passwords for the same people. Impossible: a user has one identity, and all these sites follow the same sign-in.
 
-An old site can be converted to Control Hub. Claim the users before the conversion (chapter 41), and solve pending actions on the subscription first.
+An old site can be converted to Control Hub. Claim the users first (chapter 41). The conversion fails if one of these points is missing:
+
+- no action is pending on the subscription;
+- if the site uses SSO, the organization uses SSO too;
+- every active user of the site can be linked to a user of the organization. With directory synchronization, put these people in the directory first.
 
 <!-- section: site-settings | objectives: 4.1.3 -->
 ## Features and common settings of a site
@@ -178,7 +182,7 @@ The settings of a site are grouped by theme. Know which group answers a request:
 
 A site setting applies to all the meetings **hosted on this site**. It doesn't follow your users to a meeting hosted by a customer. For this, use the meeting settings of the organization or a template.
 
-**Renaming** a site changes the address of all its meetings. Choose the redirection from the old address, and do it outside working hours. The redirection is temporary, and Hybrid Calendar doesn't correct the meetings that are already in calendars. Without redirection, the old links stop working at once, and another company can take the old name.
+**Renaming** a site changes the address of all its meetings. Choose the redirection from the old address, and do it outside working hours. The redirection is temporary, and Hybrid Calendar doesn't correct the meetings that are already in calendars. Without redirection, the old links stop working at once, and another company can take the old name. Afterwards, update the default site of Hybrid Calendar, and ask the users to update their Personal Room setting.
 
 **Deleting** a site can't be undone. The recordings are lost, the scheduled meetings no longer work, and the licences must go to another site. A subscription keeps at least one site.
 

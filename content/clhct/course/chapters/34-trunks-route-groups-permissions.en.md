@@ -28,6 +28,8 @@ Webex Calling reaches a gateway from several edge proxies. The status summarizes
 
 The status is updated every few minutes. After a correction, wait and use **Refresh** before you conclude that it had no effect.
 
+Some messages, such as those about the transport, the missing name or the OPTIONS of the gateway, appear only when **all** the edge proxies have the problem. A trunk can be **Impaired** without any of them.
+
 Select the trunk to read the detail. For a certificate-based trunk, the message names the step that failed, and also the **direction**. "TLS connection **to** Local Gateway" is opened by Webex. "TLS connection **from** Local Gateway to Webex Calling" is opened by the gateway. Each can fail alone.
 
 <!-- section: trunk-messages | objectives: 3.2.5 -->
@@ -37,7 +39,7 @@ The connection is built in layers: name, transport, certificate, then SIP `OPTIO
 
 | Layer | Message (shortened) | Check |
 | --- | --- | --- |
-| Name | DNS resolution failure of the FQDN | Public A or SRV record of the trunk's name |
+| Name | DNS resolution failure of the FQDN | Public A or SRV record of the trunk's name. An FQDN needs an A record, not a CNAME |
 | Transport | Transport issue | The resolved address and the port, so the firewall and the address translation too |
 | Certificate | Signed by an invalid certificate authority | A certificate from an authority that Webex supports |
 | Certificate | Expired, issued by an expired authority, or revoked | Replace the certificate, or the chain |
@@ -60,7 +62,7 @@ Seattle-A   trunk name:       sbc-a.example.com
             certificate SAN:  sbc-a-new.example.com, www.example.com
 ```
 
-For Seattle-A, DNS and transport work, since Webex received a certificate. Somebody renewed it with another name. The clean correction is a new certificate that contains `sbc-a.example.com`. The name of the trunk can't simply be changed to follow the certificate: a different address means a new trunk, then the deletion of the old one.
+For Seattle-A, DNS and transport work, since Webex received a certificate. Somebody renewed it with another name. The clean correction is a new certificate that contains `sbc-a.example.com`. The name of the trunk can't simply be changed to follow the certificate: a different address means a new trunk, then the deletion of the old one. Two trunks of the organization can't share one address.
 
 For Seattle-B, everything works up to the SIP answer. The gateway received the OPTIONS and answered with an error. The gateway is in maintenance mode, or its call routing is disabled.
 
@@ -110,6 +112,8 @@ A 5xx speaks about the gateway, and another gateway may do better. A 404 or a 48
 
 If the whole gateway is lost, the group does its work. A certificate-based trunk that the OPTIONS show as unavailable is skipped at once.
 
+The slow case is a gateway that answers the OPTIONS but not the calls. The trunk stays **Online**, so every call tries it first and waits for the SIP timeout: 12 seconds, according to the Preferred Architecture of August 2025. A 5xx answer would move the call at once.
+
 > **Exam trap.** Priority isn't a percentage. Two trunks with priorities 1 and 2 don't share the load: the second receives calls only when the first can't take them. To share, give both the same priority.
 
 When a location, a dial plan or the unknown extensions point directly to a trunk, there is no second choice. Cisco recommends a route group everywhere, even with one trunk.
@@ -123,7 +127,9 @@ Outgoing permissions are checked last, when the destination and the call type ar
 2. digit patterns of the location;
 3. call type, with the custom settings of the user if there are any, otherwise those of the location.
 
-A digit pattern always comes before the call type. Each rule can allow, block, ask for an authorization code or transfer the call to a chosen number.
+A digit pattern always comes before the call type, and it has its own option for transfers and forwards. Among the patterns of one level, the one with the fewest expansions wins. The settings of the location also apply to its features, such as a hunt group.
+
+Each rule can allow, block, ask for an authorization code or transfer the call to a chosen number. Enter the codes and the transfer numbers first: a rule can only select what exists. **Reset All** brings back the default values, in which International is blocked.
 
 | Evidence | Cause | Correction |
 | --- | --- | --- |
@@ -157,6 +163,8 @@ For the digit patterns, the choice at the level of the user decides whether the 
 | --- | --- |
 | **Location and custom settings** | Those of the user first, then those of the location |
 | **Custom settings only** | Those of the user, and nothing else |
+
+The same choice exists for the authorization codes.
 
 Mia's list is empty, and it hides the pattern Shipyard. No pattern matches, so the call type decides, and International is blocked. The smallest correction is to select **Location and custom settings**. Allowing International for Mia would also repair the call, and would open every country.
 

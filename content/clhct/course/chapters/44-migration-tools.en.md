@@ -25,10 +25,11 @@ You upload the BAT export. You can add a second file with the **call detail reco
 | Which phones can go to Webex Calling? | `DeviceEligibility.csv` | No |
 | Which people must move together? | `HuntGroup_CallQueue_CallPark_CallPickUpGroups.csv` and `SharedlineGroupMigrationReport.csv` | No |
 | Which features are really used, and when last? | `FeatureUsageWithLastUsageDateReport.csv` | **Yes** |
+| Does a phone use a feature that Webex doesn't support? | `FeatureUsageBasedDeviceEligibilityReport.csv` | **Yes** |
 | Which users and workspaces no longer call? | `UserWorkspaceLastUsage.csv` | **Yes** |
 | Which direct numbers are still used? | `DIDUsageReport.csv` | **Yes** |
 
-The configuration says what exists. The call records say what is used.
+The configuration says what exists. The call records say what is used. In the report on shared lines, the column `lineSharedGroup` gives the same identifier to the lines that must move together.
 
 **Case.** A regional hospital wants to know which of its hunt groups received calls this year. The administrator uploads the `.tar` file, and the usage reports are missing. The export is good, but the call records weren't supplied.
 
@@ -38,7 +39,7 @@ The eligibility of a device has more than two values:
 | --- | --- |
 | Eligible | The phone can be used with Webex Calling |
 | Ineligible | It must be replaced, or its user stays on Unified CM |
-| Unknown | The tool can't decide with the data it has. Check the model and the MAC address |
+| Unknown | The tool can't decide with the data it has. Check the model and the MAC address. In the report based on the call records, it means that a feature not supported by Webex was used: contact Cisco support |
 
 <!-- section: migrate-users | objectives: 4.3.1 -->
 ## Provision: users, numbers and phones in one task
@@ -53,7 +54,7 @@ The eligibility of a device has more than two values:
 Import the export, or a CSV list of users, then create a **migration task**:
 
 1. **Map the device pools to locations.** A pool can stay undefined and be decided later.
-2. **Resolve the warnings.** The same device in two locations blocks you: choose one.
+2. **Resolve the warnings.** The same device in two locations blocks you: choose one. The warnings about the length of extensions are only information.
 3. **Numbers.** Add the numbers to the location, or export the list, correct it and import it again.
 4. **Assign users and workspaces.** The user of Unified CM is matched with the Webex user by **email address**. A phone without a person can be declared a workspace.
 5. **Call settings**: licence and calling permissions.
@@ -68,7 +69,7 @@ The buttons for numbers depend on the PSTN of the locations in the task:
 | All cloud | **Auto assign numbers** |
 | A mix of both | None. Both are grey |
 
-To keep the buttons, make one task for each kind of PSTN.
+To keep the buttons, make one task for each kind of PSTN. **Auto assign numbers** takes any available number of the location: the user doesn't keep the old one.
 
 After the preparation, the status decides:
 
@@ -103,7 +104,7 @@ The last step isn't the same for all:
 | Configured lines and device layout (shared lines, speed dials) | **Import Config**, in the tool itself |
 | Hunt groups, call queues, auto attendants, virtual lines and the other features | The **bulk import of each feature**, in its own page of Control Hub |
 
-With optional files, a hunt group of Unified CM can become a **call queue**, and a hunt pilot a **virtual line**.
+With optional files, a hunt group of Unified CM can become a **call queue** (`CallQueueBulkCsvFromUCMHuntGroup.csv`), and a hunt pilot a **virtual line** (`VirtualLineBulkFromUCMHuntPilot.csv`).
 
 Typical errors in the files:
 
@@ -112,6 +113,7 @@ Typical errors in the files:
 | Number of the hunt pilot already assigned | The number is used by another object in Webex Calling | Free it, or choose another |
 | Location, language or time zone empty | The tool couldn't derive it from the export | Fill it in the CSV |
 | "User isn't present in CI" | The person has no Webex account (CI is the Webex identity service) | Synchronize or create the user |
+| "Device isn't eligible" | Webex Calling doesn't support this phone | Replace the phone |
 
 Provision the users **before** the groups that contain them. Cisco also publishes a script that completes the tool: it keeps only the users of a list, finds the group members who are missing from the list, and prepares files for call park groups and call pickup groups.
 
@@ -129,7 +131,7 @@ The same phone can run **enterprise firmware** for Unified CM or **multiplatform
 
 | Phones | What to do |
 | --- | --- |
-| 7800 and 8800 series on enterprise firmware | Convert to MPP, with a migration licence that the tool generates. Exceptions: 8821 and 8831 |
+| 7800 and 8800 series on enterprise firmware | Convert to MPP, with a migration licence that the tool generates. Exceptions: 8821 and 8831. Some 7800 models need a minimum hardware version, for example V04 for the 7841 |
 | 9800 series and 8875 | No conversion. They run **PhoneOS** on both platforms: add them in Webex Calling, assign them, then do a factory reset |
 | 6800 series on enterprise firmware | Can't be converted. Replace |
 
@@ -148,7 +150,7 @@ Two options decide what happens after the check:
 
 | Option | Effect | Use it when |
 | --- | --- | --- |
-| **Generate device license only** | Checks the eligibility and produces the licence | You are still assessing |
+| **Generate device license only** | Checks the eligibility and produces the licence. The file needs only the model and the MAC address | You are still assessing. Add the phones to Webex Calling before you complete the migration |
 | **Generate device license and add device** | Does the same, **and** adds the phones to their owners | The users and locations are ready |
 
 Then the phones must receive the new load. Two ways:
@@ -168,6 +170,7 @@ In both cases, connect the phones by cable. A wireless phone must receive its Wi
 Users in Webex must also find colleagues who are still on Unified CM. **User/Contact Sync** reads the clusters and creates users or contacts in Webex, by rules that you write. It needs the clusters onboarded to Cloud-Connected UC with the service **Deployment Insights** active.
 
 - Choose **one** source for the users: Unified CM or LDAP, not both.
+- With a **Custom** rule, the conditions describe the *contacts*, for example "no device". All the other records become users.
 - If **Directory Connector** is active, the import of *users* is disabled. The import of *contacts* remains possible.
 
 <!-- section: choose | objectives: 4.3.1 -->

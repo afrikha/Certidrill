@@ -76,12 +76,15 @@ Useful columns:
 | **Dialed digits** | What did the user really dial, *before* the translations? Only on the originating side |
 | **Called number** | Which number was called in the end, after translations? |
 | **User type** | Which object handled the call: `User`, `HuntGroup`, `AutomatedAttendantVideo`, `LocalGateway`... |
+| **Answer indicator** | Was the call answered? `Yes`, `No`, or `Yes-PostRedirection`: answered at the place where it was redirected, such as a voicemail |
 | **Related reason**, **Redirect reason** | Why did the call change direction: `CallForwardAlways`, `CallForwardBusy`, `CallQueue`, `TimeOfDay`...? |
 | **Inbound trunk**, **Outbound trunk**, **Route group** | Did the call use the premises, and by which way? |
 
 > **Exam trap.** "The calls to reception arrive on a mobile phone at night." Read the related reason before you suspect the trunk. A forwarding or a schedule leaves its name in the record (chapter 32).
 
-A parked call is the exception: its retrieval has *another* Correlation ID. The **Call summary**, the timeline above the hops, puts these related pieces together.
+When a queue or a hunt group offers a call to several agents at once, the records of the agents who didn't take it show `Yes` in the column **Answered Elsewhere**. These aren't missed calls.
+
+A parked call is the exception: its retrieval has *another* Correlation ID, with the related reason `CallParkRetrieve`. The **Call summary**, the timeline above the hops, puts these related pieces together.
 
 <!-- section: outcome | objectives: 3.1.1 -->
 ## Refusal or failure?
@@ -104,6 +107,7 @@ Some reasons lead directly to an action:
 | `NoRouteToDestination` | Dial plans, trunk or route group of the destination |
 | `DestinationOutOfOrder`, `SIP503` | The state of the destination: gateway, trunk, provider |
 | `LocalGatewayLoop` | A number that the premises sends back to Webex Calling (chapter 33) |
+| `MaxConcurrentTerminatingAlertingRequestsExceeded` | Too many simultaneous unanswered calls to a Local Gateway, with the same calling and called numbers |
 
 > **Exam trap.** A busy line and an unanswered call are **Success**. A report "without failures" doesn't prove that customers were answered. Look at the `NoAnswer` reasons.
 
@@ -140,6 +144,12 @@ The rule: **follow the stream from the sender, and stop at the first place where
 | Media directly between the two sites (ICE) | The network between these sites: the cloud doesn't carry this voice |
 
 Check the **Path Optimization** field before you accuse the internet link.
+
+Three limits of these measurements:
+
+- Behind a **Local Gateway**, the figures of the person who receives the voice aren't sent to Webex: the record can't show what this person heard.
+- The minute-by-minute view, which finds the bad moment of a long call, exists only for the Webex App and RoomOS devices.
+- The access point (BSSID) or the switch port of a user appears only if the organization turned on **Allow Cisco to collect network details**. Then compare the bad calls: one common access point is a good suspect.
 
 <!-- section: no-media | objectives: 3.1.1 -->
 ## No sound: who must act?
@@ -193,7 +203,7 @@ Two habits make it reliable:
 **The logs of the client:**
 
 - **Webex App**: the user opens the help menu and reports an issue, with **Calling** as product area. The logs leave with the report. The user receives a **Feedback ID**: ask for it.
-- **Desk phone**: from Control Hub, **Report Problem** starts the collection of a problem report, without anybody in front of the phone. The phone must be registered at this moment.
+- **Desk phone**: from Control Hub, **Report Problem** starts the collection of a problem report, without anybody in front of the phone. The phone must be registered at this moment. A DECT base station registers its line only when a handset is connected to it.
 
 **What to give to Cisco support:** the Correlation ID or the Call ID, the date with its time zone, the two numbers, the direction of the fault, the reason shown, the Feedback ID, and what you have already excluded.
 
