@@ -52,6 +52,7 @@ Set up on 2026-12-23, during the correction passes of wave 14, on the owner's in
 | Q-clcor-4b | 55 questions, 0 problème ; ressources DSP lues dans un guide IOS 15M&T ; deux écarts de lecture sur www.cisco.com |
 | Q-clcor-3d | 62 questions, 0 problème ; urgence et tonalité d’un code refusé documentées seulement dans de vieux guides ; un écart de lecture sur www.cisco.com |
 | Q-clcor-5d | 58 questions, 0 problème ; identifiant d’organisation différent sur un ordinateur : page Webex à deux lectures, cas précisé dans l’énoncé |
+| C-clhct-8 | 4 chapitres (71 à 74), check-cert 0 sur les 32 chapitres ; aucune macro ni requête exécutée sur un vrai système ; points à ne pas interroger listés dans le rapport |
 
 ## Review / FIX notes
 - CLCOR: 41 chapters accepted (telephony starts from zero). Chapter 11 owns the general vocabulary; the other chapters define a term in a few words and refer to it. The order of partitions as a tie-breaker, and the closest match with an urgent pattern, need a page that opens today (A-clcor, section 'Read today'): until then, no question rests on them. The SRND 12 pages open on a landing page: don't cite them.
