@@ -129,6 +129,7 @@ Set up on 2026-12-23, during the correction passes of wave 12, on the owner's in
 | FIX-dcit-bank-storage | 102 questions relues, 6 corrigées sur le fond et 70 pour un titre de référence, 0 problème ; une lecture de www.cisco.com à côté d'une commande locale |
 | FIX-dcit-bank-operations | 137 questions relues, 23 fichiers corrigés dont 7 pour un titre de référence, 0 problème ; une lecture de www.cisco.com à côté d'une commande locale |
 | FIX-dcid-course-1 (11 à 19) | 9 chapitres et 4 quiz corrigés (2 200 mots au plus), 0 problème ; deux lectures de www.cisco.com dans un même message |
+| FIX-dcit-bank-compute | 171 questions relues, 30 fichiers corrigés dont 6 réécrites (matériel retiré du catalogue Cisco, fait contredit, quasi-doublon), 0 problème ; deux lectures de www.cisco.com dans un même message ; les 5 domaines de la banque DCIT sont corrigés |
 
 ## Review / FIX notes
 - DCID, points not settled, so no question may depend on them until a page settles them: Ethernet mode needed by an FCoE storage port; default resolution (global or local) of a UCS Central policy; a port channel in place of iSCSI multipathing; split brain and distance of synchronous replication (chapter 112 must cite a source); SCSI and NVMe sharing one Fibre Channel fabric.
