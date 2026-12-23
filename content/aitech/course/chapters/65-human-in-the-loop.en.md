@@ -121,7 +121,7 @@ The person who approves is accountable for the decision, and the organization re
 <!-- section: enforce-and-default | objectives: 6.4.1 -->
 ## Enforcing the pause, and what happens without an answer
 
-Where the rule is written matters as much as the rule. A sentence in the system prompt, "always ask before you pay", is a request to the model. The model can miss it, and an injection can push it aside. The pause must be in the code around the model: the payment tool itself refuses to run without a recorded approval. The same goes for the limits: the 50 euros are checked by the program, not by the model.
+Where the rule is written matters as much as the rule. A sentence in the system prompt, "always ask before you pay", is a request to the model. The model can miss it, and an injection can push it aside. The pause must be in the code around the model: the payment tool itself refuses to run without a recorded approval. This approval is valid only for the exact action or plan that was shown, once, and for a limited time. The same goes for the limits: the 50 euros are checked by the program, not by the model.
 
 Three cases to plan from the start:
 
@@ -143,6 +143,6 @@ People's corrections are also a source of improvement. If reviewers change the c
 - Five patterns: plan review, approval gate, clarification, escalation, review afterwards. A review afterwards can't protect against an irreversible error.
 - Approval at every step creates fatigue. Fewer, better-placed approvals protect more.
 - Show the exact action, the evidence and the consequence to a competent person who may refuse.
-- Enforce the pause in the tool or the program, not only in the prompt. No answer means no action.
+- Enforce the pause in the tool or the program, not only in the prompt. No answer means no action, and an approval covers only what was shown, for a limited time.
 - Base escalation on measurable facts, not only on the confidence the model expresses.
 - HITL reduces risk; it doesn't remove it. Least privilege and checks in code stay necessary.

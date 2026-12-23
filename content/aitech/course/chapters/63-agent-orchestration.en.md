@@ -130,7 +130,7 @@ Several agents mean several doors. Three rules:
 
 - **The user's rights follow the request.** If an employee can't see salaries, the manager agent must not obtain them through a worker with wider rights. OWASP recommends keeping the original user's context and authorization across the chained calls.
 - **Each agent keeps its own small set of rights.** The agent that reads documents from outside has no payment tool. A hidden instruction in a document then reaches an agent that can do little.
-- **A message from another agent is checked like any input.** The receiver verifies who sends it and whether this sender may request the action. "The manager asked me" isn't an authorization.
+- **A message from another agent is checked like any input.** The receiver verifies who sends it and whether this sender may request the action. A valid signature proves the sender, not the right to the action. "The manager asked me" isn't an authorization.
 
 This separation is one of the good reasons to use several agents. It fails if all of them share one administrator account.
 
@@ -152,6 +152,8 @@ One worker doesn't answer. What happens to the evaluation? Decide it in advance:
 The limits must apply to the **whole** task as well as to each agent. Five agents limited to 10 steps can use 50 steps in total, and more if the manager starts them again.
 
 To understand a failure, give each case one identifier that all the agents write in their traces. You can then follow the case from the first message to the result, and find the agent where the error **started**, not only the one that displayed it.
+
+After a change to one agent, test the whole chain again: its result can be right alone and unusable for the next agent.
 
 Judge the system on the whole: the share of cases completed correctly, delay and cost for each completed case. Compare these figures with those of a single agent. If the difference is small, choose the simpler design.
 

@@ -68,7 +68,7 @@ The description says what the tool does, when to use it and what it doesn't do. 
 | Error message: "failed" | The agent repeats the same call | "Account not locked: status is 'expired'" |
 | A tool that returns 5,000 lines | The useful line is lost | A filter, and only the needed fields |
 
-Input values must be checked by the software before use: type, permitted values, right to act. A correct type isn't enough: `amount: 900000` is a valid number and perhaps an absurd refund. Chapter 66 covers formats, and chapter 64 the MCP standard for connecting tools.
+Input values must be checked by the software before use: type, permitted values, right to act. A correct type isn't enough: `amount: 900000` is a valid number and perhaps an absurd refund. Several small calls can also pass a limit together, so the software checks the total for the case, not only each call. Chapter 66 covers formats, and chapter 64 the MCP standard for connecting tools.
 
 <!-- section: least-privilege | objectives: 6.2.1 -->
 ## Least privilege: function, permission, autonomy

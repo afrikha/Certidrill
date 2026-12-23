@@ -28,12 +28,12 @@ Three facts settle most questions about roles:
 
 - **One client per server.** A host connected to three servers runs three clients.
 - **A server is a program, not a place.** It can run on the user's own computer or on a remote machine. A local server typically serves one client, a remote server typically serves many.
-- **The model never talks to the server directly.** It says which tool it wants and with which values. The host receives that request, and the right client sends it to the server.
+- **The model never talks to the server directly.** It says which tool it wants and with which values. The host receives that request, and the right client sends it to the server. The server receives this call, not the whole conversation.
 
 The normal path of a tool call:
 
 1. The client asks the server which tools it offers.
-2. The host gives the model the list, with the descriptions.
+2. The host gives the model the list, with the descriptions. It can hold back tools that nobody has reviewed.
 3. The model asks for a tool, with arguments.
 4. The host shows the call to the user when a confirmation is needed.
 5. The client sends the call, the server executes it and returns a result.

@@ -133,6 +133,7 @@ Set up on 2026-12-23, during the correction passes of wave 16, on the owner's in
 | FIX-aitech-course (11-25) | 11 chapitres et 11 quiz relus, 7 chapitres et 1 question modifiés, 0 problème |
 | FIX-wlsd-bank-mobility (3c, 3d) | 74 questions relues, 15 modifiées, 0 problème |
 | FIX-wlsd-bank-mobility (3a, 3b) | 97 questions relues, 8 modifiées, 0 problème |
+| FIX-aitech-course (51-66) | 5 chapitres et 1 question de quiz modifiés, 0 problème |
 
 ## Review / FIX notes
 - R-cisco-34 (AITECH) : aucun nom de modèle ou d'assistant du commerce ; MCP : outils, ressources et prompts seulement (roots, sampling, logging et sessions retirés ou obsolètes depuis la révision 2026-07-28) ; OWASP édition 2026, jamais de numéro ; aucune date de l'AI Act ; AI RMF 1.0 ; à revoir juste avant publication (aucun cycle de révision publié).

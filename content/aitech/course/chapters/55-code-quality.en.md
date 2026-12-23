@@ -58,7 +58,7 @@ The proposal removed the **symptom** (the crash) and hid the **cause** (the impo
 <!-- section: debugging-limits | objectives: 5.5.1 -->
 ## When the assistant leads you the wrong way
 
-An assistant can explain a wrong cause with full confidence. The usual situations:
+An assistant can explain a wrong cause with full confidence:
 
 | What you see | Risk | What to do |
 | --- | --- | --- |
@@ -88,9 +88,9 @@ The reaction depends on the kind of failure:
 | Optional part missing | The product photo doesn't load | Continue in a reduced form and record it |
 | Unexpected | An error that nobody planned for | Record the details, stop cleanly, alert someone |
 
-**Retrying has a condition.** An operation is **idempotent** when doing it twice has the same effect as doing it once: reading a balance, or setting a status to "shipped". Creating a payment is usually not. If the payment service receives the request but its answer is lost, an automatic retry can charge the customer twice. Before retrying, the program must check whether the first request succeeded, or send an identifier that lets the service recognize a duplicate. Generated code often adds "retry three times" everywhere, so check what is repeated.
+**Retrying has a condition.** An operation is **idempotent** when doing it twice has the same effect as doing it once: reading a balance, or setting a status to "shipped". Creating a payment is usually not. If the payment service receives the request but its answer is lost, an automatic retry can charge the customer twice. Before retrying, the program must check whether the first request succeeded, or send an identifier that lets the service recognize a duplicate. Generated code often adds "retry three times" everywhere, so check what is repeated. Retry only the step that failed, not the payment made just before it.
 
-When a service answers "too many requests", it may also say how long to wait. Retrying at once only adds to the load.
+When a service is overloaded or answers "too many requests", it may also say how long to wait. Retrying at once only adds to the load.
 
 <!-- section: error-handling-review | objectives: 5.5.2 -->
 ## Reviewing generated error handling
@@ -122,7 +122,7 @@ The same thinking applies to a program that **calls a language model**. The call
 <!-- section: documentation | objectives: 5.5.3 -->
 ## Documentation that stays true
 
-Documentation is the work that teams postpone. An assistant produces a first version quickly:
+An assistant quickly drafts the documentation that teams postpone:
 
 | Document | Reader | What the assistant does well |
 | --- | --- | --- |
