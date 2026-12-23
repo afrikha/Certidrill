@@ -158,6 +158,7 @@ Set up on 2026-12-23, during the correction passes of wave 14, on the owner's in
 | QZ-clhct-72 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | QZ-clhct-73 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | QZ-clhct-74 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
+| FIX-clcor-bank-gateways, -media | 220 questions relues, 81 fichiers modifiés (11 sur le texte, 70 titres de référence), aucune réponse changée ; écart : 2 lectures www.cisco.com non isolées |
 
 ## Review / FIX notes
 - CLCOR: 41 chapters accepted (telephony starts from zero). Chapter 11 owns the general vocabulary; the other chapters define a term in a few words and refer to it. The order of partitions as a tie-breaker, and the closest match with an urgent pattern, need a page that opens today (A-clcor, section 'Read today'): until then, no question rests on them. The SRND 12 pages open on a landing page: don't cite them.
