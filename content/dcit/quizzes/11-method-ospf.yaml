@@ -1,0 +1,384 @@
+chapter: 11-method-ospf
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcit-qz-11-01
+    objective: "1.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer checks the fabric links of LEAF-3 before a change. All links are point-to-point.
+
+        What does the neighbor list in the exhibit show?
+    exhibits:
+      - id: ex1
+        title: { en: "Neighbors of LEAF-3" }
+        body: |
+          ```text
+          LEAF-3# show ip ospf neighbors
+          OSPF Process ID UNDERLAY VRF default
+          Total number of neighbors: 2
+          Neighbor ID     Pri State            Up Time  Address         Interface
+          10.0.0.1          1 FULL/ -          12:41:07 10.1.3.0        Eth1/49
+          10.0.0.2          1 FULL/ -          12:40:55 10.1.3.2        Eth1/50
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Both spines failed the election of a designated router" } }
+        - { id: b, text: { en: "Both adjacencies are in their normal final state" } }
+        - { id: c, text: { en: "Both adjacencies are still exchanging their databases" } }
+        - { id: d, text: { en: "Both spines have reached the maximum number of neighbors" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "FULL is the final state of an OSPF adjacency: the databases of the two neighbors are synchronized. The dash replaces the role of the neighbor, because a point-to-point link has no designated router."
+      options:
+        a: { en: "A point-to-point link has no election, so the dash isn't a failure." }
+        c: { en: "The exchange takes place in EXSTART, EXCHANGE and LOADING. FULL means that it is finished." }
+        d: { en: "The word FULL describes the synchronization of the databases, not a number of neighbors." }
+    references:
+      - title: "RFC 2328: OSPF Version 2"
+        url: https://www.rfc-editor.org/rfc/rfc2328.txt
+  # ------------------------------------------------------------------ 2
+  - id: dcit-qz-11-02
+    objective: "1.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Four switches run OSPF on VLAN 70, which uses the broadcast network type. N9K-3 is neither the designated router (DR) nor the backup designated router (BDR). It is FULL with the DR and the BDR, and has been in 2-WAY with N9K-4 for three weeks. N9K-4 is not the DR or the BDR either.
+
+        What should the engineer do about the 2-WAY state?
+    body:
+      options:
+        - { id: a, text: { en: "Compare the MTU of the two SVIs" } }
+        - { id: b, text: { en: "Look for an ACL that blocks hellos" } }
+        - { id: c, text: { en: "Give N9K-3 a new router ID" } }
+        - { id: d, text: { en: "Leave it, because it is normal" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "On a broadcast network, a router builds a FULL adjacency only with the DR and the BDR. Two routers that hold neither role stay in 2-WAY, which proves that hellos pass in both directions. The state is a fault only when no router can become the DR, for example if all the priorities are 0."
+      options:
+        a: { en: "Different MTUs stop an adjacency in EXSTART or EXCHANGE, after 2-WAY." }
+        b: { en: "In 2-WAY, each router has seen its own router ID in the hellos of the other, so the hellos pass." }
+        c: { en: "Nothing here points to a duplicate router ID, and N9K-3 is FULL with two neighbors." }
+    references:
+      - title: "Nexus 7000 OSPF Adjacency Issues Troubleshoot - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/switches/nexus-7000-series-switches/116422-technote-ospf-00.html
+      - title: "RFC 2328: OSPF Version 2"
+        url: https://www.rfc-editor.org/rfc/rfc2328.txt
+  # ------------------------------------------------------------------ 3
+  - id: dcit-qz-11-03
+    objective: "1.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        OSPFv2 is FULL on the link between LEAF-4 and SPINE-1, but OSPFv3 lists no neighbor there. SPINE-1 has OSPFv3 neighbors on its links to the other leaves. The exhibit shows the complete configuration of the interface on LEAF-4. `router ospfv3 UNDERLAY` exists on LEAF-4, and no switch uses IPsec or an `ospfv3 instance` command.
+
+        What is missing on Ethernet1/49?
+    exhibits:
+      - id: ex1
+        title: { en: "Interface toward SPINE-1" }
+        body: |
+          ```text
+          LEAF-4# show running-config interface ethernet 1/49
+          interface Ethernet1/49
+            no switchport
+            mtu 9216
+            ip address 10.1.4.1/31
+            ip ospf network point-to-point
+            ip router ospf UNDERLAY area 0.0.0.0
+            ospfv3 network point-to-point
+            ipv6 router ospfv3 UNDERLAY area 0.0.0.0
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "An IPv6 address" } }
+        - { id: b, text: { en: "An OSPFv3 router priority" } }
+        - { id: c, text: { en: "The `ospfv3 mtu-ignore` command" } }
+        - { id: d, text: { en: "A second area for OSPFv3" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "OSPFv3 isn't enabled on an interface until a valid IPv6 address is configured on it. The interface has only an IPv4 address, so it sends no OSPFv3 hello. The OSPFv2 adjacency proves the link, but it belongs to a separate process."
+      options:
+        b: { en: "The priority matters for the election of a designated router. This link is point-to-point, and the priority has a default value." }
+        c: { en: "An MTU difference stops an adjacency after the hellos. Here, no neighbor is listed at all, and OSPFv2 is FULL with the same interface MTU." }
+        d: { en: "Both protocols can use area 0.0.0.0 on the same interface." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Unicast Routing Configuration Guide, Release 10.6(x) - OSPFv3 [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/unicast-routing-configuration/cisco-nexus-9000-series-nx-os-unicast-routing-configuration-guide/m-n9k-configuring-ospfv3-93x.html
+  # ------------------------------------------------------------------ 4
+  - id: dcit-qz-11-04
+    objective: "1.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Area 0.0.0.30 is a stub area. BL-3, a switch inside this area, must now redistribute the static routes of a firewall into OSPF. BL-3 is FULL with its neighbors, but no router learns the firewall routes. The area must stay closed to the external routes of the rest of the network.
+
+        Which change meets the requirement?
+    body:
+      options:
+        - { id: a, text: { en: "Add `no-summary` to the stub area on its area border router" } }
+        - { id: b, text: { en: "Set the point-to-point network type on the links of BL-3" } }
+        - { id: c, text: { en: "Configure the area as an NSSA on all of its routers" } }
+        - { id: d, text: { en: "Apply a `table-map` to the OSPF instance of BL-3" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "A stub area doesn't allow type 5 LSAs, so it can't contain a router that redistributes external routes. A not-so-stubby area (NSSA) accepts the external routes that one of its own routers redistributes, and still keeps out the type 5 LSAs of the other areas. All routers of the area must agree on the area type."
+      options:
+        a: { en: "`no-summary` also removes the inter-area routes from the area. It doesn't allow any external route." }
+        b: { en: "The neighbors are already FULL. The network type doesn't change what a stub area accepts." }
+        d: { en: "A table map acts on the routes that OSPF sends to the local routing table. It creates no LSA." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Unicast Routing Configuration Guide, Release 10.6(x) - OSPFv2 [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/unicast-routing-configuration/cisco-nexus-9000-series-nx-os-unicast-routing-configuration-guide/m_configuring_ospfv2.html
+  # ------------------------------------------------------------------ 5
+  - id: dcit-qz-11-05
+    objective: "1.1.1"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        N9K-7 and N9K-8 are the only OSPF routers of VLAN 90, a broadcast network. For ten minutes, N9K-7 has shown N9K-8 in the EXSTART state. The engineer has not looked at any configuration yet.
+
+        Which two causes does this state already exclude? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The two SVIs have different MTUs" } }
+        - { id: b, text: { en: "The two SVIs are in different OSPF areas" } }
+        - { id: c, text: { en: "The two switches use the same router ID" } }
+        - { id: d, text: { en: "The two SVIs have different hello intervals" } }
+        - { id: e, text: { en: "An ACL drops the unicast OSPF packets" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: "To reach EXSTART, the switches must first accept the hellos of each other. A different area or a different hello interval makes a router drop the hello, so no neighbor would be listed. What remains is a problem of the next step, the exchange of the database descriptions."
+      options:
+        a: { en: "Different MTUs are the classic cause of a stop in EXSTART or EXCHANGE." }
+        c: { en: "A duplicate router ID with the neighbor can stop the adjacency in EXSTART." }
+        e: { en: "On a broadcast network, the hellos are multicast and the database descriptions are unicast. An ACL can drop the second and pass the first." }
+    references:
+      - title: "Nexus 7000 OSPF Adjacency Issues Troubleshoot - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/switches/nexus-7000-series-switches/116422-technote-ospf-00.html
+      - title: "RFC 2328: OSPF Version 2"
+        url: https://www.rfc-editor.org/rfc/rfc2328.txt
+  # ------------------------------------------------------------------ 6
+  - id: dcit-qz-11-06
+    objective: "1.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A new routed link connects N9K-1 to N9K-2. Neither switch lists the other as an OSPF neighbor on this link. Pings between the two addresses work, multicast included, and no ACL is configured. The exhibit shows all the OSPF settings that concern the link.
+
+        Which difference prevents the adjacency?
+    exhibits:
+      - id: ex1
+        title: { en: "Extracts of the two running configurations" }
+        body: |
+          ```text
+          N9K-1                                 N9K-2
+          router ospf CORE                      router ospf DC2
+            router-id 10.0.0.31                   router-id 10.0.0.32
+            area 0.0.0.20 stub                  interface Ethernet1/7
+          interface Ethernet1/7                   mtu 9216
+            mtu 9216                              ip address 10.2.7.2/30
+            ip address 10.2.7.1/30                ip ospf network point-to-point
+            ip ospf network point-to-point        ip ospf cost 10
+            ip ospf cost 40                       ip router ospf DC2 area 0.0.0.20
+            ip router ospf CORE area 0.0.0.20
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The instance tag" } }
+        - { id: b, text: { en: "The area type" } }
+        - { id: c, text: { en: "The router ID" } }
+        - { id: d, text: { en: "The interface cost" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "Area 0.0.0.20 is a stub area on N9K-1 and a normal area on N9K-2. The hello carries this information in an option bit, and a router drops a hello whose bit doesn't agree with its own area. No neighbor appears, although the area number is the same. `area 0.0.0.20 stub` must be present on both switches or on neither."
+      options:
+        a: { en: "The instance tag is local to each switch and isn't sent in the packets. Two neighbors can use different tags." }
+        c: { en: "The router IDs must be different. Identical router IDs would be the fault." }
+        d: { en: "Each switch sets the cost of its own interface. A difference changes the path selection, not the adjacency." }
+    references:
+      - title: "RFC 2328: OSPF Version 2"
+        url: https://www.rfc-editor.org/rfc/rfc2328.txt
+      - title: "Nexus 7000 OSPF Adjacency Issues Troubleshoot - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/switches/nexus-7000-series-switches/116422-technote-ospf-00.html
+  # ------------------------------------------------------------------ 7
+  - id: dcit-qz-11-07
+    objective: "1.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        After a security project, LEAF-3 and SPINE-2 have lost their OSPFv3 adjacency. The OSPFv2 adjacency on the same link is FULL, and the other leaves still have OSPFv3 neighbors on SPINE-2. The exhibit shows all the OSPFv3 security settings of the two switches. KEY-A and KEY-B stand for two different valid keys.
+
+        Which two changes, each one alone, restore the adjacency? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "OSPFv3 security settings" }
+        body: |
+          ```text
+          LEAF-3
+          router ospfv3 UNDERLAY
+            area 0.0.0.0 authentication ipsec spi 475 md5 KEY-A
+          interface Ethernet1/50
+            ipv6 router ospfv3 UNDERLAY area 0.0.0.0
+            ospfv3 authentication ipsec spi 500 md5 KEY-B
+
+          SPINE-2
+          router ospfv3 UNDERLAY
+            area 0.0.0.0 authentication ipsec spi 475 md5 KEY-A
+          interface Ethernet1/3
+            ipv6 router ospfv3 UNDERLAY area 0.0.0.0
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "On LEAF-3, remove the authentication line from Ethernet1/50" } }
+        - { id: b, text: { en: "On LEAF-3, add SPI 475 with KEY-A at the process level" } }
+        - { id: c, text: { en: "On SPINE-2, enter `ospfv3 authentication disable` on Ethernet1/3" } }
+        - { id: d, text: { en: "On SPINE-2, change the area authentication to SPI 500 with KEY-A" } }
+        - { id: e, text: { en: "On SPINE-2, add SPI 500 with KEY-B on Ethernet1/3" } }
+    answer: { optionIds: [a, e] }
+    explanation:
+      correct:
+        en: "The interface setting takes precedence over the area setting, and the area setting over the process setting. On this link, LEAF-3 therefore uses SPI 500 with KEY-B, and SPINE-2 uses SPI 475 with KEY-A. Both ends need the same SPI, algorithm and key. Either LEAF-3 goes back to the area setting, or SPINE-2 gets the same interface setting."
+      options:
+        b: { en: "The process level has the lowest precedence. Ethernet1/50 would still use its own interface setting." }
+        c: { en: "SPINE-2 would use no authentication on this link, and LEAF-3 would still use SPI 500 with KEY-B." }
+        d: { en: "The SPI would match, but the keys would still differ. The other leaves, which use SPI 475, would also lose their adjacency." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Unicast Routing Configuration Guide, Release 10.6(x) - OSPFv3 [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/unicast-routing-configuration/cisco-nexus-9000-series-nx-os-unicast-routing-configuration-guide/m-n9k-configuring-ospfv3-93x.html
+      - title: "RFC 4552: Authentication/Confidentiality for OSPFv3"
+        url: https://www.rfc-editor.org/rfc/rfc4552.txt
+  # ------------------------------------------------------------------ 8
+  - id: dcit-qz-11-08
+    objective: "1.1.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        In a data center network, all OSPF neighbors are FULL, but five prefixes are not used as expected. For each prefix, the engineer notes one finding.
+
+        Match each cause to the finding that it explains. Each cause can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: tmap, text: { en: "A `table-map` filters the OSPF route" } }
+        - { id: ifc, text: { en: "OSPF isn't enabled on the interface that has the prefix" } }
+        - { id: dist, text: { en: "Another source has a lower administrative distance" } }
+        - { id: mtu, text: { en: "The two ends of a link have different MTUs" } }
+        - { id: rmap, text: { en: "The redistribution route map doesn't permit the prefix" } }
+        - { id: stub, text: { en: "The area is a stub area" } }
+      targets:
+        - { id: t1, text: { en: "LEAF-2 has the prefix in `show ip ospf route`, but `show ip route` has no entry for it" } }
+        - { id: t2, text: { en: "LEAF-2 has the prefix in `show ip ospf route`, but `show ip route` shows it as a static route" } }
+        - { id: t3, text: { en: "The prefix is a static route on BL-1, which redistributes other static routes. No LSA contains the prefix" } }
+        - { id: t4, text: { en: "The prefix is a loopback of LEAF-6. No LSA contains it, and `show ip ospf interface` on LEAF-6 doesn't list the loopback" } }
+        - { id: t5, text: { en: "The type 5 LSA of the prefix is missing in one area only, whose routers have a default route" } }
+    answer:
+      mapping: { t1: tmap, t2: dist, t3: rmap, t4: ifc, t5: stub }
+    explanation:
+      correct:
+        en: "A route that OSPF has calculated can be stopped by a table map before the routing table, or lose there to a source with a lower administrative distance, such as a static route. A prefix without any LSA is a problem of the router that should advertise it: OSPF isn't enabled on the interface, or the route map of the redistribution doesn't permit the prefix. A stub area accepts no type 5 LSA and uses a default route."
+      options:
+        mtu: { en: "Different MTUs stop an adjacency before the FULL state. All neighbors are FULL here." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Unicast Routing Configuration Guide, Release 10.6(x) - OSPFv2 [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/unicast-routing-configuration/cisco-nexus-9000-series-nx-os-unicast-routing-configuration-guide/m_configuring_ospfv2.html
+  # ------------------------------------------------------------------ 9
+  - id: dcit-qz-11-09
+    objective: "1.1.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        SPINE-1 must be reloaded during working hours. All leaves have two equal OSPF paths, through SPINE-1 and SPINE-2. The engineer wants the transit traffic to leave SPINE-1 before the reload, and to come back only when SPINE-1 is ready. After the reload, SPINE-1 still has the configuration that it had just before it.
+
+        Which five actions should the engineer take, and in which order?
+    body:
+      count: 5
+      actions:
+        - { id: remove, text: { en: "On SPINE-1, enter `no max-metric router-lsa`" } }
+        - { id: leafmm, text: { en: "On all leaves, enter `max-metric router-lsa`" } }
+        - { id: only2, text: { en: "On the leaves, verify that SPINE-2 is the only next hop of the remote loopbacks" } }
+        - { id: metric, text: { en: "On SPINE-1, enter `max-metric router-lsa`" } }
+        - { id: restart, text: { en: "On all leaves, restart the OSPF instance" } }
+        - { id: full, text: { en: "On SPINE-1, verify that all neighbors are FULL again" } }
+        - { id: reload, text: { en: "Reload SPINE-1" } }
+    answer:
+      sequence: [metric, only2, reload, full, remove]
+    explanation:
+      correct:
+        en: "With `max-metric router-lsa`, SPINE-1 stays in the topology, but it advertises its links with the maximum cost, so the leaves stop using it for transit. The routing tables of the leaves prove it before the reload. After the reload, the command is still active, so the leaves are FULL with SPINE-1 but keep a single next hop. Its removal, as the last step, brings the second path back."
+      options:
+        leafmm: { en: "The traffic must avoid SPINE-1. The command on the leaves changes the cost of their own links and doesn't take SPINE-1 out of the path." }
+        restart: { en: "A restart removes all the neighbors of each leaf, those on SPINE-2 included. OSPF reacts to the new costs without it." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Unicast Routing Configuration Guide, Release 10.6(x) - OSPFv2 [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/unicast-routing-configuration/cisco-nexus-9000-series-nx-os-unicast-routing-configuration-guide/m_configuring_ospfv2.html
+  # ------------------------------------------------------------------ 10
+  - id: dcit-qz-11-10
+    objective: "1.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        N9K-1 and N9K-2 are in two rooms. Their OSPF link passes through SW-9, a Layer 2 switch between the rooms. Since the replacement of SW-9, the adjacency stays in EXCHANGE. A capture on N9K-2 shows the hellos and the small database description packets of N9K-1, but never the large ones. The exhibit shows the checks of the engineer. The link must carry VXLAN traffic with IP packets of up to 9216 bytes.
+
+        What should the engineer change?
+    exhibits:
+      - id: ex1
+        title: { en: "Checks on the link" }
+        body: |
+          ```text
+          Check                                          Result
+          ---------------------------------------------  --------------------
+          MTU of Ethernet1/20 on N9K-1                   9216
+          MTU of Ethernet1/20 on N9K-2                   9216
+          Router IDs                                     10.0.0.41, 10.0.0.42
+          ACL on the two interfaces                      None
+          ping 10.3.0.2 df-bit packet-size 1472          5 replies
+          ping 10.3.0.2 df-bit packet-size 1473          No reply
+          ping 10.3.0.2 df-bit packet-size 9188          No reply
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Enter `ip ospf mtu-ignore` on Ethernet1/20 of both switches" } }
+        - { id: b, text: { en: "Reduce the MTU of Ethernet1/20 to 1500 on both switches" } }
+        - { id: c, text: { en: "Increase the OSPF dead interval on both switches" } }
+        - { id: d, text: { en: "Increase the MTU of the two ports used on SW-9" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "The two OSPF interfaces have the same MTU, so the OSPF check passes. The pings show the real limit of the path: 1472 bytes of payload make a 1500-byte IP packet, which passes, and one more byte is lost. The only device between the two interfaces is SW-9, the one that was replaced. Its ports must accept packets of 9216 bytes, then the adjacency and the VXLAN traffic both work."
+      options:
+        a: { en: "The command skips the comparison of the two interface MTUs, which are already equal. SW-9 would still drop the large packets." }
+        b: { en: "The adjacency could come up, but the link would not carry the VXLAN packets of up to 9216 bytes." }
+        c: { en: "The hellos arrive, so the dead interval doesn't expire. A longer interval doesn't let large packets pass." }
+    references:
+      - title: "Nexus 7000 OSPF Adjacency Issues Troubleshoot - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/switches/nexus-7000-series-switches/116422-technote-ospf-00.html
+      - title: "Cisco Nexus 9000 Series NX-OS Unicast Routing Configuration Guide, Release 10.6(x) - OSPFv2 [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/unicast-routing-configuration/cisco-nexus-9000-series-nx-os-unicast-routing-configuration-guide/m_configuring_ospfv2.html
