@@ -60,6 +60,7 @@ Set up on 2026-12-23, during the correction passes of wave 14, on the owner's in
 | Q-clhct-1c | 28 questions, 0 problème ; alias-of-the-proxy à relire en priorité ; une phrase du chapitre 14 à corriger au FIX |
 | Q-clhct-1a | 49 questions, 0 problème ; sso-jit-second-group à relire, la page Webex se contredit sur l’appartenance à plusieurs groupes |
 | Q-clcor-6c | 44 questions, 0 problème ; banque CLCOR complète ; une phrase du chapitre 62 à corriger au FIX ; un écart de lecture sur www.cisco.com ; 40 tâches de quiz générées |
+| Q-clhct-1b | 47 questions, 0 problème ; adresse Google citée comme mauvaise réponse non vérifiée ; un écart de lecture sur www.cisco.com |
 
 ## Review / FIX notes
 - CLCOR: 41 chapters accepted (telephony starts from zero). Chapter 11 owns the general vocabulary; the other chapters define a term in a few words and refer to it. The order of partitions as a tie-breaker, and the closest match with an urgent pattern, need a page that opens today (A-clcor, section 'Read today'): until then, no question rests on them. The SRND 12 pages open on a landing page: don't cite them.
@@ -91,3 +92,4 @@ Set up on 2026-12-23, during the correction passes of wave 14, on the owner's in
 - CLHCT ch. 14 : À CORRIGER, phrase sur Dual Identity Support et la facturation (avec asserted-id pai dans le tenant, le fournisseur reçoit la ligne directe dans les deux en-têtes) ; compléments dans factory/reports/Q-clhct-1c.md. À relire en priorité par une personne : clhct-1c-alias-of-the-proxy (nom contrôlé par cn-san-validate server).
 - CLHCT ch. 11 et 12 : compléments listés dans factory/reports/Q-clhct-1a.md (déplacement entre deux domaines, opérateurs d’expressions, arrêt d’un attribut, attribution de licences aux utilisateurs existants, Entra ID Wizard, revendication AD FS, externalId), à reprendre au FIX. À relire par une personne : clhct-1a-sso-jit-second-group (page Webex contradictoire sur les groupes).
 - CLCOR ch. 62, section trust-boundary : À CORRIGER, un téléphone reconnu ne réécrit que le CoS de l’ordinateur branché derrière lui, pas son DSCP ; il faut une politique d’entrée. Même correction dans les points clés. Autres compléments (ch. 62 et 63) dans factory/reports/Q-clcor-6c.md. Proximités à comparer : voir le point 10 de ce rapport.
+- CLHCT ch. 13 à 15 : compléments facultatifs listés dans factory/reports/Q-clhct-1b.md (Privileged Role Administrator, preferredWebExSite en CSV, STUN derrière un NAT, réponses 503 et 505, paire CUBE en haute disponibilité), à reprendre au FIX.

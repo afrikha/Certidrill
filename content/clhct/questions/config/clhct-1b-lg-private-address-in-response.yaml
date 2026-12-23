@@ -1,0 +1,50 @@
+id: clhct-1b-lg-private-address-in-response
+objective: "1.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A CUBE is behind a static NAT that translates 10.80.13.12 to 203.0.113.10. Calls that come from Webex Calling are answered, but Webex sends the audio of its side to an address that it can't reach. The first exhibit shows the description of the media in the 200 OK that CUBE sends to Webex. The second one shows the outbound SIP profile, without its rules for `Contact`, RTCP and ICE.
+
+    Which rule must be added?
+exhibits:
+  - id: ex1
+    title: { en: "200 OK sent to Webex Calling (extract of the SDP)" }
+    body: |
+      ```text
+      o=- 4821 7730 IN IP4 203.0.113.10
+      s=SIP Call
+      c=IN IP4 203.0.113.10
+      t=0 0
+      m=audio 8124 RTP/SAVP 0 101
+      c=IN IP4 10.80.13.12
+      ```
+  - id: ex2
+    title: { en: "Outbound SIP profile (extract)" }
+    body: |
+      ```text
+      voice class sip-profiles 100
+       rule 41 request ANY sdp-header Audio-Connection-Info modify "IN IP4 10.80.13.12" "IN IP4 203.0.113.10"
+       rule 50 request ANY sdp-header Connection-Info modify "IN IP4 10.80.13.12" "IN IP4 203.0.113.10"
+       rule 51 response ANY sdp-header Connection-Info modify "IN IP4 10.80.13.12" "IN IP4 203.0.113.10"
+       rule 60 response ANY sdp-header Session-Owner modify "IN IP4 10.80.13.12" "IN IP4 203.0.113.10"
+       rule 61 request ANY sdp-header Session-Owner modify "IN IP4 10.80.13.12" "IN IP4 203.0.113.10"
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`rule 40 response ANY sdp-header Audio-Connection-Info modify \"IN IP4 10.80.13.12\" \"IN IP4 203.0.113.10\"`" } }
+    - { id: b, text: { en: "`rule 40 response ANY sdp-header Audio-Connection-Info modify \"IN IP4 203.0.113.10\" \"IN IP4 10.80.13.12\"`" } }
+    - { id: c, text: { en: "`rule 40 request INVITE sdp-header Audio-Connection-Info modify \"IN IP4 10.80.13.12\" \"IN IP4 203.0.113.10\"`" } }
+    - { id: d, text: { en: "`rule 40 response ANY sip-header Contact modify \"IN IP4 10.80.13.12\" \"IN IP4 203.0.113.10\"`" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "The connection line of the audio still contains the private address, and it has priority over the line for the whole session. The profile corrects this line only in requests. Here Webex sent the INVITE and CUBE answers, so the wrong address is in a response. The new rule must replace the private address by the public one in responses."
+  options:
+    b: { en: "This rule does the opposite: it would put the private address in place of the public one. That direction belongs to the inbound profile." }
+    c: { en: "Rule 41 already covers all requests. The 200 OK is a response." }
+    d: { en: "The wrong address is in the description of the media, not in the `Contact` header." }
+references:
+  - title: "Configure Local Gateway on Cisco IOS XE for Webex Calling"
+    url: https://help.webex.com/en-us/article/jr1i3r
