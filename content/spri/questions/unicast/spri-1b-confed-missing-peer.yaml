@@ -1,0 +1,57 @@
+id: spri-1b-confed-missing-peer
+objective: "1.5.3"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    AS 64496 is a confederation of the member systems 64497, 64498 and 64499. R4 and R5 run IOS XR and are directly connected. They can reach each other, and their addresses are correct, but R5 rejects the session because of a wrong AS number.
+
+    Based on the exhibit, why does R5 reject the session?
+exhibits:
+- id: ex1
+  title:
+    en: "BGP configuration of the two routers (extract)"
+  body: |
+    ```text
+    ! R4                                 ! R5
+    router bgp 64498                     router bgp 64499
+     bgp confederation peers              bgp confederation peers
+      64497                                64497
+     !                                     64498
+     bgp confederation identifier 64496   !
+     neighbor 10.1.45.5                   bgp confederation identifier 64496
+      remote-as 64499                     neighbor 10.1.45.4
+                                           remote-as 64498
+    ```
+body:
+  options:
+  - id: a
+    text:
+      en: "R5 presents 64496, because 64498 isn't in its list of members."
+  - id: b
+    text:
+      en: "R4 presents 64498, and R5 expects the identifier 64496."
+  - id: c
+    text:
+      en: "R4 presents 64496, because it doesn't know 64499 as a member."
+  - id: d
+    text:
+      en: "Both present 64496, and each one detects a loop."
+answer:
+  optionId: c
+explanation:
+  correct:
+    en: "A router uses its member AS only with peers that it knows as members of the confederation. 64499 isn't in the list of R4, so R4 treats R5 as an outside neighbor and presents the confederation identifier, 64496. R5 expects 64498. Adding 64499 to `bgp confederation peers` on R4 solves the problem."
+  options:
+    a:
+      en: "64498 is in the list of R5, so R5 presents its member AS, 64499."
+    b:
+      en: "R5 expects 64498, as its `remote-as` line says."
+    d:
+      en: "R5 presents 64499. The loop check concerns the AS path of routes, not the opening of a session."
+references:
+- title: "RFC 5065: Autonomous System Confederations for BGP"
+  url: https://www.rfc-editor.org/rfc/rfc5065.html
+- title: "BGP confederations"
+  url: https://www.cisco.com/c/en/us/td/docs/iosxr/cisco8000/bgp/bgp-config-cisco8000/r-wrapper-core-bgp-configurations/r-bgp-confederations.html

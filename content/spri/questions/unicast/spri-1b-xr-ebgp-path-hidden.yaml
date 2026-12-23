@@ -1,0 +1,58 @@
+id: spri-1b-xr-ebgp-path-hidden
+objective: "1.5.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    PE1 (10.0.0.11), PE2 (10.0.0.12) and PE3 (10.0.0.13) run IOS XR in a full iBGP mesh, without additional paths. PE1 and PE2 each have a transit provider and use `next-hop-self` toward the other PEs. PE3 knows only one path to 198.51.100.0/24, the one from PE1. The operator expected PE3 to have the path through PE2 as well.
+
+    Based on the exhibit, why is this path missing on PE3?
+exhibits:
+- id: ex1
+  title:
+    en: "BGP table of PE2"
+  body: |
+    ```text
+    RP/0/RP0/CPU0:PE2# show bgp ipv4 unicast 198.51.100.0/24
+    Paths: (2 available, best #2)
+      Path #1: Received by speaker 0
+      64510 64505
+        192.0.2.6 from 192.0.2.6 (192.0.2.6)
+          Origin IGP, localpref 100, valid, external
+      Path #2: Received by speaker 0
+      64511 64505
+        10.0.0.11 (metric 20) from 10.0.0.11 (10.0.0.11)
+          Origin IGP, localpref 200, valid, internal, best, group-best
+    ```
+body:
+  options:
+  - id: a
+    text:
+      en: "The best path of PE2 comes from PE1, and PE2 doesn't pass an iBGP route to PE3."
+  - id: b
+    text:
+      en: "The eBGP neighbor of PE2 has no inbound route policy, so PE2 can't use its route."
+  - id: c
+    text:
+      en: "PE3 can't reach 192.0.2.6, so it removes the path that PE2 sends to it."
+  - id: d
+    text:
+      en: "PE3 receives both paths, and keeps only the one with the shorter AS path."
+answer:
+  optionId: a
+explanation:
+  correct:
+    en: "BGP advertises only the best path. On PE2, the path from PE1 wins with local preference 200 against 100. This path is internal, so PE2 doesn't send it to PE3, another iBGP peer. The eBGP path of PE2 isn't best and isn't sent to anybody."
+  options:
+    b:
+      en: "Without an inbound policy, the route from 192.0.2.6 would not be in the table as a valid path."
+    c:
+      en: "PE2 would send its own address as the next hop. PE2 has no best eBGP path to send."
+    d:
+      en: "Both AS paths have two numbers. A router also keeps the paths that aren't best."
+references:
+- title: "Select BGP Best-path Algorithm"
+  url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/13753-25.html
+- title: "RFC 4271: A Border Gateway Protocol 4 (BGP-4)"
+  url: https://www.rfc-editor.org/rfc/rfc4271.html

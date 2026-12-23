@@ -1,0 +1,55 @@
+id: spri-1b-xe-conditional-advertisement
+objective: "1.5.4"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    R1 runs IOS XE in AS 64500. It must announce 203.0.113.0/24 to its backup provider, AS 64510 (192.0.2.6), only when the link to AS 64496 (192.0.2.2) has failed. The tracked prefix, 198.51.100.0/24, belongs to AS 64496. The link to AS 64496 is now down, and five minutes later the prefix still isn't announced.
+
+    Based on the exhibit, which change meets the requirement?
+exhibits:
+- id: ex1
+  title:
+    en: "Condition and BGP table on R1"
+  body: |
+    ```text
+    neighbor 192.0.2.6 advertise-map ADVERTISE non-exist-map NON-EXIST
+
+    R1# show ip bgp neighbors 192.0.2.6 | include map
+      Condition-map NON-EXIST, Advertise-map ADVERTISE, status: Withdraw
+
+    R1# show ip bgp
+         Network          Next Hop            Metric LocPrf Weight Path
+     *>  198.51.100.0/24  192.0.2.6                              0 64510 64496 i
+     *>  203.0.113.0/24   0.0.0.0                  0         32768 i
+    ```
+body:
+  options:
+  - id: a
+    text:
+      en: "Use `exist-map` instead of `non-exist-map`."
+  - id: b
+    text:
+      en: "Clear the session with 192.0.2.6 in the outbound direction."
+  - id: c
+    text:
+      en: "Match also the AS path in NON-EXIST, so that only the direct path counts."
+  - id: d
+    text:
+      en: "Track 203.0.113.0/24 in NON-EXIST instead of 198.51.100.0/24."
+answer:
+  optionId: c
+explanation:
+  correct:
+    en: "`non-exist-map` announces the prefix only when the tracked route isn't in the BGP table. AS 64510 also sends 198.51.100.0/24, so the route never disappears. With a match on the AS path as well, such as `^64496`, only the path learned directly from AS 64496 counts."
+  options:
+    a:
+      en: "The prefix would be announced to the backup provider while the main link works."
+    b:
+      en: "The condition would give the same result: the tracked prefix is still in the BGP table."
+    d:
+      en: "R1 originates this prefix, so it is always present, and the condition would never be met."
+references:
+- title: "Configure and Verify the BGP Conditional Advertisement Feature"
+  url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/16137-cond-adv.html
