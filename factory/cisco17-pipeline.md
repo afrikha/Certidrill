@@ -31,6 +31,7 @@ Set up on 2026-12-23, during the correction passes of wave 16, on the owner's in
 | C-wlsd-4 | 4 chapitres (24 à 27), 0 problème ; calculs refaits ; une fois deux lectures www.cisco.com dans le même message |
 | C-wlsd-6 | 4 chapitres (32 à 35), 0 problème ; calculs refaits ; une lecture www.cisco.com non isolée |
 | Q-aitech-2a | 43 questions, 0 problème ; relues en entier |
+| Q-aitech-1b | 59 questions, 0 problème ; relues en entier |
 
 ## Review / FIX notes
 - R-cisco-34 (AITECH) : aucun nom de modèle ou d'assistant du commerce ; MCP : outils, ressources et prompts seulement (roots, sampling, logging et sessions retirés ou obsolètes depuis la révision 2026-07-28) ; OWASP édition 2026, jamais de numéro ; aucune date de l'AI Act ; AI RMF 1.0 ; à revoir juste avant publication (aucun cycle de révision publié).
@@ -51,3 +52,4 @@ Set up on 2026-12-23, during the correction passes of wave 16, on the owner's in
 - WLSD 24-27 : localisation (-67 dBm, 25 dB, trois AP) : nommer le guide Meraki ou donner la cible ; utilisation du canal (40 % ou 50 %) : donner la cible ; admission control : exigence du téléphone dans l'énoncé ; lire RRM : montrer puissance, signal et voisins ; pas de question sur la perte du cloud avec AI-Enhanced RRM, sur les profils RF par défaut, sur RX-SOP auto / 6 GHz ni sur l'ordre des réglages d'une zone dense ; aucune précision chiffrée pour UWB ou FTM.
 - WLSD 32-35 : itinérance entre contrôleurs : écrire « 802.11r or OKC, same group name » (les pages divergent sur l'authentification complète) ; même numéro de VLAN sur deux sous-réseaux : montrer VLAN, sous-réseaux et symptôme ; même sous-réseau sur deux VLAN : ne pas demander si cela marche ; troisième contrôleur ou retour à l'ancre : pas de question ; temps d'itinérance et limite dans l'énoncé ; noms de policy profile : dire ancre invités ou itinérance ; chiffrement différent des deux côtés : demander la cause, pas l'état exact.
 - Q-aitech-2a : 43 questions lues, calculs refaits, aucune erreur ; à comparer à la passe de correction : rule-never-broken avec 2.4.1 et valid-dates-wrong avec 2.4.2 (lot 2b).
+- Q-aitech-1b : 59 questions lues, calculs refaits, aucune erreur ; 27 supports visuels (46 %) au lieu d'un tiers, acceptés parce qu'ils décident de la réponse ; voisines à comparer à la passe de correction : sel-cost-with-engineer et 1a-corrections-change-ranking, resp-streaming-wait et 1a-report-takes-eleven-seconds.
