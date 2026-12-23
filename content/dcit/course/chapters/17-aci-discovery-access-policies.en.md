@@ -1,4 +1,4 @@
-Two groups of ACI tickets come before any tenant problem. In the first, a switch or a controller doesn't join the fabric. In the second, the fabric is healthy, but a leaf port refuses the VLAN of an EPG. In both cases, the process has a fixed order, and the APIC or the switch says where it stopped. This chapter covers objectives 1.4.1 and 1.4.2 with APIC 6.2(x). Chapter 18 covers the domain association of the EPG, VMM domains and contracts.
+Two groups of ACI tickets come before any tenant problem. In the first, a switch or a controller doesn't join the fabric. In the second, the fabric is healthy, but a leaf port refuses the VLAN of an EPG. In both cases, the process has a fixed order, and the APIC or the switch says where it stopped. The release is APIC 6.2(x). Chapter 18 covers the domain association of the EPG, VMM domains and contracts.
 
 <!-- section: discovery-checks | objectives: 1.4.1 -->
 ## Where did the discovery stop?
@@ -36,7 +36,9 @@ On the APIC, two commands complete the picture. `acidiag fnvread` lists the regi
 | The spines never appear | `show lldp neighbors` empty on the uplinks; versions differ | Physical link, or wrong release on the spine | Repair; copy the image and set the boot variable |
 | APIC 2 doesn't join | Setup values differ | Fabric name, fabric ID, TEP pool, infra VLAN, GiPo pool, cluster size and firmware must match APIC 1; its leaf must be registered | Run the setup again with the right values |
 | The cluster goes from Fully Fit to degraded and back | Both leaves show the **same** APIC interface as LLDP neighbor at different moments | Two cables in one port pair of the APIC (ETH2-1 and ETH2-2, or ETH2-3 and ETH2-4) | One cable per pair |
-| A port toward another ACI fabric is out of service | Fault F0454, with `fabric-domain-mismatch` and `infra-vlan-mismatch` | LLDP runs between two fabrics | Disable LLDP on this link |
+| Fault F0454 on a port toward another ACI fabric | `fabric-domain-mismatch` and `infra-vlan-mismatch` | LLDP runs between two fabrics. After an upgrade, the switch could try to join the other one | Disable LLDP on this link **before** the upgrade |
+| A spine in a new pod is not discovered | No leaf connected to it with LLDP, or no DHCP relay toward the APICs on the inter-pod network (IPN) | Its requests don't reach an APIC | Connect a leaf; on the IPN, one relay address for **each** APIC |
+| An APIC in another pod doesn't join | `podId` has the wrong value | Error in the setup | `acidiag touch setup`, then `acidiag reboot` |
 
 **Worked case.** Leaf103 comes from a lab fabric. It is cabled to both spines, but does not appear in Fabric Membership. The other leaves work, so the APICs and the spines do too. On its console:
 
@@ -48,7 +50,7 @@ wiringIssues : infra-vlan-mismatch
 
 The leaf has learned an infra VLAN that differs from the one this fabric sends. A switch in discovery keeps the **first** infra VLAN that it receives by LLDP, and this one received the VLAN of the lab. So it has no working path for its DHCP request. The link and the transceiver are good, because LLDP works on eth1/49. Registration is not the problem either: the APIC never received the request.
 
-The fix: disconnect the leaf from every wrong neighbor, run `acidiag touch clean`, then `reload`. Check the infra VLAN before you restore all the cables. Changing the infra VLAN of the fabric is not an option: that needs a complete rebuild.
+The fix: isolate the leaf, run `acidiag touch clean`, then `reload`. Cisco's procedure removes all the links except the one to the APIC. Leaf103 has no APIC, so keep one link to a registered spine of this fabric. Check the infra VLAN before you restore the other cables. Changing the infra VLAN of the fabric is not an option: that needs a complete rebuild.
 
 > **Exam trap.** `acidiag touch clean` removes the policy data. On an **APIC**, it keeps the network settings of the controller (fabric name, addresses), and `acidiag touch setup` removes both. A wrong TEP pool typed on APIC 2 therefore needs `touch setup`.
 
@@ -94,9 +96,9 @@ APIC1# moquery -c infraRtDomP | grep servers-phys
 APIC1#
 ```
 
-The EPG is associated with domain `servers-phys`. The domain has a pool, and the pool contains VLAN 1010: the EPG side is complete, as the fault text already suggested. The last command returns nothing, so no AAEP contains the domain. The fix is to add `servers-phys` to the AAEP that the policy group of eth1/13 uses. A second VLAN pool or a new static port would change nothing. Afterwards, `show vlan encap-id 1010 extended` on Leaf101 must list the EPG with Eth1/13.
+The EPG is associated with domain `servers-phys`. The domain has a pool, and the pool contains VLAN 1010: the EPG side is complete, as the fault text already suggested. The last command returns nothing, so no AAEP contains the domain. The fix is to add `servers-phys` to the AAEP that the policy group of eth1/13 uses. Afterwards, `show vlan encap-id 1010 extended` on Leaf101 must list the EPG with Eth1/13.
 
-> **Exam trap.** F0467 does not prove that the VLAN is absent from the port. By default, the APIC can raise the fault and still deploy the VLAN, so traffic may work. With **Enforce Domain Validation**, the VLAN is not programmed. On an existing fabric, the effect can come later, at the next upgrade or clean reload. Always check with `show vlan` on the leaf.
+> **Exam trap.** F0467 does not prove that the VLAN is absent from the port. By default, the APIC can raise the fault and still deploy the VLAN, so traffic may work. With **Enforce Domain Validation**, which can't be cleared once selected, the VLAN is not programmed. On an existing fabric, the effect can come later, at the next upgrade or clean reload. Always check with `show vlan` on the leaf.
 
 <!-- section: access-symptoms | objectives: 1.4.2 -->
 ## Access policy symptoms and causes
@@ -107,8 +109,7 @@ The EPG is associated with domain `servers-phys`. The domain has a pool, and the
 | Two servers with two links each, and one bundle doesn't form correctly | Both use the same vPC policy group | One policy group is one bundle | One policy group per vPC |
 | The port ignores the policy group | No selector covers it, or the interface profile is attached to no switch profile | Missing link between group and port | Add the selector or the profile |
 | One leaf has the setting, the other doesn't | The switch profile selects node 101 only | Wrong node selection | Add node 102 |
-| The second EPG with VLAN 1010 fails on Leaf101 and works on Leaf103 | `encap-already-in-use` on Leaf101 only | By default, one VLAN means one EPG per leaf | Another VLAN, or VLAN scope **Port Local** within its limits |
-| A LACP port is suspended | The port channel policy is LACP, the server sends no LACPDU | Same logic as chapter 14 | Configure LACP on the server, or a static channel on both sides |
+| The second EPG with VLAN 1010 fails on Leaf101 and works on Leaf103 | `encap-already-in-use` on Leaf101 only | By default, one VLAN means one EPG per leaf | Another VLAN, or VLAN scope **Port Local**: different ports, bridge domains and VLAN pools |
 
 **Overlapping VLAN pools.** This is the fault that appears after an upgrade. The leaf calculates the internal VXLAN identifier of a VLAN from the pool of its domain: base + (VLAN – first VLAN of the block). If base is 8492 and the block starts at 1500, VLAN 1501 becomes 8493. When the EPG has two domains whose **different** pools contain VLAN 1501, two leaves can choose different bases, and a reload can change the choice. Spanning tree BPDUs from external switches then no longer cross the fabric, and endpoint learning between vPC peers suffers.
 
@@ -126,4 +127,3 @@ The evidence is `show system internal epm vlan all` on both leaves: the same VLA
 - F0467: `invalid-vlan` means EPG side, `invalid-path` port side, `encap-already-in-use` another EPG on the leaf.
 - Test the chain link by link; the empty answer is the missing link. Then prove the repair with `show vlan` on the leaf.
 - One vPC policy group per vPC, and one explicit protection group per pair of leaves.
-- Two pools with the same VLAN are a delayed fault: it shows after a reload.

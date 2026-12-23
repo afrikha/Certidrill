@@ -53,6 +53,7 @@ Some mistakes write their name in the log:
 | `OSPF-4-AREA_ERR` | A packet for another area arrived: the two ends are not in the same area |
 | `OSPF-4-AUTH_ERR` | The authentication doesn't match |
 | `OSPF-4-DUPRID` | Another router on the interface uses our router ID |
+| `OSPF-4-SELF_LSA` | A newer copy of our own LSA arrived. Another router, perhaps far away, uses our router ID, or we have just rejoined the network |
 | `OSPF-5-ADJCHANGE` | The adjacency was established or lost: use its time to find the change that caused it |
 
 > **Exam trap.** INIT points to the direction you can't see from the switch where you are. If LEAF-1 shows INIT, LEAF-1 receives correctly. Look for the ACL or the fault that stops the hellos **from** LEAF-1.
@@ -105,9 +106,11 @@ interface Ethernet1/1
 
 **Fix.** Enter `mtu 9216` on the interface of SPINE-1. The neighbor must become `FULL/ -`, and the 9188-byte ping must pass.
 
-> **Exam trap.** `ip ospf mtu-ignore` also brings the adjacency up, but it only removes the check. The link still drops large packets, and VXLAN traffic would suffer from it. Choose it only if the question asks how to skip the check.
+> **Exam trap.** `ip ospf mtu-ignore` also brings the adjacency up, but it only removes the check. The link still drops large packets, and VXLAN traffic would suffer from it.
 
-A special case gives the same states with equal MTUs: a router behind a vPC that peers with the SVIs of both vPC switches while `peer-gateway` is configured. The packet for one peer can arrive on the other one, which routes it and decrements its TTL of 1. The remedy is `layer3 peer-router` (chapter 15).
+Equal interface MTUs don't exclude an MTU problem: a Layer 2 switch in the path can have a lower one. The large ping fails, and `mtu-ignore` changes nothing.
+
+A special case gives the same states with equal MTUs and good pings: a router behind a vPC that peers with the SVIs of both vPC switches while `peer-gateway` is configured. The packet for one peer can arrive on the other one, which routes it and decrements its TTL of 1. The remedy is `layer3 peer-router` (chapter 15).
 
 <!-- section: ospf-routes | objectives: 1.1.1 -->
 ## The neighbor is FULL, but the route is missing
@@ -127,7 +130,7 @@ A FULL neighbor proves that the databases are synchronized. It doesn't prove wha
 
 **Short case.** After a maintenance window, LEAF-1 is FULL with both spines, but every remote leaf loopback has a single next hop, SPINE-2. `show running-config ospf` on SPINE-1 contains `max-metric router-lsa`. The command advertises the links of SPINE-1 with the maximum cost, so other routers avoid it for transit. The FULL state excludes an MTU or hello problem. The fix is `no max-metric router-lsa` on SPINE-1.
 
-> **Exam tip.** `restart ospf UNDERLAY` removes **all** neighbors of the instance. Don't choose it when a single neighbor or a single prefix is affected.
+> **Exam tip.** `restart ospf UNDERLAY` removes **all** neighbors of the instance. Don't choose it when a single neighbor or prefix is affected.
 
 <!-- section: ospfv3 | objectives: 1.1.1 -->
 ## What changes with OSPFv3
@@ -139,7 +142,7 @@ The states and their meaning are the same. The evidence is read with `show ipv6 
 | The interface needs a valid IPv6 address before OSPFv3 starts on it | No neighbor on a link where OSPFv2 is FULL | No IPv6 address in the interface configuration. Add it |
 | Packets carry an instance ID (0 by default), and a different value is dropped | No neighbor, although the link-local ping works | `ospfv3 instance` on one end only. Use the same value |
 | The hello has no subnet mask, and neighbors talk over link-local addresses | None: two ends with different global prefixes can be neighbors | Don't look for the cause of a missing neighbor in the global prefix |
-| Authentication and encryption use IPsec, set on the process, the area or the interface; the interface setting wins | No neighbor after security was enabled on one end | `show ospfv3 interface`, `show ospfv3 process`: compare the SPI, the algorithm and the key |
+| Authentication and encryption use IPsec, set on the process, the area or the interface. The interface setting wins over the area, and the area over the process | No neighbor after security was enabled on one end | `show ospfv3 interface`, `show ospfv3 process`: compare the SPI, the algorithm and the key |
 
 An MTU mismatch also blocks the adjacency, and `ospfv3 mtu-ignore` skips the check. Redistribution, default route and summaries are under `address-family ipv6 unicast`: look there when an external IPv6 route is missing.
 

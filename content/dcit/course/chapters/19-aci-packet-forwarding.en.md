@@ -58,7 +58,7 @@ Key not found in repo
 - The link of the controller is good: its own traffic passes and repairs the situation.
 - The leaf sends an unknown MAC address to the proxy, as configured. The spine has no entry and drops the frame. Glean cannot help, because unicast routing is off.
 
-The fix is **L2 Unknown Unicast: Flood** for a bridge domain that has silent hosts and no routing. The change flushes the endpoints and interrupts traffic: plan it. With a gateway in ACI, unicast routing and a subnet would let the fabric glean the host instead.
+The fix is **L2 Unknown Unicast: Flood** for a bridge domain that has silent hosts and no routing. The change interrupts traffic in the bridge domain: plan it. With unicast routing and a subnet, the fabric could glean the host, but only for a routed packet or an ARP request, not for a frame sent to an unknown MAC address.
 
 > **Exam trap.** Hardware proxy does not flood after a miss.
 
@@ -78,9 +78,9 @@ Each bridge domain has a multicast group address, the **GIPo** (`bcastP` in clas
 <!-- section: multicast | objectives: 1.4.5 -->
 ## Multicast inside and between bridge domains
 
-**In one bridge domain**, IGMP snooping is on by default. A leaf sends a group to the ports that reported it. A group without a report on the leaf is *unknown*. With **Flood**, it goes everywhere; with **Optimized Flood**, it goes only to multicast router ports. Reports must be refreshed, so without a PIM router the bridge domain needs a querier. It takes two settings: **Enable querier** in the IGMP snooping policy, and **Querier IP** on the bridge domain subnet. The default policy has no querier.
+**In one bridge domain**, IGMP snooping is on by default. A leaf sends a group to the ports that reported it. A group without a report on the leaf is *unknown*. The bridge domain setting **Flood** or **Optimized Flood** decides which switches flood it, and the list depends on the switch hardware. It doesn't replace the querier that IGMP snooping needs: without a PIM router or a querier, the group can be discarded silently. The querier takes two settings: **Enable querier** in the IGMP snooping policy, and **Querier IP** on the bridge domain subnet. The default policy has no querier.
 
-**Between subnets**, multicast must be enabled on the VRF first, then on each bridge domain and L3Out. It is off by default. Each border leaf needs its own loopback, reachable from outside. Once PIM is on a bridge domain, the querier is automatic: do not add the snooping querier.
+**Between subnets**, multicast must be enabled on the VRF first, then on each bridge domain and L3Out. It is off by default. Each border leaf needs its own loopback, reachable from outside. Once PIM is on a bridge domain, the querier is automatic: do not add the snooping querier. When source and receivers are in different VRFs, each leaf with the receiver VRF also needs the source VRF.
 
 | Symptom | Evidence | Cause | Fix |
 | --- | --- | --- | --- |
@@ -90,7 +90,7 @@ Each bridge domain has a multicast group address, the **GIPo** (`bcastP` in clas
 | PIM through a vPC to the router | The L3Out uses an SVI on a vPC | Not supported for Layer 3 multicast | Routed interface or Layer 3 port channel |
 | One border leaf answers `Group not found` | The other border leaf has the route | Normal: only the elected *stripe winner* holds it | Read the other leaf |
 
-**Worked case.** A radio station uses 239.10.10.10 between two EPGs of one bridge domain, with Optimized Flood and no PIM. Unicast works between the hosts. The receiver on Leaf102 gets no stream. The administrator has already selected **Enable querier** in a new snooping policy and attached it. On Leaf102, `show ip igmp snooping querier` and `show ip igmp snooping group` are both empty, and `moquery -c fvSubnet` shows no `querier` control on the subnet. The policy alone gives no source address, so no query leaves the leaf, no report is recorded, and Optimized Flood has no port for the group. Select **Querier IP** on the subnet. A contract would change nothing: contracts do not filter multicast in a bridge domain.
+**Worked case.** A radio station uses 239.10.10.10 between two EPGs of one bridge domain, without PIM. Unicast works between the hosts. The receiver on Leaf102 gets no stream. The administrator has already selected **Enable querier** in a new snooping policy and attached it. On Leaf102, `show ip igmp snooping querier` and `show ip igmp snooping group` are both empty, and `moquery -c fvSubnet` shows no `querier` control on the subnet. The policy alone gives no source address, so no query leaves the leaf, and the group is silently discarded. Select **Querier IP** on the subnet. A contract would change nothing: contracts do not filter multicast in a bridge domain.
 
 <!-- section: intermittent | objectives: 1.4.5 -->
 ## Intermittent loss

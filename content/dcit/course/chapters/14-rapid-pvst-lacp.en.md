@@ -1,4 +1,4 @@
-A link that is up but carries nothing is a typical Layer 2 ticket. On a Nexus switch, two protocols can hold it back: spanning tree, which blocks a port in one or more VLANs, and LACP, which refuses to bundle a member. Both say why, if you use the right command. The exam topics write "RSTP+" for what NX-OS calls Rapid PVST+. This chapter covers objectives 1.2.1 and 1.2.2 on Nexus 9000 switches with NX-OS 10.6(x). Chapter 15 covers the vPC on top of these port channels.
+A link that is up but carries nothing is a typical Layer 2 ticket. Two protocols can hold it back: spanning tree, which blocks a port in one or more VLANs, and LACP, which refuses to bundle a member. The exam topics write "RSTP+" for what NX-OS calls Rapid PVST+. The examples use Nexus 9000 switches with NX-OS 10.6(x). Chapter 15 covers the vPC.
 
 <!-- section: stp-evidence | objectives: 1.2.1 -->
 ## Is it a normal block or a fault?
@@ -13,7 +13,7 @@ In a fault, the state is `BKN*` (broken) and the `Type` column names an inconsis
 | `*LOOP_Inc` | `STP-2-LOOPGUARD_BLOCK` | BPDUs from the designated bridge stopped, perhaps a one-way link | Automatic |
 | `*ROOT_Inc` | `STP-2-ROOTGUARD_BLOCK` | A neighbor claims to be a better root | Automatic |
 | `*PVID_Inc` | `STP-2-BLOCK_PVID_PEER` or `_LOCAL` | The native VLAN differs between the ends | Automatic |
-| – | `STP-2-DISPUTE_DETECTED` | The peer sends inferior BPDUs as a designated port: perhaps it does not hear us | Automatic |
+| – | `STP-2-DISPUTE_DETECTED` | The peer sends inferior BPDUs as a designated port: perhaps it does not hear us. Find why it receives no BPDU | Automatic |
 | – | `STP-2-BLOCK_BPDUGUARD` | A BPDU arrived on a port with BPDU guard; the interface is shut down | **Manual** |
 
 Work in this order:
@@ -67,6 +67,8 @@ The fix is `spanning-tree port type network` on ACC-3, or type normal on N9K-1 i
 | Loop between two switches that run spanning tree | `BPDU: sent 0, received 0` on their link | BPDU filter set on the interface | Remove the filter |
 | Flooding and short interruptions | Topology change counter grows | A link flaps, or a host port is not an edge port | Go back to the origin (below) |
 | MST switch blocks its port to a Rapid PVST+ switch | `STP-2-PVSTSIM_FAIL` with a VLAN and a root | The roots are not all on the same side | Align the priorities |
+| Same, as soon as Rapid PVST+ BPDUs arrive | `no spanning-tree mst simulate pvst global` in the configuration | PVST simulation, on by default, was disabled | Enable it again, globally or on the port |
+| A whole port channel blocked by loop guard, all its members up | `STP-2-LOOPGUARD_BLOCK` for the port channel | BPDUs use only the first operational member, and this link works in one direction only | Repair this link |
 
 **Root guard or loop guard?** Root guard protects against a better root, loop guard against silence. One port can't have both.
 
@@ -139,12 +141,16 @@ So nothing answers on this link: the server administrator confirms that only the
 | --- | --- | --- | --- |
 | No member bundled, no LACPDU received | Neighbor has `channel-group 20` alone | The default mode is `on`, static | `mode active` on both sides |
 | No member bundled, LACP on both sides | Both are `passive` | Nobody starts | One side `active` |
-| One member suspended, but LACPDUs arrive | Speed, duplex, MTU, port mode or VLANs differ from the bundle | Incompatible member | Correct it; `show port-channel compatibility-parameters` lists the checks |
+| One member suspended, but LACPDUs arrive | Speed, duplex, MTU, port mode, VLANs, flow control, storm control, SPAN use or media type differ from the bundle | Incompatible member | Correct it; `show port-channel compatibility-parameters` lists the checks |
 | Only some members bundle | `show lacp neighbor` prints two system IDs; the LAG IDs differ | Cables go to two switches that don't act as one system | Recable, or build a vPC pair (chapter 15) |
 | Port channel down, one member still has link | Flag `M`, `lacp min-links 2` | Fewer active members than the minimum | Repair the other link |
 | The fifth cable carries nothing | Flag `H`, `lacp max-bundle 4` | Normal: hot standby | None, or raise the limit |
+| The wrong links are in standby | Their `lacp port-priority` is above the default, 32768 | A **higher** value is a lower priority | A lower value on the preferred links |
+| Short loss when a member is shut down, neighbor not a Nexus switch | `lacp graceful-convergence`, on by default | It can delay the shutdown of the port and lose traffic from this neighbor | `no lacp graceful-convergence` |
 
-**State bits.** A bundled port shows state `0x3d`: synchronization, collecting and distributing are set. If the partner's synchronization bit stays at 0, LACPDUs arrive but the partner doesn't accept the bundle. Look at the partner's configuration.
+The port channel must be shut down before you change `lacp graceful-convergence` or `lacp suspend-individual`.
+
+**State bits.** The state is a sum: active mode 0x01, short timeout 0x02, aggregatable 0x04, synchronization 0x08, collecting 0x10, distributing 0x20, defaulted 0x40, expired 0x80. A bundled port in active mode shows `0x3d`: 0x01 + 0x04 + 0x08 + 0x10 + 0x20. Defaulted means that the partner values are defaults, not received. If the partner's synchronization bit stays at 0, LACPDUs arrive but the partner doesn't accept the bundle. Look at the partner's configuration.
 
 > **Exam trap.** `channel-group 20 force` does not repair everything. Speed, duplex and flow control must still match, and it doesn't make a silent neighbor send LACPDUs.
 

@@ -10,7 +10,7 @@ An L3Out can fail in four places: the adjacency with the external router, the di
 | 3. Does the external router have the internal subnet? | On the external router, then on the border leaf | The subnet is learned from the border leaf |
 | 4. Is the packet permitted? | On the non-border leaf: deny log, `show zoning-rule` | A rule between the EPG and the external EPG |
 
-Questions 1 to 3 are routing, question 4 is policy. If both routes exist, stop changing route options. With the default enforcement direction (ingress), look for the rule on the leaf of the server, not on the border leaf.
+Questions 1 to 3 are routing, question 4 is policy. With the default enforcement direction (ingress), look for the rule on the leaf of the server, not on the border leaf.
 
 > **Exam trap.** ICMP to the border leaf address proves the link, nothing more. It does not test the route on the server leaf, the return route or the contract.
 
@@ -46,14 +46,15 @@ Set the MTU of the L3Out interface to 1500. The new value is used only when the 
 <!-- section: bgp-eigrp | objectives: 1.4.6 -->
 ## BGP, EIGRP and static routes
 
-BGP does not start on the leaves until the fabric has a BGP route reflector policy with its AS number, applied through the pod policy group and the pod profile. The policy is not only for the inside of the fabric: without it, a BGP L3Out has no BGP process.
+BGP does not start on the leaves until the fabric has a BGP route reflector policy with its AS number, applied through the pod policy group and the pod profile. Without it, a BGP L3Out has no BGP process.
 
 | Evidence | Cause | Fix |
 | --- | --- | --- |
 | BGP does not run on the leaf at all | Route reflector policy missing or not applied to the pod | Complete the policy, the pod policy group and the pod profile |
 | State `Idle` or `Active`, `iping` to the peer fails | No route to the peer address, frequent with loopback peering | Static route or OSPF to the peer loopback |
 | `Active`, `iping` works | Wrong peer address, remote AS or source of the session | Compare the peer profile with the router |
-| eBGP between loopbacks, route present, no session | TTL of 1 | Raise the EBGP multihop TTL |
+| eBGP between loopbacks, route present, no session | TTL of 1 | Raise the EBGP multihop TTL, or select **Disable Connected Check** if the router is directly connected |
+| Router on a vPC, no session with the shared secondary address | BGP sessions start only from the primary address of an interface | One session with the primary address of each leaf |
 | EIGRP neighbor goes up and down | MTU mismatch: large topology packets are lost | Same MTU |
 | Static route through an SVI still present after the link failed | **Auto State** is disabled by default, so the SVI stays up | Enable Auto State, or use BFD on the route |
 | Router on a vPC with a static route loses the fabric when one leaf fails | Its next hop is the primary address of that leaf | Next hop: the shared secondary address |
@@ -93,9 +94,12 @@ Check four conditions: a contract between the EPG and the external EPG, the L3Ou
 | Route present with `tag 4294967294` | The subnet is not Advertised Externally | Change the scope |
 | Route present without that tag, absent from the route map | No L3Out association, or a deny in the `default-export` route profile | Associate the L3Out; correct the profile |
 | Route map good, OSPF area is a stub | External LSAs do not enter a stub area | NSSA or regular area |
+| Same, area is an NSSA; the router gets only a default route | **Send Redistributed LSAs into NSSA Area** is not selected | Select it |
 | Other subnets leave, over the same L3Out | The adjacency and the area are good | Compare the two bridge domains |
 
-The tag is the quickest proof of this chapter. It separates a wrong scope from a missing association without opening the APIC.
+The tag 4294967294 is the quickest proof of this chapter. It separates a wrong scope from a missing association without opening the APIC.
+
+**Transit routes** have another tag, 4294967295 by default: the route tag of the VRF. ACI discards a route that comes back with its own tag. Two fabrics that exchange transit routes through routers that keep the tags therefore need different route tag policies.
 
 > **Exam trap.** A contract looks like a policy matter, but here it moves a route: without it, the border leaf may never receive the bridge domain subnet, so it has nothing to announce.
 
@@ -109,7 +113,9 @@ An external EPG classifies addresses by its subnets with the scope **External Su
 | One external network is dropped, the others pass | Deny log with its addresses; no prefix covers it in `show system internal policy-mgr prefix` | The prefix is in no external EPG | Add it with the classification scope |
 | All external networks are dropped, routes present | The subnets have only route control scopes | These scopes never classify packets | Add External Subnets for the External EPG |
 | Traffic is matched by the contract of another L3Out | A more specific prefix exists in another external EPG of the VRF | Longest match per VRF | Correct the prefixes |
-| F0467 when a prefix is added | The same prefix is in another external EPG of the VRF | One owner per prefix | Remove one |
+| F0467 when a prefix is added | `prefix-entry-already-in-use`: another external EPG of the VRF has the prefix | One owner per prefix. Exception: 0.0.0.0/0 is accepted in several | Remove one |
+| The router itself reaches a server, the networks behind it don't | Source address in the subnet of the L3Out interface | This subnet has class 1, which bypasses contracts | Test from a network behind the router |
+| L3Out shared with another VRF: no route or no policy there | The prefix has only the classification scope | Two scopes missing | **Shared Route Control Subnet** for the route, **Shared Security Import Subnet** for the class |
 | An external network reaches an EPG without a contract | 0.0.0.0/0 in two external EPGs | See the case | Specific prefixes |
 
 **Worked case.** In `Prod:VRF1`, `Ext-Partner` (10.60.0.0/16 behind it) has a contract with `App2` only, and `Ext-WAN` with `App1` only. A partner host pings `App1` with success. Both external EPGs contain only 0.0.0.0/0. On the leaf, `contract_parser.py --vrf Prod:VRF1` shows that the rule with hits permits traffic from the VRF itself, class 49153, to `App1`.

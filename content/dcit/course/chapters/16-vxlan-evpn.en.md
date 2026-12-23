@@ -1,4 +1,4 @@
-In a VXLAN EVPN fabric, "host A can't reach host B" can come from five places: the underlay, the BGP EVPN sessions, the NVE interface, the EVPN routes or the packets themselves. Each layer depends on the one below, and each has its own commands. This chapter covers objective 1.3.1 on Nexus 9000 switches with NX-OS 10.6(x). BGP sessions in general are in chapter 12, vPC failures in chapter 15. In the examples, each switch uses loopback0 (10.0.0.x) for BGP and loopback1 (10.0.1.x) as VTEP address.
+In a VXLAN EVPN fabric, "host A can't reach host B" can come from five places: the underlay, the BGP EVPN sessions, the NVE interface, the EVPN routes or the packets themselves. Each layer depends on the one below, and each has its own commands. The release is NX-OS 10.6(x). BGP sessions in general are in chapter 12, vPC failures in chapter 15. In the examples, each switch uses loopback0 (10.0.0.x) for BGP and loopback1 (10.0.1.x) as VTEP address.
 
 <!-- section: evpn-layers | objectives: 1.3.1 -->
 ## Five layers, five questions
@@ -29,14 +29,15 @@ Then go up the layers. A healthy fabric answers as follows:
 <!-- section: evpn-underlay-sessions | objectives: 1.3.1 -->
 ## Underlay and EVPN sessions
 
-BGP uses one loopback and the NVE interface another. So a leaf can have perfect EVPN sessions and an unreachable VTEP address. This is the most frequent trap of this layer.
+BGP uses one loopback and the NVE interface another. So a leaf can have perfect EVPN sessions and an unreachable VTEP address.
 
 | Symptom | Evidence | Cause | Fix |
 | --- | --- | --- | --- |
 | EVPN session never established, IPv4 underlay fine | No EVPN capability on one side | `nv overlay evpn` or `address-family l2vpn evpn` missing, often on the spine | Add them; spines need them although they have no NVE interface |
 | Sessions up with a spine, but leaves don't receive each other's routes (iBGP) | The spine has the routes, the leaves don't | `route-reflector-client` missing under the EVPN address family | Add it for each leaf |
 | Same symptom with eBGP | The spine has no VNI of its own | The spine drops routes that match no local import route target | `retain route-target all` on the spine |
-| Same symptom, all leaves in one AS (eBGP) | The leaf AS is already in the path | AS loop prevention | `disable-peer-as-check` on the spine, `allowas-in` on the leaves |
+| Routes arrive with the spine as next hop (eBGP), traffic is lost | The next hop isn't the remote VTEP | By default, an eBGP speaker writes its own address | On the spine, a route map with `set ip next-hop unchanged` toward each EVPN neighbor |
+| Leaves don't receive the routes, all leaves in one AS (eBGP) | The leaf AS is already in the path | AS loop prevention | `disable-peer-as-check` on the spine, `allowas-in` on the leaves |
 | Routes arrive without route target | No `RT:` in the `Extcommunity` line | `send-community extended` missing toward the neighbor | Add it on every EVPN neighbor, spines included |
 | Large packets lost, small pings fine | Ping between the VTEP loopbacks with the DF bit set fails above a size | VXLAN adds 50 bytes; one link still has MTU 1500 | At least 1550 on every link; 9216 recommended |
 
@@ -97,12 +98,12 @@ Between two leaves, routed traffic uses the L3VNI of the VRF, not the VNI of eit
 | --- | --- | --- |
 | L3VNI `Down` or absent in `show nve vni` | VLAN or SVI of the L3VNI missing or shut down | Create the VLAN with its `vn-segment`, the SVI in the VRF with `ip forward`, `no shutdown` |
 | L3VNI absent, SVI up | `member vni 50001 associate-vrf` missing under `nve1`, or `vni 50001` missing in the VRF | Add the missing one |
-| L3VNI up, no remote /32 in the VRF | `route-target both auto evpn` missing in the VRF, or different L3VNIs | Same L3VNI and route targets on all leaves |
+| L3VNI up, no remote /32 in the VRF | `route-target both auto evpn` missing in the VRF, or different L3VNIs, because the automatic value contains the VNI | Same L3VNI and route targets on all leaves |
 | Host routes present, external networks absent | No type 5 route: the prefix is not in the BGP table of the VRF on the border leaf, or is not advertised to EVPN | Redistribute or advertise it there |
 
 With the new L3VNI mode (`vni 50001 l3` in the VRF), there is no VLAN and no SVI. Their absence is then normal. Shut and re-enable the VRF, not the VNI interface.
 
-**Anycast gateway.** All leaves need the same `fabric forwarding anycast-gateway-mac`, and each SVI of an extended VLAN needs `fabric forwarding mode anycast-gateway`. If one leaf has another MAC address, its own hosts work. A virtual machine that moves there keeps the old gateway MAC address in its ARP cache, and loses the other subnets only.
+**Anycast gateway.** All leaves need the same `fabric forwarding anycast-gateway-mac`, and each SVI of an extended VLAN needs `fabric forwarding mode anycast-gateway`. If one leaf has another MAC address, its own hosts work. A virtual machine that moves there keeps the old gateway MAC address in its ARP cache, and loses the other subnets only. Routing protocol adjacencies on these SVIs are not supported.
 
 <!-- section: evpn-bum-dataplane | objectives: 1.3.1 -->
 ## BUM traffic, ARP and duplicate hosts
@@ -141,7 +142,7 @@ Shutting NVE or its loopback on one peer only is not a supported test: it makes 
 - Order: underlay route to the VTEP, EVPN session, NVE peer and VNI, EVPN route, tenant route, then packets.
 - EVPN sessions up do not prove that the VTEP loopback is reachable: they use another loopback.
 - `RT:` decides the import. Automatic values contain the ASN, so eBGP needs manual ones; no `RT:` means `send-community extended` is missing.
-- eBGP spines need `retain route-target all`; iBGP spines need `route-reflector-client`.
+- eBGP spines need `retain route-target all` and an unchanged next hop; iBGP spines need `route-reflector-client`.
 - Failure between subnets only: L3VNI. Large packets only: MTU, 50 bytes of overhead.
 - BUM needs a PIM tree that includes the NVE loopback, or type 3 routes with ingress replication.
 - ARP suppression needs the anycast gateway on the VTEP and the same setting everywhere.
