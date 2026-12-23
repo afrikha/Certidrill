@@ -7,16 +7,12 @@ Cisco describes an antenna with three properties: **gain**, **direction** and **
 
 The reference is the **isotropic antenna**. It is a theoretical point that radiates equally in all directions, like a perfect sphere. Its gain is 0 dBi. A real antenna takes energy from some directions and sends it to others. **Gain** says how much stronger the signal is in the best direction, compared with the reference.
 
-Think of a balloon. Press it from above and below: it gets wider at the sides, but it holds the same amount of air.
-
 Two units exist:
 
 | Unit | Compared with | Relation |
 | --- | --- | --- |
 | **dBi** | Isotropic antenna | Used in EIRP calculations and by the US regulator |
 | **dBd** | Half-wave dipole | 0 dBd = 2.14 dBi |
-
-To convert from dBd to dBi, add 2.14 (chapter 12).
 
 Gain is **passive** and works **in both directions**. The antenna concentrates the signal that the AP sends, and it also collects more of the signal that comes from clients in the same direction. This is a real difference with transmit power:
 
@@ -61,7 +57,7 @@ More gain means a narrower beam. For an omnidirectional antenna, the horizontal 
 | Antenna (Cisco examples) | Gain | Horizontal beamwidth | Vertical beamwidth |
 | --- | --- | --- | --- |
 | Dipole | 2.14 dBi | 360 degrees | 75 degrees |
-| Dual-band omnidirectional, in 5 GHz | 7 dBi | 360 degrees | 30 degrees |
+| Dual-band omnidirectional, in 2.4 GHz | 4 dBi | 360 degrees | 30 degrees |
 | Omnidirectional, 5 GHz | 8 dBi | 360 degrees | 16 degrees |
 | Patch, 5 GHz | 14 dBi | 25 degrees | 29 degrees |
 
@@ -112,12 +108,14 @@ The result is only geometry. The level at the edge also depends on power, distan
 
 Both ends of a link should use the **same polarization**. If one antenna is turned by 90 degrees, the receiver loses part of the signal. The effect is strong on an outdoor link between two fixed antennas with a clear view. Indoors, reflections change the polarization of the waves, and users hold phones at any angle, so it matters less.
 
+Two point-to-point links side by side can use opposite polarizations, vertical on one and horizontal on the other. Each link then receives less of its neighbor.
+
 Many antennas are **polarization-diverse**: one housing contains vertical and horizontal elements. Modern APs use several radio chains, and each chain needs its own element:
 
 - **MIMO** sends or receives with several antennas (chapter 22). A radio with four chains needs an antenna with four elements for its band, or four separate antennas.
 - With **maximal ratio combining (MRC)**, the AP combines what its antennas receive. Four receive antennas can give about 6 dB: 10 x log10(4). This helps the AP to hear weak clients.
 
-All the elements of one radio must cover **the same area**. They work together on one cell. One antenna in the corridor and the other in the meeting room isn't a way to cover two rooms: each room would receive only a part of the chains.
+All the elements of one radio must cover **the same area**. They work together on one cell. One antenna in the corridor and the other in the meeting room isn't a way to cover two rooms: each room would receive only a part of the chains. The two antennas of a diversity pair (chapter 11) also need the same type and the same gain.
 
 > **Exam trap.** On an outdoor bridge, distance and gain are right but the signal is much lower than calculated. Check the alignment and the polarization at both ends before you raise the power.
 
@@ -136,7 +134,8 @@ All the elements of one radio must cover **the same area**. They work together o
 Rules that come back in the Cisco deployment guides:
 
 - **Height.** A usual distance between the AP and its users is 10 to 15 feet (about 3 to 4.5 m). Above 18 feet (5.5 m), Cisco asks you to test the connection during installation.
-- **Orientation.** Internal antennas are designed for one position. An indoor AP made for the ceiling radiates down and around. On a wall, its pattern turns by 90 degrees, and part of the signal goes to the floors above and below.
+- **Orientation.** Internal antennas are designed for one position. An indoor AP made for the ceiling radiates down and around. On a wall, its pattern turns by 90 degrees, and part of the signal goes to the floors above and below. Cisco's 9120 guide advises against it without a right-angle mount; Meraki accepts it, if you check the coverage charts first.
+- **Tilt.** Tilt a directional antenna on a wall toward the floor, but not straight down: its range would be short.
 - **Metal.** A metal object close to the antenna changes its pattern. Keep ducts, cable trays and metal tiles away.
 - **Stock.** In a warehouse, survey when the shelves are full. Goods absorb and reflect the signal.
 - **Spacing.** Keep APs with internal antennas at least 2 m apart.
@@ -152,9 +151,14 @@ An AP with external antennas gives more choice, and more ways to make a mistake:
 
 - **Cable loss.** Loss grows with length and with frequency. For one 50-foot cable, Cisco lists 3.4 dB in 2.4 GHz and 5.75 dB at 5.8 GHz. A long cable can remove the whole benefit of the antenna. Keep the cable short, and move the AP instead.
 - **Power limit.** A higher gain raises the EIRP. The transmit power may have to go down so that the total stays legal in the country.
-- **Certified models.** Use the antennas that are certified for the AP. With others, compliance becomes the customer's responsibility. **Self-identifying antennas** tell the AP which model is connected.
+- **Certified models.** Use the antennas that are certified for the AP. With others, compliance becomes the customer's responsibility.
 - **6 GHz.** In the United States, a low-power indoor AP must have a permanently attached antenna. External antennas in 6 GHz need standard power, with frequency coordination (chapter 21).
 - **Every port.** Connect all the ports that the radio uses. A missing antenna removes a chain, which lowers MIMO and MRC performance.
+- **Declared gain.** A **self-identifying antenna** gives its gain to an AP that supports this function, and nothing has to be configured. For the others, declare the gain. A wrong value can put the EIRP above the limit. On the Meraki dashboard, select the installed antenna model. On a Catalyst 9800, the unit is 0.5 dBi, from 0 to 40, so 16 means 8 dBi:
+
+```text
+WLC-1# ap name AP1 dot11 5ghz slot 1 antenna ext-ant-gain 16
+```
 
 <!-- section: key-points -->
 ## Key points

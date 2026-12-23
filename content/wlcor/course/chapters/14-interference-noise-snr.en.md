@@ -23,11 +23,9 @@ Cisco's Meraki documentation gives these targets:
 | Data network | 20 dB or more |
 | Voice, high density | 25 dB or more |
 
-When the signal comes close to the noise floor, frames arrive damaged. The receiver sends no acknowledgment and the sender transmits again. Retries use airtime, so every device on the channel gets slower. The sender also moves to a simpler modulation, with a lower data rate. Chapter 22 gives the SNR that the fastest modulations need.
+When the signal comes close to the noise floor, frames arrive damaged. The receiver sends no acknowledgment and the sender transmits again. Retries use airtime, so every device on the channel gets slower. The sender also moves to a simpler modulation, with a lower data rate.
 
 > **Exam trap.** A less negative noise value is worse. A noise floor of -80 dBm is ten times more noise power than -90 dBm, and it takes 10 dB from the SNR.
-
-> **Exam tip.** The Meraki dashboard shows the signal quality of a client as an SNR in dB. To find the RSSI, add the noise floor: -92 dBm + 28 dB = -64 dBm.
 
 <!-- section: what-changes-snr | objectives: 1.2.4 -->
 ## What raises or lowers the SNR
@@ -65,7 +63,7 @@ The RSSI never changed, but the link lost 11 dB of margin. It is now below the v
 | **Adjacent-channel** | Wi-Fi devices on **different but overlapping** channels | They may not detect each other, so they transmit together and frames are damaged | Channels that don't overlap: 1, 6 and 11 in 2.4 GHz |
 | **Non-Wi-Fi** | Microwave oven, Bluetooth, cordless phone, video camera, Zigbee, radar | The device ignores the 802.11 rules; the noise rises or the channel looks busy | Find and remove the source, or change channel or band |
 
-**Co-channel interference is mostly contention.** An 802.11 device listens before it transmits (clear channel assessment). When it hears another transmission, it waits. Two APs on channel 36 that hear each other share the capacity of one channel. SNR stays good, but each device waits longer.
+**Co-channel interference is mostly contention.** An 802.11 device listens before it transmits (clear channel assessment). When it hears another transmission, it waits. Two APs on channel 36 that hear each other share the capacity of one channel. SNR stays good, but each device waits longer. An AP can announce how busy its channel is in its beacons: the channel utilization of the QBSS load element goes from 0 to 255, so 128 means about 50 %.
 
 **Adjacent-channel interference is mostly corruption.** With channels 1 and 3, a device can miss the other transmission during its check. Both transmit, and part of the energy falls into the other channel. The frames must be sent again. Two APs on channel 1 at least take turns.
 
@@ -82,7 +80,7 @@ In 5 GHz, 20 MHz channels touch each other without overlapping. Radios that are 
 
 A normal Wi-Fi card decodes 802.11 frames. Naming another source, such as a video camera, needs spectrum analysis.
 
-**On a Catalyst 9800**, CleanAir uses the spectrum hardware of the AP. It identifies the type of the device, its duty cycle and its severity, and gives each channel an **air quality** index from 0 to 100. High is good: 100 is perfect, and Cisco calls a value above 85 good. Each detected interferer lowers it.
+**On a Catalyst 9800**, CleanAir uses the spectrum hardware of the AP. It identifies the type of the device, its duty cycle and its severity, and gives each channel an **air quality** index from 0 to 100. A perfect channel has 100, and Cisco calls a value above 85 good. Each detected interferer lowers it.
 
 ```text
 WLC-1(config)# ap dot11 5ghz cleanair
@@ -92,14 +90,20 @@ WLC-1# show ap dot11 5ghz cleanair air-quality summary
 WLC-1# show ap dot11 5ghz cleanair air-quality worst
 ```
 
-An AP in local mode reports on the channel that it serves. An AP in monitor mode reports on several channels, but serves no client. CleanAir can also start a channel change when air quality falls below a threshold: this is event-driven RRM, disabled by default (RRM is in chapter 23).
+An AP in local mode reports on the channel that it serves. An AP in monitor mode reports on several channels, but serves no client.
+
+CleanAir also helps RRM (chapter 23) to choose channels:
+
+- **Event-driven RRM**, disabled by default, changes the channel of an AP in local mode at once when air quality falls below a threshold: 35 with low sensitivity, 50 with medium, 60 with high.
+- **Rogue contribution**, also disabled by default, lets a busy rogue AP trigger the same change. The default threshold is a duty cycle of 80 %. Air quality alone doesn't show this Wi-Fi traffic.
+- **Persistent device avoidance** remembers sources that come back regularly, such as a microwave oven, and avoids their channel between two appearances.
 
 **On the Meraki dashboard**, the **RF spectrum** page shows, for APs with a dedicated scanning radio, the channel utilization of each band and the neighboring APs. It separates neighbors on the same channel from those with some overlap.
 
 <!-- section: rogue-access-points | objectives: 1.2.2 -->
 ## What a rogue access point is
 
-For a Catalyst 9800, a **rogue** is any device that the wireless network detects and doesn't manage. The word describes a status, not an intention: many rogues are simply the neighbors' APs.
+For a Catalyst 9800, a **rogue** is any unauthorized network device: the wireless network detects it but doesn't manage it. Many rogues are simply the neighbors' APs.
 
 | Situation | Risk |
 | --- | --- |
@@ -110,14 +114,12 @@ For a Catalyst 9800, a **rogue** is any device that the wireless network detects
 
 A **rogue client** is a client seen with a rogue AP. An **ad hoc rogue** is a network between clients without an AP.
 
-Even a harmless rogue transmits on your channels: it adds contention like any other AP.
-
-The most serious case is a rogue on the **wired network**. The 9800 then sets the state **Threat** and classifies it as **Malicious** automatically, whatever the rules say. The dashboard separates the same case in **Air Marshal** as **Rogue SSIDs** (seen on the LAN), apart from **Other SSIDs** (interfering networks) and **Spoofs** (impersonation).
+The most serious case is a rogue on the **wired network**. The 9800 then sets the state **Threat** and classifies it as **Malicious** automatically, whatever the rules say. The dashboard separates the same case in **Air Marshal** as **Rogue SSIDs** (seen on the LAN), apart from **Other SSIDs** (interfering networks) and **Spoofs** (impersonation). It also lists **Malicious broadcasts** (sent to clients to keep them away from the real AP) and **Packet floods** (sent to your AP).
 
 <!-- section: classify-contain-rogues | objectives: 1.2.2 -->
 ## Classify and contain rogues
 
-On the 9800, no classification rule is active at first, so unknown APs are **Unclassified**. Rules are evaluated in priority order and the first match decides. Conditions include SSID, RSSI, encryption, duration and number of clients.
+On the 9800, no classification rule is active at first, so unknown APs are **Unclassified**. Rules are evaluated in priority order and the first match decides. Conditions include SSID, RSSI, encryption, duration and number of clients. A minimum RSSI for rogue detection keeps weak devices out of the list; the default, -128 dBm, accepts them all.
 
 | Class | Use | States to know |
 | --- | --- | --- |
@@ -141,7 +143,7 @@ To find the device, look for the AP that reports it with the **highest RSSI**: i
 
 **Containment** sends deauthentication and disassociation frames so that clients leave the rogue. It has limits:
 
-- It can harm a neighbor that did nothing wrong. Meraki warns of **legal consequences**. First confirm that the device is in your network and is a risk.
+- It can harm a neighbor that did nothing wrong, and its frames use your own airtime. Meraki warns of **legal consequences**. First confirm that the device is in your network and is a risk.
 - Protected management frames (PMF) let clients reject forged frames. Meraki says that containment doesn't work in 6 GHz for this reason. On the 9800, a rogue with PMF can stay in **Contained Pending**.
 - The 9800 doesn't contain on DFS channels.
 

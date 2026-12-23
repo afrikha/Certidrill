@@ -88,15 +88,15 @@ Indoors, the receiver never gets one single wave. It gets the direct wave and se
 
 The copies combine at the antenna:
 
-| Copies arrive | Effect | Name |
+| Copies arrive | Effect | Name in Cisco's guide |
 | --- | --- | --- |
-| In phase | The signal is stronger than with one path alone | Upfade |
-| Partly out of phase | The signal is weaker | Downfade |
-| In exactly opposite phase, with similar strength | The signal disappears at this point | Null |
+| In phase | The signal is stronger than with one path alone | Increased signal amplitude |
+| Partly out of phase | The signal is weaker | Decreased signal amplitude |
+| In exactly opposite phase, with similar strength | The signal disappears at this point: a **null** | Signal nulling |
 
 A null is a very small area. A few centimeters are enough to leave it: a laptop with no connection at one place on a desk can work a hand's width away. Another channel, with another wavelength, moves the null.
 
-Multipath also causes a second problem, in time. The **delay spread** is the time between the arrival of the main signal and the arrival of the last important copy. When it is too long, a late copy of one symbol arrives during the next symbol. The symbols overlap, the receiver can't read them, and the frame must be sent again.
+Multipath also causes a second problem, in time. The **delay spread** is the time between the arrival of the main signal and the arrival of the last important copy. When it is too long, a late copy of one symbol arrives during the next symbol. The symbols overlap, the receiver can't read them (**data corruption**), and the frame must be sent again.
 
 > **Exam trap.** Multipath can give a **high signal strength with poor quality**. If a stem shows a strong RSSI, a normal noise floor, many retries and a place full of metal, the cause is multipath. More transmit power doesn't help: the reflections become stronger too.
 
@@ -166,6 +166,6 @@ The remedy differs each time. Zone B needs an access point in the aisle, not a s
 - Free space path loss is spreading; absorption is energy lost in a material.
 - Reflection bounces, refraction bends through, diffraction bends around, scattering breaks the wave up.
 - Typical walls: drywall 3 dB, brick 10 dB, concrete 12 dB. Losses in dB add up, and bodies count.
-- Multipath gives upfade, downfade or nulls, and a delay spread that makes symbols overlap: a strong signal can be a bad one.
+- Multipath raises, lowers or cancels the signal (null), and creates a delay spread that makes symbols overlap: a strong signal can be a bad one.
 - Diversity, OFDM, MRC and MIMO fight multipath or use it; more power doesn't.
 - Outdoors, a clear view isn't enough: the Fresnel zone must be mostly free.

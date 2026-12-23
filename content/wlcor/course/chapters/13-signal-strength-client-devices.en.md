@@ -99,7 +99,7 @@ An AP often has four antennas per radio. According to Meraki's design guide, mos
 | Channel width | A wide channel is useless if the client doesn't support it | Depends on the model | Depends on the adapter |
 | Way of use | The body absorbs the signal | In the hand, at the ear, in a pocket | On a desk, farther from the body |
 
-The link always uses what **both** sides support. In 802.11ac with an 80 MHz channel, one stream gives up to 433 Mbps, two streams 866 Mbps and three streams 1,300 Mbps. A phone with one stream stays at 433 Mbps in front of an AP with four. For the same file, it occupies the channel three times longer than a laptop with three streams. So, in Meraki's guide, 600 devices with one stream need roughly three times as many APs as 600 laptops with three.
+The link always uses what **both** sides support. In 802.11ac with an 80 MHz channel, one stream gives up to 433 Mbps, two streams 866 Mbps and three streams 1,300 Mbps. A phone with one stream stays at 433 Mbps in front of an AP with four. For the same file, it occupies the channel three times longer than a laptop with three streams.
 
 Extra antennas on the AP still help a simple phone: the AP combines what they receive. According to Cisco, four receive antennas bring about 6 dB (10 × log10 of 4). The user's hand and head take back up to 9 dB, according to Cisco's voice guide.
 
@@ -111,6 +111,8 @@ Extra antennas on the AP still help a simple phone: the AP combines what they re
 | Catalyst 9800, device analytics | Model and operating system that some Apple, Samsung and Intel devices send themselves |
 | Meraki dashboard, details of the client | Capabilities of the client, band and SNR |
 | Windows, `netsh wlan show drivers` | Properties of the Wi-Fi adapter and its driver |
+
+Device analytics has a condition for Intel adapters: protected management frames (PMF) must be optional or required on the WLAN. An iPhone or iPad that doesn't send its information is classified from its HTTP and DHCP traffic.
 
 > **Exam trap.** The present rate isn't the maximum capability. A client shown with one stream at the edge of the cell may support two; look at it near the AP before you conclude.
 
