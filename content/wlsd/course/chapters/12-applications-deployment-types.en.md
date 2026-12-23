@@ -11,13 +11,13 @@ A real-time application plays data as it arrives. A packet that comes too late i
 
 A file copy sends the missing packet again: slower, but right. A call can't wait for the second copy.
 
-Cisco's tutorial on quality of service for video gives these targets, from one end to the other:
+Cisco's tutorial on quality of service for video gives these targets:
 
 | Application | Latency | Jitter | Loss | Throughput |
 | --- | --- | --- | --- | --- |
 | Voice | 150 to 300 ms at most | 50 ms at most | 1 % at most | Low: 16 to 320 kbps |
 | Video conference, two-way | 150 to 300 ms at most | 50 ms at most | 0.5 % at most | Medium: 1 to 3 Mbps |
-| Streaming video, one-way | 4 to 5 seconds at most | Almost no effect | Under 5 % | High: from about 1 Mbps to 20 Mbps in 4K |
+| Streaming video, one-way | 4 to 5 seconds at most | Almost no effect | 5 % at most | High: from about 1 Mbps to 20 Mbps in 4K |
 | Data | No fixed target | No fixed target | Repaired by the protocol | Depends on the user's patience |
 
 The throughputs are Meraki's planning figures. Test the real application.
@@ -42,7 +42,7 @@ Cisco's guide for the Wireless Phone 9821 gives current values:
 | --- | --- | --- |
 | Signal at the edge of the cell | −67 dBm or better | Below it, the phone raises its transmit power |
 | SNR | 25 dB or more | A strong signal near a source of noise isn't enough |
-| Overlap with the neighboring cells | 15 to 20 % | Time to roam during a call |
+| Overlap with the neighboring cells | 15 to 20 % | Time to roam during a call. Cisco's survey guidelines ask for **two** access points at −67 dBm or better at all times |
 | Channel utilization | Below 40 %, on the access point in use **and** on its neighbors | A busy channel adds delay and loss |
 
 Add two conditions that a drawing doesn't show:
@@ -63,11 +63,11 @@ Meeting rooms    -55 dBm       -65 dBm         35 dB   61 %
 ```
 
 - **Open office**: ready for voice.
-- **Corridor**: a call works, but the second access point is far too weak. The missing element is the overlap.
+- **Corridor**: a call works, but the second access point is far too weak. Overlap is missing.
 - **Stairs**: signal and SNR are both too low. Coverage is missing.
 - **Meeting rooms**: the signal is excellent and the channel is too busy. Another access point on the **same** channel would make it worse. Capacity is missing (chapter 11).
 
-> **Exam trap.** "−67 dBm everywhere, so the site is ready for voice" skips three requirements: SNR, overlap and channel utilization. Check that a second access point is strong enough where the user roams.
+> **Exam trap.** "−67 dBm everywhere, so the site is ready for voice" skips three requirements: SNR, overlap and channel utilization. Look for the second access point at −67 dBm.
 
 <!-- section: video-cell | objectives: 1.1.2, 1.1.4 -->
 ## Video: first the direction, then the airtime
@@ -84,7 +84,7 @@ Same film at 2 Mbps       = 60 Mbps   -> 0.59 of one radio
 
 At 4 Mbps, one radio per classroom fails, even with a perfect signal. The designer has three choices: a second radio on another channel, a lower rate, or one common stream if all the pupils watch the same picture at the same time. The last one depends on multicast (chapter 26).
 
-Meraki's advice for fixed video equipment is simple: things that don't move should be wired. A cable removes a conference system from the airtime.
+Meraki's advice is simple: things that don't move should be wired. A fixed conference system then uses no airtime.
 
 <!-- section: four-types | objectives: 1.1.4 -->
 ## Data, voice, video, location: four designs
@@ -92,7 +92,7 @@ Meraki's advice for fixed video equipment is simple: things that don't move shou
 | | Data | Voice | Video | Location |
 | --- | --- | --- | --- | --- |
 | Main question | Is there enough airtime? | Can the user walk and talk? | How many flows, in which direction? | How many access points hear the device, and from where? |
-| Signal at the edge | −67 dBm in Cisco's guide for the 9800 (5 GHz) | −67 dBm | Conference: as voice | −67 dBm from **three** access points (Meraki guide) |
+| Signal at the edge | −67 dBm in the example of Cisco's guide for the 9800 (5 GHz) | −67 dBm | Conference: as voice | −67 dBm from **three** access points (Meraki guide) |
 | SNR | Better when higher: it gives the rate | 25 dB | Conference: as voice | 25 dB (Meraki guide) |
 | Where access points go | Where the users are | Overlap along every path | Where the viewers are | On the **perimeter** and inside, around the device |
 | Typical failure | Slow when full | Calls cut while walking | Frozen picture at busy hours | Position far from the real one |
@@ -111,7 +111,7 @@ Before you accept a location requirement, ask four questions:
 <!-- section: mixed-site | objectives: 1.1.4, 1.1.2 -->
 ## One building, several types
 
-Real sites mix the types. Work by area, and keep the **strictest** requirement in each one:
+Work by area, and keep the **strictest** requirement in each one:
 
 | Area of a hospital | Uses | What decides the design |
 | --- | --- | --- |
@@ -123,7 +123,7 @@ Real sites mix the types. Work by area, and keep the **strictest** requirement i
 
 If every area follows the rule of the wards, the extra radios cost money and create co-channel interference. If every area follows the rule of the offices, the pumps can't be located.
 
-A customer who says "data today, voice next year" has given you a requirement. The access points for voice may be installed later, but the cables, the ports and the power must be planned now (chapters 21 and 22). Adding voice isn't only a setting: the overlap must be measured, and new access points are often needed.
+A customer who says "data today, voice next year" has given you a requirement. The access points for voice may be installed later, but the cables, the ports and the power must be planned now (chapters 21 and 22). The overlap must then be measured, and new access points are often needed.
 
 <!-- section: six-ghz-constraint | objectives: 1.1.4 -->
 ## The region as a constraint: power in 6 GHz
@@ -148,9 +148,9 @@ Standard power, any of these     36 dBm
 
 Consequences for a design:
 
-- **Outdoors in the United States**, 6 GHz needs standard power, so AFC. **Outdoors in the European Union**, plan the service in 5 GHz.
+- **Outdoors in the United States**, an access point needs standard power in 6 GHz, so AFC. **Outdoors in the European Union**, plan the service in 5 GHz.
 - **AFC needs a position.** At least some access points must receive satellites (GNSS). Cisco recommends one with a GNSS module per switch, plus one spare.
-- **The grant can end.** Meraki documents the result: an indoor access point goes back to low power, and an outdoor one turns its 6 GHz radio off.
+- **The grant is refreshed every 24 hours.** If this fails, Meraki documents the result: an indoor access point goes back to low power, and an outdoor one turns its 6 GHz radio off.
 - **The cell is smaller** than in 5 GHz at the same power. Check a 5 GHz plan again.
 
 > **Exam trap.** "Use 6 GHz on the car park" has no answer without the region. United States: possible with standard power and AFC. European Union: no. Cisco's guide limits 6 GHz to indoor use outside the United States and Canada.

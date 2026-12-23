@@ -49,7 +49,7 @@ Books and tools give typical values, and they don't agree with each other: a too
 
 The measurement is short:
 
-1. Put a 5 GHz transmitter **at least 5 m** from the wall, in line of sight. Closer, the level changes too fast.
+1. Put a 5 GHz transmitter **several meters** from the wall, in line of sight. Hamina says 3 to 5 m, Ekahau at least 5 m. Closer, the level changes too fast.
 2. Stay on one channel, and keep the measuring device turned toward the transmitter.
 3. Measure on the near side, just in front of the wall. Take several readings and average them.
 4. Do the same on the far side, just behind the wall.
@@ -63,7 +63,7 @@ Loss                             -52 - (-64)     =  12 dB
 Value assumed on the plan (drywall)                  3 dB
 ```
 
-The assumption was wrong by 9 dB. In the table of the previous section, a room "behind one drywall" is in fact a room behind concrete: its uplink fails.
+In the table of the previous section, a room "behind one drywall" is in fact a room behind concrete: its uplink fails.
 
 You don't measure every wall. Identify the wall **types** of the building, three to five as a rule, and measure each one.
 
@@ -161,7 +161,7 @@ Before you draw, ask the customer for five facts: the plan with its **materials*
 - Wall budget = signal before walls - required signal. Compute it in both directions, and keep the smaller one.
 - Losses in dB add up: walls, body and free space.
 - Typical values (drywall 3 dB, brick 10, concrete 12) start a design. Measurements of each wall type finish it.
-- Measure on both sides of the wall, with the transmitter at least 5 m away, one channel, several readings.
+- Measure on both sides of the wall, with the transmitter several meters away, one channel, several readings.
 - Walls: dB. Racks, stock and machines: dB per meter crossed.
 - The stock and the crowd change the building. Survey with a representative stock, and keep a margin for the audience.
 - From 2.4 to 5 GHz, redo the budget. From 5 to 6 GHz, little changes, but thin margins disappear.
