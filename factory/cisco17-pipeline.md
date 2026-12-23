@@ -24,6 +24,7 @@ Set up on 2026-12-23, during the correction passes of wave 16, on the owner's in
 | C-aitech-6 | 4 chapitres (51 à 54), 0 problème ; tous les calculs de 53 et 54 refaits |
 | C-aitech-3 | 4 chapitres (22 à 25), 0 problème ; tableaux de mesures vérifiés |
 | C-aitech-5 | 4 chapitres (41 à 44), 0 problème ; moyennes, médianes et tableaux vérifiés |
+| C-aitech-4 | 4 chapitres (31 à 34), 0 problème ; article 5 de l'AI Act non lu (429, non réessayé) |
 
 ## Review / FIX notes
 - R-cisco-34 (AITECH) : aucun nom de modèle ou d'assistant du commerce ; MCP : outils, ressources et prompts seulement (roots, sampling, logging et sessions retirés ou obsolètes depuis la révision 2026-07-28) ; OWASP édition 2026, jamais de numéro ; aucune date de l'AI Act ; AI RMF 1.0 ; à revoir juste avant publication (aucun cycle de révision publié).
@@ -37,3 +38,4 @@ Set up on 2026-12-23, during the correction passes of wave 16, on the owner's in
 - AITECH 51-54 : déploiement (5.1.3) : tester le contrôle, pas une liste ; un test généré faux est montré avec l'exigence et le code ; mise en cache : la règle est dans l'énoncé ; ne pas opposer « workflow » et « agent » par le mot ; dire qui choisit l'étape suivante ; pas de « data drift » contre « concept drift » ; ne pas réutiliser les chiffres du cours.
 - AITECH 22-25 : effets de l'ordre et de l'équilibre des exemples : montrer les réponses mesurées ; ne pas opposer règles positives et interdictions ; un accord entre plusieurs réponses n'est ni une preuve ni inutile ; ne pas dire qu'un modèle ne peut pas améliorer son propre texte ; document piégé : dire s'il donne un ordre ou un fait faux.
 - AITECH 41-44 : décrire le défaut de données, ne pas opposer deux noms de contrôle (validity / range) ; pas de question sur l'ordre dédoublonnage / découpage ; seules les valeurs apprises (moyenne, min, max) décident du découpage préalable ; seuil de petit groupe dans l'énoncé ; idéation : un fait énoncé doit décider ; aucun article de loi.
+- AITECH 31-34 : AI RMF : seulement les cas nets (contexte = MAP, tests = MEASURE, décision = MANAGE, politique = GOVERN), pas d'ordre des fonctions ; reconnaissance des émotions au travail : pas de question sur une exception (article 5 non lu, 429) ; toute règle ou échelle interne est dans l'énoncé ; document RAG piégé : citer son texte ; désinformation : donner l'intention.
