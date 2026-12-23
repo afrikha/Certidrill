@@ -168,3 +168,4 @@ Set up on 2026-12-23, during the correction passes of wave 12, on the owner's in
 - FIX-dcid-bank-automation: human review first for dcid-4c-wf-two-subsidiaries, dcid-4b-vn-monthly-vlan-chain.
 - FIX-dcid-course-3: human review first for chapter 44 (shared policies and initial templates), chapter 31 (iSCSI port binding), chapter 42 (on-change telemetry, gNMI confirmed commit).
 - FIX-dcit-course-1: human review first for chapter 12 (next-hop worked case, rewritten), 17 (worked case Leaf103), 15 (dual-active detection status by release), 13 (VRRP row on the virtual IP), 19 (multicast in one bridge domain).
+- FIX-dcit-course-2: human review first for chapter 22 (two new worked cases, dcit-qz-22-06, dcit-qz-22-10), chapter 33 (old NPV state strings), chapter 24 (rows on note 221638 and on the UEFI boot loader), chapter 31 (restart for a priority change).
