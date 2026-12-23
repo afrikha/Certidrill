@@ -1,0 +1,504 @@
+chapter: 18-bgp-limits-dampening-dynamic
+questions:
+- id: spri-qz-18-01
+  objective: "1.5.6"
+  difficulty: 1
+  status: draft
+  type: single
+  stem:
+    en: |
+      R1 runs IOS XR. The address family of an eBGP neighbor contains `maximum-prefix 1000`, without any other option. The neighbor starts to send 1,300 prefixes.
+
+      What does R1 do?
+  body:
+    options:
+    - id: a
+      text:
+        en: "It keeps the session and drops the prefixes above the limit"
+    - id: b
+      text:
+        en: "It keeps all the prefixes and writes a warning in the log"
+    - id: c
+      text:
+        en: "It closes the session until an operator clears it"
+    - id: d
+      text:
+        en: "It closes the session and opens it again after a few minutes"
+  answer:
+    optionId: c
+  explanation:
+    correct:
+      en: |
+        Without an option, going over the limit ends the session: R1 sends a Cease NOTIFICATION. The session stays down until an operator uses `clear bgp` for this neighbor.
+    options:
+      a:
+        en: "This is the result of `discard-extra-paths`, which isn't configured."
+      b:
+        en: "This is the result of `warning-only`. Without it, the limit is enforced."
+      d:
+        en: "An automatic return needs the keyword `restart` with a time."
+  references:
+  - title: "BGP Configuration Guide for Cisco 8000 Series Routers, Cisco IOS XR Releases - BGP maximum-prefix and discard extra paths"
+    url: https://www.cisco.com/c/en/us/td/docs/iosxr/cisco8000/bgp/bgp-config-cisco8000/r-wrapper-bgp-prefix-management-and-session-parameters/bgp-maximum-prefix-and-discard-extra-paths.html
+- id: spri-qz-18-02
+  objective: "1.5.7"
+  difficulty: 1
+  status: draft
+  type: single
+  stem:
+    en: |
+      Route dampening has suppressed an unstable route. The route is now stable, and its penalty decreases.
+
+      When does the router use the route again?
+  body:
+    options:
+    - id: a
+      text:
+        en: "When its penalty has fallen to the suppress limit"
+    - id: b
+      text:
+        en: "When its penalty has fallen to the reuse limit"
+    - id: c
+      text:
+        en: "When its penalty has fallen to zero"
+    - id: d
+      text:
+        en: "When the first half-life has ended"
+  answer:
+    optionId: b
+  explanation:
+    correct:
+      en: |
+        There are two limits. The penalty must go above the suppress limit for a suppression, and fall as low as the reuse limit for a release. The distance between the two prevents a route from changing its state all the time.
+    options:
+      a:
+        en: "Between the two limits, a suppressed route stays suppressed."
+      c:
+        en: "The router doesn't wait so long. The reuse limit is above zero."
+      d:
+        en: "The half-life is the time in which the penalty is divided by two. One of them may not be enough."
+  references:
+  - title: "BGP Configuration Guide for Cisco 8000 Series Routers, Cisco IOS XR Releases - Route dampening"
+    url: https://www.cisco.com/c/en/us/td/docs/iosxr/cisco8000/bgp/bgp-config-cisco8000/r-wrapper-route-dampening-and-ecmp-stability-mechanisms/route-dampening.html
+  - title: "IP Routing Configuration Guide for Cisco Routing Platforms, IOS XE Releases - Configuring Internal BGP Features"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/ip-routing/b-ip-routing/m_irg-int-features-0.html
+- id: spri-qz-18-03
+  objective: "1.5.8"
+  difficulty: 2
+  status: draft
+  type: single
+  stem:
+    en: |
+      R2 runs IOS XE. It accepts dynamic neighbors from two ranges: 10.20.0.0/24 with the peer group SITES, and 10.30.0.0/24 with the peer group LABS. All the sites that are in service are connected. A new lab router, 10.30.0.6, stays in the state Active. Its AS number is accepted by the peer group LABS.
+
+      Based on the exhibit, what should the engineer do on R2?
+  exhibits:
+  - id: e1
+    title:
+      en: "R2 (IOS XE), last lines of the output"
+    body:
+      en: |
+        ```text
+        R2# show ip bgp summary
+        * Dynamically created based on a listen range command
+        Dynamically created neighbors: 40/(40 max), Subnet ranges: 2
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "Raise the value of `bgp listen limit`"
+    - id: b
+      text:
+        en: "Add a third range with `bgp listen range`"
+    - id: c
+      text:
+        en: "Add an `alternate-as` number to the peer group LABS"
+    - id: d
+      text:
+        en: "Configure `bgp listen persistent` for both ranges"
+  answer:
+    optionId: a
+  explanation:
+    correct:
+      en: |
+        The limit counts all the dynamic neighbors of the router, not those of one range. The counter shows 40 out of 40, so R2 accepts no further session, although the range of the labs contains few routers.
+    options:
+      b:
+        en: "The address 10.30.0.6 already belongs to the second range. A new range gives no more places."
+      c:
+        en: "The stem says that the AS number is accepted. This change would not lower the counter."
+      d:
+        en: "This option keeps the neighbors that have gone down. It would make the counter higher, not lower."
+  references:
+  - title: "IP Routing Configuration Guide for Cisco Routing Platforms, IOS XE Releases - BGP Dynamic Neighbors"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/ip-routing/b-ip-routing/m_irg-bgp-dynamic-neighbors.html
+- id: spri-qz-18-04
+  objective: "1.5.6"
+  difficulty: 2
+  status: draft
+  type: single
+  stem:
+    en: |
+      R1 runs IOS XR. A peer sends it 800 prefixes, and the address family contains `maximum-prefix 1000 discard-extra-paths`. An engineer replaces this line with `maximum-prefix 600 discard-extra-paths`.
+
+      What is the result?
+  body:
+    options:
+    - id: a
+      text:
+        en: "R1 closes the session, because the peer is already above the new limit"
+    - id: b
+      text:
+        en: "R1 keeps the 800 prefixes and applies the new limit to the next session"
+    - id: c
+      text:
+        en: "R1 removes the 200 prefixes that arrived last and keeps the session"
+    - id: d
+      text:
+        en: "R1 removes prefixes until the limit is met, and nobody can choose which ones"
+  answer:
+    optionId: d
+  explanation:
+    correct:
+      en: |
+        With this option, the session stays up and R1 deletes prefixes to respect the new limit. The operator has no control over the choice, so important prefixes can disappear, and routing loops are possible.
+    options:
+      a:
+        en: "Closing the session is the default action. `discard-extra-paths` replaces it."
+      b:
+        en: "The new limit takes effect on the prefixes that R1 already has."
+      c:
+        en: "The session stays up, but nothing guarantees that the last prefixes are the ones that R1 removes."
+  references:
+  - title: "BGP Configuration Guide for Cisco 8000 Series Routers, Cisco IOS XR Releases - BGP maximum-prefix and discard extra paths"
+    url: https://www.cisco.com/c/en/us/td/docs/iosxr/cisco8000/bgp/bgp-config-cisco8000/r-wrapper-bgp-prefix-management-and-session-parameters/bgp-maximum-prefix-and-discard-extra-paths.html
+- id: spri-qz-18-05
+  objective: "1.5.7"
+  difficulty: 2
+  status: draft
+  type: single
+  shuffle: false
+  stem:
+    en: |
+      R2 dampens routes with these values: penalty 1,000 for each flap, half-life 15 minutes, reuse limit 750, suppress limit 2,000. A route is suppressed when its penalty exceeds the suppress limit.
+
+      The route to 198.51.100.0/24 has no penalty. It then flaps at 10:00, at 10:15 and at 10:30, and is stable afterwards. When does R2 suppress the route?
+  body:
+    options:
+    - id: a
+      text:
+        en: "At 10:00"
+    - id: b
+      text:
+        en: "At 10:15"
+    - id: c
+      text:
+        en: "At 10:30"
+    - id: d
+      text:
+        en: "Never"
+  answer:
+    optionId: d
+  explanation:
+    correct:
+      en: |
+        The penalty loses half of its value between two flaps. It is 1,000 at 10:00, then 500 + 1,000 = 1,500 at 10:15, then 750 + 1,000 = 1,750 at 10:30. It never exceeds 2,000. Dampening acts on flaps that are close to each other.
+    options:
+      a:
+        en: "One flap gives 1,000. The route has a penalty, but it isn't suppressed."
+      b:
+        en: "Without the decrease, the penalty would be 2,000 here, which still doesn't exceed the limit. The real value is 1,500."
+      c:
+        en: "Three flaps don't give 3,000, because the penalty is divided by two every 15 minutes. The value is 1,750."
+  references:
+  - title: "IP Routing Configuration Guide for Cisco Routing Platforms, IOS XE Releases - Configuring Internal BGP Features"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/ip-routing/b-ip-routing/m_irg-int-features-0.html
+- id: spri-qz-18-06
+  objective: "1.5.7"
+  difficulty: 3
+  status: draft
+  type: multi
+  stem:
+    en: |
+      R1 runs IOS XR with `bgp dampening 20 1000 2500 80`. Each flap adds 1,000 to the penalty. The route to 198.51.100.0/24 has no penalty at first. It flaps four times in a few seconds at 10:00, once at 10:20, and is stable afterwards. R1 releases a route when the penalty has fallen to the reuse limit.
+
+      Which two statements are correct? (Choose two.)
+  body:
+    options:
+    - id: a
+      text:
+        en: "At 10:19, R1 uses the route, because the penalty is below 2,500"
+    - id: b
+      text:
+        en: "Just after the flap of 10:20, the penalty is 5,000"
+    - id: c
+      text:
+        en: "At 10:40, the route is still suppressed"
+    - id: d
+      text:
+        en: "Without the flap of 10:20, R1 would release the route at about 10:40"
+    - id: e
+      text:
+        en: "R1 releases the route at 11:20, when the maximum suppress time ends"
+    choose: 2
+  answer:
+    optionIds:
+    - c
+    - d
+  explanation:
+    correct:
+      en: |
+        The arguments are the half-life (20 minutes), the reuse limit (1,000), the suppress limit (2,500) and the maximum suppress time (80 minutes). The penalty is 4,000 at 10:00 and 2,000 at 10:20. Alone, it would fall to 1,000 at 10:40. With the flap of 10:20, it becomes 3,000, then 1,500 at 10:40: still above the reuse limit.
+    options:
+      a:
+        en: "The penalty is a little above 2,000, below the suppress limit. But a suppressed route returns only at the reuse limit, 1,000."
+      b:
+        en: "The penalty was divided by two before this flap: 2,000 + 1,000 = 3,000."
+      e:
+        en: "The penalty is 750 at 11:00, so the reuse limit is reached before that time. The maximum suppress time isn't needed."
+  references:
+  - title: "BGP Configuration Guide for Cisco 8000 Series Routers, Cisco IOS XR Releases - Route dampening"
+    url: https://www.cisco.com/c/en/us/td/docs/iosxr/cisco8000/bgp/bgp-config-cisco8000/r-wrapper-route-dampening-and-ecmp-stability-mechanisms/route-dampening.html
+  - title: "IP Routing Configuration Guide for Cisco Routing Platforms, IOS XE Releases - Configuring Internal BGP Features"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/ip-routing/b-ip-routing/m_irg-int-features-0.html
+- id: spri-qz-18-07
+  objective: "1.5.6"
+  difficulty: 3
+  status: draft
+  type: dragdrop
+  stem:
+    en: |
+      R2 is an IOS XE router with customers on ordinary eBGP sessions, and small sites on dynamic neighbors. It uses maximum prefix and route dampening. The support team has four tickets.
+
+      Drag the causes on the left to the evidence on the right. Each cause can be used once or not at all.
+  body:
+    reuse: false
+    items:
+    - id: c1
+      text:
+        en: "The prefix limit is exceeded, and no option is configured"
+    - id: c2
+      text:
+        en: "The prefix limit is exceeded, with `discard-extra`"
+    - id: c3
+      text:
+        en: "The route has flapped, and dampening suppresses it"
+    - id: c4
+      text:
+        en: "The limit of dynamic neighbors is reached"
+    - id: c5
+      text:
+        en: "The AS number of the site is not in `alternate-as`"
+    targets:
+    - id: t1
+      text:
+        en: "All the prefixes of one customer are missing; its neighbor line shows `Idle (PfxCt)`"
+    - id: t2
+      text:
+        en: "One prefix of a customer is missing; the session is up, and the prefix returns by itself 25 minutes later"
+    - id: t3
+      text:
+        en: "Some prefixes of a customer are missing; the session is up, and `Prefixes discarded` is 40"
+    - id: t4
+      text:
+        en: "A new site can't connect; its address is in the range, and the counter shows `12/(100 max)`"
+  answer:
+    mapping:
+      t1: c1
+      t2: c3
+      t3: c2
+      t4: c5
+  explanation:
+    correct:
+      en: |
+        Read the scope first. A whole neighbor in `Idle (PfxCt)` points to the default action of maximum prefix. A single prefix that returns by itself, with the session up, points to dampening. The counter of discarded prefixes shows the discard option. For the new site, the range and the number of neighbors are correct, so the AS number remains.
+    options:
+      c4:
+        en: "The counter shows 12 neighbors out of 100. The limit is far away."
+  references:
+  - title: "IP Routing Configuration Guide for Cisco Routing Platforms, IOS XE Releases - BGP Maximum-Prefix on IOS XE"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/ip-routing/b-ip-routing/m_irg-max-prefix.html
+  - title: "IP Routing Configuration Guide for Cisco Routing Platforms, IOS XE Releases - BGP Dynamic Neighbors"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/ip-routing/b-ip-routing/m_irg-bgp-dynamic-neighbors.html
+- id: spri-qz-18-08
+  objective: "1.5.8"
+  difficulty: 3
+  status: draft
+  type: multi
+  stem:
+    en: |
+      R2 is a hub router that runs IOS XE in AS 64500. The site routers have addresses in 10.20.4.0/24 and belong to AS 64501 or AS 64502. Their addresses aren't known in advance. R2 must accept these sites only, and never more than 60 at the same time.
+
+      Part of the configuration is in the exhibit. Which three commands complete it? (Choose three.)
+  exhibits:
+  - id: e1
+    title:
+      en: "R2 (IOS XE)"
+    body:
+      en: |
+        ```text
+        router bgp 64500
+         neighbor SITES peer-group
+         address-family ipv4 unicast
+          neighbor SITES activate
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "`bgp listen limit 60`"
+    - id: b
+      text:
+        en: "`neighbor SITES maximum-prefix 60`"
+    - id: c
+      text:
+        en: "`neighbor 10.20.4.0/24 remote-as-list SITES`"
+    - id: d
+      text:
+        en: "`bgp listen range 10.20.4.0/24 peer-group SITES`"
+    - id: e
+      text:
+        en: "`neighbor SITES remote-as 64501 alternate-as 64502`"
+    - id: f
+      text:
+        en: "`neighbor SITES local-as 64502`"
+    choose: 3
+  answer:
+    optionIds:
+    - a
+    - d
+    - e
+  explanation:
+    correct:
+      en: |
+        On IOS XE, the listen range links a prefix to a peer group. The peer group names the first AS with `remote-as` and the other ones with `alternate-as`. `bgp listen limit` sets the number of dynamic neighbors of the router, which is 100 without this command.
+    options:
+      b:
+        en: "This command limits the number of prefixes that each site sends, not the number of sites."
+      c:
+        en: "A prefix and a list of AS numbers under `neighbor` belong to IOS XR. IOS XE uses a listen range and a peer group."
+      f:
+        en: "This command changes the AS number that R2 presents to the sites. It doesn't accept a second AS."
+  references:
+  - title: "IP Routing Configuration Guide for Cisco Routing Platforms, IOS XE Releases - BGP Dynamic Neighbors"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/ip-routing/b-ip-routing/m_irg-bgp-dynamic-neighbors.html
+- id: spri-qz-18-09
+  objective: "1.5.8"
+  difficulty: 3
+  status: draft
+  type: single
+  stem:
+    en: |
+      R1 (IOS XR, 10.20.0.1, AS 64500) accepts dynamic neighbors from 10.20.0.0/24, and 14 sites are connected. The new site router R9 runs IOS XE. It can ping 10.20.0.1, but its BGP session doesn't come up. The security team doesn't allow a wider range on R1.
+
+      Based on the exhibits, which change brings the session up?
+  exhibits:
+  - id: e1
+    title:
+      en: "R1 (IOS XR)"
+    body:
+      en: |
+        ```text
+        router bgp 64500
+         as-list SITES
+          64501
+          64509
+         !
+         neighbor 10.20.0.0/24
+          remote-as-list SITES
+          maximum-peers 50
+          address-family ipv4 unicast
+           route-policy SITE-IN in
+           route-policy SITE-OUT out
+        ```
+  - id: e2
+    title:
+      en: "R9 (IOS XE)"
+    body:
+      en: |
+        ```text
+        interface Loopback0
+         ip address 10.99.0.9 255.255.255.255
+        interface GigabitEthernet0/0/0
+         ip address 10.20.0.9 255.255.255.0
+        router bgp 64509
+         neighbor 10.20.0.1 remote-as 64500
+         neighbor 10.20.0.1 update-source Loopback0
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "On R1, set `maximum-peers` to a higher value"
+    - id: b
+      text:
+        en: "On R9, remove the `update-source` line"
+    - id: c
+      text:
+        en: "On R1, configure `idle-watch-time` for the range"
+    - id: d
+      text:
+        en: "On R9, configure `neighbor 10.20.0.0/24 remote-as 64500`"
+  answer:
+    optionId: b
+  explanation:
+    correct:
+      en: |
+        R9 opens the TCP session with the source address of Loopback0, 10.99.0.9, which is outside the range 10.20.0.0/24. Without `update-source`, R9 uses the address of its interface toward R1, 10.20.0.9, and R1 accepts it. The AS number 64509 is already in the list.
+    options:
+      a:
+        en: "Only 14 of the 50 places are used."
+      c:
+        en: "This timer removes idle TCP sessions. It doesn't change the addresses that R1 accepts."
+      d:
+        en: "R9 must have the exact address of R1 to open the session, and it already has this line. R1 only listens."
+  references:
+  - title: "BGP Configuration Guide for Cisco 8000 Series Routers, Cisco IOS XR Releases - BGP dynamic neighbors"
+    url: https://www.cisco.com/c/en/us/td/docs/iosxr/cisco8000/bgp/bgp-config-cisco8000/r-wrapper-bgp-dynamic-neighbors-and-resource-management/bgp-dynamic-neighbors.html
+  - title: "IP Routing Configuration Guide for Cisco Routing Platforms, IOS XE Releases - BGP Dynamic Neighbors"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/ip-routing/b-ip-routing/m_irg-bgp-dynamic-neighbors.html
+- id: spri-qz-18-10
+  objective: "1.5.6"
+  difficulty: 3
+  status: draft
+  type: single
+  stem:
+    en: |
+      R2 (IOS XE) has `neighbor 192.0.2.6 maximum-prefix 500 80 restart 10` for a customer, and route dampening with the default values for IPv4 unicast. The customer normally announces 300 stable prefixes.
+
+      At 04:00, the customer starts to leak several thousand prefixes. The session closes, returns after ten minutes and closes again, many times. The last time that it closes is 06:00. At 06:04, the customer corrects its filter. Nobody does anything on R2.
+
+      What happens next?
+  body:
+    options:
+    - id: a
+      text:
+        en: "The session returns at about 06:10, and R2 uses the 300 prefixes at once"
+    - id: b
+      text:
+        en: "The session returns at about 06:10, but dampening suppresses the 300 prefixes"
+    - id: c
+      text:
+        en: "The session stays closed until an operator clears it on R2"
+    - id: d
+      text:
+        en: "The session returns at about 06:10 and closes again, because R2 still counts the leaked prefixes"
+  answer:
+    optionId: a
+  explanation:
+    correct:
+      en: |
+        `restart 10` opens the session again ten minutes after 06:00. The customer now sends 300 prefixes, below the limit of 500. Each closing has withdrawn the customer's routes, but the reset of a BGP session adds no dampening penalty, so the prefixes aren't suppressed.
+    options:
+      b:
+        en: "The prefixes disappeared many times, but only because the session was reset. A session reset adds no penalty."
+      c:
+        en: "This is the behavior without `restart`. With it, R2 tries again by itself."
+      d:
+        en: "The prefixes of the old session were removed with it. The count starts with what the customer sends in the new session."
+  references:
+  - title: "IP Routing Configuration Guide for Cisco Routing Platforms, IOS XE Releases - BGP Maximum-Prefix on IOS XE"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/ip-routing/b-ip-routing/m_irg-max-prefix.html
+  - title: "IP Routing Configuration Guide for Cisco Routing Platforms, IOS XE Releases - Configuring Internal BGP Features"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/ip-routing/b-ip-routing/m_irg-int-features-0.html
