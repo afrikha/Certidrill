@@ -18,6 +18,8 @@ Set up on 2026-12-23, during the correction passes of wave 14, on the owner's in
 | A-clcor | 6 domaines, 85 objectifs, 41 chapitres (dont 00), banque de 1 103 prévue ; un écart de lecture sur www.cisco.com |
 | C-clcor-1 (ch. 00, 11–13) | Quatre chapitres, 0 problème ; 14 doutes dans le rapport (débit d’Opus : deux pages de Cisco se contredisent) ; deux écarts de lecture sur www.cisco.com |
 | C-clcor-8 (ch. 44, 51–53) | Quatre chapitres, 0 problème ; doute : routage horaire d’un groupe de recherche, deux pages de Webex se contredisent ; un écart de lecture sur www.cisco.com |
+| C-clcor-5 (ch. 32–35) | Quatre chapitres, 0 problème ; ordre des partitions réglé par un guide de dépannage ; quelques faits seulement dans des guides antérieurs à la version 15 |
 
 ## Review / FIX notes
 - CLCOR: 41 chapters accepted (telephony starts from zero). Chapter 11 owns the general vocabulary; the other chapters define a term in a few words and refer to it. The order of partitions as a tie-breaker, and the closest match with an urgent pattern, need a page that opens today (A-clcor, section 'Read today'): until then, no question rests on them. The SRND 12 pages open on a landing page: don't cite them.
+- CLCOR: the partition order as a tie-breaker is settled (12.5 Troubleshooting Guide, see C-clcor-5): a question may use it. Read the section 'Doubts' of the C- reports before you write.
