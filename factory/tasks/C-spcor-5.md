@@ -1,0 +1,21 @@
+# Task C-spcor-5 — role COURSE, certification SPCOR (professional)
+
+Read `factory/BRIEF.md`, then `factory/BRIEF-CISCO.md` and `factory/BRIEF-EN-ONLY.md` (they override the Microsoft-specific rules) (rules + role COURSE), `factory/profiles/spcor.md`, `content/spcor/objectives.yaml` and `content/spcor/course/course.yaml` (chapter titles).
+
+Write these chapters, **in English only** (`content/spcor/course/chapters/<id>.en.md`, no `.fr.md`):
+
+- `27-bgp-attributes-path-selection` — objectives: 2.4.5, 2.3.1, 2.4.4
+- `28-bgp-advertisement-redistribution` — objectives: 2.4.2, 2.4.6
+- `29-additional-paths-pic` — objectives: 2.4.7, 2.4.8
+- `210-neighbor-faults` — objectives: 2.6.1
+
+Every listed objective must appear in the `objectives:` of at least one section marker of its chapter. Check with:
+`npx tsx factory/check-cert.ts spcor 27-bgp-attributes-path-selection 28-bgp-advertisement-redistribution 29-additional-paths-pic 210-neighbor-faults`
+
+**English only**: localized fields `{ en: … }` only, no `fr` key, no `.fr.md` file (see `factory/BRIEF-EN-ONLY.md`).
+
+Every command, option, API call and default value (IOS XE, Windows, macOS, Linux, Python, Ansible, security tools…) checked on its official documentation.
+
+Read `factory/reports/A-spcor.md` first (facts checked, doubts; the header of `content/spcor/course/course.yaml` says which chapter owns a shared subject) and, in `factory/reports/R-cisco-32.md`, the versions and names, the guide list (§3.6) and the doubts (anything marked [WS] or [TOC]: open the page before you use it). `factory/reports/R-cisco-33.md` §3.7 lists traps read on the IOS XR pages. SPRI, written in the same wave, is the concentration exam that goes further on BGP faults, RPL, multicast and segment routing (`content/spri/`). ENCOR and ENARSI teach OSPF, BGP basics, route maps, CoPP, QoS and NETCONF on IOS XE (grep `content/{encor,enarsi,spri}/`): do not copy their text or their questions. The reader has CCNA level: define a provider term before you use it, unless chapter 11 or 12 owns it. IOS XR first, IOS XE second; every command or output says which system runs it. Configuration and `show` output go in ```` ```text ```` blocks with the prompt (`RP/0/RP0/CPU0:R1#` on IOS XR, `R1#` on IOS XE); every command, keyword and output field is one that you saw on a Cisco configuration guide, command reference or tech note for that system. If you can't find an output, use a small table of facts instead of inventing one. Documentation addresses and AS numbers only (192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24, 2001:db8::/32, 10.0.0.0/8 for the core, AS 64496 to 64511 and 65536 to 65551). Respect the verb of the topic: "Describe" topics (1.1 to 1.4, 1.6, 2.3, 2.7, 3.2, 3.3, 4.1, 5.1, 5.3 to 5.6) ask for behaviour, roles and choices, never for a command to remember. A fault question gives the evidence that decides and has one possible cause; recompute every metric, prefix, label (SRGB base + index), bandwidth and best path. "RPL" is spelled out in every stem (routing policy language or ring protection link). No release number, hardware model, rate, distance, gRPC TLS default or GTSM with multihop on IOS XR decides; behaviour that changed between IOS XR 24.x and 26.x is left out. No Telnet, no plain-text or Type 7 password: a keychain. RESTCONF on IOS XE only; no configuration of BGPsec or 802.1ah. 1.5.3 and 1.6.1 have no Cisco definition: the stem says what is looked for. Left to SPRI: dampening, MSDP, Auto-RP, BSR, SRLG, Tree SID, mapping server, 6PE, 6to4. If a site refuses access, don't work around it: use another accepted source and note it. 
+
+Current names and retired products: last bullet of `factory/profiles/spcor.md`. Verify facts on the Cisco documentation and the standards named in factory/BRIEF-CISCO.md rule 2 (www.cisco.com, developer.cisco.com, documentation.meraki.com, RFCs, IEEE, docs.ansible.com) and the additional sources of its section "Other Cisco certifications" (hosts accepted by `lib/vendors.ts`, cisco entry) with WebFetch (today is 2026-12-23); before writing questions, grep the stems already in `content/spcor/questions/` and test different decisions. Report doubts in `factory/reports/<task id>.md`. **Final answer: ONE line** (count or files, check result, main doubt).
