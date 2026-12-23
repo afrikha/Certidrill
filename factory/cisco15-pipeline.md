@@ -43,6 +43,7 @@ Set up on 2026-12-23, during the correction passes of wave 14, on the owner's in
 | C-clhct-7 (ch. 61–64) | Quatre chapitres, 0 problème ; réunions Zero-Trust dans le navigateur et sous Linux : pages en désaccord, pas de question |
 | Q-clcor-3c | 59 questions, 0 problème ; local route group sans valeur : règle lue dans le design validé 12.x seulement (4 questions) |
 | Q-clcor-1b | 52 questions, 0 problème ; changements entre installation et bascule : guide contradictoire, question valable dans les deux cas ; un écart de lecture sur www.cisco.com |
+| Q-clcor-5a | 50 questions, 0 problème ; 5.2.1 repose surtout sur la Preferred Architecture de Webex Calling ; un écart de lecture sur www.cisco.com |
 
 ## Review / FIX notes
 - CLCOR: 41 chapters accepted (telephony starts from zero). Chapter 11 owns the general vocabulary; the other chapters define a term in a few words and refer to it. The order of partitions as a tie-breaker, and the closest match with an urgent pattern, need a page that opens today (A-clcor, section 'Read today'): until then, no question rests on them. The SRND 12 pages open on a landing page: don't cite them.
@@ -58,3 +59,4 @@ Set up on 2026-12-23, during the correction passes of wave 14, on the owner's in
 - CLHCT ch. 12 : « The user becomes inactive » à remplacer par « The user is deactivated » au FIX (nom du statut différent selon les pages).
 - CLCOR ch. 32 et 33 : compléments facultatifs dans factory/reports/Q-clcor-3c.md (local route group à <None> sauté, horaires et hunt pilot, groupe d’interception, extension mobility), à voir au FIX.
 - CLCOR ch. 13, 14 et 17 : compléments listés dans factory/reports/Q-clcor-1b.md (contrôles avant mise à niveau, firmware à l’avance, ce que la sauvegarde ne contient pas, ports entrants d’Expressway, flow-through, métadonnées après renouvellement Tomcat), à reprendre au FIX.
+- CLCOR ch. 51 et 54 : compléments listés dans factory/reports/Q-clcor-5a.md (Diversion avant From, 911 et 9911, codes de fonction après traduction, code 604, vue webcast, CSV REPLACE), à reprendre au FIX. Relire avant publication les deux points de la vue webcast.
