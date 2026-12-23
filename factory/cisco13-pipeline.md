@@ -39,6 +39,7 @@ Set up on 2026-12-23, during the correction passes of wave 12, on the owner's in
 | Q-dcid-2a | 58 questions, 0 problème ; chapitre 21 : nombre de liens d'un IFM contredit par les fiches Cisco, à corriger ; deux lectures de www.cisco.com dans un même message, sans effet |
 | Q-dcid-1e | 45 questions, 0 problème ; quelques réponses découlent des règles de la source sans citation directe : à revoir à la correction ; domaine réseau complet (239 questions) |
 | Q-dcid-2b | 61 questions, 0 problème ; nombre de liens d'un port channel SAN (4 au plus selon UCS Manager 6.0) contredit par le chapitre 22 et des questions 2a : à vérifier à la correction ; une lecture de www.cisco.com à côté d'une commande locale, sans effet |
+| Q-dcid-2c | 52 questions, 0 problème ; débit du VIC 15230 donné dans les pièces jointes ; domaine calcul complet (171 questions) ; une lecture de www.cisco.com à côté d'une commande locale, sans effet |
 
 ## Review / FIX notes
 - DCID, points not settled, so no question may depend on them until a page settles them: Ethernet mode needed by an FCoE storage port; default resolution (global or local) of a UCS Central policy; a port channel in place of iSCSI multipathing; split brain and distance of synchronous replication (chapter 112 must cite a source); SCSI and NVMe sharing one Fibre Channel fabric.
