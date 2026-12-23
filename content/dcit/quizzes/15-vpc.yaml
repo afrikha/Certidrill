@@ -1,0 +1,385 @@
+chapter: 15-vpc
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcit-qz-15-01
+    objective: "1.2.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        N9K-1 (primary) and N9K-2 (secondary) form a healthy vPC domain. A technician unplugs the keepalive link by mistake. The peer link stays up.
+
+        What happens to the servers that are connected by vPC?
+    body:
+      options:
+        - { id: a, text: { en: "They use only N9K-1, because N9K-2 shuts all its vPC member ports" } }
+        - { id: b, text: { en: "They keep both links, because all the vPCs stay up on both peers" } }
+        - { id: c, text: { en: "They use only N9K-2, because the two peers exchange their roles" } }
+        - { id: d, text: { en: "They lose both links, because the consistency checks fail" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The loss of the keepalive alone does not affect vPC operation or forwarding: the roles don't change and all the vPCs remain up. The repair is still urgent, because a peer link failure would now find the peers without a second way to know whether the other one is alive."
+      options:
+        a: { en: "The secondary shuts its vPC member ports when the peer link fails and the keepalive still answers. Here the peer link is up." }
+        c: { en: "The roles don't change when the keepalive fails after the domain has formed." }
+        d: { en: "The peers compare their parameters over the peer link, which still works. No parameter has changed." }
+    references:
+      - title: "Virtual Port Channel Operations - Cisco Nexus 5000 and 6000 Series NX-OS Operations Guide"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/datacenter/nexus5000/sw/operations/interfaces/602_n1_1/N5K_Interfaces_Ops_Guide/vpc_ops.pdf
+      - title: "Troubleshoot vPC Inconsistency Issues on NX-OS Switches - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ios-nx-os-software/nx-os-software/217989-troubleshoot-vpc-inconsistency-issues-on.html
+  # ------------------------------------------------------------------ 2
+  - id: dcit-qz-15-02
+    objective: "1.2.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer checks a vPC domain in which all the checks succeed and all the vPCs are up. On N9K-2, the role line of `show vpc` reads `secondary, operational primary`.
+
+        What does this line show?
+    body:
+      options:
+        - { id: a, text: { en: "Both peers act as primary, so the peer link must be repaired" } }
+        - { id: b, text: { en: "The role priorities of the peers are equal, so no role is final" } }
+        - { id: c, text: { en: "N9K-2 is the primary for some VLANs and the secondary for others" } }
+        - { id: d, text: { en: "N9K-2 took over from the configured primary and kept the role" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "The first word is the configured role, the second part is the role in operation. When the primary fails or reloads, the secondary becomes operational primary. The operational role does not change when the other switch returns, which avoids an unnecessary disruption: the returning switch becomes the operational secondary."
+      options:
+        a: { en: "With two active primaries, the peer link would be down. Here the adjacency is formed and all the checks succeed." }
+        b: { en: "The words describe the configured role and the operational role, not a pending election." }
+        c: { en: "The vPC role applies to the whole domain, not to each VLAN." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Interfaces Configuration Guide, Release 10.6(x) - Configuring vPCs [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/interfaces/cisco-nexus-9000-series-nx-os-interfaces-configuration-guide-release-106x/m_configuring_vpcs_9x.html
+  # ------------------------------------------------------------------ 3
+  - id: dcit-qz-15-03
+    objective: "1.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Two new Nexus 9000 switches should form their first vPC domain. The vPC roles are not established. The exhibit shows two lines of `show vpc` on N9K-1; N9K-2 shows the same. The optics and the cables of the peer link have been tested and are good.
+
+        What should the engineer repair first?
+    exhibits:
+      - id: vpc
+        title: { en: "N9K-1, show vpc (extract)" }
+        body:
+          en: |
+            ```text
+            Peer status            : peer link is down
+            vPC keep-alive status  : Suspended (Destination IP not reachable)
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "The role priority, so that the peers can elect a primary switch" } }
+        - { id: b, text: { en: "The vPC numbers, so that the consistency check can start" } }
+        - { id: c, text: { en: "The IP path between the keepalive addresses, in their VRF" } }
+        - { id: d, text: { en: "The spanning tree port type of the peer link on both peers" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "The system can't bring up the vPC peer link the first time unless the keepalive is already up. The keepalive line says that the destination address can't be reached, so the engineer checks the addresses, the VRF and the path between them. The peer link and the roles can follow only after this repair."
+      options:
+        a: { en: "The election has a result even with default priorities. It can't take place before the peers have a working keepalive." }
+        b: { en: "The vPC numbers concern the port channels toward other devices. They have no part in the formation of the domain." }
+        d: { en: "The port type network is recommended on the peer link, but it can't help while the keepalive is suspended." }
+    references:
+      - title: "Troubleshooting vPCs [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/troubleshooting/cisco-nexus-9000-series-nx-os-troubleshooting-guide-106x/m-troubleshooting-vpcs.html
+  # ------------------------------------------------------------------ 4
+  - id: dcit-qz-15-04
+    objective: "1.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer changes the spanning tree port type of port-channel 20 on N9K-1 only. The server behind vPC 20 loses its connection completely, although its cables and both switches are good. The exhibit shows the vPC configuration of both peers and the state of vPC 20.
+
+        Why did the server lose both links and not only one?
+    exhibits:
+      - id: vpc
+        title: { en: "Configuration and state" }
+        body:
+          en: |
+            ```text
+            vpc domain 10
+              peer-switch
+              peer-gateway
+              no graceful consistency-check
+
+            vPC 20 on N9K-1 : down, STP interface port type inconsistent
+            vPC 20 on N9K-2 : down, STP interface port type inconsistent
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "The graceful consistency check is disabled, so both peers suspend vPC 20" } }
+        - { id: b, text: { en: "The spanning tree port type is a type 2 parameter, so both peers react" } }
+        - { id: c, text: { en: "With `peer-switch`, a suspension on one peer is copied to the other peer" } }
+        - { id: d, text: { en: "The change was made on the primary, and the secondary always follows it" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "The spanning tree port type must be the same on both peers. With the graceful consistency check, which is enabled by default, a mismatch suspends the links of the secondary peer only. Here the check is disabled, so the whole vPC is suspended. The engineer aligns the port type, then enables `graceful consistency-check` again."
+      options:
+        b: { en: "It is a type 1 parameter. A type 2 mismatch leaves the vPC up." }
+        c: { en: "`peer-switch` makes both peers appear as one spanning tree root. It does not copy the state of a vPC." }
+        d: { en: "With the default setting, the primary keeps its links up, even when the change was made on the primary." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Interfaces Configuration Guide, Release 10.6(x) - Configuring vPCs [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/interfaces/cisco-nexus-9000-series-nx-os-interfaces-configuration-guide-release-106x/m_configuring_vpcs_9x.html
+      - title: "Troubleshoot vPC Inconsistency Issues on NX-OS Switches - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ios-nx-os-software/nx-os-software/217989-troubleshoot-vpc-inconsistency-issues-on.html
+  # ------------------------------------------------------------------ 5
+  - id: dcit-qz-15-05
+    objective: "1.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A power failure stops both vPC peers. The power returns in the rack of N9K-2 only. N9K-2 has been running again for four minutes, and all its vPCs are still down. The exhibit shows its saved vPC configuration.
+
+        What should the engineer expect if N9K-1 stays off?
+    exhibits:
+      - id: conf
+        title: { en: "N9K-2, startup configuration (extract)" }
+        body:
+          en: |
+            ```text
+            vpc domain 10
+              role priority 200
+              peer-keepalive destination 192.0.2.11 source 192.0.2.12
+              delay restore 60
+              auto-recovery reload-delay 360
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "The vPCs stay down, because the recovery time of 240 seconds has already passed" } }
+        - { id: b, text: { en: "The vPCs stay down, because N9K-2 needs its peer for the consistency check" } }
+        - { id: c, text: { en: "The vPCs come up as soon as the engineer lowers the role priority of N9K-2" } }
+        - { id: d, text: { en: "The vPCs come up alone, after N9K-2 has waited 360 seconds for its peer" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "With `auto-recovery`, a peer that comes back alone waits for the reload delay, then takes the primary role and brings up its vPCs without a consistency check. The delay is 240 seconds by default, but it is 360 seconds here. After four minutes, the wait is normal."
+      options:
+        a: { en: "240 seconds is only the default value. The configuration sets 360 seconds." }
+        b: { en: "This is the behavior without `auto-recovery`. With it, the check is bypassed because there is no peer." }
+        c: { en: "The role priority is compared with the one of the peer. It does not replace the recovery delay." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Interfaces Configuration Guide, Release 10.6(x) - Configuring vPCs [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/interfaces/cisco-nexus-9000-series-nx-os-interfaces-configuration-guide-release-106x/m_configuring_vpcs_9x.html
+      - title: "Nexus 7000 vPC Auto-Recovery Feature Configuration Example - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/switches/nexus-7000-series-switches/116187-configure-vpc-00.html
+  # ------------------------------------------------------------------ 6
+  - id: dcit-qz-15-06
+    objective: "1.2.3"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        N9K-1 (primary) and N9K-2 (secondary) use the default vPC settings, and vPC 20 was up on both. An engineer collects the findings of five incidents on the two switches.
+
+        Drag each event on the left to the findings on the right that it explains. Each event can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: sup, text: { en: "The SVI of a vPC VLAN was shut down on one peer" } }
+        - { id: dual, text: { en: "The keepalive path failed, then the peer link failed" } }
+        - { id: type1, text: { en: "The MTU of port-channel 20 was changed on one peer" } }
+        - { id: plk, text: { en: "The peer link failed, and nothing else" } }
+        - { id: kal, text: { en: "The keepalive path failed, and nothing else" } }
+        - { id: dead, text: { en: "N9K-1 lost its power supply" } }
+      targets:
+        - { id: t1, text: { en: "Both peers: `peer link is down`, `peer is alive`. vPC 20 is up on one peer only." } }
+        - { id: t2, text: { en: "Both peers: `peer adjacency formed ok`, `peer is alive`. vPC 20 is up on one peer only." } }
+        - { id: t3, text: { en: "Both peers: `peer link is down`, keepalive error. vPC 20 is up on both peers." } }
+        - { id: t4, text: { en: "Both peers: `peer adjacency formed ok`, keepalive error. vPC 20 is up on both peers." } }
+        - { id: t5, text: { en: "N9K-2: `peer link is down`, keepalive error, vPC 20 up. The console of N9K-1 does not answer." } }
+    answer:
+      mapping: { t1: plk, t2: type1, t3: dual, t4: kal, t5: dead }
+    explanation:
+      correct:
+        en: "With the peer link down and the keepalive alive, the secondary shuts its vPCs. With both paths healthy, a vPC that is down on one peer points to a type 1 mismatch, such as the MTU, handled by the graceful check. When the keepalive fails first and the peer link next, the secondary takes the primary role while the primary still forwards: both peers show the vPC up. N9K-2 would print the same lines after the death of N9K-1, so only the check of N9K-1 separates the last two cases."
+      options:
+        sup: { en: "The state of an SVI is a type 2 parameter: vPC 20 would stay up on both peers, with only the type 2 status failed." }
+    references:
+      - title: "Virtual Port Channel Operations - Cisco Nexus 5000 and 6000 Series NX-OS Operations Guide"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/datacenter/nexus5000/sw/operations/interfaces/602_n1_1/N5K_Interfaces_Ops_Guide/vpc_ops.pdf
+      - title: "Troubleshoot vPC Inconsistency Issues on NX-OS Switches - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ios-nx-os-software/nx-os-software/217989-troubleshoot-vpc-inconsistency-issues-on.html
+  # ------------------------------------------------------------------ 7
+  - id: dcit-qz-15-07
+    objective: "1.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Servers SRV-A and SRV-B were installed yesterday. Each one has a single LACP bundle of two ports, with one system ID per server. vPC 40 is reserved for SRV-A, and vPC 41 for SRV-B. Both vPCs work on N9K-1, the primary, and are down on N9K-2. The exhibit compares the parameters of vPC 40.
+
+        What should the engineer do?
+    exhibits:
+      - id: par
+        title: { en: "Parameters of vPC 40" }
+        body:
+          en: |
+            ```text
+            Parameter                       N9K-1              N9K-2
+            ------------------------------  -----------------  -----------------
+            Port channel number             40                 40
+            STP port type                   Edge Trunk Port    Edge Trunk Port
+            Port mode, native VLAN          trunk, 1           trunk, 1
+            Speed, MTU                      25 Gb/s, 9216      25 Gb/s, 9216
+            LACP mode                       active             active
+            LACP system ID of the partner   0-50-56-a1-0-14    0-50-56-a1-0-27
+            Allowed VLANs                   10,20              10,20
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Configure the same LACP system priority on N9K-1 and N9K-2" } }
+        - { id: b, text: { en: "Change the LACP mode of port-channel 40 to passive on N9K-2" } }
+        - { id: c, text: { en: "Exchange the cables of SRV-A and SRV-B on the ports of N9K-2" } }
+        - { id: d, text: { en: "Merge vPC 40 and vPC 41 in one port channel on both peers" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "All the configured values are equal. Only the system ID of the LACP partner differs, and each server has one system ID: port-channel 40 ends on one server at N9K-1 and on another one at N9K-2. The LAG ID must be the same on both peers, and it contains the two system IDs. Since vPC 41 has the same fault, the two server cables are crossed on N9K-2."
+      options:
+        a: { en: "The system priority belongs to the Nexus side. It can't give two servers the same system ID." }
+        b: { en: "Active works with active and with passive. The mode is already the same on both peers." }
+        d: { en: "One port channel can't end on two independent servers, and each server needs its own vPC." }
+    references:
+      - title: "Troubleshoot vPC Inconsistency Issues on NX-OS Switches - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ios-nx-os-software/nx-os-software/217989-troubleshoot-vpc-inconsistency-issues-on.html
+      - title: "Troubleshoot Link Aggregation Control Protocol (LACP) on Nexus - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/lan-switching/link-aggregation-control-protocol-lacp-8023ad/221051-troubleshoot-link-aggregation-control-pr.html
+  # ------------------------------------------------------------------ 8
+  - id: dcit-qz-15-08
+    objective: "1.2.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        N9K-1 (primary) and N9K-2 (secondary) are modular switches. On N9K-1, module 1 holds the peer link and all the uplinks to the core, and module 2 holds the vPC member ports. The keepalive uses the management ports. Module 1 of N9K-1 fails. All the servers, connected by vPC, lose the core, although N9K-2 and its own uplinks are healthy.
+
+        Which two facts together explain the outage? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "N9K-2 becomes operational primary, so both peers forward at the same time" } }
+        - { id: b, text: { en: "N9K-1 keeps its vPC member ports up, but it has no path to the core" } }
+        - { id: c, text: { en: "The keepalive is lost, so N9K-1 suspends the vPC member ports of module 2" } }
+        - { id: d, text: { en: "The loss of module 1 is a type 1 mismatch, which suspends all the vPCs" } }
+        - { id: e, text: { en: "N9K-2 still hears N9K-1, so it shuts its own vPC member ports" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: "The peer link is down, but the keepalive on the management ports still works. The secondary concludes that the primary is alive and disables its vPC ports. The primary keeps its vPC ports on module 2, and the servers send everything to a switch without uplinks. Cisco recommends a `track` object in the vPC domain for this design: when the tracked interfaces fail, the primary suspends its vPCs and stops its keepalive messages, so that the secondary takes over."
+      options:
+        a: { en: "The secondary takes the primary role only when it no longer receives the keepalive messages." }
+        c: { en: "The keepalive uses the management ports, not module 1. Without tracking, N9K-1 has no reason to suspend its vPCs." }
+        d: { en: "Type 1 parameters are configuration values, such as the speed or the spanning tree mode. A failed module is not one of them." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Interfaces Configuration Guide, Release 10.6(x) - Configuring vPCs [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/interfaces/cisco-nexus-9000-series-nx-os-interfaces-configuration-guide-release-106x/m_configuring_vpcs_9x.html
+  # ------------------------------------------------------------------ 9
+  - id: dcit-qz-15-09
+    objective: "1.2.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        N9K-1 is the vPC primary and N9K-2 the vPC secondary, with the same operational roles. Both route VLAN 10, a vPC VLAN, and have their own uplinks to the core. The peer link fails, and the keepalive stays alive. The exhibit shows five servers of VLAN 10. An active/standby server changes its adapter only when the link of the active adapter goes down.
+
+        Which two servers lose access to the other subnets? (Choose two.)
+    exhibits:
+      - id: srv
+        title: { en: "Servers of VLAN 10" }
+        body:
+          en: |
+            ```text
+            Server  Connection                              Orphan port setting on N9K-2
+            ------  --------------------------------------  ----------------------------
+            SRV-1   vPC 21 to both peers                    -
+            SRV-2   Active on N9K-2, standby on N9K-1       vpc orphan-ports suspend
+            SRV-3   Active on N9K-2, standby on N9K-1       default
+            SRV-4   Active on N9K-1, standby on N9K-2       default
+            SRV-5   One adapter, on N9K-2                   default
+            ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "SRV-1" } }
+        - { id: b, text: { en: "SRV-2" } }
+        - { id: c, text: { en: "SRV-3" } }
+        - { id: d, text: { en: "SRV-4" } }
+        - { id: e, text: { en: "SRV-5" } }
+    shuffle: false
+    answer: { optionIds: [c, e] }
+    explanation:
+      correct:
+        en: "N9K-2 shuts its vPC member ports and the VLAN interfaces of the vPC VLANs. By default, its orphan ports stay up. SRV-3 and SRV-5 therefore keep a link to a switch that no longer routes VLAN 10 and has no peer link. SRV-3 has a second adapter, but sees no reason to use it."
+      options:
+        a: { en: "The link of SRV-1 to N9K-2 goes down, and the bundle continues with its link to N9K-1." }
+        b: { en: "N9K-2 suspends this port together with its vPCs. The link goes down, and SRV-2 moves to its adapter on N9K-1." }
+        d: { en: "The active adapter of SRV-4 is on the primary, which keeps its ports and its VLAN interfaces up." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Interfaces Configuration Guide, Release 10.6(x) - Configuring vPCs [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/interfaces/cisco-nexus-9000-series-nx-os-interfaces-configuration-guide-release-106x/m_configuring_vpcs_9x.html
+  # ------------------------------------------------------------------ 10
+  - id: dcit-qz-15-10
+    objective: "1.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The modules of the peer link between N9K-1 and N9K-2 will be replaced tonight. The peer link will be down for an hour, and the keepalive will stay up. The array STOR-1 has one link only, to N9K-1, in a vPC VLAN that both switches route. It must stay reachable from the other subnets. The exhibit shows the vPC domain, which has no fault.
+
+        What should the engineer do before the work?
+    exhibits:
+      - id: state
+        title: { en: "vPC domain before the work" }
+        body:
+          en: |
+            ```text
+                                  N9K-1                           N9K-2
+            --------------------  ------------------------------  ------------------------------
+            Role priority         100                             200
+            vPC role              primary, operational secondary  secondary, operational primary
+            Uplinks to the core   up                              up
+            Port of STOR-1        up, default orphan setting      -
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Leave the link of STOR-1 on N9K-1, because the lower role priority keeps its VLAN interfaces up" } }
+        - { id: b, text: { en: "Move the link of STOR-1 to N9K-2, because N9K-1 will shut its vPCs and VLAN interfaces" } }
+        - { id: c, text: { en: "Set `vpc orphan-ports suspend` on the port of STOR-1, because N9K-2 will then serve the array" } }
+        - { id: d, text: { en: "Enable `peer-gateway` on both peers, because N9K-2 will then route the frames of STOR-1" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The operational role decides, not the configured one. N9K-2 took over during an earlier failure and kept the role. When the peer link goes down and the keepalive stays alive, the operational secondary, N9K-1, disables its vPC ports and the VLAN interfaces of the vPC VLANs. STOR-1 would keep its link and lose its gateway, so it needs a port on N9K-2 during the work."
+      options:
+        a: { en: "The priority of 100 gave N9K-1 the configured role. It is the operational secondary today, so it is the switch that shuts its VLAN interfaces." }
+        c: { en: "The port would go down with the vPCs of N9K-1. This helps a server with a second adapter, but STOR-1 has one link only." }
+        d: { en: "N9K-2 would receive no frame of STOR-1: the array has no link to it, and the peer link is down." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Interfaces Configuration Guide, Release 10.6(x) - Configuring vPCs [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/interfaces/cisco-nexus-9000-series-nx-os-interfaces-configuration-guide-release-106x/m_configuring_vpcs_9x.html
+      - title: "Virtual Port Channel Operations - Cisco Nexus 5000 and 6000 Series NX-OS Operations Guide"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/datacenter/nexus5000/sw/operations/interfaces/602_n1_1/N5K_Interfaces_Ops_Guide/vpc_ops.pdf
