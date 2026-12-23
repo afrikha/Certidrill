@@ -1,0 +1,412 @@
+chapter: 23-network-bandwidth-qos
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: clhct-qz-23-01
+    objective: "2.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A new office uses desk phones with Webex Calling. The phones register, ring and connect the calls, but nobody hears anything, in either direction. The exhibit shows an extract of the firewall.
+
+        What should the administrator do?
+    exhibits:
+      - id: ex1
+        title: { en: "Firewall between the office and the internet" }
+        body: |
+          ```text
+          10  permit  phones -> Webex Calling subnets   tcp 8934
+          20  permit  phones -> any                     tcp 443
+          99  deny    any    -> any                     log
+
+          Log  deny  udp  10.40.1.21:19570 -> 203.0.113.50:24816
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Permit the port TCP 5061 from Webex Calling toward the phones" } }
+        - { id: b, text: { en: "Permit the UDP media from the phones to Webex Calling" } }
+        - { id: c, text: { en: "Send the traffic of the phones through the company's proxy" } }
+        - { id: d, text: { en: "Give the voice packets priority on the internet link" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The signaling uses TCP 8934, which rule 10 permits, so the calls connect. The voice uses SRTP over UDP, which the last rule denies. Webex Calling has no fallback to TCP for the media, so the users hear nothing.
+      options:
+        a: { en: "All the connections start inside the company. No inbound rule is necessary for the phones." }
+        c: { en: "The proxy carries HTTP and HTTPS. The media of Webex Calling never uses it." }
+        d: { en: "Priority helps when a link is full. Here, the firewall blocks every media packet." }
+    references:
+      - title: "Port Reference Information for Webex Calling"
+        url: https://help.webex.com/en-us/article/b2exve
+
+  # ------------------------------------------------------------------ 2
+  - id: clhct-qz-23-02
+    objective: "2.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company protects its access to the internet with a new proxy, which only accepts NTLM authentication. The Webex App works on all the computers, which belong to the company's domain. The room devices use the same proxy, with a valid account, but they are now offline.
+
+        What should the administrator do?
+    body:
+      options:
+        - { id: a, text: { en: "Let the room devices use Basic or Digest authentication" } }
+        - { id: b, text: { en: "Install the root certificate of the proxy on the room devices" } }
+        - { id: c, text: { en: "Create a separate domain account for each room device" } }
+        - { id: d, text: { en: "Permit the room devices to reach TCP 8934 on the firewall" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The Webex App on Windows and Mac supports NTLM, but the room devices don't. They support Basic and Digest. The proxy must accept one of these methods for the devices, or let them pass without authentication.
+      options:
+        b: { en: "This certificate is needed when the proxy decrypts the traffic. Here, the login itself isn't possible." }
+        c: { en: "The account is already valid. The devices don't support the method, whatever the account." }
+        d: { en: "This port carries the signaling of Webex Calling. It doesn't replace the HTTPS connections through the proxy." }
+    references:
+      - title: "Network Requirements for Webex Services"
+        url: https://help.webex.com/en-us/article/WBX000028782
+
+  # ------------------------------------------------------------------ 3
+  - id: clhct-qz-23-03
+    objective: "2.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An office had only desk phones for Webex Calling. Its router recognizes the voice by the UDP source ports of the phones, marks it EF (46) and gives it priority. This week, 40 users began to make their calls with the Webex App on computers. At busy hours, the voice of the app is choppy, but the voice of the phones is good.
+
+        Based on the exhibit, what is missing on the router?
+    exhibits:
+      - id: ex1
+        title: { en: "Classes of the router toward the internet" }
+        body: |
+          ```text
+          Class     Recognized by              Marking   Treatment
+          VOICE     UDP source 19560-19661     46        priority
+          default   everything else            0         no guarantee
+
+          Capture before the router
+          Phone, audio   UDP source port 19584
+          App, audio     UDP source port 8512
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "A rule for the UDP source ports 19662 to 19760" } }
+        - { id: b, text: { en: "A higher rate for the class of the voice" } }
+        - { id: c, text: { en: "A rule for the TCP destination port 8934" } }
+        - { id: d, text: { en: "A rule for the UDP source ports 8500 to 8599" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The Webex App doesn't use the source ports of the phones. For Webex Calling, its audio leaves from the UDP ports 8500 to 8599. The router doesn't recognize it and puts it in the default class, with the web traffic. The router needs one more rule for these ports.
+      options:
+        a: { en: "No client in this office sends audio from these ports." }
+        b: { en: "The voice of the phones is good, so the class has enough bandwidth. The app's audio doesn't enter it." }
+        c: { en: "This port carries the signaling. The calls connect, and it's the sound that is bad." }
+    references:
+      - title: "Port Reference Information for Webex Calling"
+        url: https://help.webex.com/en-us/article/b2exve
+
+  # ------------------------------------------------------------------ 4
+  - id: clhct-qz-23-04
+    objective: "2.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An administrator runs CScan in a branch that uses Webex Calling. The exhibit shows the result, and the values are the same during the calls.
+
+        Which complaint should the administrator expect?
+    exhibits:
+      - id: ex1
+        title: { en: "CScan, advanced test" }
+        body: |
+          ```text
+                           Download    Upload
+          Bandwidth        180 Mbps    2 Mbps
+          Packet loss      0.1 %       7 %
+
+          TCP 8934         open
+          UDP              connection established
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Phones of the branch lose their registration." } }
+        - { id: b, text: { en: "Users of the branch hear the other parties with gaps." } }
+        - { id: c, text: { en: "The other parties hear the users of the branch with gaps." } }
+        - { id: d, text: { en: "Calls connect, but there is no sound in either direction." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The loss is on the way up, from the branch to the cloud. The voice of the branch's users travels in this direction, so the other parties hear the gaps. The small upload bandwidth is the probable cause. In the other direction, the values are good.
+      options:
+        a: { en: "The signaling port TCP 8934 is open, and the loss doesn't prevent the registration." }
+        b: { en: "The voice of the other parties comes down to the branch, where the loss is only 0.1%." }
+        d: { en: "The UDP connection is established, so the media can pass." }
+    references:
+      - title: "Use CScan to test Webex Calling network quality"
+        url: https://help.webex.com/en-us/article/y27bej
+
+  # ------------------------------------------------------------------ 5
+  - id: clhct-qz-23-05
+    objective: "2.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company marks the voice of Webex Calling with DSCP 46. A capture at the output of its internet router shows the value 46 on all the voice packets. For a test, the company sends the same marked packets over the internet to one of its other offices. They arrive with DSCP 0.
+
+        What should the company conclude?
+    body:
+      options:
+        - { id: a, text: { en: "The access switches don't trust the marking of the phones." } }
+        - { id: b, text: { en: "Networks on the internet can change the marking." } }
+        - { id: c, text: { en: "The phones must mark their voice with DSCP 34." } }
+        - { id: d, text: { en: "The internet router doesn't use a priority queue." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The marking has an effect in the networks that agree to respect it. On the way, an operator can replace the DSCP with another value, often 0. The company's QoS remains useful on its own network and at the output of its site, but it guarantees nothing beyond.
+      options:
+        a: { en: "The packets leave the site with the value 46, so the internal network has kept the marking." }
+        c: { en: "DSCP 34 is the value for video. Another value has no more guarantee on the internet." }
+        d: { en: "A queue chooses which packet leaves first. The capture proves that the marking is right at the output." }
+    references:
+      - title: "RFC 7657: Differentiated Services (Diffserv) and Real-Time Communication"
+        url: https://www.rfc-editor.org/rfc/rfc7657.txt
+
+  # ------------------------------------------------------------------ 6
+  - id: clhct-qz-23-06
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Dana and Emil, in two different offices, have a call with Webex Calling. Its media passes through the Webex cloud. The exhibit shows the values of Control Hub and the limits that it uses for the packet loss. The round trip and the jitter are good everywhere.
+
+        Which conclusion is correct?
+    exhibits:
+      - id: ex1
+        title: { en: "Packet loss of the call" }
+        body: |
+          ```text
+          Measured at                        Loss     Good if
+          ---------------------------------  ------   -----------
+          Dana's phone (endpoint)            3.4 %    below 5 %
+          Hop between Dana and the cloud     3.1 %    below 2.5 %
+          Hop between Emil and the cloud     0.3 %    below 2.5 %
+          Emil's phone (endpoint)            3.2 %    below 5 %
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The call is graded as poor, because one of its hops exceeds the limit of 2.5%." } }
+        - { id: b, text: { en: "The call and its hops are graded as good, because every value is below 5%." } }
+        - { id: c, text: { en: "The call is graded as good, but the hop between Dana and the cloud is poor." } }
+        - { id: d, text: { en: "The call is graded as good, but the hop between Emil and the cloud is poor." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Control Hub grades the call with the values of the endpoints: 3.4% and 3.2% are below 5%. It grades each hop with a lower limit: 3.1% is above 2.5%, so the hop of Dana is poor. The call is still acceptable, but the administrator already knows which office to examine.
+      options:
+        a: { en: "The grade of the call comes from the endpoints. Both values are below 5%." }
+        b: { en: "The limit of 5% is for the endpoints. A hop has its own limit, 2.5%." }
+        d: { en: "The loss of this hop is 0.3%, far below its limit. The other hop is above it." }
+    references:
+      - title: "Troubleshoot Webex Calling calls in Control Hub"
+        url: https://help.webex.com/en-us/article/frj1efb
+
+  # ------------------------------------------------------------------ 7
+  - id: clhct-qz-23-07
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Five offices use the Webex App and Webex Calling. Each office reports a different problem.
+
+        Drag the corrections on the left to the problems on the right. Each correction can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: udp, text: { en: "Permit UDP 5004 and 9000 to the media subnets of Webex" } }
+        - { id: dom, text: { en: "Filter the HTTPS connections by domain name" } }
+        - { id: sip, text: { en: "Let the phones reach Webex Calling directly on TCP 8934" } }
+        - { id: cert, text: { en: "Install the root certificate of the proxy on computers" } }
+        - { id: idle, text: { en: "Lengthen the timeout of idle connections on the firewall" } }
+        - { id: inb, text: { en: "Permit inbound connections from Webex Calling to the phones" } }
+      targets:
+        - { id: t1, text: { en: "Meetings freeze at times. For all participants of the office, the media transport is `TCP`." } }
+        - { id: t2, text: { en: "New desk phones download their configuration through the proxy, but don't register." } }
+        - { id: t3, text: { en: "A desk phone can always make calls. After some minutes of silence, incoming calls don't reach it." } }
+        - { id: t4, text: { en: "Since the proxy decrypts the traffic, the app fails on the computers of guests, but not on managed ones." } }
+        - { id: t5, text: { en: "The firewall permits a list of addresses made last year. Today, it denies TCP 443 to a new Webex address." } }
+    answer:
+      mapping: { t1: udp, t2: sip, t3: idle, t4: cert, t5: dom }
+    explanation:
+      correct:
+        en: |
+          Meetings use TCP only when UDP isn't possible. SIP never uses the proxy, so the phones need a direct rule. A timeout that is too short closes the connection that incoming calls use. Only managed computers trust the authority of the proxy. The addresses of the HTTPS services change, so these connections are filtered by name.
+      options:
+        inb: { en: "The phones open all their connections from the inside. An inbound rule corrects none of these problems and exposes the phones." }
+    references:
+      - title: "Port Reference Information for Webex Calling"
+        url: https://help.webex.com/en-us/article/b2exve
+      - title: "Network Requirements for Webex Services"
+        url: https://help.webex.com/en-us/article/WBX000028782
+
+  # ------------------------------------------------------------------ 8
+  - id: clhct-qz-23-08
+    objective: "2.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company uses Webex Calling with desk phones and with the Webex App on Windows laptops. The exhibit shows captures made at two places. The router classifies the traffic by DSCP only: 46 for the voice, 34 for the video, 24 for the signaling. Its configuration must not change.
+
+        Which two changes give the laptops' calls the wanted treatment on the router? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "DSCP values" }
+        body: |
+          ```text
+          Traffic            Source port  Wanted  At the    After the
+                                                  sender    switch
+          -----------------  -----------  ------  --------  ---------
+          Laptop, audio      8530         46      46        0
+          Laptop, video      8640         34      46        0
+          Phone, audio       19580        46      46        46
+          Phone, signaling   5062         24      24        24
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Enable the QoS setting of the devices in Control Hub" } }
+        - { id: b, text: { en: "Mark the source ports 8600 to 8699 with DSCP 34 on the laptops" } }
+        - { id: c, text: { en: "Increase the rate of the router's priority queue" } }
+        - { id: d, text: { en: "Keep the DSCP values of the laptops on the access switch" } }
+        - { id: e, text: { en: "Mark the source ports 8500 to 8599 with DSCP 34 on the laptops" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          There are two faults, one after the other. On the laptops, the video has the marking of the voice and must receive 34. Then the switch sets the values of the laptops to 0, so it must keep them. With only the second change, the video would enter the priority queue of the voice.
+      options:
+        a: { en: "This setting concerns the phones and room devices. The phones already send the wanted values." }
+        c: { en: "The laptops' packets arrive with DSCP 0, so they don't reach this queue at all." }
+        e: { en: "These ports carry the audio, which already has the wanted value, 46, on the laptop." }
+    references:
+      - title: "Port Reference Information for Webex Calling"
+        url: https://help.webex.com/en-us/article/b2exve
+      - title: "Enable dedicated network origination media source port ranges for Webex App"
+        url: https://help.webex.com/en-us/article/3btu5u
+
+  # ------------------------------------------------------------------ 9
+  - id: clhct-qz-23-09
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        In an office with Webex Calling, the media of all calls passes through the Webex cloud today. The administrator corrects the internal firewall, so that media optimization with ICE succeeds for every call that allows it. The phones and the Local Gateway are in this office and support it.
+
+        Based on the exhibit, how much bandwidth does the voice still need in each direction on the internet link at the busiest moment? Ignore the IP overhead, the signaling and the first seconds of the calls.
+    exhibits:
+      - id: ex1
+        title: { en: "Busiest moment" }
+        body: |
+          ```text
+          Calls at the same time               Number  Rate of one leg
+          -----------------------------------  ------  ---------------
+          Between two phones of the office
+            without recording                  20      40 kbps
+            with recording                     10      40 kbps
+          To the PSTN, Local Gateway           20      80 kbps
+          To the PSTN, provider in the cloud   15      80 kbps
+          To the voicemail in the cloud         5      40 kbps
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "1,400 kbps" } }
+        - { id: b, text: { en: "1,800 kbps" } }
+        - { id: c, text: { en: "2,200 kbps" } }
+        - { id: d, text: { en: "5,400 kbps" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The media of the 20 internal calls without recording and of the 20 calls through the Local Gateway stays in the office. Three kinds of calls still use the link: 10 recorded calls with two legs (10 × 2 × 40 = 800 kbps), 15 calls to the PSTN through the cloud (15 × 80 = 1,200 kbps) and 5 calls to the voicemail (5 × 40 = 200 kbps). The total is 2,200 kbps.
+      options:
+        a: { en: "This result treats the recorded calls as optimized. Their media continues to go through the cloud." }
+        b: { en: "This result counts one leg for each recorded call. Both phones are in the office, so there are two." }
+        d: { en: "This result keeps the calls through the Local Gateway on the link. Their media now stays in the office." }
+    references:
+      - title: "Webex Calling media optimization with Interactive Connectivity Establishment (ICE)"
+        url: https://help.webex.com/en-us/article/nt6eyxb
+
+  # ------------------------------------------------------------------ 10
+  - id: clhct-qz-23-10
+    objective: "2.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        In the afternoon, the backup of an office fills its internet link of 20 Mbps. The Webex Calling calls of the desk phones and video devices remain good, but the audio and video that the laptops send in Webex meetings lose many packets. The exhibit shows the output of the router. When the link is full, a class is sure to receive only its guarantee.
+
+        Which two changes are necessary so that the audio and video of all calls and meetings remain good, even during the backup? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Output of the router to the internet, 20 Mbps" }
+        body: |
+          ```text
+          Class      DSCP  Treatment               Traffic
+          ---------  ----  ----------------------  ---------------------
+          VOICE      46    priority, limit 2 Mbps  calls         1.5 Mbps
+          VIDEO      34    guarantee 6 Mbps        calls         4.0 Mbps
+          SIGNALING  24    guarantee 0.5 Mbps      calls         0.1 Mbps
+          default    0     the rest                see below
+
+          Traffic in the class default
+            Meeting audio of the laptops   source ports 52000-52049   0.3 Mbps
+            Meeting video of the laptops   source ports 52100-52199   4.5 Mbps
+            Backup                         takes all that it finds
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Mark the meeting audio with 46 and the meeting video with 34" } }
+        - { id: b, text: { en: "Raise the limit of the class VOICE to 4 Mbps" } }
+        - { id: c, text: { en: "Raise the guarantee of the class VIDEO to 9 Mbps" } }
+        - { id: d, text: { en: "Increase the bandwidth of the internet link to 30 Mbps" } }
+        - { id: e, text: { en: "Match DSCP 0 in the class VIDEO, in addition to 34" } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          The meeting media has DSCP 0 and shares the default class with the backup, so it must be marked. Then the class VOICE carries 1.5 + 0.3 = 1.8 Mbps, below its limit of 2 Mbps. The class VIDEO carries 4 + 4.5 = 8.5 Mbps, above its guarantee of 6 Mbps, so this guarantee must also be raised. The backup uses the rest of the link.
+      options:
+        b: { en: "With the meeting audio, this class carries 1.8 Mbps, which is less than its present limit." }
+        d: { en: "Voice, video and signaling need 10.4 Mbps in all. The link is sufficient if the backup waits." }
+        e: { en: "The backup also has DSCP 0. It would enter the class and compete with the video." }
+    references:
+      - title: "Enable dedicated network origination media source port ranges for Webex App"
+        url: https://help.webex.com/en-us/article/3btu5u
+      - title: "Port Reference Information for Webex Calling"
+        url: https://help.webex.com/en-us/article/b2exve
