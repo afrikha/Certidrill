@@ -122,6 +122,7 @@ Set up on 2026-12-23, during the correction passes of wave 12, on the owner's in
 | QZ-dcit-53 | 10 (dragdrop 1, multi 1, ordering 1, single 7), 0 problème |
 | QZ-dcit-41 | 10 (dragdrop 1, multi 1, ordering 1, single 7), 0 problème |
 | QZ-dcit-42 | 10 (dragdrop 1, multi 3, single 6), 0 problème |
+| QZ-dcit-43 | 10 (dragdrop 1, multi 1, ordering 1, single 7), 0 problème |
 
 ## Review / FIX notes
 - DCID, points not settled, so no question may depend on them until a page settles them: Ethernet mode needed by an FCoE storage port; default resolution (global or local) of a UCS Central policy; a port channel in place of iSCSI multipathing; split brain and distance of synchronous replication (chapter 112 must cite a source); SCSI and NVMe sharing one Fibre Channel fabric.
