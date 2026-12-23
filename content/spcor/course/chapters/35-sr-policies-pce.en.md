@@ -42,6 +42,8 @@ SR policy: color 100, endpoint 10.0.0.4
 
 A candidate path can come from the configuration, from PCEP (seen below) or from BGP. Preference is compared first, whatever the source.
 
+The headend doesn't compute an explicit list, but checks it. By RFC 9256, the list is invalid if, for example, it is empty, its weight is 0, or the headend can't reach its first segment.
+
 **The binding SID.** Each policy has a label that stands for it, the **binding SID**. A packet that arrives at the headend with this label enters the policy. Another router can thus use the whole path with one label, and doesn't notice when the path behind it changes.
 
 > **Exam trap.** The state of an SR policy is on the headend only. P2 has no trace of it: it sees packets with ordinary segments. An RSVP-TE tunnel, on the contrary, exists on each router that it crosses.
@@ -88,6 +90,8 @@ A policy that is up attracts nothing by itself, just like a TE tunnel. The usual
 | Color 100, next hop 10.0.0.5 | Same | The IGP path to 10.0.0.5: the endpoint differs |
 
 The ordinary VPN of the bank simply has no color. No access list is needed on PE1, and the choice is made for each prefix.
+
+**Per-flow steering.** A color gives one treatment to a whole route. If voice and backup traffic go to the same prefix, the headend classifies the packets at the ingress, and each **forwarding class** leads to its own policy.
 
 **On-demand next hop (ODN).** With 200 PEs and three intentions, a manual policy for each pair would be endless. With ODN, the headend holds one **template per color**. When a route arrives with color 100 and a new next hop, PE1 creates the policy for this next hop. When no route needs it any more, PE1 removes it.
 
@@ -148,8 +152,10 @@ The words to recognize:
 
 - **Report** (PCRpt) always goes from the PCC to the PCE.
 - **Update** (PCUpd) goes from the PCE to the PCC, for a delegated path only.
-- **Delegation** is a loan. The PCC can revoke it.
+- **Delegation** is a loan. The PCC can revoke it, except for a policy that the PCE created, while the session is up (RFC 8281).
 - **Initiate** (PCInitiate) suits an application that asks the controller for a path, without any policy configured on the router.
+
+Update and initiation are two separate **capabilities**, announced when the PCEP session opens. The PCE can create policies only on a PCC that announced the second one.
 
 **When the PCE fails.** The paths already installed don't depend on it at each packet, so traffic continues. The PCC waits for a time, then can delegate its paths to a second PCE. For this reason, a provider deploys at least two, which exchange their states.
 
@@ -169,4 +175,4 @@ The words to recognize:
 - Automated steering: color of the BGP route = color of the policy, **and** next hop = endpoint. Otherwise, the IGP path.
 - ODN creates policies from a template for each color.
 - The PCE computes, the PCC installs. PCEP carries the exchange; the IGP or BGP-LS brings the topology.
-- PCRpt: PCC to PCE. PCUpd and PCInitiate: PCE to PCC. Delegation can be taken back.
+- PCRpt: PCC to PCE. PCUpd and PCInitiate: PCE to PCC. The PCC can take back the delegation of its own policies.

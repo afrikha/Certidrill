@@ -104,7 +104,7 @@ The number has no meaning of its own: on another network, 128 can mean "encrypte
 
 Three roles must not be confused:
 
-- **Define.** At least one router advertises the definition in the IGP. Two are better, for redundancy. If definitions differ, all routers elect the same one, by priority.
+- **Define.** At least one router advertises the definition in the IGP. Two are better, for redundancy. If definitions differ, all routers elect the same one, by priority. Without any valid definition, the routers leave the algorithm and remove its paths.
 - **Participate.** Each router says which algorithms it takes part in.
 - **Offer a destination.** An egress router advertises one **prefix SID per algorithm** for its loopback. In SRv6, it is one locator per algorithm (chapter 37).
 
@@ -145,7 +145,7 @@ Algorithm 130 has no constraint, but its path costs 60 when 30 is possible: P1 a
 
 The calculation always follows the same order: remove the routers that don't participate, remove the links that break a constraint or don't advertise the wanted metric, then take the shortest path on what is left. With algorithm 128, a link whose delay isn't advertised is therefore ignored, even if it is fast.
 
-If the link P3–P4 fails, algorithm 130 has no path left. The labels 17002 lead nowhere, although the upper plane works.
+If the link P3–P4 fails, algorithm 130 has no path left. The traffic with the label 17002 is dropped, although the upper plane works: it never falls back to algorithm 0.
 
 <!-- section: flex-algo-steering | objectives: 3.3.6 -->
 ## Putting traffic on an algorithm, and protecting it

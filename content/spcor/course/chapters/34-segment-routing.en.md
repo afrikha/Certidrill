@@ -1,4 +1,4 @@
-A provider runs IS-IS, LDP and RSVP-TE in its core. Every new link needs all three, and every TE tunnel leaves state on each router that it crosses. Segment routing keeps MPLS forwarding and drops the two label protocols. This chapter describes its building blocks, the **segments**, with the calculations that the exam likes. Then it shows which protocol announces which segment: IS-IS, OSPF or BGP.
+A provider runs IS-IS, LDP and RSVP-TE in its core. Every new link needs all three, and every TE tunnel leaves state on each router that it crosses. Segment routing keeps MPLS forwarding and drops the two label protocols. This chapter describes its building blocks, the **segments**, then the protocols that announce them: IS-IS, OSPF or BGP.
 
 ```text
 R1 --10-- R2 --10-- R3 --10-- R4 --10-- R6
@@ -46,10 +46,10 @@ Two blocks of labels are reserved for this:
 
 Some details decide an answer:
 
-- An adjacency SID belongs to **one direction of one link**. Two parallel links between R3 and R4 have two different SIDs on R3, so you can choose the link.
+- An adjacency SID belongs to **one direction of one link**. Two parallel links between R3 and R4 have two different SIDs on R3, so you can choose the link. A router can also give one SID to several parallel links and share the traffic by weight (RFC 8402).
 - An adjacency SID can be **protected**: if the link fails, a backup path is used when one exists. An **unprotected** one has no backup path, which suits a service that must never leave its path.
-- An anycast SID gives redundancy. If one router of the group fails, the IGP converges and the traffic goes to another one with the same label. It must not be marked as a node SID.
-- Each prefix SID is tied to an **algorithm**. Algorithm 0 is the normal shortest path; the values 128 to 255 are flexible algorithms (chapter 36).
+- An anycast SID gives redundancy. If one router of the group fails, the IGP converges and the traffic goes to another one with the same label. It must not be marked as a node SID. All the routers of the group should have the same SRGB, because any of them may have to read the next label.
+- Each prefix SID is tied to an **algorithm**. Algorithm 0 is the normal shortest path, which a router on the way may replace by a local policy. Algorithm 1, the **strict** shortest path, forbids this. The values 128 to 255 are flexible algorithms (chapter 36).
 
 > **Exam trap.** A prefix SID uses all the equal-cost paths. An adjacency SID forces one link. "Balance the traffic" and "force this link" ask for different types.
 
@@ -60,7 +60,7 @@ A router announces its prefix SID as an **index**, not as a label. Each router a
 
 **label = first label of the SRGB + index**
 
-With the default block, index 6 gives 16006. When all the routers have the same SRGB, a prefix SID has the same label on the whole path. This is the recommended design: 16006 means "R6" everywhere, and an output becomes easy to read.
+With the default block, index 6 gives 16006. When all the routers have the same SRGB, a prefix SID has the same label on the whole path. This is the recommended design: 16006 means "R6" everywhere.
 
 If the blocks differ, the sender uses the SRGB of the **next router**, the one that will read the label. Suppose that R4 uses the block 20000 to 27999, and R1 sends a packet to R6:
 
@@ -73,7 +73,7 @@ If the blocks differ, the sender uses the SRGB of the **next router**, the one t
 
 The index must also fit in the block. The default SRGB has 8,000 labels, so the last valid index is 7999. And an index must be unique: if two routers announce the same index for their own loopbacks, the SIDs are in conflict.
 
-> **Exam trap.** The base of the router that announces the SID doesn't count for its neighbors. What counts is the block of the router that **receives** the packet.
+> **Exam trap.** The base of the router that announces the SID doesn't count for its neighbors. What counts is the block of the router that **reads** the label. In a list of two node SIDs, the second label is read where the first segment ends, so it uses the block of that router, not that of the first next hop.
 
 <!-- section: combine-segments | objectives: 3.3.1 -->
 ## Combine segments to build a path
@@ -119,7 +119,9 @@ RP/0/RP0/CPU0:R1#show isis database verbose
       Prefix-SID Index: 6, Algorithm:0, R:0 N:1 P:0 E:0 V:0 L:0
 ```
 
-The first line gives the block of the router, the second the SID of its prefix. `N:1` says that it is a node SID; an anycast SID has `N:0`. `P:0` lets the penultimate router pop the label.
+The first line gives the block of the router, the second the SID of its prefix. `N:1` says that it is a node SID; an anycast SID has `N:0`. `P:0` lets the penultimate router pop the label. The owner can ask for **explicit null** instead, to keep the traffic class bits.
+
+**Between IS-IS levels**, a prefix SID follows its prefix. The SRGB and the adjacency SIDs stay in their level.
 
 | | LDP | Segment routing with an IGP |
 | --- | --- | --- |
