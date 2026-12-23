@@ -1,0 +1,446 @@
+chapter: 42-translation-rules-sip-profiles-tenants
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: clcor-qz-42-01
+    objective: "4.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        On an IOS XE voice gateway, a translation rule must act on the called number 5123 only. The numbers 51234 and 95123 also reach the gateway, and they must stay as they are.
+
+        Which match part should the rule have?
+    body:
+      options:
+        - { id: a, text: { en: "`/5123/`" } }
+        - { id: b, text: { en: "`/^5123/`" } }
+        - { id: c, text: { en: "`/5123$/`" } }
+        - { id: d, text: { en: "`/^5123$/`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The character `^` is the start of the number and `$` is its end. With both, nothing can come before or after 5123, so the rule matches this number and no other.
+      options:
+        a: { en: "Without `^` and `$`, the rule finds 5123 anywhere in a number. It also changes 51234 and 95123." }
+        b: { en: "The start is fixed but not the end, so 51234 also matches." }
+        c: { en: "The end is fixed but not the start, so 95123 also matches." }
+    references:
+      - title: "Determine Voice Translation Rules"
+        url: https://www.cisco.com/c/en/us/support/docs/voice/call-routing-dial-plans/61083-voice-transla-rules.html
+
+  # ------------------------------------------------------------------ 2
+  - id: clcor-qz-42-02
+    objective: "4.2.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        CUBE sends calls to a SIP provider. The called and calling numbers have the right form. The provider refuses the calls because each INVITE contains a header that it doesn't accept.
+
+        Which tool of CUBE should the engineer use to remove this header?
+    body:
+      options:
+        - { id: a, text: { en: "A translation profile applied as `outgoing`" } }
+        - { id: b, text: { en: "A SIP profile on the outbound dial peer" } }
+        - { id: c, text: { en: "A translation rule with the `reject` keyword" } }
+        - { id: d, text: { en: "A tenant with the credentials of the provider" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A SIP profile edits the text of SIP messages: it can add, modify or remove a header that isn't mandatory. Applied to the outbound dial peer, it acts just before the message leaves for the provider.
+      options:
+        a: { en: "A translation profile changes called, calling or redirecting numbers. It doesn't remove a header." }
+        c: { en: "This refuses the calls that match the rule. The company wants the calls to succeed." }
+        d: { en: "Credentials serve to register with the provider. The provider refuses a header here, not an account." }
+    references:
+      - title: "SIP Profiles"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/voice/cube/ios-xe/config/ios-xe-book/m_voi-sip-param-mod.html
+
+  # ------------------------------------------------------------------ 3
+  - id: clcor-qz-42-03
+    objective: "4.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer adds a rule to the SIP profile of the dial peer that leads to a provider. The rule modifies the From header. CUBE accepts the command without any message. From this moment, the provider answers every call with `400 Bad Request`.
+
+        In `debug ccsip messages`, the From header that leaves CUBE has lost its `>` character. What explains that CUBE sent this message?
+    body:
+      options:
+        - { id: a, text: { en: "CUBE doesn't check the syntax of a message after a SIP profile has changed it" } }
+        - { id: b, text: { en: "CUBE can only add or remove the From header, and a modification damages it" } }
+        - { id: c, text: { en: "CUBE applied the rule before it chose the dial peer, so the header was incomplete" } }
+        - { id: d, text: { en: "CUBE needs `sip-profiles inbound` before it can modify the header correctly" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A SIP profile replaces text with text. CUBE doesn't verify that the result is still a valid SIP message, so an error in the rule goes to the other side, which refuses the call. The engineer must correct the replacement part of the rule.
+      options:
+        b: { en: "It is the opposite. From is a mandatory header: it can be modified, but not added or removed." }
+        c: { en: "An outbound profile acts last, after the choice of the dial peer. The header is complete at this moment." }
+        d: { en: "This command enables the profiles for received messages. The profile of this case changes a message that CUBE sends." }
+    references:
+      - title: "SIP Profiles"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/voice/cube/ios-xe/config/ios-xe-book/m_voi-sip-param-mod.html
+
+  # ------------------------------------------------------------------ 4
+  - id: clcor-qz-42-04
+    objective: "4.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A user with the extension 5123 calls +15550199. The provider must see the caller as +15550123, but it sees 5123. A trace confirms that the call leaves through dial peer 400.
+
+        Based on the exhibit, what should the engineer correct?
+    exhibits:
+      - id: ex1
+        title: { en: "Configuration and test" }
+        body: |
+          ```text
+          voice translation-rule 20
+           rule 1 /^5\(1..\)$/ /+15550\1/
+          !
+          voice translation-profile TO-PSTN
+           translate called 20
+          !
+          dial-peer voice 400 voip
+           destination-pattern +1T
+           translation-profile outgoing TO-PSTN
+
+          CUBE1# test voice translation-rule 20 5123
+          Matched with rule 1
+          Original number: 5123       Translated number: +15550123
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The rule, which must have a backslash before the plus sign" } }
+        - { id: b, text: { en: "The dial peer, which must apply the profile as `incoming`" } }
+        - { id: c, text: { en: "The profile, which must translate the calling number" } }
+        - { id: d, text: { en: "The dial peer, which must have `5...` as its pattern" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The test proves that the rule is right, and the trace that the dial peer is used. The profile is the weak link: `translate called 20` gives the rule the number +15550199, which doesn't match. The line `translate calling 20` gives it the extension of the caller.
+      options:
+        a: { en: "The backslash is needed in the match part only. In the replacement, `+` is an ordinary character, as the test shows." }
+        b: { en: "Dial peer 400 is the outbound one. An `incoming` profile acts on calls that enter through a dial peer." }
+        d: { en: "The pattern is compared with the called number, +15550199. The call already uses the right dial peer." }
+    references:
+      - title: "Configure Number Translation with Voice Translation Profiles"
+        url: https://www.cisco.com/c/en/us/support/docs/voice/call-routing-dial-plans/64020-number-voice-translation-profiles.html
+
+  # ------------------------------------------------------------------ 5
+  - id: clcor-qz-42-05
+    objective: "4.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A provider sends calls for +15550123 to CUBE. They enter on dial peer 100. Unified CM expects the extension 5123. All these calls fail, and the trace shows no outbound dial peer. Rule 3 converts +15550123 into 5123 correctly.
+
+        Based on the exhibit, which change makes the calls work?
+    exhibits:
+      - id: ex1
+        title: { en: "Configuration of CUBE" }
+        body: |
+          ```text
+          voice translation-profile TO-EXT
+           translate called 3
+          !
+          dial-peer voice 100 voip
+           description From provider
+           incoming uri via 1
+          !
+          dial-peer voice 200 voip
+           description To Unified CM
+           destination-pattern 5...
+           translation-profile outgoing TO-EXT
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Apply TO-EXT as `outgoing` on dial peer 100" } }
+        - { id: b, text: { en: "Apply TO-EXT as `incoming` on dial peer 200" } }
+        - { id: c, text: { en: "Add the line `translate calling 3` to TO-EXT" } }
+        - { id: d, text: { en: "Apply TO-EXT as `incoming` on dial peer 100" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          CUBE looks for the outbound dial peer with +15550123, which doesn't match `5...`. The outgoing profile of dial peer 200 can't help, because this dial peer is never chosen. An incoming profile on dial peer 100 changes the number before the search, and 5123 matches.
+      options:
+        a: { en: "Dial peer 100 is the inbound one for these calls. An `outgoing` profile there acts only on calls that leave through it." }
+        b: { en: "The calls enter on dial peer 100, not on dial peer 200. This profile would not act on them." }
+        c: { en: "The number that chooses the outbound dial peer is the called number. The calling number isn't the problem." }
+    references:
+      - title: "Understand IOS and IOS XE Call Routing"
+        url: https://www.cisco.com/c/en/us/support/docs/voice/ip-telephony-voice-over-ip-voip/211306-In-Depth-Explanation-of-Cisco-IOS-and-IO.html
+
+  # ------------------------------------------------------------------ 6
+  - id: clcor-qz-42-06
+    objective: "4.2.2"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A voice gateway applies the table in the exhibit to the called numbers. A number that matches no rule isn't changed.
+
+        Match each result to the number that the gateway received. Each result is used once or not at all.
+    exhibits:
+      - id: ex1
+        title: { en: "Translation rules" }
+        body: |
+          ```text
+          voice translation-rule 6
+           rule 1 /^55/ /8/
+           rule 2 /^5\(...\)$/ /7\1/
+           rule 3 /0$/ /9/
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: n7129, text: { en: "7129" } }
+        - { id: n810, text: { en: "810" } }
+        - { id: n4123, text: { en: "4123" } }
+        - { id: n7120, text: { en: "7120" } }
+        - { id: n819, text: { en: "819" } }
+        - { id: n51239, text: { en: "51239" } }
+      targets:
+        - { id: t1, text: { en: "5120" } }
+        - { id: t2, text: { en: "51230" } }
+        - { id: t3, text: { en: "5510" } }
+        - { id: t4, text: { en: "4123" } }
+    answer:
+      mapping:
+        t1: n7120
+        t2: n51239
+        t3: n810
+        t4: n4123
+    explanation:
+      correct:
+        en: |
+          The router stops at the first rule that matches. 5120 has four digits and matches rule 2: 7120. 51230 has five digits, so rule 2 doesn't match, and rule 3 replaces the last 0: 51239. 5510 matches rule 1, which replaces only the digits 55: 810. No rule matches 4123.
+      options:
+        n7129: { en: "This applies rule 3 after rule 2. Only one rule is used for each number." }
+        n819: { en: "This applies rule 3 after rule 1. The router stops at rule 1." }
+    references:
+      - title: "Understand IOS and IOS XE Call Routing"
+        url: https://www.cisco.com/c/en/us/support/docs/voice/ip-telephony-voice-over-ip-voip/211306-In-Depth-Explanation-of-Cisco-IOS-and-IO.html
+      - title: "Determine Voice Translation Rules"
+        url: https://www.cisco.com/c/en/us/support/docs/voice/call-routing-dial-plans/61083-voice-transla-rules.html
+
+  # ------------------------------------------------------------------ 7
+  - id: clcor-qz-42-07
+    objective: "4.2.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A CUBE uses tenants, which are sets of SIP settings for a trunk. The exhibit gives the `bind` commands of each level. A provider accepts SIP messages only if they come from the address of GigabitEthernet0/0/2.
+
+        Which two dial peers can send calls to this provider without any change? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Bind commands" }
+        body: |
+          ```text
+          Global      bind control  GigabitEthernet0/0/0
+          Tenant 1    bind control  GigabitEthernet0/0/1
+          Tenant 2    bind control  GigabitEthernet0/0/2
+          Tenant 3    bind media    GigabitEthernet0/0/2
+
+          Dial peer   Tenant applied   bind on the dial peer
+          410         3                none
+          420         1                control GigabitEthernet0/0/2
+          430         2                control GigabitEthernet0/0/1
+          440         none             none
+          450         2                media GigabitEthernet0/0/1
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Dial peer 410" } }
+        - { id: b, text: { en: "Dial peer 420" } }
+        - { id: c, text: { en: "Dial peer 430" } }
+        - { id: d, text: { en: "Dial peer 440" } }
+        - { id: e, text: { en: "Dial peer 450" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          SIP messages follow `bind control`, and the order is dial peer, then tenant, then global. Dial peer 420 has its own `bind control`, which wins over tenant 1. Dial peer 450 has only a `bind media` of its own, so its signaling takes the `bind control` of tenant 2.
+      options:
+        a: { en: "Tenant 3 binds only the media to GigabitEthernet0/0/2. The signaling takes the global interface, GigabitEthernet0/0/0." }
+        c: { en: "The `bind control` of the dial peer wins over the right one of tenant 2. The messages leave from GigabitEthernet0/0/1." }
+        d: { en: "Without a tenant and without a bind, the dial peer takes the global interface, GigabitEthernet0/0/0." }
+    references:
+      - title: "Configure Multiple Trunks Using Tenants"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/voice/cube/ios-xe/config/ios-xe-book/m_voi-cube-multi-tenants.html
+
+  # ------------------------------------------------------------------ 8
+  - id: clcor-qz-42-08
+    objective: "4.2.3"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        An engineer follows a call from a provider to Unified CM through CUBE. The exhibit shows what is configured, and every element matches this call.
+
+        Which five events happen, and in which order? To answer, move the appropriate events from the list to the answer area and arrange them in the correct order.
+    exhibits:
+      - id: ex1
+        title: { en: "Elements used by the call" }
+        body: |
+          ```text
+          Whole router               sip-profiles inbound
+                                     sip-profiles 20 inbound
+          Dial peer 100, inbound     translation-profile incoming TO-EXT
+          Dial peer 200, outbound    voice-class sip profiles 30
+          ```
+    body:
+      count: 5
+      actions:
+        - { id: out, text: { en: "CUBE chooses dial peer 200." } }
+        - { id: sip30, text: { en: "SIP profile 30 changes the message." } }
+        - { id: again, text: { en: "CUBE compares the changed message with the dial peers again." } }
+        - { id: trans, text: { en: "TO-EXT changes the called number." } }
+        - { id: sip20, text: { en: "SIP profile 20 changes the message." } }
+        - { id: syntax, text: { en: "CUBE checks the syntax of the changed message." } }
+        - { id: inb, text: { en: "CUBE chooses dial peer 100." } }
+    answer: { sequence: [sip20, inb, trans, out, sip30] }
+    explanation:
+      correct:
+        en: |
+          An inbound SIP profile acts before the ordinary processing of the call, so CUBE chooses the inbound dial peer with the changed message. The incoming translation profile of this dial peer then gives the number that chooses the outbound dial peer. The outbound SIP profile is the last step before the message leaves.
+      options:
+        again: { en: "An outbound SIP profile acts after the routing. CUBE doesn't use its changes to choose a dial peer." }
+        syntax: { en: "CUBE makes no syntax check after a SIP profile. A wrong rule produces an invalid message." }
+    references:
+      - title: "SIP Profiles"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/voice/cube/ios-xe/config/ios-xe-book/m_voi-sip-param-mod.html
+      - title: "Understand IOS and IOS XE Call Routing"
+        url: https://www.cisco.com/c/en/us/support/docs/voice/ip-telephony-voice-over-ip-voip/211306-In-Depth-Explanation-of-Cisco-IOS-and-IO.html
+
+  # ------------------------------------------------------------------ 9
+  - id: clcor-qz-42-09
+    objective: "4.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A user with the extension 5123 dials 915550142. The call enters CUBE on dial peer 300. The exhibit shows the dial peers and the only rule that each profile applies to each number.
+
+        Which numbers does the provider receive?
+    exhibits:
+      - id: ex1
+        title: { en: "Dial peers and translations" }
+        body: |
+          ```text
+          Dial peer 300, inbound, profile incoming
+            called     /^9/ //
+            calling    /^5/ /85/
+
+          Dial peer 400, outbound, pattern 9T, no profile
+
+          Dial peer 500, outbound, pattern 1T, profile outgoing
+            called     /^1/ /+1/
+            calling    /^5\(1..\)$/ /+15550\1/
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Called +15550142, calling +15550123" } }
+        - { id: b, text: { en: "Called +15550142, calling 85123" } }
+        - { id: c, text: { en: "Called 915550142, calling 85123" } }
+        - { id: d, text: { en: "Called 15550142, calling +15550123" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The incoming profile acts first: the called number becomes 15550142 and the calling number 85123. The new called number chooses dial peer 500, whose profile adds the plus sign. The calling number now starts with 8, so `/^5\(1..\)$/` doesn't match and 85123 leaves unchanged.
+      options:
+        a: { en: "The rule for the calling number of dial peer 500 expects 5123. It receives 85123, which doesn't start with 5." }
+        c: { en: "This would be dial peer 400. The 9 is removed before the choice of the outbound dial peer, so `9T` doesn't match." }
+        d: { en: "The outgoing profile of dial peer 500 adds the plus sign to the called number, and it can't convert the calling number 85123." }
+    references:
+      - title: "Understand IOS and IOS XE Call Routing"
+        url: https://www.cisco.com/c/en/us/support/docs/voice/ip-telephony-voice-over-ip-voip/211306-In-Depth-Explanation-of-Cisco-IOS-and-IO.html
+      - title: "Determine Voice Translation Rules"
+        url: https://www.cisco.com/c/en/us/support/docs/voice/call-routing-dial-plans/61083-voice-transla-rules.html
+
+  # ------------------------------------------------------------------ 10
+  - id: clcor-qz-42-10
+    objective: "4.2.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company adds provider B to its CUBE. Tenant 2 contains the settings of this trunk, and the trunk is registered. The calls to +15550142 arrive from Unified CM as 15550142 and leave through dial peer 500, but provider B refuses them. The first exhibit compares its requirements with the INVITE that leaves CUBE.
+
+        Which three changes are needed? (Choose three.)
+    exhibits:
+      - id: ex1
+        title: { en: "Requirements and capture" }
+        body: |
+          ```text
+          Item                 Required               INVITE sent
+          Source interface     GigabitEthernet0/0/2   GigabitEthernet0/0/1
+          Called number        +15550142              15550142
+          Cisco-Guid header    absent                 present
+          ```
+      - id: ex2
+        title: { en: "Configuration" }
+        body: |
+          ```text
+          voice translation-rule 8
+           rule 1 /^\+1/ /+1/
+          voice translation-profile TO-B
+           translate called 8
+          voice class sip-profiles 20
+           rule 1 response ANY sip-header Cisco-Guid remove
+          voice class tenant 2
+           bind control source-interface GigabitEthernet0/0/2
+          dial-peer voice 500 voip
+           destination-pattern 1T
+           translation-profile outgoing TO-B
+           voice-class sip tenant 2
+           voice-class sip bind control source-interface GigabitEthernet0/0/1
+           voice-class sip profiles 20
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Remove the `bind` command from dial peer 500" } }
+        - { id: b, text: { en: "Add `sip-profiles inbound` for the whole router" } }
+        - { id: c, text: { en: "Change the match part of rule 8 to `/^1/`" } }
+        - { id: d, text: { en: "Apply TO-B as `incoming` on dial peer 500" } }
+        - { id: e, text: { en: "Replace `response` with `request` in SIP profile 20" } }
+        - { id: f, text: { en: "Set the global `bind` to GigabitEthernet0/0/2" } }
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: |
+          The `bind` of the dial peer wins over the one of tenant 2: without it, the tenant decides. Rule 8 expects a plus sign that the number doesn't have, and `/^1/ /+1/` adds it. An INVITE is a request, so a rule for responses never touches it.
+      options:
+        b: { en: "This command enables profiles for received messages. The INVITE to correct is sent by CUBE." }
+        d: { en: "Dial peer 500 is the outbound one for these calls, so `outgoing` is the right direction. The rule is wrong." }
+        f: { en: "The global level comes last. The `bind` of the dial peer would still win." }
+    references:
+      - title: "Configure Multiple Trunks Using Tenants"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/voice/cube/ios-xe/config/ios-xe-book/m_voi-cube-multi-tenants.html
+      - title: "SIP Profiles"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/voice/cube/ios-xe/config/ios-xe-book/m_voi-sip-param-mod.html
