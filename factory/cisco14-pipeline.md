@@ -148,6 +148,7 @@ Set up on 2026-12-23, during the correction passes of wave 13, on the owner's in
 | FIX-wlsi-bank-multicast | 68 questions relues, 5 modifiées sur le fond, titres de référence complétés, 0 problème ; deux lectures de www.cisco.com avec une commande locale |
 | FIX-wlsi-course-1 | chapitres 11 à 15 et leurs quiz corrigés, 0 problème ; une lecture de www.cisco.com avec une commande locale |
 | FIX-wlcor-course-6 | chapitres 61 à 65 et quatre quiz corrigés, 0 problème ; une lecture de www.cisco.com avec une lecture locale |
+| Clôture WLCOR | 1 102 questions, 36 chapitres, 35 quiz, 0 problème ; simulation : 10 examens sans question réutilisée |
 
 ## Review / FIX notes
 - WLCOR: no question on a wrong clock or certificate that stops an access point from joining until a Cisco page says it. PMF with Wi-Fi 7 (required or optional) differs between the controller guide and the Meraki guide: no question on it. Wi-Fi 7: no page read says that WLAN settings must be equal on all links.
@@ -170,3 +171,4 @@ Set up on 2026-12-23, during the correction passes of wave 13, on the owner's in
 - Human review first for the WLCOR course: ch. 41 (three consequences), ch. 43 (access point that doesn't join), ch. 44 (Clear), ch. 45 (WPA2 and WPA3 in 6 GHz), ch. 46 (policy profile table, max-user-login), ch. 47 (nac), ch. 51 (wrong RADIUS secret, settings table), ch. 52 (OWE SSID names), ch. 54 (Mac modes), ch. 55 (roaming anchor, vlan-persistent), ch. 56 (client states, after sign-on).
 - Human review first for WLSI (flexconnect): 1a-third-radius-server-in-group, 1a-session-timer-during-outage, 1a-order-failover-and-return, 1a-change-during-the-outage, 1b-join-refused-both-policies, 1b-reused-ap-ignores-pnp, 1b-unused-vlan-carries-acl (rewritten).
 - Human review first for WLSI: 3a-stops-after-some-minutes, 3a-hardware-without-unicast-mode, 3a-fewer-group-frames-hall (new content in the last two); course ch. 23 (selective reanchoring table, NBAR paragraph) and quiz 23 questions 8 and 10.
+- Human review first for the WLCOR course: ch. 64 authorization section and quiz 64 question 6; ch. 65 telemetry (two Cisco pages disagree on the direction of TCP 25103), quiz 65 questions 5 and 10, Spaces with Catalyst Center. For the WLSI course: ch. 12 (Wave 2 and 802.11r, CAPWAP window), ch. 14 (join from home), quiz 12 question 3.
