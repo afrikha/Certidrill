@@ -140,7 +140,7 @@ Another common setting, **top-p**, limits the choice to the smallest group of to
 Two limits of these settings decide questions:
 
 - **Low temperature isn't truth.** If the model has a wrong idea of the opening hours, it repeats the same wrong hours at each request.
-- **Even the lowest setting doesn't promise identical texts.** Tests of models set to be deterministic [still found variations](https://arxiv.org/abs/2408.04667) from one run to another. A process that must give exactly the same result each time needs a fixed rule or a stored answer.
+- **Even the lowest setting doesn't promise identical texts.** A temperature of 0 is often [described as deterministic](https://blogs.cisco.com/ai/the-fundamentals-of-ai-what-every-curious-person-should-know-about-how-language-models-work), but tests of models set that way [still found variations](https://arxiv.org/abs/2408.04667) from one run to another. A process that must give exactly the same result each time needs a fixed rule or a stored answer.
 
 > **Exam trap.** A team sees invented references and lowers the temperature. The references become the same at each request, and they are still invented.
 

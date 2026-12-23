@@ -130,7 +130,7 @@ Choose the check that suits the content:
 
 One method uses the model several times. **Self-consistency** asks the same question several times, lets the answers vary, and keeps the most frequent result. It improved results on calculation and common-sense tests, at the price of several calls. Disagreement is a good alarm. Agreement is only a clue: if a wrong document is in the prompt, all the answers can be wrong together.
 
-Separate the claim from the action: the model proposes, a check confirms, and only then does the system act. When a person reviews, show the source next to the answer. A reviewer who sees only a fluent text tends to accept it.
+Separate the claim from the action: the model proposes, a check confirms, and only then does the system act. If a wording must never change, such as a legal notice, let the model choose the number of an approved text, and let the application display that text. When a person reviews, show the source next to the answer. A reviewer who sees only a fluent text tends to accept it.
 
 <!-- section: choose-and-measure | objectives: 2.4.2 -->
 ## Choose the mitigation, then measure it

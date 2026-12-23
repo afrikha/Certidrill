@@ -146,7 +146,7 @@ Return one JSON object with these three fields and nothing else.
 Use null when the e-mail does not give the value.
 ```
 
-An answer in the right format can still be false: "2026-02-03" is a valid date even if the customer wrote 3 April. Checking the shape and checking the content are two separate steps. Studies also disagree on the effect of strict formats: they can lower the quality of the reasoning on some tasks. For a complex analysis, compare the results with and without the format.
+If the e-mail can contain several dates, say which one the field expects. An answer in the right format can still be false: "2026-02-03" is a valid date even if the customer wrote 3 April. Checking the shape and checking the content are two separate steps. Studies also disagree on the effect of strict formats: they can lower the quality of the reasoning on some tasks. For a complex analysis, compare the results with and without the format.
 
 <!-- section: image-audio-structure | objectives: 2.2.2 -->
 ## Structures for images and audio

@@ -51,7 +51,7 @@ Don't write rules so wide that they stop normal work. "Refuse any message that m
 <!-- section: separate-data | objectives: 2.4.1 -->
 ## Keep instructions and data apart
 
-When the application inserts an email, a web page or a retrieved document, the prompt should show where this text begins and ends, and what it is.
+When the application inserts an email, a web page or a retrieved document, the prompt should show where this text begins and ends, and what it is. Everything that an outsider wrote goes inside the marks, subject line and file name included.
 
 ```text
 Summarize the customer's message in two sentences.
@@ -119,7 +119,7 @@ Filters make two kinds of errors: they let attacks through, and they **block hon
 
 These controls don't depend on the goodwill of the model. They still work on the day when the prompt fails.
 
-- **Least privilege.** The assistant that summarizes emails can read them. It has no "send" or "delete" function. A tool that isn't there can't be misused.
+- **Least privilege.** The assistant that summarizes emails can read them. It has no "send" or "delete" function. A tool that isn't there can't be misused. A tool that stays can be narrowed: a choice among the agency's offices, not a free address field.
 - **The rights of the user.** The assistant opens documents with the permissions of the person who asks, not with an administrator account.
 - **Checks in code.** The application verifies the amount, the recipient and the identity before the action. The model proposes, the code decides.
 - **Human approval** before actions that are irreversible, sensitive or visible outside. The person must see the **exact** action, such as the full address and the amount, and not a summary written by the model. Asking for approval at every step leads people to accept without reading (chapter 65).

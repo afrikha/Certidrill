@@ -36,12 +36,12 @@ Volume per month        Hosted        Local       Local cost per million tokens
 5,000 million tokens    $10,000       $6,000      $1.20
 ```
 
-The break-even point is 6,000 / 2 = 3,000 million tokens per month. Below it, the hosted model is cheaper; above it, the local one is, as long as the volume stays within its capacity. A local server is economical when it is **busy**.
+The break-even point is 6,000 / 2 = 3,000 million tokens per month. Below it, the hosted model is cheaper; above it, the local one is, as long as the volume stays within its capacity. Beyond it, the local cost rises by a whole server: calculate again. A local server is economical when it is **busy**.
 
 Before you use such a calculation, check that nothing is missing:
 
 - **On the local side:** purchase or depreciation, power and cooling, spare capacity for failures, monitoring, security updates, and the time of skilled staff.
-- **On the hosted side:** output tokens, which usually [cost more than input tokens](https://www.cisco.com/site/us/en/learn/topics/artificial-intelligence/ai-stack.html), retries, long conversations (chapter 54) and any minimum commitment.
+- **On the hosted side:** output tokens, which usually [cost more than input tokens](https://www.cisco.com/site/us/en/learn/topics/artificial-intelligence/ai-stack.html), retries, long conversations (chapter 54) and any minimum commitment, which is billed even in quiet months.
 - **On both sides:** the same quality. If the local model needs twice as many corrections by employees, the comparison is false.
 
 Predictability is a separate argument from the amount. A budget owner may prefer a fixed cost to a bill that varies with the season.

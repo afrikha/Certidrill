@@ -77,6 +77,7 @@ A model is a component supplied by a third party. Treat it like any software you
 | A file runs code when it is loaded: some formats, such as Python pickle, allow it | Prefer a format that stores only weights, and scan the files before use |
 | The file was changed after it was published | Compare its hash or its signature |
 | The name points to "the latest version", which changes without notice | Pin a precise version and record it |
+| The publisher closes its account, and somebody else takes the free name and reuses the version label | Load the approved copy from a private hub, and check its recorded hash |
 | The model was altered to behave badly in some cases | Test its behavior on your own cases before use |
 
 None of these checks is enough alone. A scan looks for dangerous code; it can miss some, and it doesn't detect a model trained to give false answers. A signature proves who signed the file and that it hasn't changed, not that the model is safe. Many companies therefore keep a **private hub**, where the security team places approved, pinned versions and projects may use nothing else. Chapter 33 covers supply chain threats.
@@ -156,7 +157,7 @@ A few habits make such a test fair:
 - A hub stores models with their files, versions, tags and model card. Being published there guarantees neither quality nor safety.
 - The model card gives the intended uses, limits, training data, licence and evaluations. It is a statement by the publisher, not a proof.
 - The licence decides what you may do. An adapter needs its base model.
-- Check the publisher, prefer weight-only formats, scan the files, pin the version, test the behavior.
+- Check the publisher, prefer weight-only formats, scan the files, pin the version, record its hash, test the behavior.
 - Eliminate on hard constraints first (modality, language, licence, data location, length, time), then compare on your own examples.
 - Multimodal only if the task needs another type of data; reasoning only if the task has linked steps and the time allows it.
 - Choose the least expensive model that meets the measured target.

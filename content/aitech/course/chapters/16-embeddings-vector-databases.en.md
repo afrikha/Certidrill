@@ -10,7 +10,7 @@ Picture a map: "invoice" and "bill" are neighbors, "holiday" is in another distr
 | | Embedding model | Generative language model |
 | --- | --- | --- |
 | Input | A text (or an image, depending on the model) | A prompt |
-| Output | A vector, always of the same length for a given model | Text |
+| Output | A vector, whose length doesn't depend on that of the text | Text |
 | Role in RAG | Makes the search possible | Writes the answer |
 | Can it answer a question? | No | Yes |
 
@@ -136,12 +136,13 @@ A second stage may be added: **re-ranking**. A more precise model re-examines th
 
 **Vectors are sensitive data.** A list of numbers looks unreadable, but research has shown that part of the original text, sometimes the whole of a short one, can be reconstructed from its embedding. A copy of the vector database therefore deserves the same protection as the documents: access control, encryption, controlled backups. "Only the embeddings leaked" isn't a reassuring sentence.
 
-**Rights apply to the search.** If several departments or customers share an index, the filter on rights must be part of the search itself, enforced by the server, and not a check left to the model afterwards (chapter 32).
+**Rights apply to the search.** If several departments or customers share an index, the filter on rights must be part of the search itself, enforced by the server, and not a check left to the model afterwards (chapter 32). Removing the forbidden passages after the search is weaker: they may have taken the first places, and the number of results or the response time can reveal that they exist.
 
 | Event | Action on the index |
 | --- | --- |
 | A procedure is revised | Recompute its chunks and withdraw the old ones |
 | A document is withdrawn | Delete its chunks and vectors |
+| Only the reading rights change | Update the metadata; the text and its vectors stay |
 | The generative model is replaced | None; test the answers again |
 | The embedding model is replaced | Recompute everything |
 | The chunk size is changed | Split and compute again |
