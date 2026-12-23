@@ -59,6 +59,7 @@ Set up on 2026-12-23, during the correction passes of wave 13, on the owner's in
 | Q-wlcor-5e | 44 questions, 0 problème ; CoA venant d'une adresse non déclarée : règle donnée dans l'énoncé, proche d'une question du lot 5a |
 | Q-wlcor-6d | 30 questions, 0 problème ; certificat de télémétrie : note valable pour 17.12, énoncé en 17.18, à revoir ; chapitre 65 à corriger ; une lecture de www.cisco.com avec une commande locale |
 | Q-wlcor-6c | 55 questions, 0 problème ; lignes de journal vues en extrait, à comparer à la correction ; trois lectures de www.cisco.com avec une commande locale |
+| Q-wlsi-2a | 27 questions, 0 problème ; compléments du chapitre 21 proposés ; une lecture de www.cisco.com avec une commande locale |
 
 ## Review / FIX notes
 - WLCOR: no question on a wrong clock or certificate that stops an access point from joining until a Cisco page says it. PMF with Wi-Fi 7 (required or optional) differs between the controller guide and the Meraki guide: no question on it. Wi-Fi 7: no page read says that WLAN settings must be equal on all links.
