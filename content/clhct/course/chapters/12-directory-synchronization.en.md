@@ -28,7 +28,7 @@ Download the software from Control Hub and install it on a supported Windows ser
 
 > **Exam trap.** "Install one connector and add the second domain to it" isn't possible. "Install a second connector for the second domain" is right, and it isn't redundancy: each domain still has a single active connector.
 
-When the same email address exists in two domains, both entries are one user in Webex, and the domain with the higher **domain priority** overwrites the other.
+When the same email address exists in two domains, both entries are one user in Webex, and the domain with the higher **domain priority** overwrites the other. To **move** a user to another synchronized domain, pause both synchronizations. Create the new account with the same value for `uid`, synchronize the new domain, and only then delete the old account.
 
 <!-- section: scope-mapping | objectives: 1.2.1 -->
 ## Which objects, which attributes
@@ -49,6 +49,8 @@ Users of a group nested inside `Webex-Users` aren't synchronized properly with t
 | `ds-pwp-account-disabled` | `userAccountControl` | Carries the disabled state. Without this mapping, users aren't synchronized properly |
 | `emails;type-work` | Optional: the other address | Alternative address for sign-in; its domain must be verified |
 | `displayName` | `displayName` or an expression such as `givenName + " " + sn` | The name that users see |
+
+In an expression, `+` joins values, `-` and `%` remove a part, and `|` takes the first value that isn't empty. Two options look alike: **Do not synchronize this attribute** leaves the value to the users in Webex, whereas **Remove User Attribute Mapping** also removes the values from the cloud.
 
 If people sign in with the UPN and their calendar uses the mail address, map `mail` to `uid` and the UPN to the alternative address. The primary address must stay the one of the calendar, because Hybrid Calendar uses it (chapter 13).
 
@@ -111,15 +113,15 @@ It is also needed when only the picture of a user changed, and to synchronize gr
 
 | Event in Active Directory | Result in Webex after the next synchronization |
 | --- | --- |
-| Account **disabled** | The user becomes inactive. The profile is kept, and enabling the account brings the user back |
-| Account **deleted**, or out of the filter | The user becomes inactive and is kept for **7 days**, then deleted for good |
+| Account **disabled** | The user is deactivated. The profile is kept, and enabling the account brings the user back |
+| Account **deleted**, or out of the filter | The user is deactivated and kept for **7 days**, then deleted for good |
 | Deleted by mistake, restored within this time | Dry run, then full synchronization: the user returns with licences and status |
 | Email address changed | Same user, same spaces. The user signs in again |
 | Account deleted, then created again with the same address | A **new** user for Webex: the spaces and other data are lost |
 
 The last two lines are a classic pair: to correct an address, modify the account, never recreate it.
 
-Synchronization gives no paid service by itself. Prepare an **automatic licence template** *before* the first run, for the organization or by group; otherwise, assign the services afterwards, by hand or by file.
+Synchronization gives no paid service by itself. Prepare an **automatic licence template** *before* the first run, for the organization or by group. For users who are already there, apply the template with its option for **existing users**, or assign the services by hand or by file.
 
 New users normally receive an invitation and confirm their address. To have accounts ready before the first sign-in, combine three things: verified domains, single sign-on, and automatic emails turned off.
 
@@ -156,7 +158,7 @@ Three rules explain most surprises:
 - **Match.** `userName` is the email address in Webex. If the UPN isn't the address that existing users have in Webex, Entra ID creates **second accounts** instead of matching the first ones. Map the attribute that holds the right address before you start.
 - **Empty values.** Entra ID doesn't send a null value. If you clear a job title there, the old title stays in Webex.
 
-In the wizard, the scope is the lists of users and groups. By default, it synchronizes the users of the selected groups; turn on **Sync group objects** to have the groups too. Nested groups aren't included automatically: select them. **Auto-sync** starts the regular cycles, so do the dry run before you enable it. In its report, **Deactivate** marks a user who is in Control Hub but not in the scope.
+In the wizard, the scope is the lists of users and groups. By default, it synchronizes the users of the selected groups; turn on **Sync group objects** to have the groups too. Nested groups aren't included automatically: select them. **Auto-sync** starts the regular cycles, so do the dry run before you enable it. The wizard can also activate single sign-on (OpenID Connect), but an existing SAML SSO must be disabled first. In its report, **Deactivate** marks a user who is in Control Hub but not in the scope.
 
 The wizard detects a Directory Connector in the organization and proposes to block it. After the change, it manages only the users in its scope. Put every connector user in this scope, or they are left without a source.
 

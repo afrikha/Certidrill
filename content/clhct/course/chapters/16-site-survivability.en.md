@@ -12,7 +12,7 @@ With Webex Calling, call control is in the cloud. If a site loses its internet a
 | Calls to other sites and to the PSTN | Yes | Only with a **local** circuit or SIP trunk on the gateway |
 | Features | All | A basic set |
 
-Nobody has to press a button:
+The switch is automatic:
 
 1. In normal times, each phone receives in its **configuration file** the address, the host name and the port of the gateway.
 2. Once a day, Webex sends the gateway what it needs to replace the cloud: authentication and routing information of the users of the location.
@@ -28,8 +28,7 @@ Survivability protects against the loss of the **connection to Webex**. It doesn
 ## Designing the site
 
 - The gateway is on the **local network** of the phones. If it were behind the same broken link as Webex, it would be useless.
-- Several small locations of the same LAN can share one gateway. Cisco recommends a latency of at most 50 ms between it and the endpoints.
-- A distant site needs its own gateway.
+- Several small locations of the same LAN can share one gateway (at most 50 ms of latency to the endpoints). A distant site needs its own.
 - The gateway needs its own path to the provider: a voice card or a SIP trunk that **doesn't depend on the failed internet access**.
 
 This last point decides many cases. A company has a gateway, but its PSTN comes from the cloud (Cloud Connected PSTN). During a failure, internal calls pass and external calls fail, emergency calls included. The gateway isn't broken: it has no local PSTN connection.
@@ -59,14 +58,14 @@ This last point decides many cases. A company has a gateway, but its PSTN comes 
 4. Download the configuration template, complete it and apply it to the router.
 5. Launch a synchronization if you can't wait for the daily one.
 
-The phone connects to the **IP address**, then compares the **host name** with the certificate. A new certificate with another name, without a correction in Control Hub, therefore breaks the registration in Survivability mode only. In normal operation nobody sees it.
+The phone connects to the **IP address**, then compares the **host name** with the certificate. A new certificate with another name, without a correction in Control Hub, therefore breaks the registration in Survivability mode only.
 
 > **Exam trap.** A user is added in the morning, and the internet access fails at noon. This user can't register to the gateway: the daily synchronization hasn't run since the creation. After an important change, use the **Sync** button. It can take several minutes.
 
 <!-- section: certificate | objectives: 1.5.1 -->
 ## The certificate of the gateway
 
-The phones register over TLS and verify the gateway. The certificate must come from a **publicly known** authority. A certificate of the company's private authority isn't supported, even if the company's computers trust it.
+The phones register over TLS and verify the gateway. The certificate must come from a **publicly known** authority. A certificate of the company's private authority isn't supported, even if the company's computers trust it. Neither is a **wildcard** certificate.
 
 ```text
 crypto pki trustpoint webex-sgw
@@ -125,6 +124,8 @@ voice register pool 1
 
 | Command | Role |
 | --- | --- |
+| `ip address trusted list` | SIP sources that don't register, such as the provider |
+| `asymmetric payload full` | Needed for video calls between local devices |
 | `registrar server` | CUBE accepts registrations. Without it, no phone can register |
 | `mode webex-sgw` | Activates the function; the gateway listens for TLS on port **8933** |
 | `max-pool` | Maximum number of **devices** |
@@ -183,15 +184,15 @@ A Wi-Fi network that doesn't follow the subnets can give the wrong place to a mo
 | Works in Survivability mode | Doesn't work |
 | --- | --- |
 | Calls inside the site, by extension | Conference and three-way calls |
-| Hold, resume, attended and blind transfer | Park, pickup, barge, call pull |
+| Hold, resume, attended and blind transfer | Park, pickup, barge, call pull (their softkeys don't look disabled) |
 | Caller name and number | State of the monitored lines |
 | Point-to-point video between compatible devices | Messages and meetings of the Webex App |
-| Shared lines | Synchronization of Do Not Disturb |
+| Shared lines: a call rings on all the devices | On shared lines: line state, remote hold and resume, synchronized Do Not Disturb |
 
 - The Webex App displays a banner. A Webex Calling call in progress at the moment of the switch **is ended**.
 - A user who signs out of the app during the failure can't sign in again: the sign-in is in the cloud.
 - A mobile with cellular data still reaches Webex. It stays in Active mode, and it may fail to reach the colleagues who are registered to the gateway.
-- Call forwarding, hunt groups and a simple auto attendant depend on the IOS XE release. They aren't copied from Control Hub: the administrator writes them **by hand** on the gateway.
+- Call forwarding, hunt groups and a simple auto attendant need IOS XE 17.18.2 or later. They aren't copied from Control Hub: the administrator writes them **by hand** on the gateway. A `voice hunt-group` is `sequential` for **Top Down**, `parallel` for **Simultaneous**, `peer` for **Circular** and `longest-idle` for **Longest Idle**. **Weighted** has no equivalent.
 
 > **Exam trap.** "The hunt group works every day but stays silent during the failure" isn't a synchronization fault. The daily synchronization brings users and extensions, not the call features.
 
@@ -200,11 +201,11 @@ A Wi-Fi network that doesn't follow the subnets can give the wrong place to a mo
 
 A small site often wants one router for both. It is possible with CUBE, with these conditions:
 
-- In Control Hub, the managed gateway has the **Survivability Gateway** service, not the Local Gateway service. **Config Validation** isn't available for its trunk.
+- In Control Hub, the managed gateway has the **Survivability Gateway** service, not the Local Gateway service: unassign that one first. **Config Validation** isn't available for its trunk.
 - High availability of CUBE isn't supported in this design.
 - A border controller of another vendor can't do it: add a separate Cisco router for survivability.
 
-Routing changes too. In normal times, a call from the provider goes to Webex. During the failure, it must go to the phone registered locally. The dial-peer groups of chapter 14 can't make this choice, because they send everything to a fixed destination. Calls from the provider and from the registered phones are therefore routed by **number and preference**:
+Routing changes too. In normal times, a call from the provider goes to Webex. During the failure, it must go to the phone registered locally. A dial-peer group (chapter 14) can't make this choice: its destination is fixed. Only calls from Webex keep theirs. Calls from the provider and from the registered phones are routed by **number and preference**:
 
 | Preference | Destination | Used when |
 | --- | --- | --- |
@@ -218,7 +219,7 @@ Routing changes too. In normal times, a call from the provider goes to Webex. Du
 | Symptom | Cause to check |
 | --- | --- |
 | No phone registers | Certificate name or authority, `registrar server`, port 8933, SIP `bind` |
-| Only the newest users fail | No synchronization since their creation |
+| Only the newest users fail | No synchronization since their creation: `show voice register webex-sgw users brief` lists the users received |
 | Registrations stop at a fixed number | `max-pool` or `max-dn` |
 | Internal calls pass, external calls fail | No local trunk, or missing dial peer |
 | Phones don't return to Webex | Connection not stable for 30 seconds |
@@ -234,4 +235,4 @@ Test before the real failure: cut the access to Webex for one test subnet, then 
 - Public certificate whose name equals **Host Name**. No DNS record is necessary, no private authority is accepted.
 - `mode webex-sgw`, `registrar server`, port 8933, `max-pool` for devices, `max-dn` for all line appearances.
 - No conference, park or pickup. The call in progress in the Webex App ends at the switch.
-- Together with a Local Gateway: Survivability Gateway service, CUBE only, routing by preference instead of dial-peer groups.
+- Together with a Local Gateway: Survivability Gateway service, CUBE only, routing by preference for calls from the provider and from local phones.

@@ -29,7 +29,7 @@ Most faults of this trunk are a difference between two of these lines. When a st
 
 The address must be unique in the organization, **even with a different port**. If the **Save** button isn't available, look first for another trunk that already uses this name.
 
-The maximum number of calls can be changed later. The FQDN, the SRV name and the port can't: create a new trunk, move the traffic to it, and delete the old one.
+The maximum number of calls can be changed later. The FQDN, the SRV name and the port can't: create a new trunk, move the traffic to it, and delete the old one. Control Hub deletes only a trunk that isn't in use.
 
 | | FQDN | SRV |
 | --- | --- | --- |
@@ -45,7 +45,9 @@ cube1.lgw.example.com.           300 IN A   203.0.113.10
 cube2.lgw.example.com.           300 IN A   203.0.113.11
 ```
 
-Here the trunk is named `lgws.lgw.example.com`, and the calls are shared between two gateways of equal priority and weight.
+Here the trunk is named `lgws.lgw.example.com`, and the calls are shared between two gateways of equal priority and weight. Cisco recommends the same listening port on all the gateways of one SRV name.
+
+An SRV name distributes new calls. It doesn't save the calls in progress on a gateway that fails. For that, use a CUBE **high availability** pair: an active and a standby router share virtual addresses, and Webex sees a single Local Gateway.
 
 > **Exam trap.** The FQDN of the trunk must be an **A record**. A CNAME alias that leads to the right address, and that every browser follows, isn't accepted for a trunk.
 
@@ -149,6 +151,8 @@ Compare it with the tenant of chapter 14:
 
 An extract with `credentials` and a signed certificate for the same trunk mixes the two models: one of them is wrong.
 
+By default, CUBE doesn't forward the headers that it doesn't process. If the provider needs the `Geolocation` header for the emergency calls of mobile workers, add `pass-thru headers unsupp`.
+
 For the Webex side, `sip-server` takes the **SRV** address of the edge proxy given by Control Hub. The older addresses of single hosts are no longer supported here.
 
 **Behind static NAT**, the messages also contain the private address, in the SDP in particular. Webex would send the audio to an address that it can't reach. The outbound profile then replaces the private address by the public one, and an inbound profile does the opposite:
@@ -200,7 +204,7 @@ dial-peer voice 100 voip
 
 The keepalive needs **its own** SIP profile. Profile 115 writes the name in the `Contact` header of the OPTIONS sent by the keepalive. If it is missing, the OPTIONS leave with an IP address, and Webex can't link them to the trunk.
 
-The keepalive also works for CUBE: if Webex no longer answers, the dial peer goes to busyout and calls take another route (CLCOR chapter 43).
+The keepalive also works for CUBE: if Webex no longer answers, or answers `503` or `505`, the dial peer goes to busyout and calls take another route (CLCOR chapter 43). Any other error code, such as `400`, proves that the other side is active.
 
 > **Exam trap.** On the registration-based trunk, the REGISTER keeps the connection alive. On the certificate-based trunk, a perfect certificate and an open firewall aren't enough: without OPTIONS in both directions, the trunk isn't online.
 

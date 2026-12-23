@@ -36,7 +36,7 @@ The third line is outside this exam topic, and it serves as contrast: a stem tha
 | Activated Webex account | The user has signed in to the Webex App once, or the administrator has **verified** the email domain. Claiming it isn't necessary |
 | Licensed mailbox or account | Hybrid Calendar can't work on a mailbox that doesn't exist |
 | **Personal Room** enabled for the site and for the user | `@webex` uses it by default |
-| Right Webex site known | The default site is used unless the user's Personal Room setting names another one |
+| Right Webex site known | The default site is used unless the user's Personal Room setting names another one. For many users, set `preferredWebExSite` by CSV file |
 
 Each user has one address and one calendar integration. Meetings that arrive in a second mailbox aren't processed.
 
@@ -48,7 +48,7 @@ A company where people sign in as `alopez@corp.example.com` but receive mail as 
 Webex is an application registered in Microsoft Entra ID. The company **consents** to its permissions once for the tenant, and Webex then receives OAuth tokens. It never sees or stores the administrator's password.
 
 1. In Control Hub, open the Hybrid Calendar card for Microsoft 365 and add a **tenant**.
-2. Sign in to Microsoft 365 with an account that can authorize such an application, for example a **Global Administrator**, and accept the permissions.
+2. Sign in to Microsoft 365 with an account that can authorize such an application, for example a **Global Administrator** or a **Privileged Role Administrator**, and accept the permissions.
 3. Enter the address of a mailbox for the **test**. Webex tries to create an event in its calendar.
 4. If rooms must schedule meetings, enter the address of a **workspace scheduling account**. It becomes the organizer of these meetings.
 5. Choose the default Webex site for `@webex`.
@@ -163,7 +163,7 @@ A last check is a test with one pilot user: a meeting with a keyword, two invite
 
 - Microsoft 365 and Google need nothing on the premises, and exclude each other in one organization.
 - The calendar's primary address must equal the Webex address; the account must be activated or its domain verified.
-- Microsoft 365: consent by a Global Administrator, for the tenant. Google: Client ID and scopes for domain-wide delegation.
+- Microsoft 365: consent by a Global Administrator or Privileged Role Administrator, for the tenant. Google: Client ID and scopes for domain-wide delegation.
 - **Workspaces Only** at Google covers rooms only and must be authorized again every 180 days.
 - The permission covers the tenant; the service uses only the calendars of enabled users.
 - `@webex` gives the Personal Room, `@meet` a space, `:onetime` a single meeting.

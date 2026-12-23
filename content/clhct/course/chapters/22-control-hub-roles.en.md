@@ -17,12 +17,10 @@ There are also three families of roles:
 - **Roles limited to a place or a service**: location administrator, Webex site administrators, contact center administrator.
 - **Custom roles**, built from a list of permissions.
 
-A change of role isn't always immediate: it can take up to 10 minutes. After "I gave you the role", first wait a little, then try again.
+A change of role can take up to 10 minutes: wait a little, then try again.
 
 <!-- section: matrix | objectives: 2.1.3 -->
 ## Who can do what
-
-Learn this table by its empty cells: exam questions live there.
 
 | Role | Users and licences | Organization settings | Analytics and reports | Troubleshooting | Administrator audit log | Content of users |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -57,7 +55,7 @@ And who gives it? A full administrator, but **not to themselves**: another full 
 | The same administrator can't select the role on their own page | Normal: ask another full administrator |
 | A support administrator with the role sees the live page but can't join | Normal: joining is for full administrators |
 
-This is one more reason to have **at least two** full administrators.
+So have **at least two** full administrators.
 
 <!-- section: location-administrator | objectives: 2.1.3 -->
 ## Location administrator: a small territory
@@ -68,14 +66,15 @@ A company has offices in Lyon and Porto. A local manager in Porto should change 
 | --- | --- |
 | Manage features such as auto attendants, hunt groups, call queues and operating modes | Add or delete a location |
 | Change the calling settings of the users of these locations | Add, delete or move users |
-| Choose agents or members among the users of these locations | Add, change, delete or export phone numbers |
+| Add users of these locations to hunt groups, pickup groups and other features | Add, change, delete or export phone numbers |
+| Add **any** user to a call queue | Let agents of other locations join or unjoin this queue |
 | | Change the PSTN connection |
 | | Change call recording settings |
 | | Do bulk operations, with files |
 
 Two failures come from this design:
 
-- **"I can't add Carla to the call queue."** Carla belongs to Lyon, and the manager administers only Porto. An administrator of both locations, or of the organization, must do it.
+- **"I can't add Carla to the hunt group."** Carla belongs to Lyon, and the manager administers only Porto. An administrator of both locations, or of the organization, must do it.
 - **"The role is refused."** The person already has another administrator role. Location administrator can't be combined with any other administrator role, in either order.
 
 > **Exam trap.** A site gets twenty new phone numbers. The location administrator can't add them, although "it is their location". Numbers and PSTN stay with the central administrators.
@@ -126,9 +125,9 @@ You assign a role, and the person still can't work, or Control Hub refuses. Chec
 
 1. Remove the direct read-only role.
 2. Remove Bruno from the group.
-3. Add him to the group again.
+3. Add Bruno to the group again.
 
-> **Exam trap.** Step 1 alone isn't the complete correction. Cisco's procedure also takes the user out of the group and adds the user again.
+> **Exam trap.** Step 1 alone isn't the complete correction in Cisco's procedure.
 
 Do you need "read everything, plus one action"? Don't try to add a permission to the read-only role. Build a custom role with the view permissions *and* the action.
 
@@ -142,7 +141,7 @@ Do you need "read everything, plus one action"? Don't try to add a permission to
 | The role is assigned, but the site refuses access | The person must **sign in to Control Hub once** after the assignment |
 | The site administrator can't create a user | Normal: they manage the settings of users on the site, not the users of the organization |
 | The site administrator can't host a meeting | The role gives no host licence. Assign one |
-| The full administrator has no site role | They have it by default |
+| The full administrator has no site role | Administrators of the organization have the right by default. An **external** full administrator needs the site role, and must sign in to Control Hub first |
 | Somebody must retrieve the recordings and transcripts of a site | **Meeting content administrator** role |
 
 **External administrators.** An organization can receive an administrator who belongs to another one, with a full or a read-only external role. Two rules explain the failures:

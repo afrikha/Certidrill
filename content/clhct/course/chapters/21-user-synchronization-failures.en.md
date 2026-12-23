@@ -1,9 +1,7 @@
-"The new employees aren't in Webex." The sentence is always the same, but the fault can be in Active Directory, on the connector's server, in a proxy, in Entra ID or in the domain settings of Webex. Chapter 12 configured the synchronization. This chapter finds why it fails, and corrects it without deleting anybody. Chapter 41 compares the methods for adding users.
+"The new employees aren't in Webex." The fault can be in Active Directory, on the connector's server, in a proxy, in Entra ID or in the domain settings of Webex. Chapter 12 configured the synchronization. This chapter finds why it fails, and corrects it without deleting anybody.
 
 <!-- section: first-question | objectives: 2.1.1, 2.1.2 -->
 ## One user, some users, or everybody?
-
-The number of users concerned tells you where to look.
 
 | Who is missing or wrong | Look first at | Typical causes |
 | --- | --- | --- |
@@ -22,16 +20,16 @@ A second question saves much time: **which source feeds this organization?** Wit
 
 | Source of evidence | What it gives |
 | --- | --- |
-| **Dashboard** of the connector | State of the last run. The status indicator turns red when there are errors |
+| **Dashboard** of the connector | State of the last run, red when there are errors. An incremental run can't be started before a complete full run, or while the synchronization is paused |
 | **Event Viewer** of the Windows server, log *Cisco Directory Connector* | Each error, with its object. It can be exported |
-| **Notifications** of Control Hub and email reports | The report of the synchronizations, and the state of the connector |
+| **Notifications** of Control Hub and email reports | The report of the synchronizations |
 | **Dry run** | What the next run would do, without doing it |
 | **Diagnostic tool**, installed with the connector | A test of the LDAP connection to the directory |
 | **Troubleshooting** feature | A capture of the network exchanges in a file, to send to support |
 
 For a full synchronization, the notification always arrives. For an incremental one, it arrives only with a warning or an error: silence is normal.
 
-Before you use the **Troubleshooting** feature, make the Windows service run with a domain account that has rights on Active Directory, instead of Local System. An empty log file means that this account lacks the rights.
+For the **Troubleshooting** feature, make the Windows service run with a domain account that has rights on Active Directory, instead of Local System. An empty log file means that this account lacks the rights.
 
 <!-- section: connector-link | objectives: 2.1.1 -->
 ## Nobody is synchronized: service, proxy, account
@@ -56,7 +54,7 @@ For the last line, open a browser **on the connector's server** and go to the te
 <!-- section: connector-objects | objectives: 2.1.1 -->
 ## Some users are missing: data and conflicts
 
-The connection works, the report shows errors on a few objects. Here is such a report, simplified:
+The connection works, but a few objects have errors. A simplified report:
 
 ```text
 Full synchronization        completed with errors
@@ -73,7 +71,7 @@ With an error                 4
 - **Invalid value.** A telephone number must contain at least one digit: a `+` alone is refused. Correct Bruno and Dan in Active Directory.
 - **Address used elsewhere.** Chloe created a free Webex account in the past, or belongs to the directory of another organization.
 
-For the third case, the order of operations matters:
+For the third case, follow this order:
 
 1. Verify the email domain in Control Hub.
 2. **Disable the synchronization temporarily.** While it is active, the conversion of the user fails.
@@ -103,16 +101,16 @@ Delete threshold                     20
 Last full synchronization         not applied: threshold exceeded
 ```
 
-The figures agree: 172 + 8 = 180 objects in the new scope, and 172 + 233 = 405 users in the cloud. 233 people didn't leave the company in one night: the filter excludes them.
+The figures agree: 172 + 8 = 180 and 172 + 233 = 405. But 233 people didn't leave the company in one night: the filter excludes them.
 
 | Reaction | Result |
 | --- | --- |
 | Raise the threshold, or use **Override Threshold** | 233 users become inactive |
 | Correct the filter, dry run again, then full synchronization | The report shows few deletions, and nobody loses the service |
 
-Override the threshold only when the deletions are **expected**, after reading the list of names.
+Override it only when the deletions are **expected**, after reading the names.
 
-**The harm is done?** A user deleted by a synchronization becomes inactive and is kept for a time (7 days, says the connector's guide). Restore the account in Active Directory, or correct the filter; do a dry run; do a full synchronization. The users come back with their status and services.
+**The harm is done?** A user deleted by a synchronization becomes inactive and is kept for a time (7 days, says the connector's guide). Restore the account in Active Directory, or correct the filter; do a dry run; do a full synchronization. The users come back with their status and services. A user whose account is only **disabled** is inactive too, but isn't deleted after this time.
 
 <!-- section: scim-evidence | objectives: 2.1.2 -->
 ## Entra ID: read the job, then the user
@@ -130,7 +128,7 @@ With SCIM, Webex waits for the requests of Entra ID. The investigation starts at
 
 After the correction, **Restart provisioning** launches a full initial cycle and takes the application out of quarantine.
 
-> **Exam trap.** The token was obtained by an administrator who isn't a full administrator. It is valid, but it can't create users. A new token must come from a **full administrator** of the Webex organization.
+> **Exam trap.** The token was obtained by an administrator who isn't a full administrator. It is valid, but it can't create users. A new token must come from a **full administrator**.
 
 **2. The state of the user.** The provisioning logs answer for one name, and the wizard's **Provision on demand** tests one person immediately. Three results are possible:
 
@@ -145,7 +143,7 @@ If the user has **no line at all**, check the assignment and the time of the las
 <!-- section: scim-causes | objectives: 2.1.2 -->
 ## The causes that come back with SCIM
 
-**Not assigned.** With the scope limited to assigned users and groups, the others are ignored without an error. A member of a group *nested* in an assigned group isn't assigned either: Entra ID reads only the direct members. Assign the nested group itself.
+**Not assigned.** With the scope limited to assigned users and groups, the others are ignored without an error. A member of a group *nested* in an assigned group isn't assigned either: Entra ID reads only the direct members. Assign the nested group itself. In the wizard, **Sync children groups** takes the users of the child groups only, not those of the parent.
 
 **Domain not verified.** If the organization enforces verified domains, a user whose address belongs to another domain isn't created. If only the users of a new domain fail, verify this domain in Control Hub.
 
@@ -162,11 +160,13 @@ Entra ID looks for `e.dubois@corp.example.com`, finds nobody and creates a secon
 
 **A value that can't be erased.** You empty a job title in Entra ID, and Webex keeps the old one. Null values aren't sent: it is a known limit, not a broken mapping.
 
-**User present, group empty.** In the wizard, users and groups have independent cycles, and groups are slower. Wait before you correct anything.
+**User present, group empty.** In the wizard, users and groups have independent cycles, and groups are slower: wait.
 
-**User suddenly inactive.** Three actions in Entra ID give this result: the user was unassigned from the application, blocked from signing in, or deleted. In the last case, the account goes to the recycle bin, and Webex renames the user. **Restoring** it within 30 days reactivates the user under the original name.
+**Manager missing on the contact card.** The manager must be synchronized too, and the employee must sign in after the change.
 
-> **Exam trap.** The wizard's **Auto-sync** is off. The configuration is complete, no error appears, and nothing is synchronized. That isn't quarantine: nothing was tried.
+**User suddenly inactive.** Three actions in Entra ID give this result: the user was unassigned from the application, blocked from signing in, or deleted. Only in the last case does Webex rename the user. **Restoring** the account from the recycle bin within 30 days reactivates the user under the original name.
+
+> **Exam trap.** The wizard's **Auto-sync** is off. No error appears, and nothing is synchronized. That isn't quarantine: nothing was tried.
 
 <!-- section: method | objectives: 2.1.1, 2.1.2 -->
 ## A safe order for every case

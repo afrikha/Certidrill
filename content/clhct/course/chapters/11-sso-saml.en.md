@@ -24,7 +24,7 @@ The agreement is an exchange of two metadata files. Each side learns the name, t
 
 | File | From, to | What it brings |
 | --- | --- | --- |
-| Webex (SP) metadata, `idb-meta-<org-ID>-SP.xml` | Control Hub → IdP | Entity ID of Webex, **Assertion Consumer Service URL** (where the IdP posts its answer), Webex certificates, logout addresses |
+| Webex (SP) metadata, `idb-meta-<org-ID>-SP.xml` | Control Hub → IdP | Entity ID of Webex, **Assertion Consumer Service URL** (where the IdP posts its answer), Webex certificates (one of them lets the IdP encrypt its answer), logout addresses |
 | IdP metadata | IdP → Control Hub | Entity ID of the IdP, its **sign-on URL**, the certificate that lets Webex check the signature of the answer |
 
 With Entra ID, the order is:
@@ -41,7 +41,7 @@ Two choices appear on the way:
 
 | Choice | Options | How to decide |
 | --- | --- | --- |
-| Certificate of Webex | **Self-signed by Cisco** or **Signed by a public certificate authority** | Cisco recommends the first, which is renewed rarely. The second is more secure, but the metadata must be updated often |
+| Certificate of Webex | **Self-signed by Cisco** or **Signed by a public certificate authority** | Cisco recommends the first, which is renewed rarely. The second is more secure, but the metadata must be updated often, unless the IdP supports trust anchors |
 | Check of the IdP metadata file | **More secure** or **Less secure** | More secure only if a public certificate authority signed the file. If it is unsigned, self-signed or signed by a private authority, only Less secure works |
 
 > **Exam trap.** "Less secure" doesn't turn off the signature of the assertions. It says how Control Hub validates the metadata *file*. An IdP such as Okta, which doesn't sign its metadata, needs this option.
@@ -77,6 +77,8 @@ The second choice suits a company where people sign in with the UPN while their 
 
 By default, Webex expects the name `uid`. The SAML mapping in Control Hub can use another attribute name, if both administrators agree.
 
+With AD FS, the claim rule sends the LDAP attribute `E-Mail-Addresses` as the outgoing claim `uid`. If Integrated Windows Authentication is on, applications authenticate the person who is signed in to **Windows**, whatever address was typed in Webex.
+
 > **Exam tip.** To read the assertion, use a SAML tracer extension in the browser and the web version of the Webex App. "Some users can't sign in" points to the value of `uid`. "Nobody can" points to the agreement or a certificate.
 
 <!-- section: test-activation | objectives: 1.1.1 -->
@@ -102,14 +104,14 @@ The conditions are strict:
 - **Block user profile update** is on, and self-registration is allowed;
 - the organization uses neither Directory Connector nor the synchronization from Entra ID. With one of them, JIT creates and updates nothing.
 
-JIT has limits too. A new user gets a licence only if an automatic licence template exists. The assertion can add a user to a group, but JIT never removes a user from a group and never deletes a user.
+JIT has limits too. A new user gets a licence only if an automatic licence template exists. The assertion can add a user to a group, but JIT never removes a user from a group and never deletes a user. If addresses can change at the IdP, map a permanent identifier to the linking attribute `externalId`: Webex then finds the same user again.
 
 > **Exam trap.** "An employee left, so the next sign-in will remove the account." With JIT, no: the employee no longer signs in, and JIT doesn't delete. A synchronization does this work.
 
 <!-- section: several-idps | objectives: 1.1.1 -->
 ## Several identity providers and routing rules
 
-After a merger, two companies may share one Webex organization and keep two identity providers. Control Hub accepts several: SAML, OpenID Connect, or Webex itself as the identity provider. **Routing rules** choose one for each user, by email **domain** or by **group**.
+After a merger, two companies may share one Webex organization and keep two identity providers. Control Hub accepts several: SAML, OpenID Connect, or Webex itself as the identity provider. For OpenID Connect, there is no metadata file: enter the client ID, the client secret, the scopes, and the discovery URL or each endpoint. **Routing rules** choose the provider of each user, by email **domain** or by **group**.
 
 ```text
 Rule       If the user belongs to         Use this identity provider

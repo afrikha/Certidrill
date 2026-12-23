@@ -71,14 +71,15 @@ voice class srtp-crypto 100
 - `trustpool import clean` replaces the old bundle. It is the trust in **Webex**, and it is needed even when the gateway has no certificate of its own.
 - By default, CUBE blocks SIP messages from addresses outside the trusted list. The IP addresses written as a dial peer's session target are trusted automatically. Webex is reached by name, so its networks must be added.
 - STUN packets sent on the media path open the firewall for the return media.
-- **ICE Lite** lets the media take the direct path between a phone on the site and the gateway, when the call needs no media service in the cloud. A recorded call, for example, stays in the cloud.
+- **ICE Lite** lets the media take the direct path between a phone on the site and the gateway, when the call needs no media service in the cloud. The phone must reach the gateway's Webex-facing interface without NAT. A recorded call, for example, stays in the cloud. ICE works only between two IP call legs: with an ISDN PRI, internal loopback dial peers are needed.
+- Behind a web proxy, `ip http client proxy-server` must come before the `trustpool import`.
 
 Video through a Local Gateway isn't supported. `voice-class sip audio forced` on the Webex dial peer keeps the calls to audio.
 
 <!-- section: control-hub-side | objectives: 1.4.2 -->
 ## What Control Hub gives you
 
-Create the trunk first: choose the location, a name and the type **Registering**. Control Hub then displays values that belong to this trunk only.
+Create the trunk first: choose the location, a name and the type **Registering**. The device type, the address and the number of calls are asked only for the certificate-based type. Control Hub then displays values that belong to this trunk only.
 
 | Value in Control Hub | Example | Where it goes in CUBE |
 | --- | --- | --- |
@@ -97,7 +98,7 @@ The password is shown when the trunk is created. If it is lost, **Retrieve Usern
 | Enabled | The number to display, for example the main number of the location | The user's direct line; the two may differ |
 | Disabled | The number to display | Same value as `From` |
 
-A provider that must receive the direct line for billing, and the main number for display, needs the setting **enabled**.
+This is what **Webex** sends. What the provider receives also depends on CUBE. With `asserted-id pai` in the Webex tenant, as below, CUBE copies the `P-Asserted-Identity` of Webex into both headers toward the provider. Without it, both headers take the value of `From`.
 
 <!-- section: registration | objectives: 1.4.2 -->
 ## The registration on CUBE
@@ -220,6 +221,7 @@ A CUBE enrolled in Control Hub as a **managed gateway**, with the **Local Gatewa
 | Registered, but calls from Webex don't match dial peer 100 | `dtg=` pattern different from the trunk |
 | Registered, no audio from the cloud | Media ports, STUN lines (chapter 23) |
 | `403 Forbidden` only at the busiest hour | Concurrent call limit of the trunk |
+| Calls refused by CUBE, reason **Toll fraud call rejected** (`show voice iec description`) | Source missing from the trusted list |
 
 > **Exam tip.** Trunk **online** in Control Hub proves the registration, not the calls. The status is refreshed every few minutes: after a correction, wait before you conclude. Chapter 34 covers the statuses and their messages.
 
