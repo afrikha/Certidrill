@@ -27,6 +27,7 @@ Set up on 2026-12-23, during the correction passes of wave 13, on the owner's in
 | C-wlcor-5 (44 à 47) | 4 chapitres (2 054 à 2 144 mots), 0 problème ; redémarrage entre modes local et FlexConnect : pages en désaccord ; deux lectures de www.cisco.com avec une commande locale |
 | C-wlsi-1 (00, 11, 12, 13) | 4 chapitres (1 882 à 2 148 mots), 0 problème ; 15 points à ne pas tester listés ; une lecture de www.cisco.com avec une commande locale |
 | C-wlcor-9 (71 à 74) | 4 chapitres (1 885 à 2 140 mots), 0 problème ; chapitre 33 à corriger (listes AAA de NETCONF) ; deux écarts : github.com relu avec un autre outil après un refus noté, une lecture de www.cisco.com avec une commande locale |
+| C-wlsi-2 (14, 15, 21, 22) | 4 chapitres (2 031 à 2 151 mots), 0 problème ; table DSCP-UP à afficher dans chaque question ; deux lectures de www.cisco.com avec un autre appel |
 
 ## Review / FIX notes
 - WLCOR: no question on a wrong clock or certificate that stops an access point from joining until a Cisco page says it. PMF with Wi-Fi 7 (required or optional) differs between the controller guide and the Meraki guide: no question on it. Wi-Fi 7: no page read says that WLAN settings must be equal on all links.
