@@ -1,0 +1,529 @@
+chapter: 32-unified-mpls-oam
+questions:
+  - id: spcor-qz-32-01
+    objective: "3.1.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        In a unified MPLS network, the core and each aggregation region have their own IGP and their own LDP.
+
+        What gives a PE router a labeled path to the loopback of a PE in another region?
+    body:
+      options:
+        - id: a
+          text:
+            en: "LDP sessions between the PEs of the two regions"
+        - id: b
+          text:
+            en: "Routes that the border routers copy between IGPs"
+        - id: c
+          text:
+            en: "BGP labeled unicast through the border routers"
+        - id: d
+          text:
+            en: "MPLS OAM requests between the two PEs"
+    answer:
+      optionId: c
+    explanation:
+      correct:
+        en: |
+          A BGP update of the labeled unicast family carries a prefix, here the /32 loopback of a PE, together with a label. It crosses the border routers, which the routes of the IGPs don't. Inside each domain, LDP still leads to the next border router.
+      options:
+        a:
+          en: "LDP labels the prefixes that the IGP knows. The loopbacks of the other regions aren't in the IGP of this PE."
+        b:
+          en: "This would fill the routing tables of the small routers, the problem that unified MPLS avoids."
+        d:
+          en: "MPLS OAM tests a label path. It creates none."
+    references:
+      - title: "RFC 8277: Using BGP to Bind MPLS Labels to Address Prefixes"
+        url: https://www.rfc-editor.org/rfc/rfc8277.txt
+      - title: "Configure Unified MPLS in Cisco IOS XR"
+        url: https://www.cisco.com/c/en/us/support/docs/multiprotocol-label-switching-mpls/multiprotocol-label-switching-mpls/119191-config-unified-mpls-00.html
+  - id: spcor-qz-32-02
+    objective: "3.1.5"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        On PE1, `ping mpls ipv4 10.0.0.12/32` succeeds. The address is the loopback of PE2, and LDP gives the transport labels.
+
+        What does this result prove?
+    body:
+      options:
+        - id: a
+          text:
+            en: "The label path from PE1 to PE2 is complete"
+        - id: b
+          text:
+            en: "The label path from PE2 to PE1 is complete"
+        - id: c
+          text:
+            en: "All the equal-cost paths from PE1 to PE2 work"
+        - id: d
+          text:
+            en: "The VPN routes between PE1 and PE2 are correct"
+    answer:
+      optionId: a
+    explanation:
+      correct:
+        en: |
+          The request carries the labels of the tested prefix, and PE2 answers that it is the end of this path. So the label path from PE1 to PE2 is complete. The test says nothing about another direction, another path or another layer.
+      options:
+        b:
+          en: "The reply can return as ordinary IP. The label path from PE2 needs its own test, from PE2."
+        c:
+          en: "One test can follow only one of the equal paths. The multipath form of the traceroute explores all of them."
+        d:
+          en: "The test uses the transport label only. It doesn't check a VPN route or a VPN label."
+    references:
+      - title: "RFC 8029: Detecting Multiprotocol Label Switched (MPLS) Data-Plane Failures"
+        url: https://www.rfc-editor.org/rfc/rfc8029.txt
+      - title: "MPLS Configuration Guide for Cisco Routing Platforms, IOS XE Releases - MPLS LSP Ping, Traceroute, and AToM VCCV [Cisco IOS XE 26] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/mpls/mpls/m_mp-em-lsp-ping-atom.html
+  - id: spcor-qz-32-03
+    objective: "3.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A provider with unified MPLS installs PE40, a new provider edge router, in region 4. The two border routers of this region are route reflectors for BGP labeled unicast. PE40 already runs the IGP and LDP of the region.
+
+        With which routers does PE40 need a labeled unicast session, so that all the other PEs can reach its loopback?
+    body:
+      options:
+        - id: a
+          text:
+            en: "All the PE routers of all the regions"
+        - id: b
+          text:
+            en: "The P routers on its paths in region 4"
+        - id: c
+          text:
+            en: "The border routers of all the other regions"
+        - id: d
+          text:
+            en: "The two border routers of region 4"
+    answer:
+      optionId: d
+    explanation:
+      correct:
+        en: |
+          PE40 announces its loopback and a label to the border routers of its region. They reflect the route toward the other domains, with themselves as next hop. In the other direction, they also send the loopbacks of the other PEs to PE40. This is the purpose of a route reflector: no full mesh of sessions.
+      options:
+        a:
+          en: "This is the full mesh that the reflectors avoid. Each new PE would change the configuration of all the others."
+        b:
+          en: "The P routers only switch the LDP labels of their domain. They need no BGP session."
+        c:
+          en: "PE40 can't even reach their loopbacks: they belong to other domains, and the border routers of region 4 connect it to them."
+    references:
+      - title: "Configure Unified MPLS in Cisco IOS XR"
+        url: https://www.cisco.com/c/en/us/support/docs/multiprotocol-label-switching-mpls/multiprotocol-label-switching-mpls/119191-config-unified-mpls-00.html
+  - id: spcor-qz-32-04
+    objective: "3.1.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A server behind PE1 can't communicate with a server behind PE2, in the same VPN. An engineer collects the facts in the exhibit.
+
+        Which test should the engineer do next?
+    exhibits:
+      - id: ex1
+        title:
+          en: "Facts collected by the engineer"
+        body:
+          en: |
+            ```text
+            VPN routes and VPN labels on PE1 and PE2     correct
+            LSP ping from PE1 to the loopback of PE2     success
+            Packets of server 1 that leave PE2           arrive at server 2
+            Answers of server 2 that enter PE2           counted, no error
+            Answers of server 2 that leave PE1           none
+            ```
+    body:
+      options:
+        - id: a
+          text:
+            en: "An LSP ping from PE1 to PE2, with more requests"
+        - id: b
+          text:
+            en: "An LSP ping from PE2 to the loopback of PE1"
+        - id: c
+          text:
+            en: "An LSP traceroute from PE1 to the loopback of PE2"
+        - id: d
+          text:
+            en: "An IP ping from PE2 to the loopback of PE1"
+    answer:
+      optionId: b
+    explanation:
+      correct:
+        en: |
+          The requests reach the server behind PE2, so the direction from PE1 to PE2 works. The answers enter PE2 and never arrive behind PE1. A label path has one direction, so the path from PE2 to PE1 is another one, and it hasn't been tested.
+      options:
+        a:
+          en: "This direction is already proved, by the test and by the packets that reach the server."
+        c:
+          en: "It searches for a fault on the path from PE1 to PE2, where the traffic passes."
+        d:
+          en: "An IP ping can succeed although a label is missing on the way. It doesn't test the label path."
+    references:
+      - title: "RFC 8029: Detecting Multiprotocol Label Switched (MPLS) Data-Plane Failures"
+        url: https://www.rfc-editor.org/rfc/rfc8029.txt
+      - title: "MPLS Configuration Guide for Cisco Routing Platforms, IOS XE Releases - MPLS LSP Ping, Traceroute, and AToM VCCV [Cisco IOS XE 26] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/mpls/mpls/m_mp-em-lsp-ping-atom.html
+  - id: spcor-qz-32-05
+    objective: "3.1.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        In a unified MPLS network, PE1 (IOS XR, with `mpls oam`) learns the loopback of PE2, 10.0.0.16/32, only by BGP labeled unicast. The next hop is the border router ABR1, 10.0.0.13.
+
+        Which command on PE1 tests the label path up to PE2?
+    body:
+      options:
+        - id: a
+          text:
+            en: "`ping mpls ipv4 10.0.0.13/32 fec-type ldp`"
+        - id: b
+          text:
+            en: "`ping mpls ipv4 10.0.0.16/32 fec-type ldp`"
+        - id: c
+          text:
+            en: "`ping 10.0.0.16 source Loopback0`"
+        - id: d
+          text:
+            en: "`ping mpls ipv4 10.0.0.16/32 fec-type bgp`"
+    answer:
+      optionId: d
+    explanation:
+      correct:
+        en: |
+          On IOS XR, the keyword `fec-type` tells which protocol gave the label. The path to PE2 starts with the BGP label, below the LDP label that leads to ABR1. The request with `fec-type bgp` follows both, through the border router, up to PE2.
+      options:
+        a:
+          en: "This tests the first domain only: the LDP path that ends on ABR1."
+        b:
+          en: "PE1 has no LDP label for 10.0.0.16/32, because this loopback isn't in the IGP of its region."
+        c:
+          en: "This is an ordinary ping. It can't show with certainty that the labels are complete."
+    references:
+      - title: "MPLS Command Reference for Cisco ASR 9000 Series Routers - MPLS OAM Commands [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/mpls/command/reference/b-mpls-cr-asr9000/mpls-oam-commands.html
+      - title: "Configure Unified MPLS in Cisco IOS XR"
+        url: https://www.cisco.com/c/en/us/support/docs/multiprotocol-label-switching-mpls/multiprotocol-label-switching-mpls/119191-config-unified-mpls-00.html
+  - id: spcor-qz-32-06
+    objective: "3.1.4"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        In a unified MPLS network, the path of a VPN packet is PE1, P1, ABR1, P2, ABR2, P3, PE2. ABR1 and ABR2 set themselves as next hop for the loopback of PE2. PE2 announces its loopback to ABR2 with implicit null, and LDP uses penultimate hop popping in each domain. PE1 has just sent the packet with three labels: LDP, BGP and service.
+
+        Which five events follow until PE2 receives the packet, and in which order? To answer, move the appropriate events from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - id: a2
+          text:
+            en: "ABR2 removes the BGP label and pushes an LDP label toward PE2"
+        - id: vrf
+          text:
+            en: "ABR1 reads the service label to find the VRF of the customer"
+        - id: p1
+          text:
+            en: "P1 removes the LDP label that leads to ABR1"
+        - id: p3
+          text:
+            en: "P3 removes the LDP label that leads to PE2"
+        - id: a1
+          text:
+            en: "ABR1 swaps the BGP label and pushes an LDP label toward ABR2"
+        - id: pbgp
+          text:
+            en: "P2 swaps the BGP label for the one that ABR2 announced"
+        - id: p2
+          text:
+            en: "P2 removes the LDP label that leads to ABR2"
+    answer:
+      sequence:
+        - p1
+        - a1
+        - p2
+        - a2
+        - p3
+    explanation:
+      correct:
+        en: |
+          In each domain, the LDP label leads to the next border router, and the router before it removes the label. ABR1 then reads its own BGP label. It swaps it for the one that ABR2 announced, and pushes a new LDP label. For ABR2, PE2 asked for no BGP label, so ABR2 removes it and pushes only the LDP label toward PE2. After P3, the service label remains for PE2.
+      options:
+        vrf:
+          en: "Only PE2 reads the service label. The border routers have no VRF for the customer in this design."
+        pbgp:
+          en: "P2 reads the top label only, an LDP label. It doesn't know the BGP label below."
+    references:
+      - title: "Configure Unified MPLS in Cisco IOS XR"
+        url: https://www.cisco.com/c/en/us/support/docs/multiprotocol-label-switching-mpls/multiprotocol-label-switching-mpls/119191-config-unified-mpls-00.html
+      - title: "RFC 8277: Using BGP to Bind MPLS Labels to Address Prefixes"
+        url: https://www.rfc-editor.org/rfc/rfc8277.txt
+  - id: spcor-qz-32-07
+    objective: "3.1.5"
+    difficulty: 3
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        The path from PE1 to PE2 is PE1, P1, P2, P3, PE2, on IOS XR routers. Since the replacement of a line card, a VPN customer loses its packets of 1,500 bytes, and small packets pass. The VPN packets carry an LDP label and a service label on all the links except the last one, where only the service label remains. In the exhibit, the MRU is the largest packet, labels included, that the router of the line can send on its next link.
+
+        On which link must the MPLS MTU be raised?
+    exhibits:
+      - id: ex1
+        title:
+          en: "LSP traceroute from PE1"
+        body:
+          en: |
+            ```text
+            RP/0/RP0/CPU0:PE1#traceroute mpls ipv4 10.0.0.12/32
+            Tracing MPLS Label Switched Path to 10.0.0.12/32, timeout is 2 seconds
+              0 10.1.12.1 MRU 1512 [Labels: 24101 Exp: 0]
+            L 1 10.1.12.2 MRU 1512 [Labels: 24102 Exp: 0] 4 ms
+            L 2 10.1.23.2 MRU 1500 [Labels: 24103 Exp: 0] 5 ms
+              3 10.1.34.2 MRU 1512 [Labels: implicit-null Exp: 0] 5 ms
+            ! 4 10.1.45.2 6 ms
+            ```
+    body:
+      options:
+        - id: a
+          text:
+            en: "PE1 to P1"
+        - id: b
+          text:
+            en: "P1 to P2"
+        - id: c
+          text:
+            en: "P2 to P3"
+        - id: d
+          text:
+            en: "P3 to PE2"
+    answer:
+      optionId: c
+    explanation:
+      correct:
+        en: |
+          A packet of 1,500 bytes with two labels has 1,500 + 2 × 4 = 1,508 bytes. Line 0 is PE1, line 1 is P1, and both can send 1,512 bytes. Line 2 is P2: its next link, toward P3, takes only 1,500 bytes. This is where the large packets are lost.
+      options:
+        a:
+          en: "Line 0 is PE1 itself. Its MRU of 1,512 is enough for 1,508 bytes."
+        b:
+          en: "Line 1 is P1, and its MRU toward P2 is 1,512. The value of 1,500 belongs to the next line, the one of P2."
+        d:
+          en: "Line 3 is P3. Its MRU toward PE2 is 1,512, and the packet has only 1,504 bytes there."
+    references:
+      - title: "RFC 8029: Detecting Multiprotocol Label Switched (MPLS) Data-Plane Failures"
+        url: https://www.rfc-editor.org/rfc/rfc8029.txt
+      - title: "MPLS Command Reference for Cisco ASR 9000 Series Routers - MPLS OAM Commands [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/mpls/command/reference/b-mpls-cr-asr9000/mpls-oam-commands.html
+  - id: spcor-qz-32-08
+    objective: "3.1.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        ABR1 (IOS XR) is the border router between the region of PE1 (10.0.0.11) and the core, where PE2 (10.0.0.16) is. PE1 has the route to 10.0.0.16/32, with a label, but its next hop is 10.0.0.16, which is inaccessible. The loopbacks of the PEs must stay out of the IGP of the other domain. The exhibit shows the BGP configuration of ABR1.
+
+        Which line should be added to ABR1?
+    exhibits:
+      - id: ex1
+        title:
+          en: "BGP configuration of ABR1, IOS XR"
+        body:
+          en: |
+            ```text
+            router bgp 64500
+             address-family ipv4 unicast
+              allocate-label all
+             !
+             neighbor 10.0.0.11
+              remote-as 64500
+              update-source Loopback0
+              address-family ipv4 labeled-unicast
+               route-reflector-client
+               next-hop-self
+              !
+             !
+             (neighbor 10.0.0.16 has the same lines)
+            ```
+    body:
+      options:
+        - id: a
+          text:
+            en: "`neighbor 10.0.0.11 send-label` under `router bgp 64500`"
+        - id: b
+          text:
+            en: "`redistribute bgp 64500` in the IS-IS process of the region"
+        - id: c
+          text:
+            en: "`ibgp policy out enforce-modifications` under `router bgp 64500`"
+        - id: d
+          text:
+            en: "`network 10.0.0.13/32` in the IPv4 unicast family of `router bgp 64500`"
+    answer:
+      optionId: c
+    explanation:
+      correct:
+        en: |
+          ABR1 learned the route from an iBGP neighbor and reflects it to another one. For such a route, `next-hop-self` in the neighbor configuration isn't enough on IOS XR: `ibgp policy out enforce-modifications`, at the level of `router bgp`, is also needed. PE1 then receives the route with the next hop 10.0.0.13 and a label of ABR1.
+      options:
+        a:
+          en: "This is the form of IOS XE to send labels. The labeled unicast family already does it here: PE1 receives a label."
+        b:
+          en: "This line would give PE1 a route to the next hop, but it puts the loopbacks of the core in the IGP of the region."
+        d:
+          en: "ABR1 announces its own loopback with it. The next hop of the reflected routes doesn't change."
+    references:
+      - title: "Configure Unified MPLS in Cisco IOS XR"
+        url: https://www.cisco.com/c/en/us/support/docs/multiprotocol-label-switching-mpls/multiprotocol-label-switching-mpls/119191-config-unified-mpls-00.html
+  - id: spcor-qz-32-09
+    objective: "3.1.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        In a unified MPLS network of IOS XR routers, the path is PE1, P1, ABR1, P2, P3, PE2. PE1 reaches the loopback of PE2 through the BGP label of ABR1, and ABR1 through an LDP path. An engineer tests each half with `ping mpls ipv4`, in both directions. The exhibit shows the results.
+
+        Which three conclusions are correct? (Choose three.)
+    exhibits:
+      - id: ex1
+        title:
+          en: "Results of the LSP pings"
+        body:
+          en: |
+            ```text
+            From   To (loopback)   Result   Router that replies
+            PE1    ABR1            !!!!!    ABR1
+            ABR1   PE2             BBBBB    P3
+            PE2    ABR1            !!!!!    ABR1
+            ABR1   PE1             !!!!!    PE1
+
+            Legend: '!' - success               'Q' - request not sent
+                    '.' - timeout               'B' - unlabeled output interface
+            ```
+    body:
+      choose: 3
+      options:
+        - id: a
+          text:
+            en: "The LDP path from PE1 to ABR1 works"
+        - id: b
+          text:
+            en: "P3 has no outgoing label for the loopback of PE2"
+        - id: c
+          text:
+            en: "The LDP path from PE2 to ABR1 is broken on P3"
+        - id: d
+          text:
+            en: "ABR1 has no outgoing label for the loopback of PE2"
+        - id: e
+          text:
+            en: "The replies of P3 are lost on their way to ABR1"
+        - id: f
+          text:
+            en: "The VPN packets from PE1 to PE2 are lost"
+    answer:
+      optionIds:
+        - a
+        - b
+        - f
+    explanation:
+      correct:
+        en: |
+          The first test proves the first half of the path. In the second one, P3 answers with `B`: it has no label toward its next hop for the loopback of PE2. A VPN packet from PE1 must use this LDP path after ABR1, so it is lost too. The two tests in the other direction succeed, so the label path from PE2 to PE1 is complete in each domain.
+      options:
+        c:
+          en: "Both halves of this direction answer with `!`. The fault concerns the other direction only."
+        d:
+          en: "The request reached P3, two routers after ABR1. So ABR1 sent it on the label path, and the break is on P3."
+        e:
+          en: "The engineer received the answers of P3. A lost reply gives a timeout, a period."
+    references:
+      - title: "MPLS Command Reference for Cisco ASR 9000 Series Routers - MPLS OAM Commands [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/mpls/command/reference/b-mpls-cr-asr9000/mpls-oam-commands.html
+      - title: "RFC 8029: Detecting Multiprotocol Label Switched (MPLS) Data-Plane Failures"
+        url: https://www.rfc-editor.org/rfc/rfc8029.txt
+  - id: spcor-qz-32-10
+    objective: "3.1.5"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A unified MPLS network of IOS XR routers has the path PE1, P1, ABR1, P2, P3, PE2. LDP runs in each domain. ABR1 reflects the PE loopbacks in BGP labeled unicast, sets itself as next hop, and the LSP tests are enabled on all the routers. On four different days, the VPN traffic from PE1 to PE2 was lost. Each day had one fault.
+
+        Drag the faults on the left to the evidence on the right. Each fault can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - id: ldp2
+          text:
+            en: "The LDP path of the core is broken"
+        - id: igp
+          text:
+            en: "The loopback of PE2 is missing in the IGP of PE1"
+        - id: svc
+          text:
+            en: "The VPN route or the VPN label is wrong on a PE"
+        - id: ldp1
+          text:
+            en: "The LDP path of the region is broken"
+        - id: alloc
+          text:
+            en: "ABR1 allocates no BGP label for the loopback of PE2"
+        - id: ret
+          text:
+            en: "The replies of PE2 to the LSP ping are lost"
+      targets:
+        - id: t1
+          text:
+            en: "From PE1, the LSP ping to PE2 with `fec-type bgp` succeeds"
+        - id: t2
+          text:
+            en: "From PE1, the LSP ping to ABR1 fails; from ABR1, the one to PE2 succeeds"
+        - id: t3
+          text:
+            en: "Both LSP pings succeed, PE1 to ABR1 and ABR1 to PE2; on ABR1, the route has a received label and no local label"
+        - id: t4
+          text:
+            en: "From PE1, the LSP ping to ABR1 succeeds; from ABR1, the one to PE2 fails"
+    answer:
+      mapping:
+        t1: svc
+        t2: ldp1
+        t3: alloc
+        t4: ldp2
+    explanation:
+      correct:
+        en: |
+          Each half of the path has its own LSP ping. The half that fails contains the fault. If both halves work and ABR1 has no label of its own, the junction between them is missing: the BGP label. If the test with the BGP label succeeds up to PE2, the transport is good, and only the service above it remains.
+      options:
+        igp:
+          en: "This is the normal state of the design. The loopback of PE2 never enters the IGP of the region."
+        ret:
+          en: "VPN packets don't need the replies of the test. A lost reply would give a timeout, but the traffic would pass."
+    references:
+      - title: "RFC 8029: Detecting Multiprotocol Label Switched (MPLS) Data-Plane Failures"
+        url: https://www.rfc-editor.org/rfc/rfc8029.txt
+      - title: "MPLS Command Reference for Cisco ASR 9000 Series Routers - MPLS OAM Commands [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/mpls/command/reference/b-mpls-cr-asr9000/mpls-oam-commands.html
