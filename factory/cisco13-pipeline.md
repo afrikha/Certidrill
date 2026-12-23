@@ -154,3 +154,4 @@ Set up on 2026-12-23, during the correction passes of wave 12, on the owner's in
 - FIX-dcid-bank-compute: human review first for dcid-2b-das-ord-cross-fabric-path, dcid-2a-mo-usable-uplinks.
 - FIX-dcit-bank-network: human review first for dcit-1a-pim-ssm-range-overlap, dcit-1c-fw-stale-remote-entry. Delay restore: the 10.6(x) vPC chapter gives no default; 240 s is the auto-recovery reload delay.
 - FIX-dcit-bank-storage: human review first for dcit-3a-fi-priority-not-running. Chapter 31: 'fcdomain restart vsan 10 is nondisruptive: it is enough for a priority change' is right and stays (doubt of QZ-dcit-31 answered); chapter 33: add 'switchport logical-type core' for an F port to an NPV switch.
+- FIX-dcit-bank-operations: human review first for dcit-5a-nd-aaa-snmpv3-attributes, dcit-5a-up-aci-contracts-after-reboot, dcit-5b-ldap-map-no-match.
