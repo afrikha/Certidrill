@@ -78,6 +78,7 @@ Set up on 2026-12-23, during the correction passes of wave 14, on the owner's in
 | QZ-clcor-13 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | QZ-clcor-14 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | QZ-clcor-15 | 10 (dragdrop 1, multi 2, single 7), 0 problème |
+| Q-clhct-7b | 35 questions, 0 problème ; fuseau UTC par défaut écrit dans le seul guide Meetings ; 31 tâches de quiz CLHCT générées |
 
 ## Review / FIX notes
 - CLCOR: 41 chapters accepted (telephony starts from zero). Chapter 11 owns the general vocabulary; the other chapters define a term in a few words and refer to it. The order of partitions as a tie-breaker, and the closest match with an urgent pattern, need a page that opens today (A-clcor, section 'Read today'): until then, no question rests on them. The SRND 12 pages open on a landing page: don't cite them.
@@ -122,3 +123,4 @@ Set up on 2026-12-23, during the correction passes of wave 14, on the owner's in
 - CLHCT ch. 61 à 63 : compléments facultatifs listés dans factory/reports/Q-clhct-6a.md (durée des jetons, verrouillage des appareils partagés, compte exigé par téléphone, espaces quittés sous conservation légale, DLP des fichiers seulement), à reprendre au FIX. À relire par une personne : clhct-6a-mtg-room-device-refused.
 - CLHCT ch. 35 et 36 : compléments listés dans factory/reports/Q-clhct-3c.md (exemple NTP d’Oslo à vérifier ou à remplacer par un téléphone de bureau, certificats d’un PAC en HTTPS, réseau d’un ATA, Cloud Connection Test, rôle Advanced Troubleshooting Access, anciennes politiques de messagerie, notifications manquantes), à reprendre au FIX.
 - CLHCT ch. 51 et 52 : compléments listés dans factory/reports/Q-clhct-5a.md (groupes d’un accord Directory Service, taux d’utilisation d’un trunk, suppression d’un groupe de clusters, licence au niveau de l’organisation), à reprendre au FIX. À relire par une personne : clhct-5a-ccuc-directory-remove-a-group (page Webex contradictoire).
+- CLHCT ch. 72 à 74 : compléments listés dans factory/reports/Q-clhct-7b.md (emails d’invitation, réunion ad hoc, changement d’hôte, participants d’une date, endpointId, divert et transfer, filtre id sans licences, statut 206, appId et attachmentActions), à reprendre au FIX.
