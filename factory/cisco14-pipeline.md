@@ -142,6 +142,7 @@ Set up on 2026-12-23, during the correction passes of wave 13, on the owner's in
 | FIX-wlcor-course-5a | chapitres 51 à 53 et une explication du quiz 53 corrigés, 0 problème ; quatre lectures de www.cisco.com avec un autre appel |
 | FIX-wlsi-bank-flexconnect | 102 questions relues, 80 fichiers modifiés (13 sur le fond), 0 problème ; une lecture de www.cisco.com avec une lecture locale |
 | QZ-wlsi-41 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
+| QZ-wlsi-42 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 
 ## Review / FIX notes
 - WLCOR: no question on a wrong clock or certificate that stops an access point from joining until a Cisco page says it. PMF with Wi-Fi 7 (required or optional) differs between the controller guide and the Meraki guide: no question on it. Wi-Fi 7: no page read says that WLAN settings must be equal on all links.
