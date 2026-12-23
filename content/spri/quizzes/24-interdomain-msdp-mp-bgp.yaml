@@ -1,0 +1,532 @@
+chapter: 24-interdomain-msdp-mp-bgp
+questions:
+- id: spri-qz-24-01
+  objective: "2.1.3"
+  difficulty: 1
+  status: draft
+  type: single
+  stem:
+    en: |
+      Two providers share IPv4 ASM services: each one keeps its own RP, and MSDP connects the two RPs. They want to offer the same services over IPv6 and to copy the design as it is.
+
+      Why is this impossible?
+  body:
+    options:
+    - id: a
+      text:
+        en: "IPv6 multicast has no sparse mode, so there is no RP to connect"
+    - id: b
+      text:
+        en: "MSDP was never extended to IPv6 and carries only IPv4 sources"
+    - id: c
+      text:
+        en: "MSDP over IPv6 works only between the RPs of one single domain"
+    - id: d
+      text:
+        en: "BGP has no address family for the RPF check of IPv6 sources"
+  answer:
+    optionId: b
+  explanation:
+    correct:
+      en: |
+        MSDP exists only for IPv4. For a service between two IPv6 domains, the recommended design is SSM, which needs no RP and no exchange between RPs. ASM between domains is deprecated in any case.
+    options:
+      a:
+        en: "PIM sparse mode and its RPs also exist for IPv6 inside a domain."
+      c:
+        en: "There is no IPv6 version of MSDP, inside a domain or between domains."
+      d:
+        en: "Multiprotocol BGP has an IPv6 multicast address family for this use."
+  references:
+  - title: "RFC 8815: Deprecating Any-Source Multicast (ASM) for Interdomain Multicast"
+    url: https://www.rfc-editor.org/rfc/rfc8815.txt
+  - title: "RFC 3618: Multicast Source Discovery Protocol (MSDP)"
+    url: https://www.rfc-editor.org/rfc/rfc3618.txt
+- id: spri-qz-24-02
+  objective: "2.2.4"
+  difficulty: 1
+  status: draft
+  type: single
+  stem:
+    en: |
+      An RP sends a source-active message to its MSDP peers when a source of its domain starts to send.
+
+      Which three addresses does the message give?
+  body:
+    options:
+    - id: a
+      text:
+        en: "The source, the group and the originating RP"
+    - id: b
+      text:
+        en: "The source, the group and the last-hop router"
+    - id: c
+      text:
+        en: "The group, the originating RP and a receiver"
+    - id: d
+      text:
+        en: "The source, the originating RP and the BGP next hop"
+  answer:
+    optionId: a
+  explanation:
+    correct:
+      en: |
+        The message names the source, the group and the RP that originated it. The peers use the address of this RP for the peer-RPF check, and an RP with receivers uses the source and the group to send an (S,G) join.
+    options:
+      b:
+        en: "The RP of the source doesn't know the last-hop routers of the other domains. MSDP carries no receiver information."
+      c:
+        en: "MSDP informs about sources only. The receivers stay known to the RP of their own domain."
+      d:
+        en: "MSDP gives no route. The way back to the source comes from BGP or from another routing protocol."
+  references:
+  - title: "RFC 3618: Multicast Source Discovery Protocol (MSDP)"
+    url: https://www.rfc-editor.org/rfc/rfc3618.txt
+  - title: "IP Multicast Configuration Guide for Cisco Routing Platforms, IOS XE Releases - Using MSDP to Interconnect Multiple PIM-SM Domains"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/ip-multicast/ip-multicast/m_imc_msdp_im_pim_sim.html
+- id: spri-qz-24-03
+  objective: "2.2.2"
+  difficulty: 2
+  status: draft
+  type: single
+  stem:
+    en: |
+      AS 64496 and AS 64497 have two links. Unicast traffic uses link 1, which can't run PIM. Link 2 runs PIM and has a BGP session. The IOS XR routers of AS 64496 send the joins for the sources of AS 64497 toward link 1, where they are lost. Unicast traffic must stay on link 1.
+
+      What should the two providers configure?
+  body:
+    options:
+    - id: a
+      text:
+        en: "The groups of AS 64497 in the multicast address family, over link 2"
+    - id: b
+      text:
+        en: "An MSDP session between the two RPs, over link 2"
+    - id: c
+      text:
+        en: "The source prefixes in the multicast address family, over link 2"
+    - id: d
+      text:
+        en: "A higher local preference for the source prefixes received over link 2"
+  answer:
+    optionId: c
+  explanation:
+    correct:
+      en: |
+        The multicast address family of BGP gives PIM its own set of routes, so unicast and multicast can use different links. With the prefixes of the sources announced over link 2 in this family, the RPF check and the joins use link 2, and the unicast routes don't change.
+    options:
+      a:
+        en: "This family carries the prefixes of the sources. It contains no group."
+      b:
+        en: "MSDP announces that a source is active. It doesn't change the route that the RPF check uses."
+      d:
+        en: "In the unicast family, this moves the unicast traffic to link 2 as well, which the requirement forbids."
+  references:
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing BGP"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-bgp.html
+  - title: "RFC 4760: Multiprotocol Extensions for BGP-4"
+    url: https://www.rfc-editor.org/rfc/rfc4760.txt
+- id: spri-qz-24-04
+  objective: "2.3.4"
+  difficulty: 2
+  status: draft
+  type: single
+  stem:
+    en: |
+      R2 (IOS XR) receives from its peer 192.0.2.2 the source-active messages of several RPs. The new policy accepts from this peer only the messages that the RP 203.0.113.1 originates, for any source and any group. The access list in the exhibit is ready.
+
+      Which command should be entered under `peer 192.0.2.2`?
+  exhibits:
+  - id: e1
+    title:
+      en: "R2 (IOS XR), access list"
+    body:
+      en: |
+        ```text
+        ipv4 access-list PARTNER-RP
+         10 permit ipv4 host 203.0.113.1 any
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "`sa-filter in rp-list PARTNER-RP`"
+    - id: b
+      text:
+        en: "`sa-filter out rp-list PARTNER-RP`"
+    - id: c
+      text:
+        en: "`sa-filter in list PARTNER-RP`"
+    - id: d
+      text:
+        en: "`default-peer PARTNER-RP`"
+  answer:
+    optionId: a
+  explanation:
+    correct:
+      en: |
+        The filter has two forms: `list` compares the source and the group, `rp-list` compares the RP that originated the message. The policy depends on the RP and concerns received messages, so it needs `in` and `rp-list`.
+    options:
+      b:
+        en: "The direction is wrong: `out` filters the messages that R2 sends to this peer."
+      c:
+        en: "With `list`, the access list is compared with the source and the group. Only messages whose source is 203.0.113.1 would pass."
+      d:
+        en: "A default peer is a peer whose messages are accepted without the usual check of the path. It is not a filter on the RP."
+  references:
+  - title: "Multicast Command Reference for Cisco ASR 9000 Series Routers - Multicast Source Discovery Protocol Commands"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/multicast/command/reference/b-multicast-cr-asr9000/m_mr_msdp.html
+- id: spri-qz-24-05
+  objective: "2.2.4"
+  difficulty: 2
+  status: draft
+  type: single
+  stem:
+    en: |
+      R2, R3 and R5 are the RPs of AS 64496. They have MSDP sessions with each other, all in the mesh group CORE. R2 also has the external peer P1, and R3 has the external peer P2. There is no filter. P1 sends a source-active message to R2, which accepts it.
+
+      How does this message continue?
+  body:
+    options:
+    - id: a
+      text:
+        en: "R2 sends it to R3 and R5. R3 sends it to R5 and P2."
+    - id: b
+      text:
+        en: "R2 sends it to R3 only. R3 sends it to R5 and P2."
+    - id: c
+      text:
+        en: "R2 sends it to R3 and R5. R3 keeps it for itself."
+    - id: d
+      text:
+        en: "R2 sends it to R3 and R5. R3 sends it to P2."
+  answer:
+    optionId: d
+  explanation:
+    correct:
+      en: |
+        R2 received the message from outside the mesh group, so it sends it to all the members. A member that receives a message from another member sends it only to its peers outside the group: R3 to P2. R5 has no such peer.
+    options:
+      a:
+        en: "R3 received it from a member of CORE, so it never sends it to another member."
+      b:
+        en: "A message from outside goes from R2 to all the members, because no member relays it to another one."
+      c:
+        en: "The rule of the mesh group concerns only the members. P2 is not a member, so R3 sends it the message."
+  references:
+  - title: "RFC 3618: Multicast Source Discovery Protocol (MSDP)"
+    url: https://www.rfc-editor.org/rfc/rfc3618.txt
+  - title: "IP Multicast Configuration Guide for Cisco Routing Platforms, IOS XE Releases - Using MSDP to Interconnect Multiple PIM-SM Domains"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/ip-multicast/ip-multicast/m_imc_msdp_im_pim_sim.html
+- id: spri-qz-24-06
+  objective: "2.1.3"
+  difficulty: 3
+  status: draft
+  type: dragdrop
+  stem:
+    en: |
+      A provider, AS 64496, prepares four multicast services. Drag the solutions on the left to the services on the right, so that each service gets a solution that meets all its constraints and follows the current recommendations where they are possible. Each solution can be used once or not at all.
+  body:
+    reuse: false
+    items:
+    - id: m1
+      text:
+        en: "SSM"
+    - id: m2
+      text:
+        en: "ASM, with MSDP between the RPs"
+    - id: m3
+      text:
+        en: "ASM, with embedded RP"
+    - id: m4
+      text:
+        en: "BIDIR-PIM"
+    - id: m5
+      text:
+        en: "Multicast address family of BGP, alone"
+    targets:
+    - id: t1
+      text:
+        en: "IPv4, sources in AS 64497: the old application can't name a source, and each AS keeps its own RP"
+    - id: t2
+      text:
+        en: "IPv6, sources in AS 64497: the old application can't name a source, but its group address can be chosen freely"
+    - id: t3
+      text:
+        en: "IPv4, sources in AS 64497: new application, IGMPv3 hosts, source addresses in the program guide"
+    - id: t4
+      text:
+        en: "IPv4, all hosts in AS 64496: 600 hosts send to one group, and the core must keep one entry for it"
+  answer:
+    mapping:
+      t1: m2
+      t2: m3
+      t3: m1
+      t4: m4
+  explanation:
+    correct:
+      en: |
+        SSM is the recommendation between domains, but it needs receivers that name the source: only the third service has them. Without this information, IPv4 needs MSDP between the RPs, and IPv6, which has no MSDP, can put the address of the RP in the group address. BIDIR-PIM keeps one (*,G) entry for any number of senders, inside one domain.
+    options:
+      m5:
+        en: "This address family only gives routes for the RPF check. It doesn't tell anybody that a source is active, and it builds no tree."
+  references:
+  - title: "RFC 8815: Deprecating Any-Source Multicast (ASM) for Interdomain Multicast"
+    url: https://www.rfc-editor.org/rfc/rfc8815.txt
+  - title: "RFC 3956: Embedding the Rendezvous Point (RP) Address in an IPv6 Multicast Address"
+    url: https://www.rfc-editor.org/rfc/rfc3956.txt
+  - title: "RFC 5015: Bidirectional Protocol Independent Multicast (BIDIR-PIM)"
+    url: https://www.rfc-editor.org/rfc/rfc5015.txt
+- id: spri-qz-24-07
+  objective: "2.3.4"
+  difficulty: 3
+  status: draft
+  type: multi
+  stem:
+    en: |
+      R2, R3 and R5 (10.0.0.2, 10.0.0.3 and 10.0.0.5) are fully meshed RPs of AS 64496. R2 runs IOS XE, and its MSDP configuration is in the exhibit. R3 and R5 have a correct configuration, with their internal sessions in the mesh group CORE. Two problems are reported:
+
+      - R5 receives each source-active message of R3 twice: from R3 and from R2.
+      - The partner 192.0.2.2 receives messages for the private groups 239.0.0.0/8 of AS 64496.
+
+      Which two commands correct the problems? (Choose two.)
+  exhibits:
+  - id: e1
+    title:
+      en: "R2 (IOS XE), MSDP configuration"
+    body:
+      en: |
+        ```text
+        ip msdp peer 192.0.2.2 connect-source GigabitEthernet0/0/9 remote-as 64497
+        ip msdp peer 10.0.0.3 connect-source Loopback0
+        ip msdp peer 10.0.0.5 connect-source Loopback0
+        ip msdp mesh-group CORE 10.0.0.3
+        ip msdp sa-filter in 192.0.2.2 list 124
+        access-list 124 deny ip any 239.0.0.0 0.255.255.255
+        access-list 124 permit ip any any
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "`ip msdp mesh-group CORE 192.0.2.2`"
+    - id: b
+      text:
+        en: "`ip msdp mesh-group CORE 10.0.0.5`"
+    - id: c
+      text:
+        en: "`ip msdp sa-filter in 10.0.0.5 list 124`"
+    - id: d
+      text:
+        en: "`ip msdp sa-filter out 192.0.2.2 list 124`"
+    - id: e
+      text:
+        en: "`ip msdp sa-limit 192.0.2.2 239`"
+    choose: 2
+  answer:
+    optionIds:
+    - b
+    - d
+  explanation:
+    correct:
+      en: |
+        On R2, only R3 is in the mesh group. R2 therefore relays to R5 what it receives from R3, although R5 already has it: the session with 10.0.0.5 must be in CORE too. The list 124 filters only the messages received from the partner. To hide the private groups, the same list must be applied with `out`.
+    options:
+      a:
+        en: "The partner is not an internal RP. In the mesh group, it would no longer receive the messages that R3 and R5 send to R2."
+      c:
+        en: "This filter refuses messages that R5 sends to R2. It changes neither the copies that R5 receives nor the messages to the partner."
+      e:
+        en: "The limit sets how many messages of a peer R2 keeps. It doesn't select groups."
+  references:
+  - title: "IP Multicast Configuration Guide for Cisco Routing Platforms, IOS XE Releases - Using MSDP to Interconnect Multiple PIM-SM Domains"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/ip-multicast/ip-multicast/m_imc_msdp_im_pim_sim.html
+  - title: "RFC 3618: Multicast Source Discovery Protocol (MSDP)"
+    url: https://www.rfc-editor.org/rfc/rfc3618.txt
+- id: spri-qz-24-08
+  objective: "2.2.4"
+  difficulty: 3
+  status: draft
+  type: single
+  stem:
+    en: |
+      R2 (IOS XE, AS 64496) has three MSDP peers, which are also its BGP neighbors with the same addresses. There is no mesh group, no default peer and no filter. None of the peers is the originating RP of the messages below. The exhibit shows four source-active messages and the best BGP path of R2 to each originating RP.
+
+      Which messages does R2 accept?
+  exhibits:
+  - id: e1
+    title:
+      en: "Peers of R2"
+    body:
+      en: |
+        ```text
+        192.0.2.2    eBGP, AS 64497
+        192.0.2.6    eBGP, AS 64498
+        10.0.0.9     iBGP
+        ```
+  - id: e2
+    title:
+      en: "Messages and best paths"
+    body:
+      en: |
+        ```text
+        Message  Sent by      Originating RP   Best path to the RP (AS path, learned from)
+        1        192.0.2.6    203.0.113.1      64497          192.0.2.2
+        2        10.0.0.9     203.0.113.65     64499          10.0.0.9
+        3        10.0.0.9     203.0.113.129    64498 64500    192.0.2.6
+        4        192.0.2.6    203.0.113.193    64498 64501    192.0.2.6
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "Messages 1 and 4"
+    - id: b
+      text:
+        en: "Messages 2 and 3"
+    - id: c
+      text:
+        en: "Messages 2 and 4"
+    - id: d
+      text:
+        en: "Messages 2, 3 and 4"
+  answer:
+    optionId: c
+  explanation:
+    correct:
+      en: |
+        For an eBGP peer, the AS of the peer must be the first AS of the best path to the originating RP: true for message 4, false for message 1. For an iBGP peer, the peer must be the BGP neighbor that sent this best path: true for message 2, false for message 3.
+    options:
+      a:
+        en: "Message 1 comes from AS 64498, but the best path to its RP starts with AS 64497."
+      b:
+        en: "R2 learned the best path of message 3 from 192.0.2.6, not from the iBGP peer 10.0.0.9 that sent the message."
+      d:
+        en: "For message 3, the iBGP rule compares addresses: the best path came from 192.0.2.6, and the message from 10.0.0.9."
+  references:
+  - title: "IP Multicast Configuration Guide for Cisco Routing Platforms, IOS XE Releases - Using MSDP to Interconnect Multiple PIM-SM Domains"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/ip-multicast/ip-multicast/m_imc_msdp_im_pim_sim.html
+- id: spri-qz-24-09
+  objective: "2.2.2"
+  difficulty: 3
+  status: draft
+  type: single
+  stem:
+    en: |
+      R1 (IOS XR, AS 64496) has two eBGP neighbors in AS 64497, on two links that both run PIM. The multicast address family is active, and PIM on R1 reads only the separate multicast table. R1 has receivers for the channel (203.0.113.10, 232.1.1.1). The exhibit shows the only BGP paths to the source, all valid. The attributes that aren't shown are equal.
+
+      What does R1 do?
+  exhibits:
+  - id: e1
+    title:
+      en: "R1, BGP paths to 203.0.113.0/24"
+    body:
+      en: |
+        ```text
+        Address family    Neighbor     Local preference   AS path
+        IPv4 unicast      192.0.2.2    200                64497
+        IPv4 unicast      192.0.2.6    100                64497
+        IPv4 multicast    192.0.2.2    100                64497 64497 64497
+        IPv4 multicast    192.0.2.6    100                64497
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "It sends the join and its unicast packets for 203.0.113.10 to 192.0.2.2."
+    - id: b
+      text:
+        en: "It sends the join to 192.0.2.6 and its unicast packets for 203.0.113.10 to 192.0.2.2."
+    - id: c
+      text:
+        en: "It sends the join to 192.0.2.2 and its unicast packets for 203.0.113.10 to 192.0.2.6."
+    - id: d
+      text:
+        en: "It sends the join to both neighbors and accepts the stream on the first link that carries it."
+  answer:
+    optionId: b
+  explanation:
+    correct:
+      en: |
+        BGP chooses a best path in each address family. In the multicast family, the local preferences are equal, and the AS path through 192.0.2.6 is shorter: the join goes there, and the stream arrives on this link. In the unicast family, local preference 200 selects 192.0.2.2 for the unicast packets.
+    options:
+      a:
+        en: "This would be right with a single table. PIM reads the multicast table, whose best path is another one."
+      c:
+        en: "The two choices are reversed: local preference 200 is in the unicast family, for 192.0.2.2."
+      d:
+        en: "The RPF check uses one interface toward the source. A second copy on another interface would be refused."
+  references:
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing BGP"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-bgp.html
+  - title: "RFC 4760: Multiprotocol Extensions for BGP-4"
+    url: https://www.rfc-editor.org/rfc/rfc4760.txt
+- id: spri-qz-24-10
+  objective: "2.1.3"
+  difficulty: 3
+  status: draft
+  type: multi
+  stem:
+    en: |
+      AS 64496 receives an ASM service from AS 64497 with MSDP. This service must continue. AS 64497 adds a new SSM channel, (203.0.113.50, 232.1.1.1). All the routers of AS 64496 run IOS XR with the default SSM range, and R2 is the RP and border router. PIM on R2 reads only the separate multicast table. The viewers of the new channel are behind R4, and their set-top boxes support only IGMPv2. The exhibit shows the current state.
+
+      Which three changes does the new channel need? (Choose three.)
+  exhibits:
+  - id: e1
+    title:
+      en: "Current state of AS 64496"
+    body:
+      en: |
+        ```text
+        Item                                         Value
+        PIM on the border link                       Up
+        Boundary list on the border link permits     233.252.0.0/24 only
+        MSDP filter for AS 64497, inbound, permits   any source, 233.252.0.0/24
+        RP mapping, all routers                      R2 for 233.252.0.0/24
+        From AS 64497, IPv4 unicast family           203.0.113.0/24
+        From AS 64497, IPv4 multicast family         203.0.113.0/27
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "Permit 232.1.1.0/24 in the MSDP filter for AS 64497"
+    - id: b
+      text:
+        en: "Permit 232.1.1.0/24 in the boundary list of the border link"
+    - id: c
+      text:
+        en: "Add 232.1.1.0/24 to the range that R2 serves as RP"
+    - id: d
+      text:
+        en: "Receive a prefix with 203.0.113.50 in the multicast family"
+    - id: e
+      text:
+        en: "Configure an SSM mapping for 232.1.1.1 on R4"
+    - id: f
+      text:
+        en: "Configure `ssm range` with 232.0.0.0/8 on all the routers"
+    choose: 3
+  answer:
+    optionIds:
+    - b
+    - d
+    - e
+  explanation:
+    correct:
+      en: |
+        The boundary list blocks the group on the border link. The multicast family gives only 203.0.113.0/27, which ends at .31, so R2 has no RPF route to 203.0.113.50. The IGMPv2 reports name no source: the mapping on the last-hop router R4 adds 203.0.113.50. MSDP and the RP continue to serve the ASM service only.
+    options:
+      a:
+        en: "SSM doesn't use MSDP. IOS XR neither accepts nor forwards source-active messages in the SSM range."
+      c:
+        en: "SSM has no RP and no shared tree. The groups of 232.0.0.0/8 don't need an RP mapping."
+      f:
+        en: "This is already the default range on IOS XR."
+  references:
+  - title: "RFC 8815: Deprecating Any-Source Multicast (ASM) for Interdomain Multicast"
+    url: https://www.rfc-editor.org/rfc/rfc8815.txt
+  - title: "RFC 4607: Source-Specific Multicast for IP"
+    url: https://www.rfc-editor.org/rfc/rfc4607.txt
+  - title: "Multicast Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing Layer-3 Multicast Routing on Cisco IOS XR Software"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/multicast/configuration/guide/b-multicast-cg-asr9k-26xx/Implementing-layer3-multicast.html
