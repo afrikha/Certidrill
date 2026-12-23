@@ -162,6 +162,7 @@ Set up on 2026-12-23, during the correction passes of wave 13, on the owner's in
 | QZ-wlsi-62 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | QZ-wlsi-63 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | QZ-wlsi-64 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
+| QZ-wlsi-81 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 
 ## Review / FIX notes
 - WLCOR: no question on a wrong clock or certificate that stops an access point from joining until a Cisco page says it. PMF with Wi-Fi 7 (required or optional) differs between the controller guide and the Meraki guide: no question on it. Wi-Fi 7: no page read says that WLAN settings must be equal on all links.
@@ -186,3 +187,4 @@ Set up on 2026-12-23, during the correction passes of wave 13, on the owner's in
 - Human review first for WLSI: 3a-stops-after-some-minutes, 3a-hardware-without-unicast-mode, 3a-fewer-group-frames-hall (new content in the last two); course ch. 23 (selective reanchoring table, NBAR paragraph) and quiz 23 questions 8 and 10.
 - Human review first for the WLCOR course: ch. 64 authorization section and quiz 64 question 6; ch. 65 telemetry (two Cisco pages disagree on the direction of TCP 25103), quiz 65 questions 5 and 10, Spaces with Catalyst Center. For the WLSI course: ch. 12 (Wave 2 and 802.11r, CAPWAP window), ch. 14 (join from home), quiz 12 question 3.
 - Human review first for WLSI (location): 4a-cmx-login-banner, 4a-cmx-read-nmsp-status, 4b-addresses-unknown-to-the-app. Reference titles of quizzes 43, 72 and 73 to compare with FIX-wlsi-bank-location.
+- Human review first for the WLSI course: ch. 33 (gateway mode without the global gateway, 'no' form: 17.3 guide only), ch. 32 (MC2UC_ALLOWED, MC_ONLY), quiz 32 question 8 and quiz 33 question 10.

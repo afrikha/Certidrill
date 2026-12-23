@@ -1,0 +1,395 @@
+chapter: 81-device-access-radius-tacacs
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: wlsi-qz-81-01
+    objective: "8.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A firewall separates a Catalyst 9800 (IOS XE 17.18) from its Cisco ISE node. The administrators will soon log in to the controller through TACACS+, with the default port. The firewall blocks everything that has no rule.
+
+        Which traffic must a new rule permit from the controller to ISE?
+    body:
+      options:
+        - { id: a, text: { en: "UDP port 1812" } }
+        - { id: b, text: { en: "TCP port 8443" } }
+        - { id: c, text: { en: "TCP port 49" } }
+        - { id: d, text: { en: "UDP port 1700" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "TACACS+ uses TCP, port 49 by default. The same connection type serves for the login, the authorization and the accounting. A blocked port 49 is one of the first causes that Cisco lists when TACACS+ logins fail."
+      options:
+        a: { en: "UDP 1812 carries RADIUS authentication. TACACS+ doesn't use UDP." }
+        b: { en: "TCP 8443 is a web port. It carries no login of an administrator to the TACACS+ server." }
+        d: { en: "UDP 1700 is used by RADIUS for a change of authorization, from ISE to the controller." }
+    references:
+      - title: "Troubleshoot TACACS on Catalyst 9000 Series Switches - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/security-vpn/terminal-access-controller-access-control-system-tacacs-/200467-Troubleshoot-TACACS-Authentication-Issue.html
+
+  # ------------------------------------------------------------------ 2
+  - id: wlsi-qz-81-02
+    objective: "8.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        On a Catalyst 9800 (IOS XE 17.18), central accounts work over SSH. The web interface still accepts only the accounts stored on the controller.
+
+        Based on the exhibit, which command makes the web interface check its logins with the list ADMIN-IN?
+    exhibits:
+      - id: ex1
+        title: { en: "WLC-1: extract of the configuration" }
+        body: |
+          ```text
+          aaa authentication login ADMIN-IN group TAC-GRP local
+          !
+          ip http authentication local
+          ip http secure-server
+          !
+          line vty 0 50
+           login authentication ADMIN-IN
+           transport input ssh
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "`aaa authorization exec ADMIN-IN group TAC-GRP local`" } }
+        - { id: b, text: { en: "`ip http authentication aaa login-authentication ADMIN-IN`" } }
+        - { id: c, text: { en: "`ip http access-class ipv4 ADMIN-IN` in global configuration" } }
+        - { id: d, text: { en: "`login authentication ADMIN-IN` on the line `con 0`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "A named list does nothing until an entry point refers to it. The VTY lines refer to ADMIN-IN, which explains the SSH logins. The web interface has its own command, `ip http authentication`, and here it still says `local`."
+      options:
+        a: { en: "This creates a list for the privilege level. It isn't a login list, and the web interface doesn't refer to it." }
+        c: { en: "`ip http access-class` filters the source addresses with an access list. ADMIN-IN is a method list." }
+        d: { en: "This changes the logins on the console, not those of the web interface." }
+    references:
+      - title: "Configure RADIUS & TACACS+ for GUI & CLI Auth on 9800 WLCs - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/wireless/catalyst-9800-series-wireless-controllers/214490-configure-radius-and-tacacs-for-gui-and.html
+
+  # ------------------------------------------------------------------ 3
+  - id: wlsi-qz-81-03
+    objective: "8.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A physical Catalyst 9800 (IOS XE 17.18) must reach its TACACS+ server through the out-of-band network, which is connected to the service port only. The VRF `Mgmt-intf` has a route to the server, and a ping in this VRF succeeds. The server, its key and the method lists are configured, but the server receives nothing from the controller.
+
+        What is missing on the controller?
+    body:
+      options:
+        - { id: a, text: { en: "The keyword `vrf-also` in the access class of the VTY lines" } }
+        - { id: b, text: { en: "A second TACACS+ server, with the address of the service port" } }
+        - { id: c, text: { en: "The method `local` before the server group in the login list" } }
+        - { id: d, text: { en: "The command `ip vrf forwarding Mgmt-intf` in the server group" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "The service port belongs to the VRF `Mgmt-intf`, which has its own routing table. The server group must be bound to this VRF. Otherwise, the controller looks for the server in the global routing table, where the out-of-band network doesn't exist."
+      options:
+        a: { en: "`vrf-also` concerns the sessions that arrive on the VTY lines. It doesn't change the path of the requests to the server." }
+        b: { en: "The address of a TACACS+ server is the one of the server, not one of the controller's own ports." }
+        c: { en: "This would examine the local accounts first. The requests to the server would still use the wrong routing table." }
+    references:
+      - title: "Cisco Catalyst 9800 Series Configuration Best Practices"
+        url: https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/technical-reference/c9800-best-practices.html
+      - title: "Troubleshoot TACACS on Catalyst 9000 Series Switches - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/security-vpn/terminal-access-controller-access-control-system-tacacs-/200467-Troubleshoot-TACACS-Authentication-Issue.html
+
+  # ------------------------------------------------------------------ 4
+  - id: wlsi-qz-81-04
+    objective: "8.1.1"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The administrators of a Catalyst 9800 log in by SSH, and the controller checks them with a RADIUS server over UDP, without TLS, DTLS or IPsec. The server returns `shell:priv-lvl=15` to the engineers. An auditor captures the packets between the controller and the server during a login, and doesn't know the shared secret.
+
+        Which two pieces of information can the auditor read in the capture? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The user name of the engineer" } }
+        - { id: b, text: { en: "The password of the engineer" } }
+        - { id: c, text: { en: "The commands typed in the session" } }
+        - { id: d, text: { en: "The privilege level of the engineer" } }
+        - { id: e, text: { en: "The shared secret of the controller" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: "RADIUS hides only the password in the request. The other attributes, such as the user name and the returned privilege level, are readable. TACACS+ hides the whole body of its packets, but this isn't modern encryption either: both protocols belong in a management network."
+      options:
+        b: { en: "The password is the one attribute that RADIUS hides, by means of the shared secret." }
+        c: { en: "RADIUS can't control or record the CLI commands, so they aren't sent to the server." }
+        e: { en: "The secret is configured on both sides. It is never sent in a packet." }
+    references:
+      - title: "Compare TACACS + and RADIUS - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/security-vpn/remote-authentication-dial-user-service-radius/13838-10.html
+
+  # ------------------------------------------------------------------ 5
+  - id: wlsi-qz-81-05
+    objective: "8.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A new engineer, `jdoe`, can't open an SSH session on a Catalyst 9800 (IOS XE 17.18) that uses TACACS+ with Cisco ISE. The other engineers can. With `debug tacacs`, a colleague follows the exchanges and writes the summary in the exhibit.
+
+        What should be corrected on ISE?
+    exhibits:
+      - id: ex1
+        title: { en: "Login of jdoe: summary written by the colleague" }
+        body: |
+          ```text
+          Exchange          Request               Answer of ISE
+          ----------------  --------------------  -------------
+          1 Authentication  user jdoe, password   PASS
+          2 Authorization   user jdoe, shell      FAIL
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The rule that gives a TACACS profile to the group of `jdoe`" } }
+        - { id: b, text: { en: "The password of `jdoe` in the identity store of the engineers" } }
+        - { id: c, text: { en: "The shared secret in the TACACS settings of the controller" } }
+        - { id: d, text: { en: "The Device Admin Service, which is stopped on the ISE node" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "TACACS+ separates the identity from the rights. ISE accepted the password, then refused the shell. The authorization rules of the policy set decide this second answer: they give a TACACS profile to a group. The account is probably in no group that a rule permits."
+      options:
+        b: { en: "The first exchange ended with PASS, so the password is right." }
+        c: { en: "With a wrong secret, the two sides couldn't read each other's packets, and the other engineers couldn't log in either." }
+        d: { en: "Without this service, ISE wouldn't answer any TACACS+ request. Here it answers twice." }
+    references:
+      - title: "Configure RADIUS & TACACS+ for GUI & CLI Auth on 9800 WLCs - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/wireless/catalyst-9800-series-wireless-controllers/214490-configure-radius-and-tacacs-for-gui-and.html
+
+  # ------------------------------------------------------------------ 6
+  - id: wlsi-qz-81-06
+    objective: "8.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        During a network failure, a technician connects a cable to the console of `WLC-1`, a Catalyst 9800 (IOS XE 17.18). The TACACS+ servers can't be reached. The console refuses the account `rescue` with the right password. At the same moment, a colleague in the same room logs in by SSH with `rescue`.
+
+        Based on the exhibit, what should be done so that the console works during the next failure?
+    exhibits:
+      - id: ex1
+        title: { en: "WLC-1: extract of the configuration" }
+        body: |
+          ```text
+          username rescue privilege 15 secret 9 <removed>
+          !
+          aaa new-model
+          aaa authentication login default group TAC-GRP
+          aaa authentication login ADMIN-IN group TAC-GRP local
+          !
+          line con 0
+           stopbits 1
+          line vty 0 50
+           login authentication ADMIN-IN
+           transport input ssh
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Add the command `aaa authorization console` in global configuration" } }
+        - { id: b, text: { en: "Create a second local account that only the console may use" } }
+        - { id: c, text: { en: "Apply `login authentication ADMIN-IN` to the line `con 0`" } }
+        - { id: d, text: { en: "Replace `group TAC-GRP local` by `local` in the list ADMIN-IN" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "A line without a named list uses the `default` list. On the console, this list contains only the TACACS+ group: when the servers are silent, no other method follows. ADMIN-IN has the local database as its second method, so the console must refer to it, as the VTY lines do."
+      options:
+        a: { en: "This command submits the console to the authorization lists. The login itself fails here, before any authorization." }
+        b: { en: "The console never reads the local database with its present list, whatever the account." }
+        d: { en: "The console doesn't use ADMIN-IN. This change would only remove the central accounts from SSH." }
+    references:
+      - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - Configuring Authentication [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-cfg-authentifcn-0.html
+
+  # ------------------------------------------------------------------ 7
+  - id: wlsi-qz-81-07
+    objective: "8.1.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        An engineer works from home on a Catalyst 9800 (IOS XE 17.18) and moves its SSH logins from local accounts to TACACS+. ISE is ready. On the controller, the server group and the local account `rescue` exist, and the login lists don't. The change plan has three rules:
+
+        - One session with the present rights stays open until the end.
+        - The normal situation is tested before the failure of the servers.
+        - Until all tests have succeeded, a reload must bring back the old configuration.
+
+        Which five actions should the engineer do, and in which order? Two actions aren't used.
+    body:
+      count: 5
+      actions:
+        - { id: tcen, text: { en: "Log in with a central account in a second SSH session" } }
+        - { id: save, text: { en: "Save the running configuration" } }
+        - { id: vty, text: { en: "Apply the lists to the VTY lines" } }
+        - { id: close, text: { en: "Close the first session, then log in again" } }
+        - { id: lists, text: { en: "Create the login and exec lists with the methods `group TAC-GRP local`" } }
+        - { id: tres, text: { en: "Block the traffic to the servers, then log in with `rescue`" } }
+        - { id: only, text: { en: "Create the login and exec lists with the method `group TAC-GRP` alone" } }
+    answer:
+      sequence: [lists, vty, tcen, tres, save]
+    explanation:
+      correct:
+        en: "The lists must exist before the lines refer to them, and `local` in second position gives the rescue account its role. The second session proves the normal login while the first one can still correct an error. Then the failure is simulated, because `rescue` works only when the servers are silent. The configuration is saved last: before that, a reload cancels the change."
+      options:
+        close: { en: "This breaks the first rule. If the new lists are wrong, nobody can correct them." }
+        only: { en: "Without `local`, nobody could log in during a failure, and the test with `rescue` would fail." }
+    references:
+      - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - Configuring Authentication [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-cfg-authentifcn-0.html
+      - title: "Configure RADIUS & TACACS+ for GUI & CLI Auth on 9800 WLCs - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/wireless/catalyst-9800-series-wireless-controllers/214490-configure-radius-and-tacacs-for-gui-and.html
+
+  # ------------------------------------------------------------------ 8
+  - id: wlsi-qz-81-08
+    objective: "8.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A contractor works by SSH on a Catalyst 9800 (IOS XE 17.18) with a level 15 account from Cisco ISE. The command set of this account refuses `reload` and every command that begins with `no wlan`. Yesterday, the contractor nevertheless deleted a WLAN over SSH. The exhibit shows the configuration and what ISE received.
+
+        Which command closes this gap?
+    exhibits:
+      - id: ex1
+        title: { en: "Controller configuration (extract) and authorization requests in ISE" }
+        body: |
+          ```text
+          aaa authorization exec ADMIN-EXEC group TAC-GRP local
+          aaa authorization commands 15 ADMIN-CMD group TAC-GRP if-authenticated
+          no aaa authorization config-commands
+          line vty 0 50
+           authorization exec ADMIN-EXEC
+           authorization commands 15 ADMIN-CMD
+
+          Typed by the contractor      Request in ISE   Result
+          ---------------------------  ---------------  --------
+          reload                       yes              refused
+          configure terminal           yes              accepted
+          no wlan GUEST 5 GUEST        none             executed
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "`aaa accounting commands 15 default start-stop group TAC-GRP`" } }
+        - { id: b, text: { en: "`aaa authorization config-commands`" } }
+        - { id: c, text: { en: "`aaa authorization commands 15 ADMIN-CMD group TAC-GRP`" } }
+        - { id: d, text: { en: "`aaa authorization console`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "ISE refused `reload`, so the command set and the list ADMIN-CMD work in EXEC mode. ISE received no request for the command typed in configuration mode, because `no aaa authorization config-commands` stops the authorization of these commands. The positive form sends them to ISE again, and the command set then refuses the deletion."
+      options:
+        a: { en: "Accounting would record the deletion with its author. It wouldn't prevent it." }
+        c: { en: "This only removes the fallback `if-authenticated`, which is used when the servers are silent. Here ISE answered the other requests." }
+        d: { en: "This concerns the console line. The contractor uses SSH, where the lists are already applied." }
+    references:
+      - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - Configuring Authorization [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-cfg-authorizatn-0.html
+
+  # ------------------------------------------------------------------ 9
+  - id: wlsi-qz-81-09
+    objective: "8.1.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Four Catalyst 9800 controllers (IOS XE 17.18) are managed with TACACS+ accounts from Cisco ISE. On each one, the login and exec lists contain `group TAC-GRP local`, and the VTY lines use them. The local account `rescue` exists on each controller, never on ISE. All passwords are typed correctly.
+
+        Match each observation with its most probable cause. One cause isn't used.
+    body:
+      items:
+        - { id: refuse, text: { en: "ISE answers and refuses the logins" } }
+        - { id: cmdset, text: { en: "The command set of the rule in ISE" } }
+        - { id: silent, text: { en: "ISE doesn't answer the controller" } }
+        - { id: level, text: { en: "A profile in ISE that returns level 1" } }
+        - { id: http, text: { en: "Lists missing in `ip http authentication`" } }
+      targets:
+        - { id: t1, text: { en: "SSH accepts `rescue`, but no central account" } }
+        - { id: t2, text: { en: "SSH accepts neither `rescue` nor any central account" } }
+        - { id: t3, text: { en: "SSH accepts a central account that the web interface refuses" } }
+        - { id: t4, text: { en: "A central account works at level 15 in the CLI, but one command always fails" } }
+      reuse: false
+    answer:
+      mapping:
+        t1: silent
+        t2: refuse
+        t3: http
+        t4: cmdset
+    explanation:
+      correct:
+        en: "The rescue account is the fastest test. It works only when ISE is silent, because an answer, even a refusal, ends the search in the list. If it is refused too, ISE answers, and its log gives the reason. If one entry point works and the other doesn't, the second one doesn't refer to the lists. If a single command fails at level 15, the command authorization refuses it."
+      options:
+        level: { en: "At level 1, the login succeeds in the web interface, and the user sees only the Monitoring tab. No observation describes this." }
+    references:
+      - title: "Configure RADIUS & TACACS+ for GUI & CLI Auth on 9800 WLCs - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/wireless/catalyst-9800-series-wireless-controllers/214490-configure-radius-and-tacacs-for-gui-and.html
+      - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - Configuring Authentication [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-cfg-authentifcn-0.html
+
+  # ------------------------------------------------------------------ 10
+  - id: wlsi-qz-81-10
+    objective: "8.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        `WLC-1`, a Catalyst 9800 (IOS XE 17.18), has a different login list for each entry point. The exec authorization of each entry point uses the same methods as its login list. The TACACS+ server is stopped for maintenance. The RADIUS server works normally. Each password is typed correctly.
+
+        Based on the exhibit, which three logins succeed? (Choose three.)
+    exhibits:
+      - id: ex1
+        title: { en: "WLC-1: login lists and accounts" }
+        body: |
+          ```text
+          Entry point      Methods, in order
+          ---------------  --------------------------------------
+          SSH              group TAC-GRP, local
+          Web interface    group TAC-GRP, group RAD-GRP, local
+          Console          local
+
+          Account   Stored on
+          --------  -------------------------------------------
+          netops    TACACS+ server and RADIUS server, level 15
+          rescue    Controller only, level 15
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "`netops` by SSH" } }
+        - { id: b, text: { en: "`rescue` by SSH" } }
+        - { id: c, text: { en: "`netops` in the web interface" } }
+        - { id: d, text: { en: "`rescue` in the web interface" } }
+        - { id: e, text: { en: "`netops` on the console" } }
+        - { id: f, text: { en: "`rescue` on the console" } }
+    answer: { optionIds: [b, c, f] }
+    explanation:
+      correct:
+        en: "The controller goes to the next method only when the present one doesn't respond. For SSH, the local database follows the silent TACACS+ group, so `rescue` works. For the web interface, the RADIUS server comes next, and it knows `netops`. The console reads only the local database, which contains `rescue`."
+      options:
+        a: { en: "The TACACS+ server is silent, and the next method for SSH is the local database. `netops` isn't in it." }
+        d: { en: "The RADIUS server answers and refuses an account that it doesn't know. This refusal ends the search before the local database." }
+        e: { en: "The console never asks a server, and `netops` has no local account." }
+    references:
+      - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - Configuring Authentication [Cisco IOS XE 17] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-cfg-authentifcn-0.html
