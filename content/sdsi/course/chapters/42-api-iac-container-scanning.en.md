@@ -1,4 +1,4 @@
-A security team that changes firewalls by hand can't follow applications deployed ten times a day. Topic 4.2 asks which feature or element an automated security infrastructure needs. This chapter covers the ones that act **before** deployment: API tooling, Infrastructure as Code (IaC) and container scanning. It explains what each one supplies, what a scanner finds, and what it can't see. Chapter 43 covers what happens after deployment; chapter 44 places these checks in a pipeline and decides whether they block.
+A security team that changes firewalls by hand can't follow applications deployed ten times a day. Topic 4.2 asks which feature or element an automated security infrastructure needs. This chapter covers the ones that act **before** deployment: API tooling, Infrastructure as Code (IaC) and container scanning. Chapter 43 covers what happens after deployment; chapter 44 places these checks in a pipeline and decides whether they block.
 
 <!-- section: three-elements | objectives: 4.2.1, 4.2.2 -->
 ## Three elements, three needs
@@ -35,9 +35,11 @@ The topic doesn't define "API tooling". This course reads it in two ways.
 | A record of each call and its author | Audit, investigation |
 | Known request limits | A script that ignores them fails in an emergency |
 
-The [OWASP REST guidance](https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html) adds two rules for a design: don't expose management endpoints to the internet, and don't rely on an API key alone for high-value resources.
+The [OWASP REST guidance](https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html) adds two rules for a design: don't expose management endpoints to the internet, and don't rely on an API key alone for high-value resources. Add a client certificate, or accept the calls only through a private connection.
 
 A failure case to foresee: the network cuts the connection, and the tool doesn't know whether its order arrived. With an **idempotent** request, such as `PUT` or `DELETE` in [HTTP](https://www.rfc-editor.org/rfc/rfc9110.html), sending it again has the same intended effect. A repeated `POST` may create the object twice.
+
+Check the data that you **receive** as well. TLS proves which supplier sent a block list, not that the list is correct. [Validate it](https://api-security.owasp.org/editions/2023/en/0xaa-unsafe-consumption-of-apis/) before use: a maximum size for each network, and addresses that are never blocked.
 
 **2. Know and test the APIs that you publish.** An inventory answers "which API, which version, which environment, open to whom?". OWASP places [improper inventory management](https://api-security.owasp.org/editions/2023/en/0xa9-improper-inventory-management/) among the main API risks: a forgotten test version can offer the same data without the same protection. An [API security test](https://docs.gitlab.com/user/application_security/api_security_testing/) then sends requests to the running API, guided by its specification. It belongs in a test environment, never against production, because it can modify or delete data.
 
@@ -55,9 +57,11 @@ With IaC, the file in the repository describes the wanted state, and a tool appl
 | **Policy as code** | Refuse a plan that breaks **your** rules | A rule must be written, tested and maintained |
 | **Drift detection** | Notice that reality no longer matches the code | Sees only the resources that the code manages |
 
-An [IaC scan](https://docs.gitlab.com/user/application_security/iac_scanning/) reads the files. [Policy as code](https://developer.hashicorp.com/terraform/cloud-docs/policy-enforcement) evaluates the planned change: "no database gets a public address", "production only in these regions". A failed policy can stop the run.
+An [IaC scan](https://docs.gitlab.com/user/application_security/iac_scanning/) reads the files. [Policy as code](https://developer.hashicorp.com/terraform/cloud-docs/policy-enforcement) evaluates the planned change: "no database gets a public address", "production only in these regions". A failed policy stops the run only if its enforcement level is a blocking one; otherwise, it only warns.
 
-This extract is readable without knowing a product. Which line fails a rule "administration only from the internal network"?
+**Review the plan, not only the code.** A change of one line can destroy a database and create an empty one. The code doesn't show it; the [plan](https://developer.hashicorp.com/terraform/cli/commands/plan) does.
+
+Which line of this extract fails a rule "administration only from the internal network"?
 
 ```yaml
 firewall_rules:
@@ -69,14 +73,20 @@ firewall_rules:
     port: 22
 ```
 
-The second rule opens administration to every source. A scan or a policy finds it before anything is deployed. The first rule is normal for a public site: a tool that knows only "any is bad" would report it as well.
+The second rule opens administration to every source. A scan or a policy finds it before anything is deployed. The first rule is normal for a public site.
 
 **Drift.** Somebody opens a port by hand at night to repair a service. The code doesn't know it. NIST [SP 800-204D](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-204D.pdf) asks for changes to go through the repository, and gives two answers to a deviation:
 
 - **Return automatically** to the described state: strict, but it can cut the emergency repair.
 - **Notify**, then a person corrects: the repair survives, and so does a dangerous opening until somebody acts.
 
-**What IaC makes worse.** One error reaches every site at once. The account that applies the code has wide rights. The [state file](https://developer.hashicorp.com/terraform/language/manage-sensitive-data) can hold secret values. So protect the repository, the account and the state as strictly as the firewall itself.
+Resources that already exist must first be [imported](https://developer.hashicorp.com/terraform/cli/import). A plan that shows no change then proves that the code matches them.
+
+**What IaC makes worse:**
+
+- **One error reaches every site at once.** Give shared modules a [version](https://developer.hashicorp.com/terraform/language/block/module), and move the sites to a new one in small groups.
+- **The account that applies the code has wide rights.** Use one account per environment, with rights in this environment only.
+- **The [state file](https://developer.hashicorp.com/terraform/language/manage-sensitive-data) can hold secret values**, even when the tool masks them on the screen. Keep it out of the code repository, in remote storage with its own access rights. [Locking](https://developer.hashicorp.com/terraform/language/state/locking) prevents two runs from overwriting it.
 
 > **Exam trap.** A clean IaC scan proves that the files contain no known bad setting. It says nothing about resources created by hand. The need "detect changes made in the console" is drift detection, or monitoring of the cloud account (chapter 43).
 
@@ -90,8 +100,14 @@ An image is a static package: the application, its libraries and parts of an ope
 | Vulnerable components | Vulnerability scan, on **all layers** | Rebuild with a corrected version |
 | Bad configuration, such as running with excessive privileges | Configuration check | Correct the build file |
 | Embedded malware | Malware scan | Refuse the image; review its source |
-| Embedded secrets | Secret scan | Revoke the secret, then supply it at run time |
+| Embedded secrets | Secret scan, on all layers: a file deleted in a later layer [remains in the earlier one](https://docs.docker.com/engine/storage/drivers/) | Revoke the secret, then supply it at run time |
 | Untrusted image | Origin and signature check | Accept approved registries and signed images only |
+
+**What a scan can miss, or report by mistake:**
+
+- **An old database.** The scanner knows only the flaws in it: note its date in the report.
+- **An unrecorded component.** A library compiled by hand, which no package manager recorded, may not be [recognized](https://trivy.dev/docs/latest/scanner/vulnerability/).
+- **A backported correction.** A distribution can correct a flaw without adopting the project's corrected version. Compare its packages with its own advisories, or the scan reports a false positive.
 
 **When to scan?** An image without a known flaw today can have one next week: the image hasn't changed, the knowledge has. One scan at build time isn't enough.
 
@@ -104,7 +120,9 @@ An image is a static package: the application, its libraries and parts of an ope
 
 The last line isn't scanning. **Runtime detection**, for example with Tetragon, watches what the container does. An unknown flaw is invisible to a scanner, but its exploitation may show there.
 
-**Correct the image, not the container.** SP 800-190 explains that updates are made in the image, which is then deployed again. A patch applied inside a running container disappears with it.
+**Correct the image, not the container.** SP 800-190 explains that updates are made in the image, which is then deployed again. A patch applied inside a running container disappears with it. Each image contains a copy of its base, so a corrected base image must also [start the builds](https://docs.gitlab.com/ci/pipelines/downstream_pipelines/) of the applications whose code hasn't changed.
+
+**Reduce what must be corrected.** A [multi-stage build](https://docs.docker.com/build/building/multi-stage/) leaves compilers and test tools out of the final image. In the registry, only the build service writes to the production repository, and old images are removed.
 
 An inventory of components, the **SBOM**, answers another question quickly: "a flaw in this library was published this morning: which images contain it?" It lists; it doesn't judge.
 
@@ -123,7 +141,7 @@ An inventory of components, the **SBOM**, answers another question quickly: "a f
 | Someone changed a rule in the console | Drift detection | IaC scan of the files |
 | A critical flaw appears in an image deployed last month | Repeated scan of the registry, or SBOM search | Scan at build only |
 
-**Handling the findings.** A first scan can report hundreds of lines. Start with what is severe, exposed and correctable. Some flaws have no correction yet: record an exception with an owner and an end date, and limit exposure meanwhile. A scanner whose results nobody reads is a cost, not a control.
+**Handling the findings.** A first scan can report hundreds of lines. Start with what is severe, exposed and correctable. Some flaws have no correction yet: record an exception with an owner and an end date, and limit exposure meanwhile.
 
 <!-- section: worked-example | objectives: 4.2.1, 4.2.2 -->
 ## Worked example: an online ticket seller
@@ -157,9 +175,9 @@ R4  A flaw published after the deployment is linked to the images
 ## Key points
 
 - API tooling lets tools drive the controls: complete, documented, minimal rights, logged. It also means knowing and testing your own APIs.
-- IaC gives review, repeatability and comparison. Scan the files, apply your policies to the plan, watch for drift.
+- IaC gives review, repeatability and comparison. Scan the files, apply blocking policies to the plan, review the plan, watch for drift. Protect the state file.
 - An IaC scan reads files; drift detection compares with reality.
 - A container scan finds known flaws in an image. Repeat it, because knowledge changes while the image doesn't.
 - Admission control stops an unscanned image; runtime detection sees behavior.
-- Correct the image and redeploy; never patch the running container.
+- Correct the image and redeploy; never patch the running container. A new base image requires new builds.
 - An SBOM tells you where a component is, not whether it is dangerous.

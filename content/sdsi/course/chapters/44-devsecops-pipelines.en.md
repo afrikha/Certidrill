@@ -55,7 +55,7 @@ The scan finds a critical flaw and the job fails. Because the job is allowed to 
 
 **When the control itself doesn't answer.** The scan may be canceled, or the policy service unreachable. Then the gate needs a rule:
 
-- **Fail closed**: no result, no release. This meets "nothing unverified in production", and the scanner becomes a component that must be available.
+- **Fail closed**: no result, no release. This meets "nothing unverified in production", and the scanner becomes a component that must be available: run several instances.
 - **Fail open**: the release continues, with an alert. This meets "a fix must go out at any time", and an unverified version can enter.
 
 For example, a Kubernetes [admission webhook](https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/) that can't be reached either rejects the request (the default) or lets it pass.
@@ -69,12 +69,13 @@ The pipeline can write to production: whoever controls it doesn't need to attack
 
 | Risk | Next step in the design | What it doesn't cover |
 | --- | --- | --- |
-| One person changes the code and releases it | Protected branch; authors can't approve their own merge | Two people who agree; a careless review |
+| One person changes the code and releases it | Protected branch without direct push; authors can't approve their own merge; a new commit [removes the approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/settings/) | Two people who agree; a careless review |
 | A developer removes the scan from the pipeline file | Scans required by a central policy, outside the project | A poor rule in that policy |
-| Permanent cloud key stored in the pipeline | Short-lived credentials, issued to one job by identity federation | A malicious step inside that job |
+| Permanent cloud key stored in the pipeline | Short-lived credentials, issued to one job by identity federation; the cloud role [checks the project and the branch](https://docs.gitlab.com/ci/cloud_services/) | A malicious step inside that job |
 | A test job reads production secrets | Separate identities and secrets for each environment | Errors in the production job |
 | Outside contributions run on the build platform | No secrets for these runs, or approval by a maintainer first | Harmful code that a reviewer misses |
-| The artifact is replaced after the build | Signed provenance, checked at deployment | A flaw that was in the source |
+| A new version of an open-source package is malicious | [Exact versions with their hashes](https://cheatsheetseries.owasp.org/cheatsheets/CI_CD_Security_Cheat_Sheet.html), from an internal registry | A flaw in the approved version |
+| The artifact is replaced after the build | Signed provenance, checked at deployment; image named by its [digest](https://kubernetes.io/docs/concepts/containers/images/), because a tag can move to another content | A flaw that was in the source |
 
 [SLSA](https://slsa.dev/spec/v1.2/build-track-basics) describes the build in levels, which help to match an answer to a requirement:
 
@@ -117,15 +118,17 @@ Every gate misses something; the last stages limit the effect.
 
 | Element | Requirement it meets | Limit |
 | --- | --- | --- |
-| **Canary release** | Few users see a faulty version | Needs signals to compare and enough traffic |
-| **Automatic rollback** | Quick return without a person | Doesn't undo a data change or a leak; the old version may contain the flaw |
+| **Canary release** | Few users see a faulty version | Needs enough traffic and signals to compare. A sudden fall in refused requests is suspicious too: an access check may be missing |
+| **Automatic rollback** | Quick return without a person | Doesn't undo a data change or a leak; the old version may contain the flaw, or be unable to read the data that the new one wrote |
 | **Reconciliation with the repository** (GitOps) | Manual changes are detected or reversed | Whoever can write to the repository can write to production |
-| **Continuous comparison of the SBOM with new advisories** | A new flaw is known without a new build | Needs the SBOM of the version that really runs |
+| **Continuous comparison of the SBOM with new advisories** | A new flaw is known without a new build | Needs a record of the deployed digests, to know [where each version runs](https://cheatsheetseries.owasp.org/cheatsheets/Dependency_Graph_SBOM_Cheat_Sheet.html) |
 | **Runtime detection** (chapter 25) | Unknown behavior is seen | Acts after the start |
+
+**Prepare the return before the release**, as part of the [plan for unsuccessful changes](https://docs.aws.amazon.com/wellarchitected/latest/operational-excellence-pillar/ops_mit_deploy_risks_plan_for_unsucessful_changes.html). When a data format changes, first release a version that reads both formats, then one that writes the new format. If the old version has a worse flaw, turn off the faulty function instead of going back.
 
 In [GitOps](https://opengitops.dev/), software agents pull the desired state from its source and continuously try to apply it. An urgent correction made by hand may therefore be reversed. The next step is an emergency path through the same repository, with fewer approvals but no missing evidence.
 
-Admission control has a similar limit: it examines requests to create or change objects. A container admitted last month isn't examined again when a new flaw is published.
+Admission control has a limit too: in Kubernetes, it examines [requests](https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/) to create, change or delete objects. The publication of a flaw isn't such a request, so a container admitted last month keeps running.
 
 <!-- section: worked-example | objectives: 4.3.1 -->
 ## Worked example: an online insurer
@@ -161,7 +164,7 @@ R6  A faulty version reaches at most 5 % of users before it is stopped
 - Place each control before the damage that it prevents, and where its input exists.
 - A scanner reports, a gate decides. Check whether a failure stops the pipeline, and what happens without a result.
 - Begin with warnings, then block new, critical, fixable findings; exceptions have an owner and an end date.
-- Protect the pipeline: second reviewer, central policy, short-lived credentials, isolated builds.
+- Protect the pipeline: second reviewer of the latest commit, central policy, short-lived credentials tied to a project and a branch, exact package versions, isolated builds.
 - Signed provenance is useful only if admission checks it, and it doesn't prove the absence of flaws.
 - Leaked secret: revoke first. Compromised build: stop, revoke, rebuild on a clean platform.
-- After release: canary, rollback, drift detection, SBOM against new advisories.
+- After release: canary, a rollback that can read the data, drift detection, SBOM of the deployed digests against new advisories.

@@ -9,13 +9,13 @@ Topic 4.1 asks you to describe the functions, uses and role of artificial intell
 | **Detect** | Does this look like an attack, or differ from normal? | A server that suddenly sends far more data than usual | Prove malicious intent |
 | **Prioritize** | Which alerts belong together, and which come first? | Join ten alerts into one incident | See what no source recorded |
 | **Recommend** | Which rule or change would help? | Propose access rules from observed flows; flag duplicate rules | Know the business reason of a flow |
-| **Assist** | Can you explain or find this? | Answer a question about the firewall policy in plain language | Guarantee a correct answer |
+| **Assist** | Can you explain or find this? | Answer a question about the firewall policy in plain language | Guarantee a correct answer: its explanation can be wrong too |
 | **Act** | Can the response start now? | Isolate a device after a high-confidence detection | Weigh the consequences for the business, unless the design does |
 
 Two families of techniques are behind these functions:
 
 - **Machine learning** learns from data. Trained on labeled examples, it recognizes what resembles them. Without labels, it learns what is usual and reports the **anomalies**, or forms groups.
-- **Generative AI** produces text: a summary, an explanation, a draft rule. It helps a person work faster. It isn't the engine to choose for examining every connection in real time.
+- **Generative AI** produces text: a summary, an explanation, a draft rule. It helps a person work faster. It isn't the engine to choose for examining every connection in real time. NIST warns that it can also [invent the logic or the citations](https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf) that justify an answer: ask for a link from each statement to a recorded event.
 
 > **Exam trap.** An anomaly isn't an attack. It means "different from what was learned". A yearly inventory transfer is an anomaly. A theft already running during the learning period isn't one.
 
@@ -27,8 +27,8 @@ Two families of techniques are behind these functions:
 | **Internet edge** | Recognize malicious software in encrypted sessions that can't be decrypted | Compare the start of the TLS session with learned fingerprints | Gives a confidence level; doesn't read the content |
 | **Internal network** | See lateral movement between devices without agents | Learn normal flows and report deviations | Needs flow records from the right places |
 | **Access layer** | Reduce the number of unknown devices; notice a device that imitates another | Group similar devices; compare behavior with the type | A suggestion to validate |
-| **Data center, cloud** | Write segmentation rules for hundreds of applications | Propose rules from observed traffic | Learns bad flows too |
-| **Management** | Keep a rule base of thousands of lines readable | Flag duplicates, explain rules, draft new ones | A draft can be wrong |
+| **Data center, cloud** | Write segmentation rules for hundreds of applications | Propose rules from observed traffic | Learns bad flows too; misses the jobs that didn't run during the [observation](https://www.cisco.com/c/en/us/td/docs/security/workload_security/secure_workload/user-guide/4_0/cisco-secure-workload-user-guide-on-prem-v40/manage-policy-lifecycle-in-secure-workload.html) |
+| **Management** | Keep a rule base of thousands of lines readable | Flag duplicates, explain rules, draft new ones | A draft can be wrong; a rule without recent traffic may serve a backup link |
 | **SOC** | Handle more alerts than the team can read | Group, score, summarize | Hides an incident if the score is wrong |
 
 Four Cisco examples show the pattern:
@@ -66,14 +66,15 @@ AI adds a layer. It doesn't replace the simpler ones, which are often better. NI
 <!-- section: requirements-failures | objectives: 4.1.1 -->
 ## What it needs, and how it fails
 
-**Before**: telemetry that covers the area to watch, a learning period without a known incident, an owner for the alerts, and a way to return the analyst's verdict to the tool.
+**Before**: telemetry that covers the area to watch, a learning period that covers the usual cycles and contains no known incident, an owner for the alerts, and a way to return the analyst's verdict to the tool.
 
 | Failure | What happens | Design answer |
 | --- | --- | --- |
 | **Contaminated baseline** | An attack present during learning becomes "normal" | Look for known threats first; exclude those periods |
+| **Short learning period** | A legitimate monthly job was never seen, so it raises an alert | Learn over several cycles |
 | **Frozen baseline** | The network changes and the alerts multiply | Relearn after a merger or migration |
 | **Slow manipulation** | A baseline that adapts constantly follows an attacker who increases activity little by little | Keep fixed limits beside the model |
-| **Evasion and poisoning** | The attacker shapes the activity, or the training data, to mislead the model | Several different detections; protect the training data |
+| **Evasion and poisoning** | The attacker shapes the activity, or the training data, to mislead the model | Several different detections; protect the training data. After a poisoning, go back to the last sound model and retrain without the false data |
 | **Opacity** | Nobody can explain the alert | Require the evidence with the score |
 | **Dependence** | The analysis runs in the cloud and the link is cut | Local rules continue to protect |
 
@@ -105,7 +106,7 @@ The [AI Risk Management Framework](https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.
 
 Two criteria from the stem decide: the **impact of an error** and the **time available**. Ransomware on office computers at 3 a.m. with no night duty justifies automatic isolation of workstations. The same automatic action on a controller that runs a furnace doesn't.
 
-Limit what an AI that acts can do, as you would for a person: a dedicated account, only the necessary rights, protected assets excluded, every action recorded, and a quick way back. Chapter 43 covers the playbooks that carry out the action.
+Limit what an AI that acts can do, as you would for a person: a dedicated account, only the necessary rights, protected assets excluded, every action recorded, and a quick way back. The system that receives the order must [enforce these limits](https://genai.owasp.org/llmrisk/llm062025-excessive-agency/). An instruction to the model isn't enough, because manipulated data can change what it decides. Chapter 43 covers the playbooks that carry out the action.
 
 > **Exam trap.** AI doesn't transfer responsibility. An answer that removes the analysts, the approval of changes or the segmentation "because the AI detects everything" is wrong.
 
@@ -144,6 +145,6 @@ R4  The analysts must be able to say why a device was reported
 - Machine learning finds resemblances and anomalies; generative AI explains and drafts.
 - A known, short list of permitted flows calls for a rule, a known threat for a signature, unusual behavior for a baseline.
 - AI on encrypted traffic gives an indication without decryption; it doesn't read the content.
-- Failures: contaminated or frozen baseline, slow manipulation, evasion, poisoning, opacity, too many false alerts when attacks are rare.
+- Failures: contaminated or frozen baseline, learning period too short, slow manipulation, evasion, poisoning, opacity, too many false alerts when attacks are rare.
 - Suggest, act after approval, or act alone: decide by the impact of an error, the time available and the way back.
-- AI complements segmentation, patching and people. Responsibility stays with the organization.
+- AI complements segmentation, patching and people. The controlled system enforces the limits of an AI that acts. Responsibility stays with the organization.
