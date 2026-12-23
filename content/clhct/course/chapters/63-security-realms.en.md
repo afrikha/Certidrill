@@ -22,7 +22,7 @@ The same encryption also covers whiteboards, recordings and other stored content
 <!-- section: identity | objectives: 6.2.1 -->
 ## Step 1, identity: who is Priya?
 
-The Webex App connects to the **identity service**. Priya gives her email address, the service finds her organization, and sends her to its identity provider if single sign-on is configured (chapter 11).
+The Webex App connects to the **identity service**. Priya gives her email address, the service finds her organization, and sends her to its identity provider if single sign-on is configured (chapter 11). The same address tells the app which key service it must trust.
 
 After the sign-in, her client receives access tokens. Two uses are kept apart:
 
@@ -77,7 +77,14 @@ With BYOK, the hierarchy has levels: the main key protects intermediate keys, an
 Two words of its life matter:
 
 - **Rotate**: a new key replaces the old one, as an ordinary precaution.
-- **Revoke**: for a *compromised* key only. Content can't be decrypted any more, and new spaces can't be created. It isn't a maintenance action.
+- **Revoke**: for a *compromised* key only. Content can't be decrypted any more, and new spaces can't be created. It isn't a maintenance action. If a key was revoked by mistake, **reactivate** it, then rotate.
+
+| State of a key | Use |
+| --- | --- |
+| Pending | Stored, not used yet |
+| Active | The only key that encrypts |
+| Rotation | An old key that still decrypts until the re-encryption is complete |
+| Retired | Not used any more |
 
 Keep a protected copy of the key.
 
@@ -118,14 +125,16 @@ The message then passes to the **compliance** services. They apply the policies 
 
 The answer is the same as for indexing: an authorized service asks the KMS for the key. It does this with a **machine account** and its own token, never with the account of an employee.
 
-| Function that needs readable content | Why |
-| --- | --- |
-| Search indexing | Extract the words |
-| eDiscovery | Prepare the report of the compliance officer |
-| Preview of documents | Convert the file into images |
-| Bots, integrations and DLP tools | Read messages through the API, within their permissions |
+| Function that needs readable content | Why | Can run at the customer's site |
+| --- | --- | --- |
+| Search indexing | Extract the words | Yes |
+| eDiscovery | Prepare the report of the compliance officer | Yes |
+| Preview of documents | Convert the file into images, which are then encrypted too | No, Webex cloud |
+| Bots, integrations and DLP tools | Read messages through the REST API, within their permissions | No, a Webex API server decrypts for them |
 
-This table is the exact difference with a Zero-Trust meeting. There, no service can ask for the key, so none of these functions exists.
+The rule is simple: the component that **gets the key** decrypts. With the REST API, it is a server of Webex, even if the bot runs in your building. A program that obtains the key itself decrypts on its own machine.
+
+The table also shows the exact difference with a Zero-Trust meeting. There, no service can ask for the key, so none of these functions exists.
 
 A search by a compliance officer therefore needs three realms: compliance organizes it, key management gives the keys, and the content server gives the boxes.
 
@@ -172,7 +181,7 @@ HDS brings to the customer the services that hold or *use* the keys.
 | **Compliance** | Webex cloud | **Customer** |
 | Content server | Webex cloud | Webex cloud |
 
-So "with HDS, our messages are stored in our building" is false. The *keys* are in the building. The messages stay in the cloud, encrypted, and the cloud can't open them alone.
+So "with HDS, our messages are stored in our building" is false. The *keys* are in the building. The messages stay in the cloud, encrypted, and the cloud can't open them alone. By default, cloud services such as the previews can still ask your nodes for a key. An administrator can disable these *cloud agents* (chapter 64).
 
 <!-- section: key-points -->
 ## Key points

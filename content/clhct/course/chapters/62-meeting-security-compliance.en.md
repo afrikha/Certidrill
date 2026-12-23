@@ -18,7 +18,7 @@ The lobby separates three groups: **internal** people, **external** people who h
 
 An unverified participant can type *any* name, even the name of a judge.
 
-> **Exam trap.** Administrators require a password on the site, but someone enters by phone without it. The password for the *phone* is a separate setting. The same is true for video systems.
+> **Exam trap.** Administrators require a password on the site, but someone enters by phone without it. The password for the *phone* is a separate setting. The same is true for video systems. And if the invitation was forwarded, the password isn't enough: another setting requires an **account** to join by phone, with a phone number and a PIN in the profile.
 
 For the whole company, the administrator decides with whom people can meet: which external users can enter your meetings, and which external sites your users can join. Employees can avoid the restrictions by joining as guests or with a personal address. So Cisco recommends placing the **organization ID** on the managed devices: the restrictions then follow the computer. If the account and the computer belong to different organizations, the most restrictive policy wins.
 
@@ -62,7 +62,7 @@ The encryption belongs to a **session type**, which works like a permission to h
 1. In Control Hub, check that the session type **Pro-End to End Encryption_VOIPonly** is available on the site.
 2. Give it to users: one by one, by a CSV file, or as a default for new users.
 3. Allow video systems on the site and for these users, if room devices must join.
-4. The host selects this **meeting type** when scheduling. It can also be the default of the host, and it then applies to the Personal Room.
+4. The host selects this **meeting type** when scheduling. It can also be the default of the host, and it then applies to the Personal Room. A default doesn't stop the host from choosing another allowed type.
 
 Two names are close. The older type **Pro-End to End Encryption**, without *VOIPonly*, lets people join with telephone audio, and that audio isn't encrypted end to end. If the requirement is "nothing in clear", choose the *VOIPonly* type.
 
@@ -96,7 +96,7 @@ The last control is human. All the participants see the same **security code**, 
 
 Two other tools discourage leaks. The **visual watermark** marks the images. The **audio watermark** adds an inaudible mark to the sound: if a recording appears outside, Control Hub can analyze it and find the client or device that it came from. It works for meetings hosted by your organization.
 
-And calls? Webex Calling has its own end-to-end encryption, for calls between two Webex App users of the same organization. It is off by default. The call returns to ordinary SRTP when a function needs the media, such as recording or a conference.
+And calls? Webex Calling has its own end-to-end encryption, for calls between two Webex App users of the same organization, on their primary lines (not on shared or virtual lines). It is off by default. The call returns to ordinary SRTP when a function needs the media, such as recording or a conference.
 
 > **Exam tip.** A watermark *finds* the author of a leak, encryption *prevents* listening on the way, and the lobby decides *who enters*. Match the control to the verb of the request.
 
@@ -119,7 +119,7 @@ Recordings have one more choice, for those that users delete: **Purge immediatel
 
 On Wednesday, the court asks to keep everything about a case. Extending the retention for the whole firm would keep far too much. A **legal hold** protects the content of some people only.
 
-A **compliance officer** creates a *matter*, gives it a name, and adds the people concerned, the **custodians**. From then on, their content isn't purged, even when the retention period ends. The hold also covers the spaces that they join later.
+A **compliance officer** creates a *matter*, gives it a name, and adds the people concerned, the **custodians**. From then on, their content isn't purged, even when the retention period ends. The hold covers the spaces of your organization to which they belong, even if they never wrote there, those that they join later, and those that they leave.
 
 | Situation | Result |
 | --- | --- |
@@ -154,9 +154,9 @@ Three tools work at three different moments.
 
 Deleted content appears while the retention or a hold keeps it. An edited message appears in its original and its new version. In a search, several addresses widen the result (one **or** another), but adding a space name to an address narrows it (one **and** the other). The searches are recorded for audit, and each officer sees only their own reports.
 
-**Events or real time?** With the Events API, a file is visible for a short time before the tool removes it. If the requirement says that nobody may open a forbidden file, even briefly, only the real-time function answers. It needs a DLP tool that responds: without an answer in time, the file is **approved** by default. Turning on the switch without a tool only slows down the users.
+**Events or real time?** With the Events API, a file is visible for a short time before the tool removes it. If the requirement says that nobody may open a forbidden file, even briefly, only the real-time function answers. It needs a DLP tool that responds: without an answer in time, the file is **approved** by default. This state is final, so the tool can then only delete the message. The tool is notified by one webhook for the whole organization (`ownedBy` with the value `org`). Turning on the switch without a tool only slows down the users. And real-time DLP covers **files** only: a card number typed in a message is found with the Events API.
 
-Don't confuse DLP with **malware scanning**. The first protects the company's data from its own users. The second protects users from infected files.
+Don't confuse DLP with **malware scanning**. The first protects the company's data from its own users. The second protects users from infected files. It scans at upload the files sent to the spaces of your organization, and those that your users send anywhere. In the space of an unprotected organization, a file from an unprotected user is scanned only when your user downloads it.
 
 <!-- section: key-points -->
 ## Key points

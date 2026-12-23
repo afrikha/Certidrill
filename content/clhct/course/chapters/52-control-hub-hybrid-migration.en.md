@@ -50,7 +50,7 @@ For the users themselves, there are also two rhythms. In **one step**, a user re
 Inside **Implement**, the order comes from the dependencies:
 
 1. Network: firewall, bandwidth and quality of service.
-2. Domains verified, then users synchronized. Start with a small group.
+2. Domains verified, then users synchronized. Filter the synchronization with one directory group made for Webex: put the test users in it, then add the departments one by one.
 3. Single sign-on.
 4. Licence templates, and the general settings of Webex Calling.
 5. A **pilot** with representative users and the same tools as the later batches.
@@ -68,7 +68,9 @@ Some decisions are difficult to change later: the **region** of the organization
 <!-- section: automatic-licence | objectives: 5.1.2 -->
 ## A licence that doesn't arrive
 
-A licence template by group gives Webex Calling to every member of a directory group. Moving a batch then means adding its users to the group. Three conditions apply to each user:
+A licence template by group gives Webex Calling to every member of a directory group. Moving a batch then means adding its users to the group. The group itself must first be synchronized to Webex, like the users. Don't also assign Webex Calling at the level of the organization: every new user would receive it, before the move.
+
+Three conditions apply to each user:
 
 - the work phone number of the directory is in **+E.164** format;
 - this number **exists** in Control Hub;
@@ -150,7 +152,9 @@ Two orders are common:
 | Port of the numbers | At the end. Cisco's guide moves the numbers of all the locations together | At the start |
 | Advantage | The provider's calendar doesn't delay the batches | The old contract ends early |
 
-A **route list** contains the numbers of a cloud PSTN location that aren't assigned to a Webex user, and points to a route group. Calls to these numbers go to the trunk, then to the user on Unified CM. In the other direction, the caller is accepted for the PSTN because the number is in the list. When the user moves, the number leaves the list and is assigned.
+If the PSTN stays, the port can also follow the users, location by location. This needs more coordination with the providers.
+
+A **route list** contains the numbers of a cloud PSTN location that aren't assigned to a Webex user, and points to a route group. Calls to these numbers go to the trunk, then to the user on Unified CM. In the other direction, the caller is accepted for the PSTN because the number is in the list. This function needs its own licence. (The Preferred Architecture of August 2025 reserves route lists for Dedicated Instance; the more recent help page opens them to any on-premises system.) When the user moves, the number leaves the list and is assigned.
 
 Rules for the port:
 

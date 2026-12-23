@@ -46,7 +46,7 @@ For the second case, Control Hub has a switch, **Allow Multi-Factor Authenticati
 
 People who are already signed in aren't disconnected. They register their authenticator at the next sign-in. If someone changes phones, an administrator uses **Reset MFA** on the user's page, and the person registers again.
 
-SSO has one more effect on security: when the account is disabled at the identity provider, a new sign-in isn't possible. But an application that is *already* signed in holds tokens. The section on phones deals with them.
+SSO has one more effect on security: when the account is disabled at the identity provider, a new sign-in isn't possible. But an application that is *already* signed in holds tokens. The section on phones deals with them. A token policy sets, for each type of client, how long the refresh token lives. If its automatic extension is on, a person who uses the application every day keeps a valid session and isn't asked to sign in again.
 
 **Idle sessions.** Two different settings exist, and it is easy to swap them:
 
@@ -55,9 +55,9 @@ SSO has one more effect on security: when the account is disabled at the identit
 | **Webex Control Hub Idle Timeout** | People in Control Hub. Each tab counts alone: activity in one tab doesn't keep another open |
 | **Webex web client idle timeout** | Users of the Webex App in a **browser**. It can have one value inside the company network and another outside |
 
-For the second one, the browser must know where it is. It tries to reach an internal web address that you publish only inside. If the test fails, or if no address is configured, the *outside* value applies.
+For the second one, the browser must know where it is. It tries to reach an internal web address that you publish only inside. This server must also accept cross-origin (CORS) requests from `web.webex.com`. If the test fails, or if no address is configured, the *outside* value applies.
 
-> **Exam trap.** The browser client signs out after a short time even in the office. The value for the internal network is correct, but the test address isn't reachable, so the browser believes that it is outside. Repair the address.
+> **Exam trap.** The browser client signs out after a short time even in the office. The value for the internal network is correct, but the test address isn't reachable, or it refuses `web.webex.com`. The browser believes that it is outside. Repair the test.
 
 <!-- section: tenant-control | objectives: 6.1.1 -->
 ## Which accounts, which applications, which outsiders
@@ -146,7 +146,9 @@ Some AppConfig keys to recognize:
 
 A board in a meeting room is a computer that visitors can touch. It has four doors.
 
-**The screen.** On a personal device, a **PIN** protects the screen. When it is locked, calendars, call records and whiteboards can't be opened, and notifications hide their subject. Emergency calls remain possible. A device configuration makes the lock optional or **enforced**. The director's device had no PIN.
+**The screen.** On a personal device, a **PIN** protects the screen. When it is locked, calendars, call records and whiteboards can't be opened, and notifications hide their subject. Emergency calls remain possible. A device configuration makes the lock optional, which is the default, or **enforced**. The director's device had no PIN.
+
+Like every device configuration, this one exists at three levels: a value set on the device wins over the location, and the location over the organization. On a *shared* device, the user can't create a PIN alone. The administrator first allows the lock for a workspace, then generates a one-time PIN.
 
 **The local web interface.** It can be reached from the network, with the address of the device.
 
@@ -154,7 +156,7 @@ A board in a meeting room is a computer that visitors can touch. It has four doo
 - Better than a shared local password: **Sign in with Webex**. Full and device administrators enter with their own accounts, with SSO if it is active, and a location administrator enters the devices of the location.
 - For a technician, add the person to the **access list** of the device, with a local role: *Admin*, *Audit*, *Integrator*, *RoomControl* or *User*.
 
-An installer of audiovisual equipment needs *Integrator*, not *Admin*. Note that this Webex sign-in is for the web interface only. A script that connects with SSH still needs a **local user** on the device.
+An installer of audiovisual equipment needs *Integrator*, not *Admin*. *RoomControl* is for the creation of touch controls. *Audit* changes the security audit settings, which *Admin* can't do. Note that this Webex sign-in is for the web interface only. A script that connects with SSH still needs a **local user** on the device.
 
 **Remote access.** An administrator can see and control the screen from Control Hub. People in the room see a banner, and can refuse or stop the session.
 
@@ -167,8 +169,8 @@ Many companies accept only known machines on their network, with **802.1X**. A r
 
 Three traps appear in deployments:
 
-- **The first connection.** The device receives its certificate by automatic enrollment (SCEP) *over the network*. If the port already demands the certificate, the device can never get it. Prepare a network without 802.1X for the installation.
-- **Wi-Fi without a check.** By default, the device can accept the authentication server without checking its certificate. Install the certificate authority (CA), then set `AllowMissingCA` to **False**.
+- **The first connection.** The device receives its certificate by automatic enrollment (SCEP) *over the network*. If the port already demands the certificate, the device can never get it. Prepare a network without 802.1X for the installation, and for a device after a factory reset. When the certificate has arrived, activate it for 802.1X and restart the device.
+- **Wi-Fi without a check.** By default, the device can accept the authentication server without checking its certificate. Install the certificate authority (CA) that signed the *server's* certificate, which may differ from the one of the device. Then set `AllowMissingCA` to **False**.
 - **The inspecting proxy.** A proxy that opens TLS presents its own certificate. The Webex App and the devices refuse it, unless you installed the proxy's CA on them. Install the CA, or don't inspect this traffic.
 
 Desk phones follow the same logic with fewer options. Leave the web access for users turned off: Cisco warns that it can cause security issues.

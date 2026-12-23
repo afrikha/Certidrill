@@ -80,7 +80,7 @@ An agent install file can't be modified. If the proxy in it is wrong, create a n
 
 The telemetry module has its own status. **Stopped by user** isn't a fault: an administrator paused it. While it is paused, the cloud functions stop, including its automatic updates by schedule.
 
-To remove a cluster, delete it in Control Hub: the agent and the module are uninstalled.
+To remove a cluster, delete it in Control Hub: the agent and the module are uninstalled. A cluster **group** can be deleted only when it is empty. Move its clusters to another group first: they stay connected.
 
 <!-- section: services | objectives: 5.1.1 -->
 ## Which service for which need
@@ -180,7 +180,15 @@ Two functions move users between Unified CM and the cloud, in opposite direction
 | Source of the truth | A cloud directory such as Microsoft Entra ID | The on-premises system |
 | Use | The company removes its on-premises LDAP server but keeps Unified CM | Webex must know the users and contacts of the premises |
 
-With Directory Service, Entra ID feeds the Webex identity service, and Webex feeds each cluster on which you activate it. Choose carefully which field becomes the **User ID**: the email address, or the address without its domain. If the mapping doesn't find the existing account, a **new** user is created. Read the dry run result before you enable the synchronization: a long list of **new** and **mismatched** users suggests a wrong mapping. Mismatched users become inactive, then are deleted.
+With Directory Service, Entra ID feeds the Webex identity service, and Webex feeds each cluster on which you activate it. Choose the mapping carefully:
+
+- the **User ID** of Unified CM equals the email address in Webex;
+- the **User ID** equals the address without its domain;
+- the **Mail ID** of Unified CM equals the address in Webex. The existing User ID is then kept.
+
+If the mapping doesn't find the existing account, a **new** user is created. **Mismatched** users exist in Unified CM but not in Webex. They become inactive, then are deleted. Read the dry run result before you enable the synchronization: a long list of new and mismatched users suggests a wrong mapping.
+
+Without a group filter, all the users are synchronized. If you select groups, select the nested ones too: they aren't included with their parent. A later change of the agreement, such as the removal of a group, isn't applied by the periodic synchronization. Disable Directory Service for this cluster, then provision it again.
 
 > **Exam trap.** "Unified CM users must appear in Webex" and "Entra ID users must appear in Unified CM" are two different functions. Read which side already has the users.
 
@@ -194,7 +202,9 @@ Cisco advises to connect the clusters **early**, before the first user moves:
 - users and contacts can be synchronized during the coexistence;
 - the quality is measured before the migration, so you can compare after it.
 
-It isn't required for calls between the two systems.
+Two figures to read correctly: the **peak utilization** of a trunk is its peak calls divided by its maximum concurrent calls. And in the endpoint adoption, a phone that never registered and a phone that registered without any call are two separate categories. Add them to count the unused phones.
+
+Cloud-Connected UC isn't required for calls between the two systems.
 
 <!-- section: key-points -->
 ## Key points

@@ -45,6 +45,8 @@ Patterns       +121255501XX
 - Write **two patterns for each range**: +E.164 and ESN. Without the second, the dialing by eight digits fails while the full number works.
 - Include only the premises. The numbers of the PSTN aren't in a dial plan: the PSTN choice of the location handles them.
 - A dial plan is valid for the organization, not for one location.
+- For SIP addresses, a pattern can be a domain, such as `video.example.com`.
+- Call forwarding and the transfers of an auto attendant use the dial plans too. Single number reach doesn't.
 
 The number arrives at the Local Gateway as the user dialed it. The gateway doesn't analyze it: everything from Webex goes to Unified CM, and everything from the Webex trunk of Unified CM goes to Webex. Unified CM must therefore understand both forms. A translation pattern `820221XX` that gives `+121255501XX` does this for the ESN.
 
@@ -61,7 +63,9 @@ On Unified CM, the numbers of Webex are external destinations with an internal p
 | Calling search space of the phones | Includes `WebexC` |
 | Inbound calling search space of the trunk from Webex | Does **not** include `WebexC` |
 
-The ESN patterns send the number unchanged. This lets Unified CM users reach a Webex user who has only an extension. A translation to +E.164 finds nobody for such a user.
+The ESN patterns send the number unchanged. This lets Unified CM users reach a Webex user who has only an extension. A translation to +E.164 finds nobody for such a user. If an older translation pattern exists for the same ESN, remove it when the last line of the site has left Unified CM: otherwise it can hide the route pattern.
+
+The two systems may use different formats during the migration, for example seven digits on Unified CM and eight in Webex Calling. Unified CM then converts the called number, and an ESN used as caller ID, before the call reaches the Local Gateway.
 
 **The loop.** A Webex user dials `+14155550150`, a number that no longer exists in Webex, but a dial plan still covers it. The call goes to Unified CM. If the trunk can see `WebexC`, the route pattern sends it back to Webex, and so on. With the correct calling search space, Unified CM finds no destination and the call ends at once.
 
@@ -85,14 +89,16 @@ dial-peer voice 300 voip
 | From Webex Calling | Internal numbers; also the PSTN if the Webex locations use premises-based PSTN |
 | From the PSTN | Internal numbers; also `WebexC` while the numbers of moved users still arrive here |
 
+Convert the called numbers of the PSTN to +E.164 when they enter Unified CM. The same route patterns then serve the phones and the PSTN.
+
 <!-- section: class-of-call | objectives: 5.2.1 -->
 ## Who is calling? The class of a call on a trunk
 
-This is the center of the subject. A call arrives in Webex Calling from a trunk. Before looking at the **called** number, Webex looks at the **caller ID** and gives the call a class:
+A call arrives in Webex Calling from a trunk. Before looking at the **called** number, Webex looks at the **caller ID** and gives the call a class:
 
 | Test, in this order | Class |
 | --- | --- |
-| The caller ID is in a **route list** | User |
+| The caller ID is in a **route list** that uses this trunk | User |
 | The caller ID matches a **dial plan** that uses this trunk, directly or in a route group | Premises |
 | **Legacy behavior** is selected for unknown numbers | Premises |
 | The caller ID is a short extension, and the routing of **unknown extensions** is active for the location of this trunk, toward this trunk | Premises |
@@ -100,15 +106,15 @@ This is the center of the subject. A call arrives in Webex Calling from a trunk.
 
 The class decides what the call can reach:
 
-| Class | Telephone number of a user | Extension or ESN | PSTN |
-| --- | --- | --- | --- |
-| User | Yes | Yes | Yes |
-| Premises | Yes | Yes | **No** |
-| External | Yes | **No**, rejected with status 604 | **No** |
+| Class | Telephone number of a user | Extension or ESN of a user | Number of a dial plan | PSTN |
+| --- | --- | --- | --- | --- |
+| User | Yes | Yes | Yes | Yes |
+| Premises | Yes | Yes | Yes | **No** |
+| External | Yes | **No**, rejected with status 604 | **No** | **No** |
 
-So the dial plan has two roles. It routes the calls *toward* the premises, and it **recognizes the callers** *from* the premises.
+So the dial plan has two roles. It routes the calls *toward* the premises, and it **recognizes the callers** *from* the premises. If Webex Calling connects two on-premises systems, each one needs its dial plan: one for the route, the other to recognize the caller.
 
-If the call was forwarded, the `Diversion` header is used before the caller ID.
+If the call was forwarded, the `Diversion` header is used before the caller ID. If the caller hides the number, Webex reads the `P-Asserted-Identity` header instead of `From`, when it is present.
 
 A gateway extract shows the effect:
 
@@ -138,7 +144,9 @@ A Webex user calls the premises. What does the phone display, and does the retur
 | **ESN** (recommended) | `82033101` | Works, also for users without a telephone number |
 | **+E.164** | `+14155550101` | Works only if the user has their own number |
 
-If the user has no extension, or the location no routing prefix, Webex sends a +E.164 number according to the caller ID settings of the user.
+With the ESN format, if the user has no extension, Webex sends a +E.164 number according to the caller ID settings of the user. Always give the location a routing prefix: without one, no ESN can be sent.
+
+The selective services of a user, such as selective call forwarding, compare the **+E.164** number of the caller. Don't enter a premises ESN in their criteria.
 
 ESN has one weak point. If Unified CM forwards the call to a mobile phone, `82033101` isn't valid on the PSTN. Unified CM must then replace it with a valid number, for example the main number.
 
@@ -149,7 +157,7 @@ ESN has one weak point. If Unified CM forwards the call to a mobile phone, `8203
 
 If a whole site moves together, four-digit dialing stays inside one system. In a **mixed site**, half of the 31XX extensions are in Webex and half on Unified CM. A user dials `3150`, and Webex doesn't know this extension.
 
-The option **Enable routing unknown extensions to the Premises as internal calls** solves it. It is set for **each location**, with a trunk or a route group. A second value, **Maximum Unknown Extension Length**, limits the length of the numbers concerned.
+The option **Enable routing unknown extensions to the Premises as internal calls** solves it. It is set for **each location**, with a trunk or a route group. A second value, **Maximum Unknown Extension Length**, limits the length of the numbers concerned. If you increase it, a PSTN caller that arrives with a national number, for example ten digits, can be taken for an extension and become Premises. Have the gateway send PSTN callers in +E.164 format.
 
 | Direction | Effect |
 | --- | --- |
