@@ -80,6 +80,7 @@ Set up on 2026-12-23, during the correction passes of wave 13, on the owner's in
 | Q-wlsi-8b | 41 questions, 0 problème ; vrf-also documenté seulement pour un routeur ; chapitres 82 et 83 à compléter ; deux écarts de lecture sur www.cisco.com, un git status en lecture seule |
 | QZ-wlcor-31 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | QZ-wlcor-32 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
+| QZ-wlcor-33 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 
 ## Review / FIX notes
 - WLCOR: no question on a wrong clock or certificate that stops an access point from joining until a Cisco page says it. PMF with Wi-Fi 7 (required or optional) differs between the controller guide and the Meraki guide: no question on it. Wi-Fi 7: no page read says that WLAN settings must be equal on all links.
