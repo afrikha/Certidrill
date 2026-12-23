@@ -16,6 +16,7 @@ Set up on 2026-12-23, during the correction passes of wave 13, on the owner's in
 | R-cisco-28 (WLCOR) | v1.0 seule version, 120 min, pas de français ; domaine 1 à 15 % (PDF) ; matériel et logiciels retirés listés ; deux lectures de www.cisco.com avec un autre appel |
 | R-cisco-29 (WLSI) | v1.2 seule version, 90 min (la page d'examen dit 120 : contredite), pas de français ; deux lectures de www.cisco.com avec un autre appel |
 | A-wlcor | 7 domaines, 51 objectifs, 36 chapitres (4.1, 5.2 et 6.3 partagés en deux chapitres par l'orchestrateur) ; banque 1 103 ; une lecture de www.cisco.com avec une commande locale |
+| A-wlsi | 8 domaines, 48 objectifs, 34 chapitres (trois chapitres denses scindés par l'orchestrateur) ; banque 683 ; deux écarts à la règle de lecture de www.cisco.com |
 
 ## Review / FIX notes
 - WLCOR: no question on a wrong clock or certificate that stops an access point from joining until a Cisco page says it. PMF with Wi-Fi 7 (required or optional) differs between the controller guide and the Meraki guide: no question on it. Wi-Fi 7: no page read says that WLAN settings must be equal on all links.
