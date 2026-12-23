@@ -55,6 +55,7 @@ Set up on 2026-12-23, during the correction passes of wave 14, on the owner's in
 | C-clhct-8 | 4 chapitres (71 à 74), check-cert 0 sur les 32 chapitres ; aucune macro ni requête exécutée sur un vrai système ; points à ne pas interroger listés dans le rapport |
 | Q-clcor-5f | 45 questions, 0 problème ; réponse SCIM 409 fondée sur la RFC 7644 seule, énoncé neutre ; une explication corrigée à la relecture |
 | Q-clcor-5e | 37 questions, 0 problème ; règle des groupes imbriqués tirée d’un texte Cisco mal rédigé, l’exemple est clair |
+| Q-clcor-6a | 35 questions, 0 problème ; quelques faits lus dans des pages anciennes (12.5, 2006) ; deux écarts de lecture sur www.cisco.com |
 
 ## Review / FIX notes
 - CLCOR: 41 chapters accepted (telephony starts from zero). Chapter 11 owns the general vocabulary; the other chapters define a term in a few words and refer to it. The order of partitions as a tie-breaker, and the closest match with an urgent pattern, need a page that opens today (A-clcor, section 'Read today'): until then, no question rests on them. The SRND 12 pages open on a landing page: don't cite them.
@@ -81,3 +82,4 @@ Set up on 2026-12-23, during the correction passes of wave 14, on the owner's in
 - CLCOR ch. 54 à 56 : compléments listés dans factory/reports/Q-clcor-5d.md (permissions entrantes, réponse 608, PIN téléphonique, import CSV de domaines, espaces publics, mode annonce, rôle de compliance officer), à reprendre au FIX.
 - CLCOR ch. 58 et 59 : compléments listés dans factory/reports/Q-clcor-5f.md (utilisateur supprimé côté Entra ID, 409 SCIM, rôles et groupes, seuils des appels courts, @webex et @meet, port mTLS séparé, débordement Video Mesh), à reprendre au FIX.
 - CLCOR ch. 57 et 58 : compléments listés dans factory/reports/Q-clcor-5e.md (Call Controls Members pour les service apps, 451, secret régénéré, double rôle pour spark-compliance, ownedBy non modifiable, groupes imbriqués, casse des adresses), à reprendre au FIX.
+- CLCOR ch. 61 : compléments listés dans factory/reports/Q-clcor-6a.md (pas de repli TCP pour Webex Calling, validation de la source RTP sur IOS XE, MTP matériel, taux de dissimulation, CMR, media statistics), à reprendre au FIX.
