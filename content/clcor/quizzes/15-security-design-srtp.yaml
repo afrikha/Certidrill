@@ -1,0 +1,420 @@
+chapter: 15-security-design-srtp
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: clcor-qz-15-01
+    objective: "1.1.8"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An auditor captures the traffic of some calls between phones of a Unified CM 15 cluster. The auditor can't listen to the voice, but reads in the SIP messages who calls whom.
+
+        Which protection is missing?
+    body:
+      options:
+        - { id: a, text: { en: "SRTP for the media between the two phones" } }
+        - { id: b, text: { en: "TLS between the phones and Unified CM" } }
+        - { id: c, text: { en: "SSO for the users of the phones" } }
+        - { id: d, text: { en: "The trust list (ITL) of each phone" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A call has two paths. SRTP protects the media, here the voice. The signaling, which contains the numbers, goes between each phone and Unified CM, and TLS with encryption protects it.
+      options:
+        a: { en: "The voice can't be heard, so SRTP is already in use. It protects the media, not the SIP messages." }
+        c: { en: "Single sign-on lets a user sign in once with the company account. It encrypts no call." }
+        d: { en: "This list lets the phone check the files and servers of its cluster. It doesn't hide the signaling." }
+    references:
+      - title: "Security Guide for Cisco Unified Communications Manager, Release 15 and SUs - Phone Security"
+        url: https://www.cisco.com/c/en/us/td/docs/voice_ip_comm/cucm/security/15_0/cucm_b_security-guide-release-15/cucm_m_phone-security_reorg.html
+      - title: "Preferred Architecture for Cisco Collaboration 15 On-Premises Deployments, Design Overview"
+        url: https://www.cisco.com/c/dam/en/us/td/docs/solutions/PA/overview/15x/clbpa15x.pdf
+
+  # ------------------------------------------------------------------ 2
+  - id: clcor-qz-15-02
+    objective: "1.1.8"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Unified CM 15 cluster will use mixed mode. Each phone needs an LSC, a certificate issued by the company's own cluster, instead of the one that the manufacturer installed.
+
+        Which Unified CM function issues the LSC to the phones?
+    body:
+      options:
+        - { id: a, text: { en: "The Trust Verification Service (TVS)" } }
+        - { id: b, text: { en: "The Trivial File Transfer Protocol (TFTP) service" } }
+        - { id: c, text: { en: "The Disaster Recovery System (DRS)" } }
+        - { id: d, text: { en: "The Certificate Authority Proxy Function (CAPF)" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          CAPF installs a locally significant certificate (LSC) on each phone. Cisco recommends the LSC for the TLS connections of the phones, and the manufacturer's certificate (MIC) only for the installation of the LSC.
+      options:
+        a: { en: "TVS confirms, at the request of a phone, that a certificate can be trusted. It issues none." }
+        b: { en: "It gives the phones their configuration and firmware files, not their own certificate." }
+        c: { en: "It makes the backups of the cluster and restores them." }
+    references:
+      - title: "Security Guide for Cisco Unified Communications Manager, Release 15 and SUs - Phone Security"
+        url: https://www.cisco.com/c/en/us/td/docs/voice_ip_comm/cucm/security/15_0/cucm_b_security-guide-release-15/cucm_m_phone-security_reorg.html
+
+  # ------------------------------------------------------------------ 3
+  - id: clcor-qz-15-03
+    objective: "1.1.8"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Twenty phones were moved from a Unified CM cluster that no longer exists to a Unified CM 15 cluster. They refuse the configuration files of the new cluster. New phones on the same switch and in the same VLAN register normally. Nothing was prepared before the move.
+
+        What should the administrator do?
+    body:
+      options:
+        - { id: a, text: { en: "Delete the trust list (ITL) on the moved phones" } }
+        - { id: b, text: { en: "Enable mixed mode on the new cluster" } }
+        - { id: c, text: { en: "Move the phones to another voice VLAN" } }
+        - { id: d, text: { en: "Give the moved phones a non-secure security profile" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The moved phones keep the Initial Trust List (ITL) of their old cluster. They don't know the signer of the new files, and the servers that could confirm it are gone. A phone without a trust list accepts the first ITL that it receives, which is why new phones have no problem.
+      options:
+        b: { en: "Mixed mode permits encrypted calls. The phones would still refuse files signed by a cluster that they don't trust." }
+        c: { en: "New phones register in this VLAN, so the network path is good." }
+        d: { en: "The profile is part of the configuration that the phones refuse." }
+    references:
+      - title: "Security Guide for Cisco Unified Communications Manager, Release 15 and SUs - Default Security"
+        url: https://www.cisco.com/c/en/us/td/docs/voice_ip_comm/cucm/security/15_0/cucm_b_security-guide-release-15/cucm_m_default-security-setup_su2_reorg.html
+
+  # ------------------------------------------------------------------ 4
+  - id: clcor-qz-15-04
+    objective: "1.4.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        CUBE sends calls to a partner company through dial peer 300, shown in the exhibit. Some calls continue without encryption, because one device of the partner doesn't support SRTP. A new policy says that a call to this partner must fail rather than continue in the clear.
+
+        What should be changed on dial peer 300?
+    exhibits:
+      - id: ex1
+        title: { en: "Dial peer to the partner" }
+        body: |
+          ```text
+          dial-peer voice 300 voip
+           session protocol sipv2
+           session target ipv4:192.0.2.80
+           session transport tcp tls
+           srtp
+           srtp fallback
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Remove the command `srtp`" } }
+        - { id: b, text: { en: "Add a list of stronger SRTP crypto suites" } }
+        - { id: c, text: { en: "Remove the command `srtp fallback`" } }
+        - { id: d, text: { en: "Remove `tls` from the transport" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          With `srtp fallback`, CUBE lets a call continue in RTP when the other side doesn't support SRTP. Without this command, the call fails. Fallback favors availability, and refusal favors confidentiality: here the policy chooses the second.
+      options:
+        a: { en: "The dial peer would then use plain RTP, which is the opposite of the policy." }
+        b: { en: "The device has no SRTP at all. With fallback still permitted, its calls would continue in RTP." }
+        d: { en: "This would expose the signaling and the keys. It doesn't change the fallback of the media." }
+    references:
+      - title: "Cisco Unified Border Element Configuration Guide - Cisco IOS XE 17.6 Onwards - SRTP-RTP Internetworking"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/voice/cube/ios-xe/config/ios-xe-book/m_voi-srtp-rtp-int.html
+      - title: "Cisco Unified Border Element Configuration Guide - Cisco IOS XE 17.6 Onwards - SRTP-SRTP Interworking"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/voice/cube/ios-xe/config/ios-xe-book/cube_m_srtp-srtp-interworking.html
+
+  # ------------------------------------------------------------------ 5
+  - id: clcor-qz-15-05
+    objective: "1.4.5"
+    difficulty: 2
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        CUBE exchanges SRTP calls with four partners. Until now it used its default list of four crypto suites. The administrator wants to apply the shorter list of the exhibit to all the partners. No fallback to RTP is configured.
+
+        Which partner can no longer exchange calls with CUBE?
+    exhibits:
+      - id: ex1
+        title: { en: "New list and suites of the partners" }
+        body: |
+          ```text
+          voice class srtp-crypto 10
+           crypto 1 AEAD_AES_256_GCM
+           crypto 2 AES_CM_128_HMAC_SHA1_80
+
+          Partner   Supported suites
+          A         AEAD_AES_256_GCM, AEAD_AES_128_GCM
+          B         AES_CM_128_HMAC_SHA1_80, AES_CM_128_HMAC_SHA1_32
+          C         AEAD_AES_128_GCM, AES_CM_128_HMAC_SHA1_32
+          D         AEAD_AES_128_GCM, AES_CM_128_HMAC_SHA1_80
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Partner A" } }
+        - { id: b, text: { en: "Partner B" } }
+        - { id: c, text: { en: "Partner C" } }
+        - { id: d, text: { en: "Partner D" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          One common suite is enough, whatever its position in the two lists. Partner C knows only the two suites that the new list leaves out. Its calls have no common suite, and without fallback they fail.
+      options:
+        a: { en: "`AEAD_AES_256_GCM` is common to both sides." }
+        b: { en: "`AES_CM_128_HMAC_SHA1_80` is common to both sides." }
+        d: { en: "`AES_CM_128_HMAC_SHA1_80` is common to both sides." }
+    references:
+      - title: "Cisco Unified Border Element Configuration Guide - Cisco IOS XE 17.6 Onwards - SRTP-SRTP Interworking"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/voice/cube/ios-xe/config/ios-xe-book/cube_m_srtp-srtp-interworking.html
+      - title: "RFC 4568: Session Description Protocol (SDP) Security Descriptions for Media Streams"
+        url: https://www.rfc-editor.org/rfc/rfc4568.txt
+
+  # ------------------------------------------------------------------ 6
+  - id: clcor-qz-15-06
+    objective: "1.4.5"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Calls go from phones of a Unified CM 15 cluster through a SIP trunk to CUBE. The phones have an encrypted security profile, and the signaling of the trunk uses TLS. An engineer finds a different cause for each of four problems.
+
+        Match each cause to the problem that it explains. One cause isn't used.
+    body:
+      reuse: false
+      items:
+        - { id: fw, text: { en: "A firewall blocks the UDP ports of the media in one direction." } }
+        - { id: lsc, text: { en: "The phone has an LSC, and not the certificate of its manufacturer." } }
+        - { id: key, text: { en: "The receiver holds another key than the one that the sender uses." } }
+        - { id: trunk, text: { en: "The trunk doesn't have the option **SRTP Allowed**." } }
+        - { id: suite, text: { en: "The offer and the other side have no crypto suite in common." } }
+      targets:
+        - { id: t1, text: { en: "The INVITE offers SRTP, and the answer is `488 Not Acceptable Here`." } }
+        - { id: t2, text: { en: "The audio is good in both directions, but the phone shows no lock." } }
+        - { id: t3, text: { en: "SRTP is agreed. All packets arrive, but one side hears nothing." } }
+        - { id: t4, text: { en: "SRTP is agreed. One side hears nothing and receives no packet." } }
+    answer:
+      mapping:
+        t1: suite
+        t2: trunk
+        t3: key
+        t4: fw
+    explanation:
+      correct:
+        en: |
+          First ask whether the call is refused, unencrypted or silent. A refusal of the offer points to the suites. Good audio without a lock means that a part of the path uses RTP. With silence, look at the packets: if they arrive, the receiver rejects them because the check with its key fails. If they don't arrive, the fault is in the network, not in SRTP.
+      options:
+        lsc: { en: "An LSC is the certificate that Cisco recommends for the phones. It explains none of these problems." }
+    references:
+      - title: "Security Guide for Cisco Unified Communications Manager, Release 15 and SUs - Trunk and Gateway SIP Security"
+        url: https://www.cisco.com/c/en/us/td/docs/voice_ip_comm/cucm/security/15_0/cucm_b_security-guide-release-15/cucm_m_trunk-and-gateway-sip-security_reog.html
+      - title: "RFC 4568: Session Description Protocol (SDP) Security Descriptions for Media Streams"
+        url: https://www.rfc-editor.org/rfc/rfc4568.txt
+
+  # ------------------------------------------------------------------ 7
+  - id: clcor-qz-15-07
+    objective: "1.1.8"
+    difficulty: 3
+    status: draft
+    type: multi
+    shuffle: false
+    stem:
+      en: |
+        A company reviews the security design of a new Unified CM 15 system. It has two requirements:
+
+        - Nobody on the network can read the signaling, the media or the directory data.
+        - Phones accept only files signed by their own cluster.
+
+        Based on the exhibit, which three points must be corrected? (Choose three.)
+    exhibits:
+      - id: ex1
+        title: { en: "Security design" }
+        body: |
+          ```text
+          Point 1  Expressway-E: certificate signed by a public CA.
+          Point 2  LDAP directory: global catalog on port 3268.
+          Point 3  Phones and Webex App with OAuth support: SIP OAuth
+                   mode, encrypted security profile.
+          Point 4  Phones without OAuth support: mixed mode, LSC,
+                   Device Security Mode "Authenticated".
+          Point 5  SIP trunk to CUBE: encrypted profile (TLS),
+                   SRTP Allowed selected.
+          Point 6  Parameter "Prepare Cluster for Rollback to pre-8.0":
+                   True, permanently.
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Point 1" } }
+        - { id: b, text: { en: "Point 2" } }
+        - { id: c, text: { en: "Point 3" } }
+        - { id: d, text: { en: "Point 4" } }
+        - { id: e, text: { en: "Point 5" } }
+        - { id: f, text: { en: "Point 6" } }
+    answer: { optionIds: [b, d, f] }
+    explanation:
+      correct:
+        en: |
+          Port 3268 carries the directory data in the clear: the secure port of the global catalog is 3269. The mode *Authenticated* checks the integrity of the signaling but encrypts neither signaling nor media, so these phones need *Encrypted*. The rollback parameter gives the phones an ITL with empty sections, and they then accept unsigned files. It serves for a migration, not for normal operation.
+      options:
+        a: { en: "A public authority is the recommended signer, because devices on the Internet already trust it." }
+        c: { en: "SIP OAuth with an encrypted profile protects signaling and media, without an LSC on each device." }
+        e: { en: "TLS protects the signaling and the keys that it carries, and SRTP protects the media." }
+    references:
+      - title: "Preferred Architecture for Cisco Collaboration 15 On-Premises Deployments, Design Overview"
+        url: https://www.cisco.com/c/dam/en/us/td/docs/solutions/PA/overview/15x/clbpa15x.pdf
+      - title: "Security Guide for Cisco Unified Communications Manager, Release 15 and SUs - Default Security"
+        url: https://www.cisco.com/c/en/us/td/docs/voice_ip_comm/cucm/security/15_0/cucm_b_security-guide-release-15/cucm_m_default-security-setup_su2_reorg.html
+
+  # ------------------------------------------------------------------ 8
+  - id: clcor-qz-15-08
+    objective: "1.1.8"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Unified CM 15 cluster (15SU2) is in mixed mode. All its phones support TLS 1.3. The administrator raises the minimum TLS version of the cluster from 1.2 to 1.3. One group of phones no longer registers.
+
+        The minimum version must stay at 1.3, and the signaling of every group in the exhibit must stay at least as protected as before. What should be done?
+    exhibits:
+      - id: ex1
+        title: { en: "Phone groups before the change" }
+        body: |
+          ```text
+          Group        Device Security Mode   Certificate
+          Offices      Encrypted              LSC, valid
+          Workshop     Authenticated          LSC, valid
+          Reception    Encrypted              LSC, valid
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Give the Workshop phones a new LSC" } }
+        - { id: b, text: { en: "Give the Workshop phones the Encrypted mode" } }
+        - { id: c, text: { en: "Give the Workshop phones the Non Secure mode" } }
+        - { id: d, text: { en: "Delete the trust list of the Offices phones" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          With a minimum version of 1.3, phones in the *Authenticated* mode don't register. This mode uses TLS with an integrity check but without encryption, and Unified CM can't use it with TLS 1.3. The Workshop phones already have a valid certificate, so the *Encrypted* mode is possible. It keeps the integrity check and adds encryption.
+      options:
+        a: { en: "Their certificate is valid. A new one doesn't change the security mode." }
+        c: { en: "They would register over TCP, but their signaling would lose the integrity check that it had." }
+        d: { en: "The Offices phones use the Encrypted mode, which works with TLS 1.3. Nothing points to their trust list." }
+    references:
+      - title: "Security Guide for Cisco Unified Communications Manager, Release 15 and SUs - TLS Setup"
+        url: https://www.cisco.com/c/en/us/td/docs/voice_ip_comm/cucm/security/15_0/cucm_b_security-guide-release-15/cucm_m_tls-setup.html
+      - title: "Security Guide for Cisco Unified Communications Manager, Release 15 and SUs - Phone Security"
+        url: https://www.cisco.com/c/en/us/td/docs/voice_ip_comm/cucm/security/15_0/cucm_b_security-guide-release-15/cucm_m_phone-security_reorg.html
+
+  # ------------------------------------------------------------------ 9
+  - id: clcor-qz-15-09
+    objective: "1.4.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A phone calls CUBE through Unified CM 15. The offer in the exhibit carries the keys of the phone. The text in parentheses stands for each key. One party hears nothing, and the engineer wants to test by hand whether the packets sent by the phone can be decrypted.
+
+        Which key must the engineer use for these packets?
+    exhibits:
+      - id: ex1
+        title: { en: "Offer and answer" }
+        body: |
+          ```text
+          Offer to CUBE (phone)
+          m=audio 24580 RTP/SAVP 0 101
+          a=crypto:1 AEAD_AES_128_GCM inline:(key K1)
+          a=crypto:2 AES_CM_128_HMAC_SHA1_80 inline:(key K2)
+
+          Answer from CUBE
+          m=audio 8126 RTP/SAVP 0 101
+          a=crypto:2 AES_CM_128_HMAC_SHA1_80 inline:(key K3)
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "K1, because it is in the first line of the offer" } }
+        - { id: b, text: { en: "K3, because the answer decides the key of the call" } }
+        - { id: c, text: { en: "K2 and K3, because the two halves form one key" } }
+        - { id: d, text: { en: "K2, because the answer chose line 2 of the offer" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The answer takes line 2, which fixes the suite for both directions. In this method, each side gives in its SDP the key of the packets that it sends itself. The packets of the phone therefore use the key of the phone in the chosen line, K2. The packets of CUBE use K3.
+      options:
+        a: { en: "The answer didn't choose line 1, so neither its suite nor its key is used." }
+        b: { en: "The answer decides the suite. K3 is the key of CUBE, for the packets that CUBE sends." }
+        c: { en: "The two keys aren't combined. Each protects one direction." }
+    references:
+      - title: "RFC 4568: Session Description Protocol (SDP) Security Descriptions for Media Streams"
+        url: https://www.rfc-editor.org/rfc/rfc4568.txt
+
+  # ------------------------------------------------------------------ 10
+  - id: clcor-qz-15-10
+    objective: "1.4.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Calls go from Unified CM 15 through CUBE to a telephone provider, which supports only RTP. The audio is good. A tester captures the traffic between Unified CM and CUBE, reads the SRTP keys in the SIP messages and listens to the calls.
+
+        The certificates of both sides are ready, and the ports will be adapted. Based on the exhibit, which two changes protect the calls between Unified CM and CUBE? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Trunk and dial peers" }
+        body: |
+          ```text
+          SIP trunk on Unified CM
+            Security profile    Non Secure, TCP
+            SRTP Allowed        selected
+
+          CUBE
+          dial-peer voice 100 voip
+           description To Unified CM
+           session transport tcp
+           srtp
+          dial-peer voice 200 voip
+           description To the provider
+           session transport tcp
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Add the command `srtp` to dial peer 200" } }
+        - { id: b, text: { en: "Set `session transport tcp tls` on dial peer 100" } }
+        - { id: c, text: { en: "Clear **SRTP Allowed** on the trunk of Unified CM" } }
+        - { id: d, text: { en: "Assign an encrypted TLS profile to the SIP trunk" } }
+        - { id: e, text: { en: "Add `srtp fallback` to dial peer 100 of CUBE" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          The media is already encrypted on this leg, but SIP carries its keys in readable messages. TLS must protect the signaling, and both ends must use it: the security profile of the trunk on Unified CM, and the transport of dial peer 100 on CUBE. CUBE continues to translate between SRTP inside and RTP toward the provider.
+      options:
+        a: { en: "The provider supports only RTP. This leg isn't the one that the tester captured." }
+        c: { en: "The media would then be in the clear, so listening would need no key." }
+        e: { en: "Fallback permits calls in RTP. It adds no protection for the keys." }
+    references:
+      - title: "Security Guide for Cisco Unified Communications Manager, Release 15 and SUs - Trunk and Gateway SIP Security"
+        url: https://www.cisco.com/c/en/us/td/docs/voice_ip_comm/cucm/security/15_0/cucm_b_security-guide-release-15/cucm_m_trunk-and-gateway-sip-security_reog.html
+      - title: "Cisco Unified Border Element Configuration Guide - Cisco IOS XE 17.6 Onwards - SIP TLS Support"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/voice/cube/ios-xe/config/ios-xe-book/m_sip_tls_support_cube.html
