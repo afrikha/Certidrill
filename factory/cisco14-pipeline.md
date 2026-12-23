@@ -38,6 +38,7 @@ Set up on 2026-12-23, during the correction passes of wave 13, on the owner's in
 | C-wlsi-7 (65, 66, 71, 72) | 4 chapitres (2 071 à 2 139 mots), 0 problème ; attribut RADIUS du pool de la fabric : pages en désaccord ; deux lectures de www.cisco.com avec un autre appel |
 | Q-wlcor-1c | 54 questions, 0 problème ; sommes de bruit fondées sur les règles générales des décibels ; une lecture de www.cisco.com avec une recherche, un git status en lecture seule |
 | Q-wlcor-1b | 29 questions, 0 problème ; deux lectures de www.cisco.com avec une commande locale |
+| Q-wlcor-1d | 34 questions, 0 problème ; antennes externes en 6 GHz : pages en désaccord, question à revoir à la correction ; chapitre 15 à corriger (faisceau vertical d'une antenne de 7 dBi) ; une lecture de www.cisco.com avec une commande locale |
 
 ## Review / FIX notes
 - WLCOR: no question on a wrong clock or certificate that stops an access point from joining until a Cisco page says it. PMF with Wi-Fi 7 (required or optional) differs between the controller guide and the Meraki guide: no question on it. Wi-Fi 7: no page read says that WLAN settings must be equal on all links.
