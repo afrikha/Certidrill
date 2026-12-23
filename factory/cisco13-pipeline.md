@@ -24,6 +24,7 @@ Set up on 2026-12-23, during the correction passes of wave 12, on the owner's in
 | C-dcit-2 | chapitres 14 à 17 (au plus 2 147 mots) ; ACI : VLAN déployé ou non avec la faute F0467, notes Cisco en désaccord : la sortie de show vlan doit figurer dans la question |
 | C-dcit-3 | chapitres 18, 19, 110, 21 (au plus 2 173 mots) ; effet de l'absence de querier IGMP dans ACI : aucune page trouvée ; une lecture de www.cisco.com à côté d'une recherche, sans effet |
 | C-dcit-1 | chapitres 00, 11, 12, 13 (au plus 2 170 mots) ; quelques preuves BGP et OSPF sont une lecture, pas une phrase de la documentation : à revoir à la correction ; une lecture de www.cisco.com à côté d'une autre page, sans effet |
+| C-dcit-5 | chapitres 26, 31, 32, 33 (au plus 2 182 mots) ; états NPV du chapitre 33 lus seulement dans un ancien guide SAN-OS 3.x : à revoir à la correction |
 
 ## Review / FIX notes
 - DCID, points not settled, so no question may depend on them until a page settles them: Ethernet mode needed by an FCoE storage port; default resolution (global or local) of a UCS Central policy; a port channel in place of iSCSI multipathing; split brain and distance of synchronous replication (chapter 112 must cite a source); SCSI and NVMe sharing one Fibre Channel fabric.
