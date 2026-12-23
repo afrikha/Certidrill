@@ -32,6 +32,7 @@ Set up on 2026-12-23, during the correction passes of wave 14, on the owner's in
 | C-clcor-6 (ch. 36–39) | Quatre chapitres, 0 problème, cours CLCOR complet (41 chapitres) ; en-têtes exacts envoyés par Unity Connection non trouvés chez Cisco, pas de question ; trois écarts de lecture sur www.cisco.com |
 | C-clhct-2 (ch. 14–17) | Quatre chapitres, 0 problème ; noms exigés dans le certificat d’un trunk SRV : deux pages en désaccord, le cours conseille de mettre tous les noms |
 | Q-clcor-4a | 55 questions, 0 problème ; valeur par défaut de direct-inward-dial : deux pages en désaccord, réglage montré dans l’énoncé ; un écart de lecture sur www.cisco.com |
+| Q-clcor-1a | 59 questions, 0 problème ; abonnés actif/actif (PA 15) contre 100:0 (design 14) : la question ne demande que l’effet |
 
 ## Review / FIX notes
 - CLCOR: 41 chapters accepted (telephony starts from zero). Chapter 11 owns the general vocabulary; the other chapters define a term in a few words and refer to it. The order of partitions as a tie-breaker, and the closest match with an urgent pattern, need a page that opens today (A-clcor, section 'Read today'): until then, no question rests on them. The SRND 12 pages open on a landing page: don't cite them.
@@ -39,3 +40,4 @@ Set up on 2026-12-23, during the correction passes of wave 14, on the owner's in
 - CLCOR chapter 25 to correct in the correction pass: section dtmf-negotiation gives the order out-of-band then rtp-nte (CUBE guide); tech note 200412 says that with KPML and NTE both negotiated the gateway uses NTE. No question on the order between KPML and rtp-nte.
 - CLCOR ch. 33 et 34, ajouts facultatifs proposés par Q-clcor-3b (à voir au FIX) : ordre discard, mask, prefix ; modification d’un pattern qui remet à zéro le trunk visé ; Run On All Active Unified CM Nodes.
 - CLCOR ch. 41 à 43 : compléments listés dans factory/reports/Q-clcor-4a.md (fin de pattern sans $, dial-peer hunt 2, dial-peer group indisponible, priorité du voice port, codec transparent), à reprendre au FIX.
+- CLCOR ch. 12, 13 et 15 : compléments listés dans factory/reports/Q-clcor-1a.md (choix du chemin par poids cumulé, appel en cours lors d’une bascule, certificat CAPF dans l’ITL), à reprendre au FIX.
