@@ -46,6 +46,7 @@ Set up on 2026-12-23, during the correction passes of wave 12, on the owner's in
 | Q-dcid-3b | 50 questions, 0 problème ; cinq questions proches des lots 3a et 2b, listées dans le rapport |
 | Q-dcid-3c | 44 questions, 0 problème ; domaine stockage complet (137 questions) |
 | Q-dcit-1c | 60 questions, 0 problème ; domaine réseau complet (171 questions) ; formulation « Optimized Flood » du chapitre 19 à corriger ; une lecture de www.cisco.com à côté d'une commande locale, sans effet |
+| Q-dcid-4b | 42 questions, 0 problème ; un identifiant lu comme booléen (« off ») renommé ; effet d'une politique UCS partagée sur les profils issus d'un modèle initial à établir |
 
 ## Review / FIX notes
 - DCID, points not settled, so no question may depend on them until a page settles them: Ethernet mode needed by an FCoE storage port; default resolution (global or local) of a UCS Central policy; a port channel in place of iSCSI multipathing; split brain and distance of synchronous replication (chapter 112 must cite a source); SCSI and NVMe sharing one Fibre Channel fabric.
