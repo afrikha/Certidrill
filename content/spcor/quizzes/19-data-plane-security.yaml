@@ -1,0 +1,361 @@
+chapter: 19-data-plane-security
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: spcor-qz-19-01
+    objective: "1.7.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A provider activates uRPF (unicast reverse path forwarding) on an interface.
+
+        What does the router now do with each packet that arrives there?
+    body:
+      options:
+        - { id: a, text: { en: "It compares the TTL of the packet with a minimum value" } }
+        - { id: b, text: { en: "It looks for a second path to the destination address" } }
+        - { id: c, text: { en: "It asks the sender to prove its address with a key" } }
+        - { id: d, text: { en: "It looks up the source address in its routes" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "uRPF uses the forwarding table in reverse: it searches the route back to the source. If the result doesn't satisfy the chosen mode, the packet is dropped as probably forged."
+      options:
+        a: { en: "This is TTL security, which protects protocol sessions of the router itself." }
+        b: { en: "The destination is looked up as usual, to forward the packet. uRPF adds a check of the source." }
+        c: { en: "uRPF has no exchange with the sender. The router decides alone, with its own table." }
+    references:
+      - title: "IP Addresses and Services Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing Cisco Express Forwarding [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/ip-addresses/configuration/guide/b-ip-addresses-cg-asr9000-26xx/Implementing-cisco-express-forwarding.html
+
+  # ------------------------------------------------------------------ 2
+  - id: spcor-qz-19-02
+    objective: "1.7.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Two routers protect their common link with MACsec and a pre-shared key.
+
+        Which key encrypts the data frames, and where does it come from?
+    body:
+      options:
+        - { id: a, text: { en: "The CAK, which the engineer writes in the keychain" } }
+        - { id: b, text: { en: "The SAK, which the key server creates and distributes" } }
+        - { id: c, text: { en: "The CKN, which is the same on the two routers" } }
+        - { id: d, text: { en: "The public key, which each router sends in its certificate" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The two routers recognize each other with the pre-shared CAK and elect a key server. The key server then creates the SAK, the key that encrypts the data, and gives it to its neighbor."
+      options:
+        a: { en: "The CAK is the long-term secret. It protects the agreement between the routers, not the data frames themselves." }
+        c: { en: "The CKN is the name of the CAK. A name isn't a secret and encrypts nothing." }
+        d: { en: "The stem describes a pre-shared key, so no certificate is used here." }
+    references:
+      - title: "System Security Configuration Guide for Cisco ASR 9000 Series Routers - Configure MACSec"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/system-security/configuration/guide/b-system-security-cg-asr9000-26xx/implementing-macsec-encryption.html
+
+  # ------------------------------------------------------------------ 3
+  - id: spcor-qz-19-03
+    objective: "1.7.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        PE2 (IOS XR, address 198.51.100.1) receives the Internet traffic of the customers from the peer 198.51.100.2. An engineer applies the ACL of the exhibit to the packets that enter from this peer, to protect PE2 and the core (10.0.0.0/8). The BGP session stays up, but the customers no longer receive anything from this peer.
+
+        What is the cause?
+    exhibits:
+      - id: ex1
+        title: { en: "ACL on the interface of PE2 toward the peer (IOS XR)" }
+        body: |
+          ```text
+          ipv4 access-list INFRA-IN
+           10 permit tcp host 198.51.100.2 host 198.51.100.1 eq 179
+           20 permit tcp host 198.51.100.2 eq 179 host 198.51.100.1
+           30 deny ipv4 any host 198.51.100.1
+           40 deny ipv4 any 10.0.0.0 0.255.255.255
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The customers' traffic reaches the implicit deny at the end" } }
+        - { id: b, text: { en: "Entry 30 drops the packets that PE2 should forward to the customers" } }
+        - { id: c, text: { en: "Entry 40 drops the packets that cross the core toward the customers" } }
+        - { id: d, text: { en: "Entries 10 and 20 let only one of the two BGP directions pass" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "The packets toward the customers match none of the four entries, and everything that isn't permitted is denied at the end. An infrastructure ACL needs a last entry such as `permit ipv4 any any` for the transit traffic."
+      options:
+        b: { en: "Entry 30 matches only packets whose destination is PE2's own address. The packets of the customers have other destinations." }
+        c: { en: "Entry 40 matches a destination in 10.0.0.0/8. Packets that only cross the core keep the customer's address as their destination." }
+        d: { en: "The session is up, and the two entries cover both cases of the TCP connection. They don't concern the customers' packets." }
+    references:
+      - title: "IP Addresses and Services Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing Access Lists and Prefix Lists [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/ip-addresses/configuration/guide/b-ip-addresses-cg-asr9000-26xx/Implementing-access-lists-and-prefix-lists.html
+
+  # ------------------------------------------------------------------ 4
+  - id: spcor-qz-19-04
+    objective: "1.7.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        PE9 runs IOS XE. The customer behind GigabitEthernet0/0/1 owns 203.0.113.0/24 and has a second link to another PE. The best route of PE9 to 203.0.113.0/24 now goes through the core. A packet from 203.0.113.7 arrives on GigabitEthernet0/0/1, which has the configuration of the exhibit.
+
+        What does PE9 do with the packet?
+    exhibits:
+      - id: ex1
+        title: { en: "Extract of the configuration of PE9 (IOS XE)" }
+        body: |
+          ```text
+          access-list 120 permit ip 203.0.113.0 0.0.0.255 any
+          !
+          interface GigabitEthernet0/0/1
+           ip verify unicast source reachable-via rx 120
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "It drops the packet, because strict mode never makes an exception" } }
+        - { id: b, text: { en: "It drops the packet, because the list replaces the routing table" } }
+        - { id: c, text: { en: "It forwards the packet, because the strict check succeeds" } }
+        - { id: d, text: { en: "It forwards the packet, because the list permits it" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "The best route to the source uses another interface, so the strict check fails. The router then reads the access list, and its `permit` lets the packet pass. This is one way to keep strict mode with a customer whose routing isn't symmetric."
+      options:
+        a: { en: "An access list at the end of the command is precisely the place for exceptions." }
+        b: { en: "The routing table is consulted first. The list is read only when the check fails, and here it permits the source." }
+        c: { en: "Strict mode wants the route to the source to use the interface of arrival. Here it goes through the core." }
+    references:
+      - title: "Cisco IOS Interface and Hardware Component Command Reference - I through K [Cisco 4000 Series Integrated Services Routers] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/interface/command/ir-cr-book/ir-i1.html
+
+  # ------------------------------------------------------------------ 5
+  - id: spcor-qz-19-05
+    objective: "1.7.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A flood toward 203.0.113.10 disturbs all the customers of a provider. A trigger router can start a destination-based black hole on all the edge routers. The customer of 203.0.113.10 owns 203.0.113.0/24, uses the whole block and accepts that the attacked server is offline for an hour.
+
+        Which prefix should the trigger router announce?
+    body:
+      options:
+        - { id: a, text: "203.0.113.0/24" }
+        - { id: b, text: "203.0.113.0/28" }
+        - { id: c, text: "203.0.113.10/32" }
+        - { id: d, text: "0.0.0.0/0" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "A destination-based black hole drops all the traffic toward the announced prefix, good and bad. The /32 limits the loss to the server that is attacked. It is also the most specific route, so it wins against the customer's /24."
+      options:
+        a: { en: "The whole block of the customer would be unreachable, for one attacked address." }
+        b: { en: "This prefix covers .0 to .15. Fifteen addresses would be cut off for nothing." }
+        d: { en: "The default route would lead to Null0 for every destination without a more specific route. The customer's /24 would still attract the flood." }
+    references:
+      - title: "RFC 5635: Remote Triggered Black Hole Filtering with Unicast Reverse Path Forwarding (uRPF)"
+        url: https://www.rfc-editor.org/rfc/rfc5635.txt
+
+  # ------------------------------------------------------------------ 6
+  - id: spcor-qz-19-06
+    objective: "1.7.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A customer receives a flood of UDP packets with one source address, 192.0.2.53. The provider starts a source-based black hole for 192.0.2.53/32 on all its edge routers, which run uRPF in loose mode. The flood stops. Some minutes later, many other customers report that they can no longer resolve names: 192.0.2.53 is the public DNS server that they use, outside the provider's network.
+
+        What explains the complaints?
+    body:
+      options:
+        - { id: a, text: { en: "Loose uRPF drops the packets of sources that have no symmetric route" } }
+        - { id: b, text: { en: "The attacker had forged the address of a useful server" } }
+        - { id: c, text: { en: "A source-based black hole also cuts off the victim of the attack" } }
+        - { id: d, text: { en: "The black hole route has left the AS and reached the DNS server" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "A source-based black hole drops everything from the announced address and everything toward it. If the attacker writes the address of a useful server in the packets, the provider cuts off this server itself. Check whether the sources can be forged before you choose this reaction."
+      options:
+        a: { en: "Loose mode only wants a valid route, by any interface. Asymmetric routing is no problem for it." }
+        c: { en: "The victim stays reachable for all the other sources. This is the advantage of the source-based form." }
+        d: { en: "Nothing shows this. The packets toward 192.0.2.53 are already lost on the provider's edge routers." }
+    references:
+      - title: "RFC 5635: Remote Triggered Black Hole Filtering with Unicast Reverse Path Forwarding (uRPF)"
+        url: https://www.rfc-editor.org/rfc/rfc5635.txt
+
+  # ------------------------------------------------------------------ 7
+  - id: spcor-qz-19-07
+    objective: "1.7.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        PE1 (IOS XR) has four customer interfaces with uRPF, as the exhibit shows. On each of them, a compromised machine sends a packet with the forged source address 192.0.2.50.
+
+        On which interface does the packet pass the uRPF check?
+    exhibits:
+      - id: ex1
+        title: { en: "uRPF modes and routes of PE1 (IOS XR)" }
+        body: |
+          ```text
+          Interface                 ipv4 verify unicast source reachable-via
+          GigabitEthernet0/0/0/1    any
+          GigabitEthernet0/0/0/2    rx allow-default
+          GigabitEthernet0/0/0/3    any allow-default
+          GigabitEthernet0/0/0/4    rx
+
+          Prefix                    Next interface
+          0.0.0.0/0                 HundredGigE0/0/0/7
+          198.51.100.0/24           GigabitEthernet0/0/0/1
+          203.0.113.0/24            GigabitEthernet0/0/0/4
+          ```
+    body:
+      options:
+        - { id: a, text: "GigabitEthernet0/0/0/1" }
+        - { id: b, text: "GigabitEthernet0/0/0/2" }
+        - { id: c, text: "GigabitEthernet0/0/0/3" }
+        - { id: d, text: "GigabitEthernet0/0/0/4" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "Only the default route matches 192.0.2.50. With `any allow-default`, the default route is enough, and the interface doesn't matter. This interface therefore accepts almost every forged address."
+      options:
+        a: { en: "Without `allow-default`, a default route doesn't count. PE1 has no other route to this source, so the packet is dropped." }
+        b: { en: "In strict mode, the default route counts only for packets that arrive through its interface, HundredGigE0/0/0/7." }
+        d: { en: "Strict mode without the option wants a more specific route through GigabitEthernet0/0/0/4. The only one there is 203.0.113.0/24." }
+    references:
+      - title: "IP Addresses and Services Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing Cisco Express Forwarding [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/ip-addresses/configuration/guide/b-ip-addresses-cg-asr9000-26xx/Implementing-cisco-express-forwarding.html
+
+  # ------------------------------------------------------------------ 8
+  - id: spcor-qz-19-08
+    objective: "1.7.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 and R2 run IOS XR. An engineer activates MACsec on their common link, and customers then report that large file transfers fail through it. The exhibit shows what the engineer measures on R1 and R2.
+
+        What should the engineer do on the two interfaces?
+    exhibits:
+      - id: ex1
+        title: { en: "Measurements after the activation of MACsec" }
+        body: |
+          ```text
+          MACsec session              Secured, one peer on each side
+          Security policy             must-secure
+          Interface MTU               1514 bytes, unchanged
+          Ping, 100-byte packets      100 % success
+          Ping, 1500-byte packets     0 % success (100 % before MACsec)
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Raise the MTU by at least 32 bytes, for the header and the code of MACsec" } }
+        - { id: b, text: { en: "Change the policy to should-secure, so that large packets pass in the clear" } }
+        - { id: c, text: { en: "Add a fallback keychain, which protects the packets that the first key refuses" } }
+        - { id: d, text: { en: "Lower the key server priority on R1, so that R2 receives a new data key" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "MACsec adds 32 bytes to each frame. A 1500-byte packet already filled the MTU of 1514 bytes, so the protected frame no longer fits. An MTU of 1546 bytes at both ends gives the place back. The small packets show that the keys are right."
+      options:
+        b: { en: "With should-secure, clear traffic passes only while no session is secured. The session is secured, so large packets would still be encrypted, and too long." }
+        c: { en: "A fallback keychain helps when the main keys don't match. The session is secured, and the loss depends on the size." }
+        d: { en: "The priority decides which router creates the data key. The current key works, as the small packets show." }
+    references:
+      - title: "System Security Configuration Guide for Cisco ASR 9000 Series Routers - Configure MACSec"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/system-security/configuration/guide/b-system-security-cg-asr9000-26xx/implementing-macsec-encryption.html
+
+  # ------------------------------------------------------------------ 9
+  - id: spcor-qz-19-09
+    objective: "1.7.3"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        The trigger router T1 and the edge routers run IOS XR, and their black hole policies are already configured. The server 203.0.113.10 is attacked, and the provider sacrifices it until the attack is over.
+
+        Which five events happen, from the decision to the return to normal? To answer, move the five events from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: discard, text: { en: "The edge routers recognize the community and set the next hop to discard." } }
+        - { id: remove, text: { en: "The engineer removes the static route, and T1 withdraws the BGP route." } }
+        - { id: urpf, text: { en: "The edge routers check the source of each packet with loose uRPF." } }
+        - { id: static, text: { en: "The engineer adds a tagged static route for 203.0.113.10/32 on T1." } }
+        - { id: peers, text: { en: "The edge routers announce the /32 to the neighboring ASes." } }
+        - { id: drop, text: { en: "The packets toward 203.0.113.10 are dropped at the edge." } }
+        - { id: ibgp, text: { en: "T1 announces the /32 in iBGP with the black hole community." } }
+    answer:
+      sequence: [static, ibgp, discard, drop, remove]
+    explanation:
+      correct:
+        en: "The tag of the static route makes the policy of T1 redistribute it with the community. The policy of the edge routers reacts to this community, and the traffic toward the server goes to Null0. The static route is the switch: when it disappears, the BGP route is withdrawn and the server is reachable again."
+      options:
+        urpf: { en: "uRPF is needed when the source of the attack is announced. Here the destination is announced." }
+        peers: { en: "The community `no-export` keeps the /32 inside the AS. The route is made for the provider's own edge routers." }
+    references:
+      - title: "Remotely triggered blackhole filtering"
+        url: https://www.cisco.com/c/en/us/td/docs/iosxr/cisco8000/bgp/bgp-config-cisco8000/r-wrapper-route-filtering-and-policy-enforcement/remotely-triggered-blackhole-filtering.html
+      - title: "RFC 5635: Remote Triggered Black Hole Filtering with Unicast Reverse Path Forwarding (uRPF)"
+        url: https://www.rfc-editor.org/rfc/rfc5635.txt
+
+  # ------------------------------------------------------------------ 10
+  - id: spcor-qz-19-10
+    objective: "1.7.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The address 198.51.100.77 attacks a customer through five edge routers of a provider. The trigger router T1 (10.0.0.9) announces 198.51.100.77/32 in iBGP with the black hole community. The exhibit shows the route to this address on each edge router, and the uRPF mode of the interface where the attack arrives.
+
+        Through which two routers does the attack still reach the customer? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "State of the five edge routers during the black hole" }
+        body: |
+          ```text
+          Router   Best route to 198.51.100.77          uRPF mode
+          PE1      198.51.100.77/32 through Null0       loose
+          PE2      198.51.100.77/32 through Null0       strict
+          PE3      198.51.100.77/32 through Null0       not configured
+          PE4      198.51.100.77/32 through 10.0.0.9    loose
+          PE5      198.51.100.77/32 through Null0       loose, with allow-default
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "PE1" }
+        - { id: b, text: "PE2" }
+        - { id: c, text: "PE3" }
+        - { id: d, text: "PE4" }
+        - { id: e, text: "PE5" }
+    answer: { optionIds: [c, d] }
+    explanation:
+      correct:
+        en: "A source-based black hole needs two things on each edge router: the route to Null0 and uRPF. PE3 has the route but doesn't check the source, so it drops only the packets toward 198.51.100.77. PE4 checks the source and finds a normal route through T1, because its policy hasn't changed the next hop. The check succeeds."
+      options:
+        a: { en: "The source leads to Null0, so the loose check fails and the packets are dropped." }
+        b: { en: "A route to Null0 never uses the interface where the packet arrives. The strict check fails too." }
+        e: { en: "The /32 to Null0 is more specific than the default route, so `allow-default` changes nothing for this source." }
+    references:
+      - title: "RFC 5635: Remote Triggered Black Hole Filtering with Unicast Reverse Path Forwarding (uRPF)"
+        url: https://www.rfc-editor.org/rfc/rfc5635.txt
+      - title: "Cisco IOS Interface and Hardware Component Command Reference - I through K [Cisco 4000 Series Integrated Services Routers] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/interface/command/ir-cr-book/ir-i1.html
