@@ -1,0 +1,395 @@
+chapter: 16-vxlan-evpn
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcit-qz-16-01
+    objective: "1.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        N9K-1 receives an EVPN type 2 route for a host behind N9K-2. VNI 10010 exists on both leaves.
+
+        What decides whether N9K-1 imports this route into VNI 10010?
+    body:
+      options:
+        - { id: a, text: { en: "The VLAN ID of the host, which must exist on N9K-1" } }
+        - { id: b, text: { en: "The route distinguisher, which must match the one of N9K-1" } }
+        - { id: c, text: { en: "The route target, which must match an import value of N9K-1" } }
+        - { id: d, text: { en: "The next hop, which must be a BGP neighbor of N9K-1" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "A leaf uses an EVPN route only if one of its route targets matches an import route target of a local VNI or VRF. When remote MAC addresses are missing although the sessions are up, the engineer compares the `RT:` values of the route with the import values of the receiving leaf."
+      options:
+        a: { en: "The VLAN ID has a local meaning only. Two leaves can map different VLANs to the same VNI." }
+        b: { en: "The route distinguisher makes routes unique in BGP. It is normally different on each leaf." }
+        d: { en: "The next hop is the VTEP address of N9K-2. It must be reachable in the underlay, but it isn't a BGP neighbor of N9K-1 when the spines relay the routes." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS VXLAN Configuration Guide, Release 10.6(x) - Configure VXLAN BGP EVPN [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/vxlan/cisco-nexus-9000-series-nx-os-vxlan-configuration-guide-release-106x/m_configuring_vxlan_bgp_evpn.html
+  # ------------------------------------------------------------------ 2
+  - id: dcit-qz-16-02
+    objective: "1.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        During a fault analysis, a technician finds the difference shown in the exhibit between two leaves of a VXLAN EVPN fabric, and wants to correct it. The rest of the EVPN configuration is the same on both leaves.
+
+        What is the effect of this difference on the hosts of VNI 10010?
+    exhibits:
+      - id: conf
+        title: { en: "Configuration of the two leaves" }
+        body:
+          en: |
+            ```text
+            N9K-1:                     N9K-2:
+            vlan 10                    vlan 110
+              vn-segment 10010           vn-segment 10010
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "None: the VLAN ID is local to each leaf, and the VNI is the same" } }
+        - { id: b, text: { en: "They can exchange unicast frames only, because ARP needs one VLAN ID" } }
+        - { id: c, text: { en: "They are in two separate segments, because the VLAN IDs differ" } }
+        - { id: d, text: { en: "They can communicate only through the L3VNI, because they are routed" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "The VNI identifies the segment in the fabric, and each leaf maps a VLAN of its own to it. VLAN 10 on one leaf and VLAN 110 on another one form a single Layer 2 segment when both use VNI 10010. The opposite case is a fault: the same VLAN with two different VNIs makes two segments."
+      options:
+        b: { en: "ARP requests are replicated in the VNI, like the other broadcast frames. The VLAN ID does not matter." }
+        c: { en: "Only different VNIs would separate them." }
+        d: { en: "The L3VNI carries the traffic between subnets. Hosts of one VNI are in the same subnet and are bridged." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS VXLAN Configuration Guide, Release 10.6(x) - Configure VXLAN BGP EVPN [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/vxlan/cisco-nexus-9000-series-nx-os-vxlan-configuration-guide-release-106x/m_configuring_vxlan_bgp_evpn.html
+  # ------------------------------------------------------------------ 3
+  - id: dcit-qz-16-03
+    objective: "1.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A virtual machine moves from N9K-1 to N9K-4. It keeps its connections to the hosts of its own subnet, but loses the other subnets. The virtual machines that started on N9K-4, in the same VLAN, reach every subnet. When the ARP cache of the moved machine is cleared, it reaches every subnet again.
+
+        Which setting should the engineer compare on the two leaves?
+    body:
+      options:
+        - { id: a, text: { en: "`route-target import` of the L2VNI" } }
+        - { id: b, text: { en: "`fabric forwarding anycast-gateway-mac`" } }
+        - { id: c, text: { en: "`mcast-group` of the L2VNI in interface nve1" } }
+        - { id: d, text: { en: "`member vni` of the L3VNI, with `associate-vrf`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "All the VTEPs must use the same virtual MAC address for the anycast gateway. If N9K-4 has another one, the moved machine keeps the gateway MAC address of N9K-1 in its ARP cache, and N9K-4 does not route its frames. The native machines of N9K-4 learned the local address, so they have no problem."
+      options:
+        a: { en: "A wrong route target would break the traffic inside the subnet between leaves, which works." }
+        c: { en: "The group carries broadcast and unknown traffic of the subnet. The failure concerns routed traffic only." }
+        d: { en: "Without the L3VNI, the native machines of N9K-4 would lose the remote subnets too." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS VXLAN Configuration Guide, Release 10.6(x) - Configure VXLAN BGP EVPN [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/vxlan/cisco-nexus-9000-series-nx-os-vxlan-configuration-guide-release-106x/m_configuring_vxlan_bgp_evpn.html
+  # ------------------------------------------------------------------ 4
+  - id: dcit-qz-16-04
+    objective: "1.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        In an iBGP fabric with one spine, no leaf learns the hosts of the new leaf N9K-3. The hosts of the other leaves are learned everywhere. The exhibit follows one route of N9K-3 and one route of N9K-2 for the same VNI.
+
+        What should the engineer correct?
+    exhibits:
+      - id: route
+        title: { en: "Route targets seen in the two type 2 routes" }
+        body:
+          en: |
+            ```text
+            Route of a host behind    On its own leaf    On SPINE-1
+            ----------------------    ---------------    --------------
+            N9K-2                     RT:65001:10010     RT:65001:10010
+            N9K-3                     RT:65001:10010     no route target
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Add `route-reflector-client` on SPINE-1 for the neighbor N9K-3" } }
+        - { id: b, text: { en: "Add `route-target both auto evpn` in the tenant VRF of N9K-3" } }
+        - { id: c, text: { en: "Add `ingress-replication protocol bgp` to the VNI on N9K-3" } }
+        - { id: d, text: { en: "Add `send-community extended` on N9K-3 for the spine neighbor" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "The route target is a BGP extended community. N9K-3 has it in its own table, but the spine receives the route without it: N9K-3 does not send extended communities to this neighbor. The route therefore matches no import value on the other leaves. The command goes under the L2VPN EVPN address family of the neighbor."
+      options:
+        a: { en: "This command decides whether the spine passes the route on. It does not remove or add a route target." }
+        b: { en: "This value concerns the routes of the VRF. The L2VNI of N9K-3 already has the right route target in its own table." }
+        c: { en: "The replication mode concerns broadcast and unknown traffic, not the communities of the type 2 routes." }
+    references:
+      - title: "Configure VXLAN - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/switches/nexus-9000-series-switches/118978-config-vxlan-00.html
+  # ------------------------------------------------------------------ 5
+  - id: dcit-qz-16-05
+    objective: "1.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        In an iBGP fabric, hosts of the same subnet communicate between all the leaves. Hosts behind N9K-2 can't reach the other subnets of VRF TENANT-A behind the other leaves. On N9K-2, L3VNI 50001 is Up, but the VRF has no /32 route of a remote host. The exhibit compares N9K-2 with a leaf that works.
+
+        Which command is missing on N9K-2?
+    exhibits:
+      - id: vrf
+        title: { en: "VRF configuration" }
+        body:
+          en: |
+            ```text
+            N9K-1:                              N9K-2:
+            vrf context TENANT-A                vrf context TENANT-A
+              vni 50001                           vni 50001
+              rd auto                             rd auto
+              address-family ipv4 unicast         address-family ipv4 unicast
+                route-target both auto              route-target both auto
+                route-target both auto evpn
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "`route-target both auto evpn` in the VRF" } }
+        - { id: b, text: { en: "`route-target import auto` in the L2VNI" } }
+        - { id: c, text: { en: "`retain route-target all` in the EVPN address family" } }
+        - { id: d, text: { en: "`fabric forwarding mode anycast-gateway` in the L3VNI SVI" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "The keyword `evpn` sets the route targets that the VRF uses for EVPN routes. Without them, N9K-2 has the EVPN routes of the remote hosts but does not bring them into the routing table of TENANT-A. The L3VNI itself is up, so its VLAN, its SVI and the NVE member line are correct."
+      options:
+        b: { en: "Traffic inside each subnet works between the leaves, so the L2VNI imports its routes." }
+        c: { en: "This command serves a spine that has no VNI of its own, in an eBGP fabric." }
+        d: { en: "This mode belongs to the SVI of a host subnet. The L3VNI SVI only needs `ip forward`, and the L3VNI is Up." }
+    references:
+      - title: "Configure VXLAN - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/switches/nexus-9000-series-switches/118978-config-vxlan-00.html
+      - title: "Cisco Nexus 9000 Series NX-OS VXLAN Configuration Guide, Release 10.6(x) - Configure VXLAN BGP EVPN [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/vxlan/cisco-nexus-9000-series-nx-os-vxlan-configuration-guide-release-106x/m_configuring_vxlan_bgp_evpn.html
+  # ------------------------------------------------------------------ 6
+  - id: dcit-qz-16-06
+    objective: "1.3.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        In a VXLAN EVPN fabric with ingress replication, the hosts behind N9K-1 have problems with hosts behind N9K-3 (VTEP address 10.0.1.13). The engineer collects evidence during five different incidents.
+
+        Drag each cause on the left to the evidence on the right that proves it. Each cause can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: mtu, text: { en: "A link of the underlay has a lower MTU than the others" } }
+        - { id: loc, text: { en: "The host is not learned on the port of its own leaf" } }
+        - { id: gw, text: { en: "The leaves use different anycast gateway MAC addresses" } }
+        - { id: ext, text: { en: "The border leaf does not advertise the external prefix" } }
+        - { id: lo, text: { en: "The NVE loopback is not advertised in the underlay" } }
+        - { id: imet, text: { en: "N9K-1 has no type 3 route from N9K-3 for this VNI" } }
+      targets:
+        - { id: t1, text: { en: "The type 2 routes of N9K-3 are in the EVPN table of N9K-1, and N9K-1 has no route to 10.0.1.13" } }
+        - { id: t2, text: { en: "N9K-1 has the MAC addresses behind N9K-3, but N9K-3 is not in its replication list: ARP requests are lost" } }
+        - { id: t3, text: { en: "The MAC address of the host is missing from `show l2route evpn mac all` on N9K-3 itself" } }
+        - { id: t4, text: { en: "A ping with the DF bit set, between the two VTEP addresses, works with 1000 bytes and fails with 1550" } }
+        - { id: t5, text: { en: "The VRF of N9K-1 has all the /32 routes of the fabric, but not 198.51.100.0/24" } }
+    answer:
+      mapping: { t1: lo, t2: imet, t3: loc, t4: mtu, t5: ext }
+    explanation:
+      correct:
+        en: "BGP uses another loopback than the NVE interface, so the EVPN routes can arrive while the VTEP address is unreachable. The ingress replication list is built from the VTEP addresses exchanged for each VNI (type 3 routes), so ARP can fail while type 2 routes are present. A host that its own leaf does not know is a local problem: VLAN, port or `vn-segment`. A size limit points to the MTU, because VXLAN adds 50 bytes. External networks need a type 5 route from the border leaf."
+      options:
+        gw: { en: "Different gateway MAC addresses affect a machine that moves to another leaf. None of the five findings shows this." }
+    references:
+      - title: "Configure VXLAN - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/switches/nexus-9000-series-switches/118978-config-vxlan-00.html
+      - title: "Cisco Nexus 9000 Series NX-OS VXLAN Configuration Guide, Release 10.6(x) - Configure VXLAN BGP EVPN [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/vxlan/cisco-nexus-9000-series-nx-os-vxlan-configuration-guide-release-106x/m_configuring_vxlan_bgp_evpn.html
+  # ------------------------------------------------------------------ 7
+  - id: dcit-qz-16-07
+    objective: "1.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The underlay of a fabric has no multicast routing, by design. In VNI 10040, the hosts of N9K-3 get no answer to their ARP requests for hosts behind N9K-1. In VNI 10030, the same leaves have no problem. The EVPN sessions and the route targets of both VNIs are correct. The exhibit shows the two leaves.
+
+        What should the engineer change?
+    exhibits:
+      - id: nve
+        title: { en: "interface nve1 (extract)" }
+        body:
+          en: |
+            ```text
+            N9K-1:                                  N9K-3:
+            member vni 10030                        member vni 10030
+              ingress-replication protocol bgp        ingress-replication protocol bgp
+            member vni 10040                        member vni 10040
+              ingress-replication protocol bgp        mcast-group 239.1.1.40
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "On N9K-1, use `mcast-group 239.1.1.40` for VNI 10040, as on N9K-3" } }
+        - { id: b, text: { en: "On both leaves, add `suppress-arp` to VNI 10040 and keep the other lines" } }
+        - { id: c, text: { en: "On N9K-3, use `ingress-replication protocol bgp` for VNI 10040" } }
+        - { id: d, text: { en: "On N9K-3, add `ip pim sparse-mode` on the loopback of nve1" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "On N9K-3, the broadcast traffic of VNI 10040 is sent to a multicast group, and no router of the underlay can replicate it. BGP EVPN ingress replication needs no multicast routing: the ingress leaf sends a unicast copy to each VTEP of the VNI. VNI 10030 proves that this mode works between the two leaves."
+      options:
+        a: { en: "Both leaves would then depend on a multicast tree that does not exist, and nothing would replicate the broadcasts of either one." }
+        b: { en: "ARP suppression answers for hosts that the leaf already knows. Unknown hosts and other broadcasts still need a working replication." }
+        d: { en: "PIM on one loopback does not create a tree: the links, the spines and an RP would need it too, against the design." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS VXLAN Configuration Guide, Release 10.6(x) - Configure VXLAN [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/vxlan/cisco-nexus-9000-series-nx-os-vxlan-configuration-guide-release-106x/m_configuring_vxlan_93x.html
+      - title: "Configure VXLAN - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/switches/nexus-9000-series-switches/118978-config-vxlan-00.html
+  # ------------------------------------------------------------------ 8
+  - id: dcit-qz-16-08
+    objective: "1.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        N9K-5 (primary) and N9K-6 (secondary) are a vPC pair and share one VTEP address, the secondary IP address of loopback1. Remote leaves reach the servers behind the pair without errors. An engineer finds the state shown in the exhibit and prepares to configure `no shutdown` on loopback1 of N9K-6. Nobody has changed the configuration.
+
+        Which two statements are correct? (Choose two.)
+    exhibits:
+      - id: state
+        title: { en: "Findings on N9K-6" }
+        body:
+          en: |
+            ```text
+            vPC peer status             peer link is down
+            vPC keep-alive status       peer is alive
+            loopback1 (NVE source)      Admin Shut
+            loopback0 (BGP)             up
+            Uplinks to the spines       up
+            ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The state of loopback1 is a normal effect of the peer link failure" } }
+        - { id: b, text: { en: "The secondary IP address must be removed from loopback1 of N9K-6" } }
+        - { id: c, text: { en: "The BGP sessions of N9K-6 must be restarted to restore the VTEP" } }
+        - { id: d, text: { en: "The repair concerns the peer link, and loopback1 needs no command" } }
+        - { id: e, text: { en: "The two peers have different VNI lists, so loopback1 was suspended" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: "When the peer link is down, the system brings down the loopback that NVE uses on the vPC secondary. The remote leaves then send all the VXLAN traffic for the shared address to the primary, which still serves the servers. The correct action is to repair the peer link."
+      options:
+        b: { en: "The two peers need the same secondary address. It is the VTEP address of the pair." }
+        c: { en: "BGP uses loopback0, which is up. A restart of the sessions changes nothing for loopback1." }
+        e: { en: "Nobody changed the configuration, and the peer link failure explains the state. A VNI difference is a consistency problem between two connected peers." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS VXLAN Configuration Guide, Release 10.6(x) - Configure VXLAN [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/vxlan/cisco-nexus-9000-series-nx-os-vxlan-configuration-guide-release-106x/m_configuring_vxlan_93x.html
+  # ------------------------------------------------------------------ 9
+  - id: dcit-qz-16-09
+    objective: "1.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A new fabric uses eBGP. The spines are in AS 65000, and each leaf has its own AS: 65011 for N9K-1, 65012 for N9K-2. All the EVPN sessions are established, but no leaf learns a remote host of VNI 10010. SPINE-1 does not keep the routes that the leaves send. The exhibit shows the configuration; SPINE-2 is like SPINE-1.
+
+        Which two changes does the fabric need? (Choose two.)
+    exhibits:
+      - id: conf
+        title: { en: "SPINE-1 and the two leaves (extract)" }
+        body:
+          en: |
+            ```text
+            SPINE-1:                              N9K-1 and N9K-2:
+            router bgp 65000                      evpn
+              address-family l2vpn evpn             vni 10010 l2
+                nexthop route-map NH-UNCHANGED        rd auto
+              neighbor 10.0.0.11                      route-target import auto
+                remote-as 65011                       route-target export auto
+                address-family l2vpn evpn
+                  send-community extended
+                  route-map NH-UNCHANGED out
+            ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "`route-reflector-client` on the spines, for each leaf neighbor" } }
+        - { id: b, text: { en: "The same manual route targets for VNI 10010 on the two leaves" } }
+        - { id: c, text: { en: "`allowas-in` on the leaves, in the EVPN address family" } }
+        - { id: d, text: { en: "Interface nve1 with VNI 10010 on the spines, without any host" } }
+        - { id: e, text: { en: "`retain route-target all` on the spines, in the EVPN address family" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: "A spine without a VNI matches no route target. In an eBGP fabric, `retain route-target all` makes it keep and advertise all the EVPN routes. That is not enough: an automatic route target contains the AS number, so N9K-1 exports 65011:10010 and N9K-2 imports 65012:10010. Manual route targets are required with eBGP."
+      options:
+        a: { en: "Route reflection is an iBGP function. A spine passes eBGP routes on to its other eBGP neighbors without it." }
+        c: { en: "This command accepts routes whose AS path contains the AS of the leaf. Here each leaf has an AS of its own." }
+        d: { en: "The spines only carry the VXLAN packets and the EVPN routes. They don't need to be a VTEP, and the leaves would still disagree on the route target." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS VXLAN Configuration Guide, Release 10.3(x) - Configuring VXLAN BGP EVPN [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/103x/configuration/vxlan/cisco-nexus-9000-series-nx-os-vxlan-configuration-guide-release-103x/m_configuring_vxlan_bgp_evpn.html
+      - title: "Cisco Nexus 9000 Series NX-OS VXLAN Configuration Guide, Release 10.6(x) - Configure VXLAN BGP EVPN [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/vxlan/cisco-nexus-9000-series-nx-os-vxlan-configuration-guide-release-106x/m_configuring_vxlan_bgp_evpn.html
+  # ------------------------------------------------------------------ 10
+  - id: dcit-qz-16-10
+    objective: "1.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        VRF TENANT-A extends over three leaves of an iBGP fabric (AS 65001). Hosts of VLAN 10 communicate between all the leaves. Host H3, in VLAN 30 on N9K-3, can't communicate with the hosts of VLANs 10 and 20 behind N9K-1 and N9K-2. The exhibit compares the leaves.
+
+        Which change restores the traffic?
+    exhibits:
+      - id: cmp
+        title: { en: "Comparison of the three leaves" }
+        body:
+          en: |
+            ```text
+            Item                              N9K-1        N9K-2        N9K-3
+            --------------------------------  -----------  -----------  -----------
+            VLANs mapped to an L2VNI          10, 20       10, 20       10, 30
+            VNI of VRF TENANT-A               50001        50001        50010
+            NVE member with associate-vrf     50001        50001        50010
+            State of this L3VNI               Up           Up           Up
+            VRF: route-target both auto evpn  configured   configured   configured
+            Extended communities to spines    sent         sent         sent
+            /32 route of H3 in TENANT-A       absent       absent       present
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Create VLAN 30 with its L2VNI and its anycast gateway on N9K-1 and N9K-2" } }
+        - { id: b, text: { en: "Use L3VNI 50001 for VRF TENANT-A on N9K-3, in place of L3VNI 50010" } }
+        - { id: c, text: { en: "Add L3VNI 50010 on N9K-1 and N9K-2, in a second VRF with the same subnets" } }
+        - { id: d, text: { en: "Replace the L3VNI of N9K-3 by a type 5 route of its border leaf for VLAN 30" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "Between leaves, routed traffic uses the L3VNI of the VRF. An automatic route target is made of the AS number and the VNI: N9K-3 exports the route of H3 with 65001:50010, while the other leaves import 65001:50001. Each L3VNI is Up, because its local configuration is complete, but the leaves don't import each other's routes. The same L3VNI on all the leaves gives the same route targets."
+      options:
+        a: { en: "A leaf does not need the VLAN of a remote subnet to route to it: the /32 route and the L3VNI are enough. N9K-3 would also still lack the routes of VLAN 20." }
+        c: { en: "The hosts of VLANs 10 and 20 are in TENANT-A. A route in another VRF does not help them." }
+        d: { en: "Type 5 routes carry prefixes of a VRF. They would leave N9K-3 with the same route target and meet the same import filter." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS VXLAN Configuration Guide, Release 10.3(x) - Configuring VXLAN BGP EVPN [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/103x/configuration/vxlan/cisco-nexus-9000-series-nx-os-vxlan-configuration-guide-release-103x/m_configuring_vxlan_bgp_evpn.html
+      - title: "Configure VXLAN - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/switches/nexus-9000-series-switches/118978-config-vxlan-00.html
