@@ -29,7 +29,7 @@ A full 802.1X authentication gives the client and the network a **pairwise maste
 
 In both cases, the 4-way handshake still takes place, so the session keys are new.
 
-- **Catalyst 9800**: OKC is on by default on a WLAN; `no okc` turns it off. The old "sticky key caching" isn't supported. A WLAN that offers only fast transition keys doesn't use OKC.
+- **Catalyst 9800**: OKC is on by default on a WLAN; `no okc` turns it off. The old "sticky key caching" isn't supported.
 - **Meraki dashboard**: PMKSA caching and OKC are on by default for WPA2 and WPA3 Enterprise, WPA3-Personal and OWE. The default cache time is 60 minutes when RADIUS sends no Session-Timeout.
 - **Clients**: Windows and some Android devices support OKC. Apple devices use 802.11r instead.
 
@@ -77,7 +77,7 @@ WLC-1(config-wlan)# no shutdown
 
 The two `akm` lines make it mixed. Without `security wpa akm dot1x`, it would be FT only. For a passphrase, the FT key types are `ft psk` and `ft sae`.
 
-On the **Meraki dashboard**, **802.11r** is a setting of the SSID with three values: **Disabled** (the default), **Adaptive** and **Enabled**. Adaptive exists only with WPA2: if you move the SSID to WPA3, the dashboard changes it to Enabled. 802.11r isn't available with NAT mode or distributed layer 3 roaming.
+On the **Meraki dashboard**, **802.11r** is a setting of the SSID with three values: **Disabled** (the default), **Adaptive** and **Enabled**. Adaptive exists only with WPA2: if you move the SSID to WPA3, the dashboard changes it to Enabled. 802.11r isn't available with NAT mode, distributed layer 3 roaming or WPA3-Enterprise in 192-bit mode.
 
 > **Exam trap.** After "802.11r enabled", old scanners disappear while new phones work better. The passphrase and the RADIUS server haven't changed: the scanners don't support the FT key type. Offer the non-FT type beside it, or give the scanners their own SSID.
 
@@ -86,7 +86,7 @@ On the **Meraki dashboard**, **802.11r** is a setting of the SSID with three val
 
 **802.11k** gives the client a **neighbor report**: the access points around it and their channels. The client asks for it after association, then scans a few channels instead of all of them. The 9800 builds the list for each client at the time of the request.
 
-**802.11v** includes **BSS transition management**. The access point sends the client a list of better candidates, either because the client asked or on its own initiative, for example when it is overloaded. It remains a **suggestion**. With the **disassociation imminent** option, the access point also announces that it will disconnect the client if it stays. The 9800 uses this during rolling upgrades (chapter 61).
+**802.11v** includes **BSS transition management**. The access point sends the client a list of better candidates, either because the client asked or on its own initiative, for example when it is overloaded. It remains a **suggestion**. With the **disassociation imminent** option, the access point also announces that it will disconnect the client if it stays. On a 9800 WLAN, the command is `bss-transition disassociation-imminent`. The controller uses this during rolling upgrades (chapter 61).
 
 | | 802.11k | 802.11r | 802.11v |
 | --- | --- | --- | --- |
@@ -96,14 +96,16 @@ On the **Meraki dashboard**, **802.11r** is a setting of the SSID with three val
 | Default on a 9800 WLAN | Neighbor list on | Adaptive | BSS transition on |
 | Default on the dashboard | On | Disabled | On (current firmware) |
 
-The dual-band list of 802.11k includes neighbors of the other band. Cisco advises against it when clients use a single band, because they would receive useless entries.
+The dual-band list of 802.11k includes neighbors of the other band. Cisco advises against it when clients use a single band, because they would receive useless entries: `no assisted-roaming dual-list` removes them.
+
+Another function steers clients by refusing them: with **aggressive load balancing**, a busy access point answers an association with **status 17**, so that the client tries another one. Each refusal delays the roam. It is a setting of the WLAN (`load-balance`): leave it off for voice.
 
 <!-- section: one-controller | objectives: 5.4.1 -->
 ## Roaming on one controller
 
-When both access points belong to the same 9800, the controller updates the client entry with the new access point. The client keeps its IP address. Two settings can spoil this:
+When both access points belong to the same 9800, the controller updates the client entry with the new access point. The client keeps its IP address. The cells must overlap, by 15 to 20 % according to Meraki: no roaming function replaces missing coverage. Two settings can also spoil the roam:
 
-- **Different policy profiles.** If the same SSID is mapped to policy profiles with another name or other content on the two access points, the client is deauthenticated, authenticates again and renews its address. Give all access points of a roaming area the same policy profile for that SSID.
+- **Different policy profiles.** If the same SSID is mapped to policy profiles with another name or other content on the two access points, the client is deauthenticated, authenticates again and renews its address. Give all access points of a roaming area the same policy profile for that SSID. If two profiles are necessary, the global command `wireless client vlan-persistent` allows a seamless roam when they differ only in certain settings, such as VLAN, ACL or session timeout. The client keeps its first VLAN and address, and gets the other new settings. It doesn't work with FlexConnect, a fabric or profiles with different anchors.
 - **Site tags with FlexConnect.** Client keys are shared only between the access points of the **same site tag**, and not at all with the **default site tag**. Fast roaming in a branch needs a custom site tag, not reused at another site. In local mode, fast roaming works across site tags, but Cisco still recommends one custom site tag for a roaming area.
 
 Two access points with the same SSID and passphrase don't make a roaming area if they are managed separately: they share no key and no client entry.
@@ -111,7 +113,7 @@ Two access points with the same SSID and passphrase don't make a roaming area if
 <!-- section: between-controllers | objectives: 5.4.1 -->
 ## Roaming between controllers
 
-Controllers exchange client information when they are **mobility peers**. A **mobility group** shares a name and client context, and holds up to 24 members. A **mobility list** can include other groups, up to 72 entries.
+Controllers exchange client information when they are **mobility peers**. A **mobility group** shares a name and client context, and holds up to 24 members. A **mobility list** can include other groups, up to 72 entries. For 802.11r between two controllers, both need the **same group name**. In all cases, the WLAN profile must match on both, or the client can't roam.
 
 ```text
 WLC-1(config)# wireless mobility mac-address 00aa.bb01.0001
@@ -119,7 +121,7 @@ WLC-1(config)# wireless mobility group name CAMPUS
 WLC-1(config)# wireless mobility group member mac-address 00aa.bb02.0002 ip 10.20.0.5 group CAMPUS
 ```
 
-The same commands, with the address of WLC-1, go on the second controller. The tunnel uses two ports: **UDP 16666** for control, always encrypted with DTLS, and **UDP 16667** for data, where encryption is optional. `show wireless mobility summary` shows the state of each peer: `Up`, or the path that is down. A firewall that blocks one port explains a tunnel that is only half up. For a high availability pair, set the mobility MAC address explicitly, or a failover can bring the tunnel down.
+The same commands, with the address of WLC-1, go on the second controller. The tunnel uses two ports: **UDP 16666** for control, always encrypted with DTLS, and **UDP 16667** for data, where encryption is optional (`data-link-encryption` on the peer, the same on both sides). `show wireless mobility summary` shows the state of each peer: `Up`, or the path that is down, for example `Data Path Down`. A firewall that blocks one port explains a tunnel that is only half up. For a high availability pair, set the mobility MAC address explicitly, or a failover can bring the tunnel down.
 
 | | Layer 2 roam | Layer 3 roam |
 | --- | --- | --- |
@@ -130,9 +132,11 @@ The same commands, with the address of WLC-1, go on the second controller. The t
 
 An example: a client gets 10.30.8.14 in VLAN 30 on WLC-1, then walks to a building where WLC-2 uses VLAN 40 for the same WLAN. WLC-2 is now foreign, WLC-1 is anchor, and the client keeps 10.30.8.14. If the two controllers weren't mobility peers, WLC-2 would treat the client as a new one, in VLAN 40.
 
-The 9800 documentation excludes seamless roaming between controllers for FlexConnect **local switching**: the traffic doesn't pass through the controller, so there is nothing to anchor.
+The mobility history of a client shows the result. On the new controller, the role is `Local` after a layer 2 roam and `Foreign` after a layer 3 roam. The roam type `802.11i Fast` means OKC.
 
-> **Exam trap.** Roaming anchors and guest anchors use the same tunnels but not for the same reason. Here, the anchor is the first controller of the client. In chapter 56, it is a controller that the administrator chose, and every client goes there from its first connection.
+The 9800 documentation excludes seamless roaming between controllers for FlexConnect **local switching**: the traffic doesn't pass through the controller, so there is nothing to anchor. Join all the access points of such a roaming area to the same controller.
+
+> **Exam trap.** Roaming anchors and guest anchors use the same tunnels but not for the same reason. Here, the anchor is the controller that the client left when it made its layer 3 roam. An earlier layer 2 roam may already have moved the entry there from another controller. In chapter 56, it is a controller that the administrator chose, and every client goes there from its first connection.
 
 <!-- section: meraki-layer3 | objectives: 5.4.1 -->
 ## Layer 3 roaming on the dashboard
@@ -144,7 +148,7 @@ Without a controller, access points in one VLAN exchange client information them
 | **Layer 3 roaming** (distributed) | An access point that has the original VLAN; the others tunnel to it on UDP 9358 |
 | **Layer 3 roaming with a concentrator** | An MX appliance, for all traffic of the SSID |
 
-With the distributed option, an access point that has the client's VLAN on its switch port serves it without a tunnel. All access points must reach each other over IP.
+With the distributed option, an access point that has the client's VLAN on its switch port serves it without a tunnel. All access points must reach each other over IP. If the new one can't reach the anchor, the roam times out, and the client must get an address in the new VLAN.
 
 <!-- section: key-points -->
 ## Key points

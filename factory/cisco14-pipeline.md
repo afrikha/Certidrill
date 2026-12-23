@@ -138,6 +138,7 @@ Set up on 2026-12-23, during the correction passes of wave 13, on the owner's in
 | FIX-wlsi-bank-qos | 68 questions relues, 27 fichiers modifiés (8 dans leur texte), aucune réponse changée, 0 problème ; deux lectures de www.cisco.com avec une commande locale |
 | FIX-wlcor-bank-monitoring | 165 questions relues, 19 fichiers modifiés (6 sur le fond), 0 problème ; une lecture de www.cisco.com avec une recherche locale |
 | FIX-wlcor-course-4b | chapitres 45 à 48, huit textes de quiz et une explication de la banque corrigés, 0 problème ; deux écarts de lecture sur www.cisco.com |
+| FIX-wlcor-course-5b | chapitres 54 à 56 et une question du quiz 55 corrigés, 0 problème |
 
 ## Review / FIX notes
 - WLCOR: no question on a wrong clock or certificate that stops an access point from joining until a Cisco page says it. PMF with Wi-Fi 7 (required or optional) differs between the controller guide and the Meraki guide: no question on it. Wi-Fi 7: no page read says that WLAN settings must be equal on all links.

@@ -22,7 +22,7 @@ Guest traffic also needs a boundary: its own VLAN, rules that block internal net
 
 CWA combines a MAC-based RADIUS request, which nobody sees, with a web login.
 
-1. The guest associates to an SSID that has **MAC filtering** and no WPA key.
+1. The guest associates to an SSID that has **MAC filtering** and, usually, no WPA key. Cisco also supports a passphrase (PSK) with CWA, which encrypts the frames.
 2. The controller sends the MAC address to ISE in an Access-Request.
 3. ISE doesn't know the device, but answers **Access-Accept** with two attributes: a **redirect URL** and the **name of a redirect ACL**.
 4. The client gets an IP address by DHCP and resolves names.
@@ -31,7 +31,7 @@ CWA combines a MAC-based RADIUS request, which nobody sees, with a web login.
 7. ISE sends a **change of authorization (CoA)** to the controller.
 8. The controller sends the MAC address again. This time ISE matches the guest rule and returns the final access.
 
-> **Exam trap.** The first Access-Accept doesn't mean that the guest logged in. It is normal for an unknown device: ISE must accept the request in order to send the redirect. An Access-Reject at this step points to the ISE rules for unknown devices.
+> **Exam trap.** The first Access-Accept doesn't mean that the guest logged in. It is normal for an unknown device: ISE must accept the request in order to send the redirect. An Access-Reject at this step points to the ISE rules for unknown devices: in the authentication rule, **If user not found** must be set to **Continue**.
 
 <!-- section: cwa-9800 | objectives: 5.5.1 -->
 ## Configuring CWA on a Catalyst 9800
@@ -82,8 +82,12 @@ So ISE and DNS are in `deny` lines, and HTTP in a `permit` line. If the entry fo
 | `aaa-override` or `nac` in the policy profile | ISE sends the redirect, the controller doesn't apply it |
 | ACL name differs from the one that ISE returns | No working redirect |
 | HTTP disabled on the controller | No redirect; enable `ip http server`, or HTTP for web authentication only |
-| CoA client or key | The guest logs in, and stays on the portal |
+| CoA client or key; with several ISE nodes, each one that sends CoA must be listed | The guest logs in, and stays on the portal |
+| ISE rule for guests who logged in placed below the redirect rule | After the CoA, ISE sends the redirect again and the portal comes back |
+| Name of the portal unknown to the DNS server of the guests | The browser is redirected, but the page never opens |
 | HTTPS redirected as well | Certificate warnings and processor load; Cisco doesn't recommend it |
+
+When only HTTP is redirected, the browser sees a single certificate, the one of the ISE portal. To avoid a warning, install a certificate from a public CA on ISE, not on the controller.
 
 To check, `show wireless profile policy detailed GUEST-POLICY` shows the policy settings, `show ip access-lists REDIRECT` the ACL, and `show wireless client mac-address` followed by the address and `detail` what the client received.
 
@@ -128,7 +132,12 @@ What must be the same on both controllers:
 
 The **VLAN may differ**. The one that counts is on the anchor. The two controllers must also be mobility peers: another address is refused as an anchor. A policy profile with Export Anchor doesn't broadcast the SSID, so if the anchor also has its own access points for this SSID, it needs a second policy profile.
 
-Several anchors can be listed with a priority. If the anchor in use fails, its guests are disconnected and join another one.
+Several anchors can be listed with a priority. The available anchor with the highest priority receives the guests; anchors with the same priority share them in turn. If the anchor in use fails, its guests are disconnected and join another one.
+
+Two precautions:
+
+- On the foreign, use a **black hole VLAN**, from which nothing can be reached. If an error lets guest traffic leave there, it goes nowhere.
+- The tunnel adds headers, so full-size TCP segments are fragmented and some websites may never finish loading. A smaller TCP maximum segment size on the access points avoids this.
 
 <!-- section: who-does-what | objectives: 5.5.1 -->
 ## Which controller does what
@@ -149,7 +158,16 @@ For CWA, ISE must therefore know the **foreign** controller as a network device,
 
 A case: guests associate at the campus, get an address in VLAN 900, but the browser shows no portal. The ISE log shows an Access-Accept with the redirect. The RADIUS part and the tunnel therefore work. Look at the anchor: the redirect ACL is absent, or has another name. If the client had never reached the anchor, you would have started on the foreign, with the RADIUS exchange.
 
+Read the client state on both controllers:
+
+| Foreign | Anchor | Meaning |
+| --- | --- | --- |
+| `Associating` | No entry | ISE hasn't answered the MAC request; the client isn't exported yet |
+| `Run` | `Webauth Pending` | The client is exported, but the guest hasn't logged in |
+
 > **Exam trap.** "The anchor is in the DMZ, so ISE talks to the anchor" is wrong for CWA. RADIUS and CoA stay between ISE and the foreign controller. Only the guest's web traffic to the portal leaves through the anchor, and the DMZ firewall must let it reach ISE on the portal port.
+
+**Guest accounts on the controller.** For web authentication with local accounts, a **lobby ambassador** (account type `lobby-admin`) can create and delete guest accounts and set their password and lifetime. This account can't create WLANs or web authentication policies.
 
 <!-- section: meraki-splash | objectives: 5.5.1 -->
 ## Guest access on the Meraki dashboard
@@ -166,15 +184,21 @@ There is no controller to configure: the splash page is a setting of the SSID, u
 | **Captive portal strength**: allow non-HTTP traffic prior to sign-on | Only HTTP is held; the rest passes, HTTPS included |
 | **Walled garden** | Addresses and domains open before sign-on |
 
-An external portal must be in the walled garden, or the guest never sees it.
+An external portal must be in the walled garden, or the guest never sees it. Only an HTTP request can be redirected: with the first strength, an HTTPS page is blocked without a redirection. With the second strength on a click-through SSID, the SSID firewall rules don't apply before sign-on either.
+
+**After sign-on**, these rules decide:
+
+- **Duration**: the splash frequency, unless RADIUS returns a Session-Timeout, which has priority. A new frequency doesn't shorten an authorization already given; revoke it on the page of the client.
+- **Cloud unreachable**: by default, click-through lets clients in without the page (**Open**), and sign-on admits only those already authorized (**Restricted**).
+- **Accounts**: a self-registered account has no access until an administrator or a guest ambassador authorizes it.
 
 **Client addressing.** In **NAT mode**, the access point gives each client an address in 10.0.0.0/8 and translates it to its own; wireless clients of the SSID are isolated from each other. It suits a small guest network, but there is no VLAN tag, and wired hosts remain reachable unless the SSID firewall blocks them. In **bridge mode**, the client is in the VLAN of the SSID. An SSID can also be tunneled to a concentrator, an MX appliance: its traffic then enters the network there, much like with an anchor.
 
-**CWA with ISE** uses the same flow as on the 9800, with four settings: **MAC-based access control**, the RADIUS server with **CoA support**, the splash option **Cisco Identity Services Engine (ISE) Authentication**, and the ISE address in the walled garden. There is no redirect ACL to write. Each access point is a RADIUS client, so ISE must know the addresses of the access points.
+**CWA with ISE** uses the same flow as on the 9800, with four settings: **MAC-based access control**, the RADIUS server with **CoA support**, the splash option **Cisco Identity Services Engine (ISE) Authentication**, and the ISE address in the walled garden. There is no redirect ACL to write. Each access point is a RADIUS client, so ISE must know the addresses of the access points. Some phones contact the portal again after the login: if the SSID firewall denies the local LAN, allow ISE above that rule.
 
 > **Exam trap.** On the ISE side, the usual condition **Guest Flow** isn't supported with Meraki access points: the guest would have to log in again at each roam. The Meraki guide matches the endpoint group **GuestEndpoints** instead.
 
-A sign-on splash page (user name and password) isn't compatible with MAC-based access control or with Enterprise security: use it with an open or passphrase SSID. Devices without a browser, such as a console, need a group policy that bypasses the splash page.
+A sign-on splash page (user name and password) isn't compatible with MAC-based access control or with Enterprise security: use it with an open or passphrase SSID. With this page, the Meraki cloud, not the access point, sends the RADIUS request, so the firewall of the server must permit the cloud. Devices without a browser, such as a console, need a group policy that bypasses the splash page.
 
 <!-- section: key-points -->
 ## Key points

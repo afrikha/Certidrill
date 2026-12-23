@@ -14,7 +14,7 @@ Whatever the operating system, a client profile answers the same questions.
 | Trust | CA certificate and name of the RADIUS server | EAP stops before the credential is sent, or the user gets a prompt |
 | MAC address | Hardware or random address, if a rule uses it | MAC filtering fails, or the client looks new |
 
-The trust row exists only with 802.1X, and it is behind many enterprise cases.
+The trust row exists only with 802.1X.
 
 **The client side of certificates.** With PEAP, the client needs no certificate of its own, but it must trust the certificate of the RADIUS server. With EAP-TLS, it needs both: trust in the server, and its own certificate with the private key. The check of the server has two parts:
 
@@ -41,17 +41,21 @@ netsh wlan show wlanreport
 
 - `show drivers` tells what the adapter supports: **Radio types supported** (802.11ax, 802.11be) and the list of authentications and ciphers, where WPA3 must appear.
 - `export profile` and `add profile` move a profile from one computer to another. With `key=clear`, the exported file shows the passphrase in clear text.
-- `show wlanreport` generates a report of recent wireless sessions.
+- `show wlanreport` generates a report of recent wireless sessions, with the reasons for the disconnections.
+- `set profileparameter name="CORP"` changes one value of a saved profile: `nonBroadcast=yes` for a hidden SSID, `randomization=daily` for a random MAC address that changes every day.
+- `add filter permission=block ssid="GUEST" networktype=infrastructure` forbids one SSID, even if the user selects it.
 
 For a manual 802.1X profile, choose the Enterprise security type, then the EAP method and its settings. These settings decide most cases:
 
 | Setting | Effect |
 | --- | --- |
 | **Verify the server's identity by validating the certificate** | Turns server validation on |
-| **Connect to these servers** | Names accepted for the RADIUS server; if empty, only the CA is checked |
+| **Connect to these servers** | Names accepted for the RADIUS server, separated by `;`, or a regular expression with at least one `*`, such as `nps.*\.example\.com`; if empty, only the CA is checked |
 | **Trusted Root Certification Authorities** | The CA or CAs accepted for this profile |
 | **Don't ask user to authorize new servers or trusted CAs** | An unknown server fails without a prompt |
 | **Specify authentication mode** | User, computer, or user or computer authentication |
+| **Enable identity privacy** | Hides the user name sent before the tunnel; with an empty value, only `@example.com` is sent |
+| **Automatically use my Windows logon name and password** | Sends the account of the Windows session; clear it on a computer outside the domain |
 
 **Computer authentication** connects the machine before anyone signs in, so that a new user can reach the domain. With user authentication only, the network comes up after sign-in.
 
@@ -80,9 +84,10 @@ On a Mac, the profile also sets the 802.1X mode:
 | --- | --- |
 | User | The user, after login, from the Wi-Fi menu |
 | System | The computer, before login, usually with its certificate |
+| System+User | The computer before login, then the user from the Wi-Fi menu |
 | Login Window | The user, with the name and password typed at the login window |
 
-System and Login Window modes require a device management service. User mode doesn't.
+All these modes except User require a device management service. Login Window mode passes the password only when the login window first appears. If the idle session expires on the controller while the Mac sleeps, the user must log out or restart.
 
 **Private Wi-Fi address.** An Apple device uses a different MAC address for each network. Since iOS 18, iPadOS 18 and macOS 15, the user chooses between three values:
 
@@ -91,6 +96,10 @@ System and Login Window modes require a device management service. User mode doe
 | **Off** | Hardware MAC address | No |
 | **Fixed** | One private address for this network, no rotation | With WPA2 or stronger security |
 | **Rotating** | A new private address every two weeks | With weak or no security |
+
+A Fixed address still changes if the user resets the network settings, or forgets the network and joins it again more than 24 hours later. On a network known before the upgrade to macOS 15, a Mac that is refused with its private address returns at once to the hardware address.
+
+**One SSID for all bands.** If the 6 GHz band has its own SSID, an Apple device reports a network with limited compatibility and proposes the 5 GHz one. Apple recommends the same name in all bands.
 
 <!-- section: android | objectives: 5.3.1 -->
 ## Android
@@ -103,14 +112,14 @@ Menus vary with the manufacturer, but an 802.1X network has the same fields: EAP
 
 From Android 11 QPR1, server validation is required for WPA2-Enterprise with PEAP. The old choice that skipped validation is gone. A user with a correct password therefore fails if the CA isn't trusted or if the domain doesn't match.
 
-A case: a clinic has a private CA and 40 personal Android phones. Since the phones were replaced, PEAP fails on the new ones, and the RADIUS server records no wrong password. The old phones had been set to skip validation. The lasting solution is to deliver the CA certificate, the domain and the SSID through mobile device management.
+A case: a clinic has a private CA. PEAP fails on its new Android phones only, and the RADIUS server records no wrong password. The old phones had been set to skip validation. The lasting solution is to deliver the CA certificate, the domain and the SSID through mobile device management.
 
-Android 10 and later also present a **randomized MAC address** by default. The user finds it in the settings of the network, and a management profile can impose the device MAC address when a rule needs it.
+Android 10 and later also present a **randomized MAC address** by default. The user finds it in the settings of the network, and a management profile can impose the device MAC address when a rule needs it. By default, the random address is persistent: each network has its own, and it stays the same until a factory reset, even if the user forgets the network.
 
 <!-- section: linux | objectives: 5.3.1 -->
 ## Linux
 
-Many distributions use NetworkManager, whose command line is `nmcli`. A simple network with a passphrase takes one command; an 802.1X network needs a profile.
+Many distributions use NetworkManager, whose command line is `nmcli`. A network with a passphrase takes one command; an 802.1X network needs a profile.
 
 ```bash
 nmcli device wifi list
@@ -133,6 +142,10 @@ nmcli connection up CORP
 | `key-mgmt` | Security type: `wpa-psk`, `sae`, `owe`, `wpa-eap` (WPA2 and WPA3 Enterprise), `wpa-eap-suite-b-192` |
 | `802-1x.ca-cert`, `802-1x.domain-suffix-match` | Trust: which CA, and which server name |
 | `802-1x.client-cert`, `802-1x.private-key` | Client certificate, for EAP-TLS |
+| `802-11-wireless-security.pmf` | Protected management frames: `disable`, `optional` or `required` |
+| `802-11-wireless.bssid`, `band`, `channel` | Limits to one access point radio, band or channel; leave them empty for a client that moves |
+
+A value in `bssid` prevents roaming. `802-1x.domain-suffix-match` is compared with the end of the server name, and `;` separates several values.
 
 For PEAP, the last lines become `802-1x.eap peap`, `802-1x.phase2-auth mschapv2` and `802-1x.identity`, plus a password. If `ca-cert` is absent, the profile names no CA: the server isn't tied to yours.
 
@@ -161,7 +174,7 @@ WLC-1(config-wlan)# local-admin-mac deny
 WLC-1(config-wlan)# no shutdown
 ```
 
-Use it on an SSID of managed devices whose hardware addresses are registered. On a guest SSID, it would refuse most recent phones. For managed devices, the cleaner way is to turn the private address off for this SSID in the management profile.
+To check, `show wlan name SCANNERS | begin locally` must show `Deny LAA clients : Enabled`. Use it on an SSID of managed devices whose hardware addresses are registered. On a guest SSID, it would refuse most recent phones. For managed devices, the cleaner way is to turn the private address off for this SSID in the management profile.
 
 > **Exam tip.** The better answer is often to stop using the MAC address as an identity: 802.1X with certificates for managed devices, a portal for guests.
 
