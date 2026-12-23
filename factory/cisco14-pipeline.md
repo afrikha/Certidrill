@@ -171,6 +171,7 @@ Set up on 2026-12-23, during the correction passes of wave 13, on the owner's in
 | QZ-wlsi-74 | 10 (dragdrop 2, multi 1, ordering 1, single 6), 0 problème |
 | QZ-wlsi-75 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | FIX-wlsi-bank-hardening | 68 questions relues, 12 modifiées sur le fond (une paire à associer remplacée), 0 problème ; deux lectures de www.cisco.com avec un autre appel |
+| FIX-wlsi-bank-clientsec | 137 questions relues, 10 modifiées (une réécrite : adresse gardée après un changement de VLAN), 0 problème ; une lecture de www.cisco.com avec une commande locale |
 
 ## Review / FIX notes
 - WLCOR: no question on a wrong clock or certificate that stops an access point from joining until a Cisco page says it. PMF with Wi-Fi 7 (required or optional) differs between the controller guide and the Meraki guide: no question on it. Wi-Fi 7: no page read says that WLAN settings must be equal on all links.
@@ -197,3 +198,4 @@ Set up on 2026-12-23, during the correction passes of wave 13, on the owner's in
 - Human review first for WLSI (location): 4a-cmx-login-banner, 4a-cmx-read-nmsp-status, 4b-addresses-unknown-to-the-app. Reference titles of quizzes 43, 72 and 73 to compare with FIX-wlsi-bank-location.
 - Human review first for the WLSI course: ch. 33 (gateway mode without the global gateway, 'no' form: 17.3 guide only), ch. 32 (MC2UC_ALLOWED, MC_ONLY), quiz 32 question 8 and quiz 33 question 10.
 - EPM VLAN log line, settled (note 213970, reread 2026-12-23): one single block for the missing VLAN. The VLAN returned by RADIUS (Authz info 2, priority 100) has 'EPM Vlan PLUG-IN Status: Activate Failure'; 'Conflict' stands beside the VLAN of the other entry (Authz info 1, priority 254). WLSI chapter 74 (Activate Failure) and WLCOR chapter 64 (both words) are right.
+- Human review first for WLSI (hardening): 8b-service-port-refuses-ssh, 8b-dd-refusal-to-filter, 8b-fast-refused-after-restart, 8b-portal-login-without-effect.
