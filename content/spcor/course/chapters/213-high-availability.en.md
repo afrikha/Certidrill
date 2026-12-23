@@ -3,7 +3,7 @@ At two in the morning, a provider upgrades the active route processor of PE1. Th
 <!-- section: two-events | objectives: 2.8.1, 2.8.2, 2.8.3, 2.8.4 -->
 ## Stay calm or react
 
-A large router separates two jobs. The **route processor** (RP) runs the routing protocols and builds the forwarding table. The **line cards** hold a copy of this table and forward the packets. So the RP can restart while packets still flow, if nobody removes the routes in the meantime.
+In a large router, the **route processor** (RP) runs the routing protocols and builds the forwarding table. The **line cards** hold a copy of this table and forward the packets. So the RP can restart while packets still flow, if nobody removes the routes in the meantime.
 
 | Event | What is really broken | Good reaction | Tool |
 | --- | --- | --- | --- |
@@ -20,14 +20,14 @@ The change from the active RP to the standby RP is a **switchover**.
 **NSF** (nonstop forwarding) is Cisco's name: forward with the last known table while the control plane returns. **Graceful restart** is the name in the RFCs for the protocol extension that makes the neighbors cooperate. Two roles exist:
 
 - the **restarting router** keeps its forwarding table, then asks for the routing information again;
-- the **helper** is its neighbor. It keeps the routes, and it sends the information again. A router that is able to help is called **NSF-aware**.
+- the **helper** is its neighbor. It keeps the routes, and it sends the information again. A router able to help is **NSF-aware**.
 
 With BGP, PE1 restarts and PE2 helps:
 
 1. When the session opened, both routers announced the graceful restart capability, with a restart time.
 2. PE1's BGP process restarts. PE2 sees the TCP session fall, keeps PE1's routes, marks them **stale**, and still uses them.
-3. The session returns before the end of the restart time. If it doesn't, PE2 deletes the stale routes.
-4. PE1 sends its routes again, then a marker, **End-of-RIB**: "I have finished". PE2 deletes what is still marked as stale.
+3. The session returns before the end of the restart time that **PE1** announced. If it doesn't, PE2 deletes the stale routes.
+4. PE1 sends its routes again, then a marker, **End-of-RIB**: "I have finished". PE2 deletes what is still marked as stale. It waits for the marker no longer than its **own** stale path time (`bgp graceful-restart stalepath-time`).
 
 | Protocol | How the restart is announced | What ends the help early |
 | --- | --- | --- |
@@ -49,7 +49,9 @@ router isis CORE
  nsf ietf
 ```
 
-On IOS XE, BGP has the same command, `bgp graceful-restart`. BGP graceful restart isn't on by default. It is negotiated in the OPEN message, so configure both ends, then reset the sessions during a maintenance window.
+On IOS XE, BGP has the same command, `bgp graceful-restart`. BGP graceful restart isn't on by default. Configure both ends, then reset the sessions during a maintenance window.
+
+An OSPF neighbor helps only if the adjacency is full, the topology hasn't changed since the restart, and it isn't restarting itself.
 
 For OSPF and IS-IS on IOS XR, the keyword matters:
 
@@ -58,19 +60,21 @@ For OSPF and IS-IS on IOS XR, the keyword matters:
 | IS-IS | The neighbors must be NSF-aware | The router saves its own state; the neighbors need no support |
 | OSPF | The neighbors must be NSF-aware | The neighbors must be NSF-aware too |
 
+If IOS XR also synchronizes LDP and IS-IS (chapter 31), IS-IS NSF needs `graceful-restart` under `mpls ldp`.
+
 > **Exam trap.** Graceful restart configured on one end only is no graceful restart. If the helper doesn't support it, it deletes the routes and announces the failure to everybody, although the line cards of PE1 still forward.
 
 <!-- section: nsr | objectives: 2.8.2 -->
 ## NSR: the neighbors notice nothing
 
-With **NSR** (nonstop routing), the active RP copies the state of the protocol to the standby RP: TCP session, adjacencies, databases. After a switchover, the standby continues the same sessions. The neighbor sees no interruption, and it needs no function and no configuration.
+With **NSR** (nonstop routing), the active RP copies the state of the protocol to the standby RP: TCP session, adjacencies, databases. After a switchover, the standby continues the same sessions. The neighbor sees no interruption and needs no configuration.
 
 | | Graceful restart | NSR |
 | --- | --- | --- |
 | The session | Falls, then returns | Stays up |
 | The neighbor | Must help | Doesn't know |
-| The router needs | A forwarding table that survives | Two RPs, and resources to synchronize them |
-| Choose it when | Neighbors support it, or a process restarts | You don't control the neighbor, for example a customer's router |
+| The router needs | A forwarding table that survives | Two RPs, and more memory to synchronize them |
+| Choose it when | Neighbors support it and memory is short, or a process restarts | You don't control the neighbor, for example a customer's router |
 
 | Protocol | IOS XR | IOS XE |
 | --- | --- | --- |
@@ -79,9 +83,9 @@ With **NSR** (nonstop routing), the active RP copies the state of the protocol t
 | IS-IS | `nsr` under `router isis` | Not covered here |
 | LDP | `nsr` under `mpls ldp` | Not covered here |
 
-On IOS XE, the two RPs must be in **SSO** mode (stateful switchover), in which the standby is synchronized and ready. An edge router can combine both tools: graceful restart toward the route reflectors, which support it, and NSR toward the customer routers that don't.
+On IOS XE, the two RPs must be in **SSO** mode (stateful switchover), in which the standby is synchronized and ready. For BGP, Cisco's page (IOS XE 26) asks for this mode, but one of its notes says that NSR with SSO isn't supported: check your release first. An edge router can combine both tools: graceful restart toward the route reflectors, which support it, and NSR toward the customer routers that don't.
 
-**Process restart or switchover?** On IOS XR, a process can restart alone, on the same RP. For IS-IS, Cisco's guide separates the two cases: NSR for the RP switchover, NSF for the restart of the process. Configure both:
+**Process restart or switchover?** For IS-IS on IOS XR, NSR covers the RP switchover, and NSF the restart of the process on the same RP. Configure both:
 
 ```text
 router isis CORE
@@ -93,16 +97,16 @@ In global configuration, `nsr process-failures switchover` turns the failure of 
 
 > **Exam trap.** "The customer's router doesn't support graceful restart, and we can't change it" leads to NSR. A router with a single RP can't use NSR: there is nobody to copy the state to.
 
-Before a planned switchover, check that the standby is synchronized. A switchover too early resets the sessions that aren't ready.
+Before a planned switchover, check on the standby that **each** neighbor is synchronized: BGP can report NSR as ready before that. A switchover too early resets the sessions that aren't ready.
 
 <!-- section: bfd-principle | objectives: 2.8.3 -->
 ## BFD: detect fast, and only detect
 
-When a fiber is cut between two routers, the interface goes down and the protocols know at once. But if an Ethernet switch stands between them, the interface stays up. The protocol then waits for its hold time: many seconds for an IGP, minutes for BGP.
+When a fiber is cut between two routers, the interface goes down and the protocols know at once. With an Ethernet switch between them, the interface stays up, and the protocol waits for its hold time: many seconds for an IGP, minutes for BGP.
 
 **BFD** (Bidirectional Forwarding Detection, RFC 5880) exchanges small packets at a high rate between two routers. A protocol, its **client**, asks for the session: OSPF, IS-IS, BGP or a static route. It can detect a failure in less than a second.
 
-When the packets stop, BFD informs its client, and its work ends there. The protocol must still flood the news and calculate another path. For a faster repair, a backup path must be ready before the failure: chapters 29, 33 and 36.
+When the packets stop, BFD informs its client, and its work ends there. The protocol must still react. For a fast repair, a backup path must be ready before the failure: chapters 29, 33 and 36.
 
 **The detection time.** Each router announces three values. A router waits for:
 
@@ -116,7 +120,7 @@ When the packets stop, BFD informs its client, and its work ends there. The prot
 - P1 detects in 5 × max(150, 100) = **750 ms**.
 - P2 detects in 3 × max(100, 150) = **450 ms**.
 
-The slower interval wins, so a faster interval on one side only often changes nothing.
+The slower interval wins.
 
 With **echo** packets, a router sends packets that the forwarding path of the neighbor returns. IOS XR uses BFD in asynchronous mode only, with or without echo; it doesn't support the demand mode. A **multihop** session, for example between two loopbacks, uses no echo.
 
@@ -150,11 +154,14 @@ router bgp 64496
  neighbor 192.0.2.2 fall-over bfd
 ```
 
+Under `router ospf`, `bfd all-interfaces` registers all the OSPF interfaces, and `ip ospf bfd disable` excludes one of them.
+
 | Symptom | Cause |
 | --- | --- |
 | No BFD session on IOS XR, the timers are configured | `bfd fast-detect` is missing |
 | No BFD session on IOS XE, `ip ospf bfd` is present | `bfd interval` is missing on the interface |
 | The session never comes up | BFD on one router only, or a filter on its UDP packets (port 3784) |
+| Echo packets refused on an IOS XR interface with uRPF | Not supported together: `echo disable` for this interface, under `bfd` |
 
 > **Exam trap.** BFD and graceful restart can work against each other. If BFD runs on the processor that restarts, it fails too, and the neighbors leave the path that graceful restart wanted to keep. When BFD runs in the forwarding plane, it survives the restart, and its failure proves that packets are lost.
 
@@ -163,7 +170,7 @@ router bgp 64496
 
 P1 and P2 are connected by three links of 10 Gbps. Joined in a **bundle**, they are one interface with one address and one adjacency. If a link fails, the interface stays up, and the routing protocols see no change.
 
-**LACP** (Link Aggregation Control Protocol) checks that both ends agree on each link.
+**LACP** (Link Aggregation Control Protocol) checks that both ends agree on each link, and that all the links end on the same two routers.
 
 | End A | End B | Result |
 | --- | --- | --- |
@@ -193,6 +200,8 @@ interface TenGigE0/0/0/2
 | Maximum, the others wait in standby | `bundle maximum-active links 2` | `lacp max-bundle 2` |
 | Check | `show bundle` | `show etherchannel summary` |
 
+With a maximum, the ports with the **lowest** priority number are active. A port in standby replaces an active one that fails.
+
 **Why a minimum?** The three links carry 18 Gbps, and two fail. The bundle is still up, with 10 Gbps, and by default its IS-IS metric hasn't changed: 8 Gbps are lost while another path is free. With a minimum of two, the bundle goes **down**, and the IGP uses the other path.
 
 ```text
@@ -207,7 +216,7 @@ RP/0/RP0/CPU0:P1#show bundle Bundle-Ether 12
   Te0/0/0/3     Local         Negotiating  0x8000, 0x0003  10000000
 ```
 
-The third link hasn't finished its LACP negotiation: check its configuration on P2. One more failure takes the bundle down.
+The third link hasn't finished its LACP negotiation: check its configuration on P2. One more failure takes the bundle down. Other states: `Configured` (port down, or wrong configuration), `Standby` (ready to replace a link), `BFD Running` (the BFD session of the link isn't up).
 
 **One flow uses one link**, so that its packets stay in order. A single flow never exceeds 10 Gbps here.
 

@@ -44,6 +44,8 @@ Nobody uses the whole /24 as one subnet, so the routing table doesn't contain it
 
 On IOS XE, the lines are `network 203.0.113.0 mask 255.255.255.0` and `network 2001:db8:100::/40`, each in its address family.
 
+With the keyword `backdoor`, `network` announces nothing. It gives the eBGP route to this prefix the distance of a local BGP route, 200 instead of 20, so an IGP route to the same prefix is preferred.
+
 > **Exam trap.** The routing table has 203.0.113.0/25 and 203.0.113.128/25, and the configuration says `network 203.0.113.0/24`. Nothing is announced. The mask must be the same, and two halves don't make the whole.
 
 <!-- section: who-hears | objectives: 2.4.2 -->
@@ -64,7 +66,7 @@ Other rules then remove some neighbors:
 - an **aggregate** that hides the more specific routes;
 - the **next hop**: if this router can't reach it, the path isn't usable, so it is never the best and never announced.
 
-To see what leaves the router, use `show bgp advertised neighbor 192.0.2.1 summary` on IOS XR, and `show ip bgp neighbors 192.0.2.1 advertised-routes` on IOS XE.
+To see what leaves the router, use `show bgp neighbors 192.0.2.1 advertised-routes` or `show bgp advertised neighbor 192.0.2.1 summary` on IOS XR, and `show ip bgp neighbors 192.0.2.1 advertised-routes` on IOS XE.
 
 **The default route.** A customer with one link doesn't need the full Internet table. In the address family of the neighbor, `default-originate` (IOS XR) or `neighbor ... default-originate` (IOS XE) sends it 0.0.0.0/0 or ::/0. The router doesn't need this route in its own table. On IOS XR, a route policy can add a condition: the default route is sent only while a chosen route exists in BGP. Without a condition, the PE continues to attract the traffic even after it has lost its own exit.
 
@@ -166,6 +168,8 @@ So two PE routers that redistribute the same IS-IS prefix announce different MED
 | --- | --- | --- |
 | `redistribute ospf ...` | Internal, external and NSSA external routes | Internal routes only (intra-area and inter-area) |
 | To change it | `match internal`, for example | `match internal external 1 external 2` |
+
+On IOS XE, a new `match` option is added to those already configured. After `match internal`, the line `match external 2` gives both types: remove the first one with `no` if you don't want it.
 
 A default route isn't taken by redistribution, unless `default-information originate` is added under BGP.
 

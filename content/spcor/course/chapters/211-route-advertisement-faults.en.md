@@ -1,4 +1,4 @@
-The neighbors are up, and a prefix is still missing. Or the opposite: a prefix is there, and nobody wanted it. Chapter 210 repairs the sessions and the adjacencies. This chapter starts after them: it finds the router where a route is lost, and the line that lets a wrong route in, for BGP, OSPF and IS-IS.
+The neighbors are up, and a prefix is still missing. Or the opposite: a prefix is there, and nobody wanted it. This chapter starts where chapter 210 ends: it finds the router where a route is lost, and the line that lets a wrong route in, for BGP, OSPF and IS-IS.
 
 The case: a provider, AS 64496, runs IS-IS in its core. PE3 (loopback 10.0.0.3) connects the customer AS 64505, which announces 198.51.100.0/24. PE4 (10.0.0.4) connects an upstream provider, AS 64511. A region that was bought last year still runs OSPF. The routers run IOS XR unless the text says otherwise.
 
@@ -82,7 +82,7 @@ An entry without a length option matches this prefix **with this mask only**. 10
 
 On IOS XE, a route map does the same job. It too refuses what no entry permits.
 
-IOS XR applies a changed BGP policy by itself. IOS XE needs a soft clear, `clear ip bgp 192.0.2.2 soft in` or `soft out`, which keeps the session up.
+IOS XR applies a changed BGP policy by itself, if the neighbor supports route refresh or if soft reconfiguration is configured. IOS XE needs a soft clear, `clear ip bgp 192.0.2.2 soft in` or `soft out`, which keeps the session up.
 
 <!-- section: isis-missing | objectives: 2.6.2 -->
 ## IS-IS: in the LSP or not
@@ -119,9 +119,15 @@ The **overload bit** gives a different symptom. With `set-overload-bit`, the oth
 | Redistributed network, stub area | None: type 5 doesn't enter | Nobody | Expected: use the default route |
 | Redistributed network, inside an NSSA | Type 7 | The ASBR of the NSSA | `redistribute` missing, policy |
 
-What if the type 5 LSA is there and the route isn't? The router must be able to reach the author of the LSA. If the LSA carries a **forwarding address** other than 0.0.0.0, the packets go to this address, so it must be reachable by an OSPF route of the area or of another area (RFC 2328, section 16.4). If this address is on a link outside OSPF, put the link in OSPF, as a passive interface if necessary.
+What if the type 5 LSA is there and the route isn't? The router must be able to reach the author of the LSA. If the LSA carries a **forwarding address** other than 0.0.0.0, the packets go to this address, so it must be reachable by an OSPF route of the area or of another area. An external route to it isn't enough (RFC 2328, section 16.4). Make its subnet known inside OSPF: for example, check that no `not-advertise` range hides it.
 
-> **Exam trap.** The IGP adjacency is `Full` or `Up` in all these cases. Restarting the process or changing the hello timer is then a wrong answer: the content of the database is the problem.
+| LSA present, but | Cause |
+| --- | --- |
+| The neighbors are FULL, and the LSA of the other router says `Adv Router is not-reachable` | Different network types on the two ends of a link |
+| One router alone lacks the route | An inbound distribute list on this router. It hides the route and leaves the LSA |
+| The external route comes and goes, and an ABR writes `DUP_RTRID2` | Two ASBRs in different areas have the same router ID |
+
+> **Exam trap.** The IGP adjacency is `Full` or `Up` in all these cases. Restarting the process or changing the hello timer is then a wrong answer: the problem is in the content of the database or in a filter.
 
 <!-- section: not-installed | objectives: 2.6.2 -->
 ## Known, but not installed
@@ -143,7 +149,7 @@ The comparison is for **the same prefix and mask**. A /25 from any source attrac
 <!-- section: unexpected-routes | objectives: 2.6.2 -->
 ## The route that shouldn't be there
 
-Now the question is: who let it in? Look at the origin of the route and at the first router that accepted it.
+Look at the origin of the route and at the first router that accepted it.
 
 | Unexpected route | Mechanism | Where to stop it |
 | --- | --- | --- |
@@ -152,7 +158,7 @@ Now the question is: who let it in? Look at the origin of the route and at the f
 | The specific prefixes appear beside our aggregate | The aggregate has no `summary-only`, or another router announces them | The router that announces them |
 | An IS-IS route seen as an OSPF external route on a router that also runs IS-IS | Two-way redistribution at two places | Tags, on both border routers |
 
-Take the last line. R1 and R2 both join IS-IS and OSPF, and both redistribute in the two directions. 10.30.0.0/16 is born in IS-IS.
+In the last line, R1 and R2 both redistribute between IS-IS and OSPF in the two directions. 10.30.0.0/16 is born in IS-IS.
 
 1. R1 redistributes it into OSPF.
 2. R2 now knows it twice: by IS-IS, distance 115, and by OSPF, distance 110. It installs the OSPF route.

@@ -1,4 +1,4 @@
-A provider router often learns the same prefix several times: from a transit provider, from a peer, and from its own colleagues over iBGP. BGP keeps all these paths, but it uses and announces only one. It compares the **attributes** of each path in a fixed order, and the first difference decides. This chapter explains the attributes, walks through the list, then shows how to change the result on purpose.
+A provider router often learns the same prefix several times: from a transit provider, from a peer, and from its own colleagues over iBGP. BGP keeps all these paths, but it uses and announces only one. It compares the **attributes** of each path in a fixed order, and the first difference decides. This chapter explains the list, then shows how to change the result on purpose.
 
 The case, in AS 64500. R1 and R3 run IOS XR, R2 runs IOS XE. The three routers are iBGP neighbors and set themselves as the next hop.
 
@@ -30,20 +30,21 @@ These attributes decide most choices:
 | Origin | `i`, then `e`, then `?` | Depends on the source (chapter 28) | Everywhere |
 | MED | Lowest | Absent, treated as 0 | The neighboring AS, not further |
 
-The **next hop** is the address toward which the traffic goes. An eBGP neighbor changes it to its own address. iBGP keeps it unchanged, unless the router has `next-hop-self`. The **AS path** has a second role: a router refuses an eBGP route that already contains its own AS number, which prevents loops.
+The **next hop** is the address toward which the traffic goes. An eBGP neighbor normally changes it to its own address. On a subnet that several routers share, it can keep the address of a third router, to avoid a detour (RFC 4271, section 5.1.3). iBGP keeps it unchanged, unless the router has `next-hop-self`. The **AS path** has a second role: a router refuses an eBGP route that already contains its own AS number, which prevents loops.
 
-The attributes are the same for IPv4 and IPv6, but each address family makes its own choice.
+Each address family makes its own choice, with the same attributes.
 
 <!-- section: communities | objectives: 2.4.5 -->
 ## Communities: labels for your policies
 
-A **community** is a 32-bit value attached to a route, written `64500:120`. It isn't a step of the algorithm. It carries information that a policy reads later, such as "learned from a customer".
+A **community** is a 32-bit value attached to a route, written `64500:120`. It isn't a step of the algorithm: a policy reads it later.
 
 Some values have a fixed meaning:
 
 | Community | The router that receives it |
 | --- | --- |
-| `no-export` | Doesn't announce the route outside the AS |
+| `no-export` | Doesn't announce the route outside the AS (a whole confederation counts as one AS) |
+| `local-AS` | Doesn't announce the route to any external neighbor, not even to another member AS of the confederation |
 | `no-advertise` | Doesn't announce the route to any BGP neighbor |
 
 Whether a community leaves the router depends on the system:
@@ -74,7 +75,7 @@ First, the router removes the paths that it can't use. The usual reason is a nex
 | 10 | Shortest cluster list |
 | 11 | Lowest neighbor address |
 
-IOS XE follows the same order. An optional extended community, the cost community, can add a comparison at two places: before the weight or after the IGP metric.
+IOS XE follows the same order. In step 4, an AS set counts as one AS, and the segments of a confederation don't count. `bgp bestpath as-path ignore` skips this step. An optional extended community, the cost community, can add a comparison before the weight or after the IGP metric.
 
 Read the list as three questions:
 
@@ -96,6 +97,8 @@ IOS XR therefore works in two rounds. It groups the paths by neighboring AS and 
 | Compare the MED between all neighboring AS | `bgp bestpath med always` | `bgp always-compare-med` |
 | Treat a missing MED as the worst value, not as 0 | `bgp bestpath med missing-as-worst` | The same command |
 | Always compare inside each AS, whatever the order of arrival | Done by the groups | `bgp deterministic-med` |
+
+Each router applies its own options. Compare the MED between all neighboring AS on every router of your AS or on none: Cisco warns of routing loops otherwise.
 
 **Stability.** Suppose that two eBGP paths are equal down to the IGP metric. Choosing the lowest router ID each time would move the traffic whenever a session returns. So both systems keep the path that is already in use. `bgp bestpath compare-routerid` removes this protection and makes the choice predictable.
 
@@ -163,9 +166,9 @@ router bgp 64500
    route-policy FROM-64511 in
 ```
 
-The final `pass` keeps the other prefixes. An outbound policy is also needed to announce anything to this neighbor (chapter 25).
+The final `pass` keeps the other prefixes.
 
-R3 sends path 3 to R1 and R2 with the value 200. They compare 200 with 100 at step 2, and nothing after it counts: R2 leaves its own external path. R2 then stops announcing it to R1, because BGP announces only the best path. R1 now sees two paths instead of three: this is normal.
+R3 sends path 3 to R1 and R2 with the value 200. They compare 200 with 100 at step 2, and nothing after it counts: R2 leaves its own external path. (`bgp default local-preference` changes the default of 100, for the routes to which no policy gives a value.) R2 then stops announcing it to R1, because BGP announces only the best path. R1 now sees two paths instead of three: this is normal.
 
 The same intention on an IOS XE router whose external neighbor is 198.51.100.1:
 
@@ -211,7 +214,7 @@ end-policy
 
 This policy has no final `pass`. A route that receives a new attribute is accepted, and the others are dropped by default: R1 announces its own prefix only.
 
-For another AS, `prepend as-path 64500 2` in the policy makes the path longer by two. On IOS XE, the lines are `set metric 200` and `set as-path prepend 64500 64500`.
+For another AS, `prepend as-path 64500 2` in the policy makes the path longer by two. On IOS XE, the lines are `set metric 200` and `set as-path prepend 64500 64500`. `default-metric 50` under `router bgp` gives a MED only to the routes that have none.
 
 > **Exam trap.** Prepending isn't an order. If the neighbor gives your route a higher local preference, step 2 decides before the length. And a local preference set in an outbound eBGP policy does nothing, because the attribute isn't sent.
 

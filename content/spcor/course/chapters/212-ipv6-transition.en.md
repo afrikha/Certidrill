@@ -21,7 +21,7 @@ None of them replaces IPv6. A connection that uses native IPv6 needs no translat
 
 **NAT44** translates an IPv4 address into another IPv4 address. The home router does it every day: all the devices of the house share its public address, and the ports separate the connections. This many-to-one form is also called PAT. It needs one public address **per customer**.
 
-**CGNAT**, carrier-grade NAT, also called CGN or large-scale NAT, is a NAT44 inside the provider's network. It shares one public address **between customers**. The words "carrier-grade" describe its place, not its quality (RFC 6888).
+**CGNAT**, carrier-grade NAT, also called CGN or large-scale NAT, is a NAT44 inside the provider's network. It shares one public address **between customers**. The term describes its place, not its quality (RFC 6888).
 
 Often both follow each other. This is **NAT444**: three IPv4 zones, two translations.
 
@@ -31,7 +31,7 @@ Often both follow each other. This is **NAT444**: three IPv4 zones, two translat
  private address       shared address space            public address
 ```
 
-**Why 100.64.0.0/10?** The link between the home router and the CGNAT needs addresses. A private range such as 10.0.0.0/8 could already be in use inside the house, and the home router would then have the same network on both sides. RFC 6598 reserves 100.64.0.0/10, the **shared address space**, for this link. These addresses must not cross the provider's border.
+**Why 100.64.0.0/10?** The link between the home router and the CGNAT needs addresses. A private range such as 10.0.0.0/8 could already be in use inside the house, and the home router would then have the same network on both sides. RFC 6598 reserves 100.64.0.0/10, the **shared address space**, for this link. These addresses must not cross the provider's border or appear in public DNS zones.
 
 | | NAT44 at home | CGNAT |
 | --- | --- | --- |
@@ -50,6 +50,8 @@ Often both follow each other. This is **NAT444**: three IPv4 zones, two translat
 - 64,512 / 1,008 = 64 homes per public address;
 - 60,000 homes / 64 = 937.5, so 938 public addresses. The 4,096 addresses are enough.
 
+All the sessions of one subscriber use the **same public address** by default ("paired" pooling, RFC 6888). Otherwise, a website that sees two addresses for one user can close the login.
+
 A **limit per subscriber** protects the others: without it, one infected computer could take all the ports of the address. When a home reaches its limit, its new connections fail and the existing ones continue.
 
 **Logs.** To answer a legal request, the provider must find which subscriber used an address **and a port** at a given time. Three methods:
@@ -60,9 +62,9 @@ A **limit per subscriber** protects the others: without it, one infected compute
 | Bulk port allocation | One record when a block of ports is given to a subscriber, one when it is released | Much less; a few ports of each block stay unused |
 | Predefined or deterministic mapping | The mapping is calculated from the inside address: only the configuration is kept | Almost no log; less flexible use of the ports |
 
-So a useful complaint contains the public address, the source port and an exact time. RFC 6888 also recommends not to log the destinations, for privacy, unless an administrative reason requires it.
+So a useful complaint contains the public address, the source port and an exact time. RFC 6302 asks the servers on the Internet to record the source port and a time accurate to the second. RFC 6888 also recommends not to log the destinations, for privacy, unless an administrative reason requires it.
 
-**Applications.** Most traffic starts from the home and works. Problems come from applications that need an incoming connection, or that write an IP address in their data. An application-level gateway (ALG) in the translator corrects some protocols, such as active FTP. A CGNAT that keeps the same outside port for all the destinations of one inside port (**endpoint-independent mapping**) helps games and calls between users.
+**Applications.** Problems come from applications that need an incoming connection, or that write an IP address in their data. An application-level gateway (ALG) in the translator corrects some protocols, such as active FTP. A CGNAT that keeps the same outside port for all the destinations of one inside port (**endpoint-independent mapping**) helps games and calls between users.
 
 The CGNAT also holds state: if it fails without a synchronized partner, the connections that cross it are lost.
 
@@ -90,6 +92,8 @@ Limits that decide a question:
 
 - DNS64 and NAT64 must use the **same prefix**. Otherwise the client sends its packets to an address that nobody translates.
 - An application that uses a written IPv4 address, without a DNS name, never asks DNS64. It fails.
+- By default, DNS64 builds nothing for a name that has a real AAAA record.
+- RFC 6146 defines the stateful translation for TCP, UDP and ICMP only. IPsec ESP directly in IP doesn't cross it.
 - The well-known prefix must not represent private IPv4 addresses. For internal servers, use a prefix of your own.
 
 > **Exam trap.** NAT64 shares IPv4 addresses only in its stateful form. "Without state" and "few public addresses for many IPv6-only hosts" don't go together.
@@ -112,7 +116,7 @@ All homes can use the same private addresses. To separate them, the table of the
 
 There is **one** translation, against two in NAT444. But the AFTR holds the state of all the customers, with the limits of any CGNAT.
 
-The tunnel adds an IPv6 header of 40 bytes. An IPv4 packet of 1,500 bytes becomes 1,540. The provider raises the MTU of the links between B4 and AFTR by at least 40 bytes; otherwise the tunnel ends must fragment and reassemble.
+The tunnel adds an IPv6 header of 40 bytes. An IPv4 packet of 1,500 bytes becomes 1,540. The provider raises the MTU of the links between B4 and AFTR by at least 40 bytes; otherwise a tunnel end fragments the IPv6 packet after the encapsulation, never the IPv4 packet inside, and the other end reassembles it.
 
 > **Exam trap.** DS-Lite doesn't translate between protocols. An IPv6-only phone that must reach an IPv4 site needs NAT64, not DS-Lite.
 

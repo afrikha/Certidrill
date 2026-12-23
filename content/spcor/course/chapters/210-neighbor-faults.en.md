@@ -102,8 +102,9 @@ IS-IS runs directly on the link, without IP. A ping that works proves only that 
 | Area address | For level 1 only |
 | Network type (broadcast or point-to-point) | Yes |
 | Hello authentication | Yes |
+| IPv4 subnet of the link | On IOS XE, the same by default: the address in the hello is checked |
 | MTU | Yes, in practice: the hellos are padded to the size of the MTU |
-| System ID | Must be **different** |
+| System ID | Must be **different**: unique in the area for level 1, and in the whole backbone for level 2 |
 | Hello timers | **No**, unlike OSPF |
 
 Two routers with their type and area:
@@ -127,7 +128,7 @@ R3             Gi0/0/0/2        *PtoP*         Init  26       L2   Capable
 
 `Init` means that R1 hears R3, but R3 doesn't confirm that it hears R1. A classic cause is the MTU. By default, a router fills its hellos up to its MTU. If the MTU of R3 is smaller, R3 drops the large hellos of R1, and R1 receives the small ones of R3.
 
-`hello-padding disable` lets the adjacency come up and hides the fault: a large link-state packet will be lost later. Correct the MTU.
+`hello-padding disable` lets the adjacency come up and hides the fault: a large link-state packet will be lost later. Correct the MTU. If you can't, `lsp-mtu` limits the size of the link-state packets to what the smallest link carries. Configure it on **every** IS-IS router, because a router doesn't fragment the packets of the others.
 
 `show isis adjacency-log` on IOS XR keeps the past changes. `u -> d` with `Interface state` leads you to the link, not to IS-IS.
 

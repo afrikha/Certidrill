@@ -23,6 +23,8 @@ The consequences for PE1:
 
 The two exits exist, the customer pays for them, and PE1 knows only one.
 
+An exit can hide its path too. If a higher local preference makes PE3 prefer the iBGP path of PE2, PE3 no longer announces its own path: only the best path is announced, and an iBGP path isn't passed to an iBGP neighbor (chapter 28).
+
 <!-- section: add-path | objectives: 2.4.7 -->
 ## How additional paths work
 
@@ -165,7 +167,7 @@ Conditions to remember on both systems:
 
 - the backup must have a **different next hop** from the best path;
 - the backup must be usable, with a reachable next hop;
-- it protects against one failure. If both exits are lost, there is nothing left to install.
+- it protects against one failure. If both exits are lost, there is nothing left to install. If PE2 and PE3 protect each other and the customer's router itself fails, they can even send the packets back and forth until the TTL expires.
 
 Verify in the BGP table, then in the forwarding table. On PE1, cut to the useful lines:
 
