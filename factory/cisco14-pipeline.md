@@ -21,6 +21,7 @@ Set up on 2026-12-23, during the correction passes of wave 13, on the owner's in
 | C-wlcor-1 (00, 11, 12, 13) | 4 chapitres (2 040 à 2 176 mots), 0 problème ; deux lectures de www.cisco.com avec un autre appel |
 | C-wlcor-7 (54, 55, 56, 61) | 4 chapitres (2 001 à 2 155 mots), 0 problème ; une lecture de www.cisco.com avec une recherche |
 | C-wlcor-2 (14, 15, 21, 22) | 4 chapitres (2 097 à 2 179 mots), 0 problème ; limites 6 GHz de l'UE : aucune question ; une lecture de www.cisco.com avec une commande locale |
+| C-wlcor-3 (23, 24, 31, 32) | 4 chapitres (2 057 à 2 150 mots), 0 problème ; formule TPC tirée d'un ancien livre blanc ; deux lectures de www.cisco.com avec une commande locale |
 
 ## Review / FIX notes
 - WLCOR: no question on a wrong clock or certificate that stops an access point from joining until a Cisco page says it. PMF with Wi-Fi 7 (required or optional) differs between the controller guide and the Meraki guide: no question on it. Wi-Fi 7: no page read says that WLAN settings must be equal on all links.
