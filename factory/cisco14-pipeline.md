@@ -182,6 +182,7 @@ Set up on 2026-12-23, during the correction passes of wave 13, on the owner's in
 | FIX-wlsi-course-5a (ch. 51–53) | Trois chapitres et leurs quiz corrigés, une question de banque reformulée, 0 problème ; ch. 52 et 53 au-dessus de 2 200 mots ; trois écarts de lecture sur www.cisco.com |
 | FIX-wlsi-course-7a (ch. 71–73) et 7b (ch. 74–75) | Cinq chapitres et leurs quiz corrigés, aucune réponse modifiée, 0 problème ; deux écarts de lecture sur www.cisco.com ; tout le cours WLSI a sa passe de correction |
 | Clôture WLSI | Durées des chapitres recalculées ; 10 examens simulés : 0 question répétée, 0 manquante, 591 questions distinctes vues sur 681 |
+| Clôture | content:check 0 erreur, tests 561 réussis, deux chargements en base de test sans écart ; document de clôture écrit |
 
 ## Review / FIX notes
 - WLCOR: no question on a wrong clock or certificate that stops an access point from joining until a Cisco page says it. PMF with Wi-Fi 7 (required or optional) differs between the controller guide and the Meraki guide: no question on it. Wi-Fi 7: no page read says that WLAN settings must be equal on all links.
