@@ -136,6 +136,7 @@ Set up on 2026-12-23, during the correction passes of wave 13, on the owner's in
 | QZ-wlsi-33 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | FIX-wlcor-course-4a | chapitres 41 à 44 et sept questions de quiz corrigés, 0 problème ; une lecture de www.cisco.com avec une commande locale |
 | FIX-wlsi-bank-qos | 68 questions relues, 27 fichiers modifiés (8 dans leur texte), aucune réponse changée, 0 problème ; deux lectures de www.cisco.com avec une commande locale |
+| FIX-wlcor-bank-monitoring | 165 questions relues, 19 fichiers modifiés (6 sur le fond), 0 problème ; une lecture de www.cisco.com avec une recherche locale |
 
 ## Review / FIX notes
 - WLCOR: no question on a wrong clock or certificate that stops an access point from joining until a Cisco page says it. PMF with Wi-Fi 7 (required or optional) differs between the controller guide and the Meraki guide: no question on it. Wi-Fi 7: no page read says that WLAN settings must be equal on all links.
@@ -154,3 +155,4 @@ Set up on 2026-12-23, during the correction passes of wave 13, on the owner's in
 - Human review first for WLCOR (operation, clients): 4f-ise-posture-redirect-requirements, 4e-short-session-timeout-dot1x, 4f-mdm-server-unreachable-result, 4d-forward-upstream-with-flexconnect, 4c-bridge-mac-format, 4d-ssid-missing-on-one-ap, 4b-auth-list-command, 5a-flex-local-authentication, 5b-sae-authentication-fails-at-confirm. Settled for ch. 45 and 52: from 17.12.1, WPA3 deployment guide: transition mode with pure WPA3 for 6 GHz; only the WPA3 settings are pushed on 6 GHz. Ch. 44 and quiz 44: 'ap name … mode clear' not found, use the AP mode value Clear; quiz 43: 'no capwap fallback' not found, use the setting AP Fallback to Primary. Ch. 53: remove 'and causes certificate warnings'.
 - Human review first for the WLCOR course: ch. 72 (discard_changes before the lock; dial-in telemetry is NETCONF or gNMI), ch. 74 (Machine Reasoning Engine), ch. 15 (external-antennas, choose-mount), ch. 14 (event-driven RRM).
 - Human review first for the WLCOR course: ch. 21 (wireless country: the old country must be removed), ch. 23 (TPC margin, default width), ch. 24 (wrong SAE password), ch. 33 (NETCONF line, SAML list), ch. 32 (redundancy port, Campus Gateway), ch. 31 (order of the fabric events).
+- Human review first for WLSI (qos): 2b-class-with-two-applications, 2a-addts-refused, 2b-limit-one-application-per-client, 2b-policer-with-two-drop-actions.
