@@ -77,6 +77,7 @@ Set up on 2026-12-22, during the correction passes of wave 11, on the owner's in
 | QZ-enna-38 | 10 (dragdrop 1, multi 2, single 7), 0 problème |
 | FIX-enna-bank-insights (4a, 4b) | 82 questions relues, 11 fichiers corrigés, 0 problème |
 | QZ-enna-29 | 10 (dragdrop 1, multi 3, ordering 1, single 5), 0 problème |
+| QZ-enna-31 | 10 (dragdrop 1, multi 2, single 7), 0 problème |
 
 ## Review / FIX notes
 - A-sdsi, for the writers: no question on the difference between incident handling and incident response tools, on whether FedRAMP or CMMC is a regulatory or an industry document, or on signatures that could wait (NIST IR 8547 calls their migration urgent too: the stem gives the deciding fact). HIPAA, CMMC, ISO/IEC 27001 and the GDPR text have no page that can be read from here: scope only, given in the stem, or a distractor. A stem on Duo Push says which push (standard, or with proximity verification).
