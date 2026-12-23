@@ -101,7 +101,7 @@ EIRP (dBm) = density (dBm/MHz) + 10 x log10(channel width in MHz)
 
 Example: in the United States, a low-power indoor AP in 6 GHz may radiate 5 dBm/MHz. For 20 MHz, the total is 5 + 13 = 18 dBm. Each time the channel width doubles, the total grows by 3 dB: 21 dBm for 40 MHz, 24 dBm for 80 MHz, 27 dBm for 160 MHz.
 
-On the Meraki dashboard, the transmit power of an AP doesn't include the antenna gain. Meraki's EIRP formula also adds a term for beamforming, 10 × log10 of the number of spatial streams,. Use the formula with three terms, unless the stem gives a value for beamforming.
+On the Meraki dashboard, the transmit power of an AP doesn't include the antenna gain. Meraki's EIRP formula also adds a term for beamforming, 10 × log10 of the number of spatial streams. Use the formula with three terms, unless the stem gives a value for beamforming.
 
 > **Exam trap.** Transmit power isn't EIRP. Two APs that both show 17 dBm don't radiate the same power if one has an antenna of 4 dBi and the other a patch antenna of 9 dBi.
 
