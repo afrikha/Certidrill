@@ -72,6 +72,7 @@ Set up on 2026-12-23, during the correction passes of wave 13, on the owner's in
 | Q-wlsi-5a | 37 questions, 0 problème ; chapitre 54 à compléter (paire de connecteurs entre centres de données) ; deux lectures de www.cisco.com dans un même message |
 | Q-wlsi-6a | 43 questions, 0 problème ; trois questions combinent des règles documentées ; chapitres 61 et 62 à compléter |
 | Q-wlsi-5b | 31 questions, 0 problème ; adresse NMSP d'une paire CMX : note 213664 en désaccord avec elle-même ; chapitre 54 à compléter |
+| Q-wlsi-8a | 27 questions, 0 problème ; chapitre 81 à corriger (listes AAA nommées de NETCONF depuis 17.9.1) |
 
 ## Review / FIX notes
 - WLCOR: no question on a wrong clock or certificate that stops an access point from joining until a Cisco page says it. PMF with Wi-Fi 7 (required or optional) differs between the controller guide and the Meraki guide: no question on it. Wi-Fi 7: no page read says that WLAN settings must be equal on all links.
