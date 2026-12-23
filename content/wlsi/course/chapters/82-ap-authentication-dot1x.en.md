@@ -13,7 +13,7 @@ An access point can be checked at two places. One doesn't replace the other.
 | RADIUS client | The **switch** | The **controller**, unless the list is local |
 | Proof | User name and password, or a certificate | The MAC address of the access point |
 
-The second door uses `ap auth-list authorize-mac` with a `credential-download` method list, local or RADIUS. A MAC address isn't a secret: the list is an inventory check, not a strong authentication. This chapter is mainly about the first door.
+The second door uses `ap auth-list authorize-mac` with a `credential-download` method list, local or RADIUS. With ISE, the **MAC-Filtering** setting of the RADIUS server group decides which object you create: **MAC** = an endpoint; **None** = a user with the MAC address as name **and** password, which Cisco doesn't advise. A MAC address isn't a secret: the list is an inventory check, not a strong authentication. This chapter is mainly about the first door.
 
 With 802.1X, an access point that isn't authenticated can't send or receive ordinary traffic. The port passes only 802.1X frames: no DHCP, so no address, no discovery and no CAPWAP.
 
@@ -35,7 +35,7 @@ The three methods differ by what you must install first.
 
 Why does PEAP need LSC, if the access point uses a password? The access point must check the certificate of the RADIUS server, so it must trust the CA that signed it. LSC provisioning is the way to put this root certificate on the access point. For the same reason, the certificate of ISE must come from the **same CA** as the LSC.
 
-EAP-FAST has a requirement on the server side. After a restart, the access point asks for a new PAC in **anonymous in-band provisioning**. ISE must allow it, and must accept the anonymous cipher suites (ADH) that it uses. You can't import a PAC on the access point by hand.
+EAP-FAST has a requirement on the server side. After a restart, the access point asks for a new PAC in **anonymous in-band provisioning**. ISE must allow it, and must accept the anonymous cipher suites (ADH) that it uses. You can't import a PAC on the access point by hand. For Wave 2 access points, the guide also asks for a new authentication after this step: set `authentication timer restart` or `authentication timer reauthenticate` on the switch port.
 
 | Requirement | Method |
 | --- | --- |
@@ -89,10 +89,12 @@ WLC-1(config)# ap lsc-provision provision-list
 | --- | --- |
 | `ap lsc-provision` | Provisions **all** access points; disabled by default |
 | `ap lsc-provision provision-list` | Only the access points of the list: the right choice for a pilot |
-| `join-attempt 10` | Beyond this number of joins, the access point comes back with its MIC |
-| `ap lsc-provision renew` | Renews the certificates before they expire |
+| `join-attempt 10` | Beyond this number of failed joins, the access point comes back with its MIC |
+| `ap lsc-provision renew` | Renews the certificates before they expire: 30 days by default (`due-time`) |
 
 The access points **restart** after provisioning. The complete CA chain must be on the controller first.
+
+**Joined, but no SSID.** If the LSC is required for the tunnel and an access point comes back with its MIC, it is in the **LSC fallback** state: the controller pushes no WLAN to it. `show wireless summary` counts these access points. `ap lsc dtls-fallback clear-flag` reloads them with their LSC; `clear-certificate` removes the LSC.
 
 The join profile then says what the LSC is used for:
 
@@ -108,9 +110,9 @@ WLC-1(config-ap-profile)# dot1x lsc-ap-auth-state Dot1x-port-auth
 | `Dot1x-port-auth` | The switch port only |
 | `Both` | The two |
 
-If the LSC is only for 802.1X, you don't have to change the trustpoint of the wireless management interface. If you do change it to the LSC, new access points, which have only their MIC, can't join any more. A policy, `ap auth-list ap-cert-policy allow-mic-ap`, permits them again.
+If the LSC is only for 802.1X, you don't have to change the trustpoint of the wireless management interface. If you do change it to the LSC, new access points, which have only their MIC, can't join any more. A policy, `ap auth-list ap-cert-policy allow-mic-ap`, permits them again; the virtual controller (9800-CL) also needs its `trustpoint` option.
 
-An access point holds **one** LSC, for both uses. If you disable LSC provisioning globally on the controller, the access points delete it. There is no revocation check on the certificates of the access point.
+An access point holds **one** LSC, for both uses. If you disable LSC provisioning globally on the controller, the access points delete it, restart and join without it. There is no revocation check on the certificates of the access point.
 
 > **Exam trap.** The port requires EAP-TLS and an engineer disables `ap lsc-provision`, because every certificate is now installed. The access points delete their LSC, and lose what they need to authenticate on the switch.
 
@@ -145,7 +147,7 @@ SW1(config-if)# spanning-tree portfast
 | --- | --- | --- |
 | Local mode, or FlexConnect with central switching only | The access point: client data is inside CAPWAP | The default, one host, is enough with a single cable |
 | FlexConnect with **local switching** | The access point, then the MAC address of **each wireless client** | `authentication host-mode multi-host` |
-| Model with two Ethernet ports, even if only one is used | Several addresses of the access point itself | `authentication host-mode multi-host` |
+| Model with two Ethernet ports, even if only one is used | Several addresses of the access point itself: a base address for CAPWAP, and one for the 802.1X of each port | `authentication host-mode multi-host` |
 
 In multi-host mode, the first device authenticates and opens the port; the other addresses follow without a check. Cisco therefore recommends 802.1X on the WLAN itself.
 

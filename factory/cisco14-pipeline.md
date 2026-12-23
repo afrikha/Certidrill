@@ -175,6 +175,7 @@ Set up on 2026-12-23, during the correction passes of wave 13, on the owner's in
 | FIX-wlsi-course-4 | chapitres 41 à 43 et leurs quiz corrigés, 0 problème ; une lecture de www.cisco.com avec une commande locale |
 | FIX-wlsi-bank-advlocation | 68 questions relues, 12 fichiers modifiés (un mot-clé de commande corrigé dans une bonne réponse), 0 problème ; deux écarts de lecture sur www.cisco.com |
 | FIX-wlsi-bank-monitoring | 102 questions relues, 69 fichiers modifiés (11 sur le fond, dont 2 questions CleanAir réécrites), 0 problème ; deux écarts de lecture sur www.cisco.com |
+| FIX-wlsi-course-8 (ch. 81–83) | Trois chapitres et leurs quiz corrigés (deux erreurs de fond), 0 problème ; deux écarts de lecture sur www.cisco.com |
 
 ## Review / FIX notes
 - WLCOR: no question on a wrong clock or certificate that stops an access point from joining until a Cisco page says it. PMF with Wi-Fi 7 (required or optional) differs between the controller guide and the Meraki guide: no question on it. Wi-Fi 7: no page read says that WLAN settings must be equal on all links.
@@ -204,3 +205,4 @@ Set up on 2026-12-23, during the correction passes of wave 13, on the owner's in
 - Human review first for WLSI (hardening): 8b-service-port-refuses-ssh, 8b-dd-refusal-to-filter, 8b-fast-refused-after-restart, 8b-portal-login-without-effect.
 - Human review first for WLSI: 6a-phones-keep-the-old-address (rewritten), 6a-second-ise-node-breaks-guests, 6a-analytics-arrive-but-not-stored, 6b-byod-back-to-portal-peap; course ch. 41 (connection table), quiz 43 question 7.
 - Human review first for WLSI (monitoring): 7b-neighbors-must-know-the-oven and 7b-report-only-two-types (new content, the CleanAir template questions are gone), 7b-capture-that-never-arrives, 7a-oldest-copy-after-run-now. EPM VLAN line: the settled note above stands, chapter 74 keeps 'Activate Failure'.
+- Human review first for the WLSI course: ch. 81 (named AAA lists for NETCONF since 17.9.1), ch. 82 (paragraph 'Joined, but no SSID'), ch. 83 (direction of TCP 25103: two Cisco pages disagree; ACLs on VTY lines).

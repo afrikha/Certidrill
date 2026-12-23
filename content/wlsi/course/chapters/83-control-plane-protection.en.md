@@ -35,8 +35,8 @@ WLC-1(config-line)# transport input ssh
 WLC-1(config-line)# access-class 10 in vrf-also
 ```
 
-- The list checks the **source** address, so a standard ACL is enough. It ends with an implicit deny. Use a numbered ACL: this is the form that Cisco documents for IPv4 on VTY lines.
-- Apply it to **all** VTY lines. The best practices guide asks for lines up to 50, because the web interface uses them too. A list on `line vty 0 4` alone leaves the other lines open.
+- The list checks the **source** address, so a standard ACL is enough. It ends with an implicit deny. It can be numbered or named.
+- Apply it to **all** VTY lines. The best practices guide asks for lines up to 50 instead of the default 15, because the web interface uses them too. A list on `line vty 0 4` alone leaves the other lines open.
 - **`vrf-also`** concerns the service port. On physical controllers, this port is in the VRF `Mgmt-intf`. When an access class is present without this keyword, IOS XE accepts only sessions that arrive through the global routing table.
 
 > **Exam trap.** After `access-class 10 in`, administrators still reach the wireless management interface by SSH, but the service port answers "Connection refused". Their addresses are permitted by list 10. The missing word is `vrf-also`, not a line in the ACL.
@@ -91,7 +91,7 @@ WLC-1(config)# snmp-server community Ex4mpleRO RO 98
 
 Here, 10.10.50.20 is Catalyst Center and 10.10.50.30 a monitoring server. If you forget Catalyst Center in the list, its NETCONF sessions are refused.
 
-An access point also has a management plane. The controller can push an ACL to it, through the AP join profile:
+An access point also has a management plane. Since IOS XE 17.18.1, the controller can push an ACL to it, through the AP join profile:
 
 ```text
 WLC-1(config)# ip access-list extended AP-MGMT
@@ -102,6 +102,8 @@ WLC-1(config-ap-profile)# access-list access-list-v4 AP-MGMT
 ```
 
 This list is unusual: its default action is **allow**. Write only what you refuse, without a final `permit`. Never block UDP source ports 5246 and 5247 in it. The access point would lose the controller as soon as it receives the list. To recover it, you must correct the controller and reset the access point to factory settings.
+
+Two checks: `show ap profile name WARD-JOIN detailed` on the controller shows the list in the profile, and `show ip access-lists` on the access point shows that it arrived.
 
 <!-- section: interface-acl | objectives: 8.3.1 -->
 ## Filtering on an interface
@@ -121,10 +123,10 @@ Before you write such a list, know what the controller must receive. This is an 
 | Access points | TCP 8443 | Image download over HTTPS |
 | Other controllers | UDP 16666, 16667 | Mobility |
 | RADIUS server | UDP 1700 | Change of authorization (CoA) |
-| Catalyst Center | TCP 830, 25103, 32222 | NETCONF, telemetry, discovery |
+| Catalyst Center | TCP 830, 32222 | NETCONF, discovery |
 | Administrators | TCP 22, 443; UDP 161 | SSH, web interface, SNMP |
 
-The replies of the RADIUS, TACACS+, DNS and NTP servers come in as well. A list that permits only "what we know" and ends with the implicit deny often forgets one of these lines. The safer form is that of an **infrastructure ACL**: permit the trusted sources, deny the management ports of the controller to everyone else, then permit the rest.
+The replies of the RADIUS, TACACS+, DNS and NTP servers come in as well. So do those of Catalyst Center for the telemetry, on TCP 25103: the port list of Catalyst Center says that the controller opens this connection, although the matrix shows the other direction. A list that permits only "what we know" and ends with the implicit deny often forgets one of these lines. The safer form is that of an **infrastructure ACL**: permit the trusted sources, deny the management ports of the controller to everyone else, then permit the rest.
 
 ```text
 WLC-1(config)# ip access-list extended PROTECT-WLC
@@ -156,7 +158,7 @@ An ACL answers yes or no. It can't stop a flood that comes from permitted source
 | Protection | What it does | Your action |
 | --- | --- | --- |
 | **Punt policers** | Limit the packets punted to the CPU, for each cause (ARP, for example) | Read the counters; change nothing without Cisco support |
-| **Wireless call admission control** | Drops part of the incoming messages when the wireless processes (WNCD) are loaded: levels at 80, 85 and 89 % | None: enabled, no setting |
+| **Wireless call admission control** | Drops part of the incoming messages when the wireless processes (WNCD) are loaded: levels at 80, 85 and 89 %. Stops as soon as the load decreases | None: enabled, no setting |
 | **Client exclusion** | Blocks a client that misbehaves, for 60 seconds by default | Keep it enabled in the policy profile |
 
 Client exclusion acts after repeated association or authentication failures, the reuse of another client's IP address, or an ARP flood.
@@ -183,7 +185,7 @@ Client exclusion acts after repeated association or authentication failures, the
 ## Key points
 
 - No single "CPU ACL" on the Catalyst 9800: one filter for each service, plus ACLs on interfaces.
-- VTY: numbered ACL, all lines, `vrf-also` for the service port. NETCONF: named ACL only.
+- VTY: numbered or named ACL, all lines, `vrf-also` for the service port. NETCONF: named ACL only.
 - `ip http access-class` covers HTTP and HTTPS and answers 403. Access point subnets in (HTTPS image download), guest subnets out.
 - ACL on an SVI: routed traffic only; on a physical interface: everything, CAPWAP included.
 - ACL pushed to access points: default allow; never block UDP 5246 and 5247.

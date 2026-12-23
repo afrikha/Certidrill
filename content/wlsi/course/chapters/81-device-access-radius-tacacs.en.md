@@ -29,7 +29,7 @@ A method list names the places to ask, in order. The next method is used only if
 | List | Server answers | Server silent | Use |
 | --- | --- | --- | --- |
 | `group TAC-GRP local` | The server decides; local accounts don't work | Local accounts work | **Usual choice** |
-| `local group TAC-GRP` | Local accounts are examined first, then the server | Local accounts work | Local accounts always work, without any central control |
+| `local group TAC-GRP` | Local accounts are examined first; the server is asked only if the user isn't found there | Local accounts work | Local accounts always work, without any central control |
 | `group TAC-GRP` | The server decides | **Nobody enters** | Avoid it alone |
 
 Read the first line again with a case. The server refuses `mlopez`, who has left. A local account `mlopez` still exists on the controller. With `group TAC-GRP local`, the login fails: a refusal is an answer. If the server is unreachable, the forgotten local account works. So keep **one** rescue account, with a strong secret, and delete the others.
@@ -61,19 +61,20 @@ WLC-1(config)# no ip http secure-server
 WLC-1(config)# ip http secure-server
 ```
 
-A named list does nothing until an entry point uses it. The controller has several:
+A named list does nothing until an entry point uses it. A line without a named list uses the `default` list. The controller has several entry points:
 
 | Entry point | Which list it uses |
 | --- | --- |
 | SSH | The lists on the **VTY lines** |
 | Web interface | The lists of **`ip http authentication`** |
-| NETCONF | The **default** lists for login and exec authorization, always |
+| NETCONF | The **default** lists for login and exec authorization, unless you name others (since 17.9.1) |
 | Console | The default login list, or one that you set on the line |
 
 - **Two lists, two jobs.** `login` checks the identity. `exec` asks for the privilege level.
 - **Restart the web service** after a change of its lists. If HTTP is also enabled, restart it too. The same web server redirects guests (chapter 62), so choose a quiet moment.
-- **NETCONF.** If Catalyst Center manages the controller, its account passes through the default lists. Define `aaa authentication login default` and `aaa authorization exec default` for it.
-- **Console.** Give it a local login list. AAA **authorization** doesn't apply to the console by default, so a mistake in the other lists doesn't close this door.
+- **VTY lines.** The web interface uses them too, and the default number, 15, may run out. Cisco recommends 50. Apply the lists to **every** line, the added ones included.
+- **NETCONF.** If Catalyst Center manages the controller, its account passes through the lists of NETCONF and needs level 15. Define `aaa authentication login default` and `aaa authorization exec default`, or name other lists with `yang-interfaces aaa authentication method-list` and `yang-interfaces aaa authorization method-list`.
+- **Console.** Give it a local login list. AAA **authorization** doesn't apply to the console by default (`aaa authorization console` changes this), so a mistake in the other lists doesn't close this door.
 
 For **RADIUS**, only the server, the group and the name of the group in the lists change:
 
@@ -89,7 +90,7 @@ WLC-1(config)# aaa authentication login ADMIN-IN group RAD-GRP local
 WLC-1(config)# aaa authorization exec ADMIN-EXEC group RAD-GRP local
 ```
 
-If the policy of the server expects the Service-Type attribute, add `radius-server attribute 6 on-for-login-auth`. On ISE, the rule must test the **group** of the administrator, not only the controller: Wi-Fi users arrive from the same controller, by the same protocol.
+If the policy of the server expects the Service-Type attribute, add `radius-server attribute 6 on-for-login-auth`. On ISE, the rule must test the **group** of the administrator, not only the controller: Wi-Fi users arrive from the same controller, by the same protocol. Before you add `send-ma` and `validate-ma` (Message-Authenticator) to the server, check that it supports this attribute for requests **without EAP**, such as these logins.
 
 **The source address.** ISE identifies the controller by the address that sends the request. By default, it is the wireless management interface. If the servers are in the out-of-band network, behind the service port, tell the group to use the VRF of this port:
 
@@ -131,9 +132,11 @@ WLC-1(config-line)# authorization commands 15 ADMIN-CMD
 | Line | Answers the question |
 | --- | --- |
 | `authorization commands 15` | May this person type this level 15 command? |
-| `authorization config-commands` | The same, inside configuration mode |
+| `authorization config-commands` | The same, inside configuration mode; the `no` form stops this check |
 | `accounting exec` | Who was connected, from when to when? |
 | `accounting commands 15` | **Which commands** did they type? |
+
+Accounting is configured for each level. The `default` accounting lists apply everywhere; a named one must be applied to the lines.
 
 `if-authenticated` is the fallback: if the server is silent, an administrator who has logged in may work. Without it, the rescue account opens a session and can't type anything useful. With `none`, there is no control at all.
 
@@ -170,17 +173,20 @@ Find out which one failed. `debug tacacs` shows them, `debug aaa authentication`
 | Every central account fails, the rescue account works | The server doesn't answer: route, VRF, TCP 49 |
 | Every central account fails, the rescue account too | The server answers and refuses: look at its log |
 | No line in the live log of ISE | Wrong source address, server or service |
-| SSH works with an account, NETCONF refuses it | The **default** lists: missing, or pointing to another server |
+| SSH works with an account, NETCONF refuses it | The lists of NETCONF (`default`, if none is named): missing, or pointing to another server |
+| One-time password asked twice, or login sent to the second server | TACACS+ timeout too short on the controller |
 | `Command authorization failed` in the CLI | The command set of the rule |
 
 The third and fourth lines deserve attention. The behavior of the **rescue account** tells you whether the server is silent or refuses. It is the fastest test that you have.
+
+`test aaa group` tests a server group without opening a session. **PASS** and **FAIL** are answers of the server. **ERROR** means that the exchange wasn't completed: TCP 49 blocked, for example.
 
 <!-- section: key-points -->
 ## Key points
 
 - TACACS+ for command control and command records. RADIUS gives a privilege level only.
 - `group X local`: local accounts work only when the server is silent. A refusal is final.
-- Lists must be applied: VTY lines for SSH, `ip http authentication` for the web interface, default lists for NETCONF.
+- Lists must be applied: VTY lines for SSH, `ip http authentication` for the web interface. NETCONF uses the default lists, unless you name others.
 - Web interface: 15 = everything, 1 to 14 = monitoring, 0 = nothing. Command sets don't limit a level 15 user there.
 - Lobby ambassador: level 15 **with** the attribute `user-type=lobby-admin`.
 - ISE must know the source address: the wireless management interface, or the service port with its VRF.
