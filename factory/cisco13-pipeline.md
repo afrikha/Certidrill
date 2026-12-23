@@ -49,6 +49,7 @@ Set up on 2026-12-23, during the correction passes of wave 12, on the owner's in
 | Q-dcid-4b | 42 questions, 0 problème ; un identifiant lu comme booléen (« off ») renommé ; effet d'une politique UCS partagée sur les profils issus d'un modèle initial à établir |
 | Q-dcid-4a | 46 questions, 0 problème ; quelques réponses réunissent deux faits documentés séparément : à revoir à la correction ; une lecture de www.cisco.com à côté d'une commande locale, sans effet |
 | Q-dcid-4c | 49 questions, 0 problème ; banque DCID complète (684 questions) ; deux questions réunissent deux faits documentés séparément ; une lecture de www.cisco.com à côté d'une recherche, sans effet |
+| Q-dcit-3b | 51 questions, 0 problème ; libellés d'affichage Fibre Channel non définis par les guides 9.x à revoir à la correction ; deux lectures de www.cisco.com dans un même message, sans effet |
 
 ## Review / FIX notes
 - DCID, points not settled, so no question may depend on them until a page settles them: Ethernet mode needed by an FCoE storage port; default resolution (global or local) of a UCS Central policy; a port channel in place of iSCSI multipathing; split brain and distance of synchronous replication (chapter 112 must cite a source); SCSI and NVMe sharing one Fibre Channel fabric.
