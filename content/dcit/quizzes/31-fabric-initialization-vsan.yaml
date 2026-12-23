@@ -1,0 +1,386 @@
+chapter: 31-fabric-initialization-vsan
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcit-qz-31-01
+    objective: "3.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        MDS-1 was cabled this morning to MDS-2, which already carries VSAN 10. The engineer reads the domain list of MDS-1.
+
+        What does the output show?
+    exhibits:
+      - id: ex1
+        title: { en: "Domain list of MDS-1" }
+        body: |
+          ```text
+          MDS-1# show fcdomain domain-list vsan 10
+          Number of domains: 1
+          Domain ID              WWN
+          0x21(33)    20:0a:00:0d:ec:08:60:c1 [Local] [Principal]
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "No host has logged in to MDS-1 in VSAN 10 yet" } }
+        - { id: b, text: { en: "MDS-1 isn't in one fabric with MDS-2 in VSAN 10" } }
+        - { id: c, text: { en: "MDS-1 is the principal switch of both switches" } }
+        - { id: d, text: { en: "MDS-1 has no active zone set for VSAN 10" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The domain list of a healthy VSAN contains every switch of the fabric. Here it contains only the local switch, so MDS-1 forms a fabric of its own in VSAN 10. The next step is the state of VSAN 10 on the link to MDS-2, and the isolation reason."
+      options:
+        a: { en: "The list shows switches, not end devices. The logins are in the FLOGI database." }
+        c: { en: "MDS-1 is the principal switch of its own fabric only. If MDS-2 were in this fabric, the list would show two domains." }
+        d: { en: "The domain list says nothing about zoning. The active zone set has its own show command." }
+    references:
+      - title: "Cisco MDS 9000 Series System Management Configuration Guide, Release 9.x - Configuring Domain Parameters [Cisco MDS 9000 NX-OS and SAN-OS Software] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/system-management/cisco-mds-9000-nx-os-system-management-configuration-guide-9x/configuring_domain_parameters.html
+  # ------------------------------------------------------------------ 2
+  - id: dcit-qz-31-02
+    objective: "3.1.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        VSAN 30 of MDS-1 was suspended for a maintenance. The work is finished, and all the F ports of VSAN 30 are still disabled.
+
+        What is enough to put these ports back into service?
+    body:
+      options:
+        - { id: a, text: { en: "Create VSAN 30 again" } }
+        - { id: b, text: { en: "Assign the ports to VSAN 30 again" } }
+        - { id: c, text: { en: "Add VSAN 30 to the trunk allowed lists" } }
+        - { id: d, text: { en: "Remove the suspension of VSAN 30" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "A suspended VSAN is configured but not enabled, and all its ports are disabled. The ports keep their membership, so they work again when the VSAN returns to the active state."
+      options:
+        a: { en: "The VSAN still exists. Only a deleted VSAN has to be created again." }
+        b: { en: "The ports didn't leave VSAN 30. Ports lose their VSAN when it is deleted, not when it is suspended." }
+        c: { en: "The allowed lists concern the trunks between switches. They don't enable or disable F ports." }
+    references:
+      - title: "Cisco MDS 9000 Series Fabric Configuration Guide, Release 9.x - Configuring and Managing VSANs [Cisco MDS 9000 NX-OS and SAN-OS Software] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/fabric/cisco-mds-9000-nx-os-fabric-configuration-guide-9x/configuring_and_managing_vsans.html
+  # ------------------------------------------------------------------ 3
+  - id: dcit-qz-31-03
+    objective: "3.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An ISL joins fc1/13 of MDS-1 to fc1/13 of MDS-2. It must carry VSANs 10 and 20, but the port is up as an E port and carries VSAN 10 only. Both VSANs are active on the two switches. The exhibit gives the settings of the two ports.
+
+        Which single change makes the link carry both VSANs?
+    exhibits:
+      - id: ex1
+        title: { en: "Settings of the two ends" }
+        body: |
+          ```text
+          Setting              MDS-1 fc1/13     MDS-2 fc1/13
+          -------------------  ---------------  ---------------
+          Port VSAN            10               10
+          Trunk mode           on               off
+          Trunk allowed VSANs  1-4093           1-4093
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Set the trunk mode of MDS-1 to auto" } }
+        - { id: b, text: { en: "Set the port VSAN of both ends to 20" } }
+        - { id: c, text: { en: "Set the trunk mode of MDS-2 to auto" } }
+        - { id: d, text: { en: "Set the allowed list of both ends to 10,20" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "Two E ports become a trunk (TE) when one end is in trunk mode on and the other end is in on or auto. MDS-1 is already on, so auto is enough on MDS-2."
+      options:
+        a: { en: "With off on one end, the link never trunks, whatever the mode of the other end is." }
+        b: { en: "The link would stay an E port and would carry VSAN 20 instead of VSAN 10." }
+        d: { en: "The allowed list applies to a trunk. It already contains the two VSANs, and it doesn't create a trunk." }
+    references:
+      - title: "Cisco MDS 9000 Series Interfaces Configuration Guide, Release 9.x - Configuring Trunking [Cisco MDS 9000 NX-OS and SAN-OS Software] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/interfaces/cisco-mds-9000-nx-os-interfaces-configuration-guide-9x/configuring_trunking.html
+  # ------------------------------------------------------------------ 4
+  - id: dcit-qz-31-04
+    objective: "3.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team wants MDS-2 to be the principal switch of VSAN 10. An engineer gives it the fcdomain priority 254, and the other two switches keep the default of 128. After a disruptive restart of the domain in VSAN 10, another switch is the principal switch, and MDS-2 runs with priority 254.
+
+        Why wasn't MDS-2 selected?
+    body:
+      options:
+        - { id: a, text: { en: "The lowest priority number wins the selection" } }
+        - { id: b, text: { en: "The priority counts only with a static domain ID" } }
+        - { id: c, text: { en: "The switch with the highest WWN is always selected" } }
+        - { id: d, text: { en: "The priority must be the same on all the switches" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "The priority goes from 1 to 254, and 1 is the highest priority. With 254, MDS-2 is the least preferred switch of the VSAN. It needs a number below 128."
+      options:
+        b: { en: "The priority selects the principal switch. The type of the domain ID, static or preferred, says how a switch reacts to the ID that it receives." }
+        c: { en: "The WWN decides only between equal priorities, and then the lowest one wins." }
+        d: { en: "Different priorities are allowed. They are the way to choose the principal switch." }
+    references:
+      - title: "Cisco MDS 9000 Series System Management Configuration Guide, Release 9.x - Configuring Domain Parameters [Cisco MDS 9000 NX-OS and SAN-OS Software] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/system-management/cisco-mds-9000-nx-os-system-management-configuration-guide-9x/configuring_domain_parameters.html
+  # ------------------------------------------------------------------ 5
+  - id: dcit-qz-31-05
+    objective: "3.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Port fc1/14 of MDS-1 is an E port to MDS-2. It is down with the reason "Isolation due to the other side of the link E port isolated".
+
+        What should the engineer do next?
+    body:
+      options:
+        - { id: a, text: { en: "Replace the optic and the cable of fc1/14 on MDS-1" } }
+        - { id: b, text: { en: "Read the reason on the port of MDS-2" } }
+        - { id: c, text: { en: "Change the domain ID of MDS-1 in the port VSAN" } }
+        - { id: d, text: { en: "Assign fc1/14 of MDS-1 to another port VSAN" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "This reason only reports that the port at the other end isolated the link. The real reason, such as a domain overlap or a zone merge failure, is printed on MDS-2."
+      options:
+        a: { en: "A fault of the physical layer has other reasons, such as a link failure or a missing SFP." }
+        c: { en: "Nothing proves an overlap yet. A new domain ID is disruptive and would be a guess." }
+        d: { en: "A difference between the port VSANs has its own reason, a VSAN mismatch." }
+    references:
+      - title: "Cisco MDS 9000 Series Interfaces Configuration Guide, Release 9.x - Configuring Interfaces [Cisco MDS 9000 NX-OS and SAN-OS Software] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/interfaces/cisco-mds-9000-nx-os-interfaces-configuration-guide-9x/configuring_interfaces.html
+  # ------------------------------------------------------------------ 6
+  - id: dcit-qz-31-06
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        MDS-3 is added to a fabric of two switches. In VSAN 10, the principal switch offered MDS-3 another domain ID than the one that it had requested, and MDS-3 isolated all its interfaces in this VSAN. VSAN 20 works on the same ISLs. The allowed domain ID lists have their default values, 1 to 239. The configuration of the two other switches must not change.
+
+        Which two changes on MDS-3, each one alone and followed by a disruptive domain restart in VSAN 10, let it join? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Domains of the existing fabric" }
+        body: |
+          ```text
+          MDS-1# show fcdomain domain-list vsan 10
+          Number of domains: 2
+          Domain ID              WWN
+          0x21(33)    20:0a:00:05:30:00:47:df [Local] [Principal]
+          0x22(34)    20:0a:00:0d:ec:08:60:c1
+          ```
+      - id: ex2
+        title: { en: "Configuration of MDS-3 (extract)" }
+        body: |
+          ```text
+          MDS-3# show fcdomain vsan 10
+          Local switch configuration information:
+                  State: Enabled
+                  Auto-reconfiguration: Disabled
+                  Configured priority: 128
+                  Configured domain ID: 0x22(34) (static)
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Configure the static domain ID 35" } }
+        - { id: b, text: { en: "Suspend VSAN 10 and activate it again" } }
+        - { id: c, text: { en: "Configure the domain ID 34 as preferred" } }
+        - { id: d, text: { en: "Configure the static domain ID 33" } }
+        - { id: e, text: { en: "Enable RCF-reject on the ISL ports in VSAN 10" } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: "Domain ID 34 belongs to another switch. MDS-3 requests it as a static ID, so it discards any other ID that the principal switch assigns and isolates its interfaces. It can request a free ID, such as 35. It can also request 34 as a preferred ID: a switch with a preferred ID accepts the one that it receives."
+      options:
+        b: { en: "MDS-3 would request the same static ID again, and the result would be the same." }
+        d: { en: "Domain ID 33 is in use on MDS-1. The conflict would only move to another ID." }
+        e: { en: "RCF-reject makes a port refuse reconfiguration frames. It doesn't free domain ID 34, and MDS-3 would still insist on it." }
+    references:
+      - title: "Cisco MDS 9000 Series System Management Configuration Guide, Release 9.x - Configuring Domain Parameters [Cisco MDS 9000 NX-OS and SAN-OS Software] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/system-management/cisco-mds-9000-nx-os-system-management-configuration-guide-9x/configuring_domain_parameters.html
+  # ------------------------------------------------------------------ 7
+  - id: dcit-qz-31-07
+    objective: "3.1.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Three switches are connected in a line: MDS-1, MDS-2, MDS-3. A host on MDS-1 and its array on MDS-3 are both logged in to VSAN 30, but the host doesn't see the array. No device of MDS-2 uses VSAN 30. The allowed list of each trunk port is 1-4093. MDS-1 and MDS-3 print the same reason for VSAN 30.
+
+        Which change should the engineer make?
+    exhibits:
+      - id: ex1
+        title: { en: "Trunk of MDS-1 to MDS-2" }
+        body: |
+          ```text
+          MDS-1# show interface fc1/13
+          ...
+              Trunk vsans (admin allowed and active) (1,10,30)
+              Trunk vsans (up)                       (1,10)
+              Trunk vsans (isolated)                 (30)
+              Trunk vsans (initializing)             ()
+          MDS-1# show interface fc1/13 trunk vsan 30
+          fc1/13 is trunking
+              Vsan 30 is down (Isolation due to vsan not configured on peer)
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Set the trunk mode to on at both ends of the two ISLs" } }
+        - { id: b, text: { en: "Add VSAN 30 to the allowed list on MDS-1 and MDS-3" } }
+        - { id: c, text: { en: "Activate one zone set for VSAN 30 on MDS-1 and MDS-3" } }
+        - { id: d, text: { en: "Create VSAN 30 on MDS-2, which has no device in it" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "A trunk carries a VSAN only if the VSAN is configured and active on both of its switches. MDS-2 is the peer in the two messages, so it doesn't have VSAN 30. A transit switch needs the VSAN even without any device in it."
+      options:
+        a: { en: "The two ISLs are already trunks: VSANs 1 and 10 are up on the ISL in the exhibit, and a reason per VSAN exists only on a trunk." }
+        b: { en: "VSAN 30 is in the list of allowed and active VSANs of MDS-1. The problem is on the peer." }
+        c: { en: "Zoning would matter after the VSAN is joined. A zoning conflict has another reason, a zone merge failure." }
+    references:
+      - title: "Cisco MDS 9000 Series Interfaces Configuration Guide, Release 9.x - Configuring Trunking [Cisco MDS 9000 NX-OS and SAN-OS Software] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/interfaces/cisco-mds-9000-nx-os-interfaces-configuration-guide-9x/configuring_trunking.html
+      - title: "Cisco MDS 9000 Series Fabric Configuration Guide, Release 9.x - Configuring and Managing VSANs [Cisco MDS 9000 NX-OS and SAN-OS Software] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/fabric/cisco-mds-9000-nx-os-fabric-configuration-guide-9x/configuring_and_managing_vsans.html
+  # ------------------------------------------------------------------ 8
+  - id: dcit-qz-31-08
+    objective: "3.1.4"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A trunk joins MDS-1 and MDS-2. Five VSANs should let hosts on MDS-1 reach arrays on MDS-2. For each VSAN, an engineer notes what MDS-1 shows and one more check.
+
+        Match each action to the finding that calls for it. Each action can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: allow, text: { en: "Extend the allowed list on MDS-1" } }
+        - { id: makepeer, text: { en: "Create the VSAN on MDS-2" } }
+        - { id: mode, text: { en: "Set the trunk mode to on at both ends" } }
+        - { id: makelocal, text: { en: "Create the VSAN on MDS-1" } }
+        - { id: move, text: { en: "Correct the port VSAN of the host" } }
+        - { id: domain, text: { en: "Change a domain ID in this VSAN" } }
+      targets:
+        - { id: t1, text: { en: "VSAN 10 isn't in the list of allowed and active VSANs. `show vsan` on MDS-1 doesn't list it" } }
+        - { id: t2, text: { en: "VSAN 20 isn't in the list of allowed and active VSANs. `show vsan` on MDS-1 shows it as active" } }
+        - { id: t3, text: { en: "VSAN 30 is isolated. `show vsan` on MDS-2 doesn't list it" } }
+        - { id: t4, text: { en: "VSAN 40 is isolated. Each switch lists only itself in VSAN 40, with the domain 0x28(40)" } }
+        - { id: t5, text: { en: "VSAN 50 is up. `show flogi database` on MDS-1 shows the host in VSAN 51" } }
+    answer:
+      mapping: { t1: makelocal, t2: allow, t3: makepeer, t4: domain, t5: move }
+    explanation:
+      correct:
+        en: "A VSAN that is missing from the list of allowed and active VSANs has a local cause: it isn't active on this switch, or this switch doesn't allow it. An isolated VSAN is a disagreement with the peer: the VSAN is missing there, or both sides use the same domain ID. When the VSAN is up on the trunk, the next suspect is the port VSAN of the devices."
+      options:
+        mode: { en: "The trunk is already formed, because it handles the VSANs one by one and VSAN 50 is up on it." }
+    references:
+      - title: "Cisco MDS 9000 Series Interfaces Configuration Guide, Release 9.x - Configuring Trunking [Cisco MDS 9000 NX-OS and SAN-OS Software] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/interfaces/cisco-mds-9000-nx-os-interfaces-configuration-guide-9x/configuring_trunking.html
+      - title: "Cisco MDS 9000 Series Fabric Configuration Guide, Release 9.x - Configuring and Managing VSANs [Cisco MDS 9000 NX-OS and SAN-OS Software] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/fabric/cisco-mds-9000-nx-os-fabric-configuration-guide-9x/configuring_and_managing_vsans.html
+      - title: "Cisco MDS 9000 Series System Management Configuration Guide, Release 9.x - Configuring Domain Parameters [Cisco MDS 9000 NX-OS and SAN-OS Software] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/system-management/cisco-mds-9000-nx-os-system-management-configuration-guide-9x/configuring_domain_parameters.html
+  # ------------------------------------------------------------------ 9
+  - id: dcit-qz-31-09
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Next weekend, the lab switch MDS-9 will be connected to the production switch MDS-1. Both have run VSAN 10 alone for a year, with the same configured and running domain ID, 33. Auto-reconfigure is disabled on both. In VSAN 10, MDS-1 must keep its FCIDs and its traffic must not be disrupted. The lab can be interrupted, and domain ID 40 is free.
+
+        What should the engineer do before the ISL is connected?
+    body:
+      options:
+        - { id: a, text: { en: "Enable auto-reconfigure in VSAN 10 on MDS-1 and on MDS-9" } }
+        - { id: b, text: { en: "Configure domain ID 33 as static on MDS-1 and as preferred on MDS-9" } }
+        - { id: c, text: { en: "Configure domain ID 40 on MDS-9 and restart its domain disruptively" } }
+        - { id: d, text: { en: "Enable RCF-reject in VSAN 10 on the ISL ports of MDS-1 and of MDS-9" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "Two stable fabrics with the same domain ID are isolated when they are joined. The overlap must disappear on the side that can be interrupted. A manually assigned domain ID needs a disruptive restart, which here touches only the lab. MDS-1 keeps domain ID 33, so its FCIDs don't change."
+      options:
+        a: { en: "The overlap would then start a disruptive reconfiguration of both switches. It can affect the production traffic, and the engineer doesn't choose the switch that is renumbered." }
+        b: { en: "Both switches run with 33 until something changes it. With auto-reconfigure disabled, the overlap isolates the link." }
+        d: { en: "The ports would refuse reconfiguration frames, which protects MDS-1. But the overlap would remain, and VSAN 10 would be isolated." }
+    references:
+      - title: "Cisco MDS 9000 Series System Management Configuration Guide, Release 9.x - Configuring Domain Parameters [Cisco MDS 9000 NX-OS and SAN-OS Software] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/system-management/cisco-mds-9000-nx-os-system-management-configuration-guide-9x/configuring_domain_parameters.html
+  # ------------------------------------------------------------------ 10
+  - id: dcit-qz-31-10
+    objective: "3.1.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        During a cleanup, VSANs 20 and 30 were deleted on MDS-2. A colleague then created one of them again. Hosts H1 (fc1/7, VSAN 20) and H2 (fc1/8, VSAN 30) on MDS-2 still don't reach their arrays, which are on MDS-1 in the same VSANs. The allowed list of the trunk is 1-4093 at both ends, and the domain IDs of the two switches are different in each VSAN. MDS-1 wasn't changed, and its active zone sets contain H1 and H2.
+
+        Which three actions are needed on MDS-2? (Choose three.)
+    exhibits:
+      - id: ex1
+        title: { en: "Trunk to MDS-2, seen from MDS-1" }
+        body: |
+          ```text
+          MDS-1# show interface fc1/13
+          ...
+              Trunk vsans (admin allowed and active) (1,10,20,30)
+              Trunk vsans (up)                       (1,10,20)
+              Trunk vsans (isolated)                 (30)
+              Trunk vsans (initializing)             ()
+          ```
+      - id: ex2
+        title: { en: "VSAN membership on MDS-2" }
+        body: |
+          ```text
+          MDS-2# show vsan membership
+          vsan 1 interfaces:
+                  fc1/13
+          vsan 10 interfaces:
+                  fc1/3   fc1/4
+          vsan 20 interfaces:
+          vsan 4094(isolated vsan) interfaces:
+                  fc1/7   fc1/8
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Add VSANs 20 and 30 to the allowed list of fc1/13" } }
+        - { id: b, text: { en: "Create VSAN 30" } }
+        - { id: c, text: { en: "Assign fc1/7 to VSAN 20" } }
+        - { id: d, text: { en: "Create VSAN 20" } }
+        - { id: e, text: { en: "Set the trunk mode of fc1/13 to on" } }
+        - { id: f, text: { en: "Assign fc1/8 to VSAN 30" } }
+    answer: { optionIds: [b, c, f] }
+    explanation:
+      correct:
+        en: "MDS-2 lists VSAN 20 but not VSAN 30, so VSAN 30 must be created. The isolation of VSAN 30 on the trunk agrees with that. When a VSAN is deleted, its ports move to the isolated VSAN 4094, and they don't come back when the VSAN is created again. The ports of H1 and H2 must both be assigned again."
+      options:
+        a: { en: "The deletion of a VSAN doesn't change the allowed lists, and VSAN 20 is already up on the trunk." }
+        d: { en: "VSAN 20 is the one that the colleague created again: it is in the list of MDS-2, without any interface, and it is up on the trunk." }
+        e: { en: "The link is already a trunk, because it carries VSANs 1, 10 and 20." }
+    references:
+      - title: "Cisco MDS 9000 Series Fabric Configuration Guide, Release 9.x - Configuring and Managing VSANs [Cisco MDS 9000 NX-OS and SAN-OS Software] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/fabric/cisco-mds-9000-nx-os-fabric-configuration-guide-9x/configuring_and_managing_vsans.html
+      - title: "Cisco MDS 9000 Series Interfaces Configuration Guide, Release 9.x - Configuring Trunking [Cisco MDS 9000 NX-OS and SAN-OS Software] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/interfaces/cisco-mds-9000-nx-os-interfaces-configuration-guide-9x/configuring_trunking.html
