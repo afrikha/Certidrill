@@ -107,6 +107,8 @@ Between two 6to4 sites, the method is simple. The trouble starts when one end ha
 | 6to4 to native | The nearest one, found with the anycast address 192.88.99.1 | Nobody guarantees that it exists or works |
 | Native to 6to4 | Any router that announces 2002::/16 in IPv6 | Usually another relay, run by someone else |
 
+In a configuration, the anycast relay is the next hop of the default route: `ipv6 route ::/0 2002:c058:6301::`, because c058:6301 is 192.88.99.1.
+
 The path is asymmetric and depends on strangers. The failure rate was high enough for some content providers to delay IPv6. RFC 7526 therefore deprecates the **anycast relay** and its address 192.88.99.1.
 
 > **Exam trap.** RFC 7526 deprecates the anycast relay, **not** the basic 6to4 of RFC 3056 nor the prefix 2002::/16. In practice, both are avoided: a customer needs native IPv6, 6PE or a managed tunnel. 6rd (RFC 5969) kept the idea but uses the provider's own prefix and relays, which removes the dependence on strangers.
@@ -177,7 +179,7 @@ A packet goes from a customer of R2 to 2001:db8:3::/48, behind R3 (both IOS XE).
 | Prefix received without a label, traffic fails | `send-label`, `allocate-label` or the labeled family missing on one side |
 | Route with a label, IPv4 ping between loopbacks works, IPv6 traffic lost in the core | The **LSP** to the PE loopback is broken: check LDP on every link (chapter 41) |
 | Next hop not resolved | The PE loopback isn't in the IPv4 IGP |
-| Large packets lost | The core MTU must hold the labels: two labels add 8 bytes |
+| Large packets lost | The core MTU must hold the labels: two labels add 8 bytes, and 4 remain after the penultimate hop |
 | A P router has no IPv6 route to the customer | Normal: it switches labels |
 
 > **Exam trap.** The BGP session of 6PE runs over **IPv4**, and the prefixes are IPv6. An answer that asks to enable IPv6 routing or OSPFv3 on the P routers is wrong.

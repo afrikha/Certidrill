@@ -25,7 +25,7 @@ Every router that forwards a packet subtracts one from the TTL. The highest valu
 | Command | `ttl-security` under the neighbor | `neighbor 192.0.2.1 ttl-security hops 1` |
 | Accepted TTL, adjacent neighbor | 255 only | 255 minus the number of hops, or more |
 | Rejected packet | Dropped silently, without an ICMP message | The same |
-| iBGP neighbors | Not supported | For eBGP sessions |
+| Neighbors | eBGP | eBGP; iBGP isn't supported |
 
 On IOS XE, the arithmetic is the question. With `hops 2`, the lowest value accepted is 255 - 2 = 253. A packet with 252 is dropped. Give the real distance: `hops 254` accepts almost everything and protects nothing. IOS XE refuses `ttl-security` and `ebgp-multihop` for the same neighbor.
 
@@ -148,7 +148,7 @@ The /25 has no `>`: PE1 doesn't use it, and the traffic follows the /24 to the c
 
 A policy can act on the state instead. On IOS XR, the test is `if validation-state is invalid then`, in an inbound policy. On IOS XE, it is `match rpki invalid`, and the Invalid routes must first be allowed as candidates.
 
-Only routes from eBGP are checked by default. A router can tell its iBGP neighbors the state: `bgp origin-as validation signal ibgp` on IOS XR, `neighbor ... announce rpki state` with `send-community extended` on IOS XE. Don't write the state in communities sent to eBGP neighbors: each change in the RPKI would send updates across the Internet (RFC 10102).
+Only routes from eBGP are checked by default. On IOS XR, a route from iBGP takes its state from an extended community, and is Not found without it. So the router that checks the route must tell its iBGP neighbors the state: `bgp origin-as validation signal ibgp` on IOS XR, `neighbor ... announce rpki state` with `send-community extended` on IOS XE. Don't write the state in communities sent to eBGP neighbors: each change in the RPKI would send updates across the Internet (RFC 10102).
 
 <!-- section: roles | objectives: 1.5.5 -->
 ## BGP roles against route leaks

@@ -58,12 +58,14 @@ Port components match only TCP and UDP, and never a fragment other than the firs
 
 A DNS reply from 198.51.100.7 to 203.0.113.10 matches the three rules. The action of A applies, although B has more conditions. The IOS XR guide says it plainly: only the first matching rule is applied.
 
+If the first components are identical, the next ones are compared: destination and source (type 2) come before the same destination and a protocol (type 3). A first rule without an action accepts its packets, so it makes an exception to the second.
+
 > **Exam trap.** "The most detailed rule wins" is false. The longest **destination** prefix comes before the number of conditions.
 
 <!-- section: validation | objectives: 1.5.10 -->
 ## Validation: who may filter this traffic?
 
-Without a check, any neighbor could ask you to drop the traffic of someone else. By default, a received rule is feasible only if:
+Without a check, any neighbor could ask you to drop the traffic of someone else. RFC 8955 and RFC 9117 therefore set three conditions. By default, a received rule is feasible only if all of them are true (the IOS XR guide words them in another way):
 
 | Condition | Question it answers |
 | --- | --- |
@@ -152,9 +154,9 @@ R2(config-flowspec)# address-family ipv4
 R2(config-flowspec-af)# local-install interface-all
 ```
 
-`local-install interface-all` installs the rules on all interfaces. The rules act on packets that **enter** the router. To exempt one interface on IOS XR, for example a management link, use `ipv4 flowspec disable` on it.
+`local-install interface-all` installs the rules on all interfaces. The IOS XR guide marks it as optional: a client needs only the address family and a peer that uses it. The rules act on packets that **enter** the router. To exempt one interface on IOS XR, for example a management link, use `ipv4 flowspec disable` on it.
 
-Limits read in the guides: IPv4 match conditions can't be combined with IPv6 actions; on IOS XR, QoS takes precedence over FlowSpec, and multicast or MPLS traffic isn't matched. Apply the rules at the edge, where the packets still arrive as IP.
+Limits from the Cisco guides: IPv4 match conditions can't be combined with IPv6 actions; on IOS XR, QoS takes precedence over FlowSpec, and multicast or MPLS traffic isn't matched. Apply the rules at the edge, where the packets still arrive as IP.
 
 <!-- section: verification-faults | objectives: 1.5.10 -->
 ## Verify and troubleshoot
@@ -188,7 +190,7 @@ This rule is installed, `bgp.1` shows that it came from BGP, and the action is a
 | --- | --- |
 | Unicast routes arrive, no FlowSpec rule at all | The FlowSpec address family is missing for the process or the neighbor, on one side |
 | Rule in BGP but not valid | Validation: no destination prefix, another originator, or a more specific route from another AS |
-| Rule in BGP and in the FlowSpec manager, no interface applies it | `local-install` missing for this address family |
+| Rule in BGP and in the FlowSpec manager, no interface applies it | On IOS XE, `local-install interface-all` missing for this address family |
 | Rule installed on R1, one interface still lets the flood in | `ipv4 flowspec disable` on this interface |
 | Matched packets increase, nothing is dropped | The action is a rate above 0, a marking or a redirect |
 | Legitimate traffic to the server is lost too | Conditions too wide: only a destination, for example |

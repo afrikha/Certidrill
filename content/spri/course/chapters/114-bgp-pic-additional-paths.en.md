@@ -49,7 +49,7 @@ Follow three failures:
 
 > **Exam trap.** Next-hop-self moves the repair. With it, only R2 sees the loss of its external link. If R2 left the external address as the next hop, and the IGP carried that subnet, the failure would reach R1 through the IGP.
 
-> **Exam trap.** If only the summary of the loopbacks reaches R1, the loss of 10.0.255.2/32 stays invisible, and PIC edge doesn't start. Announce the /32 of each border router to the ingress routers.
+> **Exam trap.** If only the summary of the loopbacks reaches R1, the loss of 10.0.255.2/32 stays invisible, and PIC edge doesn't start. Announce the /32 of each border router to the ingress routers, and see below how to refuse a shorter route.
 
 <!-- section: configure-pic | objectives: 1.7.5 -->
 ## Configure PIC edge
@@ -84,7 +84,9 @@ R1(config-router-af)# bgp additional-paths receive
 R1(config-router-af)# bgp additional-paths install
 ```
 
-PIC core is on by default on IOS XE: `cef table output-chain build favor convergence-speed` restores it if someone preferred the memory (`favor memory-utilization`). With PIC, IOS XE also stops resolving a lost /32 next hop through a less specific route. A default route therefore doesn't keep a dead next hop alive.
+PIC core is on by default on IOS XE: `cef table output-chain build favor convergence-speed` restores it if someone preferred the memory (`favor memory-utilization`).
+
+**A summary or a default route can keep a dead next hop alive.** On IOS XE, `bgp recursion host` lets only a host route resolve the next hop. With PIC, it is on by default for VPNv4 and VPNv6, not for IPv4 and IPv6: add it there. On IOS XR, a policy attached with `nexthop route-policy` can require a /32.
 
 **Verify.** On R1 (IOS XR), three facts must be true:
 
@@ -161,7 +163,7 @@ On IOS XE, the same work takes three steps, and forgetting one leaves only the b
 | Select the candidates | `bgp additional-paths select all` (or `best 2`, `best 3`, `group-best`) |
 | Announce to a neighbor | `neighbor 10.0.255.1 advertise additional-paths all` |
 
-What is announced must be a part of what was selected. Because the capability belongs to the OPEN message, **the session must be reset** after the change on both systems. Each extra path also uses memory on every router that receives it: ask for two paths if two are enough.
+What is announced must be a part of what was selected. A `neighbor ... additional-paths` line replaces the capability of the address family for this neighbor: with `receive` alone, the router no longer sends it several paths. Because the capability belongs to the OPEN message, **the session must be reset** after the change on both systems. Each extra path also uses memory on every router that receives it: ask for two paths if two are enough.
 
 <!-- section: diverse-path-best-external | objectives: 1.7.7 -->
 ## Diverse path and best external
@@ -181,9 +183,9 @@ It works only on a reflector, and only toward its clients. If the two reflectors
 
 **Best external** solves the other case. R3 prefers the iBGP path through R2, but it also announces its best **external** path to its iBGP neighbors. The commands are `advertise best-external` (IOS XR) and `bgp advertise-best-external` (IOS XE).
 
-> **Exam trap.** Best external is made for labeled routes. IOS XR doesn't support it for unlabeled ones, because of the risk of a loop: R3 would receive a plain IP packet, look it up, and send it back to R2, its own best path. A label, on the contrary, can stand for the external link itself. IOS XE accepts the command only in the VPN and VRF address families.
+> **Exam trap.** Best external is made for labeled routes. IOS XR doesn't support it for unlabeled ones, because of the risk of a loop: R3 would receive a plain IP packet, look it up, and send it back to R2, its own best path. A label, on the contrary, can stand for the external link itself. The IOS XE guide limits the command to the VPN and VRF address families.
 
-On an IOS XE border router, `bgp advertise-best-external` also installs the backup. If you then add `bgp additional-paths install`, the router reports an error.
+On an IOS XE border router, `bgp advertise-best-external` also installs the backup. `bgp additional-paths install` isn't needed, and the router reports an error if you add it afterwards.
 
 | Requirement | Answer |
 | --- | --- |

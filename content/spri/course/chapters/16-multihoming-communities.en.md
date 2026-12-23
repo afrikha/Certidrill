@@ -72,14 +72,16 @@ BGP roles add a protection that doesn't depend on a list (chapter 17).
 
 | Symptom after the failure of CE1's link | Cause | Fix |
 | --- | --- | --- |
-| Hosts still send to CE1, which has no exit | CE1 announces a default route inside, whatever its own state | Announce it only while a route from the provider is present |
+| Hosts still send to CE1, which has no exit | CE1 announces a default route inside, whatever its own state | Announce it only while a route from the provider is present: with OSPF on IOS XE, `default-information originate` without `always` |
 | CE2 has no route to the Internet | CE2 received nothing from its provider, or its policy drops it | Correct the inbound policy on CE2 |
 | Traffic leaves by CE2 but doesn't return | The prefix isn't announced on CE2, or the provider rejects it | Announce it permanently, with a weaker attribute |
 | Works, but only after three minutes | The failure isn't seen before the hold time ends | BFD (chapter 112) |
 
 A backup announced with a weak attribute is ready before the failure. A backup that somebody must announce by hand isn't a backup.
 
-**Unequal use of two equal links.** One router with two eBGP sessions to the same AS still installs one path. Load sharing needs `maximum-paths ebgp 2` in the address family on IOS XR, or `maximum-paths 2` on IOS XE. BGP goes on advertising a single best path.
+IOS XE can also announce the prefix only when it is needed: with `neighbor ... advertise-map A non-exist-map B`, the prefix of A is announced while the route of B is absent from the BGP table. If the backup provider sends the tracked route too, it never disappears: match its AS path as well as its prefix.
+
+**Unequal use of two equal links.** One router with two eBGP sessions to the same AS still installs one path. Load sharing needs `maximum-paths ebgp 2` in the address family on IOS XR, or `maximum-paths 2` on IOS XE. The paths must have the same weight, local preference, AS path length, origin, MED and IGP metric to the next hop. With two providers, the AS paths differ too: on IOS XR, `bgp bestpath as-path multipath-relax` accepts them if their lengths are equal. BGP goes on advertising a single best path.
 
 <!-- section: community-service | objectives: 1.5.9 -->
 ## Communities as a service
@@ -116,6 +118,7 @@ The names with a fixed meaning need no agreement on a value:
 | `no-advertise` | Not sent to any BGP peer, iBGP included |
 | `local-as` | Not sent to external peers, nor to the other members of a confederation |
 | `graceful-shutdown` | Asks the neighbor for a low local preference before a maintenance (RFC 8326) |
+| `65535:666` (BLACKHOLE, RFC 7999) | Asks the neighbor to drop the traffic toward a prefix under attack. The neighbor honors it only if it agreed to do so on this session, and if the sender may announce a prefix that covers this one |
 
 Large communities (RFC 8092) have three 32-bit fields. They serve operators whose AS number doesn't fit in the 16 bits of a standard community.
 

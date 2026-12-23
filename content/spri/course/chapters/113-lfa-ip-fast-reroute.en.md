@@ -28,11 +28,12 @@ RFC 5286 uses four letters: S is the router that repairs, E its primary next hop
 | Downstream path | `D(N,D) < D(S,D)` | N is closer to D than S is |
 | Node protection | `D(N,D) < D(N,E) + D(E,D)` | N doesn't go through E either |
 
-Three remarks answer many questions:
+Four remarks answer many questions:
 
 - The sign is **strictly less than**. In case of equality, N may have an equal-cost path back through S, so it is refused.
 - Every downstream neighbor is loop-free; the reverse is false.
 - The first inequality protects against the failure of the **link** S–E. If the **router** E fails, only the third one guarantees that the backup avoids it.
+- A neighbor that has the IS-IS overload bit set is never an alternate, even if it passes the tests (RFC 5286).
 
 On a broadcast link, a fourth condition checks that N doesn't use the same LAN. This is a reason to configure core links as point-to-point.
 
@@ -84,22 +85,22 @@ The total metric of a backup is the metric of the link to N plus D(N,D): 10 + 15
 
 Per-prefix is the usual choice. On IOS XR, OSPF accepts one of the two modes on each interface, and different interfaces can use different modes.
 
-When several neighbors qualify, **tiebreakers** choose one for each prefix (`fast-reroute per-prefix tie-break` on IOS XE):
+When several neighbors qualify, **tiebreakers** choose one for each prefix. The commands are `fast-reroute per-prefix tiebreaker` on IOS XR and `fast-reroute per-prefix tie-break` on IOS XE.
 
-| Tiebreaker | It prefers |
-| --- | --- |
-| Node-protecting | A backup that avoids the next router |
-| Downstream | A neighbor closer to the destination |
-| SRLG | A backup outside the shared risk group of the primary link (two fibers in one duct) |
-| Line card disjoint | Another line card |
-| Lowest repair path metric | The lowest total metric |
+| Tiebreaker | IOS XR keyword (IS-IS) | It prefers |
+| --- | --- | --- |
+| Node-protecting | `node-protecting` | A backup that avoids the next router |
+| Downstream | `downstream` | A neighbor closer to the destination |
+| SRLG | `srlg-disjoint` | A backup outside the shared risk group of the primary link (two fibers in one duct) |
+| Line card disjoint | `lc-disjoint` | Another line card |
+| Lowest repair path metric | `lowest-backup-metric` | The lowest total metric |
 
 A rule that would eliminate all the candidates is skipped. So a preference for node protection never leaves a prefix without a backup when a link-protecting one exists.
 
 <!-- section: configuration | objectives: 1.7.6 -->
 ## Configure and verify
 
-LFA is off by default. On IOS XR, enable it under the interface **to protect**, not under the interface that will carry the backup:
+Configure LFA explicitly: the IOS XR command references say that it is off by default, but the current guide says that it is on. On IOS XR, enable it under the interface **to protect**, not under the interface that will carry the backup:
 
 ```text
 RP/0/RP0/CPU0:R1(config)# router isis CORE

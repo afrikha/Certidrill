@@ -141,7 +141,7 @@ The need is the opposite one: customers still have IPv4 hosts, the provider's ne
 1. the customer router (**CE**) applies NAT to the shared public address, uses only **its own ports**, then translates IPv4 to IPv6;
 2. the **border router** (BR) translates IPv6 back to IPv4 toward the Internet.
 
-The state stays in the customer router. The border router keeps none: it calculates everything from rules.
+The state stays in the customer router. The border router keeps none: it calculates everything from rules. It also checks that the source port belongs to the port set of the customer, and drops the packet if it doesn't.
 
 | Element | Role |
 | --- | --- |

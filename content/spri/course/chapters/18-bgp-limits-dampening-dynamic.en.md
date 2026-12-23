@@ -11,7 +11,7 @@ Situation used below: provider AS 64500, customer AS 64497. R1 runs IOS XR, R2 r
 | One prefix appears and disappears all day | Route dampening | One unstable route | Close the session, or repair the link that flaps |
 | Hundreds of similar peers to configure | Dynamic neighbors | Sessions opened from an address range | Filter the routes that these peers send |
 
-Read the scope first. **All** the routes of one neighbor lost together point to the session, so to the maximum prefix. **One** route missing while its neighbor stays Established points to a filter or to dampening. **No** neighbor at all for a new site, while the others work, points to the dynamic neighbor range or its limits.
+Read the scope first. **All** the routes of one neighbor lost together point to the session, so to the maximum prefix. **One** route missing while the session is up points to a filter or to dampening. **No** neighbor at all for a new site points to the dynamic neighbor range or its limits.
 
 <!-- section: maximum-prefix | objectives: 1.5.6 -->
 ## Maximum prefix: what happens at the limit
@@ -40,11 +40,11 @@ RP/0/RP0/CPU0:R1(config-bgp-nbr-af)# commit
 
 The warning comes when the count passes 800 prefixes. Without the two policies, an eBGP neighbor on IOS XR exchanges nothing (chapter 15).
 
-Older IOS XR guides list default limits. The current guide says that the system no longer applies any: configure the limit.
+IOS XR applies no default limit since release 7.3.1: configure one.
 
 > **Exam trap.** `warning-only` protects nothing: it reports. If the requirement says "the router must not store more than 1,000 routes, and the session must stay up", the answer is the discard option.
 
-**The price of discarding.** You don't choose which prefixes are dropped, and Cisco warns that routing loops are possible. On both systems, the option can't be combined with inbound soft reconfiguration.
+**The price of discarding.** You don't choose which prefixes are dropped, and Cisco warns that routing loops are possible. If you lower the limit on IOS XR, the router deletes prefixes, again without letting you choose. On both systems, the option can't be combined with inbound soft reconfiguration.
 
 <!-- section: maximum-prefix-faults | objectives: 1.5.6 -->
 ## Troubleshoot a session closed by the limit
@@ -117,7 +117,7 @@ RP/0/RP0/CPU0:R1(config-bgp-af)# bgp dampening 30 1500 10000 120
 RP/0/RP0/CPU0:R1(config-bgp-af)# commit
 ```
 
-Instead of numbers, `bgp dampening route-policy NAME` (IOS XR) or `bgp dampening route-map NAME` (IOS XE) applies different values to different prefixes.
+Instead of numbers, `bgp dampening route-policy NAME` (IOS XR) or `bgp dampening route-map NAME` (IOS XE) applies different values to different prefixes. In the IOS XR policy, the last `set dampening` that the route meets takes effect. `pass` or `done` without any `set dampening` applies the default values; only `drop` exempts the route.
 
 <!-- section: dampening-faults | objectives: 1.5.7 -->
 ## Troubleshoot dampening
@@ -128,7 +128,7 @@ Symptom: a customer repaired its network 10 minutes ago, the session is Establis
 | --- | --- | --- |
 | Which routes are suppressed, and for how long? | `show bgp dampened-paths` | `show ip bgp dampening dampened-paths` |
 | Which routes flap? | `show bgp flap-statistics` | `show ip bgp dampening flap-statistics` |
-| Release a route now | `clear bgp ipv4 unicast dampening` | Check the syntax on your release |
+| Release a route now | `clear bgp ipv4 unicast dampening` | `clear ip bgp dampening`, then the prefix and its mask |
 
 If the prefix is in the first list, dampening explains the outage. Clear it **after** the link is stable. Empty flap statistics: check that dampening is enabled, because the router keeps none without it.
 
@@ -139,7 +139,7 @@ What dampening doesn't punish:
 
 **Is it still a good idea?** One event in a well-connected network can produce several updates for one prefix, so a limit of 2000 also punishes normal convergence. RFC 7196 calls it too aggressive and recommends at least 6,000, or 12,000 for a conservative choice.
 
-A higher limit must stay reachable. RFC 2439 gives the highest possible penalty: reuse × 2^(maximum suppress time ÷ half-life). With 750, 60 and 15, it is 750 × 2⁴ = 12,000. A suppress limit of 12,000 with these values would never be exceeded: change the other parameters too.
+A higher limit must stay reachable. The penalty has a ceiling: reuse × 2^(maximum suppress time ÷ half-life). With the default values, it is 750 × 2⁴ = 12,000, and IOS XE displays it as `Max suppress penalty` in `show ip bgp dampening parameters`. A suppress limit of 12,000 with these values would never be exceeded: change the other parameters too.
 
 <!-- section: dynamic-neighbors | objectives: 1.5.8 -->
 ## Dynamic neighbors: listen to a range
@@ -209,7 +209,7 @@ The counter decides: 2 out of 2. Raise the limit.
 
 - Maximum prefix: default action = Cease and session down until cleared; `restart` is in minutes; `warning-only` keeps everything; discard keeps the session but not the excess.
 - `Idle (PfxCt)` on IOS XE = limit exceeded. Correct the cause **before** you clear.
-- IOS XR no longer applies default limits: configure them.
+- IOS XR has no default limit since release 7.3.1: configure one.
 - Dampening: suppressed above the suppress limit, released below the **reuse** limit; the penalty is halved at each half-life.
 - RFC 7196: suppress limit of at least 6,000, and check that the maximum penalty can reach it.
 - Dynamic neighbors: the router listens, the remote peer connects. IOS XR: `neighbor` with a prefix; IOS XE: `bgp listen range` with a peer group.
