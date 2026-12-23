@@ -20,6 +20,7 @@ Set up on 2026-12-23, during the correction passes of wave 16, on the owner's in
 | C-aitech-8 | 3 chapitres (64, 65, 66), 0 problème ; relus en entier, calculs vérifiés |
 | C-aitech-1 | 4 chapitres (00, 11, 12, 13), 0 problème ; calculs de 00 et 13 vérifiés |
 | C-aitech-2 | 4 chapitres (14, 15, 16, 21), 0 problème ; calculs de 14 et 16 vérifiés |
+| C-aitech-7 | 4 chapitres (55, 61, 62, 63), 0 problème ; durées et calculs vérifiés |
 
 ## Review / FIX notes
 - R-cisco-34 (AITECH) : aucun nom de modèle ou d'assistant du commerce ; MCP : outils, ressources et prompts seulement (roots, sampling, logging et sessions retirés ou obsolètes depuis la révision 2026-07-28) ; OWASP édition 2026, jamais de numéro ; aucune date de l'AI Act ; AI RMF 1.0 ; à revoir juste avant publication (aucun cycle de révision publié).
@@ -29,3 +30,4 @@ Set up on 2026-12-23, during the correction passes of wave 16, on the owner's in
 - AITECH 64-66 : ne pas demander la différence entre mapping et transformation (définitions du cours) ; l'énoncé MCP dit qui déclenche l'usage (modèle, application, utilisateur) ; HITL : l'énoncé dit ce que fait la personne et quand ; ne jamais demander le nombre ou l'ordre des listes propres au cours.
 - AITECH 00, 11-13 : un calcul de fenêtre dit « input and output together » ; ce qui arrive quand la fenêtre déborde est montré dans l'énoncé ; ne pas demander si une température de 0 garantit des textes identiques ; l'énoncé dit qui exploite le modèle hébergé et où vont les données.
 - AITECH 14-16, 21 : pas de « composant obligatoire » du RAG ; un code voisin renvoyé est montré dans l'énoncé ; ni ordre ni liste « officielle » des parties d'un prompt d'image ou audio ; aucun effet d'un format strict sur la qualité ; ne pas écrire que le fine-tuning ne peut pas apporter de faits ; modèle de raisonnement : donner les mesures.
+- AITECH 55, 61-63 : ne jamais demander le nom d'un degré d'autonomie ni d'un schéma d'orchestration (termes du cours) : décrire le comportement ; l'orchestrateur : l'énoncé dit si l'ordre est fixe ou varie ; un calcul de fiabilité par étape dit « independent steps, no correction ». Chapitre 55 : 22 mots de marge.
