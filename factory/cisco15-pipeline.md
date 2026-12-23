@@ -62,6 +62,7 @@ Set up on 2026-12-23, during the correction passes of wave 14, on the owner's in
 | Q-clcor-6c | 44 questions, 0 problème ; banque CLCOR complète ; une phrase du chapitre 62 à corriger au FIX ; un écart de lecture sur www.cisco.com ; 40 tâches de quiz générées |
 | Q-clhct-1b | 47 questions, 0 problème ; adresse Google citée comme mauvaise réponse non vérifiée ; un écart de lecture sur www.cisco.com |
 | Q-clhct-1d | 47 questions, 0 problème ; ordre des politiques d’une file d’appels à relire, la page Webex est ambiguë |
+| Q-clhct-2a | 38 questions, 0 problème ; deux passages du chapitre 22 à corriger au FIX (files d’appels et administrateur de site) |
 
 ## Review / FIX notes
 - CLCOR: 41 chapters accepted (telephony starts from zero). Chapter 11 owns the general vocabulary; the other chapters define a term in a few words and refer to it. The order of partitions as a tie-breaker, and the closest match with an urgent pattern, need a page that opens today (A-clcor, section 'Read today'): until then, no question rests on them. The SRND 12 pages open on a landing page: don't cite them.
@@ -95,3 +96,4 @@ Set up on 2026-12-23, during the correction passes of wave 14, on the owner's in
 - CLCOR ch. 62, section trust-boundary : À CORRIGER, un téléphone reconnu ne réécrit que le CoS de l’ordinateur branché derrière lui, pas son DSCP ; il faut une politique d’entrée. Même correction dans les points clés. Autres compléments (ch. 62 et 63) dans factory/reports/Q-clcor-6c.md. Proximités à comparer : voir le point 10 de ce rapport.
 - CLHCT ch. 13 à 15 : compléments facultatifs listés dans factory/reports/Q-clhct-1b.md (Privileged Role Administrator, preferredWebExSite en CSV, STUN derrière un NAT, réponses 503 et 505, paire CUBE en haute disponibilité), à reprendre au FIX.
 - CLHCT ch. 16 et 17 : compléments listés dans factory/reports/Q-clhct-1d.md (certificat wildcard refusé, correspondance des types de hunt group, service à désaffecter avant, code PIN verrouillé, fuseau d’un horaire, ordre des politiques d’une file), à reprendre au FIX. À relire par une personne : clhct-1d-cq-policy-priority (transfert forcé dit indépendant sur la même page).
+- CLHCT ch. 22, section location-administrator : À CORRIGER, un administrateur de site peut ajouter à une file d’appels des utilisateurs d’autres sites (pas à un hunt group) ; remplacer « call queue » par « hunt group » dans l’exemple de Carla, corriger la ligne du tableau. Compléments ch. 21 et 22 (rôle de site d’un administrateur externe) dans factory/reports/Q-clhct-2a.md.
