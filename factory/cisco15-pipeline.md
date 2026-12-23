@@ -26,6 +26,7 @@ Set up on 2026-12-23, during the correction passes of wave 14, on the owner's in
 | C-clcor-3 (ch. 18, 21–23) | Quatre chapitres, 0 problème ; option 150 contre 66 : sources en désaccord, pas de question ; quatre écarts de lecture sur www.cisco.com |
 | A-clhct | 7 domaines, 51 objectifs, 32 chapitres (dont 00), banque de 683 prévue, 682 à écrire ; trois pièges proposés écartés faute de source |
 | C-clcor-11 (ch. 63) | Un chapitre, 0 problème ; doute sur la base du pourcentage dans une policy fille ; un écart de lecture sur www.cisco.com |
+| C-clcor-10 (ch. 58, 59, 61, 62) | Quatre chapitres, 0 problème ; seuils de perte, gigue et délai différents selon les pages : toujours dans l’énoncé ; deux écarts de lecture sur www.cisco.com |
 
 ## Review / FIX notes
 - CLCOR: 41 chapters accepted (telephony starts from zero). Chapter 11 owns the general vocabulary; the other chapters define a term in a few words and refer to it. The order of partitions as a tie-breaker, and the closest match with an urgent pattern, need a page that opens today (A-clcor, section 'Read today'): until then, no question rests on them. The SRND 12 pages open on a landing page: don't cite them.
