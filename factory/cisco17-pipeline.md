@@ -46,6 +46,7 @@ Set up on 2026-12-23, during the correction passes of wave 16, on the owner's in
 | Q-aitech-5a | 58 questions, 0 problème ; relues en entier ; doublon avec 5b noté |
 | Q-aitech-6b | 49 questions, 0 problème ; relues en entier ; banque AITECH complète (578) |
 | quiz aitech | 30 tâches de quiz générées, réparties en huit groupes |
+| Q-wlsd-1a | 41 questions, 0 problème ; relues en entier |
 
 ## Review / FIX notes
 - R-cisco-34 (AITECH) : aucun nom de modèle ou d'assistant du commerce ; MCP : outils, ressources et prompts seulement (roots, sampling, logging et sessions retirés ou obsolètes depuis la révision 2026-07-28) ; OWASP édition 2026, jamais de numéro ; aucune date de l'AI Act ; AI RMF 1.0 ; à revoir juste avant publication (aucun cycle de révision publié).
@@ -79,3 +80,4 @@ Set up on 2026-12-23, during the correction passes of wave 16, on the owner's in
 - Q-aitech-5b (58) : lu, calculs refaits (budget, cache, historique, étapes en parallèle, centiles), aucune erreur. Règles de cache et courbes de qualité données par l'énoncé, non sourcées. À comparer à la passe de correction avec 5a (5.2 et 5.3.1) : mon-stop-the-damage, mon-small-share-first, tok-steps-side-by-side ; et avec 6a : tok-thirty-tools / des-thirty-five-tools, tok-useless-tool-fields / des-five-thousand-lines.
 - Q-aitech-5a (58) : lu, calculs refaits, aucune erreur. À traiter à la passe de correction : wf-two-pumps et 5b err-order-sent-twice testent la même décision (même numéro à chaque tentative) : en changer une. À comparer : dep-prompt-sentence / 5b mon-versions-in-the-log.
 - Q-aitech-6b (49) : lu, calculs refaits (0,98^5, 74 étapes, chemin critique), aucune erreur. À la passe de correction : orch-same-four-agents-every-time et 6a ga-five-hundred-identical-runs (même décision, contexte différent) : en garder une ou en changer une. À relire avant publication : mcp-bank-key-in-a-form (mode « page web » de l'elicitation, encore susceptible de changer selon la spécification).
+- Q-wlsd-1a (41) : lu, calculs refaits, aucune erreur. Cours, chapitre 13, à reprendre à la correction : by-height, ligne « 3 to 8 m | omnidirectional with downtilt » (règle Meraki) alors que le guide Cisco des grands réseaux publics interdit l'omnidirectionnel au-dessus de 6 m : nommer les deux sources ; aucune question de quiz entre 6 et 8 m. internal-external : le CW9174E accepte certaines antennes bi-bande, radio 6 GHz éteinte. À relire avant publication : spain-external-antennas (6 GHz du CW9174E limité aux États-Unis et au Canada).
