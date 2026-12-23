@@ -238,7 +238,7 @@ export const VENDORS: Record<VendorKey, Vendor> = {
         "/en-us/azure/security/fundamentals/", "/en-us/azure/app-service/", "/en-us/purview/", "/en-us/sharepoint/",
         "/en-us/azure/vpn-gateway/", "/en-us/azure/virtual-wan/", "/en-us/azure/firewall/", "/en-us/azure/firewall-manager/", "/en-us/azure/virtual-network/", "/en-us/azure/route-server/",
         "/en-us/azure/architecture/reference-architectures/hybrid-networking/", "/en-us/azure/networking/", "/en-us/azure/compliance/", "/en-us/microsoft-365/networking/",
-        "/en-us/azure/web-application-firewall/", "/en-us/azure/ddos-protection/", "/en-us/azure/key-vault/", "/en-us/azure/defender-for-cloud/", "/en-us/azure/role-based-access-control/", "/en-us/azure/azure-functions/", "/en-us/defender-office-365/", "/en-us/graph/api/",
+        "/en-us/azure/web-application-firewall/", "/en-us/azure/ddos-protection/", "/en-us/azure/key-vault/", "/en-us/azure/defender-for-cloud/", "/en-us/azure/role-based-access-control/", "/en-us/azure/azure-functions/", "/en-us/defender-office-365/", "/en-us/graph/api/", "/en-us/security/privileged-access-workstations/",
       ],
       "support.microsoft.com": ["/en-us/windows/", "/en-us/office/", "/en-us/topic/", "/en-us/onedrive/", "/en-us/outlook/"],
       // Apple user guides are under /guide/; Apple support articles are /en-us/<article id> (e.g. /en-us/102210).
