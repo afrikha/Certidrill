@@ -47,6 +47,8 @@ Examples in Cisco's portfolio: [Multicloud Defense](https://www.cisco.com/c/en/u
 
 **Labels carry the policy, so protect the labels.** If "environment = production" opens the database, whoever can set this tag can open the database. Decide who may create and change tags, refuse untagged resources, and monitor changes.
 
+**Servers outside the cloud need an identity too.** A static cloud key stored on a data center server works for whoever copies it. AWS, for example, can exchange a certificate from your own authority for [temporary credentials](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_common-scenarios_non-aws.html).
+
 ```text
 Policy written once, applied in every place (first match wins)
 
@@ -73,7 +75,7 @@ No cloud and no address appears in the policy. That is the aim: if the API tier 
 Three flows need separate decisions:
 
 - **Inbound** (internet to application): a web application firewall for web traffic (chapter 110) and protection against denial of service.
-- **Outbound** (application to internet): often forgotten. Default deny with a list of permitted names stops many downloads of tools and exits of data. A server that needs one update site doesn't need the internet.
+- **Outbound** (application to internet): often forgotten. Default deny with a list of permitted [domain names](https://docs.aws.amazon.com/network-firewall/latest/developerguide/stateful-rule-groups-domain-names.html) stops many downloads of tools and exits of data. Names suit services whose addresses change; a rule by address soon breaks or becomes too broad. A server that needs one update site doesn't need the internet.
 - **East-west** (between networks, clouds and the data center): default deny between environments; inspect flows that cross a trust boundary.
 
 **Stateful firewalls need symmetric paths.** If the request crosses one firewall and the answer another, the second one doesn't know the connection and drops it. With several zones in a cloud, this happens easily. AWS, for example, provides an [appliance mode](https://docs.aws.amazon.com/vpc/latest/tgw/how-transit-gateways-work.html) on its transit gateway: a flow stays in the same zone for its lifetime.
@@ -85,7 +87,7 @@ Three flows need separate decisions:
 | --- | --- | --- |
 | The policy manager is unreachable | No new rule, no change of label taken into account | Choose enforcement points that keep the last policy; verify this for the product |
 | Manual change in a cloud console | Real state differs from the written policy | Detect drift and restore from code |
-| Link between two sites is cut | An application spread over both stops | Keep the tiers of one application together, or replicate them |
+| Link between two sites is cut | An application spread over both stops | Keep the tiers of one application together, or replicate them; do the same for a shared service (login, prices) that exists in one place only |
 | Identity service in one cloud only | Its failure blocks every place | Redundant identity; tested emergency accounts |
 | Wrong label at creation | Workload isolated, or too open | Default deny and a check at deployment |
 

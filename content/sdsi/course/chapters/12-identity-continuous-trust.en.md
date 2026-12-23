@@ -30,7 +30,7 @@ A second factor stops an attacker who can only replay a stolen password. The att
 
 **Phishing-resistant** has a precise meaning in NIST SP 800-63B: the protocol itself prevents the login from being used by an impostor site, without relying on the attention of the user. The signature of a passkey is tied to the name of the real site, so a fake one gets nothing useful. A code that a person types can never qualify: it can be typed in the wrong place.
 
-With Cisco Duo, the word "push" is therefore not enough. Standard Duo Push doesn't resist a phishing proxy. Verified Duo Push, with its code, stops push fatigue only. Duo Mobile Push with **Bluetooth proximity verification** is on Duo's list of phishing-resistant methods, with platform authenticators and FIDO2 keys that ask for a PIN or biometrics.
+With Cisco Duo, the word "push" is therefore not enough. Standard Duo Push doesn't resist a phishing proxy. Verified Duo Push, with its code, stops push fatigue only. Duo Mobile Push with **Bluetooth proximity verification** is on [Duo's list](https://duo.com/docs/authentication-methods-security-guide) of phishing-resistant methods (December 2026), with platform authenticators and FIDO2 keys that ask for a PIN or biometrics: Duo Desktop ties this push to the site. This is Duo's classification; NIST says that out-of-band authentication, the family of push requests, isn't phishing-resistant.
 
 **Adding isn't enough.** If a passkey is offered but SMS is still accepted, the attacker chooses SMS. A requirement for phishing resistance is met only when the weaker factors are **refused** for that application.
 
@@ -45,7 +45,7 @@ Passwordless login replaces the password with a key held by a device and unlocke
 | Security key (roaming) | Shared workstations, administrators, places without phones | Must be bought, distributed and replaced |
 | Passkey copied between devices through a cloud account (**synced**) | Large populations, easy recovery | The key can leave the device; its protection depends on the cloud account |
 
-NIST SP 800-63B accepts synced passkeys at assurance level AAL2 but **not at AAL3**, the highest level, which requires a private key that can't be exported. If a stem says "the key must never leave the hardware", synced passkeys are eliminated, even though they resist phishing.
+NIST SP 800-63B accepts synced passkeys at assurance level AAL2 but **not at AAL3**, the highest level, which requires a private key that can't be exported. If a stem says "the key must never leave the hardware", synced passkeys are eliminated, even though they resist phishing. A service can recognize them: the **Backup Eligible** flag says that the key can be copied, while Backup State only says whether a copy already exists.
 
 Two design points are often forgotten:
 
@@ -72,7 +72,7 @@ A continuous trust design has three parts:
 
 Duo Risk-Based Authentication illustrates the third row: after a signal such as unrealistic travel or repeated push requests, only the more secure factors are accepted.
 
-**Limits.** NIST warns that the session at the identity provider and the session at each application are managed separately: ending the first doesn't end the others. If the requirement says "cut all access immediately", the design needs a way to tell the applications, through shared signals, or an access gateway that stays in the path. Monitoring also has privacy consequences, and false alarms interrupt work.
+**Limits.** NIST warns that the session at the identity provider and the session at each application are managed separately: ending the first doesn't end the others, and shortening it doesn't shorten them. If the requirement says "cut all access immediately", the design needs a way to tell the applications, through shared signals, or an access gateway that stays in the path. Monitoring also has privacy consequences, and false alarms interrupt work.
 
 > **Exam trap.** Disabling an account in the directory stops new logins. It doesn't prove that open sessions are closed.
 
@@ -99,9 +99,9 @@ Cisco Identity Intelligence summarizes the result in a **user trust level**, fro
 
 | Failure | Effect | Design answer |
 | --- | --- | --- |
-| Lost phone or key | The user can't work, or a weak recovery opens the door | Two authenticators per user; recovery with proof of identity |
-| Caller who pretends to be an employee at the help desk | An attacker enrolls their own factor | Verified procedure before any reset; alert to the user |
-| MFA service unreachable | Fail open: login without a second factor. Fail closed: nobody works | Decide per application; keep a tested emergency access, monitored |
+| Lost phone or key | The user can't work, or a weak recovery opens the door | Two authenticators per user; recovery with proof of identity, and a notification to the user each time |
+| Caller who pretends to be an employee at the help desk | An attacker enrolls their own factor | Verified procedure before any reset; same notification |
+| MFA service unreachable | Fail open: login without a second factor. Fail closed: nobody works | Decide per application; keep a tested, monitored emergency access that doesn't depend on the same MFA service |
 | Exempt accounts (service, old protocols) | A way around MFA | Inventory, restricted rights, removal date |
 | Strong login on an infected computer | The session is stolen | Device posture, endpoint detection (chapter 11) |
 
@@ -150,7 +150,7 @@ R5  Accounts without a second factor are found in both directories
 ## Key points
 
 - MFA and passwordless act at login, continuous trust during the session, identity intelligence across all directories.
-- Phishing-resistant means bound to the real site: passkeys, FIDO2 keys, and Duo Push with proximity verification. A typed code never qualifies.
+- Phishing-resistant means bound to the real site: passkeys and FIDO2 keys. Duo also lists its push with proximity verification. A typed code never qualifies.
 - A strong factor protects only if weaker ones are refused and recovery is strong too.
 - Synced passkeys resist phishing, but their key can be exported: not for AAL3.
 - A stolen session token bypasses MFA. Limit it with device checks, shorter sessions and evaluation during the session.

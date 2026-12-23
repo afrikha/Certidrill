@@ -35,11 +35,12 @@ If production runs day and night, start with passive discovery. A wait of severa
 | Approach | Proof given | Use it for | What it doesn't protect |
 | --- | --- | --- | --- |
 | **802.1X with a certificate** | Private key on the device | IoT models that support it | A valid device that is compromised |
+| **One pre-shared key per device**, on the same SSID | A secret that no other device has | Wi-Fi devices that support only a shared password | A key copied from the device |
 | **MAC authentication bypass (MAB)** | A MAC address | Devices without a supplicant | A copied address |
 | **MAB and profiling** | Address and behavior consistent with the type | Mixed fleets | An attacker who imitates the type |
 | **Manufacturer Usage Description (MUD)** | A URL that leads to the communications intended by the manufacturer | Single-purpose devices whose manufacturer supports it | General-purpose computers; unpatched faults |
 
-Cisco's [MAB guide](https://www.cisco.com/c/en/us/td/docs/solutions/Enterprise/Security/TrustSec_1-99/MAB/MAB_Dep_Guide.html) says clearly that MAB isn't strong authentication, because a valid address can be copied. The design consequence: **the weaker the proof, the narrower the access**. A camera admitted by its MAC address reaches the video server, and nothing else. If somebody copies the address, they obtain only that.
+Cisco's [MAB guide](https://www.cisco.com/c/en/us/td/docs/solutions/Enterprise/Security/TrustSec_1-99/MAB/MAB_Dep_Guide.html) says clearly that MAB isn't strong authentication, because a valid address can be copied. The design consequence: **the weaker the proof, the narrower the access**. A camera admitted by its MAC address reaches the video server, and nothing else. If somebody copies the address, they obtain only that. With [one key per device](https://www.cisco.com/c/en/us/support/docs/wireless/catalyst-9800-series-wireless-controllers/216130-configure-catalyst-9800-wlc-ipsk-with-ci.html), the loss of one pump doesn't force a change on the others.
 
 [MUD](https://www.rfc-editor.org/rfc/rfc8520.html) (RFC 8520) helps to write this narrow policy. The file is a suggestion: your network decides what it applies. It doesn't replace patches.
 
@@ -81,7 +82,9 @@ Rules from SP 800-82:
 
 **Observe, simulate, then block.** Apply the policy first without blocking, for long enough to see rare flows such as the monthly report or a backup controller. Then enforce during a planned stop, one zone at a time.
 
-**Detect or prevent?** SP 800-82 asks to weigh the effect of automatic responses before an intrusion prevention system is deployed. It suggests the higher levels, such as the DMZ interfaces, for these systems. Inside the plant, a detection system on a copy of the traffic can't cut a legitimate command. It can't stop an attack either: a person must react (chapter 110).
+**Detect or prevent?** SP 800-82 asks to weigh the effect of automatic responses before an intrusion prevention system is deployed. It suggests the higher levels, such as the DMZ interfaces, for these systems. Inside the plant, a detection system on a copy of the traffic can't cut a legitimate command. It can't stop an attack either: a person must react (chapter 110). For a device that can't be patched, SP 800-82 mentions an IPS or another security device in line with it. This is a compensating control, whose effect on the process must be weighed first.
+
+**How an update enters.** Download it to a relay in the DMZ and check its origin, test it on a separate station, back up at the planned stop, install, then verify the process before the restart. SP 800-82 asks for the test and a recovery plan, because a patch can disturb the control software.
 
 **What happens when a security component fails?**
 

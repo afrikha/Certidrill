@@ -24,7 +24,9 @@ The categories overlap: BEC may use spoofing, and phishing may prepare BEC by st
 | **DKIM** | A domain takes responsibility for the message by a signature that is still valid | That this domain is the one in the From address |
 | **DMARC** | SPF or DKIM passed **for the domain shown in From** (alignment) | That the person, the name displayed or the content is honest |
 
-DMARC adds two things: a **policy** that the domain owner publishes (`none`, `quarantine` or `reject`), and **reports** that show who sends mail with the domain. Its specification, RFC 9989, states its limits: it fights the spoofing of an **exact domain**. Similar-looking domains and false display names are outside its scope.
+DMARC adds two things: a **policy** that the domain owner publishes (`none`, `quarantine` or `reject`), and **reports** that show who sends mail with the domain. Its specification, RFC 9989, states its limits: it fights the spoofing of an **exact domain**. Similar-looking domains and false display names are outside its scope. **Impersonation protection** covers them: it compares the sender with the people and domains to protect, [partners included](https://learn.microsoft.com/en-us/defender-office-365/anti-phishing-policies-about).
+
+One aligned result is enough, SPF **or** DKIM. The reverse also happens: a provider that passes both for its own domain still fails DMARC for yours.
 
 | Visible sender | DMARC of the impersonated company |
 | --- | --- |
@@ -35,7 +37,9 @@ DMARC adds two things: a **policy** that the domain owner publishes (`none`, `qu
 
 **Two directions, two projects.** Publishing DMARC for your domain protects those who **receive** mail that claims to come from you. Checking DMARC on incoming mail protects **your** users, only against domains that publish a policy. A stem about "fraudulent mail sent to our customers in our name" calls for the first.
 
-**Going to a strict policy** is a gradual change. Start with `none` and read the reports to find the forgotten senders, such as a billing service or a marketing provider. Give each of them an aligned signature, then move to `quarantine`, then `reject` if it suits the domain. Sign with DKIM: forwarding usually breaks SPF, while DKIM generally survives it. RFC 9989 warns that `reject` causes problems for domains whose users write to mailing lists, and that receivers must not reject mail on that policy alone: the published policy is a request that enters into their decision.
+**Going to a strict policy** is a gradual change. Start with `none` and read the reports to find the forgotten senders, such as a billing service or a marketing provider. Give each of them an aligned signature, verify it in new reports, then move to `quarantine`, then `reject` if it suits the domain. Sign with DKIM: forwarding usually breaks SPF, while DKIM generally survives it. RFC 9989 warns that `reject` causes problems for domains whose users write to mailing lists, and that receivers must not reject mail on that policy alone: the published policy is a request that enters into their decision.
+
+Two cases suit `reject` well. Automatic notices, signed with DKIM, can leave from their own **subdomain** with a strict policy, while the employees' domain keeps another one. A domain that **never sends mail** can publish an SPF record that authorizes no server, and `reject`.
 
 > **Exam trap.** "All our mail passes DMARC, so this payment request is safe" confuses the domain with the intention. DMARC says that the mail comes from the domain, not that the person wrote it.
 
@@ -78,7 +82,7 @@ When **your own** mailbox is stolen, a new password isn't enough. ATT&CK notes t
 <!-- section: malware-ransomware | objectives: 1.1.3 -->
 ## Malware and ransomware: before and after the click
 
-An unknown attachment can wait for the result of a **sandbox**: safer, but slower. The design states which file types wait, for how long, and what happens at the end of the time. As a verdict can change, a **retrospective** function should find a file already delivered.
+An unknown attachment can wait for the result of a **sandbox**: safer, but slower. The design states which file types wait, for how long, and what happens at the end of the time. Cisco Secure Email Gateway, for example, can [quarantine a message during the analysis](https://www.cisco.com/c/en/us/td/docs/security/esa/esa15-0/user_guide/b_ESA_Admin_Guide_15-0/b_ESA_Admin_Guide_12_1_chapter_010001.html), with a retention period and a default action when it ends. As a verdict can change, a **retrospective** function should find a file already delivered.
 
 Ransomware is a chain, and email is only one of its entries. NIST IR 8374 covers all of it, from identification to recovery. Place at least one control at every step:
 

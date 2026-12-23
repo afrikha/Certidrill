@@ -38,11 +38,11 @@ The second weak point is the scope of access. A VPN that only authenticates the 
 | **Remote or virtual desktop** | Data stays on a controlled host | The desktop itself, which reaches the internal network | Capacity; a poor link makes it unusable |
 | **Cloud-delivered security service (SSE)** | Same web, SaaS and data policy at home and in the office | Traffic that isn't steered to it | Depends on the service and on steering |
 
-NIST's [telework guide](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-46r2.pdf) (SP 800-46) states the split-tunnel compromise: it reduces load, but the organization can't examine or protect much of the user's traffic. NIST asks organizations to consider disabling it on untrusted networks such as wireless hotspots.
+NIST's [telework guide](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-46r2.pdf) (SP 800-46) states the split-tunnel compromise: it reduces load, but the organization can't examine or protect much of the user's traffic. NIST asks organizations to consider disabling it on untrusted networks such as wireless hotspots. The guide also recommends placing the VPN gateway so that firewalls and IPS can examine the decrypted traffic, and giving personal devices in the offices a separate external network, with no more access than they have from home.
 
 Split tunneling is still acceptable when the traffic outside the tunnel has its own control: a cloud web gateway, DNS filtering and endpoint protection. Without one, a requirement such as "same filtering at home as in the office" isn't met.
 
-**ZTNA doesn't replace every VPN.** Cisco's [Zero Trust Access module guide](https://www.cisco.com/c/en/us/td/docs/security/vpn_client/anyconnect/Cisco-Secure-Client-5/admin/guide/b-cisco-secure-client-admin-guide-5-1/zta-module.html) says that all connections must be started by the client application, and that protocols which need a unique client address at the server don't work. A help desk that opens sessions **to** laptops therefore needs something else, for example a VPN limited to that team and those flows.
+**ZTNA doesn't replace every VPN.** Cisco's [Zero Trust Access module guide](https://www.cisco.com/c/en/us/td/docs/security/vpn_client/anyconnect/Cisco-Secure-Client-5/admin/guide/b-cisco-secure-client-admin-guide-5-1/zta-module.html) says that all connections must be started by the client application, and that some applications don't work: those whose server sends data first (such as MySQL), those that rely on ICMP, and protocols that need a unique client address at the server. A help desk that opens sessions **to** laptops therefore needs something else, for example a VPN limited to that team and those flows.
 
 **Portals see less.** In NIST's [zero trust architecture](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-207.pdf) (SP 800-207), access through a portal needs no software on the device. In return, the device can be examined only while it is connected, and only partly. Compensate: publish only low-risk applications, block downloads, or isolate the browser session.
 
@@ -57,10 +57,12 @@ A reasonable order, which keeps people working:
 2. **Unify identity.** All applications, internal and SaaS, use the same identity provider with strong MFA (chapter 12). Without this, no per-user policy is possible.
 3. **Move internet and SaaS traffic** to a controlled direct path.
 4. **Publish private applications one by one** through ZTNA, starting with web applications and contractors.
-5. **Reduce the VPN** to the flows that need it, then remove its broad routes.
+5. **Reduce the VPN** to the flows that its logs still show and that need it, then remove its broad routes.
 6. **Apply the same policy in the office.** Otherwise the campus stays a trusted zone for a device infected at home.
 
 Step 5 is often forgotten. If the old VPN with full network access stays open "just in case", an attacker with stolen credentials uses it, and the new design protects nothing.
+
+SP 800-207 lists the steps of a move to zero trust in this order: identify the actors, the assets, then the processes and their risks; write the policies; choose candidate solutions; deploy a first process, at first mostly in reporting mode; then extend. The product comes after the policy.
 
 **Failure modes to plan.** SP 800-207 warns that if users can't reach the policy enforcement point or the policy engine, operations stop. Ask for several locations, and define an emergency path that is narrow, logged and tested. Decide also what the client does when the service can't be reached:
 
@@ -81,7 +83,15 @@ With SaaS, the provider runs the application, the servers and the network. You c
 | **API connection to the tenant** (API-based CASB) | Find files already stored or shared, risky settings and third-party applications | Only tenants you administer; acts after the event |
 | **Tenant settings** (sharing, administrators, logs) | Prevent public sharing at the source | Different in each application; drifts if nobody checks |
 
-SP 800-215 describes a cloud access security broker (**CASB**) in the same way: first the discovery of unapproved applications (**shadow IT**), then data protection, detection of abnormal account activity, and detection of misconfigurations.
+SP 800-215 describes a cloud access security broker (**CASB**) in the same way: first the discovery of unapproved applications (**shadow IT**), then data protection, detection of abnormal account activity, and detection of misconfigurations in IaaS and cloud servers.
+
+Five needs that single sign-on alone doesn't cover:
+
+- **Leavers.** Refuse the local passwords that remain in the application, and remove accounts automatically ([provisioning](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/user-provisioning)).
+- **Settings that drift.** SaaS security posture management compares the settings of each tenant with a baseline, through API connections.
+- **Unmanaged devices.** Give them [browser access without download, print or synchronization](https://learn.microsoft.com/en-us/sharepoint/control-access-from-unmanaged-devices).
+- **Investigation.** Providers keep activity records for a [limited time](https://learn.microsoft.com/en-us/purview/audit-log-retention-policies). Export them to your own log platform.
+- **A provider that must not read the data.** Encrypt with [a key that it doesn't hold](https://learn.microsoft.com/en-us/purview/double-key-encryption). The price is functions such as search or malware analysis on these files.
 
 **Inline or API?** Look for the deciding words:
 

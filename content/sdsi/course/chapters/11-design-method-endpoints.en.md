@@ -54,7 +54,7 @@ NIST SP 800-46 gives three assumptions for devices used outside: the network bet
 
 A control tied to a place protects only in that place. If the requirement says "wherever the user works", the control must travel with the device or stand in front of the application. Chapter 14 changes the network architecture for this.
 
-> **Exam trap.** A laptop that comes back to the office may have been infected outside. Check it at the network entry, and limit what it can reach.
+> **Exam trap.** A laptop that comes back to the office may have been infected outside. Check it at the network entry. If patches are missing, a repair segment that reaches only the update server lets the user install them.
 
 <!-- section: endpoint-approaches | objectives: 1.1.1 -->
 ## Approaches: what each one meets and leaves open
@@ -64,7 +64,7 @@ A control tied to a place protects only in that place. If the requirement says "
 | **Endpoint protection (EPP)** | Block known malware before it runs | New malware, misuse of legitimate tools | Old signatures, agent disabled |
 | **Behavior prevention and EDR** | Detect unknown attacks by behavior, investigate, isolate the device | A device without the agent | Alerts nobody reads; false positives |
 | **Application allowlisting** | Only approved programs run | Misuse of an approved program | Unmaintained lists block work |
-| **Storage encryption** | A lost or stolen device reveals nothing | Data on a running, unlocked device; malware | Lost recovery keys |
+| **Storage encryption** | A device lost while turned off reveals nothing | Data on a device that is running; malware | Lost recovery keys |
 | **Host firewall** | Limit connections to the device on any network | Attacks through allowed connections | One policy for all places: too strict or too loose |
 | **Device management (MDM)** | Enforce settings, lock or wipe a lost device | Doesn't look for attacks | The device never connects again |
 | **Posture check** | Refuse access to an unhealthy device | Doesn't clean the device | The check is old: health changes after it |
@@ -73,12 +73,12 @@ A control tied to a place protects only in that place. If the requirement says "
 Choose with these pairs in mind:
 
 - **EPP or EDR?** NIST SP 800-83 notes that antivirus software doesn't excel at stopping unknown threats. If the stem says "never seen before" or "find out how it entered", EPP alone fails. If it says "a team of two, no night duty", EDR needs automatic isolation or a managed service.
-- **EDR or allowlisting?** Allowlisting suits stable machines with a fixed task, such as a kiosk. On developers' laptops, which change every day, its maintenance is heavy. Start it in monitoring mode.
+- **EDR or allowlisting?** Allowlisting suits stable machines with a fixed task, such as a kiosk. On developers' laptops, which change every day, its maintenance is heavy. Start it in monitoring mode. Application control can also target one kind of program: if a false help desk has users start a remote control tool, permit only the company's own. Such a tool is legitimate, so an antivirus may let it run ([ATT&CK T1219](https://attack.mitre.org/techniques/T1219/)).
 - **Posture or EDR?** Posture answers "may this device connect now?". EDR answers "what is happening on it?".
 
-**Isolation** is the endpoint's containment tool. With Cisco Secure Endpoint, for example, an isolated computer keeps only its communication with the Cisco cloud and with the addresses you allow. This also contains a device at home, where no company switch can cut it off. A device without an agent has to be contained by the network.
+**Isolation** is the endpoint's containment tool. With Cisco Secure Endpoint, for example, an isolated computer keeps only its communication with the Cisco cloud and with the addresses you allow. This also contains a device at home, where no company switch can cut it off. A device without an agent has to be contained by the network. Then collect the evidence before you turn off or reinstall the computer, because the memory is lost. Rebuild it from a good image if you don't know what the malware did, and check patches, encryption and agent before it gets its access back.
 
-> **Exam trap.** Disk encryption answers "stolen", not "infected". Ransomware on an open session needs behavior detection and isolation.
+> **Exam trap.** Disk encryption answers "stolen", not "infected". It protects a computer that isn't started, or that is in encrypted hibernation, and that asks for a secret before startup. It doesn't protect a laptop stolen with an open session ([SP 800-111](https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-111.pdf)). Ransomware on an open session needs behavior detection and isolation.
 
 <!-- section: device-ownership | objectives: 1.1.1 -->
 ## Who owns the device decides what you can install
@@ -92,7 +92,7 @@ Choose with these pairs in mind:
 
 SP 800-46 recommends such **tiers**: the most controlled devices get the most access, the least controlled the least. It also advises a separate network for personal and third-party devices inside the offices.
 
-SP 800-207 describes the trade-off between two access models. With an **agent** on the device, the enterprise can evaluate it, but needs a good device management program. With a **portal**, nothing is installed, which suits personal devices and partners, but the enterprise learns little about the device and may not monitor it continuously.
+SP 800-207 describes the trade-off between two access models. With an **agent** on the device, the enterprise can evaluate it, but needs a good device management program. With a **portal**, nothing is installed, which suits personal devices and partners, but the enterprise learns little about the device and may not monitor it continuously. If a third party needs a program that isn't web-based, a **virtual desktop** keeps the data inside, provided that its channels are closed: drives, printers and the clipboard, whose two directions can often be set separately.
 
 > **Exam trap.** Full device management on an employee's own phone often breaks a stated privacy requirement. Managing only the work applications lets the company erase its data without touching personal photos.
 
@@ -128,7 +128,7 @@ R4  In a depot, an infected laptop can't open connections to other laptops
 
 | Requirement | Approach | Tempting but insufficient |
 | --- | --- | --- |
-| A laptop left on a train reveals no data | Storage encryption | Remote wipe alone: the device may never connect again |
+| A laptop that was turned off and left on a train reveals no data | Storage encryption | Remote wipe alone: the device may never connect again |
 | Contain an infected laptop at an employee's home | Isolation by the agent | Quarantine VLAN |
 | Check patches before access to an application, inside and outside | Posture evaluated at the application login | Network access control in the offices |
 | Only one approved program runs on a kiosk | Allowlisting | Weekly antivirus scan |
@@ -141,5 +141,5 @@ R4  In a depot, an infected laptop can't open connections to other laptops
 - Defense in depth needs different barriers. Least privilege and domain separation limit the damage when one falls.
 - Fail open keeps the service, fail closed keeps the protection. The stem says which one matters.
 - Off-network, only controls on the device or from the cloud still work.
-- EPP blocks known malware; EDR detects behavior, investigates and isolates; posture decides on access; encryption covers theft only.
+- EPP blocks known malware; EDR detects behavior, investigates and isolates; posture decides on access; encryption covers the theft of a computer that is turned off.
 - Ownership decides: agent for managed devices, management of work applications for personal phones, browser access for third parties, segmentation for devices that accept nothing.
