@@ -46,9 +46,8 @@ Decide with this table:
 | Situation | Design |
 | --- | --- |
 | Two controllers in one hospital, corridors between their areas | One group |
-| Two cities, nobody keeps a session on the way | No relation, or two groups if another need exists |
+| Two cities, or two buildings without Wi-Fi between them | No relation, or two groups if another need exists |
 | Two buildings joined by a footbridge, with voice calls | One group |
-| Two buildings 300 m apart, no Wi-Fi between them | Two groups |
 | A guest anchor in the DMZ | In the list, with **another group name** |
 | 30 controllers in an airport | More than one group (30 is over 24), all in one list if clients pass between them |
 
@@ -60,7 +59,7 @@ Decide with this table:
 There are two kinds of borders:
 
 - **Between two controllers of one group.** The client crosses it quickly, but the controllers exchange messages, and perhaps traffic, for each roam.
-- **Between two groups.** The client crosses it with a full authentication.
+- **Between two groups.** An 802.1X client crosses it with a full authentication.
 
 So place the borders in this order of preference:
 
@@ -101,7 +100,7 @@ Two things may differ inside a group: the name of the policy profile and the cli
 
 **The default name.** On a new 9800, the group is called `default`. Choose a name for each roaming area. If two companies merge and both kept `default`, their controllers don't join each other by themselves: a peer must be added. But when somebody adds it, for example for guest access, two networks that share nothing find themselves in the same group.
 
-**A controller that leaves.** If a controller is removed for good, delete it from all of its peers. Otherwise, they keep trying to reach it.
+**A controller that leaves.** If a controller is removed for good, Cisco recommends deleting it from the mobility configuration of **all** its peers. The entry doesn't disappear by itself.
 
 > **Exam trap.** A chain of 40 shops uses FlexConnect with local switching, and two controllers at headquarters. A shop has half of its access points on each controller, "in the same mobility group". Roaming isn't seamless. The answer isn't in the group: put all the access points of a shop on the same controller.
 
@@ -120,7 +119,7 @@ The mobility group and the RF group often have the same members, because both fo
 
 The reverse exists too. Two halls without radio contact, joined by a covered passage with its own access points, belong to one roaming area.
 
-An **N+1 backup controller** needs the same mobility group as the controllers that it replaces. When the access points arrive there, their clients still walk to the neighbors (chapter 43).
+An **N+1 backup controller** should have the same mobility group as the controllers that it replaces. When the access points arrive there, their clients still walk to the neighbors (chapter 43).
 
 > **Exam trap.** "The access points of the two controllers use the same channels and disturb each other" is an RF group question. "Calls are cut when staff change buildings" is a mobility group question.
 

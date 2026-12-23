@@ -47,14 +47,14 @@ These 840 clients are in building B, yet their traffic still leaves the network 
 - WLC-1 still works for clients that are no longer near it, so its size must include them;
 - clients of building B also depend on WLC-1 and on the path between the buildings, although their own controller is healthy.
 
-Does this matter? Compare the figure with the link. On a 10 Gb/s campus link, 420 Mb/s is little. On a 500 Mb/s leased line between two towns, it is 84 % of the capacity. The same design is then wrong.
+Compare the figure with the link. On a 10 Gb/s campus link, 420 Mb/s is little. On a 500 Mb/s leased line, it is 84 % of the capacity, and the same design is wrong.
 
 > **Exam trap.** "Layer 3 roaming gives the client a new address" is false, and so is "the traffic leaves at the nearest controller". The client keeps its address, and this is exactly why its traffic must go back to the anchor.
 
 <!-- section: choose-the-plan | objectives: 3.2.1 -->
 ## Choosing the plan
 
-The best roam between controllers is the one that doesn't happen. Cisco advises giving all the access points of one RF space to **one controller**. A mix of access points from two controllers on the same floor, the "salt and pepper" design, is supported. But neighboring cells then belong to different controllers, and almost every roam costs messages between them.
+The best roam between controllers is the one that doesn't happen. Cisco advises giving all the access points of one RF space to **one controller**. A mix of access points from two controllers on the same floor ("salt and pepper") is supported, but almost every roam then costs messages between them.
 
 Work in this order:
 
@@ -73,7 +73,7 @@ Work in this order:
 
 Don't extend a VLAN across a routed campus only to obtain Layer 2 roams: it creates a large broadcast domain. The Layer 3 roam exists to avoid this.
 
-**During a migration** between AireOS and Catalyst 9800 controllers, every roam between the two is a Layer 3 roam. Cisco recommends different VLAN numbers on the two sides.
+**During a migration** between AireOS and Catalyst 9800 controllers, every roam between the two is a Layer 3 roam. Cisco recommends different VLAN numbers and subnets on the two sides.
 
 <!-- section: what-breaks-it | objectives: 3.2.1 -->
 ## What prevents a roam from keeping the address
@@ -86,14 +86,14 @@ The VLAN plan can be perfect and the client can still start again as a new clien
 | **WLAN profile** differs between the controllers | Roaming isn't supported |
 | Policy profiles of the two controllers have another name and another VLAN | **No problem**: this is a normal Layer 3 roam |
 | Policy profiles lead to **different anchors** | No seamless roaming |
+| The client changes controller **during** web authentication | It is a new client on the other one. Keep the login area on one controller |
+| The access points announce another SSID | A new connection, not a roam |
 | **FlexConnect local switching** between two controllers | No seamless roaming: the client authenticates again |
 | Firewall or router that filters on the **source address** of a subnet | Cisco warns of lost connectivity after the handoff |
 
-Two of them deserve an explanation.
-
 **FlexConnect.** With local switching, the traffic goes from the access point to the switch of the site, not through a controller. A controller has nothing to tunnel. The answer is one controller for all the access points of the site, and one client VLAN across its roaming area. In a branch, this is simple. In a large site, it is a reason to prefer local mode.
 
-**One controller, two policy profiles.** The roam between access points of the same controller isn't automatic either. If one SSID uses a different policy profile on two floors, the default behavior is a full authentication and a new DHCP exchange. Use the same policy profile in the whole roaming area. If the floors need different VLANs, `wireless client vlan-persistent` accepts a difference such as the VLAN, and the client keeps its first VLAN and address.
+**One controller, two policy profiles.** If one SSID uses a different policy profile on two floors, the default behavior is a full authentication and a new DHCP exchange. Use the same policy profile in the whole roaming area. If the floors need different VLANs, `wireless client vlan-persistent` accepts profiles that differ in the VLAN, the ACL or the session timeout. The client keeps its first address, but all the other settings come from the new profile: its ACL must permit that address. This function isn't supported in FlexConnect.
 
 > **Exam trap.** The rules aren't the same inside a controller and between controllers. Between two controllers, policy profiles with other names and VLANs are allowed. On one controller, a second policy profile for the same SSID breaks the seamless roam, unless VLAN persistence is configured.
 

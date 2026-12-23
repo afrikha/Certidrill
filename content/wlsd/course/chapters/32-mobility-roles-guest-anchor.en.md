@@ -19,7 +19,7 @@ The separation has two very different causes:
 
 | | Roaming anchor | Guest anchor |
 | --- | --- | --- |
-| Who chooses the anchor | Nobody: it is the controller that the client left in a Layer 3 roam | The administrator, in the policy profile |
+| Who chooses the anchor | Nobody: it is the controller that the client left in a Layer 3 roam | The administrator, in the policy profile of **each** foreign controller |
 | When | During the session, for the clients that roam | From the first connection, for every client of the WLAN |
 | Purpose | Keep the IP address (chapter 33) | One controlled exit for the traffic |
 | Names shown for the roles | Anchor, Foreign | Export Anchor, Export Foreign |
@@ -55,9 +55,9 @@ An anchor separates the traffic, but it isn't a complete guest solution. You sti
 
 **Model.** The 17.18 guide lists the Catalyst 9800-40, 9800-80, 9800-L and 9800-CL as anchor and as foreign. It excludes the controller embedded in a Catalyst switch and the one embedded in access points, for both roles.
 
-**Dedicated or shared.** Take a controller that only does this work. Export Anchor in a policy profile stops the controller from broadcasting the SSID on its own access points. Cisco's best practices add that the anchor shouldn't have a local policy profile for the same WLAN. An anchor that also manages the access points of the lobby is therefore a design to question.
+**Dedicated or shared.** Take a controller that only does this work. A policy profile with Export Anchor can't serve a WLAN that the controller broadcasts on its own access points, and Cisco advises against a second, local policy profile for the same WLAN. An anchor that also manages the access points of the lobby is therefore a design to question.
 
-**Size.** The anchor doesn't need capacity for access points. It needs capacity for clients, for traffic, and for the other controllers. A calculation for three campuses, with values taken from the case:
+**Size.** The anchor doesn't need capacity for access points. It needs capacity for clients, for traffic, and for its peers: the mobility list has 72 entries at most, so more foreign controllers need more anchors. A calculation for three campuses:
 
 ```text
 Guests at the busiest hour     1,800 + 1,200 + 600   = 3,600 clients
@@ -71,7 +71,7 @@ Model C   5,000 clients, 5 Gb/s     meets both
 
 Three remarks:
 
-1. The number of clients is the number of **connected** guests, not of active ones. Each connected guest has an entry and an address on the anchor.
+1. Count the **connected** guests, not the active ones. Each has an entry and an address on the anchor.
 2. The traffic goes through the anchor twice. What arrives from the internet in the guest VLAN leaves again in the tunnel. The link of the anchor receives 1.44 Gb/s and sends 1.44 Gb/s.
 3. The traffic also goes through the foreign controller. An anchor doesn't reduce the load of the campus controller.
 
@@ -95,7 +95,7 @@ The foreign controller sends the name of the WLAN and the name of the policy pro
 
 This is stricter than for roaming between two campus controllers, where the policy profile may have another name (chapter 33).
 
-**The VLAN on the foreign controller deserves a thought.** Normally no guest traffic uses it. But suppose that a mistake sends guests out locally. If the profile names an internal VLAN, visitors are inside the company. Cisco advises a **dummy VLAN** on the foreign, one that leads nowhere: traffic that doesn't reach the anchor is lost instead of leaking.
+**The VLAN on the foreign controller deserves a thought.** Normally no guest traffic uses it. But if a mistake sends guests out locally and the profile names an internal VLAN, visitors are inside the company. Cisco advises a **dummy VLAN** on the foreign, one that leads nowhere: traffic that doesn't reach the anchor is lost instead of leaking.
 
 **Group names.** The two controllers must be mobility peers, but they don't need the same group name. Cisco recommends **different** names when no client roams between them, which is the normal case for an anchor. The campus controllers share a group for fast roaming. The anchor joins their mobility **list** under its own group name. Chapter 31 gives the limits of groups and lists.
 
@@ -107,7 +107,7 @@ This is stricter than for roaming between two campus controllers, where the poli
 A guest walks from the library, on WLC-A, to the restaurant, on WLC-B. Both controllers send guests to the same anchor.
 
 - **Same WLAN profile on both foreign controllers, same anchor**: the guest can roam without interruption. The point of presence doesn't change, so the address doesn't change.
-- **Different anchors behind the two policy profiles**: no seamless roaming. The client would need another point of presence. Cisco excludes this case.
+- **Different anchors behind the two policy profiles**: no seamless roaming. The client would need another point of presence. Cisco doesn't support this case: the client needs a new full authentication.
 
 Some customers ask for the opposite: guests of each site in their own subnet, with one common anchor, so that the firewall can apply a rule for each site. The 9800 does this with a **foreign map**: each foreign controller has its own WLAN profile and policy profile, and the anchor has all of them, each with its VLAN.
 
