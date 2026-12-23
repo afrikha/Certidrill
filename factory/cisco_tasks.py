@@ -90,7 +90,7 @@ OBJECTIVE_WEIGHT = {"sdsi": {"1.1.2": 1.2, "1.1.3": 1.1, "1.2.3": 0.9, "1.2.4": 
 # Other certifications: equal weight per topic unless set here.
 TOPIC_WEIGHT = TOPIC_WEIGHTS.get(cert, {})
 # Pipeline file of each wave (default: wave 2).
-WAVE = {"encor": "cisco3", "enarsi": "cisco4", "scor": "cisco4", "sise": "cisco5", "dccor": "cisco5", "ensdwi": "cisco6", "autocor": "cisco6", "enauto": "cisco7", "dcaci": "cisco7", "sncf": "cisco8", "ensld": "cisco8", "cbrcor": "cisco9", "cbrfir": "cisco9", "dcnauto": "cisco10", "dcai": "cisco10", "ssca": "cisco11", "encc": "cisco11", "enna": "cisco12", "sdsi": "cisco12"}
+WAVE = {"encor": "cisco3", "enarsi": "cisco4", "scor": "cisco4", "sise": "cisco5", "dccor": "cisco5", "ensdwi": "cisco6", "autocor": "cisco6", "enauto": "cisco7", "dcaci": "cisco7", "sncf": "cisco8", "ensld": "cisco8", "cbrcor": "cisco9", "cbrfir": "cisco9", "dcnauto": "cisco10", "dcai": "cisco10", "ssca": "cisco11", "encc": "cisco11", "enna": "cisco12", "sdsi": "cisco12", "dcit": "cisco13", "dcid": "cisco13"}
 NETWORK = cert in ("ccna", "ccst-net", "encor", "enarsi", "sise", "ensdwi", "encc")
 # Data center: NX-OS (Nexus 9000) is the CLI of the exam, not IOS XE.
 NXOS = cert in ("dccor", "dcnauto")
@@ -137,6 +137,17 @@ EXTRA = {"dcnauto": (
     "A stem states the business and technical requirements; the right answer meets all of them, and each wrong one fails a requirement that the stem states, not a preference. Technologies first: name a Cisco product only as the means that meets a need, without a version, a licence or a price. "
     "Compliance: which text applies to which situation, never a date, an article number or a fine. "
     "Defensive content only: no working exploit, prompt injection or phishing material. If a site refuses access, don't work around it: use another accepted source and note it."
+), "dcit": (
+    "Read `factory/reports/A-dcit.md` first (facts checked, doubts, which chapter owns a shared subject) and the names, versions, retired products and guide list of `factory/reports/R-cisco-26.md` (quotes marked [WF] or [WS]: check them on the page). "
+    "DCCOR, DCACI, DCNAUTO and DCAI teach how the functions work and how to configure them (grep `content/{dccor,dcaci,dcnauto,dcai}/`): start from a symptom, and do not copy their text or their questions. "
+    "The evidence decides: a line of the output, fault, log, configuration or API answer proves the right cause and excludes each wrong one, and every value of an exhibit agrees with the others. Field names, states, messages and error codes are the ones that the documentation prints: if no page shows an output, describe the finding in prose. "
+    "NX-OS, MDS and APIC show commands in ```` ```text ```` blocks with the device prompt (`N9K-1#`, `MDS-1#`, `Leaf101#`); APIC, UCS Manager, Intersight and Nexus Dashboard are described in prose with option names in bold, without a menu path that decides. "
+    "UCS: use the UCS Manager words of the exam topics and give the Intersight Managed Mode equivalent; a question says which mode the domain uses when the answer depends on it. Hardware pairs come with the deciding compatibility fact in the stem. No FCoE, no FEX. If a site refuses access, don't work around it: use another accepted source and note it."
+), "dcid": (
+    "Read `factory/reports/A-dcid.md` first (facts checked, doubts, which chapter owns a shared subject) and the names, versions, retired products and guide list of `factory/reports/R-cisco-27.md` (quotes marked [WF] or [WS]: check them on the page). "
+    "DCCOR, DCACI and DCNAUTO teach how the functions work and how to configure them, DCAI teaches AI infrastructure, ENSLD campus and WAN design (grep `content/{dccor,dcaci,dcnauto,dcai,ensld}/`): stay on the choice, the sizing and its reason, and do not copy their text or their questions. "
+    "A stem states the requirements; the right answer meets all of them, and each wrong one fails a requirement that the stem states, not a preference. A calculation has every figure in the stem or exhibit and one possible reading; redo it before you save. Models, port counts and speeds are given when they decide, never to be remembered. "
+    "UCS: use the UCS Manager and UCS Central words of the exam topics (service profile, templates, global and local policies) and give the Intersight equivalent; never propose UCS 6400 fabric interconnects, B-Series, HyperFlex or FCIP for a new design. No vendor performance claim as a fact. If a site refuses access, don't work around it: use another accepted source and note it."
 )}.get(cert, "")
 
 
@@ -228,6 +239,10 @@ if mode == "write":
             s += "\nThis is a design course: for each technology say which requirement it meets, its limits, its cost and its failure modes, with a decision table and one worked example (requirements, options, choice, why the others fail). Use IOS XE extracts in ```` ```text ```` blocks only when a few lines make a design point; every command, limit, timer and default value checked on the Cisco configuration guide or design guide.\n"
         elif t.startswith("C-") and cert == "sdsi":
             s += "\nThis is a security design course: for each approach say which requirement it meets, what it doesn't protect, its limits and its failure modes, with a decision table and one worked example (requirements, options, choice, why the others fail a stated requirement). No device configuration and no command line; a short policy or pipeline extract only when it can be read without knowing a product.\n"
+        elif t.startswith("C-") and cert == "dcid":
+            s += "\nThis is a data center design course: for each option say which requirement it meets, its limits, its cost in links, ports or operations and its failure modes, with a decision table and one worked example (requirements, options, choice, why the others fail a stated requirement). Use NX-OS, API or tool extracts in ```` ```text ```` or ```` ```json ```` blocks only when a few lines make a design point; every command, limit, timer and default value checked on the Cisco guide.\n"
+        elif t.startswith("C-") and cert == "dcit":
+            s += "\nThis is a troubleshooting course: each section gives the normal state in two or three sentences, then a table symptom / evidence / cause / fix, and at least one worked case that goes from the symptom to the proof. Every command, field, state, message and default value checked on the Cisco guide or technical note.\n"
         elif t.startswith("C-") and cert in ("ssca", "enna"):
             pass  # EXTRA says how to show the GUI products
         elif t.startswith("C-") and CYBER:
