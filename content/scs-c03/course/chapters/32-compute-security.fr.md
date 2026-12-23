@@ -178,16 +178,16 @@ Le **Top 10 de l'OWASP pour les applications LLM (2025)** et les contrôles AWS 
 
 | Risque | Contrôles AWS |
 | --- | --- |
-| LLM01 Prompt Injection (injection d'invite) | Filtre de contenu **Prompt Attack** de Bedrock Guardrails, balisage du contenu utilisateur en entrée, outils au moindre privilège |
-| LLM02 Sensitive Information Disclosure (divulgation d'informations sensibles) | **Filtres d'informations sensibles** (bloquer ou masquer les données personnelles, expressions régulières personnalisées), Macie sur les données d'entraînement et de récupération, KMS |
-| LLM03 Supply Chain (chaîne d'approvisionnement) | Modèles approuvés uniquement, Inspector sur les conteneurs et les dépendances, SBOM |
-| LLM04 Data and Model Poisoning (empoisonnement des données et du modèle) | Accès en écriture contrôlé et gestion des versions sur les données d'entraînement et des bases de connaissances, vérification de la provenance |
-| LLM05 Improper Output Handling (traitement inapproprié des sorties) | Traiter la sortie du modèle comme une entrée non fiable : valider et encoder avant usage, garde-fous en sortie |
-| LLM06 Excessive Agency (autonomie excessive) | Rôles au moindre privilège pour les actions des agents et les outils Lambda, confirmation de l'utilisateur pour les actions sensibles |
-| LLM07 System Prompt Leakage (fuite de l'invite système) | Aucun secret ni aucune logique d'autorisation dans les invites ; secrets dans Secrets Manager |
-| LLM08 Vector and Embedding Weaknesses (faiblesses des vecteurs et embeddings) | Contrôle d'accès et filtrage par métadonnées par locataire sur les bases de connaissances, chiffrement |
-| LLM09 Misinformation (désinformation) | **Vérifications d'ancrage contextuel** (contextual grounding checks), **Automated Reasoning checks** |
-| LLM10 Unbounded Consumption (consommation non bornée) | Limitation et plans d'utilisation API Gateway, règles WAF basées sur le débit, limites de jetons, quotas |
+| Prompt Injection (injection d'invite) | Filtre de contenu **Prompt Attack** de Bedrock Guardrails, balisage du contenu utilisateur en entrée, outils au moindre privilège |
+| Sensitive Information Disclosure (divulgation d'informations sensibles) | **Filtres d'informations sensibles** (bloquer ou masquer les données personnelles, expressions régulières personnalisées), Macie sur les données d'entraînement et de récupération, KMS |
+| Supply Chain (chaîne d'approvisionnement) | Modèles approuvés uniquement, Inspector sur les conteneurs et les dépendances, SBOM |
+| Data and Model Poisoning (empoisonnement des données et du modèle) | Accès en écriture contrôlé et gestion des versions sur les données d'entraînement et des bases de connaissances, vérification de la provenance |
+| Improper Output Handling (traitement inapproprié des sorties) | Traiter la sortie du modèle comme une entrée non fiable : valider et encoder avant usage, garde-fous en sortie |
+| Excessive Agency (autonomie excessive) | Rôles au moindre privilège pour les actions des agents et les outils Lambda, confirmation de l'utilisateur pour les actions sensibles |
+| System Prompt Leakage (fuite de l'invite système) | Aucun secret ni aucune logique d'autorisation dans les invites ; secrets dans Secrets Manager |
+| Vector and Embedding Weaknesses (faiblesses des vecteurs et embeddings) | Contrôle d'accès et filtrage par métadonnées par locataire sur les bases de connaissances, chiffrement |
+| Misinformation (désinformation) | **Vérifications d'ancrage contextuel** (contextual grounding checks), **Automated Reasoning checks** |
+| Unbounded Consumption (consommation non bornée) | Limitation et plans d'utilisation API Gateway, règles WAF basées sur le débit, limites de jetons, quotas |
 
 Politiques d'**Amazon Bedrock Guardrails** : **filtres de contenu** (Hate, Insults, Sexual, Violence, Misconduct, Prompt Attack ; texte et images), **sujets refusés** (denied topics), **filtres de mots** (y compris les grossièretés), **filtres d'informations sensibles**, **vérifications d'ancrage contextuel** (ancrage et pertinence des réponses RAG) et **Automated Reasoning checks**. Niveaux de protection Classic et Standard. Appliquez un garde-fou dans les appels d'inférence, ou évaluez n'importe quel texte, y compris pour des modèles hors de Bedrock, avec l'API **`ApplyGuardrail`**.
 

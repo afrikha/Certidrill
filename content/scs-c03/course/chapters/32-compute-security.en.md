@@ -178,16 +178,16 @@ The **OWASP Top 10 for LLM Applications (2025)** and AWS controls:
 
 | Risk | AWS controls |
 | --- | --- |
-| LLM01 Prompt Injection | Bedrock Guardrails content filter **Prompt Attack**, input tagging of user content, least-privilege tools |
-| LLM02 Sensitive Information Disclosure | **Sensitive information filters** (block or mask PII, custom regex), Macie on training and retrieval data, KMS |
-| LLM03 Supply Chain | Approved models only, Inspector on containers and dependencies, SBOMs |
-| LLM04 Data and Model Poisoning | Controlled write access and versioning on training and knowledge base data, provenance checks |
-| LLM05 Improper Output Handling | Treat model output as untrusted input: validate and encode before use, output guardrails |
-| LLM06 Excessive Agency | Least-privilege roles for agent actions and Lambda tools, user confirmation for sensitive actions |
-| LLM07 System Prompt Leakage | No secrets or authorization logic in prompts; secrets in Secrets Manager |
-| LLM08 Vector and Embedding Weaknesses | Access control and per-tenant metadata filtering on knowledge bases, encryption |
-| LLM09 Misinformation | **Contextual grounding checks**, **Automated Reasoning checks** |
-| LLM10 Unbounded Consumption | API Gateway throttling and usage plans, WAF rate-based rules, token limits, quotas |
+| Prompt Injection | Bedrock Guardrails content filter **Prompt Attack**, input tagging of user content, least-privilege tools |
+| Sensitive Information Disclosure | **Sensitive information filters** (block or mask PII, custom regex), Macie on training and retrieval data, KMS |
+| Supply Chain | Approved models only, Inspector on containers and dependencies, SBOMs |
+| Data and Model Poisoning | Controlled write access and versioning on training and knowledge base data, provenance checks |
+| Improper Output Handling | Treat model output as untrusted input: validate and encode before use, output guardrails |
+| Excessive Agency | Least-privilege roles for agent actions and Lambda tools, user confirmation for sensitive actions |
+| System Prompt Leakage | No secrets or authorization logic in prompts; secrets in Secrets Manager |
+| Vector and Embedding Weaknesses | Access control and per-tenant metadata filtering on knowledge bases, encryption |
+| Misinformation | **Contextual grounding checks**, **Automated Reasoning checks** |
+| Unbounded Consumption | API Gateway throttling and usage plans, WAF rate-based rules, token limits, quotas |
 
 **Amazon Bedrock Guardrails** policies: **content filters** (Hate, Insults, Sexual, Violence, Misconduct, Prompt Attack; text and images), **denied topics**, **word filters** (including profanity), **sensitive information filters**, **contextual grounding checks** (grounding and relevance for RAG answers) and **Automated Reasoning checks**. Classic and Standard safeguard tiers. Apply a guardrail in inference calls, or evaluate any text, including for models outside Bedrock, with the **`ApplyGuardrail`** API.
 

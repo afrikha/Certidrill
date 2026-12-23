@@ -11,7 +11,9 @@ Document à donner à une session Claude Code ouverte sur ce dépôt. Écrit le 
 | Visibilité | `active` dans `content/<code>/blueprint.yaml` | `false` | Absente de l'accueil, du tableau de bord, des tarifs, du cours et des examens |
 | Statut | `status` des questions, des chapitres et des quiz | `draft` | En production, seul le contenu `published` est montré ou tiré dans un examen |
 
-Au 23/12/2026, seule `az-104` a `active: true` dans les fichiers. L'état réel de la production se lit dans *Administration → Certifications*, car le back-office peut différer des fichiers.
+L'état réel de la production se lit dans *Administration → Certifications*, car le back-office peut différer des fichiers (seule `az-104` y a `active: true`).
+
+**Production relevée le 23/12/2026 (plan du site et pages publiques) :** 59 certifications sur 87 sont en ligne, avec leurs questions et leurs chapitres publiés par le propriétaire dans le back-office. Il manque 28 certifications Cisco : les 18 de la PR #63 et 10 plus anciennes. Aucune des 59 pages n'a de questions d'exemple : `samples:select` (section 7) reste à lancer.
 
 ### Certifications concernées
 
@@ -29,7 +31,7 @@ Les 18 de la PR #63, avec le document qui liste les points à relire (section 4 
 | `spcor`, `spri` | `docs/SPECS-CISCO-16.md` |
 | `aitech`, `wlsd` | `docs/SPECS-CISCO-17.md` |
 
-Les 17 certifications Cisco plus anciennes sont dans le même état et suivent la même procédure (`docs/SPECS-CISCO.md` à `docs/SPECS-CISCO-8.md`) : `ccst-it`, `ccst-net`, `ccst-cyber`, `ccna`, `ccna-auto`, `ccna-cyber`, `encor`, `enarsi`, `ensdwi`, `ensld`, `scor`, `sise`, `sncf`, `dccor`, `dcaci`, `autocor`, `enauto`.
+Les 10 plus anciennes suivent la même procédure (`docs/SPECS-CISCO-4.md` à `docs/SPECS-CISCO-8.md`) : `enarsi`, `ensdwi`, `ensld`, `scor`, `sise`, `sncf`, `dccor`, `dcaci`, `autocor`, `enauto`.
 
 ## 2. Règles à respecter
 
@@ -40,20 +42,17 @@ Les 17 certifications Cisco plus anciennes sont dans le même état et suivent l
 - Le VPS est partagé avec ClaiRH : suivre le README, section « Serveur actuel : partagé avec ClaiRH ». Jamais `docker compose down`, aucun `prune` de volumes ou de réseaux, rien sur les ports 80 et 443. Claude donne les commandes, le propriétaire les lance.
 - Communiquer en français.
 
-## 3. Choisir le premier lot
+## 3. Périmètre
 
-Demander au propriétaire quelles certifications mettre en ligne d'abord. Avancer par petits lots.
-
-- **Au moins 4 certifications Cisco dans le premier lot.** `check:cert-pages` exige 3 liens vers d'autres certifications par page, et la page se complète avec les certifications actives du même éditeur.
-- **Proposition : `ccna`, `ccna-auto`, `ccna-cyber`, `encor`, `ccst-net`.** Leur fiche d'examen et leurs certifications proches sont déjà renseignées, ce qui n'est pas le cas des 18 nouvelles (étape 4.3).
+Décision du propriétaire (23/12/2026) : **mettre en ligne toutes les certifications**, donc les 28 qui manquent, en une fois.
 
 ## 4. Préparer un lot (Claude)
 
-### 4.1 Corrections déjà connues
+### 4.1 Corrections déjà connues : faites
 
-- **OWASP Top 10 pour les LLM** : `scor`, `autocor`, `enauto`, `dcnauto`, `dcai` et `sdsi` citent les numéros de l'édition 2025. Vérifier l'édition 2026 sur le site d'OWASP, puis citer la bonne édition ou le nom du risque sans numéro. Pour les trouver : `grep -rnE 'LLM(0[1-9]|10)' content/`.
-- `content/autocor/course/chapters/45-evaluating-ai-recommendations.en.md`, ligne 113 : `LLM01` est cité sans année.
-- Vérifier sur le site de Cisco qu'aucune nouvelle version de l'examen n'est sortie depuis la rédaction.
+Les numéros du Top 10 de l'OWASP pour les LLM cités sans année sont remplacés par le nom du risque, car l'édition 2026 a changé l'ordre (`scor`, `autocor`, `dcnauto`, et `scs-c03`, déjà en ligne). Les mentions datées (« LLM01:2025 ») restent : elles sont exactes et pointent vers les pages de cette édition.
+
+Reste à vérifier sur le site de Cisco, juste avant la mise en ligne, qu'aucune nouvelle version d'examen n'est sortie.
 
 ### 4.2 Vérification à l'aveugle
 
@@ -68,15 +67,9 @@ npm run content:blind:compare -- --cert <code> <dossier>/reponses.1.json --map <
 
 Ne pas utiliser `--apply` : cette option change les statuts dans les fichiers. Traiter chaque écart à partir de la documentation officielle : corriger la question ou justifier le corrigé.
 
-### 4.3 Données des pages publiques
+### 4.3 Données des pages publiques : faites
 
-Dans `lib/certification-data/`. Il manque des données pour les 18 nouvelles et pour `enarsi`, `ensdwi`, `ensld`, `scor`, `sise`, `sncf`, `dccor`, `dcaci`, `autocor`, `enauto` :
-
-- `exam-facts.json` : prix, centre d'examen, validité, page de réservation. Uniquement ce qu'une page officielle indique, avec `sources` et `lastChecked`. Une donnée introuvable reste à `null`, jamais devinée.
-- `related.json` : 3 ou 4 certifications proches, chacune présente dans `exam-facts.json` (un test le vérifie).
-- `fr-titles.json` : titres français des domaines, modules et chapitres. Sans eux, la page française affiche les titres anglais.
-
-Mettre aussi à jour le nombre de certifications dans le README, qui en annonce encore 52.
+`lib/certification-data/` est rempli pour les 28 certifications : fiche de l'examen (`exam-facts.json`), certifications proches (`related.json`) et titres français (`fr-titles.json`).
 
 ### 4.4 Contrôles
 
@@ -143,10 +136,10 @@ Elle suppose que les éléments relus sont déjà en `reviewed` (même commande 
 ```bash
 cd /opt/certidrill
 docker compose run --rm migrate npm run samples:select
-docker compose run --rm -v "$PWD/scripts/out:/app/scripts/out" migrate npm run check:cert-pages -- --base http://app:3000 --cert <codes du lot, séparés par des virgules>
+docker compose run --rm -v "$PWD/scripts/out:/app/scripts/out" migrate npm run check:cert-pages -- --base http://app:3000
 ```
 
-La première commande choisit les 5 questions d'exemple publiques de chaque certification active, la seconde contrôle les pages du lot. Sans `--cert`, elle contrôle tout le site : la page d'AZ-104 y échoue sur le nombre de liens tant que moins de 3 autres certifications Microsoft ou proches sont actives. Vérifier ensuite sur le site :
+La première commande choisit les 5 questions d'exemple publiques de chaque certification active, la seconde contrôle toutes les pages du site. Vérifier ensuite sur le site :
 
 - la page `/fr/certifications/<code>` et sa version anglaise ;
 - un chapitre, un quiz et un examen blanc avec un compte de test ;
@@ -162,5 +155,5 @@ La première commande choisit les 5 questions d'exemple publiques de chaque cert
 - [ ] le propriétaire a donné son accord pour chaque certification du lot ;
 - [ ] les écarts de la vérification à l'aveugle sont tous traités ;
 - [ ] banque, quiz et cours sont publiés, et la colonne *Examen* est bonne ;
-- [ ] `samples:select` donne 5 exemples par certification et `check:cert-pages` ne signale aucun échec sur les pages du lot ;
+- [ ] `samples:select` donne 5 exemples par certification et `check:cert-pages` ne signale aucun échec ;
 - [ ] un examen blanc complet a été passé sur le site pour chaque certification du lot.

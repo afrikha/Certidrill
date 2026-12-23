@@ -69,7 +69,7 @@ Intellectual property raises three distinct questions:
 | Question | Risk | Practice |
 | --- | --- | --- |
 | Can generated code carry someone else's rights? | NIST AI 600-1 lists **intellectual property** as a generative AI risk: eased production or replication of copyrighted or licensed content without authorization. Code that closely reproduces an open-source project may come with that project's license obligations | License and dependency scanning, code review that questions unusually complete or styled blocks, the tool's duplication or reference filters where offered |
-| Who owns what the assistant produces? | Ownership and protectability depend on the tool's terms and on applicable law, which treat machine-generated content differently from human work; OWASP LLM03 notes that diverse software and dataset licenses create legal risk when not managed | Decide by policy (legal review), use tools whose terms on output ownership have been approved, keep human authorship and review in the record |
+| Who owns what the assistant produces? | Ownership and protectability depend on the tool's terms and on applicable law, which treat machine-generated content differently from human work; OWASP notes that diverse software and dataset licenses create legal risk when not managed | Decide by policy (legal review), use tools whose terms on output ownership have been approved, keep human authorship and review in the record |
 | Does our own IP leak? | Proprietary code, scripts and designs sent in prompts are disclosed to the provider; NIST AI 600-1 includes eased exposure of trade secrets in the intellectual property risk | Same controls as data privacy: approved tools, minimal context, no confidential code in personal or unapproved tools |
 
 **Provenance** ties these together: record in the merge request or commit message that code was AI-assisted, which tool was used, and who reviewed it. If a license question appears later, the organization can find the affected code.
@@ -120,7 +120,7 @@ The validation path for AI-assisted code is the normal one, applied without shor
 ## Key points
 
 - Benefits: faster boilerplate, explanation, translation, tests and documentation; the assistant shortens writing, not verification, and the human who merges stays accountable.
-- Data privacy: prompts and assistant context leave the network unless the model is hosted internally; use approved tools with acceptable retention and training terms, minimize, never send secrets, redact deny-by-default (OWASP LLM02, NIST data privacy).
-- IP ownership: generated code may reproduce licensed code, its ownership depends on terms and law, and prompts can expose trade secrets; use license scanning, approved terms and provenance records (NIST intellectual property, OWASP LLM03).
-- Code validation: confabulation and hallucinated APIs or packages (OWASP LLM09); validate with documentation, linters, `terraform validate`, `--check --diff`, `terraform plan`, CML, pyATS and peer review.
+- Data privacy: prompts and assistant context leave the network unless the model is hosted internally; use approved tools with acceptable retention and training terms, minimize, never send secrets, redact deny-by-default (OWASP sensitive information disclosure, NIST data privacy).
+- IP ownership: generated code may reproduce licensed code, its ownership depends on terms and law, and prompts can expose trade secrets; use license scanning, approved terms and provenance records (NIST intellectual property, OWASP supply chain).
+- Code validation: confabulation and hallucinated APIs or packages (OWASP misinformation); validate with documentation, linters, `terraform validate`, `--check --diff`, `terraform plan`, CML, pyATS and peer review.
 - No answer depends on a particular AI vendor or model.
