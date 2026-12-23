@@ -68,7 +68,7 @@ In the wildcard mask, a bit 0 must match and a bit 1 is ignored. `access-list 10
 
 On IOS XR, a route policy tests prefixes with prefix sets, not with an `ipv4 access-list`.
 
-- A prefix set accepts entries of the ACL kind: an address and a wildcard mask, with the same meaning of bits 0 and 1. A non-contiguous pattern is therefore possible in RPL.
+- A prefix set accepts entries of the ACL kind: an address and a wildcard mask, with the same meaning of bits 0 and 1. `10.1.1.1 0.255.0.255` finds the routes whose first byte is 10 and third byte is 1, so a non-contiguous pattern is possible in RPL.
 - OSPF accepts an access list or a route policy in `distribute-list … in`, not both: configuring one removes the other. This filter limits the routes that the router installs; it doesn't change OSPF for the neighbors.
 
 > **Exam trap.** A `deny` in an ACL or a prefix list called by a route map doesn't refuse the route by itself: this entry of the route map doesn't match, and the evaluation goes to the next entry.
@@ -82,7 +82,7 @@ A tag is a 32-bit number attached to a route. The protocol doesn't use it to cho
 | --- | --- |
 | OSPF | External route tag field of the external LSA; internal routes have none |
 | IS-IS | Administrative tag, a sub-TLV of the extended reachability TLVs, so it needs wide metrics (RFC 5130). 0 means "no tag" |
-| BGP | Doesn't carry it: use a community (chapter 35) |
+| BGP | Doesn't carry it: use a community (chapter 35). `set tag` at `table-policy` marks the BGP routes in the local routing table only |
 
 | Action | IOS XR | IOS XE |
 | --- | --- | --- |
@@ -90,7 +90,7 @@ A tag is a 32-bit number attached to a route. The protocol doesn't use it to cho
 | Read one value | `tag eq 100` or `tag is 100` | `match tag 100` |
 | Read several | `tag ge 100 and tag le 199` | `match tag 100 200` (either one), or `match tag list NAME` |
 
-On IOS XE, a `route-tag list` gives a tag in dotted decimal and a wildcard mask, for example `route-tag list SITES permit 10.10.10.0 0.0.0.7`. One entry of a route map matches tags or tag lists, not both.
+IOS XE also accepts a tag in dotted decimal: `set tag 0.0.1.44` is `set tag 300`. A `route-tag list` gives a tag in dotted decimal and a wildcard mask, for example `route-tag list SITES permit 10.10.10.0 0.0.0.7`. One entry of a route map matches tags or tag lists, not both.
 
 The main use is the double redistribution point. Two routers, R1 and R2, redistribute in both directions between IS-IS and OSPF. Without a mark, a route that R1 takes from IS-IS to OSPF can return to IS-IS through R2. R1 writes a tag when it injects the route; R2 drops this tag in the other direction. Prefix filters can do the same, but each new prefix must be added to them. A tag needs no change.
 

@@ -148,14 +148,14 @@ When a list alternates several times between `permit` and `deny`, make one set f
 
 **3. An entry that only permits.** `route-map X permit 40` with nothing inside accepts the remaining routes unchanged. In RPL, an `else` branch needs a statement that accepts: `pass`. If it is forgotten, these routes disappear.
 
-**4. `continue`.** An entry with `continue` runs its `set` commands and goes on to a later entry. RPL always goes on, so the translation is a series of separate `if` blocks. Attributes that accumulate, such as `additive` communities and prepended AS numbers, add up in both languages. Attributes with one value keep the last one set.
+**4. `continue`.** An entry with `continue` goes on to the next entry, or to the one whose number it gives. RPL always goes on, so the translation is a series of separate `if` blocks. But `continue 30` in entry 10 jumps over a `deny 20`: in the policy, this `deny` must become an `elseif` branch, or it refuses the routes that jumped over it. Attributes that accumulate, such as `additive` communities and prepended AS numbers, add up in both languages. Attributes with one value keep the last one set.
 
 > **Exam tip.** To compare two policies, take one route for each branch and follow it in both. Add a route that matches nothing and a route that matches two branches: these two find most translation errors.
 
 <!-- section: attachment | objectives: 3.1.1 -->
 ## Attaching, editing and checking
 
-On IOS XE, one BGP neighbor can have several filters in the same direction: a route map, a prefix list or distribute list, and a filter list. The result depends on all of them. On IOS XR, the neighbor has one policy in each direction, and all the logic is inside it.
+On IOS XE, one BGP neighbor can have several filters in the same direction: a route map, a prefix list or distribute list, and a filter list. The result depends on all of them. On IOS XR, the policy named by `route-policy NAME in` or `out` does all this work: the whole logic is in it and in its child policies.
 
 ```text
 R2(config)# router bgp 64500

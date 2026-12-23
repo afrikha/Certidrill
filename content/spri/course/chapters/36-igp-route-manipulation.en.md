@@ -50,6 +50,8 @@ All the OSPF routes appear in level 2, because `set level` accepts every route. 
 | OSPF inter-area routes are missing | `route-type is interarea`, which is an IS-IS type | `route-type is internal` |
 | OSPF NSSA routes don't match the test on the type | This attach point can't match the NSSA types | Test the prefix or the tag |
 
+The default route is a special case: IOS XR doesn't redistribute it into IS-IS by default. `default-information originate` announces it, in level 2 only unless its policy sets another level.
+
 On IOS XE, the same work is done by `redistribute ospf 1 route-map NAME` under `router isis`.
 
 > **Exam trap.** `set tag` and `set isis-metric` can be correct in the policy and useless in the network. If one router still uses the narrow style, look at the metric style before you correct the policy.
@@ -70,7 +72,7 @@ route-policy L2-TO-L1
 end-policy
 ```
 
-The set contains one prefix, the /24 itself, and no loopback has this length. `(10.0.0.0/24 eq 32)` repairs it.
+The set contains one prefix, the /24 itself, and no loopback has this length. `(10.0.0.0/24 ge 25)` repairs it: it accepts the lengths 25 to 32.
 
 The other direction hides a different fault. Somebody wants to keep one test network out of L2 and writes this on R2:
 
@@ -138,7 +140,7 @@ The policy above breaks this circle. R4 and R5 write tag 100 towards OSPF, and d
 | Tag 100 is dropped on R4 only | R5 needs the same policy |
 | No route redistributed after the tags were added | `drop` is present, but nothing accepts the rest |
 
-> **Exam trap.** The tag stops the route from being **redistributed** again. R5 still installs the OSPF copy, because 110 is lower than 115. If the requirement is also the best path on R5, a filter at its routing table or a change of distance is needed.
+> **Exam trap.** The tag stops the route from being **redistributed** again. R5 still installs the OSPF copy, because 110 is lower than 115. If the requirement is also the best path on R5, a filter at its routing table or a change of distance, such as `distance ospf external 200` on IOS XR, is needed.
 
 <!-- section: ospf-filters | objectives: 3.3.2 -->
 ## Filters between areas, and filters on one router

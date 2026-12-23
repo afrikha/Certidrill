@@ -160,6 +160,7 @@ Set up on 2026-12-23, during the correction passes of wave 15, on the owner's in
 | FIX-spri-course-2 (chapitres 21 à 25) | cinq chapitres et le quiz 23 corrigés, 0 problème ; un écart de lecture www.cisco.com |
 | FIX-spri-bank-unicast-2 | 118 questions relues, 58 fichiers modifiés (11 dans le contenu), 0 problème ; un écart de lecture www.cisco.com ; banque SPRI entièrement relue |
 | FIX-spri-course-4 (chapitres 41 à 49) | neuf chapitres et trois quiz modifiés, 0 problème ; un écart de lecture www.cisco.com |
+| FIX-spri-course-3 (chapitres 31 à 37) | six chapitres et six quiz modifiés, 0 problème ; un écart de lecture www.cisco.com |
 
 ## Review / FIX notes
 - spri 46 à 49 (rapport C-spri-9, « Doubts ») : aucune question sur le choix entre plusieurs couleurs sur IOS XR seul (RFC 9256 ou IOS XE à nommer), sur le mot `name` d'une affinité, sur la commande de disjonction stricte, sur l'annonce des SRLG par IS-IS pour SR-TE ni sur la limite de saut par défaut de l'en-tête SRv6 ; donner la preuve dans l'énoncé pour Tree SID et pour les pannes SRv6 ; H.Insert.Red est propre à l'implémentation, pas à la RFC 8986.
@@ -230,3 +231,4 @@ Set up on 2026-12-23, during the correction passes of wave 15, on the owner's in
 - Correction SPRI, unicast 1a–1b et mplssr : 292 questions relues ; `spri-4b-choose-the-release-node` (nouvelles métriques, recalculées) et `spri-4b-border-router-changes-next-hop` réécrites, option fausse corrigée dans `spri-4a-ldp-advertise-disable-scope`. Titres de pages : suffixe « - Cisco » présent dans mplssr, absent ailleurs ; à uniformiser par script à la clôture.
 - Correction de la banque SPRI terminée (683 questions relues). Réécrites dans unicast 1c–1d : `spri-1c-dyn-persistent-restart-timer` (unité du temporisateur absente de la page) et `spri-1d-pic-border-link-next-hop-self`.
 - Correction des chapitres spri 41 à 49 : quatre phrases imprécises corrigées. Relecture humaine : `next-hop-self all` sur IOS XE (ch. 42), sans page Cisco lue.
+- Correction des chapitres spri 31 à 37 : `eq 32` remplacé par `ge 25` (ch. 36), `spri-qz-32-05` réécrite (relecture humaine). Non confirmé : départage par le router ID sur IOS XR (deux pages différentes), forme IPv4 de `bestpath-compare`.

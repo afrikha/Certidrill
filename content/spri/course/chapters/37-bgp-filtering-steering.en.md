@@ -1,4 +1,4 @@
-Chapter 15 follows a BGP route through its gates and finds the one that is closed. In this chapter, the closed gate is a policy, or the policy is open and the traffic still takes the wrong link. The question becomes: which line does it, and what must replace it? The chapter treats filters first (exam objective 3.4.1), then steering (3.4.2). The rules of RPL are in chapter 32, expressions and communities in chapter 35, the customer's view in chapter 16.
+Chapter 15 follows a BGP route through its gates and finds the one that is closed. In this chapter, the closed gate is a policy, or the policy is open and the traffic still takes the wrong link. The chapter treats filters first (exam objective 3.4.1), then steering (3.4.2). The rules of RPL are in chapter 32, expressions and communities in chapter 35, the customer's view in chapter 16.
 
 The case: AS 64496 is a provider. R1 and R2 run IOS XR and have an iBGP session. R1 is connected to AS 64500, R2 to AS 64501. Both neighbors offer 203.0.113.0/24, which AS 64510 originates.
 
@@ -15,7 +15,7 @@ A prefix can be missing because it never came, or because the policy refused it.
 | Which policy acts, and where? | `show rpl route-policy NAME attachpoints` |
 | What does it contain, sets included? | `show rpl route-policy NAME detail` |
 
-To store the received routes, configure `soft-reconfiguration inbound always` for the neighbor. The keyword `always` counts: without it, a router whose neighbor supports route refresh doesn't keep the copy. The price is memory.
+To store the received routes, configure `soft-reconfiguration inbound always` for the neighbor. The keyword `always` counts: without it, a router whose neighbor supports route refresh doesn't keep the copy. The price is memory. On IOS XE, a stored path marked `received-only` is one that the inbound policy refused.
 
 After a change, the two systems behave differently:
 
@@ -75,7 +75,7 @@ The customer put 64496:120 on it. The first block accepts the route and `done` e
 <!-- section: outbound-filter | objectives: 3.4.1 -->
 ## Filters towards the neighbors
 
-What a provider announces depends on where it learned the route. The rule is simple: customer routes go to everybody, and the routes of peers and transit providers go to customers only. A filter by prefix needs a change for each new customer. A mark set at the entrance doesn't:
+What a provider announces depends on where it learned the route. Customer routes go to everybody, and the routes of peers and transit providers go to customers only. A filter by prefix needs a change for each new customer. A mark set at the entrance doesn't:
 
 ```text
 route-policy TO-PEER
@@ -97,10 +97,13 @@ The inbound policy of every customer adds 64496:1000. The peers receive the mark
 | Customers of R2 are missing at the peers of R1 | R2's inbound policy doesn't add the mark, or an IOS XE router on the iBGP path doesn't send communities |
 | Only the local prefixes reach the peers | The customers' policy sets another community later, without `additive` |
 | Customers with an AS number are missing, local prefixes pass | `as-path is-local` (or `^$`) alone: it doesn't cover customers that have their own AS |
+| A customer asks for a low local preference, and the peers lose its route | A path learned from a peer is now the best one, and it has no mark. Only the best path is announced |
 
-The last line is a classic. `^$` is the right outbound filter for a company that announces its own prefixes. For a provider, it hides every BGP customer.
+`^$` is the right outbound filter for a company that announces its own prefixes. For a provider, it hides every BGP customer.
 
-An inbound policy can also use the result of RPKI origin validation; chapter 17 covers the states and the default behavior of each system.
+An announcement can also depend on another route. On IOS XE, `neighbor 198.51.100.2 advertise-map OURS exist-map TRACK` announces the prefixes of OURS while the prefix of TRACK is in the BGP table. A backup link needs the opposite, `non-exist-map`: announce while the tracked prefix is absent.
+
+Chapter 17 covers the policies that use the result of RPKI origin validation.
 
 <!-- section: outbound-traffic | objectives: 3.4.2 -->
 ## Steering the traffic that leaves
@@ -178,6 +181,8 @@ Policies in the two directions are independent. A local preference moves the tra
 | 8 | eBGP before iBGP | – |
 | 9 | Lowest IGP metric to the next hop | – |
 
+If two external paths are still equal, IOS XR keeps the one that is already best. The router ID decides between them only with `bgp bestpath compare-routerid`.
+
 | Symptom | Cause |
 | --- | --- |
 | The preferred path isn't chosen, although its local preference is 200 | Its next hop is unreachable, or the other path has a weight |
@@ -187,7 +192,7 @@ Policies in the two directions are independent. A local preference moves the tra
 | Only one half of the routers changed | The policy uses the weight, or the MED with different neighbors |
 | A prepend is visible, the entry is unchanged | The neighbor's local preference decides |
 
-Large steering changes have a side effect. If the new exit doesn't have the capacity, the policy is right and the network is worse. A good change names the prefixes, keeps the other path as a backup, and can be removed in one commit.
+A good change names the prefixes, keeps the other path as a backup, and can be removed in one commit. Check the capacity of the new exit first.
 
 <!-- section: key-points -->
 ## Key points

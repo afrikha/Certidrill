@@ -144,7 +144,7 @@ A policy does nothing until it is attached. The place where it is attached, the 
 | BGP `network`, `redistribute` | Routes of the routing table that enter BGP | Not injected |
 | BGP `table-policy` | BGP routes on their way to the routing table | Not installed, which can create a black hole |
 | BGP `default-originate`, IGP `default-information originate` | Routes present in the routing table | The default route isn't generated |
-| BGP dampening | Routes that dampening could follow | The route isn't dampened: it is not refused |
+| BGP dampening | Routes that dampening could follow | The route isn't dampened: it is not refused. A route accepted without `set dampening` is dampened with the default parameters |
 | OSPF or IS-IS `redistribute` | Routes of the source protocol | Not redistributed |
 | OSPF area, `in` or `out` | Type 3 LSAs | Not announced into, or out of, the area |
 | IS-IS `propagate` between levels | Prefixes to leak | Not leaked |
@@ -156,7 +156,7 @@ The guide lists for each attach point what can be tested and what can be set.
 | --- | --- | --- |
 | `destination` | Most attach points | Never: a policy doesn't change a prefix |
 | `community`, `as-path`, `med`, `local-preference` | BGP neighbor `in` and `out` | BGP neighbor; also `network` and `redistribute` |
-| `tag`, `route-type` | BGP `network` and `redistribute`, OSPF and IS-IS `redistribute`; **not** at a BGP neighbor | `tag`: OSPF `redistribute`, for example |
+| `tag`, `route-type` | BGP `network` and `redistribute`, OSPF and IS-IS `redistribute`; **not** at a BGP neighbor | `tag`: OSPF and IS-IS `redistribute`; for BGP, only at `table-policy` |
 | `path-type` (iBGP or eBGP) | BGP neighbor `out` | Never |
 | `ospf-metric`, `isis-metric` | Never | Redistribution into this protocol |
 | `rib-has-route` | Origination of a default route | Never |
@@ -170,7 +170,7 @@ The router doesn't skip what it can't do: it refuses the attachment. A policy th
 
 - **Redefine it.** Enter the policy again, or use `edit route-policy NAME`, then commit. The new version replaces the old one everywhere, and no attach point is left without a policy in between.
 - **Leave the mode with care.** By default, `exit` in route policy mode keeps what you typed, so an unfinished text can replace a good policy. Type `abort` to give up. With `rpl set-exit-as-abort`, `exit` does the same.
-- **Remove in two commits.** A policy or a set that is still used can't be deleted. Remove the reference and commit, then delete the object and commit.
+- **Remove in two commits.** An attached policy, or a set that it uses, can't be deleted. Remove the reference and commit, then delete the object and commit.
 
 | Symptom | Probable cause | Fix |
 | --- | --- | --- |

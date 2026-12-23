@@ -95,6 +95,7 @@ A route can carry many communities, in no useful order. A condition compares thi
 | --- | --- |
 | `community matches-any SET` | At least one community of the route matches an entry of the set |
 | `community matches-every SET` | Every entry of the set is matched by at least one community of the route |
+| `community matches-within SET` | Every community of the route matches an entry of the set, or the route has none |
 | `community is-empty` | The route has no community |
 
 An entry can be an exact value, a wildcard or a range. `64496:*` covers all values of AS 64496, and `64496:[100..199]` a hundred of them. The names `internet`, `no-export`, `no-advertise` and `local-as` replace the well-known values.
@@ -107,7 +108,7 @@ An entry can be an exact value, a wildcard or a range. `64496:*` covers all valu
 | 64500:7 | False | False | False |
 | None | False | False | False |
 
-The third line matters. `matches-every` asks that nothing is missing. It doesn't refuse the extra community 64500:7.
+The third line matters. `matches-every` asks that nothing is missing. It doesn't refuse the extra community 64500:7; `matches-within` does.
 
 IOS XE expresses the same choices with community lists:
 
@@ -133,6 +134,7 @@ A route arrives with three communities: 64496:80, 64500:10 and `no-export`.
 | `set community (64496:1000)` | 64496:1000, `no-export` |
 | `set community (64496:1000) additive` | 64496:80, 64500:10, `no-export`, 64496:1000 |
 | `delete community in (64496:*)` | 64500:10, `no-export` |
+| `delete community not in (64500:*)` | 64500:10, `no-export` |
 | `delete community in (no-export)` | 64496:80, 64500:10 |
 | `delete community all` | `no-export` |
 
@@ -220,7 +222,7 @@ With `length eq 1`, the first route would lose its preference of 150, because it
 - Prepending breaks expressions that count characters or allow one number only.
 - `neighbor-is`, `originates-from` and `passes-through` ignore repetitions, unless `exact` is present.
 - `length` counts all the numbers, `unique-length` counts each network once.
-- `matches-any`: one is enough. `matches-every`: no entry of the set may be missing, extra communities are allowed.
+- `matches-any`: one is enough. `matches-every`: no entry of the set may be missing, extra communities are allowed. `matches-within`: no extra community.
 - IOS XE: values in one statement are ANDed, separate statements are ORed; patterns need an expanded list.
 - `set community` replaces, `additive` adds; IOS XR keeps the well-known communities until a policy names them.
 - Weight is set inbound; `path-type` is tested outbound, and `set med igp-cost` is outbound.
