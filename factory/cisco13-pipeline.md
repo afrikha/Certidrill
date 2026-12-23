@@ -53,6 +53,7 @@ Set up on 2026-12-23, during the correction passes of wave 12, on the owner's in
 | Q-dcit-3a | 51 questions, 0 problème ; domaine stockage complet (102 questions) ; phrase du chapitre 31 sur auto-reconfigure contredite par le guide 9.x : à corriger ; règle d'une lecture par message manquée deux fois, sans effet |
 | Q-dcit-4a | 53 questions, 0 problème ; trois états d'autocollect lus seulement dans un exemple d'affichage du guide : à revoir à la correction ; une lecture de www.cisco.com à côté d'une autre lecture, sans effet |
 | Q-dcit-2b | 56 questions, 0 problème ; une question repose sur une seule note Cisco (221638) ; corrections proposées pour les chapitres 24 et 25 |
+| Q-dcit-2c | 57 questions, 0 problème ; un identifiant lu comme booléen (« off ») renommé ; pièces jointes en grande partie reconstituées ; une lecture de www.cisco.com à côté d'une commande locale, sans effet |
 
 ## Review / FIX notes
 - DCID, points not settled, so no question may depend on them until a page settles them: Ethernet mode needed by an FCoE storage port; default resolution (global or local) of a UCS Central policy; a port channel in place of iSCSI multipathing; split brain and distance of synchronous replication (chapter 112 must cite a source); SCSI and NVMe sharing one Fibre Channel fabric.
