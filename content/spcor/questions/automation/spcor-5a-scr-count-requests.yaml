@@ -1,0 +1,48 @@
+id: spcor-5a-scr-count-requests
+objective: "5.2.1"
+type: single
+difficulty: 3
+status: draft
+shuffle: false
+stem:
+  en: |
+    A script configures loopback interfaces on PE7, an IOS XE router. The session `api` has the right headers and account. Loopback101 and Loopback102 already exist on PE7. The router answers 409 to a `POST` for an existing interface, and accepts all the other requests.
+
+    How many requests does the script send?
+exhibits:
+  - id: ex1
+    title: { en: "Extract of the script" }
+    body: |
+      ```python
+      BASE = "https://10.0.0.7/restconf/data/ietf-interfaces:interfaces"
+
+      for num in (101, 102, 103, 104):
+          body = {"ietf-interfaces:interface": [{
+              "name": f"Loopback{num}",
+              "type": "iana-if-type:softwareLoopback",
+              "description": "Monitoring"}]}
+          r = api.post(BASE, json=body, timeout=10)
+          if r.status_code == 409:
+              uri = f"{BASE}/interface=Loopback{num}"
+              api.patch(uri, json=body, timeout=10)
+      ```
+body:
+  options:
+    - { id: a, text: { en: "2 `POST` and 2 `PATCH`" } }
+    - { id: b, text: { en: "2 `POST` and 4 `PATCH`" } }
+    - { id: c, text: { en: "4 `POST` and 2 `PATCH`" } }
+    - { id: d, text: { en: "4 `POST` and 4 `PATCH`" } }
+answer:
+  optionId: c
+explanation:
+  correct:
+    en: "The loop runs four times, and each run begins with a `POST`: four in total. For Loopback101 and Loopback102, the answer is 409, so the condition is true and a `PATCH` follows. For the other two, the `POST` creates the interface and the script goes to the next number."
+  options:
+    a: { en: "The script doesn't check in advance which interfaces exist. It sends a `POST` for each number." }
+    b: { en: "The `PATCH` depends on the code 409, which only two requests receive." }
+    d: { en: "The `PATCH` is inside the condition. A successful `POST` isn't followed by a `PATCH`." }
+references:
+  - title: "RFC 8040: RESTCONF Protocol"
+    url: https://www.rfc-editor.org/rfc/rfc8040.txt
+  - title: "Quickstart — Requests 2.34.2 documentation"
+    url: https://requests.readthedocs.io/en/latest/user/quickstart/
