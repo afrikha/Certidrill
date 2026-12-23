@@ -124,6 +124,7 @@ Set up on 2026-12-23, during the correction passes of wave 16, on the owner's in
 | FIX-aitech-bank-prompting | 87 questions relues, 9 modifiées, 0 problème |
 | FIX-aitech-bank-data | 58 questions relues, 5 modifiées, 0 problème |
 | QZ-wlsd-36 | 10 (dragdrop 1, multi 1, ordering 1, single 7), 0 problème |
+| QZ-wlsd-37 | 10 (dragdrop 1, multi 1, ordering 1, single 7), 0 problème |
 
 ## Review / FIX notes
 - R-cisco-34 (AITECH) : aucun nom de modèle ou d'assistant du commerce ; MCP : outils, ressources et prompts seulement (roots, sampling, logging et sessions retirés ou obsolètes depuis la révision 2026-07-28) ; OWASP édition 2026, jamais de numéro ; aucune date de l'AI Act ; AI RMF 1.0 ; à revoir juste avant publication (aucun cycle de révision publié).
