@@ -151,6 +151,7 @@ Set up on 2026-12-23, during the correction passes of wave 13, on the owner's in
 | Clôture WLCOR | 1 102 questions, 36 chapitres, 35 quiz, 0 problème ; simulation : 10 examens sans question réutilisée |
 | QZ-wlsi-65 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | QZ-wlsi-66 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
+| FIX-wlsi-bank-location | 68 questions relues, 10 modifiées sur le fond, aucune réponse changée, 0 problème |
 
 ## Review / FIX notes
 - WLCOR: no question on a wrong clock or certificate that stops an access point from joining until a Cisco page says it. PMF with Wi-Fi 7 (required or optional) differs between the controller guide and the Meraki guide: no question on it. Wi-Fi 7: no page read says that WLAN settings must be equal on all links.
