@@ -12,7 +12,11 @@ Two figures come from the business, for each application (definitions of NIST SP
 
 The two are independent. Synchronous copies in a room without servers give an RPO of zero and an RTO of days. Two busy sites that exchange a copy every hour give a short RTO and at least an hour of possible loss.
 
-The third input is the **event to survive**: a flooded building and a regional disaster need different distances. NIST wants the alternate site in an area unlikely to be affected by the same hazard. Two buildings on one river bank are one risk.
+The RTO also has a ceiling, the **maximum tolerable downtime** of the business process. If the process can stop for 8 hours, and the staff needs 3 hours to enter the missing work again, the RTO is 5 hours at most.
+
+The last input is the **event to survive**: a flooded building and a regional disaster need different distances. NIST wants the alternate site in an area unlikely to be affected by the same hazard. Two buildings on one river bank are one risk.
+
+NIST's planning process puts these figures early: policy, business impact analysis, preventive controls, recovery strategies, written plan, tests and training, maintenance.
 
 > **Exam trap.** "No committed transaction may be lost" is an RPO. "The service must be back within ten minutes" is an RTO. An answer that improves only the other figure is wrong.
 
@@ -112,7 +116,7 @@ Without an arbiter, two choices remain:
 
 **4. The failure domain.** Two sites under one controller cluster share every configuration mistake. ACI Multi-Pod (one APIC cluster, up to 50 ms of round trip) suits active/active sites in one region. ACI Multi-Site or VXLAN EVPN Multi-Site keeps a separate control plane per site, which suits a recovery site. Both can be combined.
 
-Size the interconnection for the bad day: peak replication, traffic that enters by the wrong side, and storage access from the other site when only the array of a site has failed.
+Size the interconnection for the bad day: peak replication, traffic that enters by the wrong side, and storage access from the other site when only the array of a site has failed. That last case requires **uniform access**, with hosts connected to both arrays. With non-uniform access, a host reaches only the local array and loses its volumes with it.
 
 > **Exam trap.** Storage with an RTO of zero doesn't give the application the same RTO. In the FlashStack design, virtual machines of a lost site restart on the other in about a minute. Only an application already running in both sites avoids it.
 

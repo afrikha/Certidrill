@@ -30,6 +30,8 @@ A server therefore uses both fabrics in one of two ways:
 | **Two vNICs, teaming in the operating system** | One vNIC per fabric, no LACP between them | Hypervisors; use of both fabrics at once | Must be configured in each system |
 | **One vNIC with fabric failover** | The adapter moves the vNIC to the other fabric | Bare-metal systems without teaming software | Ethernet end-host mode only; one fabric at a time per vNIC |
 
+**Planned maintenance.** In UCS Manager, *fabric evacuation* stops the server traffic through the subordinate fabric interconnect before an upgrade. It doesn't cover rack servers connected directly to the fabric interconnects.
+
 > **Exam trap.** *Action on Uplink Fail* decides what happens when a fabric interconnect loses its last uplink. **Link Down**, the default, brings the vNIC down, so failover starts. **Warning** keeps it up: servers of this fabric still reach each other, but traffic to the LAN is lost without failover.
 
 <!-- section: uplinks | objectives: 2.1.1, 2.1.2 -->
@@ -52,7 +54,10 @@ The last design uses one port channel per fabric interconnect, each with members
 - A VLAN belongs to only one of the networks: no overlap.
 - A vNIC reaches **one** network. A server that needs both has a pair of vNICs for each.
 - Configure the same VLANs on both fabric interconnects.
-- If no uplink carries all the VLANs of a vNIC, the vNIC goes down.
+- With dynamic pinning, a vNIC goes down if no uplink carries all its VLANs. With a pin group, only the traffic of the missing VLAN is dropped.
+- VLAN 1 stays on all the uplinks and can't be assigned to one network: no vNIC should use it.
+
+**Agree with the LAN team.** The upstream switch ports should be spanning tree edge ports. The LACP rate sets the timeout of a silent member: 3 seconds with *Fast*, 90 with *Normal*. MACsec on the uplinks needs end-host mode and a model that supports it.
 
 In Intersight, the port policy, Ethernet network groups and pin groups of the domain profile express the same choices.
 
@@ -88,7 +93,7 @@ Where to act when the ratio is too high:
 
 | Bottleneck | Action | Cost |
 | --- | --- | --- |
-| Chassis to fabric interconnect | More IFM links (valid counts: 1, 2, 4 or 8), or the 100G IFM: 8 × 100 Gbps per module | Server ports on each fabric interconnect; compatible interconnects |
+| Chassis to fabric interconnect | More IFM links (from 1 to 8 in the port channel), or the 100G IFM: 8 × 100 Gbps per module | Server ports on each fabric interconnect; compatible interconnects |
 | Fabric interconnect to LAN | More or faster uplinks | Ports on both sides |
 | Between servers of both fabrics | Place the group on one fabric | That fabric carries more |
 
@@ -160,4 +165,4 @@ Before you accept switch mode, look for a way to remove the need: a pair of Laye
 - Switch mode: direct attachment to HSRP or VRRP routers, or need for unknown unicast flooding. A mode change restarts the fabric interconnects.
 - A statically pinned vNIC stays down when its uplink fails.
 
-Sources: [Cisco UCS Ethernet Switching Modes](https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/unified-computing/whitepaper_c11-701962.html), [Upstream Disjoint Layer 2 Networks, UCS Manager 6.0](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/ucs-manager/CLI-User-Guides/Network-Mgmt/6-0/b_cli_ucsm_network_management_guide_6_0/m_cli_upstream_disjoint_l2_networks_6-0.html), [X-Series Direct: connecting](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/x-series-direct/hw/s9108/install/ucs-x-series-direct-9108-100g/m-connecting.html).
+Sources: [Cisco UCS Ethernet Switching Modes](https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/unified-computing/whitepaper_c11-701962.html), [Upstream Disjoint Layer 2 Networks, UCS Manager 6.0](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/ucs-manager/CLI-User-Guides/Network-Mgmt/6-0/b_cli_ucsm_network_management_guide_6_0/m_cli_upstream_disjoint_l2_networks_6-0.html), [LAN Connectivity](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/ucs-manager/GUI-User-Guides/Network-Mgmt/4-3/b_UCSM_Network_Mgmt_Guide_4_3/b_UCSM_Network_Mgmt_Guide_chapter_011.html), [Getting Started, UCS Manager 6.0](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/ucs-manager/GUI-User-Guides/Getting-Started/6-0/b-cisco-ucs-manager-getting-started-guide-release-6_0/m_overview.html), Intersight [domain](https://intersight.com/help/saas/resources/domain_policies) and [server](https://intersight.com/help/saas/resources/server_policies) policies, [X-Series Direct: connecting](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/x-series-direct/hw/s9108/install/ucs-x-series-direct-9108-100g/m-connecting.html).

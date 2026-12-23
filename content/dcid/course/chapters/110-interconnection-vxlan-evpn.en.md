@@ -35,7 +35,7 @@ Joining two data centers is easy; keeping the failure of one out of the other is
 <!-- section: multisite | objectives: 1.6.1 -->
 ## What a border gateway changes
 
-A border gateway (BGW) ends the VXLAN tunnel of its site and starts another toward the remote site. Four consequences matter in a design.
+A border gateway (BGW) ends the VXLAN tunnel of its site and starts another toward the remote site. A packet between two sites therefore crosses three tunnels: leaf to border gateway, border gateway to border gateway, border gateway to leaf. The routers between the sites read only the outer IP address. Four consequences matter in a design.
 
 - **It hides the inside.** In a stretched fabric of two sites with 60 leaves each, a leaf can have 119 VTEP peers. With Multi-Site, it has the 59 others of its site and the border gateways.
 - **It separates the flood domains.** Broadcast, unknown unicast and multicast (BUM) traffic is replicated again at the border, and can be limited there by type before it leaves the site. The source site still suffers.
@@ -49,10 +49,10 @@ A border gateway (BGW) ends the VXLAN tunnel of its site and starts another towa
 | --- | --- | --- |
 | Number per site | Several, all active behind one virtual address | One pair only |
 | Growth | Add a node: bandwidth rises and each loss costs less | None in the pair |
-| Local attachment | Layer 3 services only | Layer 2 hosts, service devices, orphan ports and Layer 3 |
+| Local attachment | Layer 3 services only; a service that needs a VLAN goes on the leaves of the site | Layer 2 hosts, service devices, orphan ports and Layer 3 |
 | Fits | **VXLAN EVPN fabrics**: Cisco's recommended choice | A site made of **VLANs**, a migration, or a small site where the pair also connects hosts |
 
-The two types can't coexist in one site. The number of anycast border gateways has a documented limit that depends on the release: check it, and don't design at the limit.
+Choose one type per site. A site accepts a single vPC pair, and the NX-OS 10.6(x) guide excludes a mix of both types in its limits for tenant routed multicast. The number of anycast border gateways has a documented limit that depends on the release: check it, and don't design at the limit.
 
 **Where to place them.**
 
@@ -62,13 +62,15 @@ The two types can't coexist in one site. The number of anycast border gateways h
 | Border leaf and border gateway together | Same boxes serve the WAN and the other site | The interfaces for VRF lite can't be the inter-site ones; the two roles share a failure |
 | Spine | No extra switch | More complex control plane; Cisco strongly discourages it for vPC border gateways |
 
-**What happens in a failure?** Border gateways track both sides:
+**What happens in a failure?** Anycast border gateways track both sides:
 
 | Failure on one border gateway | Reaction | Result |
 | --- | --- | --- |
 | All links to the fabric down | It stops advertising the shared address and withdraws its routes | The remote site uses the other gateways |
 | All inter-site links down | It stops advertising the shared address inside, and works as an ordinary VTEP | Local leaves use the other gateways |
 | The whole device fails | Routing removes it | The capacity of the others must be enough |
+
+A **vPC pair** differs on the first line: the gateway without links to the fabric keeps its shared addresses, and half of the traffic from the other sites crosses the peer link. Size the peer link for it.
 
 **Size for the loss of one device.** Two gateways per site, each with two 100 Gbps inter-site links:
 
@@ -88,6 +90,7 @@ Multi-Site asks little of it: IP reachability between the border gateways, and a
 - **MTU.** VXLAN adds 50 bytes, or 54 with an inner VLAN tag. For servers that send 9,000-byte packets, the path must carry at least 9,054. The border gateways don't fragment, and RFC 7348 forbids fragmentation by VTEPs, so an ordinary 1,500-byte service fails even for ordinary servers.
 - **BUM traffic.** With **ingress replication**, the border gateway sends copies in unicast. No multicast is needed from the provider, and the copies grow with the number of remote sites. Recent NX-OS releases also allow multicast between the sites. It saves copies, but every router on the way must support it.
 - **Paths.** Use two separate circuits that don't share a duct. The remote border gateways must be reachable **only** through the inter-site links: if the fabric offers a second way, traffic can bypass the control.
+- **Overlay sessions.** Every border gateway peers with every remote one. With many sites, route servers replace this full mesh of eBGP sessions.
 - **Distance.** VXLAN has no distance limit that you should quote. The applications have: storage replication and clusters fix the latency (chapter 112).
 
 **Encryption.** Two options meet "encrypt between the sites":
@@ -103,7 +106,7 @@ If a remote gateway doesn't support CloudSec, its traffic isn't encrypted, unles
 <!-- section: mixed-sites | objectives: 1.6.1 -->
 ## Sites that aren't all alike
 
-**An older site with VLANs.** A pair of vPC border gateways connects its aggregation layer to the VXLAN sites, extends the chosen VLANs and VRFs, and stays in place when the site is rebuilt. It replaces both OTV or VPLS for Layer 2 and a second technology for Layer 3. Cisco's paper says that an HSRP gateway and an anycast gateway can't coexist for a subnet: move the gateway of each subnet in one step.
+**An older site with VLANs.** A pair of vPC border gateways connects its aggregation layer to the VXLAN sites, extends the chosen VLANs and VRFs, and stays in place when the site is rebuilt. It replaces both OTV or VPLS for Layer 2 and a second technology for Layer 3. Cisco's papers on Multi-Site and on vPC border gateways exclude HSRP and an anycast gateway together in a subnet: move the gateway of each subnet in one step. The NX-OS 10.6(x) guide does describe [their coexistence](https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/vxlan/cisco-nexus-9000-series-nx-os-vxlan-configuration-guide-release-106x/m-default-gateway-coexistence-of-hsrp-and-vxlan-evpn.html), but for a migration, on border nodes, without a word on border gateways.
 
 **Cisco ACI.** ACI sites are joined by ACI Multi-Site, with its own orchestration. An ACI fabric and an NX-OS fabric can also be joined by ACI border gateways, on dedicated leaves, from ACI 6.1(1). This is later than the exam topics: know that it exists.
 
@@ -138,7 +141,7 @@ If a remote gateway doesn't support CloudSec, its traffic isn't encrypted, unles
 - One stretched fabric is one failure domain. Multi-Site gives one per site and extends chosen VNIs and VRFs.
 - VPLS and OTV extend Layer 2 only, VRF lite and L3VPN Layer 3 only; Multi-Site does both.
 - Border gateways hide the VTEPs of a site and limit BUM traffic. Joining overlays without them loses containment.
-- Anycast border gateways for VXLAN fabrics; one vPC pair for VLAN sites, migrations and Layer 2 attachment. Never both in a site.
+- Anycast border gateways for VXLAN fabrics; one vPC pair for VLAN sites, migrations and Layer 2 attachment. One type per site.
 - The inter-site network needs IP reachability and at least 50 to 54 more bytes of MTU, not multicast.
 - Size the links for the loss of one border gateway.
 

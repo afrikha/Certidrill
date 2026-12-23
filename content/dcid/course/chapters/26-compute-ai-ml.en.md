@@ -68,7 +68,7 @@ A GPU that waits is the most expensive component of the rack. The rest of the se
 
 The memory rule belongs to that platform. For its C845A server, the same guide publishes minimums per GPU model instead.
 
-Network adapters have two separate roles. The **frontend** carries users, storage and management, and a pair of ordinary high-speed ports is often enough. The **backend** carries the traffic between GPUs of different servers. An inference service whose copies each fit in one server has no need for a backend.
+Network adapters have two separate roles. The **frontend** carries users, storage and management, and a pair of ordinary high-speed ports is often enough. The FlashStack guide targets at least 25 Gbps per GPU for applications and inference, plus 12.5 Gbps per GPU for storage. The **backend** carries the traffic between GPUs of different servers. An inference service whose copies each fit in one server has no need for a backend. In that design, a group of two GPUs has a **single** backend link: its loss is covered by copies on other servers behind another leaf, not by a second link.
 
 <!-- section: ucs-options | objectives: 2.5.1 -->
 ## The Cisco UCS options
@@ -76,15 +76,17 @@ Network adapters have two separate roles. The **frontend** carries users, storag
 | | UCS C885A M8 | UCS C845A M8 | X-Series with X580p |
 | --- | --- | --- | --- |
 | GPUs | 8 on a baseboard, fixed | 2, 4, 6 or 8 PCIe cards of one model | Up to 4 per PCIe node, 8 per chassis |
-| Interconnect | All eight | Bridges of 2 or 4 | Bridges of 2 |
+| Interconnect | All eight | Bridges of 2 or 4 (H200 NVL) | Bridges of 2 (H200 NVL) |
 | Backend adapters | One 400G per GPU | One 400G for two GPUs | One 400G for two GPUs, in the X-Fabric module |
 | Fits | Large training jobs | Dedicated inference and fine-tuning, growth by two GPUs | GPUs next to ordinary workloads, shared chassis and policies |
-| Limits | Power, no smaller size | A dedicated server | Two hosts per PCIe node, two PCIe nodes per chassis |
+| Limits | Power, no smaller size | A dedicated server | Two hosts per PCIe node ([Intersight](https://intersight.com/help/saas/resources/server_policies)), two PCIe nodes per chassis |
+
+A copy split over four GPUs with NVLink therefore needs a C845A M8. The FlashStack design pairs each X580p with one host only; the Intersight policy lets two share it.
 
 Two points decide many designs:
 
 - **Operations.** X-Series nodes with GPUs use the same server profiles as the other nodes, with a policy that assigns the GPUs (chapter 25). The AI POD guide describes narrower Intersight functions for the C885A: inventory, health, power and metrics, without firmware management. A team that requires one procedure for all servers must check this point.
-- **Virtualization.** A GPU can be given whole to a virtual machine, or divided between several. If a requirement asks for several small services on one GPU, choose a GPU and a software stack that support this division.
+- **Virtualization.** A GPU can be given whole to a virtual machine, or divided between several. If a requirement asks for several small services on one GPU, choose a GPU and a software stack that support this division. With MIG, an H200 NVL gives up to seven isolated instances.
 
 <!-- section: power-cooling | objectives: 2.5.1 -->
 ## Power and cooling as a limit

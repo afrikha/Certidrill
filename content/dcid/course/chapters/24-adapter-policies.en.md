@@ -12,7 +12,7 @@ Cisco provides ready-made policies for each supported operating system, for exam
 | A measured symptom (drops, one busy core, slow path failover) | A named policy that changes the setting responsible |
 | One workload differs on the same server | A separate vNIC or vHBA with its own policy |
 
-A policy is shared. Changing it affects every server that uses it, and new settings may need a reboot. In UCS Manager the policy is attached to the vNIC or vHBA in the service profile or in its template. In Intersight, the Ethernet Adapter and Fibre Channel Adapter policies are attached inside the LAN and SAN Connectivity policies, and the server profile must be deployed again.
+A policy is shared. Changing it affects every server that uses it, and new settings may need a reboot. In UCS Manager the policy is attached to the vNIC or vHBA in the service profile or in its template. In Intersight, the Ethernet Adapter and Fibre Channel Adapter policies are attached inside the LAN and SAN Connectivity policies, and the server profile must be deployed again. The deployment stages the change; *Activate* then restarts the server to apply it, so it can wait for the maintenance window.
 
 > **Exam trap.** "Give storage traffic priority" and "make this vNIC lossless" are not adapter policy questions. They are answered by the QoS policy and the system class. The adapter policy decides how the host processes the traffic.
 
@@ -24,7 +24,7 @@ A frame received by the VIC waits in a **receive queue** until a CPU core proces
 | Resource | Rule in Cisco's [VIC 15000 paper](https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/unified-computing-system-adapters/ucs-vic-15000-series-ether-fabric-wp.html) |
 | --- | --- |
 | Completion queues | Transmit queues + receive queues, on every operating system |
-| Interrupts, current Linux driver | The larger of the two queue counts, + 2 |
+| Interrupts, current Linux driver | The larger of the two queue counts, + 2; [at least 8](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/ucs-manager/GUI-User-Guides/Network-Mgmt/4-3/b_UCSM_Network_Mgmt_Guide_4_3/b_UCSM_Network_Mgmt_Guide_chapter_01010.html) with RoCEv2 |
 | Interrupts, ESXi | Completion queues + 2 |
 | Interrupts, Windows | 512, or 2 × CPU cores + 4 |
 
@@ -52,9 +52,9 @@ Several features share the receive work between cores. They don't solve the same
 | Requirement or symptom | Feature | Why |
 | --- | --- | --- |
 | Many flows to one bare-metal host or one large virtual machine, one core saturated | **RSS** | It spreads flows over the receive queues with a hash of the headers |
-| A dedicated queue for each virtual machine, on a host with fewer machines than queues | **VMQ** (NetQueue on ESXi) | It assigns a queue to a machine |
-| The same on Hyper-V, with several queues per machine | **VMMQ** | Several receive queues for one virtual port |
-| Processing on the core where the application runs | **Accelerated RFS** | It improves the use of the CPU cache |
+| A dedicated queue for each virtual machine, on a host with fewer machines than queues | **VMQ** (NetQueue on ESXi) | It assigns a queue to a machine, with at most 16 VMQs per vNIC on the VIC 15000 |
+| The same on Hyper-V, with several queues per machine | **VMMQ** | Several receive queues for one virtual port; Cisco's recommendation on the VIC 15000 |
+| Processing on the core where the application runs | **Accelerated RFS** | It improves the use of the CPU cache; disabled by default, Linux only |
 | Overlay traffic (VXLAN, NVGRE, GENEVE) that loads the CPU | The **offload** of that protocol | The adapter does the work for the encapsulated packets |
 
 On ESXi, RSS and VMQ are mutually exclusive. To use RSS with several transmit queues, disable the VMQ connection policy.
@@ -65,7 +65,7 @@ On ESXi, RSS and VMQ are mutually exclusive. To use RSS with several transmit qu
 
 **Interrupt coalescing.** The adapter can wait a short time before it interrupts the CPU, in order to group packets. A longer timer costs latency and saves CPU. A value of 0 turns the wait off, for a low-latency application on a host with free CPU.
 
-**TCP offloads** (checksum, large send, large receive) move work from the CPU to the adapter.
+**TCP offloads** move work from the CPU to the adapter: checksums, *large send* (the adapter cuts outgoing data into segments) and *large receive* (it joins incoming segments).
 
 <!-- section: incompatibilities | objectives: 2.3.2 -->
 ## Ethernet: features that don't combine
@@ -89,7 +89,7 @@ A server has two vHBAs, one per fabric, and multipathing software in the operati
 | --- | --- | --- |
 | **Port Down Timeout** | 30,000 ms | Time a remote port may be offline before the SCSI layer is told. Cisco recommends 10,000 ms for ESXi and 5,000 ms for a port used by Windows to boot from SAN |
 | Link Down Timeout | 30,000 ms | The same idea for the uplink; Windows only |
-| FLOGI and PLOGI timeouts | 4,000 and 20,000 ms | Wait before a new login attempt. For a boot vHBA, 5 seconds or less |
+| FLOGI and PLOGI timeouts | 4,000 and 20,000 ms | Wait before a new login attempt. For a boot vHBA, 5 seconds or less (PLOGI: 4,000 ms to boot Windows): from 20 seconds, the SAN boot can fail |
 | **FCP Error Recovery** | Disabled | Enable it for **tape** libraries |
 
 A long port down timeout hides short interruptions, but the host keeps waiting for a dead path. A short one lets multipathing act sooner, and it reports a brief event as a failure. With two healthy fabrics, the shorter value is usually right. With a single path, no other path exists, and a short timeout only brings errors to the application earlier.
@@ -111,7 +111,7 @@ Two facts limit what the policy can do. According to Cisco's [guide on these tun
 
 The reason to touch these values is often to **lower** them. Each array port accepts a limited number of commands, and all the hosts connected to it share that number. Higher values on every host move the queue from the hosts to the array.
 
-FC-NVMe is chosen elsewhere: the vHBA has a type, `fc-initiator` for SCSI or `fc-nvme-initiator` for NVMe. A host that needs both protocols gets separate vHBAs.
+FC-NVMe is chosen elsewhere: the vHBA has a type, `fc-initiator` for SCSI or `fc-nvme-initiator` for NVMe. A host that needs both protocols gets separate vHBAs. Their policies differ too: in Cisco's [FlashStack design](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/flashstack_m7_vmware_8_ufs_fc.html), the Intersight policy for NVMe has 16 I/O queues, so that several cores share the work, and the standard VMware policy has one.
 
 <!-- section: worked-example | objectives: 2.3.2, 2.3.3 -->
 ## Worked example: an ESXi cluster and a backup server

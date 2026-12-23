@@ -63,7 +63,7 @@ Cisco's paper on out-of-band networks with VXLAN EVPN takes the second design, w
 | Which application uses the link? | Flow records or flow telemetry | The largest volume |
 | What is in the packet? | A copy of the traffic to an analyzer | Targeted, not permanent |
 
-**Size the path.** 120 switches that send 8 Mbps of telemetry each, a value measured in a pilot, produce 960 Mbps. A 1 Gbps management uplink would be full, and SSH would suffer during the incident. Options: 10 Gbps uplinks for the OOB network, or telemetry through the in-band path and OOB for access only.
+**Size the path.** 120 switches that send 8 Mbps of telemetry each, a value measured in a pilot, produce 960 Mbps. A 1 Gbps management uplink would be full, and SSH would suffer during the incident. Options: 10 Gbps uplinks for the OOB network, or telemetry through the in-band path and OOB for access only. Flow telemetry decides for you: from NX-OS switches, Nexus Dashboard needs their in-band addresses.
 
 <!-- section: nexus-dashboard | objectives: 1.7.3 -->
 ## Centralized management with Nexus Dashboard
@@ -91,8 +91,10 @@ It covers ACI, NX-OS LAN fabrics and SAN fabrics with MDS switches. ACI fabrics 
 | --- | --- | --- |
 | One node | Laboratory or small fabric | No tolerance of a failure; can't be extended to three nodes: back up, rebuild, restore |
 | Three primary nodes | Survives the loss of **one** primary node | Two lost primaries stop the cluster |
-| Secondary nodes (up to 3) | More capacity | They don't replace a primary |
-| Standby nodes (up to 2) | Fast replacement of a failed primary | Physical clusters, and one virtual profile |
+| Secondary nodes (up to 3) | More capacity | They don't replace a primary; include them from the start |
+| Standby nodes (up to 2) | Fast replacement of a failed primary, started by an administrator | Can't replace a secondary node; physical clusters, and one virtual profile |
+
+The 4.3.x deployment guide contradicts itself on secondary nodes: one sentence forbids adding them after the deployment, another allows it, but without more validated scale until a backup and a restore. So size the cluster before you deploy it.
 
 **Each node has two networks**, in different subnets for LAN deployments:
 
@@ -118,7 +120,7 @@ It covers ACI, NX-OS LAN fabrics and SAN fabrics with MDS switches. ACI fabrics 
 
 1. Two existing VXLAN EVPN fabrics, IS-IS underlay, 900 km apart, 18 ms round trip.
 2. Engineers must reach every switch when a routing error stops a fabric.
-3. One view of configuration, health and anomalies for both sites.
+3. Operators reach the fabrics of both sites from one interface.
 4. The loss of one data center must not interrupt the management of the other.
 5. The loss of one management node must not interrupt management.
 
@@ -130,7 +132,7 @@ It covers ACI, NX-OS LAN fabrics and SAN fabrics with MDS switches. ACI fabrics 
 | OOB, cluster in A and standby cluster in B | Fails 4: site B isn't managed until the restore ends |
 | **OOB in both sites, a three-node cluster in each, connected** | Meets all |
 
-**Check.** 18 ms is below the limits of 150 ms and 500 ms. The switches are managed through `mgmt0`, which the existing fabrics and their IS-IS underlay impose. Each OOB network has its own circuit to the operations center, plus AAA and a jump host in each site.
+**Check.** 18 ms is below the limits of 150 ms and 500 ms. The switches are managed through `mgmt0`, which the existing fabrics and their IS-IS underlay impose. Connected clusters give the common view of requirement 3, on one condition: the operators are remote users (from an AAA server) configured on both clusters. A local account sees only its own cluster, and each cluster keeps its own configuration database. Each OOB network has its own circuit to the operations center, plus AAA and a jump host in each site.
 
 **Accepted cost.** Six nodes instead of three, two backups to keep, and no coordination between the clusters if the primary one is lost. If requirement 4 allowed four hours of interruption, the standby cluster would become acceptable, provided that a tested restore fits in four hours.
 
@@ -145,4 +147,4 @@ It covers ACI, NX-OS LAN fabrics and SAN fabrics with MDS switches. ACI fabrics 
 - Three primary nodes survive one loss. Don't split them over two sites: use one cluster per site, or a standby cluster.
 - Limits: 50 ms between nodes, 150 ms to switches, 500 ms between clusters.
 
-Sources: Nexus Dashboard [deployment overview](https://www.cisco.com/c/en/us/td/docs/dcn/nd/4x/deployment/43x/cisco-nexus-dashboard-deployment-guide-43x/m-deployment-overview-and-requirements.html), [prerequisites](https://www.cisco.com/c/en/us/td/docs/dcn/nd/4x/deployment/43x/cisco-nexus-dashboard-deployment-guide-43x/m-prerequisites.html), [high availability](https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/deploying-highly-available-services-with-cisco-nexus-dashboard_4_1.html), [in-band management](https://www.cisco.com/c/en/us/td/docs/dcn/nd/4x/articles-431/configuring-inband-management-and-out-of-band-pnp.html), [out-of-band network with VXLAN EVPN](https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/nextgen-oob-datacenter-mgmt-nw-with-evpn-vxlan.html), [vPC best practices](https://www.cisco.com/c/dam/en/us/td/docs/switches/datacenter/sw/design/vpc_design/vpc_best_practices_design_guide.pdf).
+Sources: Nexus Dashboard [deployment overview](https://www.cisco.com/c/en/us/td/docs/dcn/nd/4x/deployment/43x/cisco-nexus-dashboard-deployment-guide-43x/m-deployment-overview-and-requirements.html), [prerequisites](https://www.cisco.com/c/en/us/td/docs/dcn/nd/4x/deployment/43x/cisco-nexus-dashboard-deployment-guide-43x/m-prerequisites.html), [system settings](https://www.cisco.com/c/en/us/td/docs/dcn/nd/4x/articles-431/working-with-system-settings.html), [connecting clusters](https://www.cisco.com/c/en/us/td/docs/dcn/nd/4x/articles-431/connecting-clusters.html), [high availability](https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/deploying-highly-available-services-with-cisco-nexus-dashboard_4_1.html), [in-band management](https://www.cisco.com/c/en/us/td/docs/dcn/nd/4x/articles-431/configuring-inband-management-and-out-of-band-pnp.html), [out-of-band network with VXLAN EVPN](https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/nextgen-oob-datacenter-mgmt-nw-with-evpn-vxlan.html), [vPC best practices](https://www.cisco.com/c/dam/en/us/td/docs/switches/datacenter/sw/design/vpc_design/vpc_best_practices_design_guide.pdf).

@@ -28,12 +28,12 @@ UCS Manager reaches its end of sale on 2027-12-31, so a new design should also w
 | UCS Manager | Intersight Managed Mode | Difference that matters in a design |
 | --- | --- | --- |
 | Service profile | Server profile | A change stays *Inconsistent* until someone deploys it, and some changes also need an activation, which reboots the server |
-| vNICs, LAN connectivity policy | LAN Connectivity policy | A policy with a **static** MAC address can be attached to only one profile: use pools |
+| vNICs, LAN connectivity policy | LAN Connectivity policy | A policy with a **static** MAC address can be attached to only one profile, and to no template: use pools |
 | vHBAs, SAN connectivity policy | SAN Connectivity policy | Same rule for a static WWPN or WWNN |
 | Server pool | Resource pool | Qualification policies can fill it automatically |
 | Move: disassociate, then associate | Unassign the server, then assign the new one | A deployed profile must be unassigned first, and this resets the configuration of the old server to defaults |
 
-In UCS Manager, connectivity policies and vNICs created locally in the profile exclude each other: adding a LAN connectivity policy erases the existing vNICs. Policies suit many similar servers, and local vNICs only suit an exception.
+In UCS Manager, connectivity policies and vNICs created locally in the profile exclude each other: adding a LAN connectivity policy [erases the existing vNICs](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/ucs-manager/GUI-User-Guides/Network-Mgmt/4-3/b_UCSM_Network_Mgmt_Guide_4_3/b_UCSM_Network_Mgmt_Guide_chapter_01010.html). Policies suit many similar servers, and local vNICs only suit an exception.
 
 <!-- section: vic-virtualization | objectives: 2.3.1 -->
 ## What the VIC virtualizes
@@ -49,7 +49,7 @@ A server that hosts virtual machines can go further and give adapter resources t
 | Option | Requirement it meets | Limit |
 | --- | --- | --- |
 | Ordinary vNIC and a virtual switch | General virtualization | The hypervisor processes every packet |
-| VMQ | A dedicated hardware queue for a virtual machine | Number of queues in the policy |
+| VMQ | A dedicated hardware queue for a virtual machine that stays on the virtual switch | Number of queues in the policy; several queues for one machine need VMMQ |
 | SR-IOV | A virtual machine that bypasses the hypervisor, for more throughput and less CPU | Up to 64 virtual functions per vNIC; not on a vNIC with VXLAN, GENEVE offload, QinQ, VMQ, RoCE or usNIC |
 | usNIC | An application that bypasses the kernel, for low latency | Application support |
 

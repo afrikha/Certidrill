@@ -76,6 +76,8 @@ With **GPO**, each leaf classifies endpoints into security groups by VLAN, MAC a
 - A new tenant VRF is **unenforced**. When you enforce it, choose a default: permit (contracts list the exceptions) or deny (contracts list what is allowed).
 - Members of one group always communicate (Cisco's paper, up to NX-OS 10.5(3)): two machines to separate need two groups.
 - All leaf VTEPs need the same routing template, which takes a **reload**: plan it before production.
+- Contracts use a policy TCAM of their own, not the space of access lists, QoS and NAT.
+- External prefixes, such as those of the branches, are classified on the border leaves.
 - Sites that don't support the policy can coexist through VXLAN EVPN Multi-Site, but their routes arrive with a single common tag. You can't distinguish their groups.
 
 > **Exam tip.** "Existing VXLAN EVPN fabric on NX-OS, servers of the same subnet to separate, no new controller" describes GPO, not more VRFs and not ACI.
@@ -93,7 +95,12 @@ ACI starts from the opposite default: a VRF is enforced, and two endpoint groups
 | **ESG** | Security group across the **whole VRF** | An application spread over several subnets; groups that change without a new VLAN |
 | Contract | Traffic allowed between groups | Ports and direction; can redirect to a firewall |
 
-A migration often starts **network-centric**: one EPG per VLAN, open contracts, so that nothing breaks. It then moves to **application-centric** groups. ESGs make the second step easier, since a machine changes group without changing its VLAN or its address.
+A migration often starts **network-centric**: one EPG per VLAN, open contracts, so that nothing breaks. It then moves to **application-centric** groups. ESGs make the second step easier, since a machine changes group without changing its VLAN or its address. The order:
+
+1. Map all the EPGs to one ESG with EPG selectors, in a change window: their class ID changes, which drops traffic for a moment.
+2. Move the machines to application ESGs with tag selectors, which take precedence. Tags of virtual machines need a read-write integration with vCenter.
+3. Add the contracts between ESGs. A contract between an ESG and an EPG isn't supported.
+4. Remove the open access.
 
 The number of rules is a sizing point. Each contract between two groups consumes policy memory in the leaves:
 
@@ -120,7 +127,7 @@ Design points:
 
 - Place this role on **border leaves**. Cisco recommends keeping it off the spines for scale and simplicity.
 - Connect each border leaf to **two** external routers, with **all** VRFs on each link.
-- Don't put the VRF lite subinterfaces on links that carry VXLAN tunnels: NX-OS VTEPs don't support encapsulated traffic over subinterfaces.
+- NX-OS VTEPs don't carry VXLAN over subinterfaces. If a link has VRF lite subinterfaces, the tunnels use its parent interface. With several subinterfaces, this parent can't be an external connection of the default VRF.
 - The group tag doesn't cross an ordinary VRF lite link: only routes and IP packets do. Classify again on the other side.
 - With a VXLAN extension between sites (chapter 110), VRFs cross without a session per VRF.
 
@@ -128,7 +135,7 @@ Design points:
 
 | Need | Choice | Limit |
 | --- | --- | --- |
-| A few shared prefixes (DNS, backup, Internet exit) | Route leaking at one central point, usually the border leaf | No inspection; overlapping prefixes would conflict; filter what you leak |
+| A few shared prefixes (DNS, backup, Internet exit) | Route leaking at one central point, usually the border leaf | No inspection; overlapping prefixes would conflict; not transitive: an imported prefix can't be imported again into a third VRF; filter what you leak |
 | Every exchange inspected | A firewall with one interface per VRF | It becomes a bottleneck and a failure point: size it, make it redundant |
 
 > **Exam trap.** Route leaking opens reachability, it doesn't filter. If the stem says "inspected" or "logged by the firewall", leaking fails, even with a route map.
@@ -161,4 +168,4 @@ Design points:
 - Border: VRF lite with eBGP on border leaves, all VRFs on every link. In ACI, one L3Out per VRF.
 - Route leaking gives reachability; only a firewall inspects.
 
-Sources: [Microsegmentation and VXLAN GPO](https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/securing-datacenters-with-microsegmentation-and-vxlan-gpo.html), [External VRF connectivity and route leaking](https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/103x/configuration/vxlan/cisco-nexus-9000-series-nx-os-vxlan-configuration-guide-release-103x/m_configuring_external_vrf_connectivity_and_route_leaking_93x.html), [Layer 3 virtualization](https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/unicast-routing-configuration/cisco-nexus-9000-series-nx-os-unicast-routing-configuration-guide/m_configuring_layer_3_virtualization.html), [ACI ESG Design Guide](https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-aci-esg-design-guide.html).
+Sources: [Microsegmentation and VXLAN GPO](https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/securing-datacenters-with-microsegmentation-and-vxlan-gpo.html), [External VRF connectivity and route leaking](https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/103x/configuration/vxlan/cisco-nexus-9000-series-nx-os-vxlan-configuration-guide-release-103x/m_configuring_external_vrf_connectivity_and_route_leaking_93x.html), [Layer 3 virtualization](https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/unicast-routing-configuration/cisco-nexus-9000-series-nx-os-unicast-routing-configuration-guide/m_configuring_layer_3_virtualization.html), [ACI ESG Design Guide](https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-aci-esg-design-guide.html), [ACI L3Out](https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/application-centric-infrastructure/guide-c07-743150.html).

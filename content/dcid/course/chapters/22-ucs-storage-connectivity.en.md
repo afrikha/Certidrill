@@ -10,7 +10,7 @@ The same servers, the same fabric interconnects, but other rules: in a storage n
 | **IP storage through the LAN** | Ordinary Ethernet uplinks | No storage-specific port; any distance in the LAN | Shares the uplinks with user traffic; QoS (chapter 32) |
 | **Direct-attached storage** | Array cabled to the fabric interconnects | No SAN switch, short path | Only this domain reaches the array easily; uses fabric interconnect ports |
 
-Cisco's UCS Manager guide recommends storage connected through northbound switches, and direct attachment for small implementations. The criterion in a stem is usually **who shares the array**: one small domain, now and later, or several.
+Cisco's [UCS Manager 4.3 guide](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/ucs-manager/GUI-User-Guides/Storage-Mgmt/4-3/b_ucsm_gui_storage_management_guide_4_3/m_storage_management_overview-3_2.html) connects storage through northbound switches, and recommends direct attachment for small implementations. The criterion in a stem is usually **who shares the array**: one small domain, now and later, or several.
 
 <!-- section: storage-bandwidth | objectives: 2.2.1 -->
 ## Bandwidth from the server to the SAN
@@ -44,7 +44,9 @@ If the requirement is only "after the loss of a fabric", four links of 32G are e
 | --- | --- | --- |
 | Spread of the load | Each vHBA is pinned to one uplink | Flows spread over the members |
 | Loss of a link | Its vHBAs are pinned to another uplink and must log in again | The others carry on, no new pinning |
-| Condition | An upstream switch with NPIV | Cisco switches upstream: the guide excludes port channels with other vendors |
+| Condition | An upstream switch with NPIV | Members of the same speed, and Cisco switches upstream: the guide excludes port channels with other vendors |
+
+**How many members?** Up to 16 in a SAN port channel on the 6400, 6500 and 6600 Series. For the 9108 100G of X-Series Direct, the UCS Manager 6.0 pages give four or eight: design with four at most.
 
 **No vPC on this side.** SAN uplinks don't support vPC as LAN uplinks do. A port channel goes from **one** fabric interconnect to **one** SAN switch of the same fabric. Spreading it over both SAN switches would join fabrics A and B.
 
@@ -61,7 +63,7 @@ If the requirement is only "after the loss of a fabric", four links of 32G are e
 | Needs upstream | A switch with NPIV | Nothing; a SAN with an upstream MDS is possible |
 | Zoning | On the SAN switches | By UCS for direct-attached storage, or on the upstream switches |
 | Fibre Channel storage ports | **Not valid** | Valid |
-| SAN pin groups | Available | Ignored |
+| SAN pin groups | Available; a pinned vHBA stays down if its uplink fails | Ignored |
 | Operation | The SAN team keeps one place to manage; the domain adds no switch to the fabric | Another switch to operate, by the server team |
 
 **Rule.** Stay in end-host mode unless an array is attached directly with Fibre Channel or FCoE. With only NPIV uplinks to an MDS, switch mode adds work and no benefit.
@@ -70,9 +72,9 @@ The Fibre Channel mode and the Ethernet mode are **two separate settings**. Dire
 
 Plan these consequences of switch mode:
 
-- **The change restarts the fabric interconnects.** The UCS Manager guide warns of 10 to 15 minutes of interruption if both restart together. Decide before production.
+- **Plan the change as a restart of the fabric interconnects.** The UCS Manager guide warns of 10 to 15 minutes of interruption if both reload together. The pages disagree on one case: a Cisco Intersight guide says that only the return to end-host mode restarts them. Decide before production.
 - **VSAN numbers.** Some ranges don't work: 3040 to 4078 in switch mode, 3840 to 4079 in end-host mode with trunking or port channels. A number plan outside both ranges avoids a surprise.
-- **One owner for zoning in each VSAN.** In Intersight, the VSAN scope expresses it: *Storage* lets the fabric interconnect zone; with *Storage and Uplink*, zones come from the upstream switches.
+- **One owner for zoning in each VSAN.** In Intersight, the VSAN scope expresses it: *Storage* lets the fabric interconnect zone; with *Storage and Uplink*, zones come from the upstream switches. UCS creates one zone for each pair of vHBA and storage port, or one zone per vHBA with several targets if the number of zones nears its limit.
 
 In Intersight, both modes are in the *switch control* policy, and the ports in the *port* policy, of the domain profile.
 
@@ -95,10 +97,11 @@ The FCoE storage port is a UCS Manager role. The Intersight port policy lists Fi
 **Appliance ports** look like simple Ethernet ports, but bring their own rules:
 
 - **No vPC toward the array.** A port channel from a controller goes to one fabric interconnect. Redundancy comes from the array, which moves its address to another controller or port.
+- **One VLAN per protocol**, tagged by the array (trunk mode). Use access mode if the array can't tag.
 - **The storage VLAN must exist on an uplink.** Appliance ports are pinned like vNICs. If no uplink carries the VLAN, the port stays down.
 - **By default, a pinned uplink that fails shuts the appliance port.** A LAN failure then becomes a storage failure, although servers and array are on the same fabric interconnect. In the network control policy of the port, the action on uplink failure decides this: *Warning* keeps the port up.
 - **Traffic may need the upstream switches.** Suppose the array is active only on fabric A. Servers active on fabric B reach it through the upstream network, because the fabric interconnects have no data link. The storage VLAN must be allowed there.
-- **Scale.** The UCS Manager 6.0 guide gives at most four appliance ports for each fabric interconnect. Cisco presents this design for small to medium deployments.
+- **Scale.** The UCS Manager 6.0 pages disagree on the number of appliance ports for each fabric interconnect: four in the storage guide, 16 in the configuration limits (8 on the 9108 100G). Check the release before you plan more than four. Cisco presents this design for small to medium deployments.
 
 > **Exam trap.** The modes are opposite. Fibre Channel storage needs *Fibre Channel* **switch** mode; an appliance port needs *Ethernet* **end-host** mode. A domain that has both uses exactly this combination: one doesn't exclude the other.
 
@@ -144,4 +147,4 @@ The FCoE storage port is a UCS Manager role. The Intersight port policy lists Fi
 - Appliance ports: no vPC, storage VLAN on an uplink, down by default when the pinned uplink fails.
 - Direct attachment suits one small domain; shared arrays call for a SAN.
 
-Sources: [SAN Ports and Port Channels, UCS Manager 6.0](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/ucs-manager/GUI-User-Guides/Storage-Mgmt/6-0/b_ucsm_gui_storage_management_guide_6_0/m-san-ports-and-port-channels.html), [Direct Attached Storage, UCS Manager 6.0](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/ucs-manager/GUI-User-Guides/Storage-Mgmt/6-0/b_ucsm_gui_storage_management_guide_6_0/m-direct-attached-storage.html), [Appliance Port Connectivity](https://www.cisco.com/c/en/us/support/docs/servers-unified-computing/ucs-5100-series-blade-server-chassis/116075-ucs-app-connectivity-tshoot-00.html), [Intersight Storage Best Practices](https://www.cisco.com/c/en/us/products/collateral/cloud-systems-management/intersight/intersight-best-practice-config-guide.html).
+Sources: [SAN Ports and Port Channels, UCS Manager 6.0](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/ucs-manager/GUI-User-Guides/Storage-Mgmt/6-0/b_ucsm_gui_storage_management_guide_6_0/m-san-ports-and-port-channels.html), [Direct Attached Storage, UCS Manager 6.0](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/ucs-manager/GUI-User-Guides/Storage-Mgmt/6-0/b_ucsm_gui_storage_management_guide_6_0/m-direct-attached-storage.html), [Configuration Limits, UCS Manager 6.0](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/ucs-manager/Reference-Docs/Configuration-Limits/6-0/b_ucs_configuration_limits_6_0.html), [Appliance Port Connectivity](https://www.cisco.com/c/en/us/support/docs/servers-unified-computing/ucs-5100-series-blade-server-chassis/116075-ucs-app-connectivity-tshoot-00.html), [Intersight Storage Best Practices](https://www.cisco.com/c/en/us/products/collateral/cloud-systems-management/intersight/intersight-best-practice-config-guide.html).

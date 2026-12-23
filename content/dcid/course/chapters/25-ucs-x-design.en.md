@@ -3,7 +3,7 @@ The Cisco UCS X-Series is one chassis with many possible designs. The same eight
 <!-- section: chassis-fabric | objectives: 2.4.1 -->
 ## Decision 1: fabric modules or fabric interconnects in the chassis
 
-The X9508 chassis occupies 7RU and has eight front slots. It has no midplane, so the compute nodes connect directly to the modules at the rear. At the top rear, you install a pair of modules of the same type, and the first decision is which type.
+The X9508 chassis occupies 7RU and has eight front slots. It has [no midplane](https://www.cisco.com/c/en/us/products/collateral/servers-unified-computing/ucs-x-series-modular-system/datasheet-c78-2472574.html), so the compute nodes connect directly to the modules at the rear. At the top rear, you install a pair of modules of the same type, and the first decision is which type.
 
 | | X9508 with IFM 9108 25G | X9508 with IFM 9108 100G | X-Series Direct |
 | --- | --- | --- | --- |
@@ -28,6 +28,8 @@ The bandwidth of a server is the smallest value on its path: VIC, IFM, uplinks f
 | VIC 15420 + 15422 | 25G or 100G | 200 Gbps | 100 Gbps | 25 Gbps | Used |
 | VIC 15230 | 25G | 100 Gbps | 50 Gbps | 25 Gbps | Free |
 | VIC 15230 | 100G | 200 Gbps | 100 Gbps | **100 Gbps** | Free |
+
+Cisco's [OpenShift design](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/cisco_adaptive_openshift_container_virtualization_419_design.html) confirms the last line: 100 Gbps to each fabric module, 200 Gbps per server.
 
 Two servers with the same total are therefore not equal. A pair of VIC 15420 and 15422 and a VIC 15230 both give 200 Gbps, but only the second carries one flow faster than 25 Gbps. It also leaves the rear mezzanine slot free, and GPUs may need that slot.
 
@@ -54,7 +56,7 @@ Oversubscription is normal when servers don't peak together. Check two values: t
 
 The four-socket node takes twice the space: four per chassis. Choose it when **one** operating system needs more memory or cores than a two-socket node offers. Many small virtual machines run just as well on two-socket nodes, and the loss of a node then stops half as much.
 
-Local drives are a decision too. The X210c M8 takes up to six 2.5-inch drives or nine E3.S NVMe drives in front, and two M.2 drives for the boot. Local boot removes the dependency on the SAN, but it weakens the mobility of the profile (chapter 23).
+Local drives are a decision too. The X210c M8 takes up to six 2.5-inch drives or nine E3.S NVMe drives in front, and two M.2 drives for the boot: SATA with hardware RAID, or NVMe without RAID. A front module with two drives and two small GPUs can replace the front drives. Local boot removes the dependency on the SAN, but it weakens the mobility of the profile (chapter 23).
 
 <!-- section: pcie-nodes | objectives: 2.4.1 -->
 ## Decision 4: GPUs with a PCIe node
@@ -74,7 +76,8 @@ A chassis can't hold both types. For a new design, the X580p is the one that acc
 
 - It requires Intersight Managed Mode.
 - NICs of up to 400G can sit in the X9516 modules, for traffic between GPUs of different servers.
-- One server receives 1, 2 or 4 GPUs, never 3, all of the same model.
+- One server receives 1, 2 or 4 GPUs, never 3, all of the same model. The node itself can hold two models, one in each of its two cages. GPUs joined by NVLink go to the same server.
+- In an X210c M8, X-Fabric requires two CPUs.
 - GPUs in slots 1 to 4 serve only servers in slots 1 to 4. The same holds for slots 5 to 8.
 - Changing the assignment reboots the server immediately.
 - The Gen5 card occupies the only rear mezzanine slot of the compute node. A server with X580p GPUs can't also have a VIC 15422, so 200 Gbps then requires a VIC 15230 and the 100G IFM.
@@ -92,9 +95,9 @@ The chassis has six power supplies of 2,800 W at 200–240 V. The redundancy mod
 | N+2 | 11.2 kW | Two supplies |
 | Grid (3+3) | 8.4 kW | One of the two power sources |
 
-A requirement about the loss of a **power feed** means Grid. N+2 isn't enough, because a feed carries three supplies. On 100–127 V, the usable power is halved.
+A requirement about the loss of a **power feed** means Grid. N+2 isn't enough, because a feed carries three supplies. On 100–127 V, the usable power is halved: 7.0, 5.6 and 4.2 kW.
 
-For management, Intersight and UCS Manager both support the X9508. UCS Manager leaves sale at the end of 2027, and the X580p already requires Intersight. A new design uses Intersight Managed Mode, unless an existing UCS Manager domain must be extended.
+For management, Intersight and UCS Manager both support the X9508. UCS Manager leaves sale at the end of 2027, and the X580p already requires Intersight. A new design uses Intersight Managed Mode, unless an existing UCS Manager domain must be extended. A site without any connection to Cisco uses the [Private Virtual Appliance](https://www.cisco.com/c/en/us/td/docs/unified_computing/Intersight/b_Cisco_Intersight_Appliance_Getting_Started_Guide/m_appliance_overview.html), made for the air-gapped mode; the Connected Virtual Appliance needs a link back to Cisco.
 
 <!-- section: worked-example | objectives: 2.4.1 -->
 ## Worked example: a private cloud with a few GPUs
