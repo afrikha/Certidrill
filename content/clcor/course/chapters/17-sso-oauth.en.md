@@ -24,7 +24,7 @@ The browser carries every message. Unified CM and the identity provider don't ne
 4. The IdP gives the browser a signed **SAML response**, and the browser posts it to Unified CM, at the *Assertion Consumer Service* address.
 5. Unified CM checks the response: request number, signature, time and user. Then it opens the page that was asked for.
 
-The place where the user stops is the first clue. **No sign-in page of the IdP**: look at DNS, the IdP or the address in its metadata. **Refused on the IdP page**: password, second factor or rights at the IdP. **An error back on the Cisco page**: the assertion was refused. In this last case, read it:
+The place where the user stops is the first clue. **No sign-in page of the IdP**: look at DNS (the browser itself must resolve the names of both servers), the IdP or the address in its metadata. **Refused on the IdP page**: password, second factor or rights at the IdP. **An error back on the Cisco page**: the assertion was refused. In this last case, read it:
 
 ```text
 <saml:NameID Format="urn:oasis:names:tc:SAML:2.0:nameid-format:transient"
@@ -72,6 +72,7 @@ After each repair, run the SSO test in the administration pages.
 | `Time Valid?:false` | Clocks differ | Same NTP source for Unified CM and the IdP; `utils ntp status` |
 | "The signing certificate does not match what's defined in the entity metadata" | The IdP renewed its certificate, or its metadata contains two signing certificates | Import current IdP metadata |
 | "Invalid Status code in Response" (AD FS) | Almost always the claim rule: syntax, or capital letters in a name | Correct the rule. The name must match the entityID, **capitals included** |
+| `Failed to decrypt the secret key` | The Tomcat certificate was renewed, and the IdP still has the old SP metadata | Export the new SP metadata and import it in the IdP |
 | No attribute in the assertion | The IdP doesn't send `uid` | Add the attribute at the IdP |
 | 403 in OS Administration or Disaster Recovery, other pages work | These pages use platform accounts, not the synchronized users | Create the platform user for SSO |
 
@@ -110,7 +111,7 @@ After the sign-in, the Webex App or a phone doesn't keep the password. It receiv
 | **Access token** | 60 minutes | Presented to each service: calls, voicemail, Expressway |
 | **Refresh token** | 60 days | Exchanged for a new access token, without the user |
 
-The application asks for a new access token when 75% of its lifetime has passed, after 45 minutes with the default value. The user notices nothing. When the **refresh** token ends, the user signs in again.
+The application obtains a new access token with the refresh token, and the user notices nothing. When the **refresh** token ends, the user signs in again.
 
 This happens only if **OAuth with Refresh Login Flow** is enabled in the enterprise parameters. Without it, Unified CM uses the older *implicit* method: no refresh token, and the application returns to the IdP each time the access token expires.
 
@@ -142,7 +143,9 @@ Regenerate keys only if they are compromised. For a lost laptop or an employee w
 2. *OAuth with Refresh Login Flow* is enabled.
 3. The phone's security profile is *Encrypted*, transport TLS, with **Enable OAuth Authentication**. Digest authentication and encrypted TFTP files aren't supported with it.
 4. The phone **trusts the Tomcat certificate**: the CA certificate is in `Phone-Edge-Trust`.
-5. TCP ports are open: 5090 on premises. Through Expressway, 5091 between Expressway-C and Unified CM, with mutual TLS.
+5. TCP ports are open: 5090 on premises. Through Expressway, 5091 between Expressway-C and Unified CM, with mutual TLS: Unified CM must know the name in the certificate of Expressway-C, and its CA must be in `tomcat-trust`.
+
+In a SIP trace, a `407` response with a `Bearer` challenge, then a second REGISTER with the token, is the normal exchange.
 
 > **Exam trap.** A new CA signs the Tomcat certificate. Check the SIP OAuth phones first, not the phones with an LSC: SIP OAuth ports present the **Tomcat** certificate, port 5061 the **CallManager** certificate.
 

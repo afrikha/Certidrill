@@ -1,4 +1,4 @@
-A logistics company opens a warehouse and connects forty new phones. The network and the cluster work, but no phone registers. The cause is often an ordinary network service that you know from the CCNA. This chapter shows what a phone, Cisco Unified Communications Manager (Unified CM), a CUBE router and Webex ask of these services, and what you see when one fails.
+A logistics company opens a warehouse and connects forty new phones. The network and the cluster work, but no phone registers. The cause is often an ordinary network service. This chapter shows what a phone, Cisco Unified Communications Manager (Unified CM), a CUBE router and Webex ask of these services, and what you see when one fails.
 
 <!-- section: startup-chain | objectives: 1.5.1, 1.5.4, 1.5.5 -->
 ## The chain before registration
@@ -16,6 +16,8 @@ The status messages of the phone name the failed step:
 | Status message | Meaning | Check first |
 | --- | --- | --- |
 | `DHCP timeout` | The DHCP server didn't answer | VLAN, relay, server, free addresses |
+| `Duplicate IP` | Another device uses the address of the phone | DHCP scope, static addresses |
+| `No default router` | No router address was given | Router option of the DHCP scope |
 | `TFTP timeout` | The TFTP server didn't answer | Route, filter, TFTP service |
 | `File not found` with a configuration file name | The server answered, but has no file for this phone | Phone not created in Unified CM, or **wrong** TFTP server |
 | `No DNS server IP` | A name was given, but no DNS server | DNS option of the DHCP scope |
@@ -26,17 +28,15 @@ The status messages of the phone name the failed step:
 <!-- section: cdp-lldp | objectives: 1.5.5 -->
 ## CDP and LLDP: voice VLAN and power
 
-The phone learns its voice VLAN from the switch, in one of two protocols.
+The phone learns its voice VLAN from the switch.
 
 | | CDP | LLDP with LLDP-MED |
 | --- | --- | --- |
 | Origin | Cisco | IEEE 802.1AB, with an extension for voice devices |
-| Gives a Cisco phone | Voice VLAN, power negotiation | Voice VLAN, power, inventory |
-| Catalyst 9300 with IOS XE | Enabled by default | **Disabled** by default: `lldp run` turns it on |
+| Gives a Cisco phone | Voice VLAN, power negotiation | Voice VLAN (*network-policy* element), power, inventory |
+| Catalyst 9300 with IOS XE | Enabled by default | **Disabled** by default: `lldp run`, then `lldp transmit` and `lldp receive` on the interface |
 
-The switch sends plain LLDP frames until it receives an LLDP-MED frame from the device. Only then does it add the voice information.
-
-The warehouse has two models of phones. The Cisco phones are in VLAN 20, the voice VLAN. The phones of another vendor take an address in the data VLAN:
+In the warehouse, the Cisco phones are in the voice VLAN, 20. The phones of another vendor take an address in the data VLAN:
 
 ```text
 SW1# show interfaces GigabitEthernet1/0/7 switchport | include Access Mode|Voice
@@ -46,16 +46,16 @@ SW1# show lldp
 % LLDP is not enabled
 ```
 
-The port is correct, but nothing announces the voice VLAN in a protocol that these phones understand. The fix is `lldp run`, not a change of the port.
+The port is correct, but nothing announces the voice VLAN in a protocol that these phones understand. The fix is `lldp run`, with LLDP permitted on the interface, not a change of VLAN.
 
-**Power.** After a restart of the phone, the switch locks to one protocol for the power negotiation: the first one in which the phone sends a power request. On a switch that runs both, disable LLDP for power on the ports where CDP does this work: `no lldp tlv-select power-management`.
+The voice VLAN must also exist and be active on the switch, and an *Admin VLAN ID* typed on the phone counts only if the switch gives no voice VLAN.
 
-> **Exam trap.** A security team disables CDP on every access port. The Cisco phones lose their voice VLAN if LLDP isn't running. CDP can also detect the phone for QoS trust (chapter 62).
+**Power.** After a restart of the phone, the switch locks to one protocol for the power negotiation: the first one in which the phone sends a power request. If this protocol is then disabled, the phone can't power up accessories. On a switch that runs both, disable LLDP for power on the ports where CDP does this work: `no lldp tlv-select power-management`.
+
+> **Exam trap.** A security team disables CDP on every access port. The Cisco phones lose their voice VLAN if LLDP isn't running.
 
 <!-- section: dhcp | objectives: 1.5.4 -->
 ## DHCP: the scope of the voice VLAN
-
-A phone needs one thing more than a computer: the address of the TFTP server.
 
 | Option | Content | Remark |
 | --- | --- | --- |
@@ -79,10 +79,11 @@ If DHCP can't be changed, set **Alternate TFTP** on the phone: this local addres
 **Diagnosis by symptom**
 
 - **No phone of the VLAN gets an address.** If the server is in another subnet, check `ip helper-address` on the **voice** VLAN interface. With a relay on the data VLAN only, computers work and phones don't.
-- **The first phones work, the last ones don't.** Compare the pool with the need. The pool above has 254 - 20 = 234 free addresses. The 235th phone gets `DHCP timeout`. `show ip dhcp pool` counts the leased and excluded addresses.
+- **The first phones work, the last ones don't.** The pool above has 254 - 20 = 234 free addresses. The 235th phone gets `DHCP timeout`. `show ip dhcp pool` counts the leased and excluded addresses.
+- **Duplicate addresses after a router reload.** Without `ip dhcp database`, the router forgets its leases.
 - **An address, but no configuration file.** Read the TFTP address on the phone. If it is empty, option 150 is missing.
 
-**Cloud phones are different.** A new phone for Webex Calling that finds no DHCP provisioning option contacts a Cisco activation server on the internet. It needs DNS, NTP and an HTTPS path, not option 150 (chapter 22).
+**Cloud phones** for Webex Calling contact a Cisco server on the internet. They need DNS, NTP and an HTTPS path, not option 150 (chapter 22).
 
 <!-- section: dns-records | objectives: 1.5.1 -->
 ## DNS: which record for which question
@@ -104,7 +105,7 @@ sbc2.example.com.            A   203.0.113.12
 sbc3.example.com.            A   203.0.113.13
 ```
 
-The **lowest** priority is tried first. Between equal priorities, the weight shares the load: about 60 % for `sbc1` and 40 % for `sbc2`. `sbc3` is used only when the first two can't be reached. Each name also needs its A record.
+The **lowest** priority is tried first. Between equal priorities, the weight shares the load: about 60 % for `sbc1` and 40 % for `sbc2`. `sbc3` is used only when the first two can't be reached.
 
 **Two records locate the phone service of the Webex App** when it uses Unified CM (chapter 22):
 
@@ -113,9 +114,9 @@ The **lowest** priority is tried first. Between equal priorities, the weight sha
 | `_cisco-uds._tcp.example.com` | **Internal** DNS only | The Unified CM nodes, port 8443 |
 | `_collab-edge._tls.example.com` | **Public** DNS | The Expressway-E servers, port 8443 |
 
-The records tell the client if it is inside or outside. If `_cisco-uds` can be resolved from the internet, a client at home believes that it is inside and doesn't start mobile and remote access.
+If `_cisco-uds` can be resolved from the internet, a client at home believes that it is inside and doesn't start mobile and remote access.
 
-> **Exam trap.** The two records aren't a primary and a backup. Copying the internal zone to the public DNS breaks remote access.
+> **Exam trap.** The two records aren't a primary and a backup. And without an internal version of the zone (*split DNS*), clients in the office find only `_collab-edge` and use remote access too.
 
 <!-- section: dns-cube-cluster | objectives: 1.5.1 -->
 ## DNS on CUBE and on the cluster
@@ -129,7 +130,9 @@ The records tell the client if it is inside or outside. If `_cisco-uds` can be r
 
 So a `:5060` added "for clarity" removes the redundancy of the three servers. `show hosts` lists the name servers and the cached answers. If the call uses a VRF, CUBE sends its DNS queries in that VRF only.
 
-**Unified CM.** The nodes need forward **and** reverse records. If `utils diagnose test` reports `validate_network : Reverse DNS lookup failed`, test the node with `utils network host`, which resolves the name and the address. When the name gives 10.1.1.12 but the address gives no name, the **PTR** record is missing. Another A record changes nothing.
+**Unified CM.** The nodes need forward **and** reverse records. If `utils diagnose test` reports `validate_network : Reverse DNS lookup failed`, test the node with `utils network host`, which resolves the name and the address. When the name gives 10.1.1.12 but the address gives no name, the **PTR** record is missing. On an IM and Presence node, an unreachable primary DNS server delays requests by about two minutes, even if the secondary works.
+
+**Webex Calling.** Permit DNS on UDP **and TCP** port 53: some answers don't fit in UDP.
 
 For a SIP trunk of Unified CM that is down, the status reason separates the causes:
 
@@ -142,7 +145,7 @@ For a SIP trunk of Unified CM that is down, the status reason separates the caus
 <!-- section: ntp | objectives: 1.5.2 -->
 ## NTP: one clock for the cluster
 
-The publisher, the first server of the cluster, uses an **external** NTP source. The subscribers take the time from the publisher. Check the publisher first.
+The publisher, the first server of the cluster, uses an **external** NTP source. The subscribers take the time from the publisher.
 
 A wrong clock breaks other things:
 
@@ -174,12 +177,12 @@ The source should run **NTPv4** on Linux, IOS or IOS XE. Cisco doesn't support t
 
 **Phones.** SIP phones need a **Phone NTP Reference**. It belongs to a **Date/Time Group**, assigned through the device pool (common settings for phones). If the phone can't reach this source, it takes the time from Unified CM when it registers. The time zone comes from the Date/Time Group, not from NTP.
 
-**Devices for Webex.** A device with a wrong clock can stay at "Registering" or show a certificate error. A known cause is a DHCP server that gives **its own** address in option 42, although it runs no NTP service. Give a valid server in option 42.
+**Devices for Webex.** A device with a wrong clock can stay at "Registering" or show a certificate error. A known cause is a DHCP server that gives **its own** address in option 42, although it runs no NTP service.
 
 <!-- section: ldap | objectives: 1.5.3 -->
 ## LDAP: reaching the directory
 
-Unified CM uses LDAP for two separate functions: **synchronization** copies the users, and **authentication** checks their password (chapter 310). Each has its own server name, port and account settings. One can work while the other fails.
+Unified CM uses LDAP for two separate functions: **synchronization** copies the users, and **authentication** checks their password (chapter 310). Each has its own server name, port and account settings.
 
 | Port | Service of Active Directory |
 | --- | --- |
@@ -192,13 +195,13 @@ Test from the network up:
 
 1. **Name.** Does it resolve on Unified CM?
 2. **Port.** Does the firewall allow it? An open 389 proves nothing for 636.
-3. **TLS.** Check three things: **Use TLS** with an LDAPS port, the CA certificates of the directory in the **tomcat-trust** store, and a server name that matches the certificate. Restart the Cisco Tomcat service on each node after the upload.
+3. **TLS.** Check three things: **Use TLS** with an LDAPS port, the CA certificates of the directory in the **tomcat-trust** store (Cisco's note adds `CallManager-trust`), and a server name that matches the certificate. After the upload, restart Cisco Tomcat on each node, and Cisco CTIManager where it is used.
 4. **Account.** The **LDAP Manager Distinguished Name** must have access to the directory, with its current password.
 5. **Service.** For synchronization only: **Cisco DirSync** active on the publisher.
 
 > **Exam trap.** Unified CM supports LDAPS but **not StartTLS**. "TLS on port 389" is StartTLS: use 636 or 3269.
 
-**Concrete case.** The security team closes port 389. The administrator moves the LDAP directory page to 636 with **Use TLS** and imports the CA: new users arrive. But nobody can sign in with a directory password: the **LDAP authentication** page still says 389. PINs still work: Unified CM never checks them in LDAP.
+**Concrete case.** Port 389 is closed. The administrator moves the LDAP directory page to 636 with **Use TLS** and imports the CA: new users arrive. But directory passwords are refused: the **LDAP authentication** page still says 389. PINs still work: Unified CM never checks them in LDAP.
 
 <!-- section: key-points -->
 ## Key points

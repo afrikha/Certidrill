@@ -109,6 +109,8 @@ A cloud service still needs a way to the PSTN. On Webex Calling, each site, call
 | Cloud Connected PSTN | A provider that Cisco has connected to Webex; the customer has a contract with it | None |
 | Premises-based PSTN | The customer's present telephone company | A **Local Gateway**: CUBE, a Cisco voice gateway or another supported SBC |
 
+Dedicated Instance reaches the PSTN through a Local Gateway, at the customer's or the partner's site, or through Cloud Connected PSTN.
+
 > **Exam tip.** "Keep the current provider and its contract" points to premises-based PSTN with a Local Gateway. "No hardware on site" excludes it.
 
 <!-- section: hybrid | objectives: 1.1.1 -->

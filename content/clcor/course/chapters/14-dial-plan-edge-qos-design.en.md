@@ -1,4 +1,4 @@
-A design document for a collaboration system answers three questions about every call. What does the system make of the dialed number? Which device does the call cross when it leaves the company? How does the network protect the voice when a link is full? This chapter covers objectives 1.1.7, 1.2.1 and 1.1.9. It stays at design level, on premises: chapters 31 to 35 configure call routing, 41 to 43 CUBE, 62 and 63 QoS.
+A design document for a collaboration system answers three questions about every call. What does the system make of the dialed number? Which device does the call cross when it leaves the company? How does the network protect the voice when a link is full? This chapter stays at design level, on premises: chapters 31 to 35 configure call routing, 41 to 43 CUBE, 62 and 63 QoS.
 
 <!-- section: dial-plan-goals | objectives: 1.1.7 -->
 ## What a dial plan has to decide
@@ -12,7 +12,7 @@ A **dial plan** is the set of rules that connects what people dial to where the 
 | Routing | How does a habit reach the destination? | Every habit is translated to +E.164, then routed once |
 | Classes of service | Who may call what? | Partitions and calling search spaces |
 
-**E.164** is the international numbering standard: country code, then the national number. **+E.164** adds a leading `+`, for example `+19195550142`. As the directory number of a phone, it has several benefits:
+**+E.164** is the international number with a leading `+` (chapter 11), for example `+19195550142`. As the directory number of a phone, it has several benefits:
 
 - It is unique, so there is no private numbering scheme to maintain for these phones.
 - The caller ID is correct inside and outside the cluster.
@@ -72,7 +72,7 @@ The partition of the short extensions differs at each site, so each site needs i
 
 **Several clusters** are connected with a full mesh of SIP trunks. With four or more, Cisco recommends a central **Session Management Edition** cluster that holds the dial plan and the trunks. **Global Dial Plan Replication** lets each cluster advertise its +E.164 numbers, ESNs and URIs to the others.
 
-**In the cloud**, Webex Calling applies the same ideas with locations, dial plans and call permissions (chapters 51 to 54).
+For the same ideas in Webex Calling, see chapters 51 to 54.
 
 <!-- section: edge-devices | objectives: 1.2.1 -->
 ## Three doors out of the company
@@ -85,10 +85,10 @@ An **edge device** stands between the company network and a network that the com
 | **CUBE** (software function of an IOS XE router) | Telephone provider or Webex Calling, on a **SIP trunk** over IP | IP voice on both sides |
 | **Expressway** (a pair of servers, C and E) | The **Internet**: remote workers, other companies | Registration and calls through the firewall |
 
-**CUBE**, the Cisco Unified Border Element, is Cisco's **session border controller**. It ends the SIP session and the media on one side and starts new ones on the other. It brings:
+**CUBE**, the Cisco Unified Border Element, is Cisco's **session border controller**. It ends the SIP session and the media on one side and starts new ones on the other. This mode, *media flow-through*, is recommended for connections outside the company. Inside, with *media flow-around*, the media can go directly between the endpoints. CUBE brings:
 
 - **Demarcation**: a clear border between the company and the provider.
-- **Interworking**: two different sets of SIP habits, DTMF methods (the keypad tones), codecs, or encrypted media inside and plain media outside.
+- **Interworking**: two different sets of SIP habits, DTMF methods (the keypad tones), codecs, encrypted media inside and plain media outside, or two networks with overlapping addresses.
 - **Topology hiding**: the provider sees the address of CUBE, not those of the phones.
 
 Its protections against fraud are a **trusted IP address list** and explicit inbound and outbound dial peers (chapter 41). Cisco also recommends access lists and protection against telephony denial of service. CUBE stands in the **DMZ**, the network zone between the inside and the Internet, and works as an active/standby pair when redundancy is required.
@@ -107,17 +107,17 @@ Expressway works as a pair, because a company firewall normally refuses connecti
 | Talks to | Unified CM, IM and Presence, Unity Connection | Remote devices, other companies, public DNS |
 | Certificate | Trusted by Expressway-E and Unified CM | Signed by a **public CA** |
 
-The connection between them is the **traversal zone**. Expressway-C opens it from the inside, and requests from the Internet come back through it. For remote devices the zone type is **Unified Communications traversal**: SIP over TLS, certificate check on, media encryption forced.
+The connection between them is the **traversal zone**. Expressway-C opens it from the inside, and requests from the Internet come back through it, so the internal firewall needs no inbound port. For remote devices the zone type is **Unified Communications traversal**: SIP over TLS, certificate check on, media encryption forced.
 
 **Mobile and remote access (MRA)** uses this path. A phone or Webex App on the Internet looks up the DNS service record `_collab-edge._tls.example.com`, connects to Expressway-E, and registers to **Unified CM**. Up to Expressway, TLS protects the SIP signaling, the configuration (HTTPS) and the messages, and SRTP protects voice and video.
 
 Points that decide a question:
 
 - Expressway is **not** the call control. The phone is in Unified CM, with its directory number and its CSS, like a phone in the office.
-- Media also crosses Expressway, and it is always encrypted between the device and Expressway-C. The link from Expressway-C to Unified CM can be secure or not.
-- No VPN is needed. Only collaboration traffic uses this path.
+- Media also crosses Expressway, unless ICE finds a direct path between the devices. It is always encrypted between the device and Expressway-C. The link from Expressway-C to Unified CM can be secure or not.
+- The devices need no VPN. Cisco doesn't support a VPN link between Expressway-C and Unified CM, or one NAT address shared by Expressway-C and Expressway-E.
 
-The second use is **business-to-business calling**: a user dials `reception@example.net`, and Expressway-E finds the other company in public DNS. Cisco advises separate pairs for MRA and for business-to-business calls, or one cluster for both when the load allows it. Expressway-E also receives fraudulent call attempts from the Internet: rules in **Call Processing Language** reject them. Expressway can also host connectors to Webex (chapter 59).
+The second use is **business-to-business calling**: a user dials `reception@example.net`, and Expressway-E finds the other company in public DNS. Cisco advises separate pairs for MRA and for business-to-business calls, or one cluster for both when the load allows it. Expressway-E also receives fraudulent call attempts from the Internet: rules in **Call Processing Language** reject them.
 
 > **Exam trap.** Remote phones need access to Unified CM without VPN: Expressway, not CUBE. A provider delivers PSTN calls over IP: CUBE, not Expressway.
 
@@ -136,7 +136,7 @@ Voice needs little bandwidth, but it can't wait. The design has four phases: **i
 Three choices behind this table:
 
 - **Audio is protected first**, also the audio of a video call: a blurred image is acceptable for a few seconds, missing words aren't.
-- **Two video classes share one queue.** When the link is quiet, everybody uses the free bandwidth. When it is full, the queue drops AF42 before AF41. Soft clients lower their bit rate, and rooms keep their quality. If a provider can't support AF42, all video can use AF41, but this advantage is lost.
+- **Two video classes share one queue.** When the link is full, the queue drops AF42 before AF41. Soft clients lower their bit rate, and rooms keep their quality. If a provider can't support AF42, all video can use AF41, but this advantage is lost.
 - **Mark at the edge.** The access switch marks the traffic, because a computer can put any value in its own packets (chapter 62).
 
 If a priority queue has room for ten calls, the eleventh harms all eleven. **Call admission control** refuses it before it starts. On Unified CM, *Enhanced Locations* describes sites and the links between them, with one amount of bandwidth for audio and one for video. A refused call can take the PSTN with its +E.164 number.

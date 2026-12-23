@@ -22,6 +22,8 @@ Cisco's validated design keeps the publisher and the TFTP nodes apart from call 
 
 A **Unified CM group** is an ordered list of up to three call processing nodes: primary, backup, tertiary. The phone receives the group through its device pool. It registers to the first node. If this node fails, the phone registers to the next one in the list. When the first node returns, the phone goes back to it.
 
+A call in progress when the node fails continues until the users hang up (*call preservation*), but without features such as hold or transfer.
+
 Two groups with opposite orders share the load:
 
 ```text
@@ -33,7 +35,7 @@ Normal:       SUB1 = 2000 phones,  SUB2 = 2000 phones
 SUB1 fails:   SUB1 = 0,            SUB2 = 4000 phones
 ```
 
-This is an **active/active** pair. Both nodes work every day, so a failure moves only half of the phones, and the change is shorter. The other choice, a primary with all the phones and an idle backup, moves everybody at once.
+This is an **active/active** pair. Cisco's Preferred Architecture recommends it to share the load and to shorten the failover. The other design keeps an idle backup for a primary that carries all the phones.
 
 The condition is capacity. SUB2 must be able to carry 4,000 phones. A pair in which each node is 70 % full isn't redundant.
 
@@ -63,7 +65,7 @@ In the cloud, this work belongs to Cisco: Webex Calling runs in redundant data c
 <!-- section: backup | objectives: 1.1.6 -->
 ## Backup with the Disaster Recovery System
 
-High availability doesn't help after a fire that destroys all the nodes, or after a serious error in the configuration. For that, Unified CM has the **Disaster Recovery System** (DRS). Its backup covers the whole cluster: the database, the platform settings, the music on hold, the TFTP files of the phones and the call records, among others.
+High availability doesn't help after a fire that destroys all the nodes, or after a serious error in the configuration. For that, Unified CM has the **Disaster Recovery System** (DRS). Its backup covers the whole cluster: the database, the platform settings, the music on hold, the TFTP files of the phones and the call records, among others. Custom ringtones and background images aren't in it: save them apart.
 
 | Point | Rule |
 | --- | --- |
@@ -130,11 +132,11 @@ There is no direct refresh upgrade to release 15. In this older method, phones w
 
 First the installation, which doesn't stop the phones, then the switch, which restarts the nodes.
 
-1. Run the **Upgrade Readiness COP file**. It checks the health of the cluster, replication for example.
+1. Run the **Upgrade Readiness COP file**. It checks replication, expired certificates and free disk space, among others. The new phone firmware can also be installed in advance, to shorten the interruption of the phones.
 2. Make a DRS backup.
 3. Stop all configuration changes.
 4. Install the new version on the inactive partition of the **publisher**.
-5. Install it on the subscribers, once the publisher is done.
+5. Install it on the subscribers, once the publisher is done. The IM and Presence publisher can start at the same time as they do.
 6. Switch the version of the **publisher** and wait until it has restarted.
 7. Switch the subscribers, never both nodes of a pair at once, so that each phone always has one node of its group.
 8. Wait until replication is good on all nodes.
@@ -152,7 +154,7 @@ During a restart, the phones of the node register to the next node of their grou
 
 After a direct upgrade, the old version is still on the inactive partition. If a serious fault appears, switch back: the publisher first, then the backup subscribers, then the primary ones. If this returns the cluster to an older release, reset replication from the publisher with `utils dbreplication reset all`. Changes made since the upgrade are lost.
 
-A migration doesn't offer this switch back.
+A migration doesn't offer this switch back. For a fresh install with data import, Cisco has a rollback COP file.
 
 | Fault | Tool |
 | --- | --- |

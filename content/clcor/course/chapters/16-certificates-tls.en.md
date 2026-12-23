@@ -113,7 +113,7 @@ The table compares the two versions in use. The order of some messages also chan
 | --- | --- | --- |
 | Certificates in a capture | Readable | **Encrypted**, like everything after ServerHello |
 | Alert about a certificate | Readable during the handshake | Usually hidden: use the logs of the two devices |
-| Suites without encryption (*Authenticated* mode) | Possible | Not available |
+| Suites without encryption (*Authenticated* mode) | Possible | Not available: with a minimum version of 1.3, trunks in this mode no longer connect |
 
 <!-- section: failure-point | objectives: 1.4.4 -->
 ## Where did it stop?

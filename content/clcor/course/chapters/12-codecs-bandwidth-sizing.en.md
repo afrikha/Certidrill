@@ -24,7 +24,7 @@ In the cloud, Webex Calling uses Opus where it can, for example between two Webe
 
 > **Exam trap.** G.711 and G.722 need the same bandwidth. G.722 improves the sound only. To save bandwidth, change to a codec with a lower bit rate.
 
-If two sides have no codec in common, a **transcoder** must sit between them and convert. A good design avoids it (chapter 44).
+If two sides have no codec in common, a **transcoder** must sit between them and convert (chapter 44).
 
 <!-- section: video-codecs | objectives: 1.1.4 -->
 ## Video codecs
@@ -36,7 +36,7 @@ If two sides have no codec in common, a **transcoder** must sit between them and
 
 Voice sends small packets of about the same size. Video sends much more, in bursts, because a moving scene changes more than a still one: its bit rate is an average. Cisco's figures for the Webex App are about 1.5 Mbps for a 720p call and 700 kbps for 360p.
 
-Video endpoints also adapt. When the network is congested, they lower the bit rate, and therefore the resolution, and they raise it again later. The on-premises Preferred Architecture builds on this behavior: audio is always protected first, and a class of video uses the bandwidth that is free (chapter 62).
+Video endpoints also adapt: in congestion, they lower the bit rate, and therefore the resolution, then raise it again. The on-premises Preferred Architecture builds on this behavior: audio is always protected first, and a class of video uses the bandwidth that is free (chapter 62).
 
 <!-- section: regions | objectives: 1.1.4, 1.1.3 -->
 ## Regions: how Unified CM limits one call
@@ -83,7 +83,7 @@ Four details change the result:
 - **Packet interval.** Longer packets mean fewer headers, so less bandwidth. But they add delay, and each lost packet takes more speech with it.
 - **Direction.** The figure is for one direction. A call uses it once each way. On a full-duplex link, compare it with the speed of one direction.
 - **Encryption.** SRTP can add an authentication tag to each packet. With the common suite AES_CM_128_HMAC_SHA1_80 the tag has 10 bytes: 4 kbps more at 50 packets per second.
-- **Silence.** Voice activity detection stops sending during silence, but Cisco tells designers not to count on it: music on hold cancels the gain, for example.
+- **Silence.** Voice activity detection stops sending during silence, but Cisco tells designers not to count on it: for example, music on hold cancels the gain.
 
 > **Exam tip.** Read which layer the question wants. "At Layer 3" or "without Layer 2 overhead" gives 80 and 24 kbps. If a Layer 2 header is given in bytes, add it to every packet before you multiply.
 
@@ -97,7 +97,9 @@ G.711:  25 x 87.2 = 2180 kbps in each direction
 G.729:  25 x 31.2 =  780 kbps in each direction
 ```
 
-If the company chooses G.711 with only 1 Mbps for voice, the link holds 1000 / 87.2 = 11 calls. The twelfth damages the eleven others too. So something must count the calls: this is **call admission control** (CAC). Unified CM does it with **locations**. A location represents a LAN, and a link between two locations has a bandwidth for audio, one for desktop video and one for immersive video. For each new call, Unified CM subtracts the bandwidth on every link of the path. If one of them doesn't have enough, the call is refused with a busy signal. This count uses Layer 3 values, 80 kbps for G.711: an audio link of 160 kbps accepts two calls.
+If the company chooses G.711 with only 1 Mbps for voice, the link holds 1000 / 87.2 = 11 calls. The twelfth damages the eleven others too. So the calls must be counted: this is **call admission control** (CAC). Unified CM does it with **locations**. A location represents a LAN, and a link between two locations has a bandwidth for audio, one for desktop video and one for immersive video. For each new call, Unified CM subtracts the bandwidth on every link of the path. If one of them doesn't have enough, the call is refused with a busy signal. If several paths exist, Unified CM uses the one with the lowest total **weight**, a value set on each link.
+
+This count uses Layer 3 values, 80 kbps for G.711: an audio link of 160 kbps accepts two calls. The priority queue of the router also carries the Layer 2 header: the 25 calls take 2,000 kbps for Unified CM, but 2,180 kbps on Ethernet.
 
 | Object | Question that it answers | Effect |
 | --- | --- | --- |

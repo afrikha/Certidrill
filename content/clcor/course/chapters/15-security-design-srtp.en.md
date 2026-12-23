@@ -29,7 +29,7 @@ Cisco's Preferred Architecture gives these design rules:
 
 **Security by default** works on a new cluster without any setting. A phone downloads its configuration and firmware from the cluster's TFTP server. Without a check, a false server could send it a false configuration. Two elements prevent this:
 
-- The **Initial Trust List (ITL)** is a signed file that the phone downloads. It contains the certificates that the phone trusts at the start: those of the TFTP server and of the Trust Verification Service, and the recovery certificate, *ITLRecovery*.
+- The **Initial Trust List (ITL)** is a signed file that the phone downloads. It contains the certificates that the phone trusts at the start: those of the TFTP server, of the Trust Verification Service and of CAPF (see below), and the recovery certificate, *ITLRecovery*.
 - The **Trust Verification Service (TVS)** runs on Unified CM nodes. When a phone meets a certificate that it doesn't know, it asks TVS. The phone has little memory, so it trusts TVS instead of storing every certificate.
 
 A phone with no trust list accepts the first ITL that it receives. After that, a new ITL or a configuration file must be signed by a certificate that the phone already has, or that TVS can confirm. This explains two classic faults:
@@ -38,6 +38,8 @@ A phone with no trust list accepts the first ITL that it receives. After that, a
 | --- | --- | --- |
 | Phones move from cluster A to cluster B | They refuse the ITL and the configuration of B: the signer is unknown | Prepare the move before it (certificates of both clusters, or the rollback parameter that empties the ITL). Afterwards, delete the ITL on each phone |
 | The certificates that sign and confirm files are all replaced together | The phone has no known signer and no TVS that it trusts | Replace one, let the phones register, then the next (chapter 16) |
+
+The rollback parameter, *Prepare Cluster for Rollback to pre-8.0*, is for a move only: while it is True, the phones accept unsigned files.
 
 If many phones have lost their trust, `utils itl reset` on the publisher is the recovery command.
 
@@ -57,7 +59,7 @@ After installation, a cluster is in **non-secure mode**: no secure signaling, no
 | Usual SIP port | 5061 | 5090 on premises, 5091 through Expressway |
 | Useful for | Phones without OAuth support | Phones and Webex App, also remote |
 
-The **MIC** is the certificate installed by the manufacturer. The **LSC** is issued by the company's own cluster, through the **Certificate Authority Proxy Function (CAPF)**. Cisco recommends the LSC over the MIC.
+The **MIC** is the certificate installed by the manufacturer. The **LSC** is issued by the company's own cluster, through the **Certificate Authority Proxy Function (CAPF)**. Cisco recommends the LSC, and the MIC only for the installation of the LSC.
 
 "Mixed" means that secure and non-secure phones live together. Enabling the mode encrypts no phone. The **phone security profile** decides, with its *Device Security Mode*:
 
@@ -109,7 +111,7 @@ a=crypto:2 AES_CM_128_HMAC_SHA1_80 inline:9vFaHYMLt84J1rvABOcXXGQ8feywtYDsN7yXEt
 Read it in this order:
 
 1. **Profile**: `RTP/SAVP` announces SRTP. `RTP/AVP` is ordinary RTP.
-2. **Choice**: the answer takes exactly one line of the offer, with the same number and the same suite. Here it is line 2.
+2. **Choice**: the answer takes exactly one line of the offer, with the same number and the same suite. When CUBE answers, it takes the offered suite that is highest in **its own** list. With the list below, this is line 2, although line 1 comes first in the offer.
 3. **Keys**: each side sends **its own** key, for the media that **it sends**. The two keys are different, and this is normal.
 4. **No match**: if no suite is common, the stream is refused. A SIP device that rejects the offer in an INVITE normally answers `488 Not Acceptable Here`.
 
@@ -142,7 +144,7 @@ Decide first which of three failures you have.
 
 **No lock.** Unified CM calls a call secure only if every element is. Look for:
 
-- a phone whose profile isn't *Encrypted*, or a trunk without *SRTP Allowed*;
+- a phone whose profile isn't *Encrypted*, or a trunk without *SRTP Allowed*; on a shared line, every device that shares it needs the *Encrypted* profile;
 - a trunk with **Media Termination Point Required**: the call is then classified as non-secure;
 - a conference with one non-secure participant;
 - a transfer, music on hold or a transcoder that caused a return to RTP during the call.
