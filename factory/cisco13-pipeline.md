@@ -164,3 +164,4 @@ Set up on 2026-12-23, during the correction passes of wave 12, on the owner's in
 - FIX-dcit-bank-compute: human review first for the six rewritten questions (dcit-2a-rk-mu-legacy-boot, dcit-2c-fi-6454-breakout-chassis, -fi-secure-fpga-alarm, -iom-2304-new-fabric-interconnect, -iom-2408-device-connector, -iom-inaccessible-after-upgrade; some ids name the old subject), dcit-2c-vic-100g-on-6454, dcit-2b-san-login-vanishes-masking.
 - FIX-dcid-course-2: human review first for chapter 111 worked example (requirement 3), chapter 110 HSRP sentences, chapter 22 limits (appliance ports, 9108 100G).
 - FIX-dcid-bank-automation: human review first for dcid-4c-wf-two-subsidiaries, dcid-4b-vn-monthly-vlan-chain.
+- FIX-dcid-course-3: human review first for chapter 44 (shared policies and initial templates), chapter 31 (iSCSI port binding), chapter 42 (on-change telemetry, gNMI confirmed commit).
