@@ -1,0 +1,361 @@
+chapter: 19-qos-lossless-ethernet
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcid-qz-19-01
+    objective: "1.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Three traffic classes share the ports of a converged Ethernet network. During congestion, each class must receive at least a planned percentage of the port. When one class is idle, the others may use its bandwidth.
+
+        Which mechanism provides this behavior?
+    body:
+      options:
+        - { id: a, text: { en: "Priority flow control (PFC)" } }
+        - { id: b, text: { en: "Explicit congestion notification (ECN)" } }
+        - { id: c, text: { en: "Enhanced transmission selection (ETS)" } }
+        - { id: d, text: { en: "Link-level pause (IEEE 802.3x)" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          ETS (IEEE 802.1Qaz) allocates the bandwidth of a port among traffic classes. The shares are minimums that count during congestion: when a class doesn't use its allocation, the other classes can use it.
+      options:
+        a: { en: "PFC pauses one priority on a link to avoid drops caused by congestion. It doesn't divide the bandwidth between the classes." }
+        b: { en: "ECN marks packets so that the senders slow down. It gives no class a guaranteed percentage of the port." }
+        d: { en: "The 802.3x pause stops all the traffic of the link, whatever its class. It guarantees no share." }
+    references:
+      - title: 802.1Qaz – Enhanced Transmission Selection
+        url: https://1.ieee802.org/dcb/802-1qaz/
+
+  # ------------------------------------------------------------------ 2
+  - id: dcid-qz-19-02
+    objective: "1.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A storage team reads that a "lossless" Ethernet class with priority flow control (PFC) will be configured on every hop. The team concludes that no frame of this class can be lost anymore.
+
+        Which cause of loss does PFC really remove?
+    body:
+      options:
+        - { id: a, text: { en: "Frames that a damaged cable corrupts" } }
+        - { id: b, text: { en: "Frames in transit when a link fails" } }
+        - { id: c, text: { en: "Frames larger than the MTU of a hop" } }
+        - { id: d, text: { en: "Frames that arrive when a queue is full" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          PFC is intended to eliminate the loss caused by congestion. Before the queue is full, the device asks its neighbor to stop sending this priority. Losses with another cause remain possible, so the storage protocol and the design must still handle them.
+      options:
+        a: { en: "A corrupted frame is discarded whatever the level of the queues. A pause doesn't repair a cable." }
+        b: { en: "A link failure isn't congestion. The frames on the wire are lost, and redundancy is the answer." }
+        c: { en: "An MTU that is too small on one hop makes the frame unusable there. The answer is one MTU from end to end." }
+    references:
+      - title: 802.1Qbb – Priority-based Flow Control
+        url: https://1.ieee802.org/dcb/802-1qbb/
+
+  # ------------------------------------------------------------------ 3
+  - id: dcid-qz-19-03
+    objective: "1.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A storage cluster uses RoCEv2 with PFC and ECN inside a data center. A copy of its data must go every night to a site 60 km away. The WAN service between the sites supports neither PFC nor ECN, and it can drop packets when it is busy. The copy must complete correctly in spite of these drops, without a collapse of its throughput at each loss.
+
+        What should the design use for the nightly copy?
+    body:
+      options:
+        - { id: a, text: { en: "Replication over TCP, in a class that accepts drops" } }
+        - { id: b, text: { en: "RoCEv2, with a larger PFC headroom on the border switches" } }
+        - { id: c, text: { en: "RoCEv2, in the strict priority queue of the border switches" } }
+        - { id: d, text: { en: "RoCEv2, with the PFC watchdog on the border switches" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The lossless guarantee ends at the first hop without PFC, here the WAN service. TCP sends the lost data again and adapts its rate, so the copy accepts both the drops and the delay. The no-drop class stays inside the data center.
+      options:
+        b: { en: "Headroom absorbs the data in flight after a pause between two neighbors. It can't prevent the drops inside a WAN service that ignores pauses." }
+        c: { en: "Strict priority on the border switches changes nothing in the queues of the provider, and RoCEv2 recovers poorly from a loss." }
+        d: { en: "The watchdog drops the traffic of a blocked no-drop queue. It adds no protection on the WAN." }
+    references:
+      - title: RoCE Storage Implementation over NX-OS VXLAN Fabrics
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/roce-storage-implementation-over-nxos-vxlan-fabrics.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dcid-qz-19-04
+    objective: "1.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Hypervisors connect to Nexus 9000 leaves (NX-OS 10.6) through trunks. They send RoCEv2 in VLAN-tagged frames with DSCP 26 and an 802.1p value of 0. On the leaves, DSCP 26 belongs to the storage class, and PFC is active for priority 3. In tests, the RoCEv2 frames received from the servers aren't assigned to priority 3 for PFC.
+
+        What should the design change?
+    body:
+      options:
+        - { id: a, text: { en: "Set the PFC mode of the leaf ports to on" } }
+        - { id: b, text: { en: "Change the DSCP value of RoCEv2 on the servers" } }
+        - { id: c, text: { en: "Reserve more pause buffer on the leaf ports" } }
+        - { id: d, text: { en: "Set the 802.1p value to 3 on the servers" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          For PFC, Nexus 9000 switches assign the priority of a VLAN-tagged frame from the 802.1p field of the tag. The ingress policy, often based on DSCP, decides only for untagged frames. On trunks, the plan must therefore cover the 802.1p value as well as the DSCP value.
+      options:
+        a: { en: "Mode on enables PFC whatever the neighbor supports. It doesn't change the priority that is read in a tagged frame." }
+        b: { en: "Another DSCP value leaves the tag at 0, and the tag decides the PFC priority of these frames." }
+        c: { en: "The size of the buffer matters after a frame has been assigned to the no-drop priority. The problem is before that." }
+    references:
+      - title: Cisco Nexus 9000 Series NX-OS Quality of Service Configuration Guide, Release 10.6(x) - Configuring Priority Flow Control
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/m-configuring-priority-flow-control.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dcid-qz-19-05
+    objective: "1.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        To keep the policy simple, an engineer proposes PFC without ECN for the RoCEv2 class of a leaf-spine fabric. The fabric has frequent periods of long congestion toward a few storage ports.
+
+        What is the main weakness of this proposal?
+    body:
+      options:
+        - { id: a, text: { en: "Bursts are dropped, because PFC reacts only after a round trip to the sender" } }
+        - { id: b, text: { en: "TCP classes stop too, because a PFC pause applies to the whole link" } }
+        - { id: c, text: { en: "RoCEv2 flows to other ports stop too, because the pauses spread hop by hop" } }
+        - { id: d, text: { en: "Receivers are overloaded, because they must answer each pause with a CNP" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Without ECN, nothing asks the sources to slow down. The congested switch pauses its neighbor, whose buffer fills in turn, and the pauses move back toward the senders. They stop the priority, not one flow, so RoCEv2 flows that never use the congested port are blocked too. With ECN acting first, PFC remains a safety net.
+      options:
+        a: { en: "This describes ECN. PFC acts on the direct neighbor, which is why it absorbs bursts." }
+        b: { en: "The IEEE 802.3x pause stops the whole link. PFC pauses only the priority of the class." }
+        d: { en: "A CNP is the answer to a packet marked by ECN, not to a pause frame." }
+    references:
+      - title: Cisco Data Center Networking Blueprint for AI/ML Applications
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-data-center-networking-blueprint-for-ai-ml-applications.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dcid-qz-19-06
+    objective: "1.5.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An architect reviews the path between the servers and the storage of a RoCEv2 fabric with Nexus 9000 switches. Congestion must not cause a drop on any hop, and the pauses must be generated correctly. The servers and the storage send IP packets of 9,000 bytes. The switches require explicit pause buffer thresholds only for cables longer than 100 m.
+
+        Based on the exhibit, which two corrections does the design need? (Choose two.)
+    exhibits:
+      - id: path
+        title: { en: "Settings of the storage class on the path" }
+        body:
+          en: |
+            ```text
+            Hop               PFC        ECN   MTU of the  Cable to
+                              priority         class       the next hop
+            Server adapter    3          Yes   9,000 (IP)    3 m
+            Leaf 1            3          Yes   9,216        90 m
+            Spine             3          Yes   1,500        90 m
+            Leaf 2            3          Yes   9,216        10 m
+            Storage adapter   4          Yes   9,000 (IP)    -
+            ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Set the PFC priority of the storage adapter to 3" } }
+        - { id: b, text: { en: "Set explicit pause buffer thresholds on the 90 m cables" } }
+        - { id: c, text: { en: "Add IEEE 802.3x pause on the links of the servers" } }
+        - { id: d, text: { en: "Set the MTU of the class on the spine to 9,216" } }
+        - { id: e, text: { en: "Remove ECN on the spine, which isn't a VXLAN endpoint" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          PFC works link by link and needs the same priority on both ends. Between leaf 2 and the storage, priorities 3 and 4 don't match, so the pauses protect nothing there. The MTU of the no-drop class must also match the RoCEv2 traffic on every hop, for correct generation of the pause frames: 1,500 bytes on the spine is too small for packets of 9,000 bytes.
+      options:
+        b: { en: "The stem requires explicit thresholds only above 100 m. Both cables of 90 m are below this limit." }
+        c: { en: "The 802.3x pause stops the whole link and duplicates PFC, which already works between the servers and leaf 1." }
+        e: { en: "The spine can be the congested point. Its marks are what slows the senders before the pauses start, so ECN must stay." }
+    references:
+      - title: RoCE Storage Implementation over NX-OS VXLAN Fabrics
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/roce-storage-implementation-over-nxos-vxlan-fabrics.html
+      - title: Cisco Nexus 9000 Series NX-OS Quality of Service Configuration Guide, Release 10.6(x) - Configuring Priority Flow Control
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/m-configuring-priority-flow-control.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dcid-qz-19-07
+    objective: "1.5.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A converged fabric carries RoCEv2, backups and virtual machines on the same links. The architect assigns one mechanism to each requirement.
+
+        Match each requirement with the mechanism that meets it. One mechanism isn't used.
+    body:
+      reuse: false
+      items:
+        - { id: pfc, text: { en: "Priority flow control (PFC)" } }
+        - { id: ecn, text: { en: "ECN marking" } }
+        - { id: ets, text: { en: "Enhanced transmission selection (ETS)" } }
+        - { id: dcbx, text: { en: "DCBX negotiation" } }
+        - { id: wdog, text: { en: "PFC watchdog" } }
+        - { id: pause, text: { en: "IEEE 802.3x pause" } }
+      targets:
+        - { id: t1, text: { en: "During a short burst, RoCEv2 waits in the previous device; the virtual machines on the link continue" } }
+        - { id: t2, text: { en: "During long congestion, the sources reduce their rate, even three hops away" } }
+        - { id: t3, text: { en: "When all the classes are busy, backups still receive 20 % of the port" } }
+        - { id: t4, text: { en: "A neighbor that announces another no-drop priority is detected on the link" } }
+        - { id: t5, text: { en: "A no-drop queue that a faulty adapter blocks doesn't hold back the rest of the fabric" } }
+    answer:
+      mapping: { t1: pfc, t2: ecn, t3: ets, t4: dcbx, t5: wdog }
+    explanation:
+      correct:
+        en: |
+          PFC holds one priority in the neighbor and leaves the others alone. ECN reaches the sources: the switch marks, the receiver sends a notification, the sender slows down. ETS guarantees a share of the port under load. DCBX exchanges the no-drop priorities between two neighbors, and only an exact match enables PFC in automatic mode. The watchdog drops the packets of a no-drop queue that no longer drains. The 802.3x pause isn't used: it would stop the virtual machines together with the storage.
+    references:
+      - title: Cisco Nexus 9000 Series NX-OS Quality of Service Configuration Guide, Release 10.6(x) - Configuring Priority Flow Control
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/m-configuring-priority-flow-control.html
+      - title: 802.1Qaz – Enhanced Transmission Selection
+        url: https://1.ieee802.org/dcb/802-1qaz/
+
+  # ------------------------------------------------------------------ 8
+  - id: dcid-qz-19-08
+    objective: "1.5.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        The PFC watchdog is enabled on the leaves of a RoCEv2 fabric, with automatic restore. The adapter of one server becomes faulty and sends pause frames without end. An hour later, the adapter is replaced.
+
+        Which five events occur on the leaf, in order? To answer, move the appropriate events from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: restore, text: { en: "The watchdog restores the queue, and its traffic resumes." } }
+        - { id: portdown, text: { en: "The port is shut down until an operator enables it again." } }
+        - { id: stall, text: { en: "The no-drop queue toward the server stops draining." } }
+        - { id: quiet, text: { en: "A complete restore interval passes without pause frames." } }
+        - { id: expire, text: { en: "The watchdog interval ends, and the queue is declared stuck." } }
+        - { id: droptail, text: { en: "The outgoing packets of the no-drop queue are dropped." } }
+        - { id: allclass, text: { en: "The packets of all the classes of the port are dropped." } }
+    answer: { sequence: [stall, expire, droptail, quiet, restore] }
+    explanation:
+      correct:
+        en: |
+          The endless pauses keep the queue from draining. When this lasts longer than the watchdog interval, the switch declares the queue stuck and drops its outgoing packets, so that they no longer fill the buffers of the fabric. As long as pauses arrive, the restore timer starts again. After the adapter is replaced, one restore interval without pauses is enough for the queue to return to service. The watchdog acts on the no-drop queue: the port stays up, and the other classes aren't dropped.
+    references:
+      - title: Cisco Nexus 9000 Series NX-OS Quality of Service Configuration Guide, Release 10.6(x) - Configuring Priority Flow Control
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/m-configuring-priority-flow-control.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dcid-qz-19-09
+    objective: "1.5.1"
+    difficulty: 3
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        Several servers can start to send RoCEv2 to the same storage port at the same moment, each at 100 Gbps. The queue of this port is empty before the burst. ECN must control such a burst alone, without any PFC pause. The exhibit gives the values of the design.
+
+        What is the largest number of servers that can start together?
+    exhibits:
+      - id: values
+        title: { en: "Queue of the storage port" }
+        body:
+          en: |
+            ```text
+            Speed of the storage port               100 Gbps (12.5 KB per µs)
+            ECN marking starts at                     150 KB
+            PFC pause is sent at                    1,000 KB
+            From the first mark until the queue       20 µs
+              stops growing (full rate until then)
+            ```
+    body:
+      options:
+        - { id: a, text: "3" }
+        - { id: b, text: "4" }
+        - { id: c, text: "5" }
+        - { id: d, text: "8" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          With n servers, the queue grows at (n − 1) × 12.5 KB per µs, because the port sends 100 Gbps at the same time. After the first mark at 150 KB, it still grows for 20 µs, which adds (n − 1) × 250 KB. With four servers, the queue reaches 150 + 750 = 900 KB, below the pause level. With five servers, it reaches 1,150 KB and the pauses start.
+      options:
+        a: { en: "Three servers reach 650 KB, so one more can be accepted. This result forgets that the port empties the queue at 100 Gbps during the burst." }
+        c: { en: "Five servers add 1,000 KB after the first mark. This result forgets the 150 KB already in the queue when the marking starts." }
+        d: { en: "Eight servers add 1,750 KB in 20 µs, far more than the 850 KB between the two levels." }
+    references:
+      - title: Cisco Data Center Networking Blueprint for AI/ML Applications
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-data-center-networking-blueprint-for-ai-ml-applications.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dcid-qz-19-10
+    objective: "1.5.1"
+    difficulty: 3
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        The 100 Gbps server ports of a fabric carry RoCEv2, NVMe/TCP, backups and other traffic. The requirements are:
+
+        - RoCEv2 is never dropped because of congestion, and its senders slow down before the pauses start.
+        - Buffer is reserved only for the protocols that can't handle a loss.
+        - During congestion: at least 45 Gbps for RoCEv2, 25 Gbps for NVMe/TCP and 15 Gbps for backups.
+
+        CNP and control traffic use a constant 4 Gbps in the strict priority queue. The percentages apply to the bandwidth that this queue leaves.
+
+        Based on the exhibit, which design meets all the requirements?
+    exhibits:
+      - id: designs
+        title: { en: "Four designs (ND = no-drop class with PFC)" }
+        body:
+          en: |
+            ```text
+            Design  RoCEv2         NVMe/TCP       Backups   Other
+            1       ND, ECN, 48 %  drops, 26 %    16 %      10 %
+            2       ND, ECN, 47 %  drops, 27 %    16 %      10 %
+            3       ND, 47 %       drops, 27 %    16 %      10 %
+            4       ND, ECN, 47 %  ND, 27 %       16 %      10 %
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Design 1" } }
+        - { id: b, text: { en: "Design 2" } }
+        - { id: c, text: { en: "Design 3" } }
+        - { id: d, text: { en: "Design 4" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The shares divide 100 − 4 = 96 Gbps. Design 2 gives RoCEv2 45.12 Gbps, NVMe/TCP 25.92 Gbps and backups 15.36 Gbps, so each minimum is met. RoCEv2 has both PFC, against drops, and ECN, which slows the senders first. NVMe/TCP accepts drops, because TCP sends the lost data again.
+      options:
+        a: { en: "26 % of 96 Gbps is 24.96 Gbps, below the 25 Gbps that NVMe/TCP needs. The share would be enough only on the full 100 Gbps." }
+        c: { en: "Without ECN, nothing slows the RoCEv2 senders before the pauses start." }
+        d: { en: "NVMe/TCP recovers from a loss with TCP. A second no-drop class reserves buffer for a protocol that doesn't need it." }
+    references:
+      - title: Cisco Data Center Networking Blueprint for AI/ML Applications
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-data-center-networking-blueprint-for-ai-ml-applications.html
+      - title: 802.1Qaz – Enhanced Transmission Selection
+        url: https://1.ieee802.org/dcb/802-1qaz/
