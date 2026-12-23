@@ -141,6 +141,7 @@ Set up on 2026-12-22, during the correction passes of wave 11, on the owner's in
 | FIX-sdsi-course (21-28) | 8 chapitres corrigés, 0 problème |
 | FIX-sdsi-course (31-36) | 6 chapitres et 1 quiz corrigés, champ du RGPD rectifié, page de la Commission européenne acceptée, 0 problème |
 | FIX-sdsi-course (41-44) | 4 chapitres et 2 quiz corrigés, 0 problème ; cours SDSI entièrement corrigé |
+| Clôture de la vague 12 | contrôles globaux : content:check 0 erreur, 561 tests réussis, chargement deux fois sans changement au second passage ; docs/SPECS-CISCO-12.md écrit ; vague terminée, tout en brouillon |
 
 ## Review / FIX notes
 - A-sdsi, for the writers: no question on the difference between incident handling and incident response tools, on whether FedRAMP or CMMC is a regulatory or an industry document, or on signatures that could wait (NIST IR 8547 calls their migration urgent too: the stem gives the deciding fact). HIPAA, CMMC, ISO/IEC 27001 and the GDPR text have no page that can be read from here: scope only, given in the stem, or a distractor. A stem on Duo Push says which push (standard, or with proximity verification).
