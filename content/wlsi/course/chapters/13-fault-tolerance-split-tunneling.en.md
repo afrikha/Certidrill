@@ -19,6 +19,7 @@ The function is **enabled by default and can't be disabled**. No command turns i
 - Local switching only, with central or local authentication.
 - The primary and the backup must be in the same **mobility domain**.
 - If the session timer of a centrally authenticated client expires while the access point is standalone, the client needs a full authentication again.
+- The client limit of a WLAN isn't enforced while the access point is standalone.
 
 > **Exam trap.** Controllers in N+1 share no client state. Locally switched clients survive because the *access point* kept them, not because the backup controller knew them.
 

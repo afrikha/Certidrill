@@ -1,4 +1,4 @@
-A company wants its employees to find the office network at home: same SSID, same authentication, same internal applications. **OfficeExtend** does it with an access point that crosses the Internet to join the company's controller. It isn't a new access point mode. It is a FlexConnect access point whose flex profile contains one more line, plus defaults suited to a home: encrypted data, no rogue detection, a local network for the family. This chapter covers objective 1.3.1 on the Catalyst 9800 (IOS XE 17.18). The FlexConnect states are in chapter 11, and the split tunnel ACL is explained in chapter 13.
+A company wants its employees to find the office network at home: same SSID, same authentication, same internal applications. **OfficeExtend** does it with an access point that crosses the Internet to join the company's controller. It isn't a new access point mode. It is a FlexConnect access point whose flex profile contains one more line, plus defaults suited to a home: encrypted data, no rogue detection, a local network for the family. This chapter covers objective 1.3.1 on the Catalyst 9800 (IOS XE 17.18).
 
 <!-- section: what-it-adds | objectives: 1.3.1 -->
 ## What OfficeExtend adds to FlexConnect
@@ -22,7 +22,7 @@ Defaults to know:
 | Local access | Enabled | AP join profile |
 | Rogue detection | Disabled | AP join profile |
 
-The three settings of the join profile apply only to access points in OfficeExtend mode. They have no effect on the others, even with the same join profile.
+The three settings of the join profile apply only to access points in OfficeExtend mode. They have no effect on the others.
 
 > **Exam trap.** On an ordinary access point, the CAPWAP control channel is encrypted, and the data channel isn't by default. With OfficeExtend, both are encrypted without any extra command.
 
@@ -31,11 +31,11 @@ The three settings of the join profile apply only to access points in OfficeExte
 <!-- section: reach-controller | objectives: 1.3.1 -->
 ## Reaching the controller from home
 
-The home router gives the access point a private address and translates its traffic. At the other end, the controller is usually in a DMZ, with a private address translated by the firewall. Three conditions are necessary:
+The home router gives the access point a private address and translates its traffic. At the other end, the controller is usually in a DMZ, behind a firewall that translates its address **one to one**: port address translation doesn't work for the controller. Three conditions are necessary:
 
 1. **The firewall** in front of the controller permits UDP 5246 (control) and UDP 5247 (data) toward the controller's public address.
 2. **The controller announces its public address.** Otherwise the discovery response contains a private address that means nothing at home. This is the `public-ip` command of the wireless management interface.
-3. **The access point knows this address.** The home router won't provide DHCP option 43 or a company DNS name. The address is therefore prepared before shipping.
+3. **The access point knows this address.** The home router won't provide DHCP option 43 or a company DNS name. The address is therefore prepared before shipping, or given by the cloud service *Plug and Play Connect*. This service works only for an access point that is new or reset to its factory settings, and needs the controller's IP address, not a host name.
 
 ```text
 WLC-1(config)# wireless management interface vlan 20
@@ -47,11 +47,13 @@ WLC-1(config-mgmt-interface)# end
 AP-HOME1# capwap ap primary-base WLC-1 203.0.113.10
 ```
 
-Cisco recommends this preparation: with the controller's address already on the access point, the employee only connects the cable. No configuration is needed at home.
+Assign the tags before the first join too: the employee then only connects the cable.
 
-If the same controller also serves office access points inside the company, give the two groups **separate AP join profiles**. One announces the public address, the other the private address.
+With `public-ip`, the controller announces both addresses by default. If it also serves access points inside the company, give the two groups **separate AP join profiles**: `no capwap-discovery private` for the homes, `no capwap-discovery public` for the offices.
 
-> **Exam trap.** A new access point joins on the test bench inside the company, then never joins from home. The bench used the private address, by broadcast or option 43. At home, the access point needs the public address, a rule in the firewall for both ports, and `public-ip` on the controller.
+**Who may join?** The controller can be reached from the Internet, so authorize the access points by serial number **or** by MAC address. If you enable both, the controller expects to find both for each access point.
+
+> **Exam trap.** A new access point joins on the test bench inside the company, then never joins from home. The bench used the private address. At home, the access point needs the public address, a firewall rule for both ports, and `public-ip` on the controller.
 
 <!-- section: configuration | objectives: 1.3.1 -->
 ## Configuration step by step
@@ -77,7 +79,7 @@ WLC-1(config-wireless-flex-profile)# office-extend
 WLC-1(config-wireless-flex-profile)# exit
 ```
 
-**Step 3: the join profile.** These lines confirm the defaults; you can type them to make the choice visible.
+**Step 3: the join profile.** These lines confirm the defaults.
 
 ```text
 WLC-1(config)# ap profile HOME-JOIN
@@ -128,11 +130,10 @@ The access point leaves and joins again with its new role. To remove the functio
 <!-- section: personal-ssid | objectives: 1.3.1 -->
 ## Local access and the personal SSID
 
-The home belongs to the employee, not to the company. With **local access** enabled, the family can use the same access point for its own network:
+With **local access** enabled, the family can use the same access point for its own network:
 
-- The employee opens the web page of the access point, at the address that the home router gave it.
-- The first login uses the default account and forces a change of password.
-- The employee then defines a personal SSID and its security. The access point doesn't broadcast a default personal SSID: until this is done, only the company WLAN is visible.
+- The employee opens the web page of the access point, at the address that the home router gave it. The first login forces a change of password.
+- The employee then defines a personal SSID and its security. In the 17.18 guide, the access point doesn't broadcast a default personal SSID; the 17.3 guide describes one.
 
 | | Company WLAN | Personal SSID |
 | --- | --- | --- |
@@ -140,7 +141,9 @@ The home belongs to the employee, not to the company. With **local access** enab
 | Client address | From the company's DHCP server | From the home network |
 | Traffic | Company tunnel, except what the split ACL permits | Home network and Internet |
 
-`no oeap local-access` disables **three** things together: the web page, the local LAN ports and the personal SSID. A company that forbids personal use has one command to type, but the wired ports also stop.
+`no oeap local-access` disables **three** things together: the web page, the local LAN ports and the personal SSID.
+
+**A company device on a cable.** A wired phone can use the tunnel too, through a **remote LAN** (RLAN). Link an RLAN profile to an RLAN policy in the policy tag, with the port number, then enable the port: `ap name AP-HOME1 lan port-id 1 enable`. On a Catalyst 9105AXW in OfficeExtend mode, only LAN1 and LAN2 can do this. LAN3 is always local.
 
 To erase only the personal SSID of one access point:
 
@@ -156,7 +159,7 @@ Two warnings from Cisco's best practices:
 <!-- section: split-home | objectives: 1.3.1 -->
 ## Split tunneling at home: addresses and URLs
 
-Chapter 13 explains the principle. At home, the usual list is reversed: corporate networks are the exception, and all the rest is local.
+Chapter 13 explains the principle. At home, the usual list is reversed: corporate networks are the exception, and all the rest is local. If the company must inspect DNS, add `deny udp any any eq domain` **before** `permit ip any any`.
 
 **Why translation is needed.** A laptop on `HOMEOFFICE` has the address 10.10.40.25, given by the company. The home printer is 192.168.1.20 and doesn't know how to answer 10.10.40.25. The access point therefore translates the laptop's address to its own home address, 192.168.1.99. The printer answers its neighbor.
 
@@ -173,12 +176,13 @@ WLC-1(config-wireless-flex-profile)# acl-policy HOME-SPLIT
 WLC-1(config-wireless-flex-profile-acl)# urlfilter list HOME-SPLIT
 ```
 
-Here too, `permit` sends traffic directly to the home network and `deny` sends it to the company. The action applies to the **whole list**: you can't permit one URL and deny another. The IP ACL can define what happens to traffic that matches no URL.
+Here too, `permit` sends traffic directly to the home network and `deny` sends it to the company. The action applies to the **whole list**: you can't permit one URL and deny another. The IP ACL gives the path of traffic that matches no URL.
 
 | Limit | Value |
 | --- | --- |
 | URLs in the list | 512 |
-| URLs with a wildcard | 10 |
+| URLs in a list that contains wildcard URLs | 10 in total |
+| Wildcards `*` or `.` alone | Not allowed |
 | URL split tunneling | IPv4 addresses only |
 | Standalone access point | Split tunneling not supported |
 | Mesh | Not supported |
@@ -209,7 +213,7 @@ Tunnel packets Tunnel bytes NAT packets NAT bytes
            214        51360           0         0
 ```
 
-This client sends 214 packets through the tunnel and **none** to the home network. If the employee has just tried to print, the ACL doesn't permit the printer: look for a `deny` that is too broad, or for a home network that uses the same addresses as the company.
+This client sends 214 packets through the tunnel and **none** to the home network. If the employee has just tried to print, look for a `deny` that is too broad, or for a home network that uses the same addresses as the company.
 
 **A slow connection.** The link test measures the DTLS upload speed, the latency and the jitter between the access point and the controller:
 
@@ -218,7 +222,7 @@ WLC-1# ap name AP-HOME1 network-diagnostic
 WLC-1# show flexconnect office-extend diagnostics
 ```
 
-It answers the usual question: is it the Internet line or the Wi-Fi? A poor result points to the line. A good result sends you back to the radio.
+A poor result points to the Internet line. A good result sends you back to the radio.
 
 | Symptom | Look at |
 | --- | --- |
@@ -227,7 +231,7 @@ It answers the usual question: is it the Internet line or the Wi-Fi? A poor resu
 | Company applications work, printer doesn't | Split ACL, name different between the flex and policy profiles |
 | No personal SSID | Not yet defined on the web page, or `no oeap local-access` |
 | Web page and wired ports stopped together | `no oeap local-access` |
-| Joins again and again on an old release | DHCP server of the access point in conflict with the router |
+| Joins again and again, release before 17.3.2 | DHCP server of the access point in conflict with the router |
 
 <!-- section: key-points -->
 ## Key points
@@ -239,3 +243,4 @@ It answers the usual question: is it the Internet line or the Wi-Fi? A poor resu
 - `deny` = to the company, `permit` = local. In a URL list, one action for all the URLs.
 - `no oeap local-access` stops the web page, the LAN ports and the personal SSID.
 - The link test separates a problem of the Internet line from a problem of radio.
+- Authorize access points by serial number or MAC address, not both.

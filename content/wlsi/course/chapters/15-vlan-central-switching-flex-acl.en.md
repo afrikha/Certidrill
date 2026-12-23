@@ -96,12 +96,12 @@ What each part does:
 | `aaa-override` | Accepts the VLAN returned by ISE; without it, everybody stays in `STAFF` |
 | `flex vlan-central-switching` | Permits the exception |
 
-In the web interface, the last two options are *Allow AAA Override* and *VLAN Central Switching*, in the **Advanced** tab of the policy profile.
+In the web interface, the last two options are *Allow AAA Override* and *VLAN Central Switching*, in the **Advanced** tab.
 
 **Restrictions:**
 
 - Not supported with MAC filtering on the WLAN.
-- Not supported when central web authentication is enabled in the flex profile.
+- Not supported when central web authentication is enabled in the flex profile, nor in an auto-anchor deployment.
 - If the policy tag maps several policy profiles, a VLAN meant for central switching must not appear in **any** of them, nor by name in the flex profile. Otherwise it reaches the access points' database, and its traffic becomes local.
 
 Example: a second WLAN is added with VLAN 130 in its policy profile, and the auditors of `CORP` become local. Nobody touched `CORP`.
@@ -138,7 +138,7 @@ WLC-1(config-wireless-policy)# ipv4 acl CORP-ALL
 WLC-1(config-wireless-policy)# no shutdown
 ```
 
-`CONTRACTOR` isn't in the policy profile: ISE returns its name for contractors only. It is in the flex profile so that it is already on the access point when the name arrives. Attaching an ACL to an unused VLAN of the flex profile has the same effect: the ACL reaches the access point.
+`CONTRACTOR` isn't in the policy profile: ISE returns its name for contractors only. It is in the flex profile so that it is already on the access point when the name arrives. Attaching an ACL to an unused VLAN of the flex profile also sends it to the access point. Before you remove a VLAN that looks useless, check that it doesn't carry an ACL.
 
 **Downloadable ACLs (dACL)**, whose content comes from ISE, don't work with FlexConnect local switching. Use an ACL defined on the controller and its **name** in ISE.
 

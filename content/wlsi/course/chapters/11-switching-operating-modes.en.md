@@ -10,7 +10,7 @@ An access point becomes a FlexConnect access point through its **site tag** (`no
 | **Switching** | Client data goes to the controller in the CAPWAP tunnel and enters a VLAN there | The access point puts client data into a VLAN of the site |
 | **Authentication** | The controller handles it and contacts the RADIUS server | The access point handles it, with a RADIUS server that it contacts itself |
 
-The CAPWAP **control** traffic always goes to the controller. "Local" never means that the site has no controller.
+The CAPWAP **control** traffic always goes to the controller.
 
 Three combinations are useful:
 
@@ -27,7 +27,7 @@ Cisco describes local authentication as useful where a branch can't keep at leas
 <!-- section: configure-local-switching | objectives: 1.1.1 -->
 ## Configuring a locally switched WLAN
 
-A group of clinics has a controller in its data center. In each clinic, the access points have their addresses in VLAN 10, and the staff laptops use VLAN 20. The laptops must reach the clinic's own file server without crossing the WAN. ISE, in the data center, authenticates them.
+A group of clinics has a controller and ISE in its data center. In each clinic, the access points use VLAN 10, and the staff laptops VLAN 20. The laptops must reach the clinic's own file server without crossing the WAN.
 
 **The site: flex profile.** It tells the access points which VLANs exist around them.
 
@@ -58,11 +58,13 @@ WLC-1(config-wireless-policy)# no shutdown
 | Central DHCP | Path of DHCP packets | Disabled if the site has its own DHCP server |
 | Central authentication | Who authenticates | Your choice |
 
-**VLAN name or number.** If the policy profile uses a VLAN *name*, the flex profile must contain exactly the same name, because that is where the access point finds the number. One name can thus have a different number at each site. The best practices guide goes further: a VLAN set in the policy profile must also be configured in the flex profile, or the WLAN isn't broadcast. Declare every local VLAN there. A flex profile can hold 16 locally switched VLANs.
+**VLAN name or number.** If the policy profile uses a VLAN *name*, the flex profile must contain exactly the same name, because that is where the access point finds the number. One name can thus have a different number at each site. Declare every local VLAN there: the best practices guide says that the WLAN isn't broadcast if its VLAN is missing in the flex profile. A flex profile can hold 16 locally switched VLANs.
 
 A VLAN used only for *central* switching doesn't belong in the flex profile: the access point doesn't need to know it.
 
 **DHCP relay.** The DHCP server set in the policy profile has no effect on a locally switched WLAN. If the server isn't in the client VLAN, configure the relay (`ip helper-address`) on the gateway of the site.
+
+**NAT-PAT.** Some sites give one address to the access point and none to its clients. Combine `no central switching`, `central dhcp`, `ipv4 dhcp required` and `flex nat-pat` in the policy profile. The controller side supplies the client addresses, and the access point translates them to its own: the network of the site sees nothing else.
 
 <!-- section: trunk-native-vlan | objectives: 1.1.1 -->
 ## The switch port and the native VLAN
@@ -82,14 +84,14 @@ SW1(config-if)# spanning-tree portfast trunk
 - Each **client VLAN** must be allowed on the trunk.
 - A locally switched VLAN given by number doesn't have to exist on the controller.
 
-If every WLAN of the site is centrally switched, no client VLAN reaches the switch port. An access port in the access point's VLAN is then enough.
+If every WLAN of the site is centrally switched, an access port in the access point's VLAN is enough.
 
 > **Exam trap.** After a move from local mode to FlexConnect, clients authenticate but get no IP address. The switch port is often still an access port, or the client VLAN isn't allowed on the trunk. Authentication crosses the native VLAN to the controller; client data uses another VLAN.
 
 <!-- section: connected-standalone | objectives: 1.1.1 -->
 ## Connected and standalone: what survives
 
-A FlexConnect access point that reaches its controller is in **connected** mode. When it loses the controller, it enters **standalone** mode and continues with its last configuration. It tries to find the controller again: it checks its default gateway, repeats discovery, and renews its DHCP address.
+A FlexConnect access point that reaches its controller is in **connected** mode. When it loses the controller, it enters **standalone** mode and continues with its last configuration. To recover, it first checks its default gateway with ARP. If the gateway answers, it goes on looking for the controller. If not, it tries discovery five times, then a DHCP renewal, up to three times. If all this fails, an access point with a static address goes back to this address and reboots.
 
 The Catalyst 9800 guide names five states for a WLAN:
 
@@ -145,7 +147,7 @@ What about VLANs? If the RADIUS server returns a VLAN that the access point does
 | Example sizing, data | 5 access points and 25 clients: 64 kbps, at 300 ms |
 | Example sizing, data and voice | 5 access points and 25 clients: 128 kbps, at 100 ms |
 
-The 100 ms limit is about the path between access point and controller, even when voice packets are switched locally. Local switching removes client data from the WAN, not control and central authentication. A link that is full of backups can therefore push access points into standalone mode, although it never goes down. The answer is a QoS policy for CAPWAP control, not a change of switching mode.
+The 100 ms limit applies even when voice packets are switched locally. Local switching removes client data from the WAN, not control and central authentication. A link that is full of backups can therefore push access points into standalone mode, although it never goes down. The answer is a QoS policy for CAPWAP control, not a change of switching mode.
 
 <!-- section: verify-troubleshoot | objectives: 1.1.1 -->
 ## Verifying and finding the error
