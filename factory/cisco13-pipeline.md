@@ -35,6 +35,7 @@ Set up on 2026-12-23, during the correction passes of wave 12, on the owner's in
 | C-dcid-7 | chapitres 35, 41, 42, 43 (au plus 2 128 mots) ; SCSI et NVMe sur un même fabric Fibre Channel : confirmé par un document Cisco ; cours DCID entièrement écrit (32 chapitres) |
 | Q-dcid-1d | 55 questions, 0 problème ; quelques réponses reposent sur des principes généraux de conception, listées dans le rapport pour la correction ; compléments proposés aux chapitres 18, 19, 110, 113 |
 | Q-dcid-1c | 43 questions, 0 problème ; le guide vPC de Cisco date de 2021 : seuls ses principes sont testés |
+| C-dcit-7 | chapitres 44, 51, 52, 53 (au plus 2 184 mots) ; codes 401 et 403 d'Intersight et de l'APIC : non tranchés, aucune question ne doit en dépendre ; deux lectures de www.cisco.com non isolées, sans effet ; cours DCIT entièrement écrit (31 chapitres) |
 
 ## Review / FIX notes
 - DCID, points not settled, so no question may depend on them until a page settles them: Ethernet mode needed by an FCoE storage port; default resolution (global or local) of a UCS Central policy; a port channel in place of iSCSI multipathing; split brain and distance of synchronous replication (chapter 112 must cite a source); SCSI and NVMe sharing one Fibre Channel fabric.
