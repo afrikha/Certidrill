@@ -1,0 +1,387 @@
+chapter: 110-aci-external-connectivity
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcit-qz-110-01
+    objective: "1.4.6"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A server on Leaf101 can't reach the networks behind an external router. On the border leaf Leaf103, `iping` to the interface address of this router works. The two devices are directly connected.
+
+        What does the successful `iping` prove?
+    body:
+      options:
+        - { id: a, text: { en: "Leaf101 has learned a route to the external networks" } }
+        - { id: b, text: { en: "The link between Leaf103 and the router carries IP" } }
+        - { id: c, text: { en: "The router has a route back to the server subnet" } }
+        - { id: d, text: { en: "The contract permits the traffic of the server" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The test goes from the border leaf to its directly connected neighbor, so it proves only this link and its addresses. The adjacency, the route on Leaf101, the return route and the contract remain to be checked, in this order."
+      options:
+        a: { en: "The test starts on Leaf103. It says nothing about the routing table of Leaf101." }
+        c: { en: "The router answers to the connected address of Leaf103. It needs no route to the bridge domain subnet for that." }
+        d: { en: "The source of the test is the border leaf, not the server. The contract of the EPG isn't tested." }
+    references:
+      - title: "Troubleshoot ACI External Forwarding - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/218046-troubleshoot-aci-external-forwarding.html
+  # ------------------------------------------------------------------ 2
+  - id: dcit-qz-110-02
+    objective: "1.4.6"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An OSPF L3Out to a branch router has just been created. The adjacency doesn't become full, and the APIC shows the two faults of the exhibit.
+
+        What should the engineer compare on the leaf and the router?
+    exhibits:
+      - id: ex1
+        title: { en: "Faults on the border leaf" }
+        body: |
+          ```text
+          F1385  OSPF adjacency is not full, current state Exchange
+          F3592  OSPF interface vlan1 mtu is different than neighbor mtu
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The IDs of the two OSPF areas" } }
+        - { id: b, text: { en: "The hello and the dead intervals" } }
+        - { id: c, text: { en: "The OSPF authentication keys" } }
+        - { id: d, text: { en: "The MTU of the two interfaces" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "F3592 names the cause: the MTU of the interface differs from the MTU of the neighbor. The default MTU of an L3Out interface is 9000, and many routers use 1500. The adjacency then stops in Exchange, as F1385 shows."
+      options:
+        a: { en: "With different areas, the router drops the hellos, so the leaf sees no neighbor in the Exchange state." }
+        b: { en: "Different intervals prevent the neighbor relationship from starting. Exchange comes later." }
+        c: { en: "A wrong key makes the router reject all the OSPF packets, from the first hello." }
+    references:
+      - title: "Troubleshoot ACI OSPF Adjacencies - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/221994-troubleshoot-aci-ospf-adjacencies.html
+  # ------------------------------------------------------------------ 3
+  - id: dcit-qz-110-03
+    objective: "1.4.6"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        On Leaf103, an OSPF neighbor of the VRF `Prod:VRF1` stays in the state `INITIALIZING`. The router IDs are different, no authentication is used, and the ping between the two interfaces works. The exhibit compares the two sides.
+
+        Which change should the engineer make in ACI?
+    exhibits:
+      - id: ex1
+        title: { en: "OSPF settings of the link" }
+        body: |
+          ```text
+          Setting               Leaf103        Router
+          --------------------  -------------  -------------
+          Area                  0.0.0.5        0.0.0.5
+          Area type             Regular        Regular
+          Hello / dead          10 / 40        10 / 40
+          MTU                   1500           1500
+          Network type          BROADCAST      P2P
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Set the point-to-point type in the OSPF interface policy" } }
+        - { id: b, text: { en: "Select the option to ignore the MTU in the OSPF interface policy" } }
+        - { id: c, text: { en: "Add an OSPF interface profile to the logical interface profile" } }
+        - { id: d, text: { en: "Change the OSPF area type of the L3Out from regular to NSSA" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "The network type is the only setting that differs. When the type isn't specified, ACI behaves as on a broadcast network, while routers often use point-to-point on such a link. The OSPF interface policy must contain the type that the router uses."
+      options:
+        b: { en: "The two MTUs are equal. A difference would also stop the adjacency later, in the Exchange state." }
+        c: { en: "Leaf103 shows OSPF settings and a neighbor on the interface, so the profile exists." }
+        d: { en: "The area types match now. A change on one side only would add a second difference." }
+    references:
+      - title: "Troubleshoot ACI OSPF Adjacencies - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/221994-troubleshoot-aci-ospf-adjacencies.html
+  # ------------------------------------------------------------------ 4
+  - id: dcit-qz-110-04
+    objective: "1.4.6"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A BGP L3Out must peer with a provider router between two loopbacks, but the session doesn't come up. The provider has finished the configuration of its side, with a route to the loopback of the leaf. The AS numbers and the peer addresses are correct. The exhibit shows the side of the leaf.
+
+        Which two changes are needed? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Leaf103 and its BGP peer profile" }
+        body: |
+          ```text
+          Item                                        Value
+          ------------------------------------------  ------------------
+          BGP session type                            eBGP
+          Source of the session                       Loopback 10.0.0.3
+          Peer address                                10.0.0.134
+          Peer interface address                      192.0.2.2
+          EBGP Multihop TTL                           1
+          Disable Connected Check                     Not selected
+          Route to 10.0.0.134 in the VRF              None
+          Other routing protocol in the L3Out         None
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Add a contract between the external EPG and an internal EPG" } }
+        - { id: b, text: { en: "Add a static route to 10.0.0.134 with the next hop 192.0.2.2" } }
+        - { id: c, text: { en: "Enable Auto State on the interface toward the provider" } }
+        - { id: d, text: { en: "Raise the EBGP multihop TTL in the BGP peer profile" } }
+        - { id: e, text: { en: "Mark 10.0.0.134/32 as an Export Route Control Subnet" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: "The leaf has no route to the loopback of the peer, so it can't open the TCP session. A static route, or OSPF, must give this route. The peer is also not on a connected subnet: eBGP packets have a TTL of 1 by default, so the multihop TTL must be higher."
+      options:
+        a: { en: "The contract is for the traffic between the EPGs. The BGP session of the border leaf doesn't depend on it." }
+        c: { en: "Auto State decides whether an SVI goes down with its ports. It gives no route to the peer." }
+        e: { en: "This scope announces transit routes to the outside. It installs no route on the leaf." }
+    references:
+      - title: "Cisco Application Centric Infrastructure - ACI Fabric L3Out White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/application-centric-infrastructure/guide-c07-743150.html
+      - title: "Troubleshoot ACI External Forwarding - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/218046-troubleshoot-aci-external-forwarding.html
+  # ------------------------------------------------------------------ 5
+  - id: dcit-qz-110-05
+    objective: "1.4.6"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Leaf103 has a static route to 172.16.40.0/24 through an L3Out SVI. The SVI has a single member port, which is now down after a cable cut. The route is still in the routing table of Leaf103, and the servers still send their traffic there. A second path exists through Leaf104. The L3Out uses the default SVI settings.
+
+        Which setting would have removed the route at the failure?
+    body:
+      options:
+        - { id: a, text: { en: "**Import Route Control Subnet** on the prefix" } }
+        - { id: b, text: { en: "**Advertised Externally** on the subnet of the servers" } }
+        - { id: c, text: { en: "**Auto State** enabled on the SVI of the L3Out" } }
+        - { id: d, text: { en: "A secondary IP address on the SVI of the L3Out" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "Auto State is disabled by default, so the SVI stays up even when all its member ports are down. The next hop remains in a connected subnet, and the static route stays valid. With Auto State, the SVI goes down with its last port, and the route disappears. BFD on the static route is another solution."
+      options:
+        a: { en: "This scope concerns the routes received from a routing protocol when import control is enforced, not the state of a static route." }
+        b: { en: "This scope lets the L3Out announce the bridge domain subnet. It has no effect on a route to the outside." }
+        d: { en: "The shared secondary address is a next hop for the external router. It doesn't change the state of the SVI." }
+    references:
+      - title: "Cisco Application Centric Infrastructure - ACI Fabric L3Out White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/application-centric-infrastructure/guide-c07-743150.html
+  # ------------------------------------------------------------------ 6
+  - id: dcit-qz-110-06
+    objective: "1.4.6"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The factory network 172.16.20.0/24 is behind the L3Out of Leaf103. A second L3Out of the same VRF, on Leaf104, leads to a laboratory. Since last night, the servers on Leaf101 reach only a part of the factory hosts. 172.16.20.200 answers and 172.16.20.10 doesn't. The external EPG of the factory contains 172.16.20.0/24, and its contract permits all the traffic. The exhibit was taken on Leaf101 and on the APIC.
+
+        What is the cause of the failure?
+    exhibits:
+      - id: ex1
+        title: { en: "Routes of Leaf101 and TEP addresses" }
+        body: |
+          ```text
+          Leaf101# show ip route 172.16.20.10 vrf Prod:VRF1
+          172.16.20.0/25, ubest/mbest: 1/0
+              *via 10.0.72.67%overlay-1, [200/20], 09:12:40, bgp-65001, internal, tag 65001
+
+          Leaf101# show ip route 172.16.20.200 vrf Prod:VRF1
+          172.16.20.0/24, ubest/mbest: 1/0
+              *via 10.0.72.64%overlay-1, [200/20], 5d03h, bgp-65001, internal, tag 65001
+
+          TEP addresses found with acidiag fnvread:
+          Leaf103   10.0.72.64
+          Leaf104   10.0.72.67
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Leaf103 has lost its adjacency with the router of the factory" } }
+        - { id: b, text: { en: "The route reflectors don't send the factory routes to Leaf101" } }
+        - { id: c, text: { en: "The external EPG of the factory doesn't classify 172.16.20.10" } }
+        - { id: d, text: { en: "The L3Out on Leaf104 brings 172.16.20.0/25 into the fabric" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "Leaf101 uses the longest prefix. For 172.16.20.10, this is 172.16.20.0/25, whose next hop 10.0.72.67 is Leaf104, the border leaf of the laboratory. The route is nine hours old, which agrees with the start of the problem. The address 172.16.20.200 is outside the /25, so it still uses the route of Leaf103. The engineer must look for the source of the /25 on the laboratory side."
+      options:
+        a: { en: "The /24 is still learned from Leaf103, and one factory host answers through it." }
+        b: { en: "Leaf101 has the /24 of the factory in its routing table, as an internal BGP route." }
+        c: { en: "172.16.20.10 belongs to 172.16.20.0/24, which is in the external EPG. The route already sends the packet to the wrong leaf." }
+    references:
+      - title: "Troubleshoot ACI External Forwarding - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/218046-troubleshoot-aci-external-forwarding.html
+  # ------------------------------------------------------------------ 7
+  - id: dcit-qz-110-07
+    objective: "1.4.6"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A logistics company has three external EPGs in one VRF. The VRF enforces policy, and it has no preferred group and no vzAny contract. Only `Ext-HQ` has a contract with `EPG-App`, and this contract permits all the traffic. All the routes are present in both directions. The exhibit lists all the subnets of the external EPGs.
+
+        Which two external hosts can reach `EPG-App`? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Subnets of the external EPGs" }
+        body: |
+          ```text
+          External EPG   Subnet            Scope
+          -------------  ----------------  ------------------------------------------
+          Ext-HQ         10.0.0.0/8        External Subnets for the External EPG
+          Ext-HQ         10.20.32.0/20     External Subnets for the External EPG
+          Ext-HQ         172.16.0.0/16     Export Route Control Subnet
+          Ext-Branch     10.20.0.0/16      External Subnets for the External EPG
+          Ext-Partner    10.40.0.0/16      External Subnets for the External EPG
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "10.20.47.9" } }
+        - { id: b, text: { en: "10.20.50.9" } }
+        - { id: c, text: { en: "10.40.32.9" } }
+        - { id: d, text: { en: "10.50.20.9" } }
+        - { id: e, text: { en: "172.16.32.9" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: "The leaf classifies an external address by the longest matching prefix of the whole VRF. The prefix 10.20.32.0/20 covers 10.20.32.0 to 10.20.47.255, so 10.20.47.9 belongs to `Ext-HQ`. For 10.50.20.9, only 10.0.0.0/8 matches, and it also belongs to `Ext-HQ`, which has the contract."
+      options:
+        b: { en: "10.20.50.9 is above the range of the /20. Its longest match is 10.20.0.0/16, in `Ext-Branch`, which has no contract." }
+        c: { en: "The longest match is 10.40.0.0/16, in `Ext-Partner`, which has no contract with `EPG-App`." }
+        e: { en: "The scope Export Route Control Subnet announces routes and doesn't classify packets. No other subnet covers this address." }
+    references:
+      - title: "Cisco Application Centric Infrastructure - ACI Fabric L3Out White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/application-centric-infrastructure/guide-c07-743150.html
+      - title: "Troubleshoot ACI External Forwarding - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/218046-troubleshoot-aci-external-forwarding.html
+  # ------------------------------------------------------------------ 8
+  - id: dcit-qz-110-08
+    objective: "1.4.6"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Four OSPF L3Outs, each in its own VRF, must announce one bridge domain subnet each. Their adjacencies are FULL, but no external router learns the subnet. A contract exists between each internal EPG and its external EPG. The engineer collects the evidence on the border leaf switches and the APIC.
+
+        Drag each cause to the evidence that it explains. Two causes are not used.
+    body:
+      reuse: false
+      items:
+        - { id: scope, text: { en: "The subnet isn't **Advertised Externally**" } }
+        - { id: stub, text: { en: "The area doesn't accept external LSAs" } }
+        - { id: mtu, text: { en: "The interfaces have different MTUs" } }
+        - { id: deploy, text: { en: "No leaf has the bridge domain deployed" } }
+        - { id: profile, text: { en: "A `default-export` route profile denies the subnet" } }
+        - { id: import, text: { en: "Import route control is enforced" } }
+      targets:
+        - { id: t1, text: { en: "The border leaf has the subnet with `tag 4294967294`" } }
+        - { id: t2, text: { en: "The border leaf has the subnet without this tag. The L3Out is associated with the bridge domain, but the subnet isn't permitted for redistribution" } }
+        - { id: t3, text: { en: "The subnet is permitted for redistribution into OSPF. The area of the L3Out is a stub area" } }
+        - { id: t4, text: { en: "The border leaf has no route for the subnet. The EPG uses a VMM domain with On Demand, and no VM is connected yet" } }
+    answer:
+      mapping: { t1: scope, t2: profile, t3: stub, t4: deploy }
+    explanation:
+      correct:
+        en: "The tag 4294967294 marks a bridge domain route that isn't Advertised Externally, and the external protocols deny it. Without the tag, the scope is correct. The association is present too, so a deny in the `default-export` route profile remains. A stub area doesn't accept the external LSAs that the redistribution creates. With On Demand and no VM, the EPG and its bridge domain are deployed on no leaf, so the route doesn't exist."
+      options:
+        mtu: { en: "Different MTUs stop an adjacency before FULL. All the adjacencies are FULL here." }
+        import: { en: "Import control filters the external routes that the fabric receives, not the subnets that it announces." }
+    references:
+      - title: "Troubleshoot ACI External Forwarding - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/218046-troubleshoot-aci-external-forwarding.html
+  # ------------------------------------------------------------------ 9
+  - id: dcit-qz-110-09
+    objective: "1.4.6"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        An external router announces 172.16.90.0/24 to Leaf103 with OSPF. The adjacency is FULL, but Leaf101, a leaf without an L3Out, has no route for this prefix. The engineer wants to follow the prefix from the outside to Leaf101 and to stop at the first place where it is missing.
+
+        Which five checks should the engineer make, and in which order?
+    body:
+      count: 5
+      actions:
+        - { id: bgpbl, text: { en: "The BGP table of Leaf103" } }
+        - { id: coop, text: { en: "The COOP database of the spines" } }
+        - { id: ribint, text: { en: "The routing table of the tenant VRF on Leaf101" } }
+        - { id: lsdb, text: { en: "The OSPF database of Leaf103" } }
+        - { id: zoning, text: { en: "The zoning rules of Leaf101" } }
+        - { id: rr, text: { en: "The BGP table of the spines that are route reflectors" } }
+        - { id: ribbl, text: { en: "The routing table of the tenant VRF on Leaf103" } }
+    answer:
+      sequence: [lsdb, ribbl, bgpbl, rr, ribint]
+    explanation:
+      correct:
+        en: "Leaf103 receives the prefix as an LSA, then installs the route, unless import route control stops it. It redistributes the route into MP-BGP, unless an interleak profile filters it. The spines reflect it to the other leaf switches. Leaf101 imports it only if the VRF is deployed there. The first table without the prefix shows which step failed."
+      options:
+        coop: { en: "COOP contains the endpoints that the leaf switches have learned, not the prefixes of an external router." }
+        zoning: { en: "The zoning rules permit or deny packets. They don't explain why a route is missing." }
+    references:
+      - title: "Troubleshoot ACI External Forwarding - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/218046-troubleshoot-aci-external-forwarding.html
+  # ------------------------------------------------------------------ 10
+  - id: dcit-qz-110-10
+    objective: "1.4.6"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        In `Prod:VRF1`, travelers on the Internet use `EPG-Booking` through `Ext-Internet`. An airline, whose hosts are all in 10.60.0.0/16, uses `EPG-Cargo` through `Ext-Airline`, on another L3Out. An audit shows that the airline also reaches `EPG-Booking`, which is forbidden. The exhibit shows the policy.
+
+        Which change stops this access without an effect on the permitted traffic?
+    exhibits:
+      - id: ex1
+        title: { en: "Policy of Prod:VRF1" }
+        body: |
+          ```text
+          External EPG    Subnet (External Subnets for the External EPG)   Contract
+          --------------  -----------------------------------------------  --------------
+          Ext-Internet    0.0.0.0/0                                        C-Booking
+          Ext-Airline     0.0.0.0/0                                        C-Cargo
+
+          Rules with hits for packets from 10.60.4.18
+          Source class            Destination class     Action    Contract
+          ----------------------  --------------------  --------  ----------
+          49153 (Prod:VRF1)       32770 (EPG-Booking)   permit    C-Booking
+          49153 (Prod:VRF1)       32771 (EPG-Cargo)     permit    C-Cargo
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Remove `C-Booking` from `Ext-Internet` and keep the two prefixes" } }
+        - { id: b, text: { en: "Replace 0.0.0.0/0 with 10.60.0.0/16 in `Ext-Airline`" } }
+        - { id: c, text: { en: "Replace 0.0.0.0/0 with 10.60.0.0/16 in `Ext-Internet`" } }
+        - { id: d, text: { en: "Stop the import of the Internet routes on the L3Out of the airline" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "Traffic that is classified by 0.0.0.0/0 gets the class of the VRF, here 49153, and not the class of its external EPG. The two external EPGs are therefore one source, and each one uses the contracts of the other. With 10.60.0.0/16 in `Ext-Airline`, the hosts of the airline get the class of this EPG, which has only `C-Cargo`. The travelers still match 0.0.0.0/0."
+      options:
+        a: { en: "The rule of `C-Booking` would disappear, but the travelers need it to reach `EPG-Booking`." }
+        c: { en: "The airline would then belong to `Ext-Internet` and lose `EPG-Cargo`. The travelers would match the default prefix of `Ext-Airline`." }
+        d: { en: "The classification uses the subnets of the external EPGs in the VRF, not the routes of an L3Out. The packets would keep the class 49153." }
+    references:
+      - title: "Troubleshoot ACI External Forwarding - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/cloud-systems-management/application-policy-infrastructure-controller-apic/218046-troubleshoot-aci-external-forwarding.html
+      - title: "Cisco Application Centric Infrastructure - ACI Fabric L3Out White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/application-centric-infrastructure/guide-c07-743150.html
