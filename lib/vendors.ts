@@ -221,6 +221,8 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "www.isa.org", "digital-strategy.ec.europa.eu", "commission.europa.eu", "www.eiopa.europa.eu",
       // Data center design (DCID): InfiniBand and RoCE (1.2), Fibre Channel speeds (3.3).
       "infinibandta.org", "fibrechannel.org",
+      // Wireless (WLCOR): US and European radio rules (2.1, 2.2), Cisco Spaces setup (4.5), Linux clients (5.3).
+      "www.law.cornell.edu", "www.etsi.org", "spaces.cisco.com", "networkmanager.dev",
     ],
     // Shared hosts are not Cisco's: only the references these exams need count as documentation here
     // (learn.microsoft.com stays Microsoft's and docs.aws.amazon.com AWS's for vendorOfUrl, which localizes them).
@@ -254,6 +256,10 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "tetragon.io": ["/docs/"],
       "infinibandta.org": ["/ibta-specification/", "/about-infiniband/"],
       "fibrechannel.org": ["/roadmap/"],
+      "www.law.cornell.edu": ["/cfr/text/47/"],
+      "www.etsi.org": ["/technologies/"],
+      "spaces.cisco.com": ["/setupguide/"],
+      "networkmanager.dev": ["/docs/"],
       "techdocs.broadcom.com": ["/us/en/vmware-cis/"],
       "fidoalliance.org": ["/specifications/"],
       "opentelemetry.io": ["/docs/"],
@@ -307,7 +313,7 @@ export const VENDORS: Record<VendorKey, Vendor> = {
     // Cisco publishes no partial credit.
     scoring: { multi: "all_or_nothing", dragdrop: "all_or_nothing", command: "per_check", manifest: "per_check" },
     glossary: null,
-    catalogOrder: ["ccst-it", "ccst-net", "ccst-cyber", "ccna", "ccna-auto", "ccna-cyber", "encor", "enarsi", "ensdwi", "ensld", "encc", "enna", "scor", "sise", "sncf", "ssca", "sdsi", "cbrcor", "cbrfir", "dccor", "dcaci", "dcai", "dcit", "dcid", "autocor", "enauto", "dcnauto"],
+    catalogOrder: ["ccst-it", "ccst-net", "ccst-cyber", "ccna", "ccna-auto", "ccna-cyber", "encor", "enarsi", "ensdwi", "ensld", "encc", "enna", "scor", "sise", "sncf", "ssca", "sdsi", "cbrcor", "cbrfir", "dccor", "dcaci", "dcai", "dcit", "dcid", "autocor", "enauto", "dcnauto", "wlcor", "wlsi"],
   },
 };
 
