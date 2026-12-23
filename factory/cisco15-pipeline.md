@@ -165,6 +165,7 @@ Set up on 2026-12-23, during the correction passes of wave 14, on the owner's in
 | FIX-clhct-course-1 (ch. 11–17, 21–23) | dix chapitres corrigés (erreurs ch. 12, 14, 22, 23), 2 questions du quiz 12 reformulées, 0 problème ; à relire d'abord : asserted-id pai (ch. 14), ordre des politiques de file (ch. 17), ports QoS des appareils de salle (ch. 23) |
 | FIX-clcor-course-3 (ch. 31–39, 310) | dix chapitres et cinq questions de quiz corrigés, 0 problème ; neuf chapitres dépassent 2 200 mots (jusqu'à 2 416) ; écart : 2 lectures www.cisco.com non isolées ; à relire d'abord : rôle de connexion (ch. 310), groupe local à None (ch. 33), champs 10.x (ch. 39) |
 | FIX-clhct-course-5 (ch. 51–53, 61–64) | sept chapitres et un quiz corrigés, 0 problème ; chapitres de 2 226 à 2 482 mots ; à relire d'abord : class-of-call (ch. 53, une seule source) et maintenance (ch. 64) |
+| FIX-clhct-bank-apis | 68 questions relues, 7 fichiers corrigés, aucune réponse changée, 0 problème : banque CLHCT entièrement corrigée (682 questions) |
 
 ## Review / FIX notes
 - CLCOR: 41 chapters accepted (telephony starts from zero). Chapter 11 owns the general vocabulary; the other chapters define a term in a few words and refer to it. The order of partitions as a tie-breaker, and the closest match with an urgent pattern, need a page that opens today (A-clcor, section 'Read today'): until then, no question rests on them. The SRND 12 pages open on a landing page: don't cite them.
