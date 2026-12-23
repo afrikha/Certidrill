@@ -5,25 +5,33 @@ difficulty: 2
 status: draft
 stem:
   en: |
-    R2 (IOS XR) is a level 1 and level 2 router in one IS-IS instance, CORE. The level 1 routers of its area have only a default route toward R2. They must also receive the loopbacks of the remote PE routers, and nothing else. The route policy PE-LOOPS accepts exactly these prefixes.
+    R2 (IOS XR) is a level 1 and level 2 router of the IS-IS instance CORE. The loopbacks of the remote PE routers are /32 prefixes inside 10.0.0.0/24, known in level 2. R2 must leak them into level 1, and no other prefix. An engineer will attach the policy PE-LOOPS with `propagate level 2 into level 1 route-policy PE-LOOPS`. The exhibit shows what a policy can contain at this place.
 
-    Where should the engineer use the policy, in the IPv4 address family of CORE?
+    Which content should the policy PE-LOOPS have?
+exhibits:
+  - id: ex1
+    title: { en: "IOS XR guide, attributes and operators for IS-IS (extract)" }
+    body: |
+      ```text
+      Attach point           Attribute     Match   Set
+      inter-area-propagate   destination   in      -
+      ```
 body:
   options:
-    - { id: a, text: { en: "`propagate level 2 into level 1 route-policy PE-LOOPS`" } }
-    - { id: b, text: { en: "`redistribute isis CORE level-1 route-policy PE-LOOPS`" } }
-    - { id: c, text: { en: "`distribute-list route-policy PE-LOOPS in`" } }
-    - { id: d, text: { en: "`default-information originate route-policy PE-LOOPS`" } }
+    - { id: a, text: { en: "`if destination in (10.0.0.0/24 ge 32) then pass endif`" } }
+    - { id: b, text: { en: "`if destination in (10.0.0.0/24) then pass endif`" } }
+    - { id: c, text: { en: "`if tag eq 100 then pass endif`" } }
+    - { id: d, text: { en: "`if destination in (10.0.0.0/24 ge 32) then set isis-metric 20 endif`" } }
 answer: { optionId: a }
 explanation:
   correct:
-    en: "IS-IS copies level 1 prefixes into level 2 by itself, but not the opposite. `propagate level 2 into level 1` starts this route leaking, and the policy chooses the prefixes. The others are dropped by the default action of the policy."
+    en: "IS-IS leaks nothing from level 2 into level 1 by default, and `propagate` starts it. At this place, a policy can only test the destination and accept or drop the prefix. `ge 32` selects the /32 prefixes inside the block, and the default action of the policy drops the others."
   options:
-    b: { en: "`redistribute` works between two separate instances, not between the levels of one." }
-    c: { en: "This filters the routes that R2 installs in its own routing table. It would remove useful routes from R2." }
-    d: { en: "This puts a condition on the announcement of a default route." }
+    b: { en: "Without `ge` or `le`, the entry matches only the prefix 10.0.0.0/24 itself. No /32 would be leaked." }
+    c: { en: "The tag isn't in the list of the attributes that a policy can test at this place." }
+    d: { en: "The condition is right, but the exhibit lists no `set` at this place, so the policy can't change the metric." }
 references:
-  - title: "Routing Command Reference for Cisco NCS 5000 Series Routers - IS-IS Commands [Cisco Network Convergence System 5000 Series]"
-    url: https://www.cisco.com/c/en/us/td/docs/iosxr/ncs5000/routing/b-ncs5000-routing-cli-reference/b-ncs5000-routing-cli-reference_chapter_01.html
-  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing Routing Policy [Cisco ASR 9000 Series Aggregation Services Routers]"
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing Routing Policy [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
     url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-routing-policy.html
+  - title: "Routing Command Reference for Cisco NCS 5000 Series Routers - IS-IS Commands [Cisco Network Convergence System 5000 Series] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/iosxr/ncs5000/routing/b-ncs5000-routing-cli-reference/b-ncs5000-routing-cli-reference_chapter_01.html

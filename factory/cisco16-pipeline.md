@@ -162,6 +162,7 @@ Set up on 2026-12-23, during the correction passes of wave 15, on the owner's in
 | FIX-spri-course-4 (chapitres 41 à 49) | neuf chapitres et trois quiz modifiés, 0 problème ; un écart de lecture www.cisco.com |
 | FIX-spri-course-3 (chapitres 31 à 37) | six chapitres et six quiz modifiés, 0 problème ; un écart de lecture www.cisco.com |
 | FIX-spcor-bank-automation | 165 questions relues, 30 fichiers modifiés (16 dans le contenu), 0 problème |
+| FIX-spcor-bank-networking-2 | 170 questions relues, 65 fichiers modifiés (14 dans le contenu), 0 problème ; deux écarts de lecture www.cisco.com |
 
 ## Review / FIX notes
 - spri 46 à 49 (rapport C-spri-9, « Doubts ») : aucune question sur le choix entre plusieurs couleurs sur IOS XR seul (RFC 9256 ou IOS XE à nommer), sur le mot `name` d'une affinité, sur la commande de disjonction stricte, sur l'annonce des SRLG par IS-IS pour SR-TE ni sur la limite de saut par défaut de l'en-tête SRv6 ; donner la preuve dans l'énoncé pour Tree SID et pour les pannes SRv6 ; H.Insert.Red est propre à l'implémentation, pas à la RFC 8986.
@@ -234,3 +235,4 @@ Set up on 2026-12-23, during the correction passes of wave 15, on the owner's in
 - Correction des chapitres spri 41 à 49 : quatre phrases imprécises corrigées. Relecture humaine : `next-hop-self all` sur IOS XE (ch. 42), sans page Cisco lue.
 - Correction des chapitres spri 31 à 37 : `eq 32` remplacé par `ge 25` (ch. 36), `spri-qz-32-05` réécrite (relecture humaine). Non confirmé : départage par le router ID sur IOS XR (deux pages différentes), forme IPv4 de `bestpath-compare`.
 - Correction de la banque SPCOR, automation : 165 questions relues, 16 corrigées. Réponse non unique corrigée dans `spcor-5c-nc-dd-operations`, `spcor-5c-nf-exporter-disabled` et `spcor-5c-nc-xr-two-lines`. Relecture humaine : les trois questions gNMI sur le brouillon expiré, `spcor-5b-mdt-source-in-wrong-vrf`, `spcor-5c-snmp-cloned-router`, `spcor-5c-nf-addresses-under-labels`.
+- Correction de la banque SPCOR, réseau 2d à 2f : 170 questions relues, 14 modifiées dans le contenu, 13 sources renouvelées. Relecture humaine en premier : `spcor-2f-nsr-only-where-needed`, `spcor-2f-nsr-redundancy-mode` (page IOS XE contradictoire sur NSR et SSO, règle donnée dans l'énoncé), `spcor-2d-attr-third-party-next-hop`, `spcor-2d-rpl-isis-leak-attachment` (réécrite).
