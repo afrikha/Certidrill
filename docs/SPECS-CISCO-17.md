@@ -132,3 +132,24 @@ Puis, pour l'ensemble :
 - `npx vitest run`
 - `npm run seed` sur une base PostgreSQL de test, deux fois, puis suppression de la base.
 - Examen blanc de bout en bout dans l'application, interface en français.
+
+## 6. Critères d'acceptation et résultats
+
+- `content:validate` : 0 problème et 0 avertissement (banque, cours, quiz) ; 580 fichiers pour la banque AITECH, 684 pour la banque WLSD.
+- `check-cert` : 0 problème ; 52 objectifs sur 52 couverts pour AITECH, 38 sur 38 pour WLSD.
+- `check-quiz` : 0 problème, 0 avertissement ; 30 quiz et 300 questions pour chaque certification.
+- Relecture : les 1 264 questions des banques, les 62 chapitres et leurs quiz ont eu une passe de correction.
+- 10 examens simulés par certification :
+  - aucune question répétée dans un examen, aucune manquante ;
+  - questions distinctes vues : 491 sur 580 pour AITECH, 591 sur 684 pour WLSD.
+- `content:check` sur la branche entière : 0 erreur.
+- Tests unitaires : 561 réussis, 52 ignorés.
+- `npm run seed` sur une base de test, supprimée ensuite :
+  - `aitech` se charge avec 6 domaines, 52 objectifs, 580 questions, 31 chapitres, 228 sections et 30 quiz ;
+  - `wlsd` se charge avec 4 domaines, 38 objectifs, 684 questions, 31 chapitres, 229 sections et 30 quiz ;
+  - un nouveau passage ne modifie rien.
+- Aucun identifiant de modèle dans les fichiers de la vague.
+
+Longueur : aucun chapitre ne dépasse la cible de 2 200 mots.
+
+Résultats obtenus le 23/12/2026. L'examen de bout en bout dans l'application n'a pas été lancé.

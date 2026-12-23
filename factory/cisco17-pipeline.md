@@ -145,6 +145,7 @@ Set up on 2026-12-23, during the correction passes of wave 16, on the owner's in
 | FIX-wlsd-course (21-25) | 5 chapitres et 2 explications modifiés, 0 problème |
 | FIX-wlsd-course (41-45) | 5 chapitres et 4 énoncés modifiés, 0 problème |
 | FIX-wlsd-course (11-14) | 4 chapitres et 2 questions modifiés, 0 problème |
+| Clôture de la vague 17 | contrôles, simulation, tests et double chargement réussis ; docs/SPECS-CISCO-17.md écrit ; arrêt sur consigne du propriétaire, pas de vague 18, pas de PR |
 
 ## Review / FIX notes
 - R-cisco-34 (AITECH) : aucun nom de modèle ou d'assistant du commerce ; MCP : outils, ressources et prompts seulement (roots, sampling, logging et sessions retirés ou obsolètes depuis la révision 2026-07-28) ; OWASP édition 2026, jamais de numéro ; aucune date de l'AI Act ; AI RMF 1.0 ; à revoir juste avant publication (aucun cycle de révision publié).
