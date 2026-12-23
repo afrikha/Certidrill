@@ -36,3 +36,4 @@ Set up on 2026-12-23, during the correction passes of wave 12, on the owner's in
 - DCID chapters 21 and 22: the pages disagree on whether a change of Fibre Channel mode always restarts the fabric interconnect; no question on it, and the correction pass checks the wording of the chapters.
 - DCID chapter 17: no question on whether a supervisor failure triggers a stateful or a graceful OSPF restart, nor on BFD during a switchover (pages disagree or are silent).
 - DCIT chapter 17: Cisco notes disagree on whether a VLAN with fault F0467 is still deployed on the port: a question on it shows the show vlan output.
+- DCIT chapter 33: the NPV state strings come only from the SAN-OS 3.x troubleshooting guide. The correction pass looks for them in a 9.x guide; otherwise a question describes the state in words.
