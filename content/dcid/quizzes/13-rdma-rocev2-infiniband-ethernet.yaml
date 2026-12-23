@@ -1,0 +1,364 @@
+chapter: 13-rdma-rocev2-infiniband-ethernet
+questions:
+  - id: dcid-qz-13-01
+    objective: "1.2.4"
+    type: single
+    difficulty: 1
+    status: draft
+    stem:
+      en: |
+        A server team compares TCP sockets with Remote Direct Memory Access (RDMA) for transfers between two servers.
+
+        What does RDMA avoid during a transfer?
+    body:
+      options:
+        - { id: a, text: { en: "The use of a network adapter that supports the function" } }
+        - { id: b, text: { en: "The limit given by the speed of the physical link" } }
+        - { id: c, text: { en: "The copies of the data by the operating systems" } }
+        - { id: d, text: { en: "The preparation of a connection before the transfer" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "With RDMA, the adapters move the data directly between the memories of the two applications. The operating systems don't copy the data, which lowers the latency and the load of the CPUs."
+      options:
+        a: { en: "RDMA needs adapters that support it, at both ends of the transfer." }
+        b: { en: "A 100G link stays a 100G link. RDMA lowers the latency and the CPU load, not this limit." }
+        d: { en: "The connection and the memory areas are still prepared before the first transfer." }
+    references:
+      - title: "RDMA-aware Networks Programming Guide | DOCA SDK Documentation | DOCA"
+        url: https://networking-docs.nvidia.com/doca/archive/3-6-0/rdma-aware-networks-programming-guide
+
+  - id: dcid-qz-13-02
+    objective: "1.2.3"
+    type: single
+    difficulty: 1
+    status: draft
+    stem:
+      en: |
+        A network engineer studies an InfiniBand design and finds no configuration of Priority Flow Control (PFC) in it.
+
+        Why can the links avoid drops due to congestion without PFC?
+    body:
+      options:
+        - { id: a, text: { en: "The sender transmits only what the receiver has announced it can store." } }
+        - { id: b, text: { en: "The subnet manager stops each sender before a receive buffer is full." } }
+        - { id: c, text: { en: "The operating systems detect each lost packet and transmit it again." } }
+        - { id: d, text: { en: "The switches keep one half of each link free for the RDMA traffic." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "The link layer of InfiniBand uses credits. The receiver announces the buffer space that it has, and the sender stays within this limit. This flow control is part of the technology, so nobody has to design a lossless class for it."
+      options:
+        b: { en: "The subnet manager discovers the fabric, assigns addresses and calculates routes. It doesn't control each transmission." }
+        c: { en: "This describes a repair after a loss, not a way to avoid the loss. RDMA also bypasses the operating systems." }
+        d: { en: "No part of the link is kept free. The credits, not a reserve of bandwidth, protect the buffers." }
+    references:
+      - title: "RDMA-aware Networks Programming Guide | DOCA SDK Documentation | DOCA"
+        url: https://networking-docs.nvidia.com/doca/archive/3-6-0/rdma-aware-networks-programming-guide
+      - title: "Subnet Manager | NVIDIA MLNX-OS User Manual"
+        url: https://networking-docs.nvidia.com/mlnxosum/3126200lts/subnet-manager
+
+  - id: dcid-qz-13-03
+    objective: "1.2.1"
+    type: single
+    difficulty: 2
+    status: draft
+    stem:
+      en: |
+        Eight servers in one VLAN exchange data with RoCE version 1. PFC works, but the architect also wants the switches to announce congestion with ECN, so that the senders slow down before links are paused. The switches and the adapters support ECN.
+
+        Why must the design change to RoCEv2 for this function?
+    body:
+      options:
+        - { id: a, text: { en: "ECN works only between servers that are in different VLANs." } }
+        - { id: b, text: { en: "ECN needs an IP header, which RoCE version 1 doesn't have." } }
+        - { id: c, text: { en: "ECN and PFC can't protect the same class of a switch port." } }
+        - { id: d, text: { en: "ECN needs TCP, which transports the data of RoCE version 2." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "A switch signals congestion in the ECN field of the IP header. RoCE version 1 puts the RDMA data directly in Ethernet frames, without an IP header, so there is nothing to mark. RoCEv2 adds UDP and IP headers."
+      options:
+        a: { en: "ECN also works between two servers of the same VLAN, as long as their packets have an IP header." }
+        c: { en: "The two mechanisms are combined in one class: ECN reacts first, and PFC is the safety net." }
+        d: { en: "RoCEv2 uses UDP, not TCP. ECN depends on the IP header, not on the transport protocol." }
+    references:
+      - title: "RDMA over Converged Ethernet | DOCA SDK Documentation | DOCA"
+        url: https://networking-docs.nvidia.com/doca/sdk/RDMA-over-Converged-Ethernet
+      - title: "Cisco Data Center Networking Blueprint for AI/ML Applications - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-data-center-networking-blueprint-for-ai-ml-applications.html
+
+  - id: dcid-qz-13-04
+    objective: "1.2.2"
+    type: single
+    difficulty: 2
+    status: draft
+    stem:
+      en: |
+        An Ethernet fabric carries RoCEv2 in a no-drop class, and office applications over TCP in the default class. To be safe, a colleague proposes to put the office applications in a no-drop class as well.
+
+        Which reason justifies leaving them in the default class?
+    body:
+      options:
+        - { id: a, text: { en: "TCP packets are too large for a no-drop class with PFC." } }
+        - { id: b, text: { en: "TCP traffic bypasses the buffers of the Ethernet switches." } }
+        - { id: c, text: { en: "TCP gives office traffic priority over RoCEv2 on each link." } }
+        - { id: d, text: { en: "TCP detects the lost packets and transmits them again." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "PFC was designed for protocols that depend on delivery without congestion loss. TCP repairs a loss and lowers its rate, so the default class suits it. In a no-drop class, the office traffic could be paused too, and it would gain nothing that it needs."
+      options:
+        a: { en: "The size of the packets isn't the reason. A no-drop class can carry the same packets as the default class." }
+        b: { en: "All the frames use the buffers of the switches, whatever their transport protocol." }
+        c: { en: "TCP gives no priority on a link. The classes and the scheduling of the switches decide it." }
+    references:
+      - title: "802.1Qbb – Priority-based Flow Control"
+        url: https://1.ieee802.org/dcb/802-1qbb/
+
+  - id: dcid-qz-13-05
+    objective: "1.2.3"
+    type: single
+    difficulty: 2
+    status: draft
+    stem:
+      en: |
+        A company plans an isolated GPU cluster. The list of equipment contains InfiniBand switches, an InfiniBand adapter with one port for each GPU, and two subnet managers. The users will send their jobs from the Ethernet network of the company, and the administrators manage the servers from there too.
+
+        What is missing in the list?
+    body:
+      options:
+        - { id: a, text: { en: "Ethernet connections of the servers for users and management" } }
+        - { id: b, text: { en: "A third subnet manager that controls the Ethernet network" } }
+        - { id: c, text: { en: "A no-drop class with PFC and ECN on the InfiniBand switches" } }
+        - { id: d, text: { en: "RoCEv2 adapters that carry the traffic between the GPUs" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "InfiniBand is a separate fabric with its own switches, links and adapters. It connects the GPUs, but the users and the administrators are on Ethernet. The servers therefore need Ethernet connections as well, or the design needs a gateway between the two networks."
+      options:
+        b: { en: "A subnet manager controls an InfiniBand fabric only. Two of them already cover the failure of one." }
+        c: { en: "InfiniBand prevents congestion drops with the credits of its links. PFC is a function of Ethernet." }
+        d: { en: "The InfiniBand adapters already carry the RDMA traffic between the GPUs." }
+    references:
+      - title: "InfiniBand Specification Frequently Asked Questions"
+        url: https://infinibandta.org/ibta-specification/
+      - title: "Introduction | NVIDIA Skyway InfiniBand-to-Ethernet Gateway User Manual"
+        url: https://networking-docs.nvidia.com/skywayhw/introduction
+
+  - id: dcid-qz-13-06
+    objective: "1.2.4"
+    type: dragdrop
+    difficulty: 3
+    status: draft
+    stem:
+      en: |
+        An architect chooses a transport for four projects. No project may buy equipment that its description doesn't mention.
+
+        Drag the transports on the left to the projects on the right. Each transport can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: tcp, text: { en: "TCP over Ethernet" } }
+        - { id: ib, text: { en: "InfiniBand" } }
+        - { id: v1, text: { en: "RoCE version 1" } }
+        - { id: v2def, text: { en: "RoCEv2 in the default class" } }
+        - { id: v2nd, text: { en: "RoCEv2 in a no-drop class with PFC and ECN" } }
+      targets:
+        - { id: t1, text: { en: "Servers in three racks, joined by routed links of the present Nexus fabric. The adapters support every version of RoCE. No CPU copies, and no drops due to congestion." } }
+        - { id: t2, text: { en: "Two servers in one VLAN that will never grow. No CPU copies. Their adapters support only RDMA directly in Ethernet frames." } }
+        - { id: t3, text: { en: "Servers with standard Ethernet adapters. The CPUs have free capacity, and the QoS of the fabric can't change." } }
+        - { id: t4, text: { en: "A new isolated cluster. The plan includes its own switches, new adapters and a subnet manager." } }
+    answer:
+      mapping: { t1: v2nd, t2: v1, t3: tcp, t4: ib }
+    explanation:
+      correct:
+        en: "Routed links need RoCEv2, and the ban on congestion drops needs a no-drop class on the whole path. RDMA directly in Ethernet frames is RoCE version 1, which works inside one VLAN. Standard adapters without RDMA leave TCP, which needs no special class. A subnet manager is an element of an InfiniBand fabric."
+      options:
+        v2def: { en: "The first project could run it, but the default class drops packets during congestion. The adapters of the second project don't support RoCEv2." }
+    references:
+      - title: "RDMA over Converged Ethernet | DOCA SDK Documentation | DOCA"
+        url: https://networking-docs.nvidia.com/doca/sdk/RDMA-over-Converged-Ethernet
+      - title: "Subnet Manager | NVIDIA MLNX-OS User Manual"
+        url: https://networking-docs.nvidia.com/mlnxosum/3126200lts/subnet-manager
+
+  - id: dcid-qz-13-07
+    objective: "1.2.3"
+    type: single
+    difficulty: 3
+    status: draft
+    stem:
+      en: |
+        A company compares two offers for the network between the GPUs of 32 servers with eight GPUs each.
+
+        Based on the exhibit, which argument eliminates the InfiniBand offer?
+    exhibits:
+      - id: ex1
+        title: { en: "Requirements and offers" }
+        body: |
+          ```text
+          R1  The network between GPUs is separate from all the others
+          R2  400 Gbps per GPU, without oversubscription
+          R3  All the networks are operated with one tool, today Nexus Dashboard
+          R4  Congestion causes no drops of RDMA traffic
+
+                            InfiniBand offer         Ethernet offer
+          Adapter ports     256 x 400G               256 x 400G
+          Switches          8 leaves, 4 spines       8 leaves, 4 spines
+          Ports per switch  64 x 400G                64 x 400G
+          Operated with     tool of the supplier     Nexus Dashboard
+          Lossless by       credits on each link     PFC and ECN in one class
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "It adds a set of switch ports that the Ethernet offer saves." } }
+        - { id: b, text: { en: "It gives each GPU less bandwidth than the Ethernet offer." } }
+        - { id: c, text: { en: "It drops RDMA packets, because it has no class with PFC." } }
+        - { id: d, text: { en: "It adds a second tool to the operation of the networks." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "Only R3 separates the two offers. The InfiniBand fabric is operated with the tool of its supplier, while the other networks use Nexus Dashboard. Without R3, both offers would meet the requirements, and the choice would depend on skills, spares and price."
+      options:
+        a: { en: "R1 asks for a separate network in both cases. Each offer has 256 server ports and 12 switches." }
+        b: { en: "Both offers have one 400G port per GPU. Each leaf has 32 server ports and 32 uplinks, so neither is oversubscribed." }
+        c: { en: "InfiniBand prevents congestion drops with the credits of each link. It doesn't need PFC." }
+    references:
+      - title: "InfiniBand Specification Frequently Asked Questions"
+        url: https://infinibandta.org/ibta-specification/
+      - title: "Subnet Manager | NVIDIA MLNX-OS User Manual"
+        url: https://networking-docs.nvidia.com/mlnxosum/3126200lts/subnet-manager
+
+  - id: dcid-qz-13-08
+    objective: "1.2.2"
+    type: ordering
+    difficulty: 3
+    status: draft
+    stem:
+      en: |
+        Five Ethernet designs carry RoCEv2 between servers on different leaf switches. Static ECMP keeps all the packets of a flow on one uplink. Per-packet load balancing spreads a flow evenly over all the uplinks, and the adapters accept packets out of order. No other traffic uses the links. Ignore the protocol overhead.
+
+        Based on the exhibit, put the designs in order, from the lowest to the highest rate that one flow can reach. To answer, move the designs from the list to the answer area and arrange them in the correct order.
+    exhibits:
+      - id: ex1
+        title: { en: "Designs" }
+        body: |
+          ```text
+          Design  Adapters  Uplinks    Load balancing  Flows at the same time
+          A       400G      8 x 100G   per packet      1
+          B       50G       4 x 400G   static ECMP     1
+          C       200G      4 x 400G   static ECMP     1
+          D       400G      8 x 100G   static ECMP     4 on the same uplink,
+                                                       with equal shares
+          E       400G      8 x 100G   static ECMP     1
+          ```
+    body:
+      count: 5
+      actions:
+        - { id: da, text: { en: "Design A" } }
+        - { id: db, text: { en: "Design B" } }
+        - { id: dc, text: { en: "Design C" } }
+        - { id: dd, text: { en: "Design D" } }
+        - { id: de, text: { en: "Design E" } }
+    answer:
+      sequence: [dd, db, de, dc, da]
+    explanation:
+      correct:
+        en: "The slowest element of the path limits a flow. D: four flows share one 100G uplink, 25 Gbps each. B: the adapter limits the flow to 50 Gbps, because RDMA doesn't make a link faster. E: one uplink, 100 Gbps. C: the adapter, 200 Gbps, on a 400G uplink. A: the flow uses the eight uplinks (800 Gbps), so the adapter limits it to 400 Gbps."
+    references:
+      - title: "Cisco Data Center Networking Solutions: Addressing the Challenges of AI/ML Infrastructure - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-addressing-ai-ml-network-challenges.html
+
+  - id: dcid-qz-13-09
+    objective: "1.2.1"
+    type: multi
+    difficulty: 3
+    status: draft
+    stem:
+      en: |
+        A review checks which RoCEv2 flows of a fabric are protected against congestion drops from end to end. The adapters of all the servers use PFC for the no-drop class. Each switch places packets in a class according to their DSCP value, and DSCP 0 goes to the default class everywhere.
+
+        Based on the exhibit, which two flows are protected on their whole path? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Switches and flows" }
+        body: |
+          ```text
+          Switch    Class of DSCP 26   PFC for the no-drop class
+          Leaf 1    no-drop            on all links
+          Leaf 2    no-drop            on all links
+          Leaf 3    default            on all links
+          Spine 1   no-drop            on all links
+          Spine 2   no-drop            not enabled
+
+          Flow   Path                       DSCP
+          F1     Leaf 1, Spine 1, Leaf 2    26
+          F2     Leaf 1, Spine 2, Leaf 2    26
+          F3     Leaf 2, Spine 1, Leaf 3    26
+          F4     Leaf 2, Spine 1, Leaf 1    0
+          F5     Leaf 2 only                26
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Flow F1" } }
+        - { id: b, text: { en: "Flow F2" } }
+        - { id: c, text: { en: "Flow F3" } }
+        - { id: d, text: { en: "Flow F4" } }
+        - { id: e, text: { en: "Flow F5" } }
+    answer: { optionIds: [a, e] }
+    explanation:
+      correct:
+        en: "A lossless path needs three things on every device: the expected marking, the no-drop class for this marking, and PFC on the links. F1 has them on Leaf 1, Spine 1 and Leaf 2. F5 stays on Leaf 2, which has them too, and the adapters at both ends use PFC."
+      options:
+        b: { en: "Spine 2 has the class but doesn't use PFC, so it can't stop its neighbors before its buffer overflows." }
+        c: { en: "Leaf 3 puts DSCP 26 in the default class. PFC on its links protects only the no-drop class." }
+        d: { en: "The switches of the path are correct, but the packets carry DSCP 0 and travel in the default class." }
+    references:
+      - title: "RDMA over Converged Ethernet | DOCA SDK Documentation | DOCA"
+        url: https://networking-docs.nvidia.com/doca/sdk/RDMA-over-Converged-Ethernet
+      - title: "Cisco Data Center Networking Blueprint for AI/ML Applications - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-data-center-networking-blueprint-for-ai-ml-applications.html
+
+  - id: dcid-qz-13-10
+    objective: "1.2.1"
+    type: single
+    difficulty: 3
+    status: draft
+    stem:
+      en: |
+        A film studio connects render servers and an Ethernet storage system to its leaf-spine fabric. All the adapters support RoCE version 1 and RoCEv2.
+
+        Based on the exhibit, which design meets all the requirements?
+    exhibits:
+      - id: ex1
+        title: { en: "Requirements" }
+        body: |
+          ```text
+          R1  Data moves without copies by the CPUs, across routed links
+          R2  Congestion causes no drops of the storage traffic
+          R3  The protection of the storage traffic never pauses the office
+              traffic, which shares the same links
+          R4  The few large storage flows avoid the most loaded uplinks
+          R5  The packets of a burst arrive in order: the adapters treat a
+              change of order as a loss
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "RoCEv2, pause of whole links (802.3x), load balancing by flowlet" } }
+        - { id: b, text: { en: "RoCEv2, PFC for the storage class, load balancing by flowlet" } }
+        - { id: c, text: { en: "RoCEv2, PFC for the storage class, load balancing per packet" } }
+        - { id: d, text: { en: "RoCE version 1, PFC for the storage class, load balancing by flowlet" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "RoCEv2 crosses routed links and moves the data without the operating systems (R1). PFC pauses only the class of the storage traffic (R2 and R3). Dynamic load balancing by flowlet considers the load of the uplinks and moves a flow only in a gap between two bursts, so each burst stays in order (R4 and R5)."
+      options:
+        a: { en: "The 802.3x pause stops all the traffic of a link, so the office traffic is paused too. It fails R3." }
+        c: { en: "The packets of one burst use different uplinks and can arrive out of order. It fails R5." }
+        d: { en: "RoCE version 1 stays in one Layer 2 domain and doesn't cross routed links. It fails R1." }
+    references:
+      - title: "Cisco Data Center Networking Solutions: Addressing the Challenges of AI/ML Infrastructure - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-addressing-ai-ml-network-challenges.html
+      - title: "802.1Qbb – Priority-based Flow Control"
+        url: https://1.ieee802.org/dcb/802-1qbb/
