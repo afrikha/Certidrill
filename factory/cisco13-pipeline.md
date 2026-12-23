@@ -44,6 +44,7 @@ Set up on 2026-12-23, during the correction passes of wave 12, on the owner's in
 | Q-dcid-3a | 43 questions, 0 problème ; règles qu'aucune page ne donne placées dans l'énoncé ; recoupements avec 3b et 3c à vérifier à la correction ; une lecture de www.cisco.com à côté d'une commande locale, sans effet |
 | Q-dcit-1a | 54 questions, 0 problème ; deux phrases des chapitres 12 (next hop) et 13 (propriétaire VRRP) semblent fausses : à corriger ; trois lectures de www.cisco.com à côté d'une commande locale, sans effet |
 | Q-dcid-3b | 50 questions, 0 problème ; cinq questions proches des lots 3a et 2b, listées dans le rapport |
+| Q-dcid-3c | 44 questions, 0 problème ; domaine stockage complet (137 questions) |
 
 ## Review / FIX notes
 - DCID, points not settled, so no question may depend on them until a page settles them: Ethernet mode needed by an FCoE storage port; default resolution (global or local) of a UCS Central policy; a port channel in place of iSCSI multipathing; split brain and distance of synchronous replication (chapter 112 must cite a source); SCSI and NVMe sharing one Fibre Channel fabric.
