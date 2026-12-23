@@ -1,0 +1,496 @@
+chapter: 12-ospf-multiarea-faults
+questions:
+- id: spri-qz-12-01
+  objective: "1.2.1"
+  difficulty: 1
+  status: draft
+  type: single
+  stem:
+    en: |
+      R4 is in area 10 and owns 10.10.16.0/24. R1 is the only ABR between area 10 and area 0, and R3 is the only ABR between area 0 and area 20. On R5, an internal router of area 20, an engineer opens the type 3 LSA of 10.10.16.0/24.
+
+      Which router does the field `Advertising Router` show?
+  body:
+    options:
+    - id: a
+      text:
+        en: "R4, because it owns the network"
+    - id: b
+      text:
+        en: "R1, because it is the first ABR on the way"
+    - id: c
+      text:
+        en: "R3, because it writes the LSA for area 20"
+    - id: d
+      text:
+        en: "R5, because it installs the inter-area route"
+  answer:
+    optionId: c
+  explanation:
+    correct:
+      en: |
+        The type 3 LSA has a new author at each border. R1 originates one into area 0. R3 uses it to calculate its own route, then originates another one into area 20, with its own router ID and its own cost.
+    options:
+      a:
+        en: "R4 describes the network in its own router LSA, which stays inside area 10."
+      b:
+        en: "The type 3 LSA of R1 is flooded in area 0 only. R5 never sees it."
+      d:
+        en: "R5 only uses the LSA to calculate its route. An internal router originates no type 3 LSA."
+  references:
+  - title: "RFC 2328: OSPF Version 2"
+    url: https://www.rfc-editor.org/rfc/rfc2328.txt
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing OSPF"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-ospf.html
+- id: spri-qz-12-02
+  objective: "1.2.2"
+  difficulty: 1
+  status: draft
+  type: single
+  stem:
+    en: |
+      Area 10 contains the networks 10.10.48.0/24 to 10.10.63.0/24. The other areas must receive one route that covers exactly these networks. The ABRs run IOS XR.
+
+      Which line should be configured under area 10 on each ABR?
+  body:
+    options:
+    - id: a
+      text:
+        en: "`range 10.10.32.0 255.255.224.0`"
+    - id: b
+      text:
+        en: "`range 10.10.48.0 255.255.248.0`"
+    - id: c
+      text:
+        en: "`range 10.10.32.0 255.255.240.0`"
+    - id: d
+      text:
+        en: "`range 10.10.48.0 255.255.240.0`"
+  answer:
+    optionId: d
+  explanation:
+    correct:
+      en: |
+        Sixteen consecutive /24 networks, aligned on a multiple of sixteen (48 = 3 x 16), form a /20, whose mask is 255.255.240.0. The block goes from 10.10.48.0 to 10.10.63.255.
+    options:
+      a:
+        en: "This /19 covers 10.10.32.0 to 10.10.63.255: sixteen networks too many."
+      b:
+        en: "This /21 stops at 10.10.55.255 and leaves eight networks outside."
+      c:
+        en: "This /20 covers 10.10.32.0 to 10.10.47.255, the block before the networks of area 10."
+  references:
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing OSPF"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-ospf.html
+- id: spri-qz-12-03
+  objective: "1.2.1"
+  difficulty: 2
+  status: draft
+  type: single
+  stem:
+    en: |
+      R5 is an internal router of area 20. R3, an IOS XR router, is the only ABR of the area. No route policy, range or redistribution exists on R3 or in area 20. The exhibit compares what R3 knows with what R5 has.
+
+      Which area type explains the routes of R5?
+  exhibits:
+  - id: e1
+    title:
+      en: "Routes on R3 and R5"
+    body:
+      en: |
+        ```text
+        Route                                  R3              R5
+        10.10.16.0/24 (from area 10)           Inter-area      Inter-area
+        10.30.4.0/24 (from area 30)            Inter-area      Inter-area
+        203.0.113.0/24 (redistributed, area 0) External E2     Absent
+        0.0.0.0/0                              Absent          Inter-area, via R3
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "Area 20 is configured as `stub` on both routers"
+    - id: b
+      text:
+        en: "Area 20 is `stub no-summary` on R3 and `stub` on R5"
+    - id: c
+      text:
+        en: "Area 20 is configured as `nssa` on both routers"
+    - id: d
+      text:
+        en: "Area 20 has neither `stub` nor `nssa` on both routers"
+  answer:
+    optionId: a
+  explanation:
+    correct:
+      en: |
+        A stub area refuses the external routes and accepts the inter-area ones. The ABR replaces the external routes by a default route in a type 3 LSA, which R5 shows as an inter-area route.
+    options:
+      b:
+        en: "R5 would have the default route only, without 10.10.16.0/24 and 10.30.4.0/24."
+      c:
+        en: "On IOS XR, the ABR sends no default route into an NSSA unless a keyword asks for it."
+      d:
+        en: "The type 5 LSA of 203.0.113.0/24 would enter a normal area, and R3 has no default route to pass on."
+  references:
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing OSPF"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-ospf.html
+  - title: "RFC 2328: OSPF Version 2"
+    url: https://www.rfc-editor.org/rfc/rfc2328.txt
+- id: spri-qz-12-04
+  objective: "1.2.1"
+  difficulty: 2
+  status: draft
+  type: single
+  stem:
+    en: |
+      R8 is a new IOS XR router for an IPv6-only test network. Its interfaces have IPv6 addresses and no IPv4 address. R8 forms no OSPFv3 adjacency, although its neighbors work with each other. The exhibit shows its configuration and a log message.
+
+      What should the engineer do?
+  exhibits:
+  - id: e1
+    title:
+      en: "R8 (IOS XR)"
+    body:
+      en: |
+        ```text
+        router ospfv3 CORE
+         area 10
+          interface Loopback0
+           passive
+          interface GigabitEthernet0/0/0/0
+           network point-to-point
+
+        %OSPFv3-4-NORTRID : OSPFv3 process CORE cannot run
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "Configure a global IPv6 address of the /64 of the neighbor on the interface"
+    - id: b
+      text:
+        en: "Configure a `router-id` in IPv4 format under `router ospfv3`"
+    - id: c
+      text:
+        en: "Configure `router ospf CORE` with the same area on the same interface"
+    - id: d
+      text:
+        en: "Remove `network point-to-point` so that the routers elect a DR"
+  answer:
+    optionId: b
+  explanation:
+    correct:
+      en: |
+        The OSPFv3 router ID is a 32-bit value, also in a network without IPv4. R8 has no IPv4 address from which it could take one and no configured `router-id`, so the process can't run and its interfaces act as passive ones.
+    options:
+      a:
+        en: "OSPFv3 neighbors use link-local addresses. The message names another cause: the process itself doesn't run."
+      c:
+        en: "OSPFv2 carries IPv4 and is a separate process. OSPFv3 doesn't need it."
+      d:
+        en: "The link type isn't the subject of the message, and an election needs a process that runs."
+  references:
+  - title: "Routing Command Reference for Cisco ASR 9000 Series Routers - OSPFv3 Commands"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/routing/command/reference/b-routing-cr-asr9000/ospfv3-commands.html
+- id: spri-qz-12-05
+  objective: "1.2.2"
+  difficulty: 2
+  status: draft
+  type: single
+  stem:
+    en: |
+      The networks 10.10.64.0/24 to 10.10.71.0/24 will be created in area 10 next month. An engineer has already configured both IOS XR ABRs, R1 and R2, as in the exhibit. The adjacencies are up, but no router of area 0 has a route to 10.10.64.0/21.
+
+      What explains this?
+  exhibits:
+  - id: e1
+    title:
+      en: "R1 and R2 (IOS XR), extract"
+    body:
+      en: |
+        ```text
+        router ospf CORE
+         area 0
+          interface GigabitEthernet0/0/0/0
+         area 10
+          range 10.10.64.0 255.255.248.0
+          interface GigabitEthernet0/0/0/1
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "The range is configured under area 10 and belongs under area 0"
+    - id: b
+      text:
+        en: "Two ABRs of the same area can't advertise the same summary"
+    - id: c
+      text:
+        en: "The mask 255.255.248.0 covers only four of the networks"
+    - id: d
+      text:
+        en: "No intra-area route of the ABRs falls inside the range yet"
+  answer:
+    optionId: d
+  explanation:
+    correct:
+      en: |
+        A range is active only when the ABR has at least one intra-area route that it contains. The networks don't exist yet, so the ABRs originate no type 3 LSA for the block. The summary will appear with the first network.
+    options:
+      a:
+        en: "The range belongs under the area that contains the networks, which is area 10."
+      b:
+        en: "Every ABR of the area should have the range. The other areas then choose the ABR with the lowest total cost."
+      c:
+        en: "255.255.248.0 is a /21: 10.10.64.0 to 10.10.71.255, the eight planned networks."
+  references:
+  - title: "RFC 2328: OSPF Version 2"
+    url: https://www.rfc-editor.org/rfc/rfc2328.txt
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing OSPF"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-ospf.html
+- id: spri-qz-12-06
+  objective: "1.2.1"
+  difficulty: 3
+  status: draft
+  type: single
+  stem:
+    en: |
+      Area 20 has one ABR, R3, and will receive R8, a router that redistributes the routes of a partner into OSPF. The other areas must learn these partner routes. The routers of area 20 are small: from the rest of the network, they must receive a default route only, with no prefix of another area and no external route of another ASBR. All the routers run IOS XR.
+
+      Which configuration of area 20 meets these requirements?
+  body:
+    options:
+    - id: a
+      text:
+        en: "`nssa default-information-originate` on R3, `nssa` on the others"
+    - id: b
+      text:
+        en: "`stub no-summary` on R3, `stub` on the others"
+    - id: c
+      text:
+        en: "`nssa no-summary` on R3, `nssa` on the others"
+    - id: d
+      text:
+        en: "`nssa no-summary` on R3, `stub` on the others"
+  answer:
+    optionId: c
+  explanation:
+    correct:
+      en: |
+        An NSSA accepts an ASBR: its routes are type 7 LSAs, which the ABR translates into type 5 LSAs for the other areas. The type 5 LSAs of other ASBRs don't enter. With `no-summary` on the ABR, the inter-area prefixes are replaced by a default route. The internal routers need `nssa` only.
+    options:
+      a:
+        en: "R3 would send a type 7 default route, but the type 3 LSAs of the other areas would still enter."
+      b:
+        en: "The routers would have a default route only, but a stub area can't contain an ASBR: the partner routes would not be advertised."
+      d:
+        en: "The routers must agree on the type of the area. R3 would have no adjacency with the others."
+  references:
+  - title: "RFC 3101: The OSPF Not-So-Stubby Area (NSSA) Option"
+    url: https://www.rfc-editor.org/rfc/rfc3101.txt
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing OSPF"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-ospf.html
+- id: spri-qz-12-07
+  objective: "1.2.1"
+  difficulty: 3
+  status: draft
+  type: multi
+  stem:
+    en: |
+      R1 and R2 are ABRs between area 0 and area 10, a normal area. A double failure cuts area 0 into two parts: R1 is in the west part and R2 in the east part. Each part still has other area 0 routers. Area 10 itself is complete, and R1 and R2 are connected through it. No virtual link, range or policy exists. Users in the west part can't reach the networks of the east part.
+
+      Which two statements are correct? (Choose two.)
+  body:
+    options:
+    - id: a
+      text:
+        en: "R1 has the type 3 LSAs of R2 in area 10 but does not use them"
+    - id: b
+      text:
+        en: "R2 stops working as an ABR because its part of area 0 is isolated"
+    - id: c
+      text:
+        en: "A type 5 LSA from R2 carries the east prefixes to the west part"
+    - id: d
+      text:
+        en: "The internal routers of area 10 still reach the networks of both parts"
+    - id: e
+      text:
+        en: "Changing area 10 to a stub area lets the two parts communicate"
+    choose: 2
+  answer:
+    optionIds:
+    - a
+    - d
+  explanation:
+    correct:
+      en: |
+        An ABR calculates inter-area routes from the type 3 LSAs of area 0 only. R1 receives those of R2 in area 10 and ignores them, so the west part learns nothing from the east. The internal routers of area 10 aren't ABRs: they use the type 3 LSAs of both R1 and R2. A virtual link between R1 and R2 through area 10 would repair the backbone.
+    options:
+      b:
+        en: "R2 still has area 10 and an active area 0 interface, so it remains an ABR."
+      c:
+        en: "Type 5 LSAs carry redistributed routes. An ABR doesn't turn internal prefixes into external ones."
+      e:
+        en: "A stub area doesn't change the rule of the ABR, and it would also forbid the virtual link that can repair area 0."
+  references:
+  - title: "RFC 2328: OSPF Version 2"
+    url: https://www.rfc-editor.org/rfc/rfc2328.txt
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing OSPF"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-ospf.html
+- id: spri-qz-12-08
+  objective: "1.2.1"
+  difficulty: 3
+  status: draft
+  type: dragdrop
+  stem:
+    en: |
+      10.10.16.0/24 is a network of R4, in area 10. R1 is the only ABR between area 10 and area 0, and R3 the only ABR between area 0 and area 20. R5, in area 20, does not use an OSPF route to this prefix. Four different incidents gave this same symptom. The adjacencies were always up.
+
+      Drag the causes on the left to the evidence on the right. Each cause can be used once or not at all.
+  body:
+    reuse: false
+    items:
+    - id: v1
+      text:
+        en: "R5 has a static route to the same prefix"
+    - id: v2
+      text:
+        en: "A policy on R3 filters the LSAs that enter area 20"
+    - id: v3
+      text:
+        en: "R4 does not run OSPF on the interface of this network"
+    - id: v4
+      text:
+        en: "Area 20 is a stub area, without `no-summary`"
+    - id: v5
+      text:
+        en: "R1 has a range with `not-advertise` for this prefix"
+    targets:
+    - id: t1
+      text:
+        en: "R1 has an intra-area route; area 0 has no type 3 LSA for the prefix"
+    - id: t2
+      text:
+        en: "R3 has an inter-area route; area 20 has no type 3 LSA for the prefix"
+    - id: t3
+      text:
+        en: "Area 20 has the type 3 LSA, and R5 has a route to R3"
+    - id: t4
+      text:
+        en: "Neither the router LSA of R4 nor the routing table of R1 contains the prefix"
+  answer:
+    mapping:
+      t1: v5
+      t2: v2
+      t3: v1
+      t4: v3
+  explanation:
+    correct:
+      en: |
+        Follow the prefix from its source. If R4 doesn't advertise it, nothing else can happen. If R1 has the route but area 0 has no LSA, R1 hides the prefix. If R3 has the route but area 20 has no LSA, the fault is on R3. If R5 has a usable LSA, OSPF has done its work, and a source with a better administrative distance, such as a static route, has won.
+    options:
+      v4:
+        en: "A stub area refuses external routes. The type 3 LSAs of the other areas still enter, so R5 would use its OSPF route."
+  references:
+  - title: "RFC 2328: OSPF Version 2"
+    url: https://www.rfc-editor.org/rfc/rfc2328.txt
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing OSPF"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-ospf.html
+- id: spri-qz-12-09
+  objective: "1.2.2"
+  difficulty: 3
+  status: draft
+  type: single
+  stem:
+    en: |
+      R1 and R2 are the ABRs of area 10. Both have `range 10.10.16.0 255.255.252.0` under area 10 and give the summary the cost that RFC 2328 specifies, the highest cost among its components. R3, in area 0, is at cost 10 from R1 and at cost 10 from R2. The exhibit shows the costs of the ABRs to the three networks of the block.
+
+      10.10.18.0/24 fails and disappears from OSPF. Through which ABR does R3 send the packets for 10.10.16.0/24 before and after this failure?
+  exhibits:
+  - id: e1
+    title:
+      en: "Intra-area costs"
+    body:
+      en: |
+        ```text
+        Network          From R1   From R2
+        10.10.16.0/24    10        20
+        10.10.17.0/24    15        25
+        10.10.18.0/24    50        30
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "R1 before, R1 after"
+    - id: b
+      text:
+        en: "R1 before, R2 after"
+    - id: c
+      text:
+        en: "R2 before, R1 after"
+    - id: d
+      text:
+        en: "R2 before, R2 after"
+  answer:
+    optionId: c
+  explanation:
+    correct:
+      en: |
+        Before the failure, the summary costs 50 on R1 and 30 on R2, so R3 compares 60 with 40 and chooses R2. After it, the highest remaining costs are 15 and 25, so R3 compares 25 with 35 and chooses R1. The failure of one network moves the traffic of the others.
+    options:
+      a:
+        en: "This is the best exit for the /24, but R3 sees only the summaries, and before the failure the one from R2 is cheaper."
+      b:
+        en: "This order is reversed: the expensive component of R1 disappears with the failure, so R1 becomes better, not worse."
+      d:
+        en: "The metric of a summary follows its components. Without 10.10.18.0/24, the summary of R1 costs 15 and no longer 50."
+  references:
+  - title: "RFC 2328: OSPF Version 2"
+    url: https://www.rfc-editor.org/rfc/rfc2328.txt
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing OSPF"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-ospf.html
+- id: spri-qz-12-10
+  objective: "1.2.2"
+  difficulty: 3
+  status: draft
+  type: single
+  stem:
+    en: |
+      Area 10 contains only 10.10.16.0/24 to 10.10.23.0/24. Its ABRs, R1 and R2, both have `range 10.10.16.0 255.255.240.0` under area 10. 10.10.26.0/24 is a network of area 30, whose only ABR is R7. A data center has a copy of its servers with the same addresses, and an external default route leads there. When 10.10.26.0/24 fails in area 30, the users of area 0 should reach the copy, but their packets are lost in area 10.
+
+      Which change solves the problem, while area 0 still has a single route from each ABR for the networks of area 10?
+  body:
+    options:
+    - id: a
+      text:
+        en: "Remove the range from R2, and keep the range of R1 as it is"
+    - id: b
+      text:
+        en: "On R1 and R2, replace the range by `range 10.10.16.0 255.255.248.0`"
+    - id: c
+      text:
+        en: "On R1 and R2, add `range 10.10.24.0 255.255.248.0 not-advertise`"
+    - id: d
+      text:
+        en: "On R7, add `range 10.10.26.0 255.255.255.0` under area 30"
+  answer:
+    optionId: b
+  explanation:
+    correct:
+      en: |
+        The /20 covers 10.10.16.0 to 10.10.31.255, twice the size of area 10. While 10.10.26.0/24 exists, its /24 route is the longest match. When it fails, the /20 is still more specific than the default route, so the packets go to R1 or R2, which have no such network. The /21 covers 10.10.16.0 to 10.10.23.255 only, and the default route can then match.
+    options:
+      a:
+        en: "The /20 of R1 would still attract the packets for 10.10.26.0/24, and area 0 would receive eight /24 routes from R2."
+      c:
+        en: "This range hides components that area 10 doesn't have. The /20 would still be advertised and would still match 10.10.26.0/24."
+      d:
+        en: "The range has no component when the network fails, so R7 advertises nothing, and the /20 matches again."
+  references:
+  - title: "RFC 2328: OSPF Version 2"
+    url: https://www.rfc-editor.org/rfc/rfc2328.txt
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing OSPF"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-ospf.html
