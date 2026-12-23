@@ -28,8 +28,10 @@ Set up on 2026-12-23, during the correction passes of wave 14, on the owner's in
 | C-clcor-11 (ch. 63) | Un chapitre, 0 problème ; doute sur la base du pourcentage dans une policy fille ; un écart de lecture sur www.cisco.com |
 | C-clcor-10 (ch. 58, 59, 61, 62) | Quatre chapitres, 0 problème ; seuils de perte, gigue et délai différents selon les pages : toujours dans l’énoncé ; deux écarts de lecture sur www.cisco.com |
 | C-clhct-1 (ch. 00, 11–13) | Quatre chapitres, 0 problème ; synchronisation des groupes : pages Webex contradictoires, pas de question ; espace rétabli dans une expression du ch. 12 |
+| Q-clcor-3b | 50 questions, 0 problème ; priorité de la route list sur le pattern et bascule entre membres documentées seulement dans des guides 4.x ; un écart de lecture sur www.cisco.com |
 
 ## Review / FIX notes
 - CLCOR: 41 chapters accepted (telephony starts from zero). Chapter 11 owns the general vocabulary; the other chapters define a term in a few words and refer to it. The order of partitions as a tie-breaker, and the closest match with an urgent pattern, need a page that opens today (A-clcor, section 'Read today'): until then, no question rests on them. The SRND 12 pages open on a landing page: don't cite them.
 - CLCOR: the partition order as a tie-breaker is settled (12.5 Troubleshooting Guide, see C-clcor-5): a question may use it. Read the section 'Doubts' of the C- reports before you write.
 - CLCOR chapter 25 to correct in the correction pass: section dtmf-negotiation gives the order out-of-band then rtp-nte (CUBE guide); tech note 200412 says that with KPML and NTE both negotiated the gateway uses NTE. No question on the order between KPML and rtp-nte.
+- CLCOR ch. 33 et 34, ajouts facultatifs proposés par Q-clcor-3b (à voir au FIX) : ordre discard, mask, prefix ; modification d’un pattern qui remet à zéro le trunk visé ; Run On All Active Unified CM Nodes.
