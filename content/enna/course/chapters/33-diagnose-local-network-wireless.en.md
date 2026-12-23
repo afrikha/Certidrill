@@ -49,7 +49,7 @@ This comparison comes before any radio setting. Meraki gives [the same advice](h
 | --- | --- | --- | --- |
 | Dana | 100% | 0% | 24 ms |
 
-Dana's traffic crosses this gateway without loss. The gateway forwards packets; it just doesn't answer probes. It's not an incident.
+Dana's traffic crosses this gateway without loss. The gateway forwards packets; it just doesn't answer probes. It's not an incident. The same is true when it answers only some probes: 40% gateway loss with 0% application loss isn't a fault either.
 
 **A physical fault on a wired port** is confirmed on the switch:
 
@@ -60,7 +60,7 @@ SW1# show interfaces GigabitEthernet1/0/14 | include duplex|CRC|output drops
      4127 input errors, 4098 CRC, 0 frame, 0 overrun, 0 ignored
 ```
 
-The port works at 100 Mb/s, although it supports 1000 Mb/s, and [CRC errors](https://www.cisco.com/c/en/us/support/docs/switches/catalyst-6500-series-switches/12027-53.html) accumulate. There is no output drop, so this isn't congestion. Check the cable, then the speed and duplex settings at both ends: a duplex mismatch gives very slow and intermittent connections. On the agent's side, the same user shows a link speed of 100 Mbps where the neighbors show 1 Gbps.
+The port works at 100 Mb/s, although it supports 1000 Mb/s, and [CRC errors](https://www.cisco.com/c/en/us/support/docs/switches/catalyst-6500-series-switches/12027-53.html) accumulate. There is no output drop, so this isn't congestion. Check the speed and duplex settings at both ends: a duplex mismatch gives very slow and intermittent connections. Then change one element at a time (cable, port, device); the fault stays with the bad one. On the agent's side, the same user shows a link speed of 100 Mbps where the neighbors show 1 Gbps.
 
 **No address.** A device must join the network, authenticate, and get an address before any test can run. Find the last step that worked:
 
@@ -70,6 +70,12 @@ The port works at 100 Mb/s, although it supports 1000 Mb/s, and [CRC errors](htt
 | Joined, no address or a self-assigned one | DHCP server or relay, VLAN of the port or SSID, full address pool |
 | Valid address, gateway unreachable | VLAN, gateway, access list |
 | Gateway answers, names don't resolve | DNS (chapter 34) |
+
+Three DHCP details decide many tickets:
+
+- If the server is in another subnet, the [relay](https://www.cisco.com/c/en/us/support/docs/ip/dynamic-address-allocation-resolution/27470-100.html) (`ip helper-address`) belongs on the Layer 3 interface of the **clients'** VLAN, and points to the server.
+- When many visitors [exhaust the pool](https://documentation.meraki.com/Wireless/Troubleshooting_and_Support/Troubleshooting/Wireless_Issue_Resolution_Guide), a shorter lease frees the addresses of absent devices sooner.
+- Capture on both interfaces of the access point. If the Discover leaves by the wired side and no Offer comes back there, the fault is behind the access point, not in the radio.
 
 The Network Access data includes two DHCP metrics: **Time to Offer** and **Failure Count**. If they rise for all the devices of one VLAN, look at the DHCP service or its relay, not at the devices.
 
@@ -83,7 +89,7 @@ The Network Access data includes two DHCP metrics: **Time to Offer** and **Failu
 | **SNR** | Signal minus noise, in dB | Not given by Windows Endpoint Agents |
 | **Retransmission rate** | Share of the frames that had to be sent again | High with a good signal: interference or a busy channel |
 | **Roaming events** | Changes of BSSID, so of access point | Many for a user who doesn't move: unstable |
-| **Channel swap events** | Changes of channel | Can match short interruptions |
+| **Channel swap events** | Changes of channel | Can match short interruptions. Causes: automatic channel selection, or [radar detection](https://documentation.meraki.com/Wireless/Troubleshooting_and_Support/Troubleshooting/Troubleshoot_Wireless_Client_Connection_and_Performance_Issues) (DFS) |
 | **Transmission rate** | Rate reported by the operating system | It's a radio rate, not the useful throughput |
 | **Throughput** | Traffic really exchanged, averaged over five minutes | Low if the user does nothing |
 
@@ -115,7 +121,7 @@ The BSSID table groups the devices by access point. Here is one interval:
 
 | Pattern | Probable cause | Next check or remedy |
 | --- | --- | --- |
-| Low RSSI, low SNR | Distance, obstacle | Coverage: move closer, add or move an access point |
+| Low RSSI, low SNR | Distance, obstacle | Coverage: move closer, add or move an access point. More power helps one direction only: the client may still be too weak for the access point |
 | Good RSSI, low SNR | Noise | Find the source: microwave oven, wireless camera, Bluetooth |
 | Good RSSI, many retransmissions, many clients | Busy channel, co-channel access points | [Channel utilization](https://documentation.meraki.com/Wireless/Troubleshooting_and_Support/Troubleshooting/Tools_for_Troubleshooting_Poor_Wireless_Performance), channel plan |
 | Low RSSI although a nearer access point exists, no roaming | [Sticky client](https://documentation.meraki.com/Wireless/Troubleshooting_and_Support/Troubleshooting/Wireless_Issue_Resolution_Guide) | Minimum bit rate, transmit power |

@@ -9,7 +9,7 @@
 | **Page Load** | A Chromium browser [loads one page](https://docs.thousandeyes.com/product-documentation/browser-synthetics/page-load-tests/when-to-use-a-page-load-test) with all its objects | You need to know which object makes the page slow |
 | **Transaction** | A script plays [several pages and actions](https://docs.thousandeyes.com/product-documentation/browser-synthetics/transaction-tests) in the browser | Login, search, order: the journey matters |
 | **API** | [One or more API calls](https://docs.thousandeyes.com/product-documentation/tests/api-tests), with checks and variables passed between steps | A workflow of API calls, without a page to display |
-| **FTP Server** | Download, upload or list a directory with FTP, FTPS or SFTP | File exchange services |
+| **FTP Server** | Download, upload or list a directory with FTP, FTPS or SFTP | File exchange services. In **List** mode, **Verify content** checks that a file is present |
 
 The tests include each other. A page load or transaction test also gives [HTTP server, agent-to-server and BGP results](https://docs.thousandeyes.com/product-documentation/tests/web-layer-tests). You don't need to create a separate network test to the same target for correlation.
 
@@ -26,6 +26,8 @@ The [times](https://docs.thousandeyes.com/product-documentation/tests/thousandey
 
 - **Response Time** = DNS + Connect + SSL + Wait. This is the time to the first byte.
 - **Total Time** = Response Time + Receive.
+
+This course follows the metrics page. The [HTTP server page](https://docs.thousandeyes.com/product-documentation/tests/http-server-tests) counts the whole request, receive included, in the response time. Look at the phases, and the difference disappears.
 
 | Agent | DNS | Connect | SSL | Wait | Response time | Receive | Total time |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -53,9 +55,9 @@ Oslo and Seoul are both slow, for different reasons. In Oslo, Connect is short, 
 | Follow one request through back-end services | **Enable distributed tracing** |
 | Avoid downloading a large file at each round | **Limit download size** |
 
-**Timeout** and **Target response time** are different. The timeout (5 seconds by default, 60 at most) makes the test fail. The target only marks the round as slow. A server that answers in 7 seconds is *unavailable* with the default timeout, though it does respond. Raise the timeout if the real users wait longer.
+**Timeout** and **Target response time** are different. The timeout (5 seconds by default, 60 at most) makes the test fail. The target only marks the round as slow, which [can also trigger alerts](https://docs.thousandeyes.com/product-documentation/tests/web-layer-tests). A server that answers in 7 seconds is *unavailable* with the default timeout, though it does respond. Raise the timeout if the real users wait longer.
 
-**Verify content** reads the body of the response, and doesn't run JavaScript. If the text appears only after a script runs, use a transaction test.
+**Verify content** reads the body of the response only, and doesn't run JavaScript. (On an Endpoint Agent, it searches the headers too.) If the text appears only after a script runs, use a transaction test.
 
 <!-- section: browser-tests | objectives: 2.3.4 -->
 ## Page load and transaction tests
@@ -87,7 +89,7 @@ An [API test](https://docs.thousandeyes.com/product-documentation/tests/api-test
 The result gives the time of each step, the total transaction time and the completion. Two settings look alike:
 
 - **API Transaction Timeout**: maximum time for the whole sequence. Beyond it, the test fails.
-- **API Target Time for View**: a color in the display. It doesn't trigger alerts.
+- **API Target Time for View**: a color in the display. It doesn't trigger alerts. To be warned, use an alert rule on the metric [API Transaction Time](https://docs.thousandeyes.com/product-documentation/alerts/creating-and-editing-alert-rules/alert-metrics-reference).
 
 With network measurements on, there is **one** measurement per round, to the target of the test. The steps that call another host have no network data of their own.
 
@@ -106,11 +108,11 @@ With a proxy, the proxy resolves the name of the target. An agent-to-server test
 | Part | What it does | Method |
 | --- | --- | --- |
 | **Web App Health** | Scores the web applications you select, per network | Passive: the MX analyzes users' HTTP and HTTPS flows |
-| **WAN Health** | Shows uplinks that are offline, performing poorly or highly used | Uplink statistics: probes to an address, 8.8.8.8 by default |
+| **WAN Health** | Shows uplinks that are offline, performing poorly or [highly used](https://documentation.meraki.com/SASE_and_SD-WAN/MX/Integrations/MI_-_Meraki_Insight/User_Guides/MI_WAN_Health_Overview): from 80 % of the bandwidth configured for the uplink | Uplink statistics: probes to an address, 8.8.8.8 by default |
 | **VoIP Health** | Estimates voice quality from each uplink to the VoIP servers | [Active: ICMP probes every second](https://documentation.meraki.com/SASE_and_SD-WAN/MX/Integrations/MI_-_Meraki_Insight/User_Guides/MI_VoIP_Health_Overview) |
 | **Internet Outages** | Shows provider outages in the world | [Data from ThousandEyes Internet Insights](https://documentation.meraki.com/SASE_and_SD-WAN/MX/Integrations/MI_-_Meraki_Insight/User_Guides/MI_Internet_Outages_Overview) |
 
-**Web App Health.** You choose the applications, from the list or as custom ones by hostname. The [score](https://documentation.meraki.com/SASE_and_SD-WAN/MX/Integrations/MI_-_Meraki_Insight/User_Guides/MI_Web_App_Health_Overview) rests on two thresholds per application: the minimum **goodput per flow** (160 kbps by default) and the maximum **application response time** (3 seconds by default), which excludes network latency. The indicator turns red below 80 %, separately for **LAN**, **WAN** and **server**. For an application with long polling or WebSockets, set the response time to **Ignore**: its long responses are normal.
+**Web App Health.** You choose the applications, from the list or as custom ones by hostname. The [score](https://documentation.meraki.com/SASE_and_SD-WAN/MX/Integrations/MI_-_Meraki_Insight/User_Guides/MI_Web_App_Health_Overview) rests on two thresholds per application: the minimum **goodput per flow** (160 kbps by default) and the maximum **application response time** (3 seconds by default), which excludes network latency. Goodput per flow is the maximum amount of data that one flow could transmit, predicted from latency and loss. It isn't the free bandwidth of the link: 3 % loss can lower it on an almost empty uplink. The indicator turns red below 80 %, separately for **LAN**, **WAN** and **server**. For an application with long polling or WebSockets, set the response time to **Ignore**: its long responses are normal.
 
 One manual threshold applies to all networks. A site on a cellular uplink then raises false alarms. [Smart Thresholds](https://documentation.meraki.com/SASE_and_SD-WAN/MX/Integrations/MI_-_Meraki_Insight/User_Guides/Smart_Threshold_in_Meraki_Insight) learn a value per application **and** per network. You can't mix manual and smart thresholds for the same application.
 
@@ -140,7 +142,7 @@ One manual threshold applies to all networks. A site on a cellular uplink then r
 
 - HTTP Server: one request. Page Load: one page in a browser. Transaction: a scripted journey. API: a chain of calls.
 - Response Time stops at the first byte; Total Time adds Receive. Connect points to the network, Wait to the server.
-- The timeout fails a test; a target time only marks it.
+- The timeout fails a test; a target time only marks it as slow. The API target time never triggers an alert.
 - Verify content doesn't run JavaScript. A code 200 doesn't prove a correct page.
 - Browser tests need BrowserBot, and can use round-robin scheduling.
 - Web App Health is passive and sees only HTTP and HTTPS flows that cross the MX. VoIP Health sends ICMP probes.

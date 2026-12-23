@@ -14,11 +14,11 @@ Neither is enough alone. A prefix can be announced everywhere while a firewall d
 
 Remember three limits:
 
-- **A BGP monitor isn't your agent.** A public monitor shows the AS path seen from its own network. For your own point of view, use a [private BGP monitor](https://docs.thousandeyes.com/product-documentation/tests/bgp-tests/private-bgp-monitoring), which receives the updates of your routers.
+- **A BGP monitor isn't your agent.** A public monitor shows the AS path seen from its own network. For your own point of view, use a [private BGP monitor](https://docs.thousandeyes.com/product-documentation/tests/bgp-tests/private-bgp-monitoring), which receives the updates of your routers. They peer either with a collector hosted by ThousandEyes, from a public address, or with the BGP Route Collector module of an Enterprise Agent, which also accepts private addresses, prefixes and AS numbers.
 - **A path trace shows the forward path.** The answers may come back another way. An agent-to-agent test traces both directions.
 - **BGP describes the path between networks**, not the routers inside an AS.
 
-Network tests collect BGP data for the target's prefix by default. Put the two views on the same time range: that's how the cause and the effect are matched.
+Network tests collect BGP data for the target's prefix by default. Put the two views on the same time range to match cause and effect.
 
 <!-- section: path-change | objectives: 3.1.2 -->
 ## The path has changed
@@ -81,7 +81,12 @@ Routing entry for 198.51.100.0/25
       Route metric is 0, traffic share count is 1
 ```
 
-R1 has the address 10.10.0.1. It also learns `198.51.100.0/24` with BGP, from the correct exit. But a forgotten static route for the first half of that block points to R2, and R2 only has a default route towards R1. Each router follows its table, and the packet goes back and forth. The remedy is to remove the static route.
+R1 has the address 10.10.0.1. It also learns `198.51.100.0/24` with BGP, from the correct exit. But a forgotten static route for the first half of that block points to R2, and R2 only has a default route towards R1. The remedy is to remove the static route.
+
+Two other classic loops:
+
+- **Aggregate without a discard route.** A router receives the traffic for a whole block, but only some subnets exist. Its default route sends the packets for the unused addresses back. A [static route to Null0](https://www.cisco.com/c/en/us/support/docs/ip/ip-routed-protocols/14956-route-to-null-interface.html) for the block, on this router, discards them instead.
+- **Backup static route.** With a higher distance, it is installed only when the main route disappears. If the neighbor sends the prefix back, the loop exists only during the failure.
 
 Two different comparisons are at work, and the exam likes to mix them:
 
@@ -127,7 +132,9 @@ Now interpret combinations:
 
 To locate a flap, look for the link that all the affected monitors share, as you do for loss. In the route visualization, a **solid red** link is newly used and a **dotted red** link has been abandoned. Seen together, they mean that the preferred route has changed.
 
-**Look at every prefix that covers the target.** Suppose that `203.0.113.0/24` and a wider `203.0.112.0/22` are both announced. If the /24 is withdrawn, its reachability falls to 0%. Packets can still follow the /22, perhaps by a slower path. The view lists all the matching prefixes for this reason.
+**Look at every prefix that covers the target.** Suppose that `203.0.113.0/24` and a wider `203.0.112.0/22` are both announced. If the /24 is withdrawn, its reachability falls to 0%. Packets can still follow the /22, perhaps by a slower path.
+
+The opposite case is a black hole: the link that carries the /24 loses everything, but its BGP session stays up. The /24 remains announced, with 100% reachability, and packets keep following it because it's the [longest match](https://www.rfc-editor.org/rfc/rfc4632.html). If the /22 is announced over another, healthy link, withdraw the /24: the traffic moves there.
 
 > **Exam trap.** Reachability 0% for one prefix doesn't prove that the target is unreachable, and reachability 100% doesn't prove that it's reachable. Check the covering prefixes and the agents' loss.
 
@@ -177,7 +184,7 @@ A large delay on a single link doesn't prove a slow cable. If the two routers ar
 - A path trace shows where packets went; BGP shows which routes were announced. Confirm one with the other.
 - A new stable latency level with low jitter and new hops is a reroute. ECMP shows several paths with stable routing.
 - In an AS path, the origin is on the right; repeated numbers are prepending.
-- Repeated addresses and 100% loss are a loop; a loop symbol with a target that answers may be NAT.
+- Repeated addresses and 100% loss are a loop; a loop symbol with a target that answers may be NAT. An aggregate needs a discard route.
 - Longest prefix decides forwarding; administrative distance only chooses between sources of the same prefix.
 - A withdrawal and a new announcement count as two path changes.
 - A withdrawn /24 may be covered by a shorter prefix: check the loss.

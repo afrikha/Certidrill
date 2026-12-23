@@ -42,7 +42,7 @@ Two settings limit the load:
 
 When more tests are assigned than an agent may run, ThousandEyes sorts them. It goes down this list and stops at the first difference:
 
-1. The **Prioritise this test** toggle.
+1. The priority toggle: **Prioritise this test** in a dynamic test, **Prioritise this test for the selected agents** in a scheduled test.
 2. The assignment: named directly, then through a tag, then all agents.
 3. Tests already assigned to this agent.
 4. A tie-breaker, which spreads the tests across the agents and stays the same for a given agent.
@@ -81,7 +81,7 @@ Without data collection, a slow HTTP result has no network layer to compare with
 
 Auto-detect suits laptops, because a hotel network and an office firewall don't block the same packets. TCP is the better fixed choice: many networks block ICMP or give it a low priority, and some VPNs drop it. With TCP, the agent prefers a single connection with selective acknowledgment (SACK); for networks that don't support SACK, it can send up to 10 SYN packets instead.
 
-To check a change at once, use **Run Now** in the scheduled tests view.
+To check at once, use [Run Now](https://docs.thousandeyes.com/product-documentation/end-user-monitoring/viewing-data/endpoint-agent-scheduled-tests-view) in the scheduled tests view: **Without changes** runs the current settings, **With changes** lets you edit them before a single run.
 
 <!-- section: dynamic-tests | objectives: 2.4.1 -->
 ## Dynamic tests: follow the meeting
@@ -131,7 +131,11 @@ Use **Pages** when one page is slow for many users. Use **Sessions** to follow o
 
 Real user tests have no such setting: the proxy is detected from the host.
 
-**VPN.** The agent recognizes supported VPN clients, such as Cisco Secure Client, without configuration. The path view then separates the **underlay** (computer to VPN gateway) from the **overlay** (VPN gateway to application). A full tunnel may hide the underlay, because no traffic is allowed outside the tunnel.
+**VPN.** The agent recognizes supported VPN clients, such as Cisco Secure Client, without configuration. The path view then separates the **underlay** (computer to VPN gateway) from the **overlay** (VPN gateway to application). Three [limits](https://docs.thousandeyes.com/product-documentation/global-vantage-points/endpoint-agents/tests-and-network-integrations/endpoint-agent-vpn-support):
+
+- A full tunnel may hide the underlay, because no traffic is allowed outside the tunnel.
+- The view depends on the product and the protocol. With Zscaler Internet Access, the overlay isn't visible with TCP; some deployments show it with ICMP.
+- The management tunnel of Cisco Secure Client isn't detected as a VPN connection. User tunnels are.
 
 <!-- section: endpoint-scenario | objectives: 2.4.1 -->
 ## A worked case

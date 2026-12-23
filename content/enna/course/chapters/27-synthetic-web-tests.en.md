@@ -83,8 +83,10 @@ await driver.takeScreenshot();
 | Marker | Times one step, visible in the waterfall, usable in alerts and dashboards | One per business step; keep screenshots outside |
 | Wait condition | Continues as soon as the element is there | Prefer it to a fixed sleep, which distorts the timing |
 | Assertion | Fails the test if the result is wrong | Check a text such as the account name |
-| Selector | Finds the button or field | Choose a stable, readable identifier, not a generated one |
+| Selector | Finds the button or field | Choose a stable, readable identifier: not a generated one, and not a visible text that the site translates for another country |
 | Screenshot | Shows the state of the page | One is taken automatically when an error occurs |
+
+A click can also open a [new tab](https://docs.thousandeyes.com/product-documentation/getting-started/getting-started-with-transactions). The script keeps looking in the old one until it changes tab with `driver.switchTo`.
 
 <!-- section: schedule-and-timeouts | objectives: 2.5.1 -->
 ## Interval, timeout and concurrent logins
@@ -118,7 +120,7 @@ With a 30-minute interval and a 5-minute subinterval, there are 6 subintervals. 
 | One browser family, Chromium | A fault that exists only in another browser stays invisible | Real user data, tests by the application team |
 | Follows the script only | A broken page outside the journey stays invisible | Choose journeys by business value |
 | Depends on the user interface | A redesign breaks the script while the application works | Update the script with each release |
-| Chromium versions aren't compatible with one another | A browser upgrade can break a script | Try the newer version in an instant test first |
+| Chromium versions aren't compatible with one another | A browser upgrade can break a script | Duplicate the test and set **Chromium Version** to [Newer when available](https://docs.thousandeyes.com/product-documentation/browser-synthetics/dual-chromium-option/working-with-dual-chromium); the original stays on **Default** |
 | Runs at intervals | A short fault between two rounds may not be seen | Shorter interval, more agents |
 | Multi-factor authentication resists robots | Push approval, hardware keys and biometrics can't be scripted | Chapter 29 |
 | Ordinary files can't be uploaded | The script must generate the file that it uploads | Generated content |

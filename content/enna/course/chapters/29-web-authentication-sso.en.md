@@ -118,7 +118,7 @@ A classic failure follows: when the clocks of the IdP and the application differ
 <!-- section: sso-in-transaction-tests | objectives: 2.6.2 -->
 ## Passing SSO in a test
 
-An HTTP server test sends requests; it fills in no form. For SAML or OpenID Connect with a login page, use a **transaction test**, which drives a browser. The script has three parts:
+An HTTP server test sends requests; it fills in no form. If it [follows redirects](https://docs.thousandeyes.com/product-documentation/tests/http-server-tests), it can even stay green while the application is down: the final 200 comes from the login page of the IdP. For SAML or OpenID Connect with a login page, use a **transaction test**, which drives a browser. The script has three parts:
 
 1. **Open the application.** If the address identifies the company, as `https://acme.example.com` does, the redirect is automatic. Otherwise the script first types the user's e-mail address.
 2. **Log in at the IdP**, by the method that it requests: form, HTTP challenge, one-time code.
@@ -137,7 +137,7 @@ An HTTP server test sends requests; it fills in no form. For SAML or OpenID Conn
 
 Multi-factor authentication exists to prove that a human is there. Don't try to defeat it; ask the identity team. Reasonable requests are a **dedicated test account** with minimal rights, TOTP for this account, or an exemption limited to this account or to the addresses of the agents.
 
-**Page load tests** can pass SSO only in a narrow case: the address identifies the company, and the IdP authenticates with NTLM or Kerberos. A login form needs a transaction.
+**Page load tests** can pass SSO only in a narrow case: the address identifies the company, and the IdP authenticates with Kerberos (or NTLM, while it is supported). A login form needs a transaction.
 
 > **Exam trap.** The test user must approve a push notification. A longer timeout or another agent changes nothing. The answer is another factor for this account (TOTP) or an exemption from the identity team.
 
@@ -190,4 +190,4 @@ If the login takes 6 s and 5 s are spent waiting for `idp.example.org`, the CRM 
 - Error type Authentication points to the token request, not to the API.
 - In SAML, the browser carries the messages; the agent must reach the application and the IdP.
 - Transaction tests pass forms, Kerberos and TOTP; push approval, hardware tokens and WebAuthn need another factor or an exemption.
-- In the waterfall, find the last step that worked.
+- In the waterfall, find the last step that worked. A code 200 from the IdP's login page proves nothing about the application.
