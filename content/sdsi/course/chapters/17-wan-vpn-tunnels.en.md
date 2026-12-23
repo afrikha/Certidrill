@@ -1,4 +1,4 @@
-MPLS, GRE, IPsec, DMVPN and SD-WAN often appear in the same list of answers, as if they competed. They answer different questions. One separates customers on a provider's network, one carries packets, one protects them, one connects many sites on demand, and one chooses paths and applies central policy. A good design often combines two of them. This chapter gives the questions to ask, what each choice leaves unprotected, and how it fails. Tunnels to public clouds are in chapter 18; user access is in chapter 14.
+MPLS, GRE, IPsec, DMVPN and SD-WAN often appear in the same list of answers, but they answer different questions. One separates customers on a provider's network, one carries packets, one protects them, one connects many sites on demand, and one chooses paths and applies central policy. This chapter gives the questions to ask, what each choice leaves unprotected, and how it fails. Tunnels to public clouds are in chapter 18; user access is in chapter 14.
 
 <!-- section: five-questions | objectives: 1.3.1, 1.3.2 -->
 ## Five questions before the technology
@@ -32,14 +32,14 @@ Five sites can be managed by hand. At 140, every new site would touch all the ot
 | **DMVPN** | Many sites, dynamic addresses, direct tunnels between branches on demand | Encryption if IPsec isn't added; path choice by measured application quality |
 | **SD-WAN** | Several transports, path chosen per application, central policy, segments | Control of the transport itself; independence from its control system |
 
-Three families are hidden in this table. MPLS is a **transport** service. GRE and IPsec are **building blocks**. DMVPN and SD-WAN are **architectures** that use these blocks.
+MPLS is a **transport** service, GRE and IPsec are **building blocks**, and DMVPN and SD-WAN are **architectures** that use them.
 
 <!-- section: separation-not-encryption | objectives: 1.3.2 -->
 ## Separation is not encryption
 
-**MPLS.** In a provider's MPLS VPN, one customer can't reach another customer's network, unless there is a configuration error. But [RFC 4364](https://www.rfc-editor.org/rfc/rfc4364.html) states that these methods don't encrypt the data, and don't show whether it was changed on the way. If this is needed, cryptography must be added between the customer's own routers.
+**MPLS.** In a provider's MPLS VPN, one customer can't reach another customer's network, unless there is a configuration error. But [RFC 4364](https://www.rfc-editor.org/rfc/rfc4364.html) states that these methods don't encrypt the data, and don't show whether it was changed on the way. If this is needed, cryptography must be added between the customer's own routers. Encryption between the **provider's** edge routers protects the links between them, but these routers handle the traffic in clear text ([RFC 4111](https://www.rfc-editor.org/rfc/rfc4111.html)).
 
-So "private" on a contract means that others aren't routed to you. It doesn't mean that the provider, or someone who enters its network, can't read the traffic.
+So "private" means that others aren't routed to you, not that the provider can't read the traffic.
 
 | Requirement in the stem | Is MPLS alone enough? |
 | --- | --- |
@@ -49,24 +49,27 @@ So "private" on a contract means that others aren't routed to you. It doesn't me
 | "The provider must not be able to read the content" | No: add encryption, with keys that you hold |
 | "New site open in one week, on any available connection" | Usually no: the provider must build the circuit |
 
-**GRE.** The [GRE specification](https://www.rfc-editor.org/rfc/rfc2784.html) (RFC 2784) says that its security is similar to that of an ordinary IPv4 network. It contains no encryption. GRE has a second effect: a firewall on the path sees one GRE flow, not the packets inside. The RFC suggests ending the tunnel at the firewall when filtering is required.
+**GRE.** The [GRE specification](https://www.rfc-editor.org/rfc/rfc2784.html) (RFC 2784) says that its security is similar to that of an ordinary IPv4 network. It contains no encryption. Its optional *key* only identifies a flow: despite its name, it has [no security function](https://www.rfc-editor.org/rfc/rfc2890.html). GRE has a second effect: a firewall on the path sees one GRE flow, not the packets inside. The RFC suggests ending the tunnel at the firewall when filtering is required.
 
-> **Exam trap.** The word "tunnel" doesn't imply "encrypted". GRE hides the inner packet from simple filters, not from a person who captures the traffic.
+> **Exam trap.** "Tunnel" doesn't imply "encrypted". GRE hides the inner packet from simple filters, not from a capture.
 
 <!-- section: ipsec-choice | objectives: 1.3.1 -->
 ## When site-to-site IPsec is the right answer
 
-IPsec is a standard. It is therefore the natural answer for a **partner with another vendor's equipment**, for a small number of permanent links, or to encrypt between two data centers over any transport.
+IPsec is a standard, so it is the natural answer for a **partner with another vendor's equipment**, or for a few permanent links over any transport.
 
-Its limits decide many questions:
+These points decide many questions:
 
 - **Scale.** Each pair of sites needs its tunnel, its keys and its monitoring.
 - **What crosses.** A tunnel defined by pairs of subnets protects unicast traffic between them. A routing protocol or multicast needs a tunnel interface or GRE.
 - **The end of the tunnel.** IPsec protects between the two gateways. Behind them, the traffic is clear, and an infected partner server uses the tunnel like a healthy one. Filter what leaves the tunnel.
-- **Authentication.** NIST's [IPsec guide](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-77r1.pdf) (SP 800-77) warns that everyone who knows a shared group key can impersonate the other members. For many sites, use certificates.
-- **Leaks.** SP 800-77 also describes a routing risk: if routing changes, packets can avoid the IPsec device and leave **unencrypted**. Block the clear path, so that a failure stops the traffic instead of exposing it.
+- **Authentication.** NIST's [IPsec guide](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-77r1.pdf) (SP 800-77) warns that whoever knows a shared group key can impersonate the other members. For many sites, use certificates.
+- **Settings.** The same guide prefers IKEv2, rejects the aggressive mode of IKEv1, and recommends Diffie-Hellman groups 14 to 21. With **perfect forward secrecy**, each renewal of the keys makes a new Diffie-Hellman exchange, so the secret of one exchange doesn't expose the others.
+- **What the path sees.** Tunnel mode hides the real addresses and ports behind those of the gateways, and padding can hide the size of the packets. ESP can also protect integrity alone, and crosses NAT inside UDP. AH protects the IP addresses, so [NAT breaks it](https://www.rfc-editor.org/rfc/rfc3715.html).
+- **Overlapping networks.** A host considers an address of its own range as local, so the packet never reaches the tunnel. Translate [both sides](https://www.cisco.com/c/en/us/support/docs/security/asa-5500-x-series-firewalls/211275-Configuration-Example-of-ASA-VPN-with-Ov.html) to unused ranges, and use these ranges in the tunnel policy.
+- **Leaks.** If routing changes, says SP 800-77, packets can avoid the IPsec device and leave **unencrypted**. Block the clear path, so that a failure stops the traffic.
 
-That last point is a design decision. If the requirement says "never in clear", the tunnel must fail closed. If it says "the site must keep working", define which traffic may use another path.
+If the requirement says "never in clear", the tunnel must fail closed. If it says "the site must keep working", define which traffic may use another path.
 
 <!-- section: many-sites | objectives: 1.3.1, 1.3.2 -->
 ## Many sites: DMVPN or SD-WAN
@@ -75,7 +78,9 @@ That last point is a design decision. If the requirement says "never in clear", 
 
 - branches may have dynamic public addresses: they register with the hub;
 - the hub's configuration doesn't grow with each new branch;
-- two branches build a direct tunnel when they have traffic, and remove it later.
+- when a branch has traffic for another one, it asks the hub for the public address of this branch, builds a direct tunnel, and removes it later.
+
+If a central device must inspect the traffic between branches, use the [hub-and-spoke model](https://www.cisco.com/c/en/us/products/collateral/security/dynamic-multipoint-vpn-dmvpn/data_sheet_c78-468520.html): everything passes through the hub. To keep a few groups apart, give each one its own DMVPN, with its tunnel interface in the routing table (VRF) of the group.
 
 **SD-WAN** separates the control of the network from the forwarding of data. NIST SP 800-215 names its common features: any transport (MPLS, broadband, cellular), a path chosen according to the application and the state of the network, and central management that authenticates new equipment. In [Cisco Catalyst SD-WAN](https://www.cisco.com/c/en/us/td/docs/routers/sdwan/configuration/security/ios-xe-17/security-book-xe/security-overview.html), data travels in IPsec tunnels, and controllers distribute the keys instead of a negotiation between each pair of sites.
 
@@ -87,9 +92,9 @@ That last point is a design decision. If the requirement says "never in clear", 
 | Segments and policy changed centrally for hundreds of sites | Work on each router, or automation | Yes |
 | No dependence on an external control system | Yes: the hubs are yours | Controllers are needed; check where they may be hosted |
 
-**Direct internet access** is often the reason to move to SD-WAN: branches reach SaaS without a detour. It also changes the security design. Each branch becomes an internet edge. Without a firewall in the branch router or a cloud security service (chapter 14), the change improves performance and opens a hole.
+**Direct internet access** is often the reason to move to SD-WAN: branches reach SaaS without a detour. It also changes the security design. Each branch becomes an internet edge. It needs a firewall in the branch router or a cloud security service (chapter 14).
 
-> **Exam trap.** SD-WAN isn't a complete security solution. Encryption between sites doesn't inspect the traffic, and doesn't protect a branch that goes directly to the internet.
+> **Exam trap.** SD-WAN isn't a complete security solution. Encryption between sites doesn't inspect the traffic, or protect what goes directly to the internet.
 
 <!-- section: failure-modes | objectives: 1.3.1, 1.3.2 -->
 ## How each design fails
@@ -97,15 +102,15 @@ That last point is a design decision. If the requirement says "never in clear", 
 | Design | Failure | Effect | Design answer |
 | --- | --- | --- | --- |
 | MPLS only | Provider outage or slow delivery | Sites isolated or late | A second transport, with encryption |
-| GRE | Far end lost while the route to it remains | Traffic sent into a dead tunnel | Routing protocol over the tunnel |
+| GRE | Far end lost while the route to it remains | Traffic sent into a dead tunnel | [Keepalives](https://www.cisco.com/c/en/us/support/docs/ip/generic-routing-encapsulation-gre/63760-gre-keepalives-63760.html), or a routing protocol over the tunnel |
 | IPsec | Expired certificate, different settings on the two sides | Tunnel down | Expiry alerts; documented common settings |
 | DMVPN | Hub lost | No new registrations or lookups through it; hub traffic cut | Two hubs in different places |
 | DMVPN | Both branches behind port address translation | No direct tunnel between them | Size the hub for this traffic |
 | SD-WAN | Controllers unreachable | Forwarding continues with the last known information, for a limited time | Controllers in several places; know the timer |
-| Any tunnel | Added headers | Large packets are fragmented or lost | Plan the packet size |
+| Any tunnel | Added headers | Large packets are fragmented, or [lost](https://www.cisco.com/c/en/us/support/docs/ip/generic-routing-encapsulation-gre/25885-pmtud-ipfrag.html) if a filter blocks the ICMP messages that tell the sender | Lower MTU and TCP segment size on the tunnel |
 | Any tunnel | Stolen branch router | Entry into the network | One certificate per device, fast revocation |
 
-For SD-WAN, Cisco calls this behavior [graceful restart](https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/routing/routing-configuration-guide/OMP-routing-protocol-ref/omp-graceful-restart.html): routers use cached routes and keys until a timer ends.
+For SD-WAN, Cisco calls this behavior [graceful restart](https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/routing/routing-configuration-guide/OMP-routing-protocol-ref/omp-graceful-restart.html): routers use cached routes and keys until a timer ends. Its manager also gives each router a [state](https://www.cisco.com/c/en/us/td/docs/solutions/CVD/SDWAN/cisco-sdwan-controller-cert-deploy-guide.html): *Valid* joins the overlay, *Staging* connects to the control components but forwards no traffic, *Invalid* is refused. Mark a stolen router Invalid, then send the list to the controllers.
 
 <!-- section: decision-table | objectives: 1.3.1, 1.3.2 -->
 ## Decision table
@@ -120,7 +125,7 @@ For SD-WAN, Cisco calls this behavior [graceful restart](https://www.cisco.com/c
 | Guaranteed delay, no encryption rule, few changes | MPLS VPN | Service commitment |
 | MPLS must stay, and data must be encrypted | IPsec, DMVPN or SD-WAN **over** MPLS | The overlay protects, the transport guarantees |
 
-The last line is the most common real design: the question isn't "MPLS or SD-WAN", but which overlay runs on which transports.
+In the last line, the question isn't "MPLS or SD-WAN", but which overlay runs on which transports.
 
 <!-- section: worked-example | objectives: 1.3.1, 1.3.2 -->
 ## Worked example: a pharmacy chain
@@ -143,16 +148,16 @@ R6  A wholesaler with another vendor's firewall reaches one order server
 | DMVPN with IPsec on both links | Meets R1, R2 and R3; fails R4 without an added function, and R5 is configured site by site |
 | **SD-WAN with IPsec on both links, and one IPsec tunnel to the wholesaler** | **Meets all six** |
 
-**Choice.** MPLS stays as one of two transports, so the contract isn't lost. The wholesaler doesn't join the SD-WAN: a standard IPsec tunnel ends at a data center firewall, which permits only the order server.
+**Choice.** MPLS stays as one of two transports. The wholesaler doesn't join the SD-WAN: a standard IPsec tunnel ends at a data center firewall, which permits only the order server.
 
-**What remains open.** The overlay doesn't inspect traffic. Guest Wi-Fi goes directly to the internet through a cloud web filter, and payment traffic crosses a firewall in the data center. If the controllers are lost, the pharmacies continue for a limited time: controllers are placed in two regions.
+**What remains open.** The overlay doesn't inspect traffic: guest Wi-Fi goes through a cloud web filter, and payment traffic crosses a data center firewall. Controllers are placed in two regions, because the pharmacies continue only for a limited time without them.
 
-**If one requirement changes.** Without R4 and R5, DMVPN with IPsec is enough, with less change. With only five sites and fixed addresses, static IPsec tunnels would be reasonable.
+**If one requirement changes.** Without R4 and R5, DMVPN with IPsec is enough, with less change.
 
 <!-- section: key-points -->
 ## Key points
 
-- MPLS separates customers; it doesn't encrypt. GRE carries; it doesn't protect.
+- MPLS separates customers; it doesn't encrypt. GRE carries; it doesn't protect, even with a key.
 - IPsec protects between gateways and works between vendors; it scales poorly as a full mesh.
 - DMVPN: many sites, dynamic addresses, direct tunnels on demand; add IPsec for secrecy.
 - SD-WAN: several transports, path per application, central policy; know what happens without controllers.

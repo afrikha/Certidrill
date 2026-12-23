@@ -26,11 +26,11 @@ The same split exists elsewhere. A cloud account has a management plane: the pro
 
 Design rules for an out-of-band network:
 
-- **Independence.** Its access (a cellular link, another provider) must not depend on the equipment it repairs. Neither must its name resolution and its authentication servers.
+- **Independence.** Its access (a cellular link, another provider) must not depend on the equipment it repairs. Neither must its name resolution, its jump host and its authentication servers.
 - **No transit.** A device connected to production and to management must never forward packets between the two.
 - **Same discipline.** Filtering, strong authentication and logs apply there as well.
 
-Few organizations can build it everywhere. A common compromise reserves it for the data centers and the critical routers, with logical separation elsewhere.
+A common compromise reserves it for the data centers and the critical routers, with logical separation elsewhere.
 
 > **Exam trap.** "Administrators must reach the core routers during a routing failure" excludes the management VLAN and the VRF. Both separate the traffic, but share the links. Only an independent path meets it.
 
@@ -63,11 +63,11 @@ TACACS+ needs care. Its [specification](https://www.rfc-editor.org/rfc/rfc8907.h
 | Need | Choose | Rather than |
 |---|---|---|
 | Interactive administration | SSH | Telnet, clear text |
-| Web interface and API | HTTPS, with a certificate that is verified | HTTP, or ignored certificate warnings |
-| Automation | NETCONF over SSH or RESTCONF over HTTPS, with one limited account per tool | An administrator's personal account in a script |
+| Web interface and API | HTTPS, with a certificate that is verified, by scripts too | HTTP, or ignored certificate warnings |
+| Automation | NETCONF over SSH or RESTCONF over HTTPS, with one account per tool, limited by an [access control model](https://www.rfc-editor.org/rfc/rfc8341.html) (RFC 8341) to some operations and data | An administrator's personal account in a script |
 | Monitoring | SNMPv3 with authentication and encryption | Community strings of the older versions |
 | Logs | Remote server, syslog over TLS if the path isn't trusted | Local memory, lost with the device; plain UDP, readable and without delivery guarantee |
-| Time | Authenticated time sources | Clocks that drift: timelines can't be compared |
+| Time | Authenticated time sources, for example with [Network Time Security](https://www.rfc-editor.org/rfc/rfc8915.html) | Clocks that drift: timelines can't be compared |
 
 An intruder with administrator rights also changes what the device says about itself. So the evidence must live elsewhere: logs and approved configurations on systems that **network administrators can't modify**. A regular comparison of the running configuration with the approved one reveals a change that nobody requested.
 
@@ -79,14 +79,16 @@ Each control answers one threat. Mixing them up is the classic mistake.
 | Threat | Control | What it doesn't do |
 |---|---|---|
 | Flood of packets to the device's processor | **Control plane policing**: permit, limit or drop traffic addressed to the device | Check that a permitted neighbor tells the truth |
-| Unknown systems reach the infrastructure addresses | Infrastructure filter at the edge of the network | Stop an attack from inside that edge |
-| Forged neighbor, or a session reset by injected packets | **Neighbor authentication**: TCP-AO for BGP, cryptographic authentication for OSPF | Hide the routes; filter wrong but authentic ones |
+| Unknown systems reach the infrastructure addresses | [Infrastructure filter](https://www.cisco.com/c/en/us/support/docs/ip/access-lists/43920-iacl.html) at the edge: permits known BGP neighbors, refuses the rest toward these addresses, lets transit traffic pass | Stop an attack from inside that edge |
+| Forged neighbor, or a session reset by injected packets | **Neighbor authentication**: TCP-AO for BGP, cryptographic authentication for OSPF. On user networks, [passive interfaces](https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_iri-ip-prot-indep-0.html): no OSPF exchange, but the network stays announced | Hide the routes; filter wrong but authentic ones |
 | Packets sent from far away to a directly connected BGP neighbor | **TTL security**: only packets that crossed no router are accepted | Stop an attacker on the same link |
 | A neighbor announces wrong prefixes | **Prefix filters** | Detect false announcements inside the permitted ranges |
 | A neighbor announces far too many routes | Maximum number of prefixes | Choose which routes are good; at the limit, the session may close |
 | A network announces a prefix that isn't its own | **Origin validation** (RPKI) | Validate the complete path |
 
 [RFC 7454](https://www.rfc-editor.org/rfc/rfc7454.html) recommends this combination for BGP. It prefers TCP-AO to the older MD5 option, where the devices support it.
+
+Origin validation gives a route one of [three states](https://www.rfc-editor.org/rfc/rfc6811.html): *Valid*, *Invalid* (an authorization covers the prefix, but the origin or the length doesn't match) or *NotFound* (no authorization covers it). RFC 7454 recommends accepting NotFound routes, with a low preference. A prefix without authorization is therefore not protected.
 
 **A policing policy is a design document.** It lists what the device must receive, from whom, and how much. [RFC 6192](https://www.rfc-editor.org/rfc/rfc6192.html) describes the method: identify the legitimate traffic, let the rest pass at a limited rate while you study it, then drop it.
 
@@ -109,9 +111,9 @@ The failure mode is self-inflicted. A forgotten protocol or a rate that is too l
 Central management makes the policy uniform, and concentrates the risk. For a controller, a firewall manager or a cloud account:
 
 - **Never expose the interface to the Internet.** If it is a cloud service, limit the sources and require phishing-resistant MFA.
-- **Separate duties.** The person who writes a policy isn't the one who approves its deployment. Tools get their own identity, limited to what they do.
+- **Separate duties.** The person who writes a policy isn't the one who approves its deployment. For urgent changes, an emergency role ends by itself and raises an alert. Tools get their own identity, limited to what they do.
 - **Know what stops with it.** Devices often keep forwarding with their last policy while the controller is down, but changes and visibility stop. Verify it for the product, and keep a tested way to act on a device directly.
-- **Close the side doors.** In Kubernetes, the documentation lists [paths that bypass the API server](https://kubernetes.io/docs/concepts/security/api-server-bypass-risks/). Its data store, for example, isn't covered by the audit log or the admission rules. Protecting only the front door isn't enough.
+- **Close the side doors.** In Kubernetes, the documentation lists [paths that bypass the API server](https://kubernetes.io/docs/concepts/security/api-server-bypass-risks/). Direct access to its data store (etcd) or to the kubelet API of a node, for example, escapes the audit log and the admission rules.
 
 <!-- section: worked-example | objectives: 1.4.1 -->
 ## Worked example: a rail operator

@@ -25,12 +25,12 @@ NIST says it plainly in [SP 800-41](https://csrc.nist.gov/pubs/sp/800/41/r1/fina
 |---|---|---|---|---|
 | **Host-based firewall** | Operating system of the server or laptop | Physical servers, virtual machines and laptops, wherever they are; rules by program on some systems | Systems where nothing can be installed | An administrator of the host can disable it; agent missing |
 | **Distributed firewall in the hypervisor** | Kernel of the virtualization host, in front of each virtual network card | Same-subnet and same-host traffic, without software in the virtual machine | Physical servers; other platforms | Tied to one virtualization platform |
-| **eBPF** | Linux kernel of each node | Rules by identity of the workload; view of processes as well as connections | Systems with another kernel or one too old | Full control of the node defeats it |
+| **eBPF** | Linux kernel of each node | Rules by identity of the workload; view of processes as well as connections | Systems whose kernel doesn't support the tool | Full control of the node defeats it |
 | **Network fabric** | Switches able to keep connection state | Servers without agents, high rates | Traffic that stays inside a machine; content | Depends on that generation of equipment |
 
 Cloud **security groups** belong to the same family: a stateful filter around each instance, operated by the provider. They stop at the border of that cloud (chapter 16).
 
-"Distributed" and "host-based" aren't opposites. A host firewall on one server, configured by hand, is host-based only. Add a central policy that computes the rules of a thousand servers, and you get a distributed firewall that uses host firewalls. [Cisco Secure Workload](https://www.cisco.com/c/en/us/products/collateral/data-center-analytics/tetration-analytics/cisco-secure-workload-dsv3a.html) works this way. In the fabric, [Cisco Hypershield](https://www.cisco.com/c/en/us/products/collateral/security/hypershield/hypershield-so.html) applies stateful layer 3 and 4 segmentation on smart switches.
+"Distributed" and "host-based" aren't opposites. A host firewall on one server, configured by hand, is host-based only. Add a central policy that computes the rules of a thousand servers, and you get a distributed firewall that uses host firewalls. [Cisco Secure Workload](https://www.cisco.com/c/en/us/products/collateral/data-center-analytics/tetration-analytics/cisco-secure-workload-dsv3a.html) works this way. In the fabric, [Cisco Hypershield](https://www.cisco.com/c/en/us/products/collateral/security/hypershield/hypershield-so.html) applies stateful layer 3 and 4 segmentation on smart switches. Traffic inside one subnet is inspected only if the switch is configured to [send it through the inspection](https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/cisco-smart-switches-configuration-guide-for-dpu-security-mode-release-106x/cisco-smart-switch.html) (NX-OS 10.6(x) guide).
 
 <!-- section: distributed | objectives: 1.5.3 -->
 ## Distributed firewall: one policy, many points
@@ -47,7 +47,7 @@ What it demands (design points to check, whatever the product):
 
 - **Reliable labels.** A wrong label isolates a server, or opens it.
 - **A known list of flows.** Without it, the first enforcement cuts a backup or a yearly job.
-- **An answer about the manager.** When it is unreachable, do the points keep the last policy? New workloads may get none. Verify this for the product.
+- **An answer about the manager.** When it is unreachable, do the points keep the last policy? New workloads may get none, and a quarantine decided in the manager may not reach the server. Verify this for the product, and plan another way to isolate a server.
 
 It doesn't replace the edge firewall. Most of these filters decide on addresses, ports and identity. They don't look for exploits in the content of an allowed flow. A stolen but valid service account, used from the right server to the right port, passes as well: the application must still authenticate its callers.
 
@@ -63,8 +63,8 @@ Its weakness is its position. It runs on the system it protects:
 | Situation | Effect | Design answer |
 |---|---|---|
 | Attacker with administrator rights on the host | Can stop or change the firewall | Central monitoring of its state; filter at the **other** end of the flow; network firewall as a second barrier |
-| Local administrator opens a port "for a test" | Undocumented exception | Central policy that restores the rule |
-| Agent absent or stopped | No enforcement, sometimes no alert | Inventory compared with the list of agents; restricted zone for hosts without one |
+| Local administrator opens a port "for a test" | Undocumented exception | Central policy that restores the rule, or that [doesn't merge local rules](https://learn.microsoft.com/en-us/windows/security/operating-system-security/network-security/windows-firewall/rules) with its own |
+| Agent absent or stopped | No enforcement, sometimes no alert | Independent inventory compared with the list of agents, because the manager doesn't know the missing ones; restricted zone for hosts without an agent |
 | Old or closed system | Installation impossible | Own zone behind a firewall, or enforcement in the fabric |
 
 The Secure Workload agent on Linux, for example, [watches the host firewall](https://www.cisco.com/c/en/us/td/docs/security/workload_security/secure_workload/user-guide/4_0/cisco-secure-workload-user-guide-on-prem-v40/enforce-policies-with-agents.html) and puts its policy back when it finds a change. That corrects an error. It isn't a guarantee against an attacker who controls the system.

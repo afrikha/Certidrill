@@ -3,7 +3,7 @@ Chapter 17 compared the tunnels you build between your own sites. This chapter c
 <!-- section: match-the-pattern | objectives: 1.3.3 -->
 ## Start with the two ends of the tunnel
 
-Write down what must talk to what. The pattern eliminates most options.
+Write down what must talk to what.
 
 | What must communicate | Option that fits | Why the neighbour doesn't |
 |---|---|---|
@@ -14,7 +14,7 @@ Write down what must talk to what. The pattern eliminates most options.
 | Two virtual networks of the same provider | Network peering, or a transit hub | A VPN between them adds gateways and a throughput limit; it fits when policy demands IPsec |
 | Networks at two providers | IPsec between the two managed gateways, or virtual routers in each cloud | Peering stays inside one provider |
 | SD-WAN routers in the cloud and a transit hub | **GRE** with BGP, where the hub offers it | It carries routes and packets, but GRE doesn't encrypt (chapter 17) |
-| Consumers and **one service**, not a network | **Private endpoint** to that service | A tunnel or a peering opens routes between whole networks |
+| Consumers and **one service**, not a network | **Private endpoint** to that service | A tunnel or a peering opens routes between whole networks. Here, connections start [only from the network that contains the endpoint](https://docs.aws.amazon.com/vpc/latest/privatelink/privatelink-access-resources.html) |
 
 Two facts decide many of these rows:
 
@@ -52,7 +52,9 @@ Choose the appliance when a stated requirement needs it, for example "the segmen
 | **IPsec over the private circuit** | Encrypted, and away from the Internet | Stable | Long | Traffic that takes the circuit outside the tunnel |
 | Private circuit, with IPsec over the Internet as backup | Only on the backup, unless IPsec covers both | Stable, then best effort | Long | A backup path that is too small or never tested |
 
-AWS states that [Direct Connect doesn't encrypt traffic in transit by default](https://docs.aws.amazon.com/directconnect/latest/UserGuide/encryption-in-transit.html). The three large providers offer an IPsec VPN between private addresses over their circuit, so the tunnel ends need no public address. MACsec protects only the link between your equipment and the provider's location.
+AWS states that [Direct Connect doesn't encrypt traffic in transit by default](https://docs.aws.amazon.com/directconnect/latest/UserGuide/encryption-in-transit.html). The three large providers offer an IPsec VPN between private addresses over their circuit, so the tunnel ends need no public address. MACsec protects only the link between your equipment and the provider's location. On AWS, its default mode, [`should_encrypt`](https://docs.aws.amazon.com/directconnect/latest/UserGuide/MACsec.html), falls back to clear text if the negotiation fails; `must_encrypt` stops the traffic.
+
+On AWS, [acceleration](https://docs.aws.amazon.com/vpn/latest/s2svpn/accelerated-vpn.html) is chosen when the VPN connection is created. An existing connection must be replaced.
 
 **The routing trap of IPsec over a circuit.** Two paths now exist to the same cloud: inside the tunnel, and directly on the circuit. If both advertise the same prefixes, routing decides which one is used. Microsoft [warns](https://learn.microsoft.com/en-us/azure/vpn-gateway/site-to-site-vpn-private-peering) that Azure then uses the circuit directly, **without** VPN protection. Its answer is to advertise more specific prefixes through the tunnel:
 
@@ -73,7 +75,7 @@ The same preference is needed in the other direction. When it is missing, nothin
 **Capacity.** A cloud tunnel has a ceiling that a faster line doesn't move. AWS documents up to 1.25 Gbit/s for a [standard tunnel](https://docs.aws.amazon.com/vpn/latest/s2svpn/vpn-limits.html), with a larger tunnel type on its hubs. Google Cloud limits the packets per second of each tunnel. On Azure, all the tunnels of a gateway share the throughput of the gateway size. The consequences:
 
 - To go further, add tunnels and share the load with **ECMP** (several equal routes). On AWS, this needs a transit hub and BGP: static routes don't allow it.
-- One flow normally stays in one tunnel. Eight tunnels don't speed up a single large copy.
+- One flow normally stays in one tunnel. Eight tunnels don't speed up a single large copy: split it into parallel connections.
 - Add up the capacity **that remains after a failure**, not the total on a good day.
 
 **Availability.** Each party must remove its own single point of failure.
@@ -87,7 +89,7 @@ The same preference is needed in the other direction. When it is missing, nothin
 
 Default behavior differs. An Azure gateway has two instances in **active-standby** mode, and the documentation gives an interruption of 10 to 15 seconds for planned maintenance and up to about 3 minutes otherwise; [active-active mode](https://learn.microsoft.com/en-us/azure/vpn-gateway/vpn-gateway-highlyavailable) keeps a tunnel to each instance. Google's HA VPN reaches its best availability commitment only with a tunnel on **each** of its two interfaces.
 
-**BGP or static routes?** BGP withdraws a failed path by itself and is required by several of the options above. Static routes suit a small site with one prefix. BGP also learns whatever the other side announces: filter the prefixes on both ends, and watch the limit on accepted routes.
+**BGP or static routes?** BGP withdraws a failed path by itself and is required by several of the options above. Static routes suit a small site with one prefix. BGP also learns whatever the other side announces: filter the prefixes on both ends, and watch the limit on accepted routes. One larger prefix instead of many small ones keeps you below it.
 
 > **Exam trap.** With active-active tunnels, the answer can return through the other tunnel. A stateful firewall that sees only one direction drops the flow. Either the two devices share their connection state, or routing keeps both directions on the same path.
 
@@ -131,7 +133,7 @@ The provider documents 1.25 Gbit/s per tunnel, ECMP with BGP on its transit hub,
 
 **Partner.** A peering or a VPN fails because the ranges overlap, and would open a path between networks. A private endpoint publishes the API alone.
 
-**Remaining work.** Prefer the tunnel over the circuit in both directions and check it with flow records; separate route tables in the hub for production and test; allow the claims servers to reach only the flows they need.
+**Remaining work.** Prefer the tunnel in both directions and check it with flow records; separate route tables in the hub for production and test; allow the claims servers to reach only the flows they need.
 
 <!-- section: key-points -->
 ## Key points

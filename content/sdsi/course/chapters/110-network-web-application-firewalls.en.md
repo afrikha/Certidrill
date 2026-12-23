@@ -11,9 +11,9 @@
 | **IDS** (on a copy) | The same content | Nothing reliably: it **detects and alerts** | The attack itself |
 | **Web application firewall (WAF)** | HTTP requests and responses: URL, headers, parameters, body | Injection, cross-site scripting, abnormal requests to a site or an API | Anything that isn't web traffic; a permitted request made by the wrong person |
 
-Read the table from the requirement. "Only the application tier may reach the database port" needs a stateful rule. "Employees may use the approved file sharing service, not the others" needs application recognition. "Block SQL injection in the booking form" needs a reading of the parameters.
+"Only the application tier may reach the database port" needs a stateful rule. "Employees may use the approved file sharing service, not the others" needs application recognition. "Block SQL injection in the booking form" needs a reading of the parameters.
 
-> **Exam trap.** The newest technology isn't always the answer. If a stem gives fixed addresses, one port, a very high rate and **no** content requirement, stateful filtering meets it. Deep inspection adds delay, cost and a failure mode that nobody asked for.
+> **Exam trap.** The newest technology isn't always the answer. If a stem gives fixed addresses, one port, a very high rate and **no** content requirement, stateful filtering meets it. Deep inspection adds delay and cost.
 
 <!-- section: traditional-nextgen | objectives: 1.5.1 -->
 ## Traditional or next-generation firewall
@@ -33,10 +33,10 @@ What the next-generation firewall depends on:
 
 - **The path.** Two servers in the same subnet exchange traffic that it never sees.
 - **Identity.** If the source of user names fails, rules by user no longer match. Decide what happens then: refuse, or fall back to a restricted rule by address.
-- **Capacity.** Throughput with all inspections and decryption is lower than with simple filtering. Size it for the functions the design enables.
-- **Policy.** NIST's [firewall guide](https://csrc.nist.gov/pubs/sp/800/41/r1/final) (SP 800-41) recommends blocking all traffic, in both directions, with exceptions for what is needed. A modern firewall with an *allow any* outbound rule protects little.
+- **Capacity.** Throughput with all inspections and decryption is lower than with simple filtering. Size it from the figure given **with** the functions that the design enables.
+- **Policy.** NIST's [firewall guide](https://csrc.nist.gov/pubs/sp/800/41/r1/final) (SP 800-41) recommends blocking all traffic, in both directions, with exceptions for what is needed. A modern firewall with an *allow any* outbound rule protects little. Permit outbound traffic only from your own source addresses (*egress filtering*): packets with a false source address are dropped.
 
-> **Exam trap.** "Port 443 is allowed, so the traffic is web browsing" is a false deduction. The port is a convention. Only the recognition of the application confirms it.
+> **Exam trap.** "Port 443 is allowed, so the traffic is web browsing" is a false deduction. Only the recognition of the application confirms it.
 
 <!-- section: ips-ids | objectives: 1.5.1 -->
 ## IPS or IDS: placement decides
@@ -51,13 +51,13 @@ The same engine can prevent or only detect. The difference is where it stands.
 | Failure or overload | Cuts the traffic, or lets it pass uninspected | Traffic continues; detection is lost |
 | Fits | Internet edge, access to critical servers, a virtual shield before patching | Industrial networks, first weeks of tuning, segments where no interruption is accepted |
 
-NIST's [guide to intrusion detection and prevention](https://csrc.nist.gov/pubs/sp/800/94/final) (SP 800-94) recommends inline sensors when prevention is wanted, and passive ones when it isn't. A passive sensor can try to reset a TCP session, but often too late, and not for UDP.
+NIST's [guide to intrusion detection and prevention](https://csrc.nist.gov/pubs/sp/800/94/final) (SP 800-94) recommends inline sensors when prevention is wanted, and passive ones when it isn't. A passive sensor can try to reset a TCP session, but often too late, and not for UDP. The copy matters too: a mirror port can miss packets on a busy switch. A tap copies all the traffic of a link, but installing it interrupts this link.
 
 **Three limits to announce in the design:**
 
 - **Encryption.** A network sensor can't detect attacks inside encrypted traffic. Place it after decryption, or complete it with a sensor on the host.
 - **Accuracy.** Signatures recognize what is known. Detection of anomalies can find new attacks, with more false alerts. Both need tuning and a team that reads the alerts.
-- **Asymmetric paths.** A sensor that sees half of a conversation analyzes it badly.
+- **Asymmetric paths.** A sensor that sees half of a conversation analyzes it badly. On Cisco Secure Firewall, put the interface pairs of both paths in one [inline set](https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/management-center/device-config/100/management-center-device-config-10-0/interfaces-settings-ifcs-ips.html).
 
 **Fail open or fail closed?** An inline device needs a decision written before the failure:
 
@@ -66,9 +66,9 @@ NIST's [guide to intrusion detection and prevention](https://csrc.nist.gov/pubs/
 | "Production must not stop" | **Fail open**: traffic passes | It passes **without inspection**; an attacker may try to provoke this state |
 | "Nothing uninspected may enter" | **Fail closed**: traffic stops | An outage, reduced by a second device |
 
-Redundancy reduces the problem without answering the question. When both units are overloaded, the choice comes back.
+An inspection engine that is *down* and one that is *too busy* can have separate settings: decide both. Without power, no setting acts; only a **hardware bypass** keeps the traffic flowing, uninspected. Redundancy doesn't answer the question: when both units are overloaded, the choice comes back.
 
-**Integrated or dedicated?** Cisco considers that the IPS built into the next-generation firewall is enough in most cases, and that some organizations keep a dedicated one for specialized or very high-rate segments. A separate device needs a reason in the stem, such as "without changing the addressing or the firewall in place".
+**Integrated or dedicated?** Cisco considers that the IPS built into the next-generation firewall is enough in most cases. A separate device needs a reason in the stem, such as "without changing the addressing or the firewall in place".
 
 > **Exam trap.** "Detect attacks in the plant without any risk of stopping it" is an IDS on a copy. An IPS "in alert mode" still stands in the path: its hardware can fail. The reverse is also tested: "block" excludes the IDS.
 
@@ -92,10 +92,10 @@ A common design uses the first everywhere, and the second for a few sensitive fo
 
 - **Other protocols.** Mail, DNS, remote administration and database connections need other controls.
 - **Authorization in the application.** A logged-in customer who changes an identifier in the request, and reads another customer's order, sends a well-formed request. The application must check the [right to the object](https://api-security.owasp.org/editions/2023/en/0xa1-broken-object-level-authorization/).
-- **Traffic that goes around it.** If the servers still accept connections from the whole Internet, the WAF is optional for the attacker. Accept only those that come from it.
+- **Traffic that goes around it.** If the servers still accept connections from the whole Internet, the WAF is optional for the attacker. Accept only those that come from it. Look for internal paths too: partners on a VPN, or employees whose DNS gives the internal address.
 - **What it can't read or doesn't inspect.** It needs clear text, so TLS ends on it or before it. The inspected size also has a limit: [AWS WAF](https://docs.aws.amazon.com/waf/latest/developerguide/waf-oversize-request-components.html), for example, inspects the start of a large body and forwards it entirely, unless a rule handles oversize requests.
 
-**Deployment.** Count or log first, on real traffic. Correct the false positives, then block. Each new version of the application can create new ones, so the WAF belongs in the application's release process.
+**Deployment.** Count or log first, on real traffic. Correct the false positives, then block. Each new version can create new ones, so the WAF belongs in the application's release process.
 
 > **Exam trap.** The IPS of a next-generation firewall has some web signatures, but it doesn't know the parameters that **this** application expects. The WAF doesn't see an exploit against the file server. "Public web application" and "all internal protocols" in the same stem mean both.
 
