@@ -22,7 +22,7 @@ Mesh isn't a sixth line. It replaces the *cable* of some access points by a radi
 <!-- section: local-mode | objectives: 3.1.3 -->
 ## Local mode: everything goes to the controller
 
-The access point builds a **CAPWAP** tunnel to the wireless management interface of the controller: UDP 5246 for control, encrypted with DTLS, and UDP 5247 for data, not encrypted by default. The 802.11 work is divided between them. This is the **split MAC** model:
+The access point builds a **CAPWAP** tunnel to the wireless management interface of the controller: UDP 5246 for control, encrypted with DTLS, and UDP 5247 for data, encrypted only with `link-encryption` in the AP join profile (this command restarts the access points). The 802.11 work is divided between them, in the **split MAC** model:
 
 | Function | Where |
 | --- | --- |
@@ -37,35 +37,40 @@ The consequences:
 - The client VLANs exist only on the controller's uplink. The access switches need only the VLAN of the access points.
 - A client keeps its IP address when it moves to an access point in another subnet, because its traffic still arrives at the same controller.
 - All client traffic crosses the controller, even between two laptops on the same access point. Its capacity and its uplinks must be sized for that.
-- The IP network between access points and controller only has to carry CAPWAP. No client VLAN is stretched between buildings.
 
-**FlexConnect** is the variant for branches: the controller stays in a data center, and the access point puts client traffic directly into a VLAN of the branch (**local switching**). Internet or printer traffic doesn't cross the WAN twice. The access point is in *connected* mode while it reaches the controller, and in *standalone* mode when it doesn't: it goes on with its last configuration. Cisco gives a maximum round-trip time of 300 ms for data and 100 ms for data and voice between branch and controller.
+**FlexConnect** is the variant for branches: the controller stays in a data center, and the access point puts client traffic directly into a VLAN of the branch (**local switching**). The access point is in *connected* mode while it reaches the controller, and in *standalone* mode when it doesn't: it goes on with its last configuration. Cisco gives a maximum round-trip time of 300 ms for data and 100 ms for data and voice between branch and controller. It suggests a controller on the site itself if one of these conditions is met: a data center, a distribution layer, more than 100 access points, or more than 100 ms to the shared controller.
 
 > **Exam trap.** *Local mode* and *local switching* are almost opposites. Local mode sends client traffic to the controller. Local switching is a FlexConnect option that keeps it at the access point.
 
 <!-- section: fabric | objectives: 3.1.1 -->
 ## Fabric: the edge switch carries the data
 
-In SD-Access, wired switches form a fabric: a VXLAN overlay in which the network knows each endpoint by its identity and location. Fabric-enabled wireless joins the wireless clients to it.
+In SD-Access, wired switches form a fabric: a VXLAN overlay that knows the identity and location of each endpoint. Fabric-enabled wireless adds the wireless clients.
 
 | Component | Role for wireless |
 | --- | --- |
-| **Fabric access point** | Control through CAPWAP to the controller; client data in VXLAN to its first switch |
-| **Fabric edge node** | Ends the VXLAN tunnel; same gateway and same policy for wired and wireless clients |
+| **Fabric access point** | Joins in local mode; control through CAPWAP to the controller; client data in VXLAN to its first switch |
+| **Fabric edge node** | Ends the VXLAN tunnel; same gateway and same policy for wired and wireless clients; registers IP addresses in the control plane node |
 | **Control plane node** | Database of the location of each endpoint (LISP) |
 | **Controller** | Manages access points, clients and radio; registers each client's MAC address, group tag (SGT) and network identifier in the control plane node |
 | **Border node** | Connects the fabric to the rest of the network |
 
-**What happens when a client roams** from an access point on switch A to one on switch B: the controller updates the client's location in the control plane node, the traffic now goes to switch B, and the client keeps its address, because the same gateway exists on every edge node.
+An SSID is fabric enabled when its policy profile contains a **fabric profile**, which gives the Layer 2 network identifier (L2 VNID). Without it, client data goes to the controller in CAPWAP.
+
+**Order of the events:**
+
+- *Access point:* it gets an address, which the edge node registers, and joins. The controller asks the control plane node for its location, then registers it. The edge node builds the VXLAN tunnel.
+- *Client:* it authenticates. The controller gives the access point the L2 VNID, the SGT and the address of the edge node (RLOC), and registers the MAC address. DHCP follows, and the edge node registers the IP address.
+- *Roaming* from switch A to switch B: the controller updates the location of the MAC address, and the control plane node informs both switches. The client keeps its address, because the same gateway exists on every edge node.
 
 **Conditions that decide a design:**
 
 - The access points connect directly to a fabric edge node or to an extended node.
 - They are in a dedicated virtual network, **INFRA_VN**, which uses the global routing table.
 - The access points need a specific route to the controller; a default route isn't enough.
-- Round-trip time between controller and access points: 20 ms at most. A remote site behind a slower WAN link needs its own controller.
+- Round-trip time between controller and access points: 20 ms at most. Beyond that, a site needs its own controller.
 
-**Over the top (OTT)** is the other choice: the fabric only transports ordinary CAPWAP tunnels, and client data goes to the controller as in local mode. It suits a migration, or access points that the fabric doesn't support. You lose the common policy for wired and wireless users. One controller can serve both kinds of SSID (**mixed mode**).
+**Over the top (OTT)** is the other choice: the fabric only transports ordinary CAPWAP tunnels, and client data goes to the controller as in local mode. It suits a migration, or access points that the fabric doesn't support, but wired and wireless users lose their common policy. One controller can serve both kinds of SSID (**mixed mode**).
 
 > **Exam trap.** In a fabric, the controller still exists, and CAPWAP too. Only the client data has left the CAPWAP tunnel.
 
@@ -78,23 +83,25 @@ A mesh access point reaches the network by radio, through another access point. 
 | --- | --- | --- |
 | Access point with a cable | **Root access point (RAP)** | **Gateway** |
 | Access point without a cable | **Mesh access point (MAP)** | **Repeater** |
-| Role | Set by the administrator; a new bridge-mode access point is a MAP by default | Automatic: a gateway if it gets an address on its cable, a repeater if not |
-| Choice of the path | AWPP protocol, bridge group name, preferred parent | Automatic: link quality and number of hops |
+| Role | Set by the administrator; a new bridge-mode access point is a MAP by default | Automatic: a gateway if it gets an address on its cable, a repeater if not. A static address makes it a gateway |
+| Choice of the path | AWPP protocol (link quality, number of hops), bridge group name, preferred parent | Automatic: link quality and number of hops. A preferred gateway can be set, for one hop only |
 | Admission | The MAC address of the access point must be on an authorization list; EAP or a pre-shared key protects the link | Access points of the same dashboard network |
-| Backhaul band | 5 GHz by default | 2.4 or 5 GHz, one radio for each link |
+| Backhaul band | 5 GHz by default; no clients on this radio until *backhaul client access* is enabled | 2.4 or 5 GHz, one radio for each link |
 
 **Design rules** that both platforms share:
 
-- **Each hop costs throughput.** With one radio for the backhaul, a frame is received, then transmitted again on the same channel. The Meraki guide counts about 50 % less at each hop, and advises one hop and at most two repeaters for each gateway.
+- **Each hop costs throughput.** With one radio for the backhaul, a frame is received, then transmitted again on the same channel. The Meraki guide counts about 50 % less at each hop, and advises one hop, at most two repeaters for each gateway, and three strong neighbors for each access point.
 - **Avoid DFS channels** for the backhaul: a radar event moves the whole branch of the mesh.
-- **Several roots.** A mesh access point needs another parent if its own fails. Cisco advises different channels for the roots, in the same VLAN.
+- **Several roots.** A mesh access point needs another parent if its own fails. For two roots in the same sector, Cisco advises the same bridge group name on different channels, in the same VLAN.
 - **Site survey first.** Free space loss, line of sight and the Fresnel zone (chapter 11) decide the quality of the link.
 
-**Worked case.** A gateway delivers 400 Mbps to its own clients. With a loss of half at each hop, a client behind one repeater can expect about 200 Mbps, and behind two repeaters in a chain about 100 Mbps. If the car park needs 150 Mbps, it must be one hop away.
+**Worked case.** A gateway delivers 400 Mbps. With a loss of half at each hop, a client gets about 200 Mbps behind one repeater and 100 Mbps behind two. A car park that needs 150 Mbps must be one hop away.
+
+**Strict match** of the bridge group name on the 9800: an access point that finds no parent of its group in ten scans joins another group, but for 15 minutes only.
 
 > **Exam trap.** On the 9800, a mesh access point that never joins often has a simple cause: its MAC address isn't on the authorization list. The radio link can be perfect.
 
-Bridged wired devices behind a remote access point need Ethernet bridging, which is off by default on the 9800 (chapter 44).
+Wired devices behind a mesh access point need **Ethernet bridging**, off by default on the 9800 (chapter 44). Enable it on this access point, on its parents and on the root. Their traffic enters the wired network at the root; WLAN client data goes on to the controller.
 
 <!-- section: cloud | objectives: 3.1.4 -->
 ## Cloud: the dashboard manages, the traffic stays local
@@ -112,9 +119,9 @@ Each SSID has its own method for client traffic:
 
 In NAT mode, a client that roams gets behind another address, so its sessions break.
 
-**Campus Gateway.** In bridge mode, a client VLAN must exist on every switch where the client roams. On a large campus, this makes a huge Layer 2 domain. The Campus Gateway ends the tunnels in one place, so client VLANs are needed only on its uplink. It also keeps the client database and relays RADIUS. The management plane stays in the cloud. Cisco advises it above about 300 access points in one roaming domain. It uses controller hardware, but **isn't** a controller managed by the cloud.
+**Campus Gateway.** In bridge mode, a client VLAN must exist on every switch where the client roams: a huge Layer 2 domain on a large campus. The Campus Gateway ends the tunnels in one place, so client VLANs are needed only on its uplink. It also keeps the client database and, for tunneled SSIDs only, relays RADIUS. For the other SSIDs, each access point is a RADIUS client. The management plane stays in the cloud. Cisco advises a gateway above about 300 access points, with a round trip under 20 ms to them. If the access points lose the gateway, tunneled SSIDs are no longer broadcast; bridged ones continue. It uses controller hardware, but **isn't** a controller managed by the cloud.
 
-**If the internet link fails**, clients that are connected stay connected and reach local resources. Changes in the dashboard wait, statistics get old and channel optimization stops. Functions that depend on the cloud, such as Meraki cloud authentication and hosted splash pages, are limited for new clients.
+**If the internet link fails**, clients that are connected stay connected and reach local resources. Changes in the dashboard wait, statistics get old and channel optimization stops. Functions that depend on the cloud, such as Meraki cloud authentication and hosted splash pages, are limited for new clients. A NAT mode SSID that denies access to the local LAN is no longer broadcast.
 
 **Cloud monitoring** is a different thing: a Catalyst 9800 appears in the dashboard with its access points and clients, but its configuration stays on the controller, and so does the path of client data.
 
@@ -133,7 +140,7 @@ In NAT mode, a client that roams gets behind another address, so its sessions br
 | 200 small shops, no local IT staff, no controller | Cloud, bridge mode |
 | Cloud management on a campus of 1,500 access points, roaming everywhere | Cloud with Campus Gateway |
 
-**Worked case.** A retailer has a campus and 60 shops connected by WAN links of 80 ms. It wants one Catalyst 9800 pair at the campus, and shop clients that reach the local cash server directly. Local mode would send all the traffic of the shops to the campus and back. Fabric is excluded by the 20 ms limit. FlexConnect with local switching meets both conditions: 80 ms is under 100 ms, even with voice. The campus can keep local mode on the same controllers, because the choice is made per group of access points.
+**Worked case.** A retailer has a campus and 60 shops connected by WAN links of 80 ms. It wants one Catalyst 9800 pair at the campus, and shop clients that reach the local cash server directly. Local mode would send this traffic to the campus and back. The 20 ms limit excludes a fabric. FlexConnect with local switching fits: 80 ms is under 100 ms, even with voice. The campus can keep local mode on the same controllers.
 
 <!-- section: key-points -->
 ## Key points

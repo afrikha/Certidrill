@@ -41,7 +41,7 @@ SW1(config-if)# spanning-tree portfast trunk
 <!-- section: dashboard-port | objectives: 3.2.1 -->
 ## The same port with a cloud-managed access point
 
-By default, the access point sends its management traffic **untagged**, so it goes to the native VLAN of the trunk. This VLAN needs an address for the access point, by DHCP or static, and a route to the internet, because the access point must reach the dashboard. An SSID in bridge mode without a VLAN tag uses this same VLAN for its clients.
+By default, the access point sends its management traffic **untagged**, so it goes to the native VLAN of the trunk. This VLAN needs an address for the access point, by DHCP or static, and a route to the internet, because the access point must reach the dashboard. For these trunks, Meraki recommends PortFast trunk, BPDU Guard and Root Guard. An SSID in bridge mode without a VLAN tag uses this same VLAN for its clients.
 
 You can also give the access point a tagged management VLAN. Two errors cut it from the cloud:
 
@@ -64,7 +64,7 @@ You can also give the access point a tagged management VLAN. Two errors cut it f
 
 The device receives less than the port sends, because the cable loses some power: 25.5 W for a 30 W port.
 
-An access point starts with a small amount of power, then asks for more with **CDP or LLDP**. If both are disabled on the port, it doesn't get more than the basic 15.4 W, even on a switch that could give 60 W. For 802.3bt levels, Meraki's guide requires LLDP: Catalyst switches run CDP by default, but LLDP must be enabled. Wi-Fi 7 access points use the standard, not Cisco's older UPOE: a 60 W UPOE port without 802.3bt can leave them short of power.
+An access point starts with a small amount of power, then asks for more with **CDP or LLDP**. If both are disabled on the port, it doesn't get more than the basic 15.4 W, even on a switch that could give 60 W. Above 30 W, Meraki's guide asks for CDP **and** LLDP: most Catalyst switches run only CDP by default, so enable LLDP. Wi-Fi 7 access points use the standard, not Cisco's older UPOE: a 60 W UPOE port without 802.3bt can leave them short of power.
 
 **What an access point does without enough power.** It doesn't always stop. It turns functions off:
 
@@ -86,9 +86,11 @@ Module   Available     Used     Remaining
 
 **Worked case.** This switch feeds 20 access points at 30 W: 20 × 30 = 600 W. The new model needs 60 W ports. If all are replaced, 20 × 60 = 1,200 W are needed for 740 W: 12 access points (720 W) can have full power. The solutions are a larger power supply, or the access points divided between several switches. Changing the radio settings solves nothing.
 
-> **Exam trap.** Two limits exist: the power of **one port**, and the power **budget of the switch**. One degraded access point points to its port, CDP or LLDP. If the last ones to start stay without power, look at the budget.
+> **Exam trap.** Two limits exist: the power of **one port**, and the power **budget of the switch**. One degraded access point points to its port, CDP or LLDP. If the last ones to start stay without power, look at the budget. A port in `power inline static` mode reserves its power even without a device; in `auto` mode, the default, it doesn't.
 
 With a power injector, turn off PoE on the switch port that feeds the injector if the access point behaves badly (`power inline never`). There is no negotiation with an injector.
+
+**Perpetual PoE** (`power inline port perpetual-poe-ha`) keeps access points powered while a Catalyst 9300 reloads. Configure it before you connect them.
 
 <!-- section: multigigabit | objectives: 3.2.1 -->
 ## Multigigabit and cables
@@ -105,7 +107,7 @@ Many buildings are wired with Cat5e: 2.5 Gbps works there without new cables.
 
 **Don't forget the uplink of the switch.** Twenty access points at 2.5 Gbps can offer 50 Gbps to a switch. They never do it all at the same time, but a single 1 Gbps uplink is clearly too small.
 
-**Two cables for one access point.** Some models have two Ethernet ports. Under the dashboard, the models that support aggregation wait for LACP from the switch (*passive* mode). The switch must therefore be in *active* mode. Without LACP, the access point closes its second port to avoid a loop. Both switch ports need the same native VLAN, or the group doesn't form.
+**Two cables for one access point.** Some models have two Ethernet ports. Under the dashboard, the models that support aggregation wait for LACP from the switch (*passive* mode). The switch must therefore be in *active* mode. Without LACP, the access point closes its second port to avoid a loop. Both switch ports need the same native VLAN, or the group doesn't form. If both ports supply power, the Meraki MR57 has two modes: *power sharing*, the default, draws from both; *high availability* counts only one source and survives the loss of a port without a restart, but the switch allocates power to both.
 
 <!-- section: controller-uplink | objectives: 3.2.1 -->
 ## The uplinks of the controller
@@ -129,13 +131,14 @@ WLC-1# show etherchannel summary
 VLAN 201 is the wireless management VLAN, and 210 and 211 are client VLANs. Cisco's advice for the 9800:
 
 - **Same mode logic on both sides.** `active` (LACP) with `active` or `passive`; `desirable` (PAgP) with `desirable` or `auto`; `on` only with `on`.
+- **Same VLAN settings on all members.** A port with other allowed VLANs or another native VLAN isn't bundled.
 - **Tag the management VLAN.** The wireless management interface is normally a VLAN interface (SVI). Don't make its VLAN the native one.
 - **Prune.** Allow only the management VLAN and the VLANs of centrally switched clients. Locally switched VLANs have no reason to be here.
 - **PortFast trunk on the switch ports.** The controller doesn't take part in spanning tree.
-- **Same load balancing** on the switch, with addresses and ports, so that the CAPWAP tunnels spread over the links.
-- **No SVI for client VLANs** in general. The gateway of the clients is on the core switch. DHCP relay on the controller is one of the exceptions.
+- **Same load balancing** on the switch. A Catalyst 9300 uses `src-mac` by default: access points behind a router all arrive with the router's MAC address, so their tunnels take one link. With addresses and ports, they spread over all links.
+- **No SVI for client VLANs** in general, but the Layer 2 VLAN must exist on the controller (`vlan 210`). The gateway of the clients is on the core switch. DHCP relay on the controller is one of the exceptions.
 
-Several port channels to different switches are possible, but one VLAN can't be on two of them, and one doesn't take over for the other.
+Several port channels to different switches are possible, but one VLAN can't be on two of them, and one doesn't take over for the other. In a high-availability pair, each controller has its own port channel, so the switch needs two.
 
 > **Exam trap.** `show etherchannel summary` shows `SU` for a Layer 2 channel in use and `P` for each bundled member. A member without `P` isn't carrying traffic, even if its link is up.
 
@@ -146,13 +149,13 @@ Several port channels to different switches are possible, but one VLAN can't be 
 | --- | --- | --- |
 | Data ports | Management VLAN, CAPWAP, clients | Trunk, port channel |
 | **Service port** (GigabitEthernet0) | Out-of-band administration | In its own VRF, `Mgmt-intf`: it needs its own default route there |
-| **Redundancy port (RP)** | Synchronization between the two controllers of a high-availability pair | At most 80 ms round trip, at least 60 Mbps, MTU of 1,500 bytes |
+| **Redundancy port (RP)** | Synchronization between the two controllers of a high-availability pair | At most 80 ms round trip, at least 60 Mbps, MTU of at least 1,500 bytes. RJ-45 or SFP, never both: an SFP inserted while RJ-45 is active restarts the pair |
 
-Access points never join through the service port. If the redundancy link passes through a switch, choose another one than the switch of the data ports: a single failure must not cut both paths between the controllers.
+Access points never join through the service port. Connect the two redundancy ports directly (copper up to 30 m, fiber beyond), or through a dedicated Layer 2 network.
 
-On a **9800-CL**, these ports are virtual. The virtual switch must carry the same VLANs as a trunk, and the redundancy port has its own dedicated network.
+On a **9800-CL**, these ports are virtual. The virtual switch must carry the same VLANs as a trunk, and the redundancy port has its own dedicated network. On VMware, the port group of the trunk must accept **promiscuous mode** and **forged transmits**, because the frames of the clients carry their own MAC addresses.
 
-A **Campus Gateway** has one logical link: all its data ports form one LACP port channel by default. The switch needs an LACP port channel even for a single cable; otherwise the port doesn't come up. In a cluster of two, each gateway has its own port channel on the switches.
+A **Campus Gateway** has one logical link: all its data ports form one LACP port channel by default. The switch needs an LACP port channel even for a single cable; otherwise the port doesn't come up. In a cluster of two, each gateway has its own port channel on the switches. If its links are split between two switches that act as one, it survives the loss of a switch with less throughput. The client VLANs, including those that RADIUS returns, must be in the cluster's list of uplink client VLANs, or their traffic is dropped. A firewall between access points and gateway must allow UDP 16674 (QUIC, control) and 16675 (VXLAN, data).
 
 <!-- section: symptoms | objectives: 3.2.1 -->
 ## Symptoms on the wire
