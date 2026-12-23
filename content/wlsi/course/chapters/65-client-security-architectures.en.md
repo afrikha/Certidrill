@@ -54,7 +54,7 @@ WLC-1(config-wireless-policy)# no shutdown
 
 | Line | Role |
 | --- | --- |
-| `aaa authentication dot1x` | Method list named in the WLAN: who checks the identity |
+| `aaa authentication dot1x` | Method list named in the WLAN: who checks the identity. A WLAN that names no list uses the list `default` |
 | `aaa authorization network` | Lets the controller use the settings received by RADIUS |
 | `aaa server radius dynamic-author` | Accepts a change of authorization (CoA) from ISE |
 | `aaa-override` | Applies the VLAN, ACL or QoS of ISE instead of the profile's |
@@ -82,7 +82,7 @@ For ISE, nothing is new: requests still come from the controller. For the networ
 1. **What ISE returns must exist on the access point.** The VLAN and the ACL go into the flex profile of the site (chapter 15).
 2. **The WAN is part of the login.** If the controller can't be reached, the access point becomes standalone. Connected clients of this WLAN stay, but a new 802.1X client needs a RADIUS server that the access point can reach (chapter 11).
 
-Portals, posture and BYOD can still work, because the controller receives the CoA. For central web authentication, the redirect ACL goes into the flex profile (chapter 62).
+Portals, posture and BYOD can still work, because the controller receives the CoA. For central web authentication, the redirect ACL goes into the flex profile (chapter 62). One limit: don't change the **VLAN** with a CoA here. The access point doesn't forward the DHCP packets after it, and the client must disconnect and connect again to get an address.
 
 <!-- section: flex-local-auth | objectives: 6.3.1 -->
 ## FlexConnect with local authentication
@@ -115,7 +115,7 @@ The group is defined on the controller, but the **access points** use it. The co
 | AAA override | **VLAN and ACL only**: no QoS, no other setting |
 | Native profiling | Not supported |
 
-The missing CoA matters most. ISE uses it to change the rights of a connected client: after a portal login, after a posture check, after profiling, or to isolate a device. Without it, a client keeps its first authorization until its next authentication.
+The missing CoA matters most. ISE uses it to change the rights of a connected client: after a portal login, after a posture check, after profiling, or to isolate a device. Without it, a client keeps its first authorization until its next authentication. To go back to central authentication, the controller needs its entry in ISE and `aaa server radius dynamic-author` again.
 
 > **Exam trap.** "Move the branch to local authentication, because its WAN is slow" is right for a WLAN with certificates and fixed roles. It is wrong if the same WLAN needs posture or a guest portal. Keep central authentication there.
 
@@ -136,6 +136,7 @@ So client data doesn't go through the controller. In the policy profile, central
 ```text
 WLC-1(config)# wireless profile fabric CORP-FABRIC
 WLC-1(config-wireless-fabric)# client-l2-vnid 8190
+WLC-1(config-wireless-fabric)# sgt-tag 5
 WLC-1(config-wireless-fabric)# exit
 WLC-1(config)# wireless profile policy CORP-CAMPUS
 WLC-1(config-wireless-policy)# no central switching
@@ -144,6 +145,8 @@ WLC-1(config-wireless-policy)# aaa-override
 WLC-1(config-wireless-policy)# fabric CORP-FABRIC
 WLC-1(config-wireless-policy)# no shutdown
 ```
+
+The two values of the fabric profile are static: they apply when ISE returns no pool and no SGT.
 
 This looks like FlexConnect, but isn't. There is no flex profile with VLANs, and **local authentication isn't supported** in a fabric.
 
@@ -170,7 +173,9 @@ Two methods keep this readable:
 
 If a policy set condition names the controller's address, it no longer matches when the access points become RADIUS clients. The request falls into another policy set, often the default one.
 
-On the **Meraki dashboard**, the access points are also the RADIUS clients: Cisco asks you to declare every gateway access point, or their subnet. The skill is the same as for local authentication.
+On the **Meraki dashboard**, the access points are also the RADIUS clients: Cisco asks you to declare every gateway access point, or their subnet. Repeaters aren't declared, because they have no LAN address. If the SSID is tunneled to a concentrator, only the concentrator is declared.
+
+**Default network device.** If it is enabled, ISE uses this single definition for every address that matches no entry. Cisco recommends it only for basic authentications. A rule on the location of a branch can't work with it: the branch needs its own entry.
 
 <!-- section: choose | objectives: 6.3.1 -->
 ## Requirement to architecture
@@ -182,6 +187,8 @@ On the **Meraki dashboard**, the access points are also the RADIUS clients: Cisc
 | The branch must accept new employees during a WAN failure | A RADIUS server at the site, in the flex profile |
 | Same group policy for wired and wireless users, without VLAN design | Fabric with SGTs |
 | Downloadable ACLs from ISE | Local mode |
+| MAC filtering, with ISE far away | FlexConnect. In local mode, Cisco asks for less than 100 ms between the controller and the AAA server |
+| Identity PSK, then a web page | Central web authentication. Local web authentication isn't supported with identity PSK |
 | No controller at all | Meraki dashboard; ISE receives requests from the access points |
 
 <!-- section: troubleshoot | objectives: 6.3.1 -->

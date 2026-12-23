@@ -21,7 +21,7 @@ ISE puts the results in the RADIUS Access-Accept:
 | **QoS policy** | `ip:sub-qos-policy-in=`, `ip:sub-qos-policy-out=` | Name of a policy map, one attribute per direction | Yes |
 | **Security group** | `cts:security-group-tag=` | Tag, in hexadecimal | Used by TrustSec and the fabric |
 
-Attribute 81 is a string, even when it contains a number. An Airespace interface name attribute can replace the three VLAN attributes.
+Attribute 81 is a string, even when it contains a number. Outside a fabric, an Airespace interface name attribute can replace the three VLAN attributes.
 
 > **Exam trap.** For a VLAN, a named ACL and a QoS policy, ISE sends a **name**, never the content. If the policy map was never written, or if ISE sends `Contractor` instead of `CONTRACTOR`, the result can't be applied. The downloadable ACL is the exception.
 
@@ -123,9 +123,23 @@ With **fallback**, a client whose returned VLAN isn't available enters the VLAN 
 | VLAN **group** returned | Fallback only if **none** of its VLANs exists, or if the group doesn't exist |
 | Neither the returned VLAN nor the one of the policy profile exists | Client excluded |
 
-Think before you enable it. A contractor who lands in the nurses' VLAN has *more* access than planned. Fallback is reasonable when the VLAN of the policy profile is the most limited one.
+In FlexConnect with local switching, the flex profile is read first:
 
-One more rule: if the WLAN uses MAC authentication and 802.1X together, Cisco says that both must return the **same** VLAN.
+| Returned VLAN | Result with fallback |
+| --- | --- |
+| In the flex profile | Returned VLAN, switched locally |
+| Only on the controller, VLAN-based central switching enabled | Returned VLAN, switched centrally: no fallback |
+| Any other case | VLAN of the policy profile |
+
+`show wireless profile policy detailed` with the profile name confirms the setting: `AAA Vlan Fallback : ENABLED`.
+
+Think before you enable it. A contractor who lands in the nurses' VLAN has *more* access than planned. Fallback is reasonable when the VLAN of the policy profile is the most limited one. ISE must then return a VLAN for every other group, or its members enter the limited VLAN too.
+
+Three more facts:
+
+- If the WLAN uses MAC authentication and 802.1X together, Cisco says that both must return the **same** VLAN.
+- After a new or changed VLAN name in a flex profile, shut down and enable again the policy profiles that use this name. The access points then receive the new mapping.
+- Clients of one SSID can receive and decode the **broadcasts** of its other VLANs.
 
 <!-- section: acl | objectives: 6.4.1 -->
 ## ACL: by name or downloaded?
@@ -139,7 +153,7 @@ One more rule: if the WLAN uses MAC authentication and 802.1X together, Cisco sa
 | Redirection to a portal, before login | Yes | **No**: a dACL can't be a pre-authentication ACL |
 | Changing an entry | On each controller | In ISE; applied when the client **authenticates again** |
 
-A dACL needs `aaa-override`, and network authorization by RADIUS, because the controller downloads the entries with a second request. With the `default` network authorization list, nothing else is necessary. With a named list, ISE must also return `Method-List=` followed by its name.
+A dACL needs `aaa-override`, and network authorization by RADIUS, because the controller downloads the entries with a second request. With the `default` network authorization list, nothing else is necessary. With a named list, ISE must also return `Method-List=` followed by its name. IPv6 dACLs need ISE 3.0 or later, and a remote LAN port (RLAN) doesn't support dACLs.
 
 On the client, a dACL appears under another field, with a version code at the end:
 
@@ -148,9 +162,9 @@ Server Policies:
   ACS ACL          : xACSACLx-IP-CONTRACTOR-65e89aab
 ```
 
-After a change of the list in ISE, the code is different. Two clients with two codes received two versions. `show ip access-lists` shows the entries that were downloaded.
+After a change of the list in ISE, the code is different. Two clients with two codes received two versions. `show access-lists` shows the entries that were downloaded.
 
-**When a named ACL is missing** on a FlexConnect access point, the client is refused; it isn't left without a filter (chapter 15). Remember also that a Flex ACL works in both directions, so it needs entries for the answers.
+**When a named ACL is missing** on a FlexConnect access point, the client is refused; it isn't left without a filter. With central authentication, it is excluded with an ACL failure (chapter 15). Remember also that a Flex ACL works in both directions, so it needs entries for the answers.
 
 > **Exam trap.** "Use one dACL for headquarters and all branches, to avoid ACLs on the controllers" fails in branches with local switching. There, the answer is a named ACL on the controller **and** in the flex profile.
 
@@ -176,9 +190,11 @@ In an SD-Access fabric, the controller has no client VLANs. It knows **L2 VNIDs*
 - **The pool.** ISE returns the **name** of the address pool, such as `10_10_30_0-READONLY_VN`. The number of the VNID doesn't work. The pool must be declared as a wireless pool in the virtual network, or the controller doesn't know it.
 - **The SGT.** ISE returns it as `cts:security-group-tag=0012-01`. The tag is hexadecimal: 0x0012 is 18. The access point puts it in the VXLAN header, and the **edge switch** applies the policy between groups.
 
-If ISE returns neither, the client keeps the static pool and the static tag of the SSID.
+If ISE returns neither, the client keeps the static pool and the static tag of the SSID: `client-l2-vnid` and `sgt-tag` in the fabric profile.
 
 The SGT often replaces the ACL here. An ACL is written with addresses, and must be corrected when a subnet changes. A group policy says "contractors can't reach medical servers" wherever they are.
+
+**Groups without a fabric.** The controller or the access points can also apply this policy. `cts role-based enforcement` applies it, and `cts inline-tagging` sends the tag to the switch in each packet. Configure both in the **policy profile** for local mode, and in the **flex profile** for FlexConnect local switching. If the matrix of ISE denies everything that isn't permitted, permit **DHCP** explicitly, or new clients get a 169.254 address.
 
 <!-- section: matrix-case | objectives: 6.4.1 -->
 ## The matrix, and a case
@@ -207,7 +223,7 @@ The rule for the location comes before the general one in ISE, because the first
 - VLAN: attributes 64, 65 and 81, with an ID, a name or a group name.
 - Order: AAA, native profiling, policy profile, default. *Resultant Policies* shows the outcome.
 - The controller needs `aaa-override` and a network authorization list.
-- A missing VLAN excludes the client, unless `aaa-override vlan fallback` is configured.
+- A missing VLAN excludes the client, unless `aaa-override vlan fallback` is configured and the VLAN of the policy profile exists.
 - dACL: local mode yes, FlexConnect local switching no, never as a redirect ACL.
 - Local authentication: VLAN and ACL only, no QoS.
 - Fabric: pool name and SGT; the edge switch applies the group policy.

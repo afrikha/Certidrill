@@ -93,7 +93,7 @@ The certificates of this process are on **ISE** (portal, EAP) and on the **devic
 <!-- section: before-registration | objectives: 6.2.3 -->
 ## What the device needs before it is registered
 
-During the registration, the device must reach DHCP, DNS and ISE. The ACL excludes the whole ISE address from the redirection, because the assistant doesn't use only the portal port:
+During the registration, the device must reach DHCP, DNS and ISE. The ACL excludes the whole ISE address from the redirection, so that it doesn't depend on the port of the portal:
 
 ```text
 WLC-1(config)# ip access-list extended BYOD-REDIRECT
@@ -131,7 +131,7 @@ WLC-1(config-wireless-policy)# urlfilter list pre-auth-filter ANDROID-STORE
 WLC-1(config-wireless-policy)# no shutdown
 ```
 
-One name isn't enough for a real store: take the full list from Google. A filter holds up to 20 names.
+One name isn't enough for a real store: take the full list from Google. You can write more than 20 names in a filter, but only the first **20** are used, and an ACL accepts at most 16 names with a wildcard. If the DNS answer uses an alias (CNAME), the address isn't learned.
 
 **iOS and the captive portal window.** An iPhone that detects a portal opens a small window, the Captive Network Assistant, instead of the browser. Cisco warns that this window may not work correctly with an ISE portal. `captive-bypass-portal`, in the web authentication parameter map, stops the detection. The user must then open the browser. Tell them, or they will wait for a page that doesn't come.
 
@@ -162,7 +162,7 @@ With central authentication and local switching, three points change:
 
 - The redirect ACL is in the flex profile, with `central-webauth` (chapter 62).
 - The names for the store are in an **enhanced** URL filter, linked to this ACL. After the login, a URL filter isn't supported for locally switched clients.
-- A downloadable ACL can't be used for the final access. Return the **name** of an ACL that the flex profile contains, or a VLAN that the access point knows (chapter 66).
+- A downloadable ACL can't be used for the final access. Return the **name** of an ACL that the flex profile contains, or a VLAN that the access point knows (chapter 66). This ACL filters and doesn't redirect, so it is added **without** `central-webauth`. If it is missing, the client is excluded just after a perfect EAP-TLS login.
 
 <!-- section: diagnose | objectives: 6.2.3 -->
 ## Where the process stopped
@@ -177,7 +177,7 @@ Ask first how far the device went. The last step that worked excludes everything
 | Login on the guest portal, no registration offered | Option for employee devices in this portal |
 | Certificate installed, still limited access | CoA: client address, key, port 1700 |
 | Certificate installed, EAP-TLS refused | EAP-TLS in the allowed protocols; certificate authentication profile in ISE |
-| EAP-TLS accepted, portal again | Rule 1 below the redirect rule, or a condition on the MAC address |
+| EAP-TLS accepted, portal again | Access rule placed below a redirect rule that matches all 802.1X logins, or a condition on the MAC address |
 | Dual SSID: the device stays on the open network | iOS users must choose the secure SSID by hand; SSID in the profile |
 
 **Case.** A company opens a dual SSID design. Windows laptops register without problem. Android phones reach the portal and the employees log in, but the installation of the assistant never starts. The portal works for all devices, so the redirect, DNS and ISE are correct. The rules are the same for both systems. The difference is the source of the assistant: ISE for Windows, Google Play for Android. The access before the registration contains only ISE. The solution is a URL filter for the store, not a change in the certificate template.

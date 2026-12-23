@@ -176,6 +176,7 @@ Set up on 2026-12-23, during the correction passes of wave 13, on the owner's in
 | FIX-wlsi-bank-advlocation | 68 questions relues, 12 fichiers modifiés (un mot-clé de commande corrigé dans une bonne réponse), 0 problème ; deux écarts de lecture sur www.cisco.com |
 | FIX-wlsi-bank-monitoring | 102 questions relues, 69 fichiers modifiés (11 sur le fond, dont 2 questions CleanAir réécrites), 0 problème ; deux écarts de lecture sur www.cisco.com |
 | FIX-wlsi-course-8 (ch. 81–83) | Trois chapitres et leurs quiz corrigés (deux erreurs de fond), 0 problème ; deux écarts de lecture sur www.cisco.com |
+| FIX-wlsi-course-6b (ch. 64–66) | Trois chapitres et leurs quiz corrigés, 0 problème ; ch. 65 et 66 un peu au-dessus de 2 200 mots ; guide ISE lu dans les textes enregistrés le 15/12 |
 
 ## Review / FIX notes
 - WLCOR: no question on a wrong clock or certificate that stops an access point from joining until a Cisco page says it. PMF with Wi-Fi 7 (required or optional) differs between the controller guide and the Meraki guide: no question on it. Wi-Fi 7: no page read says that WLAN settings must be equal on all links.
@@ -206,3 +207,4 @@ Set up on 2026-12-23, during the correction passes of wave 13, on the owner's in
 - Human review first for WLSI: 6a-phones-keep-the-old-address (rewritten), 6a-second-ise-node-breaks-guests, 6a-analytics-arrive-but-not-stored, 6b-byod-back-to-portal-peap; course ch. 41 (connection table), quiz 43 question 7.
 - Human review first for WLSI (monitoring): 7b-neighbors-must-know-the-oven and 7b-report-only-two-types (new content, the CleanAir template questions are gone), 7b-capture-that-never-arrives, 7a-oldest-copy-after-run-now. EPM VLAN line: the settled note above stands, chapter 74 keeps 'Activate Failure'.
 - Human review first for the WLSI course: ch. 81 (named AAA lists for NETCONF since 17.9.1), ch. 82 (paragraph 'Joined, but no SSID'), ch. 83 (direction of TCP 25103: two Cisco pages disagree; ACLs on VTY lines).
+- Human review first for the WLSI course: ch. 66 (table on the VLAN fallback in FlexConnect, groups without a fabric), ch. 65 (CoA and VLAN change with local switching), quiz 65 question 7, quiz 64 question 8.
