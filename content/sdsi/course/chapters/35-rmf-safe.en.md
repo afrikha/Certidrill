@@ -17,7 +17,7 @@ Two methods named in topic 3.4 take a design from the first question to daily op
 
 The RMF is mandatory for the US federal government; other organizations can use it voluntarily. It names no product and draws no architecture.
 
-Is the order fixed? An organization that applies the RMF to a system for the first time typically follows this sequence. After Prepare, however, the steps **can** be carried out in another order, for example in agile development. During Monitor, a change can send you back to an earlier step.
+Is the order fixed? An organization that applies the RMF to a system for the first time typically follows this sequence. After Prepare, however, the steps **can** be carried out in another order, for example in agile development. Controls can also be assessed as soon as they are implemented, before all of them are ready. The acceptance of the risk always comes before operation. During Monitor, a change can send you back to an earlier step.
 
 > **Exam trap.** Categorize comes before Select: controls chosen before the impact is known can't be justified. Likewise, Assess comes before Authorize: the official decides on evidence.
 
@@ -26,13 +26,13 @@ Is the order fixed? An organization that applies the RMF to a system for the fir
 
 **The authorization boundary (Prepare).** It defines what the system includes, and therefore what is protected, assessed and authorized. Elements with the same mission and similar security requirements usually belong together. If a system holds information of several impact levels, the whole system takes the **highest** one. Separating the sensitive part into its own system can therefore avoid applying the strictest controls everywhere.
 
-**Common controls (Prepare).** A common control is provided once and **inherited** by several systems, such as the physical protection of a data center. A **hybrid** control is partly inherited and partly done by the system. Reuse saves work, but a weakness in a common control reaches every system that inherits it.
+**Common controls (Prepare).** A common control is provided once and **inherited** by several systems, such as the physical protection of a data center. A **hybrid** control is partly inherited and partly done by the system. Reuse saves work, but a weakness in a common control reaches every system that inherits it, so its assessment results are made available to their owners. If a common control isn't sufficient for one system, its owner supplements it with a control of the system itself.
 
-**Selection and tailoring (Select).** A baseline, such as those of SP 800-53B, is a starting point. Tailoring adapts it: remove what doesn't apply, add what the threats require, set the parameters. When a control can't be applied, a **compensating control** replaces it, and the reason is written down.
+**Selection and tailoring (Select).** A baseline, such as those of SP 800-53B, is a starting point. Tailoring adapts it: remove what doesn't apply, add what the threats require, set the parameters. When a control can't be applied, a **compensating control** replaces it, and the reason is written down. For a highly specialized or limited system, the organization can instead generate its own set of controls.
 
-**The plan of action and milestones (Assess).** It lists the weaknesses to correct, and goes into the authorization package.
+**The documents (Implement, Assess).** The security plan is updated with the controls **as built**. After a correction, the assessor assesses again and completes the report, without changing the original result. The **plan of action and milestones** lists the weaknesses still to correct, and goes into the authorization package.
 
-**The decision (Authorize).** Only the **authorizing official** can accept the risk, and this can't be delegated. The answer can be yes, yes with conditions, or no.
+**The decision (Authorize).** Only the **authorizing official** can accept the risk, and this can't be delegated. The answer can be yes, yes with conditions, or no. A test in real conditions, for example, can receive a short authorization with few users. For a shared service that another organization has already authorized, the customer's official can give an **authorization to use**, after a review of the provider's package.
 
 > **Exam trap.** "The assessor found no critical weakness, so the system can go live" skips a step. An assessment measures; an authorization accepts the risk.
 
@@ -47,9 +47,9 @@ NIST calls the RMF a **system life cycle approach**, and ties each task to a pha
 | Development or purchase | Select, begin Implement | Contracts omit the security requirements |
 | Installation and tests | Finish Implement, Assess, Authorize | Production starts with an unknown risk |
 | Operation | Monitor, with continued authorization decisions | The documents describe a system that no longer exists |
-| End of life | Disposal, a task of Monitor | Data and access rights survive the system |
+| End of life | Disposal, a task of Monitor: sanitize the media, update the inventory, examine inherited controls | Data survives the system; another system loses a control that it inherited |
 
-A design is never "authorized forever". With **ongoing authorization**, a mature monitoring program lets the official review the risk continuously. A significant change can lead to a full **reauthorization**.
+A design is never "authorized forever". **Ongoing authorization** needs two things: an initial authorization based on a complete review, and a monitoring program that checks the controls at defined frequencies. A significant change can lead to a **reauthorization**, complete or targeted.
 
 **Which step comes next?** Look for the last completed output in the stem:
 
@@ -70,7 +70,7 @@ The [SAFE overview guide](https://www.cisco.com/c/en/us/solutions/collateral/ent
 - **Places in the network**: where things are, such as a branch, a data center, the cloud or the internet edge.
 - **Secure domains**: what must be operated everywhere, that is management, security intelligence, compliance, segmentation, threat defense and secure services.
 
-The starting point of the method is the **business flow**: a role that uses an application to do some work. SAFE sorts flows by type of user: **internal** (employees), **third party** (vendors, partners, guests) and **customers**. Each flow crosses an attack surface with four parts: the human, the device, the network and the application.
+The starting point of the method is the **business flow**: a role that uses an application to do some work. SAFE sorts flows by type of user: **internal** (employees), **third party** (vendors, partners, guests) and **customers**. Don't forget the flows without a person: systems also communicate with each other inside a data center. Each flow crosses an attack surface with four parts: the human, the device, the network and the application.
 
 A **capability** is a security function, not a product: "intrusion prevention", "identity", "posture assessment". You select it according to the risk, the threats and the policy of the flow. The guide groups capabilities:
 
@@ -93,7 +93,7 @@ A **capability** is a security function, not a product: "intrusion prevention", 
 
 The method serves an existing network too. Draw the flow, place its capabilities, and compare with what is installed. What is missing is a **gap** with a business reason. "The supplier flow has no posture check" is clearer to a manager than "we need another license".
 
-Cisco also publishes **validated designs**: tested examples that help in phase 3. They don't know your flows, so phases 1 and 2 remain yours.
+Cisco also publishes **validated designs**: tested examples that help in phase 3. They don't know your flows, so phases 1 and 2 remain yours. One logical architecture can have many physical designs: a product can change without a return to phase 1. When a provider operates the place, the **service level agreement** is the main tool to control the capabilities.
 
 **What SAFE doesn't do.** It has no step where somebody accepts a risk, and it isn't proof of compliance. Some product names in the guide are old: take the method from it, and check the current product.
 

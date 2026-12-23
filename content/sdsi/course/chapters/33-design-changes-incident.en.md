@@ -10,7 +10,7 @@ Topic 3.3 asks you to modify a security design after an incident. The difference
 | Life | Hours or days | Until normal operation returns | Permanent, with an owner |
 | If you stop there | The attacker returns by the same way | The same design is ready for the same incident | — |
 
-NIST SP 800-61 Rev. 3 asks to think about the duration of a measure when you choose it: an emergency workaround removed within hours, a temporary one, or a permanent solution. Write it in the change record. A firewall rule that was added at night and that nobody owns is neither good containment nor design.
+NIST SP 800-61 Rev. 3 asks to think about the duration of a measure when you choose it: an emergency workaround removed within hours, a temporary one, or a permanent solution. A firewall rule that was added at night and that nobody owns is neither good containment nor design.
 
 Read the verb of the stem. "The attack is **in progress**, what should be done first?" asks for containment. "Which change **prevents a recurrence**?" asks for redesign. An answer from the wrong column is wrong even if the action is useful.
 
@@ -70,21 +70,27 @@ Read this table from two sides. The **first** row stops this attacker at the doo
 | --- | --- | --- | --- |
 | Ransomware spread from one workstation | Isolate the hosts, disable the accounts used | Segmentation between workstations and servers, least privilege, protected copies | Theft of data before encryption |
 | MFA approved by a tricked user | Revoke sessions, reset the account | Phishing-resistant MFA, access that depends on device state | A session stolen from an infected device |
+| New second factor registered by the attacker, with a stolen password or a call to the help desk | Remove the factor, revoke the sessions | Registration only from a managed device or a trusted place; identity confirmed by another way | A session stolen later |
 | Fraudulent payment requested from a real, compromised mailbox | Block the payment, secure the mailbox | Verification of payment changes by another channel, strong authentication for mail | Fraud from a partner's mailbox, without the verification |
 | Database read through a flaw of the web application | Block the attack on the WAF, take the function offline | Correct the code, limited database account, WAF kept as another layer | Copies that already left |
 | Supplier's access used as an entry | Suspend the supplier's access | Named accounts, one target per supplier, recorded sessions, access open on request | Malicious update from the supplier |
 | Access key published in a code repository | Revoke and replace the key | Short-lived credentials, secret scanning before the push | Use of the key before the revocation |
+| Deployment tool used to install malware everywhere | Cut off its console | Few dedicated administrators with MFA, approval by a second person | A harmful package that both approve |
+| Password of a service account guessed offline from a Kerberos ticket | Change the password | Managed account with a long random password and few rights | Misuse of the rights that remain |
+| Script of a supplier changed to read a payment page | Remove the script | Script in an isolated frame of another domain, or integrity check of a reviewed version | Attack on the page itself |
 | Flood that filled the internet link | Ask the provider to filter | Mitigation upstream, contracted before the next attack | Slow requests that look legitimate |
 | Traffic to an unknown destination seen after weeks | Block the destination | Outbound filtering by default, flow records kept long enough | Transfers through allowed services |
+
+You can also be the source: an open DNS resolver takes part in floods against others. It should answer only its own clients.
 
 Beware of the "bigger product" answer. After a flood, a larger firewall on site fails because the link in front of it is already full.
 
 <!-- section: restore-trust | objectives: 3.3.1 -->
 ## Don't rebuild the same weakness
 
-**Identities first.** SP 800-184 gives the example: if a directory is recovered but the adversary still has an account that manages it, they keep their access. Service accounts, forgotten administrator accounts, management tools with agents and certificates can all serve this purpose. The new design therefore treats the directory, the management tools and the backup as the most sensitive zone, with separate administrators.
+**Identities first.** SP 800-184 gives the example: if a directory is recovered but the adversary still has an account that manages it, they keep their access. Service accounts, forgotten administrator accounts, management tools with agents and certificates can all serve this purpose. So can a local account: a new password in the directory doesn't change a local account of the same name. The new design therefore treats the directory, the management tools and the backup as the most sensitive zone, with separate administrators.
 
-**Verify copies.** Check them for signs of compromise before the restore. The attacker entered some time before the encryption, so the most recent copy isn't always the cleanest.
+**Verify copies.** Check them for signs of compromise before the restore. The attacker entered some time before the encryption, so the most recent copy isn't always the cleanest. Keep some copies longer than an intrusion can stay hidden. Copy programs and settings too, not only data: otherwise the rebuild waits for them.
 
 **Keep the emergency rules under control.** During the crisis, someone opened a direct path for an outside expert. List such exceptions with an end date, and compare the running configuration with the design when the incident closes.
 
@@ -101,11 +107,12 @@ A change is finished when these questions have an answer:
 | --- | --- |
 | Would the same attack fail now, and at which step? | Authorized test of each step of the timeline |
 | Would we see it, and how fast? | Alert received and handled during the test |
+| Would we notice a silent source? | Records compared with the usual number: a sensor can run and answer without receiving any traffic |
 | Can the business still work? | Users and suppliers confirm their flows |
 | Is the same weakness elsewhere? | Search on the other sites, clouds and subsidiaries |
 | Do documents follow? | Risk register, diagrams, playbooks and contacts updated |
 
-The fourth line is often forgotten. If one VPN gateway accepted a password alone, look for the other remote accesses, including those of an acquired company. The remaining risk goes back to its owner, as in chapter 32.
+The search for the same weakness is often forgotten. If one VPN gateway accepted a password alone, look for the other remote accesses, including those of an acquired company. The remaining risk goes back to its owner, as in chapter 32.
 
 <!-- section: worked-example | objectives: 3.3.1 -->
 ## Worked example: a group of clinics after the incident

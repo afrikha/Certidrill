@@ -20,8 +20,6 @@ Each part of the sentence is a place where the design can change:
 | Impact | Redundancy, tested backups, less stored data | A second site; card numbers replaced by tokens |
 | Time to discover | Detection on the path that remains | Alert on denied flows between segments |
 
-You rarely control the threat source: "attackers won't be interested in us" isn't a design.
-
 > **Exam trap.** A vulnerability alone isn't a risk level. A critical flaw on an isolated test machine can matter less than a medium flaw on a server that every supplier reaches.
 
 <!-- section: risk-responses | objectives: 3.2.1 -->
@@ -55,7 +53,7 @@ C  One data center, in a flood area            Low         Very High  Moderate
 D  Brochure website could be defaced           High        Low        Low
 ```
 
-A comes first. D is as likely as A, but its impact is low: it can be accepted, or treated later. B and C have the same level, for opposite reasons, and their changes differ. B asks for less exposure, C for a second location.
+A comes first. D is as likely as A, but its impact is low: it can wait. B and C have the same level, for opposite reasons, and their changes differ. B asks for less exposure, C for a second location.
 
 Two cautions:
 
@@ -67,21 +65,26 @@ Two cautions:
 
 | Change | Risk it lowers | What it doesn't protect | New risk or failure |
 | --- | --- | --- | --- |
-| Remove an internet-facing service | Any attack through it | Internal attackers | Users find a workaround |
-| Put a VPN or an access broker in front | Direct attack on the service | Stolen account, if one password is enough | The broker becomes critical |
+| Remove an internet-facing service, or turn off its unused functions | Any attack through it | Internal attackers | Users find a workaround |
+| Put a VPN or an access broker in front | Direct attack on the service | Stolen account, if one password is enough | The broker becomes critical: keep sealed local accounts for the day it is down, with an alert at each use |
 | Segment by application | Spread from one system to another | Attack through the allowed flow | Forgotten flow blocked; the enforcement point can be a single point of failure |
-| Reduce privileges, separate administrator accounts | Misuse of a stolen account | Flaw in the application | Emergency access is needed |
+| Reduce privileges, separate administrator accounts, give rights on request for a limited time | Misuse of a stolen account | Flaw in the application | Emergency access is needed |
 | Add IPS or WAF in front of a weak application | Known attacks on that flow | Unknown attacks, unreadable encrypted traffic | False positives; a temporary fix that becomes permanent |
-| Second site or path | Failure, disaster | An attack or an error that is copied to both | Cost, and a test that never happens |
+| Second site or path | Failure, disaster | An attack or an error that is copied to both | Hidden shared element (same duct, identity service or keys at the first site); too little capacity after a loss; a test that never happens |
 | Separate, protected backups | Destruction of data | Theft of data | Useless if the restore isn't tested |
-| Encrypt stored data | Stolen disk or copy | An attacker who uses the application's own account | Lost keys |
+| Encrypt stored data | Stolen disk or copy | An attacker who uses the application's own account | Lost keys, such as a key kept only inside the encrypted backup |
+| Two different products in series | One flaw that opens both layers | Attack through a flow that both allow | More complexity, more errors |
+| Install updates on a small group first | A faulty or malicious update everywhere at once | The first group | The other systems wait for the correction |
+| Lock accounts after failed logins | Password guessing | A password already known | An outsider who knows the names locks everybody out |
 | More detection | Late discovery | Doesn't stop anything alone | Alerts without a reader |
 
 **Compensating control.** When the normal control is impossible, choose another one that gives equivalent or comparable protection. A machine that can't be patched and accepts no agent gets isolation, a filtered flow and monitoring. The compensation must answer the **same** risk: a longer password policy doesn't compensate for a missing patch.
 
+**Look at the direction of the connection.** If an internal system collects the files from a server exposed to the internet, the firewall can refuse every connection from this server toward the inside. If the server sends them, an intruder on it can use the same path.
+
 **Prefer the change that removes the cause.** Deleting an unused remote access beats inspecting it. But read the constraint first: avoiding the risk fails if the stem says that the service must continue.
 
-> **Exam trap.** Replication isn't a backup. If ransomware encrypts the first copy, a synchronous replica receives the encrypted files too.
+> **Exam trap.** Replication isn't a backup. If ransomware encrypts the first copy, a synchronous replica receives the encrypted files too, and also an administrator's wrong deletion. Point-in-time copies allow a return to an earlier state; their interval sets the largest loss.
 
 <!-- section: change-side-effects | objectives: 3.2.1 -->
 ## Examine the change as you examine the design
@@ -127,7 +130,7 @@ R5  The supplier signs in with MFA, reaches this server only, and
 
 **The risk decision.** The production director accepts the residual risk until the replacement, with a date. If the replacement is late, or if a public attack appears against the application, the decision is reviewed. Without that date, a compensating control becomes the final design.
 
-**Change one requirement.** If R2 disappeared, hardening and an agent would add a different barrier on the server. They would complete E, not replace it: R3 to R5 still need the network and the gateway.
+**Change one requirement.** If R2 disappeared, hardening and an agent would add a different barrier on the server. R3 to R5 would still need the network and the gateway.
 
 <!-- section: decision-table | objectives: 3.2.1 -->
 ## Situation to change
@@ -139,6 +142,7 @@ R5  The supplier signs in with MFA, reaches this server only, and
 | Suppliers share one account | Named accounts, MFA, one target each | Changing the shared password every month |
 | A single link to the only data center | Second path from a separate route | A faster link |
 | Backup managed with the same administrator account as production | Separate administration and protected copies | More frequent backups |
+| A supplier operates the only copy of the data and could stop its activity | Regular export in a readable format, tested in another tool | A longer contract |
 | Very low impact, costly control | Written acceptance by the owner, review date | Buying the control anyway |
 | No safeguard makes a planned connection acceptable | Avoid: no connection, controlled manual transfer | Connecting with an alert |
 

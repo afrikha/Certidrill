@@ -218,7 +218,7 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "opentelemetry.io", "www.itu.int", "developer.chrome.com",
       // Security design (SDSI): CAPEC (3.4), CWE and ATLAS, API security, supply chain (SLSA, SBOM formats, Trivy), IEC 62443, NIS2 and DORA (3.5).
       "capec.mitre.org", "cwe.mitre.org", "atlas.mitre.org", "api-security.owasp.org", "slsa.dev", "spdx.dev", "cyclonedx.org", "trivy.dev",
-      "www.isa.org", "digital-strategy.ec.europa.eu", "www.eiopa.europa.eu",
+      "www.isa.org", "digital-strategy.ec.europa.eu", "commission.europa.eu", "www.eiopa.europa.eu",
     ],
     // Shared hosts are not Cisco's: only the references these exams need count as documentation here
     // (learn.microsoft.com stays Microsoft's and docs.aws.amazon.com AWS's for vendorOfUrl, which localizes them).
@@ -261,6 +261,7 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "trivy.dev": ["/docs/"],
       "www.isa.org": ["/standards/"],
       "digital-strategy.ec.europa.eu": ["/en/policies/"],
+      "commission.europa.eu": ["/law/law-topic/data-protection/"],
       "www.eiopa.europa.eu": ["/digital-operational-resilience-act-dora_en"],
       "www.gnu.org": ["/software/bash/", "/software/diffutils/"],
       "github.com": ["/meraki/dashboard-api-python", "/ciscodevnet/", "/modelcontextprotocol/python-sdk", "/openconfig/public", "/openconfig/reference", "/openconfig/gnmi", "/openconfig/gnoi", "/mbj4668/pyang", "/yangmodels/yang", "/ktbyers/netmiko", "/open-gitops/documents"],

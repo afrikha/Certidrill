@@ -87,6 +87,7 @@ describe("the Cisco vendor", () => {
       "https://slsa.dev/spec/v1.2/",
       "https://trivy.dev/docs/latest/guide/",
       "https://www.eiopa.europa.eu/digital-operational-resilience-act-dora_en",
+      "https://commission.europa.eu/law/law-topic/data-protection/data-protection-explained_en",
       "https://www.nist.gov/itl/ai-risk-management-framework",
       "https://docs.aws.amazon.com/lambda/latest/dg/lambda-security.html",
       "https://docs.cloud.google.com/run/docs/securing/security",

@@ -82,7 +82,7 @@ MITRE lists a benefit for each stage. This table translates them into the work o
 | Implementation | Choose what to review first | Priorities for code review |
 | Verification | Guide the penetration tests | Test cases linked to requirements |
 | Release and operation | Follow trends and attacks to monitor | Detection ideas |
-| Response | Turn lessons into preventive guidance | New requirements after an incident |
+| Response | Turn lessons into preventive guidance; search the other applications for the same weakness | New requirements after an incident |
 
 The advantage is **traceability**. The same identifier follows a threat from the design review to the test report. When the tester writes "CAPEC-66, blocked", the architect knows which requirement is satisfied. When an incident happens, the identifier tells whether the pattern was forgotten, accepted, or badly mitigated.
 
@@ -98,6 +98,8 @@ Work in four steps: take a flow or a component, choose the patterns that apply, 
 | Exploiting Trust in Client (CAPEC-22) | The server believes checks made in the browser | Every check is repeated on the server | A modified request is refused |
 | Accessing Functionality Not Properly Constrained by ACLs (CAPEC-1) | A function without an access rule | Refuse by default; each function names its roles | A normal user asks for an administrator page |
 | SQL Injection (CAPEC-66) | Input used to build a query | Parameterized queries; database account with few rights | Test in the pipeline and before release |
+
+Check that the requirement answers the whole pattern. For CAPEC-600, a limit of attempts per source address doesn't stop an attack that uses thousands of addresses; the second factor removes the condition.
 
 Notice what a network designer would miss without the catalog. A firewall that allows only HTTPS meets the network policy and lets four of these five attacks pass (all except CAPEC-94), because they use the permitted flow. The catalog shows where a control in the application, or a WAF as an additional layer, is needed (chapter 110).
 

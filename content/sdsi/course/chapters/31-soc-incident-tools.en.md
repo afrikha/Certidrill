@@ -24,12 +24,12 @@ Cisco's topic has two halves, **incident handling** tools and **incident respons
 | --- | --- | --- | --- |
 | **SIEM** | Collect logs from any source, correlate them, search the past | See what was never logged; act on its own | A source stops sending and nobody notices; untuned rules flood the team |
 | **XDR** | Join detections from endpoint, network, email, identity and cloud into one ranked incident | Replace the sensors; keep every log of every application | Blind where no integrated sensor exists |
-| **Threat intelligence** | Say whether an address, domain or file is already known, and to whom it relates | Prove that an unknown item is harmless | Old indicators cause false alerts |
-| **Case management** | One record: owner, status, evidence, actions, next steps | Detect or act | Work done in chat, outside the case |
+| **Threat intelligence** | Say whether an address, domain or file is already known, and to whom it relates | Prove that an unknown item is harmless | Old indicators cause false alerts: respect their end of validity (`valid_until` in STIX) |
+| **Case management** | One record: summary, indicators, owner, state and time frame of each action, next steps | Detect or act | Work done in chat, outside the case |
 
 Cisco XDR shows the principle. It groups correlated events that share **common indicators**, such as a device, an address, a user name or a file hash. It then ranks the incident with a priority score that combines the detection risk and the value of the assets involved. Asset values come from your inventory: if it is out of date, a payment server looks like a test machine.
 
-**First come, first served is wrong.** SP 800-61 Rev. 3 says so directly: resources are limited, so triage and escalation follow risk factors such as asset criticality, functional impact, data impact, the stage of the activity and recoverability.
+**First come, first served is wrong.** SP 800-61 Rev. 3 says so directly: resources are limited, so triage and escalation follow risk factors such as asset criticality, functional impact, data impact, the stage of the activity and recoverability. In the same text, **escalation** generally means more resources or other time frames, and **elevation** usually means involving a higher level of management.
 
 > **Exam trap.** The highest alert severity isn't always the first incident to treat. A "medium" alert on the server that holds patient records can come before a "high" alert on a lab computer that is already isolated.
 
@@ -41,16 +41,16 @@ Each containment tool acts at one point. Choose it by asking what the attacker i
 | Attacker uses | Tool and action | What it leaves open |
 | --- | --- | --- |
 | A laptop with an agent, anywhere | EDR isolation | The stolen password still works elsewhere |
-| A device without an agent, on site | Quarantine by network access control or a switch port | Nothing once the device is off the network |
-| A valid account | Identity provider: disable the account, revoke its sessions | Malware on the host |
+| A device without an agent, on site | Quarantine by network access control, wired or wireless; or shutdown of the switch port, wired only | A device that connects elsewhere; a closed port is reopened by hand |
+| A valid account | Identity provider: disable the account, **then** revoke its sessions | Malware on the host; the session that an application created itself |
 | A server that must stay online | Firewall or microsegmentation: allow only vital flows | An attack through those vital flows |
 | A command domain or address | DNS security, secure web gateway or firewall block | The attacker changes domain |
 | A message in many mailboxes | Email security: remove it everywhere | Users who already clicked |
 | A flood that fills the link | The provider or a DDoS service, authorized in advance | Slow attacks on the application |
 
-An incident often needs two of them: isolating the host without revoking the session leaves the attacker a second door.
+An incident often needs two of them: isolating the host without revoking the session leaves the attacker a second door. The order counts too. If the sessions are revoked while the stolen password still works, the attacker signs in again. A new password alone isn't enough either: an application can keep its own session, which must be ended in the application.
 
-**Forensic tools** need time and care. NIST SP 800-86 advises collecting volatile data, such as memory and network connections, before the computer is powered off. It also warns that even disconnecting a machine from the network can lose information. So prefer isolation to a power-off, and write in advance when evidence comes before speed.
+**Forensic tools** need time and care. NIST SP 800-86 advises collecting volatile data, such as memory and network connections, before the computer is powered off. It also warns that even disconnecting a machine from the network can lose information. So prefer isolation to a power-off, and write in advance when evidence comes before speed. Letting an attacker act in a sandbox to collect more evidence delays the containment; NIST asks to discuss it first with the legal department.
 
 **Recovery tools** are part of the response. Backups are checked for signs of compromise **before** they are used, and restored systems are checked again, with the root cause corrected, before they return to production.
 
@@ -85,6 +85,8 @@ SP 800-61 Rev. 3 suggests automatic containment for some actions, and it also as
 | Can it be undone quickly? | Isolation, temporary block | Deletion, rebuild |
 
 Gathering context, opening a ticket and notifying change nothing in production, so they are the first to automate.
+
+Two safeguards protect against a wrong decision. A **maximum number of automatic isolations** in a period stops a false detection from cutting off the whole company; beyond it, a person decides. And a branch that depends on the type of asset is only as good as the inventory: an old or incomplete entry goes to the branch with approval.
 
 Design the approval as carefully as the action. Who answers at 3 a.m.? What happens without an answer? In Splunk SOAR, a request can pass from primary to secondary and then to executive approvers, and an action that nobody approves **expires and doesn't run**. That is a protective choice for the service and a dangerous one for the containment. A deputy, or a softer action that needs no approval, fills the gap.
 
@@ -147,7 +149,7 @@ Fact: the XDR offer studied has no integration for the ordering application
 - Start from the work: correlate, triage, prioritize, investigate, contain, eradicate, recover. Then choose the tool that holds the data or can act.
 - SIEM: any log, long history, your own detections. XDR: integrated sensors, ranked incidents. SOAR: the same steps across tools, with approval and a record.
 - Priority follows risk and asset value, not the order of arrival or the severity alone.
-- Contain what the attacker uses now: host, account, network path, domain. Often two at once.
+- Contain what the attacker uses now: host, account, network path, domain. Often two at once. Block the account before you revoke its sessions.
 - Collect volatile data before power-off; check backups before a restore.
 - Automate sure, cheap and reversible actions. Ask for approval where a mistake stops the business, and plan the case where nobody answers.
 - The SOC's own accounts, logs and communication channels must survive the incident.
