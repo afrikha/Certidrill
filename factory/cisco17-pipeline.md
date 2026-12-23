@@ -14,5 +14,8 @@ Set up on 2026-12-23, during the correction passes of wave 16, on the owner's in
 |---|---|
 | Orchestrator | wave 17 set up |
 | Orchestrator (tâches R) | tâches R-cisco-34 et R-cisco-35 écrites et lancées |
+| R-cisco-34 (AITECH) et R-cisco-35 (WLSD) | AITECH v1.0 seule version (depuis le 18/12/2025), 60 min, anglais seulement, 27 sujets ; WLSD v1.2 seule version (depuis le 19/03/2026), 90 min, anglais et japonais, 19 sujets et 20 sous-sujets ; écarts de R-35 : une lecture www.cisco.com non isolée, une lecture de blogs.cisco.com avec un User-Agent de navigateur (sans refus préalable), non répétée ; dix sites ajoutés à lib/vendors.ts |
 
 ## Review / FIX notes
+- R-cisco-34 (AITECH) : aucun nom de modèle ou d'assistant du commerce ; MCP : outils, ressources et prompts seulement (roots, sampling, logging et sessions retirés ou obsolètes depuis la révision 2026-07-28) ; OWASP édition 2026, jamais de numéro ; aucune date de l'AI Act ; AI RMF 1.0 ; à revoir juste avant publication (aucun cycle de révision publié).
+- R-cisco-35 (WLSD) : la page de l'examen imprime 120 minutes et 400 $ (valeurs de l'examen principal) : garder 90 minutes ; EWC sur points d'accès en fin de vente depuis le 29/11/2024 ; priorité d'ancrage par les noms, pas les numéros ; valeurs discordantes au § 3.6 du rapport.

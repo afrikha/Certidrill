@@ -227,6 +227,10 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "roomos.cisco.com", "apphub.webex.com",
       // Service provider (SPCOR 1.1): 5G transport in the O-RAN and 3GPP documents.
       "www.o-ran.org", "www.3gpp.org",
+      // Generative AI (AITECH): original papers (2.2), exploratory analysis (4.1), data preparation (4.2), Cisco's explanations, model cards (1.4), AI Act text (6.4).
+      "arxiv.org", "www.itl.nist.gov", "pandas.pydata.org", "scikit-learn.org", "blogs.cisco.com", "huggingface.co", "ai-act-service-desk.ec.europa.eu",
+      // Wireless design (WLSD 1.6, 1.7): the survey tools named in the exam topics.
+      "docs.hamina.com", "www.ekahau.com", "www.oscium.com",
     ],
     // Shared hosts are not Cisco's: only the references these exams need count as documentation here
     // (learn.microsoft.com stays Microsoft's and docs.aws.amazon.com AWS's for vendorOfUrl, which localizes them).
@@ -266,6 +270,16 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "roomos.cisco.com": ["/xapi", "/doc/"],
       "www.o-ran.org": ["/specifications"],
       "www.3gpp.org": ["/technologies/"],
+      "arxiv.org": ["/abs/"],
+      "www.itl.nist.gov": ["/div898/handbook/"],
+      "pandas.pydata.org": ["/docs/"],
+      "scikit-learn.org": ["/stable/"],
+      "blogs.cisco.com": ["/ai/", "/learning/", "/cisco-devnet/"],
+      "huggingface.co": ["/docs/hub/"],
+      "ai-act-service-desk.ec.europa.eu": ["/en/ai-act/"],
+      "docs.hamina.com": ["/hamina/"],
+      "www.ekahau.com": ["/products/"],
+      "www.oscium.com": ["/products/"],
       "networkmanager.dev": ["/docs/"],
       "techdocs.broadcom.com": ["/us/en/vmware-cis/"],
       "fidoalliance.org": ["/specifications/"],
@@ -320,7 +334,7 @@ export const VENDORS: Record<VendorKey, Vendor> = {
     // Cisco publishes no partial credit.
     scoring: { multi: "all_or_nothing", dragdrop: "all_or_nothing", command: "per_check", manifest: "per_check" },
     glossary: null,
-    catalogOrder: ["ccst-it", "ccst-net", "ccst-cyber", "ccna", "ccna-auto", "ccna-cyber", "encor", "enarsi", "ensdwi", "ensld", "encc", "enna", "scor", "sise", "sncf", "ssca", "sdsi", "cbrcor", "cbrfir", "dccor", "dcaci", "dcai", "dcit", "dcid", "autocor", "enauto", "dcnauto", "wlcor", "wlsi", "clcor", "clhct", "spcor", "spri"],
+    catalogOrder: ["ccst-it", "ccst-net", "ccst-cyber", "ccna", "ccna-auto", "ccna-cyber", "aitech", "encor", "enarsi", "ensdwi", "ensld", "encc", "enna", "scor", "sise", "sncf", "ssca", "sdsi", "cbrcor", "cbrfir", "dccor", "dcaci", "dcai", "dcit", "dcid", "autocor", "enauto", "dcnauto", "wlcor", "wlsi", "wlsd", "clcor", "clhct", "spcor", "spri"],
   },
 };
 

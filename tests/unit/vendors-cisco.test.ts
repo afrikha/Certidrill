@@ -102,9 +102,18 @@ describe("the Cisco vendor", () => {
       // Wave 13: DCID.
       "https://infinibandta.org/ibta-specification/",
       "https://fibrechannel.org/roadmap/",
+      // Wave 17: AITECH, WLSD.
+      "https://arxiv.org/abs/2005.11401",
+      "https://www.itl.nist.gov/div898/handbook/eda/section1/eda11.htm",
+      "https://pandas.pydata.org/docs/user_guide/missing_data.html",
+      "https://scikit-learn.org/stable/modules/preprocessing.html",
+      "https://blogs.cisco.com/ai/security-framework",
+      "https://huggingface.co/docs/hub/model-cards",
+      "https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-14",
+      "https://docs.hamina.com/hamina", "https://www.ekahau.com/products/", "https://www.oscium.com/products/chanalyzer/",
     ])
       expect(isDocsUrl(url, cisco), url).toBe(true);
-    for (const url of ["http://www.cisco.com/x", "https://example.com/", "https://learn.microsoft.com/en-us/azure/", "https://support.apple.com/kb/index", "https://man7.org/tlpi/", "https://docs.aws.amazon.com/ec2/", "https://www.hhs.gov/about/", "https://github.com/someone/repo", "https://duo.com/pricing", "https://kubernetes.io/blog/", "https://oasis-open.github.io/other/", "https://www.cisecurity.org/controls", "https://opentelemetry.io/blog/", "https://developer.chrome.com/blog/", "https://slsa.dev/blog", "https://www.isa.org/membership", "https://www.law.cornell.edu/wex/", "https://spaces.cisco.com/pricing/", "https://roomos.cisco.com/print"])
+    for (const url of ["http://www.cisco.com/x", "https://example.com/", "https://arxiv.org/pdf/2005.11401", "https://huggingface.co/models", "https://blogs.cisco.com/networking/x", "https://learn.microsoft.com/en-us/azure/", "https://support.apple.com/kb/index", "https://man7.org/tlpi/", "https://docs.aws.amazon.com/ec2/", "https://www.hhs.gov/about/", "https://github.com/someone/repo", "https://duo.com/pricing", "https://kubernetes.io/blog/", "https://oasis-open.github.io/other/", "https://www.cisecurity.org/controls", "https://opentelemetry.io/blog/", "https://developer.chrome.com/blog/", "https://slsa.dev/blog", "https://www.isa.org/membership", "https://www.law.cornell.edu/wex/", "https://spaces.cisco.com/pricing/", "https://roomos.cisco.com/print"])
       expect(isDocsUrl(url, cisco), url).toBe(false);
     expect(vendorOfUrl("https://www.cisco.com/c/en/us/support/index.html")?.key).toBe("cisco");
     // Learn stays Microsoft's documentation.
@@ -143,7 +152,7 @@ describe("the Cisco vendor", () => {
   });
 
   it("lists its certifications CCST, then CCNA, then CCNP", () => {
-    const order = ["ccst-it", "ccst-net", "ccst-cyber", "ccna", "ccna-auto", "ccna-cyber", "encor", "enarsi", "ensdwi", "ensld", "encc", "enna", "scor", "sise", "sncf", "ssca", "sdsi", "cbrcor", "cbrfir", "dccor", "dcaci", "dcai", "dcit", "dcid", "autocor", "enauto", "dcnauto", "wlcor", "wlsi", "clcor", "clhct", "spcor", "spri"];
+    const order = ["ccst-it", "ccst-net", "ccst-cyber", "ccna", "ccna-auto", "ccna-cyber", "aitech", "encor", "enarsi", "ensdwi", "ensld", "encc", "enna", "scor", "sise", "sncf", "ssca", "sdsi", "cbrcor", "cbrfir", "dccor", "dcaci", "dcai", "dcit", "dcid", "autocor", "enauto", "dcnauto", "wlcor", "wlsi", "wlsd", "clcor", "clhct", "spcor", "spri"];
     const groups = groupByVendor(order.toReversed().map((code) => ({ vendor: "Cisco", code })));
     expect(groups[0]!.certifications.map((c) => c.code)).toEqual(order);
     expect(VENDORS.cisco.catalogOrder).toEqual(order);
