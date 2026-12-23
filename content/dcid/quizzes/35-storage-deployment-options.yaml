@@ -1,0 +1,377 @@
+chapter: 35-storage-deployment-options
+questions:
+  - id: dcid-qz-35-01
+    objective: "3.4.1"
+    type: single
+    difficulty: 1
+    status: draft
+    stem:
+      en: |
+        A project manager writes: "Our next array uses NVMe, so the Fibre Channel SAN must be replaced by Ethernet."
+
+        What is the correct answer to this statement?
+    body:
+      options:
+        - { id: a, text: { en: "It is right, because Fibre Channel carries only SCSI commands" } }
+        - { id: b, text: { en: "It is right, because NVMe needs RDMA adapters in all the hosts" } }
+        - { id: c, text: { en: "It is wrong, because the hosts translate NVMe commands into SCSI" } }
+        - { id: d, text: { en: "It is wrong, because Fibre Channel carries NVMe commands as well" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "NVMe is what the host asks for, and Fibre Channel is what carries the request. These are two separate choices. A SAN whose switches and adapters support NVMe/FC carries SCSI and NVMe at the same time."
+      options:
+        a: { en: "Fibre Channel has a transport for NVMe, called NVMe/FC." }
+        b: { en: "Only the RDMA transports, such as RoCEv2, need these adapters. NVMe/FC and NVMe/TCP don't." }
+        c: { en: "The commands stay NVMe up to the array. No translation is needed." }
+    references:
+      - title: "Cisco UCS and MDS Better Together White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/products/collateral/storage-networking/mds-9700-series-multilayer-directors/cisco-ucs-mds.html
+      - title: "Meeting the Network Requirements of Non-Volatile Memory Express (NVMe) Storage with Cisco Nexus 9000 and Cisco ACI White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/products/collateral/switches/nexus-9000-series-switches/white-paper-c11-743772.html
+  - id: dcid-qz-35-02
+    objective: "3.4.1"
+    type: single
+    difficulty: 1
+    status: draft
+    stem:
+      en: |
+        A company uses NVMe/FC through its MDS switches.
+
+        What prevents the loss of frames when a link of this SAN is congested?
+    body:
+      options:
+        - { id: a, text: { en: "Priority flow control on a no-drop class" } }
+        - { id: b, text: { en: "Buffer credits between neighboring ports" } }
+        - { id: c, text: { en: "Retransmission by the TCP stack of the host" } }
+        - { id: d, text: { en: "Congestion marks in the IP header of the packets" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "NVMe/FC uses the existing lower layers of Fibre Channel. A port sends a frame only if its neighbor has announced a free buffer with a credit. NVMe therefore gets the same lossless transport as SCSI on this SAN."
+      options:
+        a: { en: "PFC belongs to Ethernet, for example with NVMe over RoCEv2." }
+        c: { en: "This is how NVMe/TCP repairs a loss. It doesn't prevent it." }
+        d: { en: "ECN marks packets in an IP network. NVMe/FC has no IP header." }
+    references:
+      - title: "Meeting the Network Requirements of Non-Volatile Memory Express (NVMe) Storage with Cisco Nexus 9000 and Cisco ACI White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/products/collateral/switches/nexus-9000-series-switches/white-paper-c11-743772.html
+      - title: "Cisco MDS 9000 Series Interfaces Configuration Guide, Release 9.x - Configuring Interface Buffers [Cisco MDS 9000 NX-OS and SAN-OS Software] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/interfaces/cisco-mds-9000-nx-os-interfaces-configuration-guide-9x/configuring_interface_buffers.html
+  - id: dcid-qz-35-03
+    objective: "3.4.1"
+    type: single
+    difficulty: 2
+    status: draft
+    stem:
+      en: |
+        Databases use NVMe/TCP volumes through the leaf-spine fabric. Each night, backups fill the leaf uplinks, and the databases become slow. NVMe/TCP needs 30 % of the uplinks. The adapters of the hosts don't support PFC, and no hardware can be added.
+
+        What should the architect add to the design?
+    body:
+      options:
+        - { id: a, text: { en: "A larger MTU for the NVMe/TCP VLANs on all the devices" } }
+        - { id: b, text: { en: "A no-drop class for NVMe/TCP from the hosts to the array" } }
+        - { id: c, text: { en: "A class with a guaranteed share for NVMe/TCP on the uplinks" } }
+        - { id: d, text: { en: "A second NVMe/TCP VLAN, so that each host has two paths" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "NVMe/TCP shares the links with the rest of the LAN, and a congested uplink raises its latency. A guaranteed share keeps the 30 % that the databases need. The backups use the rest of the bandwidth."
+      options:
+        a: { en: "A larger MTU reduces the number of packets, but the backups still fill the uplinks." }
+        b: { en: "The adapters don't support PFC, and TCP already recovers from losses." }
+        d: { en: "Both VLANs would cross the same full uplinks." }
+    references:
+      - title: "Answering Your Questions: NVMe™/TCP: What You Need to Know About the Specification - NVM Express"
+        url: https://nvmexpress.org/answering-your-questions-nvme-tcp-what-you-need-to-know-about-the-specification-webcast-qa/
+      - title: "Cisco Nexus 9000 Series NX-OS Quality of Service Configuration Guide, Release 10.6(x) - Configure Queuing and Scheduling [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/m-configuring-queuing-and-scheduling.html
+  - id: dcid-qz-35-04
+    objective: "3.4.1"
+    type: single
+    difficulty: 2
+    status: draft
+    stem:
+      en: |
+        Hosts use NVMe over RoCEv2 in a leaf-spine fabric. A failed leaf switch is replaced. Since then, the volumes behind the new switch work well at low load, but become very slow when the fabric is busy. The other racks have no problem.
+
+        Which cause fits these observations?
+    body:
+      options:
+        - { id: a, text: { en: "The new switch has no no-drop class for the RDMA traffic" } }
+        - { id: b, text: { en: "The new switch has too few buffer credits for the RDMA traffic" } }
+        - { id: c, text: { en: "The new switch can't route the UDP packets of the RDMA traffic" } }
+        - { id: d, text: { en: "The new switch lacks a zone for the hosts and the array ports" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "RoCEv2 needs the same lossless treatment on every device of the path, because RDMA storage doesn't tolerate packet loss. One switch without the class drops packets, but only when its queues are full. So the fault stays hidden at low load."
+      options:
+        b: { en: "Buffer credits exist on Fibre Channel links, not on Ethernet." }
+        c: { en: "Without routing, the volumes would also fail at low load." }
+        d: { en: "Zones belong to Fibre Channel. A missing zone would block the access at any load." }
+    references:
+      - title: "RoCE Storage Implementation over NX-OS VXLAN Fabrics - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/roce-storage-implementation-over-nxos-vxlan-fabrics.html
+      - title: "Meeting the Network Requirements of Non-Volatile Memory Express (NVMe) Storage with Cisco Nexus 9000 and Cisco ACI White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/products/collateral/switches/nexus-9000-series-switches/white-paper-c11-743772.html
+  - id: dcid-qz-35-05
+    objective: "3.4.1"
+    type: single
+    difficulty: 2
+    status: draft
+    shuffle: false
+    stem:
+      en: |
+        An architect compares a new SAN with 64G array ports and an existing Ethernet fabric with 100G array ports. The hosts need 500 Gbps of storage traffic in all. Each side, a SAN fabric or a leaf switch, must be able to carry this load alone.
+
+        How many array ports does each side need, with nominal speeds?
+    body:
+      options:
+        - { id: a, text: { en: "4 ports of 64G, or 3 ports of 100G" } }
+        - { id: b, text: { en: "7 ports of 64G, or 5 ports of 100G" } }
+        - { id: c, text: { en: "8 ports of 64G, or 5 ports of 100G" } }
+        - { id: d, text: { en: "16 ports of 64G, or 10 ports of 100G" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "500 / 64 = 7.8, so a SAN fabric needs 8 ports. 500 / 100 = 5 ports for a leaf switch. The comparison uses the load after the failure, when one side carries everything."
+      options:
+        a: { en: "This gives each side only half of the load. It is too little after the loss of the other side." }
+        b: { en: "7 x 64 = 448 Gbps, less than 500. The result must be rounded up." }
+        d: { en: "These are the totals of both sides, not the ports of each side." }
+    references:
+      - title: "Design a Reliable and Highly Available Fibre Channel SAN"
+        url: https://www.cisco.com/c/dam/en/us/td/docs/dcn/whitepapers/design-a-reliable-and-highly-available-fibre-channel.pdf
+  - id: dcid-qz-35-06
+    objective: "3.4.1"
+    type: multi
+    difficulty: 3
+    status: draft
+    shuffle: false
+    stem:
+      en: |
+        A company rejected NVMe/TCP for a new array because of the load in the exhibit, and chose NVMe/FC. The storage load is 120 Gbps. After the loss of a leaf switch, the uplinks of the other leaf must not be used above 80 %. All the other requirements are met by NVMe/TCP.
+
+        Which two changes would each make NVMe/TCP a valid choice? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "One leaf switch after the loss of the other, without the new storage" }
+        body: |
+          ```text
+          Uplinks                       4 x 100 Gbps
+          Users and applications        180 Gbps
+          Backup                         80 Gbps
+          Total                         260 Gbps
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The storage traffic gets a no-drop class on every device" } }
+        - { id: b, text: { en: "The backup moves to a separate network" } }
+        - { id: c, text: { en: "The hosts receive adapters that support RDMA" } }
+        - { id: d, text: { en: "The limit for the use of the uplinks rises to 90 %" } }
+        - { id: e, text: { en: "The four uplinks of each leaf are replaced by 400 Gbps links" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: "With the storage, a leaf carries 260 + 120 = 380 Gbps, and the limit is 80 % of 400, or 320 Gbps. Without the backup, 300 Gbps remain, which is below the limit. With links of 400 Gbps, the limit becomes 1,280 Gbps."
+      options:
+        a: { en: "A no-drop class prevents losses. It creates no bandwidth, and TCP doesn't need it." }
+        c: { en: "RDMA reduces the work of the CPU, not the load of the uplinks." }
+        d: { en: "The limit would be 360 Gbps, still below the 380 Gbps that are needed." }
+    references:
+      - title: "Answering Your Questions: NVMe™/TCP: What You Need to Know About the Specification - NVM Express"
+        url: https://nvmexpress.org/answering-your-questions-nvme-tcp-what-you-need-to-know-about-the-specification-webcast-qa/
+      - title: "Meeting the Network Requirements of Non-Volatile Memory Express (NVMe) Storage with Cisco Nexus 9000 and Cisco ACI White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/products/collateral/switches/nexus-9000-series-switches/white-paper-c11-743772.html
+  - id: dcid-qz-35-07
+    objective: "3.4.1"
+    type: dragdrop
+    difficulty: 3
+    status: draft
+    stem:
+      en: |
+        An architect chose NVMe/TCP for the project in the exhibit, and must justify why each other option was rejected.
+
+        Match each reason to the option that it eliminates. One reason isn't used.
+    exhibits:
+      - id: ex1
+        title: { en: "Project" }
+        body: |
+          ```text
+          Hosts      30 hosts in two UCS domains share the array
+          Commands   NVMe from the hosts to the array
+          SAN        two fabrics of MDS switches with 16G hardware
+          Ethernet   leaf-spine fabric with enough free capacity,
+                     no lossless class; its QoS policy must not change
+          Switches   no new switch may be bought
+
+          Condition for NVMe/FC: 32G-capable MDS hardware
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: hw, text: { en: "The present switches don't meet the condition" } }
+        - { id: qos, text: { en: "The policy of the network would have to change" } }
+        - { id: cmd, text: { en: "The hosts would send SCSI commands" } }
+        - { id: dom, text: { en: "The array would serve one domain only" } }
+        - { id: buy, text: { en: "New equipment would be needed" } }
+        - { id: cap, text: { en: "The uplinks would lack bandwidth" } }
+      targets:
+        - { id: t1, text: { en: "iSCSI on the leaf-spine fabric" } }
+        - { id: t2, text: { en: "NVMe over RoCEv2 on the leaf-spine fabric" } }
+        - { id: t3, text: { en: "NVMe/FC on the existing SAN" } }
+        - { id: t4, text: { en: "NVMe/FC on a separate 64G SAN" } }
+        - { id: t5, text: { en: "Array ports connected to the fabric interconnects of a UCS domain" } }
+    answer:
+      mapping: { t1: cmd, t2: qos, t3: hw, t4: buy, t5: dom }
+    explanation:
+      correct:
+        en: "iSCSI transports SCSI. RoCEv2 needs a no-drop class, which the network team doesn't accept. The existing SAN has 16G hardware, and another SAN means new switches. An array attached to the fabric interconnects of one domain isn't shared with the other one. NVMe/TCP has none of these problems."
+      options:
+        cap: { en: "The exhibit says that the leaf-spine fabric has enough free capacity." }
+    references:
+      - title: "Cisco UCS and MDS Better Together White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/products/collateral/storage-networking/mds-9700-series-multilayer-directors/cisco-ucs-mds.html
+      - title: "Answering Your Questions: NVMe™/TCP: What You Need to Know About the Specification - NVM Express"
+        url: https://nvmexpress.org/answering-your-questions-nvme-tcp-what-you-need-to-know-about-the-specification-webcast-qa/
+  - id: dcid-qz-35-08
+    objective: "3.4.1"
+    type: single
+    difficulty: 3
+    status: draft
+    stem:
+      en: |
+        A new array supports Fibre Channel, iSCSI, NVMe/TCP and NVMe over RoCEv2 at the same time. Three groups of hosts will use it, as the exhibit shows. The Ethernet network has a no-drop class on every device, also between the sites. The design follows Cisco's advice on the distance between hosts and storage with RoCE.
+
+        Which transports should the design use for groups 1, 2 and 3?
+    exhibits:
+      - id: ex1
+        title: { en: "Groups of hosts" }
+        body: |
+          ```text
+          Group  Needs                          Hosts
+          1      NVMe volumes; no CPU core      RoCEv2 adapters without TCP offload,
+                 free for the transport         same hall as the array
+          2      NVMe volumes; many free        RoCEv2 adapters, second site,
+                 CPU cores                      60 km from the array, routed links
+          3      SCSI volumes; no change of     Fibre Channel adapters, on the SAN
+                 adapters or network            that also reaches the array
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "1: NVMe/TCP, 2: RoCEv2, 3: Fibre Channel" } }
+        - { id: b, text: { en: "1: RoCEv2, 2: RoCEv2, 3: Fibre Channel" } }
+        - { id: c, text: { en: "1: RoCEv2, 2: NVMe/TCP, 3: iSCSI" } }
+        - { id: d, text: { en: "1: RoCEv2, 2: NVMe/TCP, 3: Fibre Channel" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "Group 1 is close to the array and needs the transport in the adapter: RoCEv2. Group 2 is far away. Cisco advises to keep hosts and RoCE storage close to each other, and NVMe/TCP crosses any IP network. Group 3 keeps its adapters and its SAN."
+      options:
+        a: { en: "Without offload, NVMe/TCP uses CPU cores that group 1 doesn't have. RoCEv2 doesn't suit the distance of group 2." }
+        b: { en: "RoCEv2 can be routed, but this doesn't make it suitable for 60 km." }
+        c: { en: "iSCSI would move group 3 to another network and other adapters." }
+    references:
+      - title: "RoCE Storage Implementation over NX-OS VXLAN Fabrics - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/roce-storage-implementation-over-nxos-vxlan-fabrics.html
+      - title: "Answering Your Questions: NVMe™/TCP: What You Need to Know About the Specification - NVM Express"
+        url: https://nvmexpress.org/answering-your-questions-nvme-tcp-what-you-need-to-know-about-the-specification-webcast-qa/
+  - id: dcid-qz-35-09
+    objective: "3.4.1"
+    type: single
+    difficulty: 3
+    status: draft
+    shuffle: false
+    stem:
+      en: |
+        A company wants to carry new storage traffic on its existing leaf-spine fabric. The servers are connected to a pair of leaf switches. The array will be connected to two other leaf switches, which have enough uplinks. Each leaf of a pair must be able to carry the whole storage load after the loss of the other one.
+
+        Based on the exhibit, how many additional switch ports does the project need in all?
+    exhibits:
+      - id: ex1
+        title: { en: "Project data" }
+        body: |
+          ```text
+          Storage load                         400 Gbps
+          Array ports                          100 Gbps, used up to 100 %
+          Load on the uplinks of one server
+          leaf after the loss of the other     240 Gbps, without storage
+          Uplinks of each server leaf          4 x 100 Gbps
+          Highest use of the uplinks           80 %, also after a loss
+          Ports for an uplink                  one on the leaf, one on the spine
+          Server ports                         no new ports needed
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "8" } }
+        - { id: b, text: { en: "12" } }
+        - { id: c, text: { en: "16" } }
+        - { id: d, text: { en: "24" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "The array needs 400 / 100 = 4 ports on each leaf, 8 in all. A server leaf must carry 240 + 400 = 640 Gbps, which needs 640 / 80 = 8 uplinks, so 4 more on each of the two leaf switches. These 8 uplinks use 16 ports, on the leaf and spine switches. 8 + 16 = 24."
+      options:
+        a: { en: "This counts only the array ports. The uplinks of the server leaf switches would be overloaded." }
+        b: { en: "This counts the array ports and the new uplinks of one side only." }
+        c: { en: "This counts one port for each new uplink and forgets the port on the spine." }
+    references:
+      - title: "Answering Your Questions: NVMe™/TCP: What You Need to Know About the Specification - NVM Express"
+        url: https://nvmexpress.org/answering-your-questions-nvme-tcp-what-you-need-to-know-about-the-specification-webcast-qa/
+      - title: "Design a Reliable and Highly Available Fibre Channel SAN"
+        url: https://www.cisco.com/c/dam/en/us/td/docs/dcn/whitepapers/design-a-reliable-and-highly-available-fibre-channel.pdf
+  - id: dcid-qz-35-10
+    objective: "3.4.1"
+    type: single
+    difficulty: 3
+    status: draft
+    stem:
+      en: |
+        Eight database hosts in a UCS domain will use a new array. The requirements are:
+
+        - The hosts send NVMe commands up to the array.
+        - The storage load passes after the loss of one SAN fabric or one leaf switch.
+        - The uplinks of a leaf are never used above 80 %.
+        - At least 3 CPU cores of each host stay free.
+        - No switch, uplink or adapter is added.
+
+        Based on the exhibit, which option meets all the requirements?
+    exhibits:
+      - id: ex1
+        title: { en: "Existing equipment and load" }
+        body: |
+          ```text
+          Storage load            20 Gbps per host, 160 Gbps in all
+          Free CPU cores          6 per host, before the new storage
+          Cost of NVMe/TCP        1 core for 5 Gbps
+          SAN                     supports NVMe/FC; 8 free 32G ports per fabric;
+                                  UCS uplinks: 100 Gbps free per fabric
+          Leaf uplinks            4 x 100 Gbps per leaf; load of 150 Gbps
+                                  on one leaf after the loss of the other
+          UCS uplinks to a leaf   200 Gbps free
+          Ethernet QoS            no-drop class for RDMA on every device
+          Host adapters           support RoCEv2 and NVMe/FC, no TCP offload
+          Array                   same room and same subnets as the hosts
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "NVMe/FC with six array ports per fabric" } }
+        - { id: b, text: { en: "NVMe over RoCEv2 in the no-drop class" } }
+        - { id: c, text: { en: "NVMe/TCP in a class with a guaranteed share" } }
+        - { id: d, text: { en: "iSCSI in a class with a guaranteed share" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "After the loss of a leaf, the other one carries 150 + 160 = 310 Gbps, below the limit of 320. The UCS uplinks to a leaf have 200 Gbps free. The class and the adapters for RoCEv2 already exist, and RDMA keeps the transport away from the CPU cores."
+      options:
+        a: { en: "Six array ports give 192 Gbps, but the UCS uplinks to the SAN have only 100 Gbps free per fabric for a load of 160 Gbps." }
+        c: { en: "The uplinks are sufficient, but 20 Gbps cost 4 cores. Only 2 of the 6 cores would stay free." }
+        d: { en: "iSCSI carries SCSI commands, so the hosts wouldn't use NVMe." }
+    references:
+      - title: "Meeting the Network Requirements of Non-Volatile Memory Express (NVMe) Storage with Cisco Nexus 9000 and Cisco ACI White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/products/collateral/switches/nexus-9000-series-switches/white-paper-c11-743772.html
+      - title: "RoCE Storage Implementation over NX-OS VXLAN Fabrics - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/roce-storage-implementation-over-nxos-vxlan-fabrics.html
