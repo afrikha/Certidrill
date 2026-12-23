@@ -25,6 +25,7 @@ Set up on 2026-12-23, during the correction passes of wave 12, on the owner's in
 | C-dcit-3 | chapitres 18, 19, 110, 21 (au plus 2 173 mots) ; effet de l'absence de querier IGMP dans ACI : aucune page trouvée ; une lecture de www.cisco.com à côté d'une recherche, sans effet |
 | C-dcit-1 | chapitres 00, 11, 12, 13 (au plus 2 170 mots) ; quelques preuves BGP et OSPF sont une lecture, pas une phrase de la documentation : à revoir à la correction ; une lecture de www.cisco.com à côté d'une autre page, sans effet |
 | C-dcit-5 | chapitres 26, 31, 32, 33 (au plus 2 182 mots) ; états NPV du chapitre 33 lus seulement dans un ancien guide SAN-OS 3.x : à revoir à la correction |
+| C-dcit-4 | chapitres 22 à 25 (au plus 2 172 mots) ; pages Cisco en désaccord sur des paires de matériel (FI 6652 et IFM 9108-100G, anciens IOM) et sur le VLAN 1 : aucune question ne doit en dépendre ; deux lectures de www.cisco.com non isolées, sans effet |
 
 ## Review / FIX notes
 - DCID, points not settled, so no question may depend on them until a page settles them: Ethernet mode needed by an FCoE storage port; default resolution (global or local) of a UCS Central policy; a port channel in place of iSCSI multipathing; split brain and distance of synchronous replication (chapter 112 must cite a source); SCSI and NVMe sharing one Fibre Channel fabric.
