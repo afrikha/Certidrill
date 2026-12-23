@@ -71,6 +71,7 @@ Set up on 2026-12-23, during the correction passes of wave 14, on the owner's in
 | Q-clhct-4b | 39 questions, 0 problème ; quatre questions reposent sur des pages Site Administration dont une datée de 2023 ; une phrase du chapitre 43 à corriger au FIX |
 | Q-clhct-3b | 62 questions, 0 problème ; bascule entre trunks documentée seulement dans la Preferred Architecture ; un point clé du chapitre 33 à corriger au FIX |
 | Q-clhct-6a | 36 questions, 0 problème ; mtg-room-device-refused repose sur une lecture de la page Webex, à relire |
+| Q-clhct-3c | 50 questions, 0 problème ; définition d’un invité ajoutée à la relecture dans mt-who-waits-in-lobby, car les pages Webex divergent |
 
 ## Review / FIX notes
 - CLCOR: 41 chapters accepted (telephony starts from zero). Chapter 11 owns the general vocabulary; the other chapters define a term in a few words and refer to it. The order of partitions as a tie-breaker, and the closest match with an urgent pattern, need a page that opens today (A-clcor, section 'Read today'): until then, no question rests on them. The SRND 12 pages open on a landing page: don't cite them.
@@ -113,3 +114,4 @@ Set up on 2026-12-23, during the correction passes of wave 14, on the owner's in
 - CLHCT ch. 43, section devices-audio : À CORRIGER, AI Notes concerne les réunions Webex sur un appareil ; pour une conversation en salle, la fonction est Notetaker (réglages généraux de l’IA). Compléments ch. 42, 43 et 44 dans factory/reports/Q-clhct-4b.md, à reprendre au FIX. Avant publication : revoir les quatre questions fondées sur Site Administration.
 - CLHCT ch. 33, points clés : À CORRIGER, des valeurs différentes de Dialed digits et Called number ne prouvent pas toujours une traduction ; confirmer avec Verify Call Routing. Compléments ch. 33 et 34 dans factory/reports/Q-clhct-3b.md.
 - CLHCT ch. 61 à 63 : compléments facultatifs listés dans factory/reports/Q-clhct-6a.md (durée des jetons, verrouillage des appareils partagés, compte exigé par téléphone, espaces quittés sous conservation légale, DLP des fichiers seulement), à reprendre au FIX. À relire par une personne : clhct-6a-mtg-room-device-refused.
+- CLHCT ch. 35 et 36 : compléments listés dans factory/reports/Q-clhct-3c.md (exemple NTP d’Oslo à vérifier ou à remplacer par un téléphone de bureau, certificats d’un PAC en HTTPS, réseau d’un ATA, Cloud Connection Test, rôle Advanced Troubleshooting Access, anciennes politiques de messagerie, notifications manquantes), à reprendre au FIX.
