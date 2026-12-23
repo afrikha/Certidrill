@@ -69,6 +69,7 @@ Set up on 2026-12-23, during the correction passes of wave 14, on the owner's in
 | Q-clhct-5b | 27 questions, 0 problème ; la plupart des réponses reposent sur la seule Preferred Architecture |
 | Q-clhct-6b | 32 questions, 0 problème ; environ un tiers repose sur un document Cisco de décembre 2022, à relire |
 | Q-clhct-4b | 39 questions, 0 problème ; quatre questions reposent sur des pages Site Administration dont une datée de 2023 ; une phrase du chapitre 43 à corriger au FIX |
+| Q-clhct-3b | 62 questions, 0 problème ; bascule entre trunks documentée seulement dans la Preferred Architecture ; un point clé du chapitre 33 à corriger au FIX |
 
 ## Review / FIX notes
 - CLCOR: 41 chapters accepted (telephony starts from zero). Chapter 11 owns the general vocabulary; the other chapters define a term in a few words and refer to it. The order of partitions as a tie-breaker, and the closest match with an urgent pattern, need a page that opens today (A-clcor, section 'Read today'): until then, no question rests on them. The SRND 12 pages open on a landing page: don't cite them.
@@ -109,3 +110,4 @@ Set up on 2026-12-23, during the correction passes of wave 14, on the owner's in
 - CLHCT ch. 53 : compléments listés dans factory/reports/Q-clhct-5b.md (P-Asserted-Identity et confidentialité, ancien motif de traduction à retirer, numéros RTC normalisés à l’entrée, longueur maximale des extensions inconnues, motifs de domaine), à reprendre au FIX. À relire par une personne : clhct-5b-withheld-number-to-extension (un seul paragraphe de la Preferred Architecture).
 - CLHCT ch. 63 et 64 : compléments listés dans factory/reports/Q-clhct-6b.md (montage de l’ISO, port 22 d’administration, certificats RSA, base non migrable, nom d’hôte en minuscules, Digest avec un proxy HTTPS, syslog en TLS, états des clés, SDK contre API REST), à reprendre au FIX. À relire par une personne : clhct-6b-cmp-integration-decrypts-locally.
 - CLHCT ch. 43, section devices-audio : À CORRIGER, AI Notes concerne les réunions Webex sur un appareil ; pour une conversation en salle, la fonction est Notetaker (réglages généraux de l’IA). Compléments ch. 42, 43 et 44 dans factory/reports/Q-clhct-4b.md, à reprendre au FIX. Avant publication : revoir les quatre questions fondées sur Site Administration.
+- CLHCT ch. 33, points clés : À CORRIGER, des valeurs différentes de Dialed digits et Called number ne prouvent pas toujours une traduction ; confirmer avec Verify Call Routing. Compléments ch. 33 et 34 dans factory/reports/Q-clhct-3b.md.
