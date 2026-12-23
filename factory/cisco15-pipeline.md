@@ -38,6 +38,7 @@ Set up on 2026-12-23, during the correction passes of wave 14, on the owner's in
 | Q-clcor-2b | 54 questions, 0 problème ; motifs d’alarme et règles des appareils SIP tiers lus dans des pages 14 et 12.0 ; un écart de lecture sur www.cisco.com |
 | C-clhct-3 (ch. 21–23, 31) | Quatre chapitres, 0 problème ; les seuils de Control Hub diffèrent des cibles de conception de CLCOR 61 : toujours dans l’énoncé |
 | C-clhct-4 (ch. 32–35) | Quatre chapitres, 0 problème ; déroulé du routage et codes SIP de bascule documentés seulement dans la Preferred Architecture ; peu de sources sur les messages (3.4.1) |
+| C-clhct-6 (ch. 44, 51–53) | Quatre chapitres, 0 problème ; PSTN cloud pour les utilisateurs Unified CM : seulement avec une route list, phrase de CLCOR 53 corrigée |
 
 ## Review / FIX notes
 - CLCOR: 41 chapters accepted (telephony starts from zero). Chapter 11 owns the general vocabulary; the other chapters define a term in a few words and refer to it. The order of partitions as a tie-breaker, and the closest match with an urgent pattern, need a page that opens today (A-clcor, section 'Read today'): until then, no question rests on them. The SRND 12 pages open on a landing page: don't cite them.
@@ -49,3 +50,4 @@ Set up on 2026-12-23, during the correction passes of wave 14, on the owner's in
 - CLCOR ch. 31 et 35 : compléments listés dans factory/reports/Q-clcor-3a.md (hunt pilot, Significant Digits puis Prefix DN, valeur par défaut de Drop Ad Hoc Conference, sonnerie OnNet/OffNet, ordre de l’autoregistration), à reprendre au FIX.
 - CLCOR ch. 21 et 22 : compléments listés dans factory/reports/Q-clcor-2a.md (TAPS et pseudo MAC, même modèle par fichier CSV, TVS TCP 2445, portail Self-Care hors MRA, provisionnement automatique), à reprendre au FIX.
 - CLCOR ch. 24, 25 et 26 : corrections et compléments listés dans factory/reports/Q-clcor-2b.md (ordre KPML et rtp-nte, SIP INFO, referto-passing, supplementary-service media-renegotiate, session target registrar, appareils SIP tiers, utils itl reset), à reprendre au FIX.
+- CLCOR ch. 53 : phrase sur le PSTN cloud corrigée (vrai seulement sans route list, page x3f0tm). Une question sur ce point doit dire si une route list existe.

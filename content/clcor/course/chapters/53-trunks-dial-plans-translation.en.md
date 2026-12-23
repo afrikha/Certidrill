@@ -115,7 +115,7 @@ These patterns have a second use. When a call **arrives** by the trunk, Webex Ca
 
 > **Exam trap.** Don't put public numbers, such as the whole national range, in a dial plan. Outside callers would be taken for colleagues, and outside calls for internal ones. The public network is the **PSTN connection of the location**, not a dial plan.
 
-**A location in the cloud PSTN can use a dial plan.** Example: the PSTN of San Jose is a Cloud Connected PSTN provider, and New York is on Unified CM. Calls to New York numbers match the dial plan and go to the trunk; outside calls go to the provider. But Unified CM users can't use the cloud PSTN of Webex Calling. They keep their own PSTN access.
+**A location in the cloud PSTN can use a dial plan.** Example: the PSTN of San Jose is a Cloud Connected PSTN provider, and New York is on Unified CM. Calls to New York numbers match the dial plan and go to the trunk; outside calls go to the provider. But without a **route list**, Unified CM users can't use the cloud PSTN of Webex Calling: they keep their own PSTN access.
 
 **Two telephone systems.** With one dial plan for each, Webex Calling can also connect them: a call that arrives by one trunk and matches the other dial plan leaves by the other trunk.
 
