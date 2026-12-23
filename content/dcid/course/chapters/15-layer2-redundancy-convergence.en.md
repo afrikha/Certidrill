@@ -48,15 +48,15 @@ Convergence has three parts: **detect** the failure, **choose** another path, **
 
 | Event | What happens | Design lever |
 | --- | --- | --- |
-| Member of a port channel or vPC fails | The hash moves the flows to the other members; the spanning tree topology **doesn't change** | Port channels everywhere |
+| Member of a port channel or vPC fails | The hash moves the flows to the other members; the spanning tree topology **doesn't change** when the bundle is the only path. With two bundles in parallel, the lost bandwidth raises the cost of one and can change the choice | Port channels everywhere |
 | Uplink of a spanning tree switch fails | An alternate port takes over; MAC addresses are flushed and learned again, with flooding | Rapid PVST+ or MST on all switches |
 | Root bridge fails | New election | Place the root and its backup on purpose; `peer-switch` on a vPC pair |
-| A host port comes up | An ordinary port goes through the spanning tree states | Edge ports for hosts |
+| A host port comes up | An ordinary port goes through the spanning tree states | Edge ports for hosts: they forward at once and generate no topology changes |
 | A vPC peer returns | It attracts traffic before its routing is ready | Delay the vPC ports (`delay restore`) |
 
 Orders of magnitude from the Nexus guides:
 
-- Classic 802.1D needs about **50 seconds** with its default timers. Rapid PVST+ can reconfigure in **less than 1 second**. Its fast transition is a handshake between two bridges on a **point-to-point** link.
+- Classic 802.1D needs about **50 seconds** with its default timers. Rapid PVST+ can reconfigure in **less than 1 second**. Its fast transition is a handshake between two bridges on a **point-to-point** link. A half-duplex port counts as shared and falls back to 802.1D behavior.
 - One old 802.1D switch brings back the slow timers on its links. Use the same mode in the whole Layer 2 domain.
 - On a vPC pair without `peer-switch`, the failure or the return of the primary, when it is the root, can interrupt traffic for about 3 seconds. With `peer-switch`, both peers appear as one root and nothing has to be recalculated (vPC design guide, written for Nexus 7000).
 
@@ -73,8 +73,8 @@ In a vPC design, spanning tree no longer chooses the paths, but it **stays enabl
 | --- | --- |
 | Many VLANs, large Layer 2 domain | **MST**: 800 VLANs in two instances (plus instance 0) instead of 800 instances |
 | Few VLANs, different paths per VLAN, simple operations | Rapid PVST+ (the NX-OS default) |
-| Stable root | Root on the aggregation pair, root guard toward the access switches |
-| A host must never influence the topology | Edge port with BPDU guard |
+| Stable root | Root on the aggregation pair, root guard toward the access switches: it blocks a port that receives superior BPDUs, then unblocks it by itself when they stop |
+| A host must never influence the topology | Edge port with BPDU guard, which shuts the port down when a BPDU arrives |
 | Detect a link that works in one direction only | Bridge Assurance between switches, not on vPC member ports |
 
 Decide the MST regions **early**. The region definition must be identical on both vPC peers. Changing it later on a running pair creates an inconsistency that can suspend vPC ports, so it becomes a maintenance operation.
@@ -97,7 +97,7 @@ VLAN limited to one rack:                 30 servers; every move is a new addres
 | VLANs allowed only where needed on the trunks | Useless flooding | Discipline at each change |
 | Routing at the leaf or at the pod | All Layer 2 faults | No Layer 2 mobility beyond it |
 | VXLAN EVPN segment on chosen leaves | Loops across the core; less unknown unicast flooding | **Broadcast is still flooded** inside the segment |
-| Storm control on the access ports | The excess of a storm | A threshold that must fit normal traffic |
+| Storm control on the access ports | The excess of a storm: it is dropped, and the port stays up by default | A threshold that must fit normal traffic |
 | Multi-Site border gateways (chapter 110) | They separate the flood domains of the sites and can limit the rate of broadcast, unknown unicast and multicast traffic | Border gateways and a second level of operations |
 
 VXLAN EVPN is often presented as the end of Layer 2 problems. It removes spanning tree from the core and spreads MAC addresses with BGP. A segment present on all leaves nevertheless remains **one broadcast domain**. A stretched fabric over two sites also stretches this domain; Cisco describes separate fabrics as the way to contain a failure.
@@ -136,7 +136,7 @@ The chosen design still needs two decisions. First, extend each segment only to 
 - Layer 2 redundancy: block a link, or make several links look like one. vPC and EVPN multihoming use all links and survive a switch.
 - vPC: exactly two switches. EVPN multihoming: up to four, no peer link, recent releases, one mode per leaf.
 - Check the capacity after the failure, not only the number of paths.
-- The loss of a port-channel member causes no spanning tree change; the loss of a spanning tree uplink flushes addresses.
+- The loss of a member of the only port channel causes no spanning tree change; the loss of a spanning tree uplink flushes addresses.
 - 802.1D: about 50 seconds. Rapid PVST+: less than 1 second on point-to-point links, in a domain without old switches.
 - Edge ports for hosts, `peer-switch` for the root on a vPC pair, `delay restore` for the return of a peer.
 - Keep spanning tree enabled as a safety net. MST suits large domains; fix its regions before production.

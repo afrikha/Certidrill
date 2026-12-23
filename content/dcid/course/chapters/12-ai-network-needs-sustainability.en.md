@@ -9,7 +9,7 @@ In a **training** job spread over several servers, the GPUs calculate, then exch
 | --- | --- | --- |
 | All GPUs send at the same time | An oversubscribed uplink counts on hosts that don't all send together | No oversubscription between GPU servers |
 | Few flows, each very large | A hash that places two of them on one link fills it while another link stays idle | Load balancing that takes the link load into account |
-| Little variation between headers (low entropy) | The hash has few values to work with | Same decision, or a hash on another field |
+| Little variation between headers (low entropy) | The hash has few values to work with | Same decision, or a hash on another field (chapter 13) |
 | The slowest transfer delays every GPU | A good average hides a bad tail latency | Judge the design on job completion time |
 | RDMA suffers when packets are lost | One drop delays the whole exchange | A lossless class, with congestion signaled early |
 
@@ -69,12 +69,13 @@ Bandwidth left         50 %              75 %
 Switches               6                 8
 ```
 
-Two spines meet "non-blocking" with the fewest devices. Four spines cost two more switches, meet "keep at least 70 % after the loss of a spine", and leave free ports for growth. The number of cables between leaves and spines is the same: 128.
+Two spines meet "non-blocking" with the fewest devices. Four spines cost two more switches, meet "keep at least 70 % after the loss of a spine", and leave free ports for growth, with the same 128 cables.
 
 Server connections follow another logic:
 
 - **Frontend**: each server has two adapters or ports, connected to two leaf switches. The loss of a leaf halves the bandwidth, and the service continues.
-- **Backend**: each GPU normally has one port, connected to one leaf. The loss of a leaf disconnects its GPUs, and Cisco's paper warns that the whole training job stops. Plan for it with regular checkpoints and spare capacity.
+- **Backend**: each GPU normally has one port, connected to one leaf. The loss of a leaf disconnects its GPUs. Cisco's paper warns that the whole training job halts even if a single GPU is cut off, for example by a failed link to its leaf. Plan for it with regular checkpoints and spare capacity.
+- **Between leaf and spine**: a failed link doesn't stop the job, but its spine can receive more traffic than it can send on to that leaf. **Weighted ECMP** sends less traffic to this spine.
 
 The wiring decides who is affected. If each server spreads its ports over several leaves (a rail-optimized design), the loss of a leaf takes some GPUs away from every server. If each server uses one leaf, it takes entire servers away and leaves the others intact.
 

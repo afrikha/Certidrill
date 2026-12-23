@@ -1,4 +1,4 @@
-A firewall protects only the traffic that reaches it, and it breaks the traffic that reaches it in one direction only. Service insertion is the choice of how flows get to a firewall or a load balancer, and of what happens when that device fails. This chapter compares transparent and routed insertion, redirection by policy, load balancer placement, and the redundancy of stateful devices. Chapter 14 covers vPC, chapter 16 the gateway of the servers, and chapter 113 segmentation.
+A firewall protects only the traffic that reaches it, and it breaks the traffic that reaches it in one direction only. Service insertion is the choice of how flows get to a firewall or a load balancer, and of what happens when that device fails. This chapter compares transparent and routed insertion, redirection by policy, load balancer placement, and the redundancy of stateful devices.
 
 <!-- section: questions-to-ask | objectives: 1.3.4, 1.4.4 -->
 ## Five questions before the choice
@@ -22,19 +22,20 @@ A transparent device is a bump in the wire. It bridges two VLANs that hold the *
 | --- | --- |
 | Meets | "No change of IP address, gateway or routing" or a device without a routed mode |
 | Traffic | Everything that leaves the VLAN crosses the device. Traffic inside VLAN 100 doesn't |
-| Cost | Two VLANs per protected subnet, and two arms on the device |
-| Scale | One VLAN pair for each subnet: 40 subnets need 40 pairs |
+| Cost | Two arms, and two VLANs per protected subnet: 40 subnets need 40 pairs |
 | Failure | The device is the only path. If it stops, the subnet is cut off, unless a standby unit or a bypass function takes over |
-| Risk | A second active bridge between the same two VLANs is a Layer 2 loop |
+| Risk | A second active bridge between the same two VLANs is a Layer 2 loop. Cisco Secure Firewall passes BPDUs by default, so that spanning tree can block it |
 
 Because of that loop, the usual pair is active/standby. Cisco's vPC guide advises a port channel from each unit to the vPC pair, and a **dedicated Layer 2 port channel** for the state and keepalive VLANs of the two units, rather than the vPC peer link.
+
+Cisco Secure Firewall also offers *inline sets*, interface pairs that form a bump in the wire. **Tap mode** analyzes copies first, and blocking comes later with the same cabling. **Hardware bypass** keeps traffic flowing during a power loss, but not in an EtherChannel or a high availability pair. Asymmetric paths need several pairs in one set.
 
 > **Exam trap.** A transparent firewall between a VLAN and its gateway doesn't filter two servers of the same VLAN. That needs a redirection policy or segmentation (chapter 113).
 
 <!-- section: routed | objectives: 1.4.4 -->
 ## Layer 3: routed insertion
 
-A routed device has IP addresses, and packets are sent to it as a next hop. There are three designs.
+A routed device has IP addresses, and packets are sent to it as a next hop.
 
 | Design | How flows reach the device | Fits | Limit |
 | --- | --- | --- | --- |
@@ -55,21 +56,21 @@ Servers keep the fabric as their gateway. A switch matches the flow and sends it
 
 | | ACI service graph with PBR | NX-OS ePBR |
 | --- | --- | --- |
-| Selects traffic with | A contract between groups | Access lists in a policy, applied to interfaces |
+| Selects traffic with | A contract between groups, even in one bridge domain | Access lists in a policy, applied to interfaces |
 | Routed devices | Yes; the fabric must be the gateway of the servers and of the device | Yes (ePBR L3) |
-| Layer 1 and Layer 2 devices | Yes, with two arms, each in its own bridge domain | Yes (ePBR L2), with port access lists and VLAN translation |
+| Layer 1 and Layer 2 devices | Yes, with two arms, each in its own bridge domain. Active/standby requires tracking | Yes (ePBR L2), with port access lists and VLAN translation |
 | Never redirects | Multicast and broadcast | Traffic that no access list matches |
 | Several devices | Hashing over the active nodes | Load balancing on source or destination IP address |
 | Return traffic | A redirect policy in each direction | A reverse policy |
-| Action when the devices are down | Permit (default), deny or bypass | Forward (default), drop or bypass |
+| Action when the devices are down | With a threshold: permit (default), deny or bypass. Without one: dropped | Forward (default), drop, or bypass to the next service. Setting the action requires a probe |
 
-Check the platform before you promise ePBR: support differs between Nexus models, and the policy consumes TCAM.
+Check the platform: ePBR support differs between Nexus models, and the policy consumes TCAM. In a chain, a failure leaves both directions symmetric only if every service uses bypass.
 
 **One arm or two?** A *one-arm* device receives and returns traffic on one interface. A *two-arm* device has an inside and an outside interface. One arm needs one subnet and no routing choice on the device, so it suits east-west redirection. Two arms suit a device that separates zones.
 
 Size a one-arm link for the sum of both directions. If a firewall inspects 20 Gbps from web to database and 10 Gbps back, its single interface **receives 30 Gbps and sends 30 Gbps**. With two arms, the inside interface receives 20 Gbps and sends 10 Gbps.
 
-> **Exam trap.** The default action after a failure lets traffic pass **uninspected**, in ACI (permit) as in ePBR (forward). If the stem says "never without inspection", the design must state deny or drop, with a health probe that detects the failure.
+> **Exam trap.** The default action lets traffic pass **uninspected**, in ACI with a threshold (permit) as in ePBR (forward). For "never without inspection", state deny or drop, with a health probe.
 
 <!-- section: load-balancers | objectives: 1.4.4 -->
 ## Placing a load balancer
@@ -103,11 +104,11 @@ A stateful device drops the reply of a connection that it hasn't seen open. **Sy
 active/standby   : 50 Gbps at any time -> fails before any failure
 ```
 
-When a node of a redirection group fails, traffic is hashed again over the others. ACI's *resilient hashing* moves only the flows of the failed node, but to one node, so check its capacity.
+When a node of a redirection group fails, traffic is hashed again over the others. ACI's *resilient hashing* moves only the flows of the failed node, but to one node, so check its capacity. A **backup policy** sends them to an idle node instead.
 
 **Between two data centers** (chapters 110 and 112), three models compete:
 
-- An **active/standby pair stretched** over both sites keeps one policy and one state. Traffic between two servers of site B crosses the link to site A and returns (*hairpin*). 12 Gbps of such traffic takes 12 Gbps in each direction of the inter-site link. It fits close sites.
+- An **active/standby pair stretched** over both sites keeps one policy and one state. Traffic between two servers of site B crosses the link to site A and returns (*hairpin*). 12 Gbps of such traffic takes 12 Gbps in each direction of the inter-site link.
 - An **active/active cluster** gives each site a local member and avoids most of this hairpin. The cluster sets a limit on latency between members: check it against the distance.
 - **Independent firewalls per site** isolate failures, but state isn't shared. The network must keep both directions of a flow on one firewall, and both rule sets must stay identical.
 
@@ -127,22 +128,22 @@ Cisco's paper attaches the firewalls to service leaf switches in each fabric, ra
 | Option | Verdict |
 | --- | --- |
 | Firewall as default gateway | Fails 1. It also receives the backups: 30 + 80 = 110 Gbps, more than 50 |
-| Transparent firewall between the database VLAN and its gateway | Keeps the addresses, but fails 3: the backups cross it |
-| Web and database in two VRFs joined by the firewall | Fails 3 for the same reason: all routed traffic between the VRFs crosses it |
+| Transparent firewall between the database VLAN and its gateway | Fails 3: the backups cross it |
+| Web and database in two VRFs joined by the firewall | Fails 3: all routed traffic between the VRFs crosses it |
 | ePBR to the firewalls, default action on failure | Meets 1, 2 and 3; fails 4: traffic is forwarded without inspection |
 | **ePBR, one-arm firewalls, probe, action drop** | Meets all |
 
-**Check of the choice.** The access lists match the application ports in both directions, not the backups. The two ports of each firewall form a 50 Gbps port channel. The arm receives 30 Gbps and sends 30 Gbps, so it fits. After a failover, the standby unit has the same 50 Gbps. A single flow still can't exceed one 25 Gbps port.
+**Check of the choice.** The access lists match the application ports in both directions, not the backups. The two ports of each firewall form a 50 Gbps port channel. The arm receives 30 Gbps and sends 30 Gbps, so it fits. A single flow still can't exceed one 25 Gbps port.
 
-**Accepted cost.** TCAM, a probe to maintain, and access lists that must follow each new application port.
+**Accepted cost.** TCAM, a probe, and access lists to update for each new application port.
 
 <!-- section: key-points -->
 ## Key points
 
-- Transparent insertion keeps addresses and routing, costs two VLANs per subnet, and stands in the path of all the traffic that leaves the subnet.
+- Transparent insertion keeps addresses and routing, costs two VLANs per subnet, and inspects all the traffic that leaves the subnet.
 - Routed insertion: as gateway it inspects everything, as a VRF sandwich it inspects between zones, with redirection it inspects selected flows.
 - Redirection keeps the anycast gateway. It needs both directions for a firewall, only the return for a load balancer without source NAT.
-- The default action after a failure lets traffic pass, in ACI and in ePBR. Ask for deny or drop when inspection is mandatory.
+- The default action after a failure lets traffic pass, in ACI (with a threshold) and in ePBR. Ask for deny or drop when inspection is mandatory.
 - Size for the loss of one member. A one-arm link carries the sum of both directions each way.
 - Independent firewalls don't share state: the network must provide symmetry.
 

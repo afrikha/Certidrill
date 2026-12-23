@@ -11,9 +11,7 @@ A virtual port channel (vPC) lets a server, a firewall or a switch build **one p
 | Two active default gateways | HSRP or VRRP forwards on both peers | Only the active router answers ARP |
 | Attach any device | It only needs LACP or a static bundle | No protection for a device with one link |
 
-Two rules never bend. A vPC domain holds **exactly two** switches, and a switch belongs to **one** domain. A requirement such as "the server must stay connected after the loss of two leaf switches" therefore excludes vPC.
-
-The price: a peer link, a keepalive path and two configurations to keep identical.
+A vPC domain holds **exactly two** switches, and a switch belongs to **one** domain. A requirement such as "the server must stay connected after the loss of two leaf switches" therefore excludes vPC.
 
 vPCs can be stacked. In a **double-sided** vPC, an access pair connects to an aggregation pair, and all the links between them form a single vPC. The two domains need **different domain IDs**, because the ID is used in the LACP system identity: with the same ID, the vPC between the pairs flaps.
 
@@ -29,9 +27,9 @@ vPCs can be stacked. In a **double-sided** vPC, an access pair connects to an ag
 
 Three design consequences follow:
 
-- **Bandwidth per flow.** Each flow uses one member. Four 25G links carry many flows at 100 Gb/s in total, but one backup stream never exceeds 25 Gb/s. A larger flow needs a faster port, not more links.
+- **Bandwidth per flow.** Each flow uses one member. Four 25G links carry many flows at 100 Gb/s in total, but one backup stream never exceeds 25 Gb/s. A larger flow needs a faster port, not more links. The vPC guide recommends a hash on IP addresses, Layer 4 ports and VLAN, so that the sessions between two hosts spread.
 - **Minimum links.** With `min-links`, a bundle that has lost too many members goes down. This helps only if another path exists.
-- **Servers that boot from the network.** By default, NX-OS suspends a port that receives no LACP packet. A server that starts before its operating system runs LACP can't boot. Plan this exception for these ports only.
+- **Servers that boot from the network.** By default, NX-OS suspends a port that receives no LACP packet (`lacp suspend-individual`). A server that starts before its operating system runs LACP can't boot. Plan this exception for these ports only.
 
 > **Exam trap.** "The team wants to detect miscabling between racks" excludes a static bundle, even if both ends are set to `on` and the links are up. A static bundle checks nothing.
 
@@ -54,14 +52,14 @@ Peer link of n x 100G, after the loss of one member: (n - 1) x 100 >= 180
 
 Cisco asks for at least two links of 10 Gb/s or more, and for different modules when the chassis has several.
 
-The **peer keepalive** answers one question when the peer link is lost: is the other peer alive? It needs almost no bandwidth, but it needs a **path that doesn't fail with the peer link**. The management network or a dedicated routed link fits; a VLAN of the peer link doesn't.
+The **peer keepalive** answers one question when the peer link is lost: is the other peer alive? It needs almost no bandwidth, but it needs a **path that doesn't fail with the peer link**. The management network (its VRF is the NX-OS default) or a dedicated routed link fits; a VLAN of the peer link doesn't. With two supervisors per chassis, connect the `mgmt0` ports through a switch, not back to back: only the port of the active supervisor works.
 
 Size the uplinks too. A pair with four 100G uplinks per switch offers 800 Gb/s, and a peak of 360 Gb/s looks comfortable. After the loss of one switch, 400 Gb/s remain and the load is 90 %. If the requirement is "at most 75 % after a failure", each switch needs five uplinks: 360 / 500 = 72 %.
 
 <!-- section: failures-orphans | objectives: 1.3.5 -->
 ## Failures and orphan ports
 
-An **orphan port** connects a device attached to a single peer and carries a vPC VLAN. It is the weak point of the design.
+An **orphan port** connects a device attached to a single peer and carries a vPC VLAN.
 
 | Failure | Dual-attached device | Orphan device |
 | --- | --- | --- |
@@ -70,16 +68,16 @@ An **orphan port** connects a device attached to a single peer and carries a vPC
 | Peer link, keepalive still up | The **secondary** suspends its vPC ports and its vPC VLAN interfaces; the primary carries all | **Isolated** if it is on the secondary |
 | Keepalive only | No effect: repair it quickly | No effect |
 | Keepalive, then peer link | **Dual-active**: both peers act as primary, without synchronization; new flows can suffer | Same |
-| Peer link, then the primary switch | Outage until the secondary takes over with **auto-recovery**; without it, the vPCs stay down | Same |
+| Peer link, then the primary switch | Outage until the secondary misses three keepalives and takes over with **auto-recovery**; without it, the vPCs stay down | Same |
 | Both switches, only one returns | Its vPCs stay down, unless auto-recovery is configured (240 s by default) | Same |
 
-Auto-recovery is **off by default** on Nexus 9000. Plan it on both peers. Also plan the delay that keeps the vPC ports of a restarted peer down until its routing has converged (`delay restore`): without it, the peer attracts traffic that it can't yet route.
+Auto-recovery is **off by default** on Nexus 9000. Plan it on both peers. Also plan the delay that keeps the vPC ports of a restarted peer down until its routing has converged (`delay restore`): without it, the peer attracts traffic that it can't yet route. The roles aren't preemptive: a primary that returns becomes operational secondary.
 
 For a device with a single link, the vPC design guide gives an order of preference:
 
 1. Connect it to an **access switch that is itself attached by vPC**.
 2. Connect it in a **VLAN that isn't a vPC VLAN**, with a separate trunk between the peers for these VLANs.
-3. Connect it in a vPC VLAN, on the **primary** peer. The role isn't preemptive, so after a failover the "primary" may be the other switch: this is the weakest choice.
+3. Connect it in a vPC VLAN, on the **primary** peer. After a failover, the "primary" may be the other switch: this is the weakest choice.
 
 **Active/standby devices** (a pair of firewalls, for example) are single-attached on each peer. If the peer link fails, the port on the secondary stays up by default, but it leads nowhere, and the device sees no reason to switch. `vpc orphan-ports suspend` shuts this port together with the vPC ports, so the device moves to its link on the primary.
 

@@ -31,6 +31,8 @@ Start with the protocol, not with the importance of the application.
 
 With RoCEv2, the receiver answers a mark with a congestion notification packet (CNP). The combination of ECN and PFC with this reaction is known as DCQCN.
 
+WRED marks all the flows of a queue equally. **AFD** (approximate fair drop), on Nexus 9000, marks only the large flows that cause the congestion and spares the small ones.
+
 The older IEEE 802.3x pause stops the whole link. PFC works in a similar way but on individual priorities. If "the other traffic on the link must continue", 802.3x pause fails.
 
 <!-- section: combine | objectives: 1.5.1 -->
@@ -119,7 +121,7 @@ These values are for one priority on one port, before the frames that both ends 
 | Too many lossless classes | Buffer reserved for them is lost to the others | One no-drop class |
 | Mixed policies after an extension | Drops on the new switches only | Same template, checked for compliance |
 
-The watchdog breaks the lossless promise for one queue to save the others. "A faulty server must not stop the storage network" calls for it.
+The watchdog breaks the lossless promise for one queue to save the others. The port stays up. With automatic restore, the queue returns to service after an interval without pause frames. "A faulty server must not stop the storage network" calls for it.
 
 Monitor ECN marks, pauses and drops per class. Marks without drops are normal. Pauses that rise every day say that the capacity plan is out of date.
 

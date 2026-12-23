@@ -44,7 +44,7 @@ The number gives an order to the moves, so a late update can't win over a recent
 
 **Silent hosts.** A host that sends nothing after its move is found only when the old leaf ages the entry and probes it. Appliances and some standby servers behave like this. If the stem says that a device "never initiates traffic", don't rely on the immediate update.
 
-**Duplicate addresses.** Two hosts with the same address look like one host that moves without end. By default, NX-OS counts **5 moves in 180 seconds** as a duplicate and blocks the updates of this address for 30 seconds; after repeated blocks, it freezes the entry. The same symptom appears when active/active devices share one address behind two leaf switches without a common logical link. The remedy is to attach them correctly, not to raise the threshold.
+**Duplicate addresses.** Two hosts with the same address look like one host that moves without end. By default, NX-OS counts **5 moves in 180 seconds** as a duplicate and blocks the updates of this address for 30 seconds; after 3 blocks in 24 hours for a MAC address, or 5 for an IP address, it freezes the entry. The same symptom appears when active/active devices share one address behind two leaf switches without a common logical link. The remedy is to attach them correctly, not to raise the threshold.
 
 > **Exam tip.** With trunks and VLANs, MAC addresses are learned from traffic, and the moved host must send a frame that crosses the whole VLAN. With EVPN, one leaf learns and BGP informs the others.
 
@@ -61,7 +61,10 @@ A host keeps the gateway that it learned: an IP address and a MAC address. Both 
 | Firewall as gateway | Possible | No: the firewall is inserted in another way (chapter 18) |
 | Routing protocol with a server on the segment | Possible | **Not supported** over an anycast gateway interface |
 
-All leaves must use the same gateway MAC address. HSRP and the anycast gateway **can't coexist for the same subnet**. A migration therefore has a date on which each subnet changes its gateway. The coexistence design with Multi-Site border gateways in a vPC lets them provide the gateway for the old network too.
+All leaves must use the same gateway MAC address. In the final design, a subnet has **one type of gateway**, HSRP or anycast. Two Cisco sources differ on the migration:
+
+- The [Multi-Site paper](https://www.cisco.com/c/en/us/products/collateral/switches/nexus-9000-series-switches/white-paper-c11-739942.html) excludes both types for the same network, as of NX-OS 7.0(3)I7(1). Border gateways in a vPC can provide the anycast gateway for the old network instead.
+- The [NX-OS 10.6(x) guide](https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/vxlan/cisco-nexus-9000-series-nx-os-vxlan-configuration-guide-release-106x/m-default-gateway-coexistence-of-hsrp-and-vxlan-evpn.html) lets both work **during a migration**, with a common gateway IP and MAC address, then removes HSRP. It describes border leaves, not Multi-Site border gateways: for these, keep the rule of the paper.
 
 A fixed gateway is expensive when hosts move to another site. Two machines of different subnets have both moved to Site B; their active gateway stayed in Site A; the round trip between the sites is 8 ms.
 
@@ -89,7 +92,7 @@ The anycast gateway solves the **outgoing** path. For the incoming path, the net
 Host routes need a discipline, given by Cisco's Multi-Site guide:
 
 - Announce them **only for stretched subnets**. A subnet that exists in one site needs only its prefix.
-- Each site announces only the hosts that it has **learned locally**, not those learned from the other site.
+- Each site announces only the hosts that it has **learned locally**, not those learned from the other site. This filter is optional with BGP toward the WAN, because the remote routes have a longer AS path, and required with another protocol.
 - Keep the subnet prefix too, for hosts not yet known and for networks that refuse long prefixes.
 
 ```text
@@ -99,9 +102,11 @@ Host routes for every subnet        9,000 routes + 60 prefixes
 Host routes for stretched subnets     500 routes + 60 prefixes
 ```
 
-VXLAN EVPN announces host routes by default at the border, unless they are filtered or summarized. In ACI, it is an option of each bridge domain. A summary at the border protects the routing tables of the partners, but the optimization of the incoming path is lost.
+VXLAN EVPN announces host routes by default at the border, unless they are filtered or summarized. In ACI, it is an option of each bridge domain, and it can be limited to the endpoints that have left their home site. A summary at the border protects the routing tables of the partners, but the optimization of the incoming path is lost.
 
-**Firewalls make this mandatory.** If each site has its own stateful firewall, without shared state, a flow that enters through Site A and leaves through Site B is dropped. Host routes bring both directions through the same site. When the external network refuses them, choose a home site for each subnet, or another firewall design.
+**Firewalls make this mandatory.** If each site has its own stateful firewall, without shared state, a flow that enters through Site A and leaves through Site B is dropped. Host routes bring both directions through the same site. When the external network refuses them, choose a home site for each subnet, or extend the VRF outside the firewalls between the sites: traffic that enters at the wrong site then reaches the right one before it crosses a firewall.
+
+For the way out, an endpoint in ACI Multi-Site uses only the external connection (L3Out) of its own site, unless **intersite L3Out** (ACI 4.2 or later) is configured.
 
 > **Exam trap.** The anycast gateway doesn't optimize incoming traffic. If users outside the fabric still reach a moved server through the old site, the missing element is the **host route**, not another gateway.
 
@@ -133,7 +138,7 @@ One point remains to be stated to the customer: a session that crosses the firew
 - Separate the needs: same segment with broadcast, same IP address, or only the same name. Choose the smallest one that meets the requirement.
 - EVPN signals a move by a route type 2 with a higher sequence number. Silent hosts are found late.
 - NX-OS treats 5 moves in 180 seconds as a duplicate address by default.
-- The anycast gateway gives the same IP and MAC addresses on every leaf: no detour after a move. It can't share a subnet with HSRP.
+- The anycast gateway gives the same IP and MAC addresses on every leaf: no detour after a move. HSRP can share the subnet only during a migration.
 - A fixed gateway adds one inter-site round trip in each direction between two machines that have moved.
 - Host routes bring incoming traffic to the right site. Announce them for stretched subnets only, and for local hosts only.
 - Independent stateful firewalls need both directions in the same site.

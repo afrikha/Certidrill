@@ -36,7 +36,7 @@ Convergence is the sum of detection, calculation and programming of the new path
 | OSPF dead interval | 40 s (hello 10 s) | A silent neighbor |
 | BGP hold time | 180 s (keepalive 60 s) | A silent peer |
 
-BFD earns its place when the link can stay **up** although the path is dead: a Layer 2 switch or a provider network between the routers, a VLAN interface, a fault in one direction. On a direct point-to-point cable, the interface often tells the story first.
+BFD earns its place when the link can stay **up** although the path is dead: a Layer 2 switch or a provider network between the routers, a VLAN interface, a fault in one direction. On a direct point-to-point cable, the interface often tells the story first: NX-OS then closes a direct eBGP session at once (fast external fallover, on by default).
 
 BFD has limits that a design must state:
 
@@ -44,6 +44,7 @@ BFD has limits that a design must state:
 - It serves several protocols with one session, and costs less than very short hellos. Cisco recommends keeping the default OSPF timers and using BFD.
 - Timers that are too short turn a brief disturbance into a failure. Over a long or shared path, choose larger values.
 - On a Layer 3 port channel, NX-OS requires LACP for BFD. The default is one session for the bundle; a mode with one session per link exists.
+- On a VLAN interface that a vPC carries, NX-OS doesn't support BFD. Use direct routed links there.
 
 If OSPF carries the addresses of the BGP peers, give BFD to **OSPF**. The IGP repairs the path below, and the BGP sessions stay up. RFC 5882 gives this advice: the lowest protocol of the stack should react first.
 
@@ -74,18 +75,18 @@ In a modern switch, the control plane (routing processes) and the forwarding pla
 | Idea | The restarting router asks its neighbors to be patient | The router restores its own state; the neighbors see nothing |
 | Neighbors | Must support the **helper** role | No support needed |
 | State kept | Forwarding table; the protocol state is learned again | Protocol state and forwarding table |
-| Weak point | Any change of topology during the restart | Needs a saved state, or a second supervisor for a supervisor failure |
+| Weak point | Any change of topology during the restart | Needs a saved state, or a second supervisor for a switchover |
 | NX-OS, OSPFv2 | Second attempt, if the process fails again within 4 minutes, and manual restart of the process | First attempt after a process failure, and planned supervisor switchover |
 
 NSF is the behavior: forwarding doesn't stop. Graceful restart is the protocol extension that makes the neighbors cooperate. Cisco uses the two names together.
 
 Conditions and limits:
 
-- **OSPF** (RFC 3623): the restarting router sends a grace LSA with a grace period, 60 seconds by default on NX-OS. The helpers keep it in the topology as if it were adjacent. If the topology changes in the meantime, a helper ends its help, because the frozen table could create a loop.
+- **OSPF** (RFC 3623): the restarting router sends a grace LSA with a grace period, 60 seconds by default on NX-OS. For a planned restart, it sends it before the restart. It leaves its other LSAs in place, and flushes the grace LSA at the end. The helpers keep it in the topology as if it were adjacent. If the topology changes in the meantime, a helper ends its help, because the frozen table could create a loop. A periodic refresh with the same content doesn't count as a change. Two NX-OS options restrict the function: a switch can refuse the helper role, or use graceful restart for planned restarts only.
 - **BGP** (RFC 4724): the capability is announced when the session opens. The helper keeps the routes as *stale* until the peer has sent its updates again. On NX-OS, the default stale-path time is 5 minutes. With many peers and routes it may be too short, and Cisco advises raising it.
 - The mechanism assumes that the **hardware still forwards**. If the whole switch has lost power, patient neighbors send traffic into a hole until a timer ends or another signal arrives.
 
-**Hardware matters.** Only modular chassis have two supervisors, with a stateful switchover. A fixed leaf has one: its redundancy is **another leaf**. For its upgrade, the design relies on the vPC peer, on a non-disruptive upgrade where the model allows it, or on maintenance mode.
+**Hardware matters.** Only modular chassis have two supervisors, with a stateful switchover. A fixed leaf has one: its redundancy is **another leaf**. For its upgrade, the design relies on the vPC peer, on a non-disruptive upgrade where the model allows it, or on maintenance mode. During such an upgrade, forwarding continues, but the control plane stops for 90 to 120 seconds with standard ISSU, and for 3 to 6 seconds with **enhanced ISSU**.
 
 > **Exam trap.** "The neighbors belong to a partner and don't support any restart extension" excludes graceful restart and leaves NSR. "The neighbors are helpers, and the process restarts" is the case for graceful restart.
 

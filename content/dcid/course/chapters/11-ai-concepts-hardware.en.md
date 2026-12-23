@@ -62,7 +62,7 @@ One application can therefore need two designs. Scoring each card payment needs 
 
 The first line follows a Cisco paper on [AI/ML trends](https://www.cisco.com/c/en/us/solutions/collateral/executive-perspectives/ai-ml-overview-of-industry-trends.html). So "machine learning" in a stem doesn't prove that GPUs are needed.
 
-**Training** calculates the parameters of a model from existing data. **Inference** uses the trained model to make predictions on new data, without changing it. **Fine-tuning** is a shorter training that starts from an existing model.
+**Training** calculates the parameters of a model from existing data. **Inference** uses the trained model to make predictions on new data, without changing it. **Fine-tuning** is a shorter training that starts from an existing model. For a large model, Cisco's AI POD guide gives 32 to 64 GPUs as typical.
 
 | | Training | Inference |
 | --- | --- | --- |
@@ -116,7 +116,7 @@ Size in this order: the model, the load, then the failure.
 
 A **SmartNIC** or a **DPU** (data processing unit) is a network adapter with its own programmable processors. It can take over network, storage and security functions that would otherwise use the CPUs of the server. The exam topic puts the two words together, so read the function in the stem, not the label.
 
-NVIDIA BlueField shows how one card can play two roles. In [DPU mode](https://networking-docs.nvidia.com/doca/archive/3-6-1/bluefield-modes-of-operation), its own Arm processors are active, and all the network traffic of the server passes through a virtual switch that they control. A stricter variant also restricts what the server can do to the card. In NIC mode, the Arm processors are inactive, and the card is a fast adapter. NVIDIA calls the versions intended for traffic between GPUs [SuperNICs](https://networking-docs.nvidia.com/bf3dpu/introduction), and they ship in NIC mode.
+NVIDIA BlueField shows how one card can play two roles. In [DPU mode](https://networking-docs.nvidia.com/doca/archive/3-6-1/bluefield-modes-of-operation), its own Arm processors are active, and all the network traffic of the server passes through a virtual switch that they control. A stricter variant, **Zero Trust mode**, takes the control of the card away from the server: it can't own the port or flash the firmware, for example. In NIC mode, the Arm processors are inactive, and the card is a fast adapter. NVIDIA calls the versions intended for traffic between GPUs [SuperNICs](https://networking-docs.nvidia.com/bf3dpu/introduction), and they ship in NIC mode.
 
 Cisco's [AI POD design guide for training](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/cisco_ai_pod_for_training_design.html) places them accordingly: SuperNICs on the network between GPUs, and DPUs on the network toward users and storage.
 

@@ -15,13 +15,13 @@ RDMA is a way to transfer data, not a network. Three technologies carry it:
 | **RoCE**: RDMA over Converged Ethernet | Ethernet (version 1), or UDP and IP over Ethernet (version 2) | Ethernet switches with a lossless class |
 | **iWARP** | Usually TCP over Ethernet | Ordinary network; much less common, and not in the exam topics |
 
-They share the same programming interface, so many applications can use one or the other. The network decision then depends on the requirements, not on the application.
+They share the same programming interface, so many applications can use one or the other.
 
 What RDMA costs, whatever the transport:
 
 - **Adapters that support it** in every server that takes part. One end without RDMA is enough to lose the benefit.
 - **A network that almost never drops packets.** A lost packet delays the operation, and a synchronized job waits for it.
-- **Less visibility for the server.** The traffic bypasses the network stack of the operating system, so a firewall in that system doesn't see it. Filter in the network, or isolate the RDMA network.
+- **Less visibility for the server.** The traffic bypasses the network stack of the operating system. It doesn't appear in the standard Ethernet counters, only in RDMA counters. Filter in the network, or isolate the RDMA network.
 
 > **Exam trap.** RDMA doesn't increase the speed of a link. A 100G link stays a 100G link. RDMA reduces latency and frees the CPU.
 
@@ -40,8 +40,8 @@ RoCE is a standard of the InfiniBand Trade Association (IBTA), which defines it 
 
 RoCEv2 is therefore the version for a modern fabric. The operations are encapsulated in UDP, which doesn't retransmit; the adapters detect the loss and send again, at a high price in delay. The network must make losses rare:
 
-- **PFC** (Priority Flow Control) stops one traffic class on a link before the buffer overflows. NVIDIA's [RoCE documentation](https://networking-docs.nvidia.com/doca/sdk/RDMA-over-Converged-Ethernet) recommends it and says that it must be enabled on **all** endpoints and switches of the path.
-- **ECN** (Explicit Congestion Notification) acts earlier. The switch marks packets when its queue grows, the receiver sends a congestion notification packet (CNP) to the sender, and the sender slows this flow down. In Cisco's [AI/ML blueprint](https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-data-center-networking-blueprint-for-ai-ml-applications.html), ECN can react first, and PFC is the fail-safe.
+- **PFC** (Priority Flow Control) stops one traffic class on a link before the buffer overflows, whereas the older 802.3x pause stops the whole link. NVIDIA's [RoCE documentation](https://networking-docs.nvidia.com/doca/sdk/RDMA-over-Converged-Ethernet) recommends it and says that it must be enabled on **all** endpoints and switches of the path.
+- **ECN** (Explicit Congestion Notification) acts earlier. The switch marks packets when its queue grows, the receiver sends a congestion notification packet (CNP) to the sender, and the sender slows this flow down. In Cisco's [AI/ML blueprint](https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-data-center-networking-blueprint-for-ai-ml-applications.html), ECN can react first, and PFC is the fail-safe. VXLAN tunnels preserve DSCP and the ECN mark (chapter 19).
 
 | Design point | What to plan |
 | --- | --- |
@@ -73,7 +73,7 @@ InfiniBand is a complete network architecture, with its own links, switches, ada
 | Scale | Tens of thousands of nodes in one subnet, and more with InfiniBand routers, according to the IBTA |
 | Skills | A technology that most data center teams don't operate daily |
 
-The IBTA announces links up to 800 Gbps. Ethernet switches exist at the same speed, so the speed of the port rarely decides between them. Ignore claims that one is "faster" unless the stem gives measured figures.
+The IBTA announces links up to 800 Gbps, as fast as Ethernet switches, so the port speed rarely decides. Ignore claims that one is "faster" unless the stem gives measured figures.
 
 > **Exam trap.** A Nexus switch isn't an InfiniBand switch. "Reuse the existing Nexus fabric and its tools" eliminates InfiniBand, and "adapters that only support InfiniBand" eliminates RoCEv2.
 
@@ -89,11 +89,11 @@ Ethernet drops frames when a buffer is full, and lets TCP repair the loss. That 
 | Even use of the uplinks by a few large flows | Load balancing based on the load of the links |
 | Full rate for all servers at once | A 1:1 leaf-spine fabric (chapter 12) |
 
-For the third line, Cisco's paper on [AI/ML network challenges](https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-addressing-ai-ml-network-challenges.html) describes dynamic load balancing by **flowlet**, which moves a flow during a gap between two bursts, or **per packet**, which uses all the links but can deliver packets out of order. Choose per packet only if the adapters accept packets out of order.
+For the third line, Cisco's paper on [AI/ML network challenges](https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-addressing-ai-ml-network-challenges.html) describes dynamic load balancing by **flowlet**, which moves a flow during a gap between two bursts, or **per packet**, which uses all the links but can deliver packets out of order. Choose per packet only if the adapters accept packets out of order. The paper gives two other tools: a hash on the **destination queue pair**, which separates RDMA flows with the same addresses and ports, and **static pinning** of each GPU port to its own uplink, which is predictable on a non-blocking leaf.
 
 Ethernet with plain TCP also remains a valid option. It needs no lossless class, and any adapter supports it. Its price is CPU time and latency.
 
-The strength of Ethernet is reuse: one technology and one set of tools for users, storage, management and GPUs. Its weakness is that lossless behavior depends on a configuration, which must be correct everywhere. Ultra Ethernet, a newer specification for AI and HPC traffic, is later than these exam topics.
+The strength of Ethernet is reuse: one technology and one set of tools for users, storage, management and GPUs. Its weakness is that lossless behavior depends on a configuration, which must be correct everywhere.
 
 <!-- section: choosing | objectives: 1.2.1, 1.2.2, 1.2.3, 1.2.4 -->
 ## Choosing from the requirements
@@ -134,7 +134,7 @@ An engineering company adds 12 GPU servers, spread over three racks. Its leaf-sp
 | D. RoCEv2 in the default class | Meets 1, 2 and 3. Fails 4: the default class drops packets during congestion |
 | E. RoCEv2 in its own class, with ECN and PFC on all adapters, leaves and spines | Meets all four |
 
-The price of option E is operational. The team must apply the same marking and the same class on 12 servers and on every switch of the path, then monitor ECN marks and pause frames.
+The price of option E is operational: the same marking and class on 12 servers and every switch of the path, then monitoring of ECN marks and pause frames.
 
 Change the context: a university builds an isolated cluster of 500 servers, its team already runs an InfiniBand fabric, and nothing else shares the network. Requirement 3 disappears, and option A becomes a sound choice.
 
