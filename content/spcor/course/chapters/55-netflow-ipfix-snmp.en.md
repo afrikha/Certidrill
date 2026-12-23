@@ -10,7 +10,7 @@ A link between a PE and a P router is 90% full every evening. SNMP shows it: the
 | Direction | The manager asks; the router can also send notifications | The router exports to a collector |
 | UDP port | 161 for requests, 162 for notifications | The one chosen in the configuration |
 
-A provider keeps both. Chapter 18 uses flow records to trace an attack; here we make them work. For values sent every few seconds, see telemetry in chapter 54.
+Chapter 18 uses flow records to trace an attack. For values sent every few seconds, see telemetry in chapter 54.
 
 <!-- section: flows | objectives: 5.8.1 -->
 ## From packets to flow records
@@ -28,7 +28,7 @@ A **flow** is a group of packets that share the same values in chosen fields, ca
 | The flow has lasted longer than the **active** timeout | A backup that takes hours |
 | The cache is full | A scan that creates thousands of flows |
 
-The active timeout matters for graphs. With 1,800 seconds, a transfer that lasts all evening is reported every 30 minutes, in large blocks. With 60 seconds, the collector draws a smooth curve, and receives more records.
+The active timeout matters for graphs. With 1,800 seconds, a long transfer is reported every 30 minutes, in large blocks. With 60 seconds, the curve is smooth, and the collector receives more records.
 
 **Version 9 and IPFIX** both use **templates**: the router first sends a description of the fields, then records that contain only the values. A collector that hasn't received the template can't decode the records.
 
@@ -38,12 +38,14 @@ The active timeout matters for graphs. With 1,800 seconds, a transfer that lasts
 | Version number in the packet | 9 | **10** |
 | Format | Templates | Templates, inspired by version 9 |
 
+The IPFIX sequence number counts the data records, so the collector can see how many were lost.
+
 > **Exam trap.** Over UDP, templates must be repeated, because a lost packet isn't sent again. A collector that has just restarted receives data, but shows nothing until the next template.
 
 <!-- section: sampling | objectives: 5.8.1 -->
 ## Sampling
 
-A core router can't study every packet at high speed. With a **sampler**, it studies one packet out of N, chosen at random.
+At high speed, a core router uses a **sampler**: it studies one packet out of N, chosen at random.
 
 With 1 out of 1,000, the collector receives a flow of 4,200 packets and 6,300,000 bytes. The estimate is 4,200 × 1,000 = 4,200,000 packets, and 6,300,000 × 1,000 = 6.3 GB. The collector must know the rate, so the router can export it in an options template.
 
@@ -85,7 +87,7 @@ interface GigabitEthernet0/0/0/1
 | **Monitor map** | What: type of record, exporter, cache size and timeouts |
 | **Sampler map** | How many packets: 1 out of N |
 
-The interface joins them, for one protocol and one direction. For IPv6 traffic, add a monitor map with `record ipv6` and the line `flow ipv6 monitor`. Inside an MPLS core, packets carry labels: use `record mpls`, which can also read the IPv4 or IPv6 fields under the labels.
+The interface joins them, for one protocol and one direction. For IPv6 traffic, add a monitor map with `record ipv6` and the line `flow ipv6 monitor`. Inside an MPLS core, use `record mpls`, which can also read the IPv4 or IPv6 fields under the labels.
 
 Three rules explain many faults:
 
@@ -93,10 +95,12 @@ Three rules explain many faults:
 - A monitor map without an exporter fills its cache, but sends nothing.
 - Without the final `commit`, none of this is active.
 
+The version of an exporter map can't change while the map is applied to an interface. The BGP fields, such as the AS numbers, stay at 0 without `bgp attribute-download` under BGP.
+
 <!-- section: netflow-xr-verify | objectives: 5.8.1 -->
 ## Verify on IOS XR
 
-Follow the path of the data: the cache first, the export next, the collector last.
+Follow the data: cache, export, collector.
 
 ```text
 RP/0/RP0/CPU0:PE1#show flow monitor MON cache location 0/0/CPU0
@@ -124,7 +128,7 @@ The figures agree: 98,230 flows added, minus 97,818 that expired, leaves 412 cur
 | `Flows not added` or `Emergency aged` grows | The cache is too small, or the timeouts too long |
 | The export counters grow, the collector shows nothing | Path, firewall, UDP port, or unknown source address |
 
-`show flow exporter-map EXP` shows the configured destination, port and source. `show flow exporter EXP location 0/0/CPU0` shows the export statistics. The cache lives in the line card, so the **location** must be the card of the interface.
+`show flow exporter-map EXP` shows the configured destination, port and source. `show flow exporter EXP location 0/0/CPU0` shows the export statistics, and `Status: Disabled` if the source is missing. `clear flow monitor MON cache force-export location 0/0/CPU0` exports the entries, then empties the cache. The cache lives in the line card, so the **location** must be the card of the interface.
 
 <!-- section: netflow-xe | objectives: 5.8.1 -->
 ## Flexible NetFlow on IOS XE
@@ -154,7 +158,7 @@ interface GigabitEthernet0/0/1
  ip flow monitor MON input
 ```
 
-With this record, two connections between the same two hosts are **one** flow, because the ports aren't key fields. A `match` on the ports separates them.
+With this record, two connections between the same two hosts are **one** flow, because the ports aren't key fields. A `match` on a port, such as `match transport destination-port`, separates them.
 
 | | IOS XR | IOS XE |
 | --- | --- | --- |
@@ -177,14 +181,16 @@ An SNMP **manager** reads objects in the **agent** of the router. The objects ar
 | authNoPriv | v3 | User with a hash (HMAC) | No |
 | **authPriv** | v3 | User with a hash (HMAC) | Yes |
 
-SNMPv3 separates three objects: the **view** limits the OIDs, the **group** gives a level and views, the **user** belongs to a group and holds the secrets. Use authPriv for new configurations. A v2c community is a password that anyone on the path can read.
+SNMPv3 separates three objects: the **view** limits the OIDs, the **group** gives a level and views, the **user** belongs to a group and holds the secrets. Use authPriv for new configurations.
+
+The user's keys depend on the router's **engine ID**, which must be unique. The manager first learns this ID and the router's time, because the router refuses an authenticated message if the times differ by more than 150 seconds.
 
 The router can also speak first. A **trap** is sent once, without an answer. An **inform** is acknowledged by the manager, and sent again if the answer doesn't come: it is more reliable, and uses more memory.
 
 <!-- section: snmp-config | objectives: 5.10.1 -->
 ## SNMPv3 on IOS XR and IOS XE
 
-On both systems, words in capitals replace the secrets. On IOS XR, `encrypted` announces a secret that is already in its encrypted form:
+Words in capitals replace the secrets. On IOS XR, `encrypted` announces a secret already in its encrypted form:
 
 ```text
 snmp-server view NOC-VIEW 1.3.6.1.2.1 included
@@ -211,13 +217,14 @@ access-list 20 permit host 10.0.99.10
 ```
 
 - The **level of the group is a minimum**: a user without encryption can't use a `priv` group.
-- The group has no write view, so the manager can only read.
+- On IOS XE, a group without a write view can only read, and the access list must be a standard one. For IOS XR, Cisco's pages disagree on the default write view: check `show snmp group`.
 - Notifications need **two** parts: the destination (`snmp-server host`) and the types, with `snmp-server traps` on IOS XR and `snmp-server enable traps` on IOS XE.
-- The user's keys depend on the router's **engine ID**. If you change it, create the users again.
+- If you change the engine ID, create the users again.
+- On IOS XR, these link notifications concern the main interfaces by default, not the subinterfaces.
 
 If an old system still requires SNMPv2c, keep it read-only and filtered: `snmp-server community NAME RO NMS-ONLY` on IOS XR, `snmp-server community NAME RO 20` on IOS XE.
 
-> **Exam trap.** On IOS XE, a user with authentication doesn't appear in `show running-config`. This isn't a fault: use `show snmp user`.
+> **Exam trap.** On IOS XE, a user with authentication doesn't appear in `show running-config`. Use `show snmp user`.
 
 <!-- section: snmp-verify | objectives: 5.10.1 -->
 ## Verify and repair SNMP
@@ -236,7 +243,9 @@ If an old system still requires SNMPv2c, keep it read-only and filtered: `snmp-s
 | Some objects answer, others don't | The view of the group |
 | Polling works, no notification arrives | `snmp-server host`, the types enabled, UDP port 162 |
 
-On fast links, poll the **64-bit counters** (`ifHCInOctets`). A 32-bit byte counter holds 4,294,967,296 values. At 10 Gbps, or 1,250,000,000 bytes per second, it returns to zero in about 3.4 seconds, long before the next poll.
+On fast links, poll the **64-bit counters** (`ifHCInOctets`). A 32-bit byte counter holds 4,294,967,296 values. At 10 Gbps, or 1,250,000,000 bytes per second, it returns to zero in about 3.4 seconds, long before the next poll. Above 4.29 Gbps, read the speed in `ifHighSpeed`.
+
+On IOS XR, `snmp-server ifindex persist` keeps the index of each interface over a restart. Without it, the graphs of two interfaces can be exchanged.
 
 <!-- section: key-points -->
 ## Key points

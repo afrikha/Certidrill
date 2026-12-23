@@ -31,7 +31,7 @@ The model is independent of the protocol: the same YANG module can be read with 
 | Style | Remote procedures: `get-config`, `edit-config`, `commit` | HTTP methods on resources with a URI | Remote procedures; gNMI defines `Capabilities`, `Get`, `Set`, `Subscribe` |
 | Strong point | Candidate configuration, locks, validation | Simple for every tool that speaks HTTP | Efficient, and made for streaming telemetry |
 | Limit | Needs a NETCONF client | No candidate that you prepare and commit in several steps | Needs the definitions of the messages |
-| System in this course | IOS XR and IOS XE | IOS XE only | IOS XR |
+| System in this course | IOS XR and IOS XE | IOS XE only | IOS XR; gNMI on IOS XE too (chapter 54) |
 
 Two consequences for a provider:
 
@@ -181,7 +181,7 @@ Suppose that the router returns this (extract):
 
 `continue` goes to the next interface. The condition jumps over every interface that is enabled **or** described. Only GigabitEthernet0/0/2 remains, so the script sends one `PATCH` and prints one line, `GigabitEthernet0/0/2 204`. The interface stays disabled and keeps all its other settings.
 
-`quote` turns the slashes of the name into `%2F`: `interface=GigabitEthernet0%2F0%2F2`. Without it, the server would read the slashes as levels of the path.
+`quote` with `safe=''` turns the slashes of the name into `%2F`: `interface=GigabitEthernet0%2F0%2F2`. Without `safe=''`, `quote` keeps the slashes, and the server would read them as levels of the path.
 
 > **Exam trap.** Follow the data, not the names. `["interface"]` is a **list**, so the script needs a loop or an index. `["enabled"]` on the list itself is an error.
 
@@ -190,7 +190,7 @@ Suppose that the router returns this (extract):
 
 | Evidence | Probable cause in the script |
 | --- | --- |
-| 401 | Wrong or missing user name, password or token |
+| 401 | Wrong or missing user name, password or token. With RESTCONF, it can also mean that the operation isn't authorized |
 | 403 | Known user, action not authorized |
 | 404 | Wrong path or key, or slashes not encoded |
 | 400 | Body that doesn't respect the model: wrong name, wrong type, invalid JSON |

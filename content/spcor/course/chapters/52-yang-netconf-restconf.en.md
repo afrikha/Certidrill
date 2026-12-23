@@ -1,9 +1,9 @@
-A provider runs scripts that log in to 300 edge routers, type commands and read the answers. An upgrade adds one word to a line of output, and half of the scripts stop working. The command line was made for people. This chapter explains what programs use instead: a **data model** written in YANG, carried by NETCONF on IOS XR and IOS XE, or by RESTCONF on IOS XE.
+A provider runs scripts that type commands on 300 edge routers and read the answers. An upgrade adds one word to the output, and half of the scripts stop working. This chapter explains what programs use instead: a **data model** written in YANG, carried by NETCONF on IOS XR and IOS XE, or by RESTCONF on IOS XE.
 
 <!-- section: why-yang | objectives: 5.4.1 -->
 ## Why a modeling language
 
-A **data model** says which data a device has, how it is organized and which values are valid. **YANG** (RFC 7950) is the language in which the model is written. It carries no data and sends nothing: it is the contract between the router and the program.
+A **data model** says which data a device has, how it is organized and which values are valid. **YANG** (RFC 7950) is the language of the model. It sends nothing: it is the contract between the router and the program.
 
 | With command output | With a YANG model |
 | --- | --- |
@@ -11,14 +11,14 @@ A **data model** says which data a device has, how it is organized and which val
 | The script guesses where a value is | The path to the value is known in advance |
 | Configuration and counters are mixed | Each node is marked as configuration or as state |
 | An error appears after the command | The client or the server can check types and constraints |
-| One script per vendor and version | One script can serve several vendors, if they implement the same model |
+| One script per vendor and version | One script for several vendors with the same model |
 
-YANG was designed for NETCONF, but it isn't tied to it. RESTCONF, gNMI (chapter 54) and orchestrators such as NSO (chapter 53) use the same models.
+YANG was designed for NETCONF, but RESTCONF, gNMI (chapter 54) and NSO (chapter 53) use the same models.
 
 <!-- section: read-yang | objectives: 5.4.1 -->
 ## Reading a small module
 
-A model is written in **modules**. This one, invented for the example, describes the customer ports of an edge router:
+This **module**, invented for the example, describes the customer ports of an edge router:
 
 ```text
 module example-ports {
@@ -43,12 +43,15 @@ module example-ports {
 | **leaf** | One value of one type | `mtu` |
 | **leaf-list** | Several values of the same type | `vlan` |
 
-- The type can carry limits. The value 65000 fits in a 16-bit integer, but the `range` refuses it for `mtu`.
-- `config false` marks **state data**: a client can read `oper-state`, never write it. Without this statement, the node is configuration.
-- The **namespace** identifies the module, so two modules can use the same node name without confusion.
-- A module can **augment** another one: it adds nodes to an existing tree without changing the original file.
+- The type can carry limits: the `range` refuses 65000 for `mtu`.
+- `config false` marks **state data**: a client can read `oper-state`, never write it. The nodes below inherit it. Without this statement, the node is configuration.
+- The **namespace** identifies the module, so two modules can use the same node name.
+- A module can **augment** another one: it adds nodes to an existing tree without changing the original file. A **deviation** states where a router departs from the model.
+- A leaf with `mandatory true` must be present. A `leafref` must be equal to an existing leaf, such as the name of a configured port.
+- A key can combine several leaves, such as a VRF and an address.
+- A new revision may accept more values, but not refuse what was valid before.
 
-Tools such as `pyang` draw the same module as a tree:
+Tools such as `pyang` draw it as a tree:
 
 ```text
 +--rw ports
@@ -104,7 +107,9 @@ NETCONF works on **datastores**, which are complete sets of configuration. *Runn
 
 A **confirmed commit** protects the access to the router. If no second commit arrives in time (600 seconds by default in the RFC), the router returns to the previous configuration.
 
-A lock belongs to a session. It disappears when that session ends, even if the connection fails. Meanwhile, another session can still read.
+This return is immediate if the session ends before the second commit, unless the first one contains `<persist>`.
+
+A lock belongs to a session, and only this session can release it. It disappears when that session ends, even if the connection fails, and the uncommitted changes of a locked candidate go with it. Other sessions can still read. A candidate that already contains uncommitted changes can't be locked. If another owner holds the lock, the error gives its session number; 0 means an owner outside NETCONF.
 
 <!-- section: netconf-xr | objectives: 5.9.1 -->
 ## NETCONF on IOS XR
@@ -124,7 +129,7 @@ RP/0/RP0/CPU0:PE1(config)#commit
 | `ssh server netconf vrf default` | Opens the service in this VRF; repeat it for a management VRF |
 | `ssh server netconf port 831` | Optional: replaces port 830 |
 
-The program then sends its change to the candidate, with a separate commit, as in chapter 12:
+The program then changes the candidate, with a separate commit, as in chapter 12:
 
 ```text
 <rpc message-id="101" xmlns="urn:ietf:params:xml:ns:netconf:base:1.0">
@@ -142,7 +147,9 @@ The program then sends its change to the candidate, with a separate commit, as i
 </rpc>
 ```
 
-The router answers each call with the same `message-id` and `<ok/>`, or with `<rpc-error>`. If the first call returns `<ok/>` and the name doesn't change, look for the missing commit.
+The router answers each call with the same `message-id` and `<ok/>`, or with `<rpc-error>`. If the name doesn't change after `<ok/>`, look for the missing commit.
+
+IOS XR reports a default value only if a client has set it explicitly. A session limit and an idle timeout protect the agent against forgotten sessions.
 
 Two commands verify the agent. `show netconf-yang clients` lists the sessions, and `show netconf-yang statistics` counts the requests of each type:
 
@@ -168,7 +175,7 @@ R1(config)#netconf-yang
 R1(config)#netconf-yang feature candidate-datastore
 ```
 
-The last line is optional and changes the rules: with the candidate enabled, running is **no longer writable** through NETCONF. A script that targets `<running/>` then fails, and must use the candidate and a commit. Adding or removing the line also ends the open sessions.
+The last line is optional. With the candidate enabled, running is **no longer writable** through NETCONF: a script that targets `<running/>` fails, and must use the candidate and a commit. Adding or removing the line also ends the open sessions.
 
 | Command on IOS XE | Shows |
 | --- | --- |
@@ -176,12 +183,12 @@ The last line is optional and changes the rules: with the candidate enabled, run
 | `show netconf-yang datastores` | The locked datastore, and since when |
 | `show platform software yang-management process` | The processes: `ncsshd` for NETCONF, `nginx` for RESTCONF |
 
-The start can take up to 90 seconds.
+The start can take up to 90 seconds. A NETCONF change is in running only: the operation `cisco-ia:save-config` copies running to the startup configuration.
 
 <!-- section: restconf-xe | objectives: 5.9.2 -->
 ## RESTCONF on IOS XE
 
-RESTCONF (RFC 8040) offers the same models through HTTPS. Each piece of data has an address, and HTTP methods act on it. Cisco documents it for **IOS XE**; on IOS XR, use NETCONF or gNMI. With the same AAA lines and a level 15 user, two commands are enough:
+RESTCONF (RFC 8040) offers the same models through HTTPS: HTTP methods act on addresses. Cisco documents it for **IOS XE**; on IOS XR, use NETCONF or gNMI. With the same AAA lines and a level 15 user, two commands are enough:
 
 ```text
 R1(config)#restconf
@@ -195,7 +202,9 @@ https://198.51.100.1/restconf/data/ietf-interfaces:interfaces/interface=GigabitE
         router      |root         |module : container    |list entry = key
 ```
 
-The slash of an interface name is written `%2F`, because a normal slash would start a new level. The headers `Accept` and `Content-Type` choose the encoding: `application/yang-data+json` or `application/yang-data+xml`.
+The slash of an interface name is written `%2F`, because a normal slash would start a new level. Commas separate the values of a key with several leaves. The headers `Accept` and `Content-Type` choose the encoding: `application/yang-data+json` or `application/yang-data+xml`. In JSON and in the address, a node takes the name of its module as a prefix if its parent belongs to another module: `ietf-ip:ipv4`.
+
+RFC 8040 also defines parameters for a GET: `content` (configuration or state), `fields` (chosen nodes) and `depth` (levels). A POST under `/restconf/operations` calls an operation of a module.
 
 | Method | Effect | Usual success code |
 | --- | --- | --- |
@@ -205,16 +214,16 @@ The slash of an interface name is written `%2F`, because a normal slash would st
 | PATCH | **Merges** the body into the target | 204 |
 | DELETE | Removes the target | 204 |
 
-To verify the service, read one entry. Here `-n` takes the password from a protected file, not from the command:
+To verify the service, read one entry (`-n` takes the password from a protected file):
 
 ```bash
 curl -n -H 'Accept: application/yang-data+json' \
   https://198.51.100.1/restconf/data/ietf-interfaces:interfaces/interface=GigabitEthernet0%2F0%2F1
 ```
 
-The answer 200 with a JSON body proves the server, the certificate, the user and the path at once.
+The answer 200 with a JSON body proves the server, the certificate, the user and the path.
 
-A script must change only the description of the port. It sends a PATCH to the address above, with this body:
+To change only the description, a script sends a PATCH to this address, with this body:
 
 ```json
 {
@@ -224,9 +233,9 @@ A script must change only the description of the port. It sends a PATCH to the a
 }
 ```
 
-PUT is dangerous for this work, because it replaces the whole entry. A body with only the name, the type and the description would be valid, but the IP address of the port, which it leaves out, would be removed.
+PUT is dangerous for this work, because it replaces the whole entry. A body with only the name, the type and the description would be valid, but would remove the IP address, which it leaves out. A PUT on `/restconf/data` replaces the whole configuration. With the header `If-Match` of RFC 8040, the server refuses the request if the resource has changed since it was read.
 
-> **Exam trap.** RESTCONF has no candidate that you commit later and, on IOS XE, no confirmed commit. For a change to test before you keep it, choose NETCONF.
+> **Exam trap.** RESTCONF has no commit of its own: if the router has a candidate, each request is committed at once, with the changes that others left there. On IOS XE, it has no confirmed commit. For a change to test before you keep it, choose NETCONF.
 
 <!-- section: diagnose | objectives: 5.9.1, 5.9.2 -->
 ## Finding the fault
@@ -237,7 +246,7 @@ PUT is dangerous for this work, because it replaces the whole entry. A body with
 | IOS XR: `edit-config` returns `<ok/>`, nothing changes | Commit of the candidate |
 | IOS XE: `edit-config` on running fails, reading works | Candidate enabled, or a lock held by another session |
 | IOS XE: NETCONF works, HTTPS refuses | `restconf` and `ip http secure-server` |
-| RESTCONF answers 401 | User name, password or AAA |
+| RESTCONF answers 401 | User name, password, AAA or rights of the user |
 | RESTCONF answers 404 | Module name, path or key in the address |
 | RESTCONF answers 409 to a POST | The resource already exists: use PATCH or PUT |
 

@@ -10,7 +10,7 @@ A provider sells a Layer 3 VPN to a customer with 40 sites. The work touches 40 
 | **Terraform** | How do I keep resources equal to a description? | The resources in its state file |
 | **NSO** | How do I create, change and delete a **service** that spans many devices? | Services, devices and the link between them |
 
-They can work together. Secure ZTP makes the router reachable, and one of the others takes over.
+They can work together: Secure ZTP makes the router reachable, then another tool takes over.
 
 <!-- section: nso-role | objectives: 5.3.1 -->
 ## The role of NSO
@@ -39,7 +39,7 @@ A service has two parts:
 | **Device manager** | Sends the changes in transactions, compares and synchronizes the configurations |
 | **NED** (network element driver) | Speaks to one type of device: models its configuration in YANG and translates |
 
-NSO talks to a device with NETCONF when it can, through its built-in client. Otherwise a NED uses the interface that the device has: command line, SNMP or a proprietary API. A NED is a package with its own releases, so support for a new device type doesn't require a new NSO.
+NSO talks to a device with NETCONF when it can, through its built-in client. Otherwise a NED uses the interface that the device has: a CLI NED for a command line, a generic NED for a proprietary API, or SNMP. A NED is a package with its own releases, so support for a new device type doesn't require a new NSO.
 
 > **Exam trap.** The NED belongs to the **south** side and to a device type. The service model belongs to the service and knows no vendor syntax. A new vendor in the network calls for a NED, and possibly a wider mapping, not for a new way to order the service.
 
@@ -61,7 +61,7 @@ NSO talks to a device with NETCONF when it can, through its built-in client. Oth
 
 A network-wide transaction waits for the slowest device. When many requests arrive, the optional **commit queue** sends the changes device by device in the background. The price is a delay: for a time, the view of NSO is ahead of the network, and a device that refuses its part ends out of sync.
 
-> **Exam trap.** `sync-to` and `sync-from` are named from the point of view of NSO. For a first contact with an existing network, NSO is empty: use `sync-from`, never `sync-to`.
+> **Exam trap.** `sync-to` and `sync-from` are named from the point of view of NSO. For a first contact with an existing network, NSO is empty: use `sync-from`, never `sync-to`. It imports configurations, not services: these must still be created in NSO.
 
 <!-- section: ansible | objectives: 5.5.1 -->
 ## Ansible: tasks in a playbook
@@ -93,7 +93,9 @@ A well-written task is **idempotent**. If the router already has this descriptio
 | `overridden` | Makes the whole set equal to the task: interfaces that aren't listed lose their settings |
 | `deleted` | Removes the configuration |
 
-`overridden` can cut your own access, if the management interface isn't in the list. **Check mode** simulates the run and reports what would change, for the modules that support it.
+`overridden` can cut your own access, if the management interface isn't in the list. **Check mode** simulates the run and reports what would change. A module that doesn't support it reports nothing.
+
+By default, a task runs on all the devices before the next task starts; a play can also be divided into batches. If a task fails on a device, Ansible stops for this device only, and undoes nothing.
 
 <!-- section: terraform | objectives: 5.5.1 -->
 ## Terraform: a description and a state
@@ -108,16 +110,17 @@ resource "iosxr_hostname" "pe1" {
 
 The work has three stages:
 
-1. **Write** the resources.
+1. **Write** the resources, then initialize the folder (`init`), which installs the providers.
 2. **Plan**: Terraform reads the current state of the objects and shows what it would create, change or destroy.
-3. **Apply**: after approval, it performs the plan, in the order that the dependencies require.
+3. **Apply**: after approval, it performs the plan, in the order that the dependencies require. If it fails halfway, nothing is rolled back.
 
 Terraform records what it manages in a **state file**. This link between each block and the real object explains two behaviors:
 
 - A block **removed** from the files is destroyed at the next apply, because the state still knows the object.
-- A change made by hand on a managed resource appears in the next plan, as a difference to correct.
+- A change made by hand on a managed resource appears in the next plan, as a difference to correct. An object deleted by hand is created again.
+- An object that is neither in the files nor in the state is ignored. To manage it, **import** it.
 
-By default, the state is a local file. A team stores it in a shared, protected place, because it can contain secrets, and because two different copies would describe two different networks.
+By default, the state is a local file. A team stores it in a shared, protected place that locks it during a run. Two copies would describe two different networks, and the state can contain secrets, even values marked *sensitive*.
 
 > **Exam trap.** Removing a task from an Ansible playbook removes nothing from the router: ask for the state `deleted`. Removing a resource from a Terraform configuration asks for its destruction.
 
@@ -137,7 +140,7 @@ Ansible and Terraform both accept a description and both avoid useless changes. 
 <!-- section: classic-ztp | objectives: 5.6.1 -->
 ## From ZTP to Secure ZTP
 
-**Zero touch provisioning** (ZTP) configures a router without an operator. On IOS XR, a router that starts without a configuration sends a DHCP request with its serial number. The answer gives the address of a file. The router downloads it over HTTP: a configuration to apply, or a script to run.
+**Zero touch provisioning** (ZTP) configures a router without an operator. On IOS XR, a router that starts without a configuration sends a DHCP request with its serial number. The answer gives the address of a file. The router downloads it over HTTP: a configuration to apply, or a script to run. In secure mode, it ignores this file name.
 
 This raises two questions. Is the router really ours? And is the file really from us? In a street cabinet or a rented room, somebody else could answer the DHCP request. **Secure ZTP** (SZTP, RFC 8572) answers with certificates.
 
@@ -170,7 +173,7 @@ The data itself, the **conveyed information**, is of two kinds:
 
 Onboarding information is processed in a fixed order: **image** (with a reboot if it changes), **pre-configuration script**, **configuration**, **post-configuration script**.
 
-Data can also come from a USB drive, which is an *untrusted* source: its onboarding information must always be signed. In the RFC, data may be unsigned if it comes from a server that the router already trusts. The rule is then simple: trust the source or trust the signature, never neither.
+Data can also come from a USB drive, which is an *untrusted* source: its onboarding information must always be signed. In the RFC, data may be unsigned if it comes from a server that the router already trusts. The rule is then simple: trust the source or trust the signature, never neither. An untrusted server may still redirect the router, but receives no progress report. Data can be encrypted for one router, and a voucher can expire.
 
 > **Exam trap.** HTTPS alone doesn't make a ZTP secure in this sense. Encryption protects the transfer. The voucher and the signature prove that the data comes from the owner of the router.
 

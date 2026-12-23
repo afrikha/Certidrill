@@ -44,7 +44,7 @@ In STREAM mode, each path has its own trigger:
 | Trigger | The router sends | Good for |
 | --- | --- | --- |
 | **SAMPLE** | At a fixed interval | Counters, processor load |
-| **ON_CHANGE** | When the value changes | Interface state, BGP neighbor state |
+| **ON_CHANGE** | When the value changes, and also at each *heartbeat* interval if one is requested | Interface state, BGP neighbor state |
 | **TARGET_DEFINED** | At the interval or the event that the router chooses for each value | Mixed data |
 
 The request names a path of the model. This one asks for the counters of an interface every 10 seconds; the interval is in nanoseconds:
@@ -177,7 +177,9 @@ R1(config)#gnxi secure-client-auth
 | `gnxi secure-server` | Opens the TLS port, 9339 by default |
 | `gnxi secure-client-auth` | Also checks the client's certificate: mutual TLS |
 
-The client still sends a user name and a password with each call. `show gnxi state` must show the state `Enabled` and the status `Up`.
+Depending on the configuration, the router identifies the client by a user name and a password (`gnxi secure-password-auth`), by its certificate, or by both. `show gnxi state` must show the state `Enabled` and the status `Up`.
+
+Two points are specific to gNMI on IOS XE. The PROTO encoding works for Subscribe, but not for Get or Set, which use JSON. And a successful Set is also saved to the startup configuration, so it survives a restart.
 
 <!-- section: dial-modes | objectives: 5.7.1 -->
 ## Telemetry: who opens the connection?
@@ -193,7 +195,9 @@ The client still sends a user name and a password with each call. `show gnxi sta
 | Transport on IOS XR | gRPC, TCP or UDP | gRPC only |
 | Typical use | Permanent monitoring | gNMI Subscribe, a session on demand |
 
-In both modes, the data produced during a break is lost.
+In both modes, the data produced during a break is lost. With UDP, the router sees no break: the destination is always shown as active.
+
+gNMI on IOS XR can also **dial out**: the router opens a gRPC tunnel, protected by TLS, and the collector sends its Subscribe in it. This suits a router that no connection can reach from outside.
 
 > **Exam trap.** "Dial-in" doesn't mean that data enters the router. The collector calls the router, and the measurements still leave the router.
 
@@ -224,6 +228,7 @@ telemetry model-driven
 - `sample-interval` is in **milliseconds**: 30000 is 30 seconds. The value **0** means event-driven: the router sends when the data changes.
 - `tls-hostname` is the name that the certificate must carry. Without it, the router compares with the destination IP address.
 - `encoding` must be the one that the collector decodes: self-describing GPB, compact GPB or JSON. GPB is the binary format of protocol buffers.
+- If the destination is in a VRF, the source interface must be in the same VRF.
 
 One day, no data arrives. Extract of the verification:
 
@@ -250,6 +255,22 @@ Read the two halves separately. `Resolved` says that the path exists in the mode
 
 With dial-in, the router needs only the `grpc` block: the gNMI client chooses the paths itself, and its subscription disappears with its session.
 
+<!-- section: dial-out-xe | objectives: 5.7.1 -->
+## Dial-out on IOS XE
+
+On IOS XE, one subscription contains everything. The period is in **hundredths of a second**: 6000 is one minute.
+
+```text
+telemetry ietf subscription 101
+ encoding encode-kvgpb
+ filter xpath /memory-ios-xe-oper:memory-statistics/memory-statistic
+ stream yang-push
+ update-policy periodic 6000
+ receiver ip address 10.0.99.30 57500 protocol grpc-tcp
+```
+
+`grpc-tcp` isn't encrypted. `grpc-tls` is, and needs a **profile** with the trustpoint of the authority that signed the collector's certificate. For mutual TLS, the profile also names the trustpoint of the router's own certificate.
+
 <!-- section: key-points -->
 ## Key points
 
@@ -259,4 +280,4 @@ With dial-in, the router needs only the `grpc` block: the gNMI client chooses th
 - IOS XR: `grpc` block, `show grpc`. IOS XE: `gnxi` commands, `show gnxi state`.
 - TLS proves the server; mutual TLS also proves the client. Each side checks with the CA of the other.
 - Dial-out: the router opens the session and tries again. Dial-in: the collector opens it, with gRPC only.
-- `sample-interval` is in milliseconds, and 0 means on event.
+- On IOS XR, `sample-interval` is in milliseconds, and 0 means on event.
