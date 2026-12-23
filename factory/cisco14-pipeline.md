@@ -48,6 +48,7 @@ Set up on 2026-12-23, during the correction passes of wave 13, on the owner's in
 | Q-wlcor-4d | 38 questions, 0 problème ; recoupement possible avec le lot 4e (mode NAT, blocage entre clients) ; deux écarts de lecture sur www.cisco.com |
 | Q-wlcor-4c | 33 questions, 0 problème ; présentation de la commande tag detail à comparer avec la note 213945 ; une lecture de www.cisco.com avec une commande locale |
 | Q-wlcor-4b | 38 questions, 0 problème ; quelques sorties et commandes vues seulement en extrait de recherche, à vérifier à la correction |
+| Q-wlcor-4e | 33 questions, 0 problème ; deux questions difficiles fondées sur des extraits du guide de bonnes pratiques, à relire à la correction |
 
 ## Review / FIX notes
 - WLCOR: no question on a wrong clock or certificate that stops an access point from joining until a Cisco page says it. PMF with Wi-Fi 7 (required or optional) differs between the controller guide and the Meraki guide: no question on it. Wi-Fi 7: no page read says that WLAN settings must be equal on all links.
