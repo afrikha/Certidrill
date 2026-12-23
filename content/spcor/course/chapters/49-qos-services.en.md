@@ -11,6 +11,8 @@ Both systems use the modular QoS command line (MQC):
 
 The order of the classes counts: a packet belongs to the **first** class that matches. What matches nothing goes to `class-default`, which exists even if you don't write it.
 
+Three rules of IOS XR: a class without an action is removed from the policy without a warning; a main interface and its subinterface can't both have a policy in the same direction; and a change of an attached policy resets its counters.
+
 | | IOS XR | IOS XE |
 | --- | --- | --- |
 | Several `match` lines without a keyword | `match-any`: one is enough | `match-all`: all must be true |
@@ -22,7 +24,7 @@ The order of the classes counts: a packet belongs to the **first** class that ma
 <!-- section: classification-marking | objectives: 4.5.1 -->
 ## Classify and mark
 
-**Classification** reads something in or around the packet. **Marking** writes something for the next decision, on this router or on the next ones.
+**Classification** reads the packet. **Marking** writes something for the next decision, on this router or on the next ones.
 
 | Mark | Command | Travels to the next router? | Use |
 | --- | --- | --- | --- |
@@ -39,9 +41,9 @@ Direction matters. On IOS XR:
 | Input policy | `set mpls experimental imposition`, `set qos-group`, `set discard-class` |
 | Output policy | `match qos-group`, `match discard-class`, queues by class |
 
-The reason is simple: the input side decides, the output side uses the decision. Imposition concerns labels that the router is about to add.
+The input side decides, the output side uses the decision.
 
-The QoS group solves a classic problem. A packet arrives on PE2 with EXP 3 and leaves toward the CE without a label. The output policy can't read an EXP that is gone. So the input policy matches the EXP and sets a QoS group; the output policy matches the group. The customer's DSCP stays unchanged.
+The QoS group solves this: a packet arrives on PE2 with EXP 3 and leaves toward the CE without a label. The output policy can't read an EXP that is gone. So the input policy matches the EXP and sets a QoS group; the output policy matches the group. The customer's DSCP stays unchanged.
 
 > **Exam trap.** `imposition` applies to labels that this router pushes, `topmost` to the label that is on top. On a P router that only swaps labels, a policy with `imposition` marks nothing.
 
@@ -89,7 +91,7 @@ On IOS XE, the policer of the business class is one line:
 police cir 40000000 pir 60000000 conform-action set-mpls-experimental-imposition-transmit 3 exceed-action set-mpls-experimental-imposition-transmit 2 violate-action drop
 ```
 
-If the bank sends 75 Mb/s of business traffic during a long time:
+If the bank sends 75 Mb/s of business traffic for a long time:
 
 | Part | Rate | Result |
 | --- | --- | --- |
@@ -97,7 +99,7 @@ If the bank sends 75 Mb/s of business traffic during a long time:
 | Exceed | 20 Mb/s | Enters with EXP 2: first to be dropped if the core is congested |
 | Violate | 15 Mb/s | Dropped now |
 
-Write the actions explicitly. An exhibit that relies on a default action is harder to read, for you and for your colleagues.
+Write the actions explicitly.
 
 <!-- section: policing | objectives: 4.5.2 -->
 ## Policing: buckets of tokens
@@ -119,6 +121,8 @@ With two rates (RFC 2698), a packet is compared with P first, then with C. Take 
 | 4,000 | 1,000 | Exceed: P is enough, C isn't | From P only: 2,500 remain |
 | 4,000 | 3,000 | Conform | From both: 2,500 and 1,500 remain |
 
+Policers can have two levels. On IOS XE, a packet passes the child, then the parent, which can still drop it. On IOS XR, `child-conform-aware` in the parent protects what conforms in the child, if the line card supports it. And `police rate percent` counts from the parent's rate in a child policy, from the link rate in a policy with one level.
+
 > **Exam trap.** Exceed doesn't mean dropped. It means above the CIR and within the PIR, or simply above the rate with one rate. The configured **action** decides.
 
 <!-- section: shaping | objectives: 4.5.2 -->
@@ -129,14 +133,13 @@ A **shaper** also limits a rate, but it puts the excess in a queue and sends it 
 | | Policing | Shaping |
 | --- | --- | --- |
 | Excess | Dropped or marked at once | Delayed, then dropped only if the queue is full |
-| Memory | None | A queue |
 | Delay | None added | Added |
 | Usual place | Input of the PE, to enforce the contract | Output toward a slower service, to respect a contract |
 | Changes the mark | Possible | No |
 
 The two work as a pair. The bank's router has a port of 1 Gb/s and a contract of 100 Mb/s. If it sends bursts at 1 Gb/s, PE1's policer drops them. If the CE shapes to 100 Mb/s, the same bursts wait a moment and pass.
 
-There is another reason to shape. A queue forms only where the traffic waits. A port of 1 Gb/s that sends 100 Mb/s is never full, so its queues do nothing: the drops happen elsewhere, without regard for the classes. A **hierarchical policy** creates the congestion here. The parent shapes everything to 100 Mb/s, the child shares this rate between the classes. On PE1, toward the bank:
+A queue forms only where the traffic waits. A port of 1 Gb/s that sends 100 Mb/s is never full, so its queues do nothing: the drops happen elsewhere, without regard for the classes. A **hierarchical policy** creates the congestion here. The parent shapes everything to 100 Mb/s, the child shares this rate between the classes. On PE1, toward the bank:
 
 ```text
 policy-map BANK-OUT
@@ -159,9 +162,9 @@ A voice class with `priority` needs a policer: without a limit, it could take th
 <!-- section: congestion-avoidance | objectives: 4.5.2 -->
 ## Congestion avoidance: tail drop and WRED
 
-A queue has a limit. By default, when it is full, every new packet is dropped: this is **tail drop**. It has two faults. It doesn't distinguish important packets, and it hits many TCP connections at the same moment. They all slow down together, then all accelerate together, and the link alternates between empty and full.
+A queue has a limit. A longer one drops less but delays more. By default, when it is full, every new packet is dropped: this is **tail drop**. It has two faults. It doesn't distinguish important packets, and it hits many TCP connections at the same moment. They all slow down together, then all accelerate together.
 
-**WRED** (weighted random early detection) drops a few packets **before** the queue is full. Some TCP senders slow down at different moments, and the queue stays short. *Weighted* means that each mark has its own thresholds. WRED compares them with the **average** depth of the queue, so a short burst isn't punished:
+**WRED** (weighted random early detection) drops a few packets **before** the queue is full. Some TCP senders slow down at different moments, and the queue stays short. *Weighted* means that each mark has its own thresholds. The queue limit looks at the **present** depth, so a sudden burst can still cause tail drops. WRED compares its thresholds with the **average** depth, so it doesn't punish a short burst:
 
 | Average depth | Action |
 | --- | --- |
@@ -189,7 +192,7 @@ policy-map CORE-OUT
  end-policy-map
 ```
 
-Read it with an average depth of 25 ms. EXP 2 is above its maximum of 20: all these packets are dropped. EXP 3 is between 20 and 40: a part is dropped. The traffic above the CIR leaves first, which is the purpose of the marking at the entrance.
+Read it with an average depth of 25 ms. EXP 2 is above its maximum of 20: all these packets are dropped. EXP 3 is between 20 and 40: a part is dropped. The traffic above the CIR is dropped first: this is the purpose of the marking.
 
 On IOS XE, `random-detect` works with the IP precedence by default and `random-detect dscp-based` with the DSCP. A line such as `random-detect dscp af31 20 40 10` gives the minimum, the maximum and the denominator: 10 means 1 packet in 10 dropped at the maximum threshold.
 
@@ -203,7 +206,7 @@ Two conditions:
 <!-- section: qos-counters | objectives: 4.5.1, 4.5.2 -->
 ## Verify with the counters
 
-The command is the same on both systems, `show policy-map interface`. The bank says that calls are cut (IOS XR, one class):
+The command is the same on both systems, `show policy-map interface`. On IOS XR, `show policy-map targets` lists the interfaces that use a policy. The bank says that calls are cut (IOS XR, one class):
 
 ```text
 RP/0/RP0/CPU0:PE1#show policy-map interface GigabitEthernet0/0/0/1 input
@@ -220,7 +223,7 @@ Class VOICE
     Policed and dropped :         25000/5000000
 ```
 
-The bank sends 15 Mb/s of voice, and the contract accepts 10. One packet in three is dropped. The network isn't congested, and more bandwidth in the core changes nothing. The bank must send fewer calls or buy more voice.
+The bank sends 15 Mb/s of voice, and the contract accepts 10. One packet in three is dropped. More bandwidth in the core changes nothing. The bank must send fewer calls or buy more voice.
 
 | Evidence | Cause |
 | --- | --- |

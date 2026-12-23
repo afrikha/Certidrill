@@ -1,11 +1,11 @@
-The hospital of chapter 41 has its VPN. Then come three requests. It must reach an imaging archive shared with other customers. It wants Internet access through the same line. It opens a site abroad, on the network of another provider. Each request crosses a border that a VPN normally closes. The last section covers a provider that is itself the customer of another one.
+The hospital of chapter 41 has its VPN. Then come three requests. It must reach an imaging archive shared with other customers. It wants Internet access through the same line. It opens a site abroad, on the network of another provider. The last section covers a provider that is itself the customer of another one.
 
-The provider is AS 64500, the VRF is HOSPITAL, with route target 64500:10. The first two sections configure; the others describe.
+The provider is AS 64500, the VRF is HOSPITAL, with route target 64500:10.
 
 <!-- section: extranet | objectives: 4.3.2 -->
 ## Extranet: a service shared by several VPNs
 
-An **extranet** is a VPN whose members come from different organizations. Here, the archive must be reached by the hospital and by a clinic, but the hospital and the clinic must not reach each other.
+An **extranet** is a VPN whose members come from different organizations. Here, the hospital and a clinic must both reach the archive, but not each other.
 
 The tool is the route target. Give the shared service **two** of them, one for each direction:
 
@@ -15,7 +15,7 @@ The tool is the route target. Give the shared service **two** of them, one for e
 | HOSPITAL | 64500:10, 64500:901 | 64500:10, 64500:900 |
 | CLINIC | 64500:20, 64500:901 | 64500:20, 64500:900 |
 
-Check each pair. HOSPITAL and ARCHIVE import from each other, so traffic flows both ways. HOSPITAL imports neither 64500:20 nor 64500:901, so it never sees the clinic.
+HOSPITAL and ARCHIVE import from each other, so traffic flows both ways. HOSPITAL imports neither 64500:20 nor 64500:901, so it never sees the clinic.
 
 IOS XR, on the PE of the hospital:
 
@@ -31,7 +31,7 @@ vrf HOSPITAL
    64500:901
 ```
 
-On IOS XE, add the same values with one line each, under `address-family ipv4` of the `vrf definition`:
+On IOS XE, add the same values in the `vrf definition`:
 
 ```text
 vrf definition HOSPITAL
@@ -44,7 +44,9 @@ Three rules complete the picture:
 
 - **Both directions.** With a route in one VRF only, the request arrives and the answer is lost.
 - **No overlap where it matters.** The archive can't answer two customers that use the same addresses. Overlap is allowed only for systems that don't use the shared service (RFC 4364).
-- **The same rule on one PE.** If both VRFs are on the same router, the route targets decide in the same way, even though no route travels between two PEs.
+- **The same rule on one PE.** If both VRFs are on the same router, the route targets decide in the same way.
+
+The same method gives the provider a **management VPN** to reach the CEs: only the prefix of each PE–CE link gets the second route target, not the customer's networks. On IOS XR, an export policy can choose the prefix, with `set extcommunity rt (64500:901) additive`. `additive` keeps the route targets that the route already has.
 
 > **Exam trap.** If HOSPITAL and CLINIC used one common route target for import and export, the archive would work, and the two customers would also reach each other. "But not each other" in a stem calls for two route targets.
 
@@ -55,7 +57,7 @@ By default, **no route is exchanged** between a VRF and the global table. The In
 
 | Design | How it works | Price |
 | --- | --- | --- |
-| Separate interface | A second connection of the customer, outside any VRF, goes to the Internet, often behind the customer's firewall. That site announces a default route into the VPN | One more interface, but VPN and Internet routing stay independent |
+| Separate interface | A second connection of the customer, outside any VRF, goes to the Internet. That site announces a default route into the VPN | One more interface; the two routings stay independent |
 | Default route from the VRF to the global table | The VRF has a default route whose next hop is in the global table | A route back is needed in the global table |
 | Internet in a VRF | The provider holds the Internet routes, or a default route, in a VRF, and shares it like an extranet | Copies of the Internet table if every VRF imports all of it |
 
@@ -104,7 +106,7 @@ Only public addresses can go to the Internet in this way. A site with private ad
 
 The hospital's site abroad, 192.0.2.128/25, is connected to PE3 of another provider, AS 64501. Inside one AS, the PEs exchange VPNv4 routes with iBGP, and labels lead from one PE to the other. Both stop at the border.
 
-The routers at the border are the **ASBRs** (autonomous system boundary routers): ASBR1 in AS 64500, ASBR2 in AS 64501. RFC 4364 describes three ways to join the two networks, in section 10. Hence their names: options A, B and C, or 10A, 10B and 10C.
+The routers at the border are the **ASBRs** (autonomous system boundary routers): ASBR1 in AS 64500, ASBR2 in AS 64501. RFC 4364, section 10, describes three ways: options A, B and C, or 10A, 10B and 10C.
 
 ```text
  CE1 --- PE1 ---- P1 ---- ASBR1 ======= ASBR2 ---- P3 ---- PE3 --- CE3
@@ -113,7 +115,7 @@ The routers at the border are the **ASBRs** (autonomous system boundary routers)
 
 **Option A: back-to-back VRFs.** Each ASBR has the VRF and treats the other as if it were a CE. There is one subinterface and one eBGP session **per VPN**, and the packets between the two are plain IP.
 
-**Option B: VPNv4 between the ASBRs.** One eBGP session carries the labeled VPNv4 routes of all the VPNs. The ASBRs don't need the VRFs, but they hold **all** the VPNv4 routes that cross. Each ASBR that becomes the next hop also gives a new VPN label.
+**Option B: VPNv4 between the ASBRs.** One eBGP session carries the labeled VPNv4 routes of all the VPNs. The ASBRs don't need the VRFs, but they hold **all** the VPNv4 routes that cross. Each ASBR that becomes the next hop also gives a new VPN label. If ASBR1 doesn't become the next hop for its own PEs, its IGP must carry a host route to ASBR2.
 
 **Option C: VPNv4 between the route reflectors.** The ASBRs exchange only the loopbacks of the PEs, as labeled IPv4 routes. This builds one label path from PE to PE. The VPNv4 routes travel on a multihop eBGP session between the route reflectors of the two networks, which must leave the **next hop unchanged**.
 
@@ -161,7 +163,7 @@ router bgp 64500
 | Many VPNs, one session, ASBRs able to hold the VPN routes | B |
 | Very many VPNs, both networks under one authority, no VPN route on the ASBRs | C |
 
-In option B, RFC 4364 asks for a trusted, private interconnection: an ASBR should refuse a labeled packet whose label it never gave to this neighbor. IOS XE also has a hybrid, option AB: one VPNv4 session, but traffic kept apart per VRF.
+In option B, RFC 4364 asks for a trusted, private interconnection: an ASBR should refuse a labeled packet whose label it never gave to this neighbor. IOS XE also has a hybrid, option AB: one VPNv4 session, but one interface per VRF. The packets cross as IP by default, so IP QoS stays possible.
 
 <!-- section: csc | objectives: 4.1.3 -->
 ## Carrier supporting carrier
@@ -174,17 +176,17 @@ A small provider, AS 64505, has networks in two cities and no fiber between them
 | Customer carrier | AS 64505, which buys it and has its own customers |
 | CSC-PE, CSC-CE | The two routers on the link between them |
 
-An ordinary VPN would force the backbone to hold all the routes of the small provider's customers, perhaps a full Internet table, in one VRF. CSC avoids this with two ideas:
+An ordinary VPN would force the backbone to hold all the routes of the small provider's customers in one VRF. CSC avoids this with two ideas:
 
 1. **Only internal routes.** The CSC-CE gives the CSC-PE only the routes of its own network, mainly the loopbacks. External routes (Internet or customer VPN routes) go **directly** between the customer carrier's sites, in its own BGP sessions, through the backbone.
 2. **Labels on the CE link.** The backbone doesn't know the final destination, so it can't look it up. The CSC-CE sends a **labeled** packet, and the CSC-PE forwards on this label. The labels come from an IGP with LDP, or from eBGP that carries IPv4 routes with labels.
 
 | The customer carrier is | External routes, unknown to the backbone | What runs in its sites |
 | --- | --- | --- |
-| An Internet provider | Internet routes, in iBGP between its sites | IP is enough inside the site; MPLS on the CSC link |
-| A provider of MPLS VPNs | VPNv4 routes, between its own PEs | MPLS everywhere in the site |
+| An Internet provider | Internet routes, in iBGP between its sites | IP is enough inside the site; MPLS on the CSC link. The CSC-CE knows the Internet routes and doesn't have to give labels itself |
+| A provider of MPLS VPNs | VPNv4 routes, between its own PEs | MPLS everywhere in the site: the CSC-CE gives a label with each internal route |
 
-In the second case, look at a packet in the middle of the backbone. From top to bottom it has three labels: the transport label of the backbone, the VPN label of the backbone for the VRF of AS 64505, and the VPN label that AS 64505 gave to its own customer.
+In the second case, a packet in the middle of the backbone has three labels, from top to bottom: the transport label of the backbone, the VPN label of the backbone for the VRF of AS 64505, and the VPN label that AS 64505 gave to its own customer.
 
 > **Exam trap.** Inter-AS and CSC both involve two providers. Inter-AS: the two are **neighbors**, and one customer has sites on both. CSC: one provider is the **customer** of the other, whose backbone joins its sites.
 

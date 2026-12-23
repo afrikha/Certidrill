@@ -1,4 +1,4 @@
-A provider sends live channels and market data to thousands of subscribers. Chapter 46 showed how a receiver asks its router for a group. That router must now find the stream and bring one copy of it across the network. **PIM** (Protocol Independent Multicast) does this work. This chapter configures its four forms on IOS XR and IOS XE: sparse mode (PIM-SM), source-specific (PIM-SSM), bidirectional (PIM-BIDIR) and PIM for IPv6.
+Chapter 46 showed how a receiver asks its router for a group. **PIM** (Protocol Independent Multicast) then brings one copy of the stream across the network. It has four forms: sparse mode (PIM-SM), source-specific (PIM-SSM), bidirectional (PIM-BIDIR) and PIM for IPv6.
 
 ```text
  source                                                   receivers
@@ -23,8 +23,6 @@ PIM doesn't calculate routes. It uses the unicast table, whatever protocol fille
 | Best for | Sources that receivers can't know in advance | A few known sources, such as television | Many hosts that send **and** receive |
 | Price | The most messages | The application must publish the source | Traffic never leaves the shared tree |
 
-(\*,G) means "any source for group G"; (S,G) means "this source for group G".
-
 The choice is made **per range of groups**, not per router. One router can treat 232.0.0.0/8 as SSM, one range as sparse and another as BIDIR. All routers must agree on the mode and on the RP of each range.
 
 > **Exam trap.** "No RP" in a requirement means SSM. "Least state with many senders" means BIDIR. "Receivers don't know the source" excludes SSM.
@@ -43,11 +41,13 @@ R3 now receives packets, so it knows the source. By default, it leaves the share
 | Shared tree, R1 to R5 to R3 | 10 + 20 = 30 |
 | SPT, R1 to R3 | 15 |
 
-R3 joins the source through R1, then prunes this source from the shared tree. The RP helped the two sides to meet; it no longer carries this stream to R3.
+R3 joins the source through R1. When packets arrive this way, it sends a **Prune (S,G,rpt)** toward the RP: it stops this source on the shared tree only.
 
 To keep a group on the shared tree, configure the threshold `infinity` on the last-hop router: `spt-threshold infinity` under `router pim` on IOS XR, `ip pim spt-threshold infinity` on IOS XE.
 
-On a LAN with several PIM routers, one is the **designated router** (DR). It sends the registers and the joins for the hosts of the LAN. The highest priority wins, then the highest address.
+On a LAN with several PIM routers, one is the **designated router** (DR). It sends the registers and the joins for the hosts of the LAN. The highest priority wins (default 1, and the value of the interface replaces the global one), then the highest address. On IOS XR, `sticky-dr` keeps the elected router in its role when the old one returns.
+
+If several routers send the same stream **onto** one LAN, their **Assert** messages leave one forwarder. A source tree wins over the shared tree. Then come the lowest distance, the lowest metric and the highest address.
 
 > **Exam trap.** Joins travel from router to router and need PIM on each link. A Register is a unicast packet from the first router to the RP. If a filter blocks it, receivers join correctly and still see nothing.
 
@@ -123,23 +123,13 @@ If the best unicast route to the source points to an interface without PIM, ther
 <!-- section: ssm | objectives: 4.4.1 -->
 ## PIM-SSM: join the source at once
 
-With SSM, the receiver's IGMPv3 report contains the source and the group. R3 immediately sends an (S,G) join toward the source. RP, shared tree, Register and change of tree all disappear. A stranger who sends to the same group disturbs nobody.
+With SSM, the receiver's IGMPv3 report contains the source and the group. R3 immediately sends an (S,G) join toward the source. RP, shared tree, Register and change of tree all disappear.
 
 | Setting | IOS XR | IOS XE |
 | --- | --- | --- |
 | 232.0.0.0/8 treated as SSM | By default | `ip pim ssm default` |
 | Another range | `ssm range` with an access list, under `multicast-routing` | `ip pim ssm range` with an access list |
 | IGMP version on the receiver LAN | 3 by default | 2 by default: enter `ip igmp version 3` |
-
-On a last-hop router with IOS XE:
-
-```text
-ip pim ssm default
-!
-interface GigabitEthernet0/0/3
- ip pim sparse-mode
- ip igmp version 3
-```
 
 SSM isn't another interface mode: the interfaces stay in sparse mode, and the range decides.
 
@@ -152,7 +142,7 @@ In a market data application, 200 hosts send to the same group. PIM-SM may creat
 
 Without a source tree, the usual RPF check can't prevent loops. BIDIR elects on each link one **designated forwarder** (DF) per RP address: the router with the best unicast route to the RP. Only the DF sends packets from this link up toward the root.
 
-The RP address for BIDIR here is 10.0.0.55, another loopback of R5. On IOS XR, the keyword `bidir` is enough:
+The RP address for BIDIR here is 10.0.0.55, another loopback of R5: the same address can't serve sparse mode groups too. On IOS XR, the keyword `bidir` is enough:
 
 ```text
 ipv4 access-list BIDIR-GROUPS
@@ -188,18 +178,18 @@ R5 owns the address, so it wins on its link. Between R1 and R3, R3 wins: its met
 <!-- section: pim-ipv6 | objectives: 4.4.1 -->
 ## PIM for IPv6
 
-The principles don't change. The surroundings do:
+These points change:
 
 | | IPv4 | IPv6 |
 | --- | --- | --- |
 | Receiver protocol | IGMP | MLD |
-| PIM messages between neighbors | 224.0.0.13 | `ff02::d`, sent from the **link-local** address |
+| PIM messages between neighbors (IP protocol 103) | 224.0.0.13 | `ff02::d`, sent from the **link-local** address |
 | SSM range | 232.0.0.0/8 | `ff3x::/32`, with any scope x |
 | Enable on IOS XR | `address-family ipv4` | `address-family ipv6`, also under `multicast-routing` and `router pim` |
 | Enable on IOS XE | `ip pim sparse-mode` on each interface | `ipv6 multicast-routing`: PIM starts on **all** the IPv6 interfaces |
 | RP on IOS XE | `ip pim rp-address` | `ipv6 pim rp-address` |
 
-On IOS XE, `no ipv6 pim` removes PIM from one interface.
+On IOS XE, `no ipv6 pim` removes PIM from one interface. In both versions, a Hello leaves every 30 seconds, and a silent neighbor expires after 3.5 intervals. On IOS XR, `neighbor-filter` refuses unknown neighbors.
 
 **Embedded RP** (RFC 3956) writes the RP address inside the group address. Take the RP `2001:db8:5::5`, a loopback of R5, with a /48 prefix:
 
@@ -212,7 +202,7 @@ On IOS XE, `no ipv6 pim` removes PIM from one interface.
 | `2001:db8:5:0` | Network prefix of the RP |
 | `10` | Group number |
 
-A router keeps the first 48 bits, `2001:db8:5`, fills with zeros and puts 5 at the end: `2001:db8:5::5`. No configuration is needed on the other routers. The RP itself must know its role: `embedded-rp` with its address and an access list on IOS XR, `ipv6 pim rp-address` on IOS XE.
+A router keeps the first 48 bits, `2001:db8:5`, fills with zeros and puts 5 at the end: `2001:db8:5::5`. No configuration is needed on the other routers. The RP itself must know its role: `embedded-rp` with its address and an access list on IOS XR, `ipv6 pim rp-address` on IOS XE. On IOS XE, a static RP replaces the embedded one only if its access list contains the embedded range.
 
 > **Exam trap.** Embedded RP isn't SSM. The group begins with `ff7`, and it still needs an RP and a shared tree. A group that begins with `ff3` belongs to SSM.
 

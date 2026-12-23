@@ -1,4 +1,4 @@
-The clinics of chapter 43 have a common LAN built with pseudowires. Now the head office, CE-A, wants two active links to two different PEs, and the provider wants fewer floods in its core. This chapter explains how **EVPN** (Ethernet VPN, RFC 7432) does both by moving MAC addresses into BGP. The topic says "describe": learn the role of each route and the choices, not commands.
+The clinics of chapter 43 have a common LAN built with pseudowires. Now the head office, CE-A, wants two active links to two different PEs, and the provider wants fewer floods in its core. This chapter explains how **EVPN** (Ethernet VPN, RFC 7432) does both by moving MAC addresses into BGP.
 
 ```text
           PE1 (10.0.0.1)
@@ -11,7 +11,7 @@ The clinics of chapter 43 have a common LAN built with pseudowires. Now the head
 <!-- section: why-evpn | objectives: 4.1.1 -->
 ## What changes compared with VPLS
 
-A VPLS is a virtual switch made of pseudowires. It learns like a switch: when it doesn't know an address, it floods the frame to all PEs, and it learns the source from the frames that arrive. Between PEs, EVPN learns in the **control plane**:
+A VPLS is a virtual switch made of pseudowires. It learns like a switch: it floods the frames for unknown addresses, and it learns the source of the frames that arrive. Between PEs, EVPN learns in the **control plane**:
 
 | | VPLS | EVPN |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ A VPLS is a virtual switch made of pseudowires. It learns like a switch: when it
 | After an access failure | Relearn and flood | One BGP withdrawal moves all the addresses |
 | Carries IP information | No | Yes: host addresses and prefixes |
 
-EVPN separates this control plane from the transport. The frames can cross an MPLS core (LDP or segment routing), an SRv6 core, or VXLAN in a data center.
+The frames can cross an MPLS core (LDP or segment routing), an SRv6 core, or VXLAN in a data center.
 
 > **Exam trap.** EVPN doesn't end all flooding. Broadcast and multicast frames still go to every PE of the service, and so can unknown unicast frames. What disappears is the flood toward an address that BGP has already announced.
 
@@ -38,9 +38,9 @@ EVPN separates this control plane from the transport. The frames can cross an MP
 | **ESI** (Ethernet segment identifier) | The 10-byte name of this set |
 | **BUM** traffic | Broadcast, unknown unicast and multicast: frames that must reach several PEs |
 
-CE-A uses one link aggregation group toward PE1 and PE2. For CE-A, it is one logical link. For the provider, it is one Ethernet segment, so **PE1 and PE2 must have the same ESI** for it. CE-B has a single link: its segment has the ESI 0, reserved for single-homed sites.
+CE-A uses one link aggregation group toward PE1 and PE2. For the provider, it is one Ethernet segment, so **PE1 and PE2 must have the same ESI** for it. CE-B has a single link: its segment has the ESI 0, reserved for single-homed sites.
 
-With different ESIs by mistake, PE1 and PE2 don't know that they share a customer, and the protections explained below don't work.
+With different ESIs, PE1 and PE2 don't know that they share a customer, and the protections below don't work.
 
 <!-- section: route-types | objectives: 4.1.1 -->
 ## Five route types
@@ -65,7 +65,7 @@ Follow the first exchange between CE-A and CE-B:
 3. PE3 imports the route because the RT matches. It installs the address without having received any frame from CE-A.
 4. CE-B answers. PE3 sends one unicast frame with the announced label: no flooding.
 
-If a machine moves to another site, its new PE announces the same address with a higher **sequence number** (the MAC mobility community). The other PEs prefer it, and the old PE withdraws its route.
+If a machine moves to another site, its new PE announces the same address with a higher **sequence number** (the MAC mobility community). A first announcement has none, which counts as 0. The other PEs prefer it, and the old PE withdraws its route.
 
 > **Exam tip.** "MAC" → type 2. "Who receives floods" → type 3. "Who shares this customer" → type 4. "A link has failed" → type 1. "Subnet" → type 5.
 
@@ -100,11 +100,13 @@ All-active needs a customer device that treats the two links as one group. A cus
 
 The role is shared, VLAN by VLAN: this is **service carving**.
 
-**2. Split horizon.** CE-A sends a broadcast frame to PE2, which isn't the DF of VLAN 100. PE2 forwards it to all PEs, including PE1. PE1 is the DF and would send it back to CE-A: a loop. To avoid this, PE1 announces an **ESI label** for the segment, with its type 1 route. PE2 adds this label to the frame. PE1 recognizes it and doesn't send the frame to CE-A.
+**2. Split horizon.** CE-A sends a broadcast frame to PE2, which isn't the DF of VLAN 100. PE2 forwards it to all PEs, including PE1. PE1 is the DF and would send it back to CE-A: a loop. To avoid this, PE1 announces an **ESI label** for the segment, with its type 1 route. PE2 puts this label under the one of PE1's type 3 route. PE1 recognizes it and doesn't send the frame to CE-A.
 
-**3. Aliasing.** The link aggregation of CE-A may send all the frames of one machine to PE1, so only PE1 announces its MAC address. But the type 1 routes say that PE2 is on the same segment. PE3 concludes that the address is reachable through both, and shares the flows. In single-active mode, the same information gives PE3 a **backup path**.
+**3. Aliasing.** The link aggregation of CE-A may send all the frames of one machine to PE1, so only PE1 announces its MAC address. But the type 1 routes say that PE2 is on the same segment. PE3 concludes that the address is reachable through both, and shares the flows: with the label of the type 2 route toward PE1, and the one of the type 1 route per EVI toward PE2. In single-active mode, the same information gives PE3 a **backup path**.
 
 **4. Mass withdrawal.** The link between CE-A and PE1 fails, with 5,000 addresses behind it. PE1 withdraws its type 1 route for the segment. PE3 immediately stops using PE1 for all the addresses of this ESI, and continues with PE2. It doesn't wait for 5,000 type 2 withdrawals.
+
+If PE1 loses the **core** but not CE-A, the frames that CE-A sends it are lost. With **core isolation**, PE1 shuts its multihomed customer interfaces, and CE-A uses PE2.
 
 | Mechanism | Avoids | Route type |
 | --- | --- | --- |
@@ -132,7 +134,7 @@ The role is shared, VLAN by VLAN: this is **service carving**.
 - **with route targets**, when a PE has only roots or only leaves for the service. The root PEs import both route targets, the leaf PEs import only that of the roots. Two leaf PEs never learn each other's addresses;
 - **with a leaf mark** on the MAC routes, when one PE has both. A frame from a leaf to a known leaf address is dropped by the **ingress** PE, before the core. A BUM frame is filtered by the **egress** PE, because it also has to reach the roots.
 
-**EVPN IRB.** Each PE is a switch and the default gateway of the subnets. With a **distributed anycast gateway**, all the PEs use the same gateway IP address and the same MAC address. A machine that changes site keeps its gateway. A type 2 route with an IP address announces a host; a type 5 route announces the whole subnet.
+**EVPN IRB.** Each PE is a switch and the default gateway of the subnets. With a **distributed anycast gateway**, all the PEs use the same gateway IP address and the same MAC address. A machine that changes site keeps its gateway. A type 2 route with an IP address announces a host; a type 5 route announces the whole subnet, and so also reaches a silent host that no type 2 route announces yet.
 
 <!-- section: evpn-extract | objectives: 4.1.1 -->
 ## Reading an extract

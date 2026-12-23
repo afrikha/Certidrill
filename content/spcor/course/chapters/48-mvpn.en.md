@@ -42,7 +42,7 @@ The VRF sees this tree as an interface, the **multicast tunnel interface** (MTI)
 Follow the hospital's stream from site 1, behind PE1, to site 2, behind PE2:
 
 1. CE2 sends a PIM join for the camera group to PE2.
-2. PE2 looks for the C-source in the VRF. The route comes from BGP, with PE1 as next hop. The RPF interface is therefore the **tunnel**, and the RPF neighbor is **PE1**.
+2. PE2 looks for the C-source in the VRF. The route comes from BGP, with PE1 as next hop. The RPF interface is therefore the **tunnel**, and the RPF neighbor is **PE1**. (If the route leaves through an interface of the VRF, this interface is the RPF interface.)
 3. PE2 sends the join into the default MDT. PE1 receives it and forwards it to CE1.
 4. The stream arrives at PE1, which encapsulates it toward 232.100.1.1. The P routers copy it as an ordinary stream of the provider.
 5. PE2 removes the GRE header and sends the packet to CE2.
@@ -61,7 +61,7 @@ Cisco recommends the BGP MDT family in both cases. Its route contains a route di
 <!-- section: data-mdt | objectives: 4.1.4 -->
 ## The data MDT: only the interested PEs
 
-The default MDT reaches **every** PE of the mVPN, with or without receivers. Suppose that the hospital has sites on 40 PEs. A camera sends 8 Mb/s, and receivers wait behind 3 PEs.
+The default MDT reaches **every** PE of the mVPN, with or without receivers. The hospital has sites on 40 PEs. A camera sends 8 Mb/s to receivers behind 3 PEs.
 
 | | Default MDT | Data MDT |
 | --- | --- | --- |
@@ -75,7 +75,7 @@ The provider gives each mVPN a pool of groups for its **data MDTs**, and a thres
 
 With a threshold of 1,000 kb/s, the 8 Mb/s camera moves, and an audio channel of 128 kb/s stays.
 
-More trees save bandwidth but cost state in the P routers. If the pool is smaller than the number of streams, several streams share a tree.
+More trees save bandwidth but cost state in the P routers. On IOS XE, when the streams are more numerous than the groups of the pool, several streams share a data MDT.
 
 > **Exam trap.** A data MDT doesn't replace the default MDT. The default MDT still carries the PIM messages and the small streams. If it fails, the PEs lose their PIM neighbors in the VRF.
 
@@ -114,7 +114,7 @@ The P-tunnel is a separate choice:
 | P-tunnel | How it is built | Core needs | Choose it for |
 | --- | --- | --- | --- |
 | **PIM with GRE** | Joins of PIM between the provider's routers | PIM on all P routers | A core that already runs PIM |
-| **mLDP** | LDP extended to trees; the **leaf** asks, toward the root | LDP with mLDP, no PIM | An MPLS core, receivers that come and go |
+| **mLDP** (RFC 6388) | LDP extended to trees; the **leaf** asks, toward the root | LDP with mLDP, no PIM | An MPLS core, receivers that come and go |
 | **P2MP RSVP-TE** | The **root** signals one path per leaf | Traffic engineering | Reserved bandwidth, chosen paths |
 | **Ingress replication** | None: the ingress PE sends one unicast copy to each PE | Ordinary label paths | A few PEs, or a core without any multicast |
 

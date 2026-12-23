@@ -88,6 +88,7 @@ The router satisfies everyone on the link. If one host includes a source and ano
 | One IGMPv2 host, IGMPv3 router | The router treats **this group** as version 2: all the sources, no filter |
 | IGMPv2 querier, IGMPv3 hosts | The hosts use version 2 for all groups |
 | IGMPv1 router, IGMPv2 host | The router doesn't understand the version 2 reports; the host must return to version 1 |
+| One IGMPv1 host, IGMPv2 router | The router ignores the leave messages of **this group** until the old membership expires |
 | IGMPv2 report for a group of 232.0.0.0/8 | No source is named, so SSM can't serve it |
 
 For the last case, IOS XR discards the report by default. The remedies are IGMPv3 on the box, or **SSM mapping** on the last-hop router, which adds the source in place of the host:
@@ -145,7 +146,16 @@ router mld
   version 2
 ```
 
-`access-group` names an IPv4 access list with the groups that the hosts may join. On IOS XE, the commands are on the interface:
+`access-group` names an IPv4 access list with the groups that the hosts may join. Other settings of an IOS XR interface:
+
+| Command | Default | Use |
+| --- | --- | --- |
+| `maximum groups-per-interface` | 20,000 | Limits the groups. The router's own groups, such as 224.0.0.22, count too |
+| `robustness-count` | 2 | Raise it on a link that loses packets: the membership survives more lost reports |
+| `query-max-response-time` | 10 s | Time in which the hosts spread their answers |
+| `query-timeout` | Twice the query interval | Silence after which another router becomes the querier |
+
+On IOS XE, the commands are on the interface:
 
 ```text
 ip multicast-routing distributed
@@ -156,6 +166,8 @@ interface GigabitEthernet0/0/5
  ip igmp version 3
  ip igmp access-group TV-GROUPS
 ```
+
+On IOS XE, `ip igmp access-group` also accepts an extended list. With IGMPv3, this list filters by source **and** group.
 
 | Point | IOS XR | IOS XE |
 | --- | --- | --- |

@@ -61,7 +61,9 @@ interface GigabitEthernet0/0/2
  ip address 192.0.2.5 255.255.255.252
 ```
 
-The order matters on both systems. On IOS XR, remove the address before you change the VRF of an interface. On IOS XE, `vrf forwarding` deletes the address that was there: enter it again.
+The order matters on both systems. On IOS XR, remove the address before you change the VRF of an interface. On IOS XE, `vrf forwarding` deletes the address that was there: enter it again. The address is refused if its family (IPv4 or IPv6) isn't in the `vrf definition`.
+
+IOS XE also accepts route targets directly under `vrf definition`, for all the families. If a family has its own route targets, they replace the general ones for this family.
 
 <!-- section: mp-bgp-pe-ce | objectives: 4.3.1 -->
 ## MP-BGP between the PEs, eBGP toward the CE
@@ -123,7 +125,7 @@ router bgp 64500
 
 The normal loop check is then weakened. If a site has two connections, the PEs mark its routes with a **site of origin** (SoO), another extended community. A route is never sent back to the site that it names.
 
-A **route reflector** for VPNv4 needs no VRF and no customer interface. It must keep and reflect the extended communities.
+A **route reflector** for VPNv4 needs no VRF and no customer interface. It must keep and reflect the extended communities. An ordinary PE discards the VPNv4 routes that none of its VRFs imports. After a new import route target, it asks for them again with a **route refresh**.
 
 <!-- section: pe-ce-protocols | objectives: 4.3.1 -->
 ## Other protocols between the PE and the CE
@@ -158,7 +160,7 @@ OSPF has special rules here (RFC 4577). The VPN acts as a level above area 0:
 
 - **Domain identifier.** If the two PEs have the same one, a route from one site arrives at the other as an **inter-area** route (type 3). If it differs, the route arrives as **external** (type 5).
 - **DN bit.** A PE sets it in the LSAs that it creates from VPN routes. Another PE that receives such an LSA from the site ignores it. This stops loops through a site with two PEs.
-- **Sham link.** Suppose that the two sites also have a private line, in the same area. OSPF prefers this intra-area route to the inter-area one of the VPN, whatever the cost. A sham link between the PEs makes the VPN path intra-area too, and the costs decide.
+- **Sham link.** Suppose that the two sites also have a private line, in the same area. OSPF prefers this intra-area route to the inter-area one of the VPN, whatever the cost. A sham link between the PEs makes the VPN path intra-area too, and the costs decide. Its two ends are /32 addresses of the VRF, announced by BGP and not by OSPF.
 
 <!-- section: forwarding-labels | objectives: 4.3.1 -->
 ## Follow the packet: two labels
@@ -171,7 +173,7 @@ PE2 allocates label 33 for 203.0.113.0/24 and announces it with the VPNv4 route.
 | P1 | 24021, 33 | Pops 24021: next to last router |
 | PE2 | 33 | The label gives the VRF and the route. Removes it, sends to CE2 |
 
-The **next hop of the VPN route joins the two worlds**: it must be an address for which PE1 has a label. That is why PEs use a loopback that is a /32 in the IGP. If the core has no label for it, the control plane looks perfect and the traffic is lost.
+The **next hop of the VPN route joins the two worlds**: it must be an address for which PE1 has a label. That is why PEs use a loopback that is a /32 in the IGP. If the core has no label for it, the control plane looks perfect and the traffic is lost. Between two sites of a VRF on the **same** PE, the packet doesn't cross the core and gets no label.
 
 How many VPN labels does a PE use? By default, IOS XR gives one to each prefix. `label mode per-ce` uses one for each CE, and `label mode per-vrf` one for the whole VRF. The last one saves the most labels, and the PE then looks up the IP address in the VRF.
 
@@ -196,6 +198,8 @@ With one route target, imported and exported everywhere, all sites talk directly
 | Spoke | 64500:200 | 64500:100 | The hub only |
 
 Spokes don't import 64500:200, so they have no route to each other. To talk through the hub, they need a route that the hub announces, for example a default route. If the hub site sends the spokes' routes back in eBGP, they already contain the provider's AS: the hub PE needs `allowas-in`.
+
+On IOS XR, a VRF can also have an `import route-policy`, for example to accept only some prefixes. The import route target is the first filter and the policy the second: without an import route target, the policy has no effect.
 
 <!-- section: l3vpn-faults | objectives: 4.3.1 -->
 ## Find the fault

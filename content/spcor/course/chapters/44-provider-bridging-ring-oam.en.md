@@ -12,7 +12,7 @@ Two customers both use VLAN 20. If the provider switched on this number, it woul
 | Chosen by | The customer | The provider |
 | Read by | The customer's switches | The provider's bridges |
 
-The different EtherType keeps a provider bridge from taking a customer tag for its own. Older equipment writes two `0x8100` tags, or uses `0x9100` or `0x9200` for the outer one: both sides of a link must agree.
+The different EtherType keeps a provider bridge from taking a customer tag for its own. Older equipment writes two `0x8100` tags, or uses `0x9100` or `0x9200` for the outer one: both sides of a link must agree. On IOS XR, `dot1q tunneling ethertype 0x9100` on the main interface changes the outer one.
 
 IOS XE gives a role to each port:
 
@@ -119,6 +119,8 @@ This is the **revertive** mode, the default. In non-revertive mode, traffic stay
 | Guard | 500 ms | Acting on an old R-APS message |
 | Hold-off | 0 | Reacting to a very short fault, already repaired by the layer below |
 
+A fourth timer, **wait-to-block**, runs after an operator's forced or manual switch.
+
 > **Exam trap.** The protection covers one failed link at a time. With two cuts, the ring is divided, whatever the owner does.
 
 <!-- section: ring-configuration | objectives: 4.2.2 -->
@@ -224,7 +226,7 @@ interface GigabitEthernet0/0/0/1.5 l2transport
   mep domain RING-LINK service A-TO-B mep-id 1
 ```
 
-`mep-id 1` is the local point. The **cross-check** list names the distant one: without it, a MEP that never appeared raises no alarm. The domain level, the service and the interval must be the same on B.
+`mep-id 1` is the local point. The **cross-check** list names the distant one: without it, a MEP that never appeared raises no alarm. The domain level, the service and the interval must be the same on B. With **EFD** (Ethernet fault detection), CFM also puts the line protocol of the interface down when it finds a fault. EFD works with down MEPs only.
 
 ```text
 RP/0/RP0/CPU0:A# show ethernet cfm peer meps
@@ -237,7 +239,7 @@ V      2 0011.2233.4402 Up      00:01:35          950      0     0   950
 | `St` | Meaning | Look at |
 | --- | --- | --- |
 | `>` | OK | |
-| `V` | Wrong level | The domain level on both sides |
+| `V` | Wrong level: the message has a **lower** level than this MEP | The domain level on both sides. B lets the messages of A pass and hears nothing |
 | `I` | Wrong interval | `continuity-check interval` |
 | `X` | Cross-connect: another service arrives here | VLAN or circuit joined to the wrong service |
 | `M` | Missing: expected by the cross-check, never heard | The distant MEP or the path |
