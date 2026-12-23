@@ -1,0 +1,371 @@
+chapter: 27-bgp-attributes-path-selection
+questions:
+  - id: spcor-qz-27-01
+    objective: "2.4.5"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        R4 learns 198.51.100.0/24 from an iBGP neighbor. In the BGP table of R4, this route has a weight of 200, a local preference of 150, a MED of 30 and the community 64500:40.
+
+        Which of these values can only come from the configuration of R4 itself?
+    body:
+      options:
+        - { id: a, text: { en: "The local preference of 150" } }
+        - { id: b, text: { en: "The community 64500:40" } }
+        - { id: c, text: { en: "The weight of 200" } }
+        - { id: d, text: { en: "The MED of 30" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "The weight is local to one Cisco router and never travels in an update. A learned route has the weight 0 until a command or a policy of this router changes it, so 200 was set on R4."
+      options:
+        a: { en: "The local preference is sent to iBGP neighbors. Another router of the AS can have set it." }
+        b: { en: "A community is attached to the route and can be sent by the neighbor." }
+        d: { en: "The MED can come from the neighboring AS, and it is passed on inside the AS by iBGP." }
+    references:
+      - title: "Select BGP Best-path Algorithm - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/13753-25.html
+  - id: spcor-qz-27-02
+    objective: "2.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        R5 receives two usable paths to the same prefix, both over iBGP. The exhibit shows all the values that differ. R5 has the default settings for the best path.
+
+        Which path is the best one, and which value decides?
+    exhibits:
+      - id: ex1
+        title: { en: "Two iBGP paths on R5" }
+        body: |
+          ```text
+          Path  AS path              MED  IGP metric to the next hop
+          ----  -------------------  ---  --------------------------
+          1     64510 64512 64505    0    5
+          2     64511 64505          80   500
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Path 2, because of its AS path" } }
+        - { id: b, text: { en: "Path 1, because of its MED" } }
+        - { id: c, text: { en: "Path 1, because of its IGP metric" } }
+        - { id: d, text: { en: "Path 2, because of its MED" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "The router stops at the first difference. The length of the AS path comes before the MED and the IGP metric: two AS numbers win against three, and the other values are never compared."
+      options:
+        b: { en: "The lowest MED wins, but this step comes after the AS path. The two paths also come from different neighboring AS." }
+        c: { en: "The IGP metric is compared much later. A metric of 5 against 500 means nothing when the AS paths have different lengths." }
+        d: { en: "Path 2 is the best one, but not for this reason: its MED is the higher one, and the lowest is preferred." }
+    references:
+      - title: "How BGP path selection works"
+        url: https://www.cisco.com/c/en/us/td/docs/iosxr/cisco8000/bgp/bgp-config-cisco8000/r-wrapper-bgp-path-selection-and-route-preference/pr-how-bgp-path-selection-works.html
+  - id: spcor-qz-27-03
+    objective: "2.4.5"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1, R2 and R3 are the three routers of AS 64500. They run IOS XR and are iBGP neighbors of each other. R1 receives 203.0.113.0/24 from AS 64510 with the community `no-export`, and no policy removes it. R1 also has an eBGP neighbor in AS 64511, and R2 has one in AS 64512.
+
+        Which routers receive the prefix from AS 64500?
+    body:
+      options:
+        - { id: a, text: { en: "Only R2 and R3" } }
+        - { id: b, text: { en: "R2, R3 and the neighbor in AS 64512" } }
+        - { id: c, text: { en: "Only the neighbors in AS 64511 and AS 64512" } }
+        - { id: d, text: { en: "None, because R1 keeps the prefix for itself" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "A route with `no-export` isn't announced outside the AS. iBGP neighbors still receive it, and IOS XR sends them the community too. R2 therefore applies the same rule toward AS 64512."
+      options:
+        b: { en: "R2 receives the community together with the route, so it doesn't announce the prefix to its eBGP neighbor either." }
+        c: { en: "It is the opposite: these two neighbors are outside the AS, and the community stops the route at the border." }
+        d: { en: "This is the effect of `no-advertise`, which forbids the announcement to any BGP neighbor." }
+    references:
+      - title: "RFC 1997: BGP Communities Attribute"
+        url: https://www.rfc-editor.org/rfc/rfc1997.txt
+      - title: "BGP community and extended-community advertisements"
+        url: https://www.cisco.com/c/en/us/td/docs/iosxr/cisco8000/bgp/bgp-config-cisco8000/r-wrapper-route-filtering-and-policy-enforcement/bgp-community-and-extended-community-advertisements.html
+  - id: spcor-qz-27-04
+    objective: "2.4.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R3 runs IOS XR. The engineer wants all the traffic for 203.0.113.0/24 to leave through the eBGP neighbor 198.51.100.1, and applies the route policy of the exhibit to the routes received from this neighbor. The neighbor announces 400 prefixes, and one of them is 203.0.113.0/24.
+
+        What is the result for the routes of this neighbor?
+    exhibits:
+      - id: ex1
+        title: { en: "Route policy on R3" }
+        body: |
+          ```text
+          route-policy FROM-64511
+            if destination in (203.0.113.0/24) then
+              set local-preference 200
+            endif
+          end-policy
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "All 400 are accepted, and 203.0.113.0/24 gets the value 200" } }
+        - { id: b, text: { en: "All 400 are accepted, and each of them gets the value 200" } }
+        - { id: c, text: { en: "None is accepted, because the policy contains no `pass`" } }
+        - { id: d, text: { en: "203.0.113.0/24 is accepted with the value 200, and 399 are dropped" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "At the end of a route policy, a route is dropped unless it was changed or explicitly passed. 203.0.113.0/24 received a new attribute, so it is accepted. The 399 others meet no action: a final `pass` is missing to keep them."
+      options:
+        a: { en: "This would be the result with `pass` after `endif`. Without it, the unchanged routes are dropped." }
+        b: { en: "The `set` action is inside the condition, so it applies to one prefix only." }
+        c: { en: "A `pass` isn't the only way to accept a route. Changing an attribute accepts it too." }
+    references:
+      - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing Routing Policy [Cisco ASR 9000 Series Aggregation Services Routers]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-routing-policy.html
+  - id: spcor-qz-27-05
+    objective: "2.3.1"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        R1, in AS 64500, knows four paths to 192.0.2.0/24. Their weight, local preference and origin are the same. R1 has the default settings for the best path.
+
+        For which two pairs of paths can R1 compare the MED? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "AS paths on R1" }
+        body: |
+          ```text
+          Path  AS path      MED
+          ----  -----------  ---
+          1     64510 64505  40
+          2     64511 64505  10
+          3     64510 64508  20
+          4     64511 64508  30
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Path 1 and path 2" } }
+        - { id: b, text: { en: "Path 1 and path 3" } }
+        - { id: c, text: { en: "Path 1 and path 4" } }
+        - { id: d, text: { en: "Path 2 and path 4" } }
+        - { id: e, text: { en: "Path 3 and path 4" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: "By default, the MED is compared only between paths from the same neighboring AS, which is the first number of the AS path. Paths 1 and 3 come from AS 64510, and paths 2 and 4 from AS 64511."
+      options:
+        a: { en: "These paths have the same last number, AS 64505, where the prefix was created. Their neighboring AS are different." }
+        c: { en: "No number is common to these two paths. The neighboring AS are 64510 and 64511." }
+        e: { en: "AS 64508 is the origin of both paths, not the neighboring AS." }
+    references:
+      - title: "How BGP path selection works"
+        url: https://www.cisco.com/c/en/us/td/docs/iosxr/cisco8000/bgp/bgp-config-cisco8000/r-wrapper-bgp-path-selection-and-route-preference/pr-how-bgp-path-selection-works.html
+      - title: "Select BGP Best-path Algorithm - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/13753-25.html
+  - id: spcor-qz-27-06
+    objective: "2.4.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        AS 64500 announces 198.51.100.0/24 to AS 64510, its main provider, and to AS 64511, its backup provider. On R2 (IOS XR), the outbound policy toward AS 64511 already repeats AS 64500 three times, but the customers of AS 64511 still send their traffic over the backup link.
+
+        AS 64511 also learns the prefix from AS 64510. It gives a local preference of 200 to the routes of its customers, 100 to the routes of other providers, and 80 to a customer route that arrives with the community 64511:80. R2 has no configuration about communities.
+
+        Which two changes on R2 are needed together to move this traffic to the main link? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Add `set local-preference 80` to the outbound policy toward AS 64511" } }
+        - { id: b, text: { en: "Add `send-community-ebgp` to the address family of the neighbor" } }
+        - { id: c, text: { en: "Repeat AS 64500 ten times in the outbound policy toward AS 64511" } }
+        - { id: d, text: { en: "Add `set med 500` to the outbound policy toward AS 64511" } }
+        - { id: e, text: { en: "Add `set community (64511:80)` to the outbound policy toward AS 64511" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: "Inside AS 64511, the local preference decides before the AS path: 200 for the direct route wins against 100 for the route through AS 64510. The community asks AS 64511 to use 80 instead. IOS XR doesn't send communities to an eBGP neighbor by default, so the policy alone would have no effect."
+      options:
+        a: { en: "The local preference isn't sent to an eBGP neighbor. AS 64511 would never see this value." }
+        c: { en: "The length of the AS path is compared after the local preference, whatever the number of repetitions." }
+        d: { en: "The MED comes even later than the AS path, and the other route arrives from another neighboring AS." }
+    references:
+      - title: "BGP community and extended-community advertisements"
+        url: https://www.cisco.com/c/en/us/td/docs/iosxr/cisco8000/bgp/bgp-config-cisco8000/r-wrapper-route-filtering-and-policy-enforcement/bgp-community-and-extended-community-advertisements.html
+      - title: "How BGP path selection works"
+        url: https://www.cisco.com/c/en/us/td/docs/iosxr/cisco8000/bgp/bgp-config-cisco8000/r-wrapper-bgp-path-selection-and-route-preference/pr-how-bgp-path-selection-works.html
+  - id: spcor-qz-27-07
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 is an IOS XR router of AS 64500 with the default settings for the best path. It has three usable paths to 203.0.113.0/24, and path C is the best one. All the values that the exhibit doesn't show are equal.
+
+        Which event, alone, makes path A the best one?
+    exhibits:
+      - id: ex1
+        title: { en: "Paths to 203.0.113.0/24 on R1" }
+        body: |
+          ```text
+          Path  AS path      MED  Session   IGP metric to the next hop
+          ----  -----------  ---  --------  --------------------------
+          A     64510 64505  30   external  -
+          B     64510 64505  10   internal  40
+          C     64511 64505  50   internal  15
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Path C is withdrawn by its neighbor" } }
+        - { id: b, text: { en: "Path B is withdrawn by its neighbor" } }
+        - { id: c, text: { en: "The MED of path A changes from 30 to 20" } }
+        - { id: d, text: { en: "The IGP metric of path C changes from 15 to 60" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "Path B hides path A today: both come from AS 64510, and the MED 10 wins against 30. If path B disappears, path A meets path C, which comes from another AS. The MED isn't compared, and the external path wins against the internal one."
+      options:
+        a: { en: "Path B then becomes the best one. It still wins against path A because of its MED." }
+        c: { en: "A MED of 20 still loses against the 10 of path B, so nothing changes." }
+        d: { en: "Path B, with a metric of 40, then wins against path C. Path A stays eliminated by the MED." }
+    references:
+      - title: "How BGP path selection works"
+        url: https://www.cisco.com/c/en/us/td/docs/iosxr/cisco8000/bgp/bgp-config-cisco8000/r-wrapper-bgp-path-selection-and-route-preference/pr-how-bgp-path-selection-works.html
+  - id: spcor-qz-27-08
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        R6 has six usable paths to 192.0.2.0/24. All of them have the weight 0, and none was created on R6. The best path options have their default values.
+
+        R6 goes through the criteria of the best path algorithm, and each criterion that finds a difference eliminates one path. Which five paths are eliminated, from the first to the last? To answer, move the appropriate paths from the list to the answer area and arrange them in the correct order.
+    exhibits:
+      - id: ex1
+        title: { en: "Paths to 192.0.2.0/24 on R6" }
+        body: |
+          ```text
+          Path  Local pref  AS path            Origin      MED  Session
+          ----  ----------  -----------------  ----------  ---  --------
+          A     200         64510 64512 64505  IGP         10   external
+          B     200         64510 64505        incomplete  0    external
+          C     150         64510              IGP         0    external
+          D     200         64510 64505        IGP         50   external
+          E     200         64510 64505        IGP         20   internal
+          F     200         64510 64505        IGP         20   external
+          ```
+    body:
+      count: 5
+      actions:
+        - { id: pa, text: { en: "Path A" } }
+        - { id: pb, text: { en: "Path B" } }
+        - { id: pc, text: { en: "Path C" } }
+        - { id: pd, text: { en: "Path D" } }
+        - { id: pe, text: { en: "Path E" } }
+        - { id: pf, text: { en: "Path F" } }
+    answer:
+      sequence: [pc, pa, pb, pd, pe]
+    explanation:
+      correct:
+        en: "Local preference: 150 loses, so path C leaves although it has the shortest AS path. AS path: path A has three numbers against two. Origin: path B is incomplete. MED, comparable because the neighboring AS is the same: 50 loses against 20, so path D leaves. External before internal: path E leaves, and path F is the best one."
+      options:
+        pf: { en: "Path F is never eliminated: it is the best path." }
+    references:
+      - title: "How BGP path selection works"
+        url: https://www.cisco.com/c/en/us/td/docs/iosxr/cisco8000/bgp/bgp-config-cisco8000/r-wrapper-bgp-path-selection-and-route-preference/pr-how-bgp-path-selection-works.html
+      - title: "Select BGP Best-path Algorithm - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/13753-25.html
+  - id: spcor-qz-27-09
+    objective: "2.4.5"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        R1 (IOS XR) and R2 (IOS XE) are iBGP neighbors in AS 64500. R1 also has eBGP neighbors in AS 64510 and in AS 64512. An engineer follows four values of the same route from router to router. No outbound policy changes an attribute.
+
+        Drag the attributes on the left to the observations on the right. Each attribute can be used once or not at all.
+    body:
+      items:
+        - { id: asp, text: { en: "AS path" } }
+        - { id: com, text: { en: "Community" } }
+        - { id: lp, text: { en: "Local preference" } }
+        - { id: med, text: { en: "MED" } }
+        - { id: org, text: { en: "Origin" } }
+        - { id: wei, text: { en: "Weight" } }
+      targets:
+        - { id: t1, text: { en: "R1 sets 500 on the received route. R2 receives the route from R1 and shows 0." } }
+        - { id: t2, text: { en: "AS 64510 sends 40. R1 and R2 both show 40, but AS 64512 doesn't receive it." } }
+        - { id: t3, text: { en: "R1 sets 300 on the received route. R2 shows 300, and no eBGP neighbor can receive it." } }
+        - { id: t4, text: { en: "R2 sets a value on its own route. R1 receives it only after one more `neighbor` command on R2." } }
+      reuse: false
+    answer:
+      mapping:
+        t1: wei
+        t2: med
+        t3: lp
+        t4: com
+    explanation:
+      correct:
+        en: "The weight never leaves the router, so R2 shows its own default, 0. The MED received from a neighboring AS is passed on by iBGP, but not to another AS. The local preference is sent to iBGP neighbors only. IOS XE sends a community only with `neighbor ... send-community`. The AS path and the origin go everywhere, without any command."
+    references:
+      - title: "RFC 4271: A Border Gateway Protocol 4 (BGP-4)"
+        url: https://www.rfc-editor.org/rfc/rfc4271.txt
+      - title: "Select BGP Best-path Algorithm - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/13753-25.html
+  - id: spcor-qz-27-10
+    objective: "2.4.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 runs IOS XR in AS 64500. Under `router bgp 64500`, the engineer commits `bgp bestpath med always` and `bgp bestpath med missing-as-worst`. The exhibit shows the four usable paths of R1 to 198.51.100.0/24. The weight and the local preference are the same for all of them, and none was created on R1.
+
+        Which path is the best one after the commit?
+    exhibits:
+      - id: ex1
+        title: { en: "Paths to 198.51.100.0/24 on R1" }
+        body: |
+          ```text
+          Path  AS path      Origin      MED     Session   IGP metric  Router ID
+          ----  -----------  ----------  ------  --------  ----------  ---------
+          1     64510 64505  IGP         (none)  external  -           192.0.2.1
+          2     64511 64505  IGP         30      internal  20          10.0.0.2
+          3     64512 64505  IGP         30      internal  10          10.0.0.7
+          4     64513 64505  incomplete  10      external  -           192.0.2.9
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Path 1" } }
+        - { id: b, text: { en: "Path 2" } }
+        - { id: c, text: { en: "Path 3" } }
+        - { id: d, text: { en: "Path 4" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "The AS paths have the same length. The origin eliminates path 4. The MED is now compared between all the neighboring AS, and the missing MED of path 1 has the worst value, so paths 2 and 3 remain with 30. Both are internal, and the IGP metric decides: 10 wins against 20."
+      options:
+        a: { en: "Path 1 would win without `missing-as-worst`, with a MED treated as 0. It would also win with the default settings, as an external path." }
+        b: { en: "Path 2 has the lower router ID, but this step comes after the IGP metric, which already decides for path 3." }
+        d: { en: "Path 4 has the lowest MED, but the origin is compared first, and IGP is better than incomplete." }
+    references:
+      - title: "Tuning BGP path selection"
+        url: https://www.cisco.com/c/en/us/td/docs/iosxr/cisco8000/bgp/bgp-config-cisco8000/r-wrapper-bgp-path-selection-and-route-preference/r-influencing-path-selection.html
+      - title: "How BGP path selection works"
+        url: https://www.cisco.com/c/en/us/td/docs/iosxr/cisco8000/bgp/bgp-config-cisco8000/r-wrapper-bgp-path-selection-and-route-preference/pr-how-bgp-path-selection-works.html
