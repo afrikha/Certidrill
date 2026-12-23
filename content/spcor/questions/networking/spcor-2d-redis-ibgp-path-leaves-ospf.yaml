@@ -1,0 +1,41 @@
+id: spcor-2d-redis-ibgp-path-leaves-ospf
+objective: "2.4.6"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    R1 (IOS XR) redistributes BGP into OSPF for one prefix, 198.51.100.0/24. R1 learns it by eBGP from the customer and also by iBGP from R2. The eBGP session of R1 goes down. R1 still has a valid best path through R2 and forwards packets to the prefix, but the external LSA of R1 disappears from OSPF.
+
+    Which explanation is correct?
+exhibits:
+  - id: ex1
+    title: { en: "Configuration of R1, IOS XR" }
+    body: |
+      ```text
+      route-policy ONE-PREFIX
+        if destination in (198.51.100.0/24) then
+          pass
+        endif
+      end-policy
+      !
+      router ospf CORE
+       redistribute bgp 64500 route-policy ONE-PREFIX
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The route policy at `redistribute` loses its match on the prefix" } }
+    - { id: b, text: { en: "OSPF refuses a route whose next hop is a loopback of the IGP" } }
+    - { id: c, text: { en: "R1 redistributes only the BGP routes that it learned by eBGP" } }
+    - { id: d, text: { en: "The administrative distance of iBGP is higher than that of OSPF" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "By default, IOS XR doesn't redistribute iBGP routes into an IGP. While the eBGP path was the best, the condition was met. With the path of R2, the route is internal, so OSPF loses it. `bgp redistribute-internal` changes this rule, but Cisco warns about routing loops."
+  options:
+    a: { en: "The policy selects this prefix, and the prefix is the same with the new path." }
+    b: { en: "The next hop isn't the obstacle: iBGP routes of any next hop stay out of the IGP by default." }
+    d: { en: "The distance decides which route R1 installs. The stem says that R1 still uses the BGP path." }
+references:
+  - title: "BGP Command Reference for Cisco NCS 5500 Series - BGP Commands [Cisco Network Convergence System 5500 Series] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/iosxr/ncs5500/bgp/b-ncs5500-bgp-cli-reference/b-ncs5500-bgp-cli-reference_chapter_01.html
