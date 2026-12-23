@@ -21,6 +21,7 @@ Set up on 2026-12-23, during the correction passes of wave 14, on the owner's in
 | C-clcor-5 (ch. 32–35) | Quatre chapitres, 0 problème ; ordre des partitions réglé par un guide de dépannage ; quelques faits seulement dans des guides antérieurs à la version 15 |
 | C-clcor-7 (ch. 310, 41–43) | Quatre chapitres, 0 problème ; priorité KPML ou rtp-nte : deux pages de Cisco se contredisent (ch. 25 à corriger) ; un git status et un écart de lecture sur www.cisco.com |
 | C-clcor-4 (ch. 24–26, 31) | Quatre chapitres, 0 problème ; règle de la correspondance la plus proche lue dans deux anciens guides ; deux écarts de lecture sur www.cisco.com |
+| C-clcor-9 (ch. 54–57) | Quatre chapitres, 0 problème, aucun écart de règle ; doute : type d’appel d’un utilisateur contre motif d’un site, ordre non documenté |
 
 ## Review / FIX notes
 - CLCOR: 41 chapters accepted (telephony starts from zero). Chapter 11 owns the general vocabulary; the other chapters define a term in a few words and refer to it. The order of partitions as a tie-breaker, and the closest match with an urgent pattern, need a page that opens today (A-clcor, section 'Read today'): until then, no question rests on them. The SRND 12 pages open on a landing page: don't cite them.
