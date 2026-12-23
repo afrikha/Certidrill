@@ -1,0 +1,384 @@
+chapter: 83-control-plane-protection
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: wlsi-qz-83-01
+    objective: "8.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        On a Catalyst 9800 (IOS XE 17.18), access list 10 permits only the subnet of the administrators. The engineer wants the controller to accept SSH sessions from this subnet only.
+
+        Where should list 10 be applied?
+    body:
+      options:
+        - { id: a, text: { en: "On the web server, with `ip http access-class`" } }
+        - { id: b, text: { en: "On the SNMP community, at the end of its command" } }
+        - { id: c, text: { en: "On the VTY lines, with `access-class`" } }
+        - { id: d, text: { en: "In the AP join profile, with `access-list`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "SSH sessions arrive on the VTY lines. An access class on these lines checks the source address of each session, so a simple standard list is enough."
+      options:
+        a: { en: "This restricts the web interface. SSH sessions don't pass through the web server." }
+        b: { en: "This restricts the SNMP requests that use the community, nothing else." }
+        d: { en: "This list is pushed to the access points and protects them. It doesn't protect the controller." }
+    references:
+      - title: "Configure Telnet or SSH Access to Device with VRFs"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/telnet/200718-Configure-Telnet-SSH-Access-to-Device-wi.html
+
+  # ------------------------------------------------------------------ 2
+  - id: wlsi-qz-83-02
+    objective: "8.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A security team lists the traffic of a Catalyst 9800 and sorts it by plane, before it chooses a protection for each one.
+
+        Which traffic crosses the controller in the data plane, without being addressed to it?
+    body:
+      options:
+        - { id: a, text: { en: "A video stream between a Wi-Fi client and a server" } }
+        - { id: b, text: { en: "The CAPWAP control messages of an access point that joins" } }
+        - { id: c, text: { en: "The SSH session of an administrator on the controller" } }
+        - { id: d, text: { en: "The SNMP requests of a monitoring server to the controller" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "The data plane forwards the traffic of others: the controller isn't its destination. This traffic is filtered with client ACLs. What is addressed to the controller belongs to the control plane or to the management plane."
+      options:
+        b: { en: "The controller processes these messages itself to run the wireless network. This is the control plane." }
+        c: { en: "The session ends on the controller. It belongs to the management plane." }
+        d: { en: "SNMP is a management protocol, and the controller answers these requests itself." }
+    references:
+      - title: "Cisco IOS XE Software Hardening Guide"
+        url: https://sec.cloudapps.cisco.com/security/center/resources/IOS_XE_hardening
+
+  # ------------------------------------------------------------------ 3
+  - id: wlsi-qz-83-03
+    objective: "8.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        NETCONF is enabled on a Catalyst 9800 (IOS XE 17.18) and accepts connections from any address. Only Catalyst Center, 10.10.50.20, should be able to connect. The controller already has `access-list 20 permit host 10.10.50.20`, but the engineer can't use this list for NETCONF.
+
+        What should the engineer do?
+    body:
+      options:
+        - { id: a, text: { en: "Apply list 20 to all the VTY lines with `access-class`" } }
+        - { id: b, text: { en: "Create a named list and refer to it in `netconf-yang ssh`" } }
+        - { id: c, text: { en: "Refer to list 20 in the command `ip http access-class`" } }
+        - { id: d, text: { en: "Create an extended list 120 and refer to it in `netconf-yang ssh`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The NETCONF service has its own filter, `netconf-yang ssh ipv4 access-list name`. It accepts named lists only. Without a list, all connection requests are permitted."
+      options:
+        a: { en: "This would limit the SSH sessions of the administrators to Catalyst Center. NETCONF has a separate filter." }
+        c: { en: "This list protects the web server. It doesn't see the NETCONF sessions." }
+        d: { en: "The command is the right one, but the list is still numbered. Numbered lists aren't supported here, standard or extended." }
+    references:
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.17.x - NETCONF and RESTCONF Service-Level ACLs [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1717/b_1717_programmability_cg/netconf-and-restconf-service-level-acls.html
+
+  # ------------------------------------------------------------------ 4
+  - id: wlsi-qz-83-04
+    objective: "8.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        SSH to `WLC-1`, a Catalyst 9800 (IOS XE 17.18), must be possible from 10.10.60.0/24 only. An auditor in 10.10.90.0/24 is refused in the morning. In the afternoon, when many administrators are connected, the same auditor gets a login prompt.
+
+        Based on the exhibit, what should be corrected?
+    exhibits:
+      - id: ex1
+        title: { en: "WLC-1: extract of the configuration" }
+        body: |
+          ```text
+          access-list 10 permit 10.10.60.0 0.0.0.255
+          !
+          line vty 0 4
+           access-class 10 in vrf-also
+           transport input ssh
+          line vty 5 50
+           transport input ssh
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Add an entry to list 10 that denies 10.10.90.0/24" } }
+        - { id: b, text: { en: "Remove the keyword `vrf-also` from the access class" } }
+        - { id: c, text: { en: "Reduce the number of VTY lines to the default value" } }
+        - { id: d, text: { en: "Apply the same access class to the lines 5 to 50" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "The access class protects only the lines where it is entered. In the morning, the auditor arrived on one of the first five lines. When these are busy, a session uses one of the lines 5 to 50, which accept every source address."
+      options:
+        a: { en: "The list already refuses this subnet with its implicit deny. The lines 5 to 50 don't use the list at all." }
+        b: { en: "This keyword concerns the sessions that arrive through a VRF, such as the one of the service port. The unprotected lines would stay open." }
+        c: { en: "Cisco recommends more lines, not fewer, because the web interface uses them too. The default number also contains lines after the first five." }
+    references:
+      - title: "Configure Telnet or SSH Access to Device with VRFs"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/telnet/200718-Configure-Telnet-SSH-Access-to-Device-wi.html
+      - title: "Cisco Catalyst 9800 Series Configuration Best Practices"
+        url: https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/technical-reference/c9800-best-practices.html
+
+  # ------------------------------------------------------------------ 5
+  - id: wlsi-qz-83-05
+    objective: "8.3.1"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A new Catalyst 9800 (IOS XE 17.18) goes into service. The engineer writes a list of the protections of its CPU and its services, and marks those that already work before anything is configured for them.
+
+        Which two protections should be marked? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The source filter of the web interface" } }
+        - { id: b, text: { en: "The punt policers of the data plane" } }
+        - { id: c, text: { en: "The source filter of the NETCONF service" } }
+        - { id: d, text: { en: "The wireless call admission control" } }
+        - { id: e, text: { en: "The management ACL of the access points" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: "The punt policers have a rate for each cause from the start, and Cisco advises against changing them without its support. The wireless call admission control is enabled by default and has no setting. Both limit the quantity of traffic, whoever sends it."
+      options:
+        a: { en: "Without `ip http access-class`, the web server accepts requests from any address." }
+        c: { en: "Without a list, all NETCONF connection requests are permitted." }
+        e: { en: "This ACL must be written, then added to the AP join profile. Without it, the access points allow the traffic." }
+    references:
+      - title: "Troubleshoot Wireless LAN Controller CPU Load"
+        url: https://www.cisco.com/c/en/us/support/docs/wireless/catalyst-9800-series-wireless-controllers/221965-troubleshoot-wireless-lan-controller-cpu.html
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.17.x - NETCONF and RESTCONF Service-Level ACLs [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1717/b_1717_programmability_cg/netconf-and-restconf-service-level-acls.html
+
+  # ------------------------------------------------------------------ 6
+  - id: wlsi-qz-83-06
+    objective: "8.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The administrators of a site use 10.10.60.0/24, on the wired network and on the WLAN `ADMIN`, which is switched centrally by `WLC-1`, a Catalyst 9800 (IOS XE 17.18). From a wired computer, SSH and the web interface of `WLC-1` work. From a tablet on `ADMIN`, with the address 10.10.60.71, both fail. The tablet reaches all the servers of the site. The company accepts the risk of administration over Wi-Fi.
+
+        Based on the exhibit, what should the engineer do?
+    exhibits:
+      - id: ex1
+        title: { en: "WLC-1: all the management settings that differ from the defaults" }
+        body: |
+          ```text
+          access-list 10 permit 10.10.60.0 0.0.0.255
+          ip access-list standard WEB-ADMIN
+           10 permit 10.10.60.0 0.0.0.255
+          !
+          ip http access-class ipv4 WEB-ADMIN
+          ip http secure-server
+          !
+          line vty 0 50
+           access-class 10 in vrf-also
+           transport input ssh
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Add the host 10.10.60.71 to list 10 and to the list WEB-ADMIN" } }
+        - { id: b, text: { en: "Apply the list WEB-ADMIN to the VTY lines in place of list 10" } }
+        - { id: c, text: { en: "Enter `wireless mgmt-via-wireless` in global configuration" } }
+        - { id: d, text: { en: "Enter `ip http server`, so that the web server accepts the tablet" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "The two lists permit the whole subnet, and the wired computers prove that they work. The difference is the way in: by default, the controller refuses management sessions from its wireless clients. The command `wireless mgmt-via-wireless` permits them. Cisco recommends keeping this disabled if security is a concern, so the decision of the company matters here."
+      options:
+        a: { en: "The address 10.10.60.71 is already inside the permitted subnet of both lists." }
+        b: { en: "The two lists have the same content. The exchange would change nothing for the tablet." }
+        d: { en: "This enables unencrypted HTTP. HTTPS already works for the wired computers, and SSH would still fail." }
+    references:
+      - title: "Cisco Catalyst 9800 Series Configuration Best Practices"
+        url: https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/technical-reference/c9800-best-practices.html
+
+  # ------------------------------------------------------------------ 7
+  - id: wlsi-qz-83-07
+    objective: "8.3.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        During an audit of a Catalyst 9800 (IOS XE 17.18), an engineer observes four protections at work.
+
+        Match each observation with the protection that explains it. One protection isn't used.
+    body:
+      items:
+        - { id: cac, text: { en: "Wireless call admission control" } }
+        - { id: http, text: { en: "`ip http access-class`" } }
+        - { id: punt, text: { en: "Punt policer" } }
+        - { id: excl, text: { en: "Client exclusion" } }
+        - { id: apacl, text: { en: "ACL in the AP join profile" } }
+      targets:
+        - { id: t1, text: { en: "ARP packets above a rate in packets per second don't reach the CPU, whoever sent them" } }
+        - { id: t2, text: { en: "New associations are dropped while the wireless processes are loaded, then accepted again" } }
+        - { id: t3, text: { en: "One phone can't associate for 60 seconds after several wrong passwords" } }
+        - { id: t4, text: { en: "SSH to the access points is refused from one subnet, and works from all the others" } }
+      reuse: false
+    answer:
+      mapping:
+        t1: punt
+        t2: cac
+        t3: excl
+        t4: apacl
+    explanation:
+      correct:
+        en: "A punt policer has a rate for each cause, such as ARP, and doesn't look at the sender. The admission control follows the load of the wireless processes and stops as soon as it decreases. Client exclusion acts on one client, for 60 seconds by default. The ACL of the join profile is pushed to the access points, and its default action is to allow, so it refuses only what is written."
+      options:
+        http: { en: "This filter protects the web interface of the controller. A refused user sees an error 403, which nobody observed here." }
+    references:
+      - title: "Troubleshoot Wireless LAN Controller CPU Load"
+        url: https://www.cisco.com/c/en/us/support/docs/wireless/catalyst-9800-series-wireless-controllers/221965-troubleshoot-wireless-lan-controller-cpu.html
+      - title: "Cisco Catalyst 9800 Series Wireless Controller Software Configuration Guide, Cisco IOS XE 17.18.x - Traffic Filtering on AP by Source IP ACL"
+        url: https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/17-18/config-guide/b_wl_17_18_cg/m-acl-and-traffic-filtering-on-ap.html
+
+  # ------------------------------------------------------------------ 8
+  - id: wlsi-qz-83-08
+    objective: "8.3.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        An engineer writes an ACL for the physical uplink of a Catalyst 9800 (IOS XE 17.18), in the inbound direction. The address of the controller is 10.10.20.10. The ACL must do exactly this:
+
+        - The subnet 10.10.60.0/24 can open SSH sessions to the controller, except the shared computer 10.10.60.99.
+        - Nobody else can open SSH sessions to the controller.
+        - All other traffic passes, including CAPWAP.
+
+        Put the four necessary entries in order, from the first to the last. Two entries aren't used.
+    body:
+      count: 4
+      actions:
+        - { id: rest, text: { en: "`permit ip any any`" } }
+        - { id: sub, text: { en: "`permit tcp 10.10.60.0 0.0.0.255 host 10.10.20.10 eq 22`" } }
+        - { id: denyall, text: { en: "`deny ip any any`" } }
+        - { id: ssh, text: { en: "`deny tcp any host 10.10.20.10 eq 22`" } }
+        - { id: pc, text: { en: "`deny tcp host 10.10.60.99 host 10.10.20.10 eq 22`" } }
+        - { id: open, text: { en: "`permit tcp any host 10.10.20.10 eq 22`" } }
+    answer:
+      sequence: [pc, sub, ssh, rest]
+    explanation:
+      correct:
+        en: "The entries are read in order, and the first match decides, so the exception comes before its subnet, and the subnet before `any`. The last entry permits the rest. Without it, the implicit deny would drop CAPWAP, and the access points would leave the controller."
+      options:
+        denyall: { en: "At the end of the list, this would drop CAPWAP and all other traffic, against the third requirement." }
+        open: { en: "This would let every address open SSH sessions." }
+    references:
+      - title: "Cisco IOS XE Software Hardening Guide"
+        url: https://sec.cloudapps.cisco.com/security/center/resources/IOS_XE_hardening
+      - title: "Cisco Catalyst 9800 Series Wireless Controller Software Configuration Guide, Cisco IOS XE 17.18.x - DNS-Based Access Control Lists"
+        url: https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/17-18/config-guide/b_wl_17_18_cg/m_dns_based_acls.html
+
+  # ------------------------------------------------------------------ 9
+  - id: wlsi-qz-83-09
+    objective: "8.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        `WLC-1` (10.10.20.10), a Catalyst 9800 (IOS XE 17.18), has several filters. `UPLINK-IN` is applied inbound on its physical uplink, the only way to the controller. NETCONF uses its default port. All the users are on the wired network and have valid accounts.
+
+        Based on the exhibit, which three connections to `WLC-1` are accepted? (Choose three.)
+    exhibits:
+      - id: ex1
+        title: { en: "WLC-1: filters" }
+        body: |
+          ```text
+          ip access-list extended UPLINK-IN
+           10 deny tcp 10.10.90.0 0.0.0.255 host 10.10.20.10 eq 443
+           20 permit ip any any
+
+          Service   Configuration                                 Permitted sources
+          --------  --------------------------------------------  -----------------
+          SSH       line vty 0 50, access-class 10 in vrf-also    10.10.60.0/24
+          HTTPS     ip http access-class ipv4 WEB-ADMIN           10.10.60.0/24
+                                                                  10.10.90.0/24
+          NETCONF   netconf-yang ssh ipv4 access-list name NC-IN  10.10.50.20
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "SSH from 10.10.60.5" } }
+        - { id: b, text: { en: "SSH from 10.10.90.5" } }
+        - { id: c, text: { en: "HTTPS from 10.10.60.5" } }
+        - { id: d, text: { en: "HTTPS from 10.10.90.5" } }
+        - { id: e, text: { en: "NETCONF from 10.10.60.5" } }
+        - { id: f, text: { en: "NETCONF from 10.10.50.20" } }
+    answer: { optionIds: [a, c, f] }
+    explanation:
+      correct:
+        en: "A connection must pass the ACL of the interface, then the filter of its own service. `UPLINK-IN` stops only HTTPS from 10.10.90.0/24. After it, each service checks its own list: the VTY lines and the web server permit 10.10.60.5, and NETCONF permits 10.10.50.20."
+      options:
+        b: { en: "Line 20 of `UPLINK-IN` lets it pass, but list 10 on the VTY lines doesn't contain this subnet." }
+        d: { en: "`WEB-ADMIN` permits this subnet, but line 10 of `UPLINK-IN` drops the packets before they reach the web server." }
+        e: { en: "The rights of this subnet for SSH and HTTPS don't count for NETCONF, whose list contains only 10.10.50.20." }
+    references:
+      - title: "Cisco Catalyst 9800 Series Wireless Controller Software Configuration Guide, Cisco IOS XE 17.18.x - DNS-Based Access Control Lists"
+        url: https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/17-18/config-guide/b_wl_17_18_cg/m_dns_based_acls.html
+      - title: "Filter Traffic Destined to Cisco IOS XE Devices WebUI Using an Access List"
+        url: https://www.cisco.com/c/en/us/support/docs/ios-nx-os-software/ios-xe-17/221107-filter-traffic-destined-to-cisco-ios-xe.html
+
+  # ------------------------------------------------------------------ 10
+  - id: wlsi-qz-83-10
+    objective: "8.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        `WLC-1` (10.10.20.10), a Catalyst 9800 (IOS XE 17.18), manages access points in 10.10.30.0/24. It has a mobility tunnel with `WLC-2` (10.10.20.11), and its 802.1X clients are checked by ISE (10.10.50.11). All this traffic, and that of the administrators, enters by the physical uplink. An engineer applies the ACL in the exhibit inbound on this uplink. All the ports have their default values.
+
+        Which three functions stop working? (Choose three.)
+    exhibits:
+      - id: ex1
+        title: { en: "WLC-1: complete ACL applied to the uplink" }
+        body: |
+          ```text
+          ip access-list extended PROTECT-IN
+           10 permit tcp 10.10.60.0 0.0.0.255 host 10.10.20.10 eq 22
+           20 permit tcp 10.10.60.0 0.0.0.255 host 10.10.20.10 eq 443
+           30 permit udp 10.10.30.0 0.0.0.255 host 10.10.20.10 range 5246 5248
+           40 permit udp host 10.10.50.11 host 10.10.20.10 eq 1700
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "The CAPWAP control and data tunnels of the access points" } }
+        - { id: b, text: { en: "The answers of ISE to the logins of the 802.1X clients" } }
+        - { id: c, text: { en: "The changes of authorization that ISE sends" } }
+        - { id: d, text: { en: "The image download of the access points over HTTPS" } }
+        - { id: e, text: { en: "The web interface for a computer in 10.10.60.0/24" } }
+        - { id: f, text: { en: "The mobility tunnel between `WLC-1` and `WLC-2`" } }
+    answer: { optionIds: [b, d, f] }
+    explanation:
+      correct:
+        en: "The list has no final `permit`, so its implicit deny drops everything else. The answers of ISE come from UDP port 1812, not to port 1700. The access points ask for their image on TCP port 8443. The mobility tunnel uses UDP ports 16666 and 16667. No entry permits these three. The safer form denies the management ports to unknown sources and ends with `permit ip any any`."
+      options:
+        a: { en: "Line 30 permits UDP ports 5246 to 5248, which include CAPWAP control and data." }
+        c: { en: "ISE sends these requests to UDP port 1700 of the controller, and line 40 permits them." }
+        e: { en: "Line 20 permits HTTPS on TCP port 443 from this subnet." }
+    references:
+      - title: "Release Notes for Cisco Catalyst 9800 Series Wireless Controller, Cisco IOS XE Release 17.18.1"
+        url: https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/17-18/release-notes/rn-17-18-9800.html
+      - title: "Cisco Catalyst 9800 Series Wireless Controller Software Configuration Guide, Cisco IOS XE 17.18.x - DNS-Based Access Control Lists"
+        url: https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/17-18/config-guide/b_wl_17_18_cg/m_dns_based_acls.html
