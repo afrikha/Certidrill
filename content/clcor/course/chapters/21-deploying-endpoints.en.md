@@ -1,4 +1,4 @@
-A hospital receives 600 phones on pallets. An administrator can type each one into the system, let the users do it, or load a file. The three ways create the same objects, but they fail in different places. This chapter covers the three methods on Cisco Unified Communications Manager (Unified CM) and their equivalent for Webex Calling. The fourth method, activation codes, is in chapter 22.
+A hospital receives 600 phones on pallets. An administrator can type each one into the system, let the users do it, or load a file. This chapter covers the three methods on Cisco Unified Communications Manager (Unified CM) and their equivalent for Webex Calling. The fourth method, activation codes, is in chapter 22.
 
 <!-- section: choosing-method | objectives: 2.1.1, 2.1.2, 2.1.3 -->
 ## Choosing the method
@@ -28,10 +28,11 @@ A phone in Unified CM is a record in a database. Three objects work together:
 - The **device pool** is a set of common settings: group of Unified CM servers, region, date/time group, media resources. Change the pool, and every phone in it changes.
 - The **phone button template** decides how many buttons are lines, speed dials or features.
 - The **partition** and the **calling search space** decide who can call the number and what the phone can call (chapter 32).
+- Some settings exist in several windows. The phone record then has priority over the common phone profile, and this profile over the enterprise phone configuration.
 
-The order is simple. Add the phone, choose its model, fill the required fields and save. Then select **Line [1] - Add a new DN**, enter the number and save again. Finally, apply the configuration.
+Add the phone, choose its model, fill the required fields and save. Then select **Line [1] - Add a new DN**, enter the number and save again. Finally, apply the configuration.
 
-> **Exam trap.** The phone is registered, but it has no number and can't be called. The device exists, the **line** doesn't. Registration belongs to the device; the number belongs to the line.
+> **Exam trap.** The phone is registered, but it shows `Unprovisioned` and can't be called. The device exists, the **line** doesn't. Registration belongs to the device; the number belongs to the line.
 
 **Three buttons apply a change:**
 
@@ -41,7 +42,7 @@ The order is simple. Add the phone, choose its model, fill the required fields a
 | **Restart** | Resets the phone without a power cycle |
 | **Reset** | Power cycle: the phone starts again from the beginning |
 
-Saving isn't enough. After a change in a device pool, the phones that are already registered must receive it by one of these actions.
+Saving isn't enough. After a change in a device pool, the phones that are already registered must receive it by one of these actions. The same is true for **Device Defaults**, the values per phone model, such as the firmware: a reset icon on this page serves all the phones of the model.
 
 <!-- section: autoregistration | objectives: 2.1.2 -->
 ## Autoregistration: the door that must close again
@@ -76,7 +77,7 @@ Four templates and profiles prepare this result:
 
 The administrator does this work once:
 
-1. Activate the **Self-Provisioning IVR** and **Cisco CTI Manager** services. The first is off by default. CTI is the interface by which an application controls a phone.
+1. Activate the **Self-Provisioning IVR** and **Cisco CTI Manager** services. Both must run. CTI is the interface by which an application controls a phone.
 2. Enable autoregistration with the universal templates.
 3. Create a **CTI route point**, a virtual device controlled by an application, and give it a directory number: the number to dial.
 4. Create an **application user**, an account for a program, that controls this route point.
@@ -93,7 +94,7 @@ Each user needs a **primary extension** and a user profile with both templates.
 | The number of the IVR doesn't answer | One of the two services is stopped, or the application user doesn't control the route point |
 | The IVR can't be reached from the new phones only | The calling search space of the temporary line doesn't include the partition of the route point |
 | The user is identified, but the phone is refused | Self-provisioning not allowed in the user profile, or the limit of phones reached |
-| The phone already belongs to someone else | **Allow Provisioning of a phone already assigned to a different End User** is off, its default |
+| The phone already belongs to someone else | **Allow Provisioning of a phone already assigned to a different End User** is off, its default, in the user profile of the **present** owner |
 
 > **Exam tip.** Self-provisioning **needs** autoregistration. A security team that closes autoregistration "because the project is finished" also stops the replacement of phones by the users.
 
@@ -103,7 +104,7 @@ Each user needs a **primary extension** and a user profile with both templates.
 The **Bulk Administration Tool (BAT)** is part of the administration pages of Unified CM. It adds, changes, exports or deletes many records in one job. Two sources are combined:
 
 - a **template** holds what the phones have in common: model, device pool, button template, calling search space;
-- a **CSV file** holds what is different: MAC address, description, directory number. For a field that is in both, the file wins.
+- a **CSV file** holds what is different: MAC address, description, directory number. For a field that is in both, the file wins. An empty field takes the value of the template.
 
 A simplified file:
 
@@ -122,21 +123,21 @@ The order of the work:
 5. **Insert** the phones, immediately or later. This creates a job.
 6. Read the state of the job and its **log file**: number of records added, number of failures, error codes.
 
-The template must have **at least as many lines** as the longest record. In the example, a template with one line can't accept the office phone. A record with fewer lines than the template is accepted.
+All the phones of a file have the same model as the template. The template must have **at least as many lines** as the longest record: in the example, a template with one line can't accept the office phone. A record with fewer lines is accepted. If one line of a record has an error, BAT doesn't add the phone at all.
 
 **What validation doesn't see.** The spreadsheet checks only characters, data types and lengths. **Validate Phones** also compares with the database, for example that a partition exists. It doesn't check that the end user exists. So "validation passed" doesn't promise that every record will be inserted: read the log.
 
 **No MAC addresses yet?** Let BAT create **dummy** (pseudo) MAC addresses. The device names then begin with `BAT` instead of `SEP`. The settings are ready, but no real phone matches. Two methods make the link later:
 
-- **TAPS** (Tool for Auto-Registered Phones Support): the phone autoregisters, a person dials the TAPS number and enters the extension, and Unified CM writes the real MAC address. It needs autoregistration and an IVR on another server, Unified Contact Center Express.
+- **TAPS** (Tool for Auto-Registered Phones Support): the phone autoregisters, a person dials the TAPS number and enters the extension, and Unified CM writes the real MAC address. It needs autoregistration and an IVR on another server, Unified Contact Center Express. By default, it accepts only records with a dummy address. A service parameter opens it to all records, for example to replace a broken phone.
 - **Activation codes**: no autoregistration and no IVR (chapter 22).
 
-> **Exam trap.** To change 600 existing phones, for example their device pool, don't export, delete and insert them. Use an **update** job, with a query or a file that selects the phones.
+> **Exam trap.** To change 600 existing phones, for example their device pool, don't export, delete and insert them. Use an **update** job, with a query or a file that selects the phones. It changes only the fields whose update box is checked.
 
 <!-- section: cloud | objectives: 2.1.1, 2.1.3 -->
 ## Webex Calling: the same ideas in Control Hub
 
-In the cloud, there is no publisher, TFTP server or device pool to configure. The administrator works in Control Hub. A phone is assigned to a **user** or to a **workspace**: a place such as a reception desk, with its own number and calling license, but no person.
+The administrator works in Control Hub, without a TFTP server or device pool. A phone is assigned to a **user** or to a **workspace**: a place such as a reception desk, with its own number and calling license, but no person.
 
 | Task | Unified CM | Webex Calling |
 | --- | --- | --- |

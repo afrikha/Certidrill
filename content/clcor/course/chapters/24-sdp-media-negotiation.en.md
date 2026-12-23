@@ -125,7 +125,7 @@ a=content:main
 ```
 
 - **`profile-level-id`** gives the H.264 profile (the set of tools of the encoder) and the level (the limit on picture size and rate). The last two digits are the level in hexadecimal: `1F` is 31, thus level 3.1.
-- **`packetization-mode`** says how the video is cut into packets. Without it, the mode is 0. The profile and the mode must be **the same on both sides**; only the level may differ. If one of them isn't supported, the answerer must remove the whole format.
+- **`packetization-mode`** says how the video is cut into packets. Without it, the mode is 0. The profile and the mode must be **the same on both sides**; only the level may differ. An answer with another level then uses another payload type number. If one of them isn't supported, the answerer must remove the whole format.
 - **`b=`** limits the bandwidth. `b=TIAS` is in bits per second and doesn't count IP, UDP and RTP headers; `b=AS` is in kilobits per second and counts them.
 - **`a=content`** gives the role: `main` for the person, `slides` for the presentation.
 
@@ -170,7 +170,7 @@ The key is readable in the SDP. Anyone who can read the signaling can decrypt th
 
 When both sides can, Unified CM prefers a GCM suite to a SHA1 suite. On CUBE, the leg with SRTP offers four suites by default: `AEAD_AES_256_GCM`, `AEAD_AES_128_GCM`, `AES_CM_128_HMAC_SHA1_80` and `AES_CM_128_HMAC_SHA1_32`. A `voice class srtp-crypto` list, applied with `voice-class sip srtp-crypto`, changes them.
 
-**One side secure, the other not.** CUBE can use SRTP on one dial peer and RTP on the other. If an SRTP leg meets a device without SRTP, the call can fail, unless `srtp fallback` lets it fall back to RTP. Toward Unified CM, Cisco also asks for `srtp negotiate cisco`. This part of the call is then readable.
+**One side secure, the other not.** CUBE can use SRTP on one dial peer and RTP on the other. If an SRTP leg meets a device without SRTP, the call can fail, unless `srtp fallback` lets it fall back to RTP. Toward Unified CM, Cisco also asks for `srtp negotiate cisco`. This part of the call is then readable. If a leg changes from RTP to SRTP during the call, for example after a transfer, CUBE needs `supplementary-service media-renegotiate` under `voice service voip`. Without it, the audio can fail.
 
 > **Exam trap.** TLS and SRTP are two different protections. `RTP/AVP` in an SDP body carried over TLS means encrypted signaling and **clear** media.
 

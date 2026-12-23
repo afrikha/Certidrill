@@ -1,4 +1,4 @@
-At a travel agency, some calls to outside numbers ring and are answered, then drop after about half a minute. Others fail at once with a busy tone, although the person isn't on the phone. The answers are in the SIP messages. This chapter teaches you to read them: who speaks, which response came back, and which message is missing. The rules come from RFC 3261 and are the same on premises, on CUBE and in the cloud.
+At a travel agency, some outside calls are answered, then drop after about half a minute. Others fail at once with a busy tone, although the person isn't on the phone. The answers are in the SIP messages. This chapter teaches you to read them: who speaks, which response came back, and which message is missing. The rules come from RFC 3261 and are the same on premises, on CUBE and in the cloud.
 
 <!-- section: basic-call | objectives: 2.2.1 -->
 ## A complete call in seven messages
@@ -44,7 +44,7 @@ Content-Type: application/sdp
 | --- | --- | --- |
 | Request line | The **current** destination; a server can rewrite it on the way | The number after transformation |
 | `To` | The destination that the caller wanted | Doesn't route the message |
-| `Via` | The path back for the **responses**; `branch` identifies the transaction | An address that the other side can't reach |
+| `Via` | The path back for the **responses**; `branch` identifies the transaction | `received`: the server adds the real source address if it differs, and answers there |
 | `Contact` | The address for the **next requests** (ACK, BYE) | A private address sent to the internet |
 | `CSeq` | A number and a method; tells which request a response answers | `200 OK` for INVITE or for BYE? |
 | `Max-Forwards` | Falls by one at each hop | `483 Too Many Hops` = probably a loop |
@@ -116,7 +116,7 @@ This is the trace of the travel agency, on the provider side of CUBE1. The provi
 10:15:38.000  provider -> CUBE1   BYE
 ```
 
-The people hear each other for 32 s, so the codec and the RTP path are good. CUBE1 sends its ACK, but the provider continues to send its 200 OK: the ACK is lost on the way. Look for a firewall rule, a NAT or a wrong route for the address in `Contact`. Changing the codec is useless.
+The people hear each other for 32 s, so the codec and the RTP path are good. CUBE1 sends its ACK, but the provider continues to send its 200 OK: the ACK is lost on the way. Look for a firewall rule, a NAT or a wrong route for the address in `Contact`. 
 
 The ACK follows two rules:
 
@@ -187,12 +187,12 @@ If the 200 OK crosses the CANCEL on the network, the call is established. The ca
 
 | World | Tool | Remark |
 | --- | --- | --- |
-| CUBE (IOS XE) | `show voip trace` | Keeps recent SIP messages in memory, on by default, also for failed calls |
+| CUBE (IOS XE) | `show voip trace` | Keeps recent SIP messages in memory, on by default, also for failed calls; not for calls with a single SIP leg |
 | CUBE (IOS XE) | `debug ccsip messages` | Shows the messages live; use with care on a busy router |
 | Unified CM | Session trace in RTMT, the monitoring tool | Draws the ladder of a call (chapter 36) |
 | Webex Calling | Troubleshooting view of Control Hub | Most calls show two legs, caller and called party |
 
-The method is always the same:
+The method:
 
 1. Find the call by number and time, or by session identifier.
 2. Draw the two dialogs separately.

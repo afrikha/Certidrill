@@ -1,4 +1,4 @@
-A patient calls the clinic, hears "press 1 for an appointment" and presses 1. Nothing happens. Another patient is put on hold, comes back and can't hear the nurse any more. A third one is transferred and gets silence. In all three cases, something failed **during** the call. This chapter covers objectives 2.2.3 and 2.2.4, mainly on premises: Unified CM 15 and CUBE. Chapter 24 explains the offer and the answer; chapter 43 configures DTMF on CUBE, and chapter 44 describes the MTP.
+A patient calls the clinic, hears "press 1 for an appointment" and presses 1. Nothing happens. Another is put on hold, comes back and can't hear the nurse any more. A third is transferred and gets silence. Each call failed **after** its setup. This chapter covers objectives 2.2.3 and 2.2.4, mainly on premises: Unified CM 15 and CUBE. Chapter 24 explains the offer and the answer; chapter 43 configures DTMF on CUBE, and chapter 44 describes the MTP.
 
 <!-- section: dtmf-methods | objectives: 2.2.3 -->
 ## Two ways to carry a key press
@@ -18,14 +18,14 @@ On an IP call, sending the tone as sound is risky. A codec such as G.729 compres
 | Unsolicited NOTIFY | Out-of-band | SIP NOTIFY without a subscription, Cisco method | `sip-notify` |
 | SIP INFO | Out-of-band | SIP INFO message with the digit | `sip-info` |
 
-RFC 4733 replaced RFC 2833 in 2006, but Cisco screens and commands still say "RFC 2833". For the exam, both names mean the same method.
+RFC 4733 replaced RFC 2833 in 2006, but Cisco screens and commands still say "RFC 2833". Both names mean the same method.
 
-Two facts about Cisco products:
+On Cisco products:
 
-- **Unified CM doesn't support SIP INFO.** A provider that sends only INFO needs an interworking on CUBE.
+- **Unified CM doesn't support SIP INFO.** CUBE accepts it without configuration and converts it to `rtp-nte` (from IOS XE 16.6.1), but not in calls that use DSP resources, such as a transcoder.
 - KPML is mostly used by SIP phones registered to Unified CM.
 
-> **Exam trap.** NTE is **in-band**, although it isn't a sound. The digit is a data packet, but it takes the path of the RTP stream. If the RTP doesn't cross a device, this device doesn't see the digit.
+> **Exam trap.** NTE is **in-band**, although it isn't a sound: the data packet takes the path of the RTP stream. If the RTP doesn't cross a device, this device doesn't see the digit.
 
 <!-- section: rfc4733 | objectives: 2.2.3 -->
 ## RFC 4733 in the SDP and on the wire
@@ -52,7 +52,7 @@ When the user presses 5, the phone sends several RTP packets with payload type 1
 
 So several packets with the same timestamp are **one** key press.
 
-**Payload types that differ.** Alice announces 101 and Bob announces 98 for `telephone-event`. RFC 3264 permits it: Alice sends with 98, because that is what Bob expects, and Bob sends with 101. This is an **asymmetric** payload type. Failures come from devices that don't accept it. Three solutions:
+**Payload types that differ.** Alice announces 101 and Bob announces 98 for `telephone-event`. RFC 3264 permits it: Alice sends with 98, because that is what Bob expects, and Bob sends with 101. This is an **asymmetric** payload type. Some devices don't accept it. Three solutions:
 
 - configure the same number on both sides;
 - on CUBE, the command `asymmetric payload dtmf`;
@@ -76,9 +76,9 @@ dial-peer voice 200 voip
  dtmf-relay rtp-nte
 ```
 
-If several methods are configured and the other side accepts them, CUBE prefers an out-of-band method (`sip-notify`, `sip-kpml`), then `rtp-nte`. If nothing matches, the digits stay as sound in the voice. Between two out-of-band methods, the order of the configuration decides.
+If several methods are configured and the other side accepts them, CUBE prefers an out-of-band method (`sip-notify`, `sip-kpml`), then `rtp-nte`. Between two out-of-band methods, the order of the configuration decides. KPML has an exception: if `sip-kpml` and `rtp-nte` are both negotiated, CUBE relies on `rtp-nte` to receive the digits, which avoids double digits. If nothing matches, the digits stay as sound in the voice.
 
-When the two legs use different methods, CUBE converts. It normally does so without extra resources, because the media crosses it. Conversion between **sound** and RFC 2833 needs a transcoder, and G.711 from end to end.
+When the two legs use different methods, CUBE converts. It normally needs no extra resources, because the media crosses it. Conversion between **sound** and RFC 2833 needs a transcoder, and G.711 from end to end.
 
 **Double digits.** CUBE receives NTE from the phone and sends OOB messages to the other side. If the NTE packets also continue in the RTP stream, the menu hears "55" for one press of 5. The option `digit-drop` on the **inbound** dial peer removes them:
 
@@ -97,7 +97,7 @@ dial-peer voice 100 voip
 | Digits work in one direction | Payload types that differ | The two `a=rtpmap` lines |
 | Works inside, fails toward the PSTN | Method of the trunk or of CUBE | Each leg separately |
 
-`show sip-ua calls` shows the negotiated DTMF method of each leg. `debug ccsip messages` shows KPML and INFO, but not NTE, because NTE isn't SIP. For NTE, use `debug voip rtp session named event`.
+`show sip-ua calls` shows the negotiated DTMF method of each leg. `debug ccsip messages` shows the digits of KPML and INFO, but not those of NTE, because NTE isn't SIP. For NTE, use `debug voip rtp session named-event`. In an unsolicited NOTIFY, the digit is binary: `debug ccsip all` displays it.
 
 > **Exam trap.** `debug ccsip messages` shows no digit. With `rtp-nte`, this is normal: the digits are in the RTP stream.
 
@@ -132,14 +132,14 @@ a=sendonly
 1. a re-INVITE with `a=inactive` cuts the current media;
 2. a re-INVITE **without SDP** (delayed offer) asks the other side for its full offer, and the ACK connects it to the music server.
 
-Resume is the same thing in the other direction: cut the music, then a delayed offer connects the phone again.
+Resume works in the same way: cut the music, then a delayed offer connects the phone again.
 
 **When the audio doesn't come back.** The offer in the second step must be `sendrecv`. Some providers keep the state of the first step and answer with `a=inactive`, `a=recvonly` or `a=sendonly`. After resume, one side then hears nothing. Check in this order:
 
 - The SIP profile of the trunk on Unified CM. **Require SDP Inactive Exchange for Mid-Call Media Change** makes Unified CM send the `a=inactive` step. In Cisco's guide on music through CUBE, a caller who can't hear the phone after resume leads first to this option: it must not be disabled.
 - **Send send-receive SDP in mid-call INVITE** is the opposite: Unified CM doesn't send the inactive step on hold. It is only for a far end that can't give a full `sendrecv` offer afterwards.
 - On CUBE, a SIP profile can replace the wrong attribute by `a=sendrecv` in the provider's messages (chapter 42).
-- On CUBE, `midcall-signaling block` or `passthru media-change` handles re-INVITEs on the router instead of passing them on. Cisco calls it a last resort, because it can break video.
+- On CUBE, `midcall-signaling block` or `passthru media-change` handles re-INVITEs on the router instead of passing them on. Cisco calls it a last resort: it can break video.
 
 > **Exam trap.** One-way audio **from the start** points to an address, a route or a firewall. One-way audio only **after hold** points to the direction attribute in the last offer and answer.
 
@@ -174,14 +174,14 @@ A SIP phone sends its REFER to Unified CM, not to the other phone. On the side o
 
 | Mode | Command | Effect |
 | --- | --- | --- |
-| Pass through | `supplementary-service sip refer` | The REFER goes to the other side, which makes the new call |
+| Pass through | `supplementary-service sip refer` | The other side receives the REFER and makes the new call |
 | Consume | `no supplementary-service sip refer` | CUBE makes the new call itself, with a dial peer that matches the `Refer-To` target |
 
-If the provider doesn't accept REFER, let CUBE consume it. CUBE then needs an outbound dial peer for the target.
+If the provider doesn't accept REFER, let CUBE consume it. CUBE then needs an outbound dial peer for the target. When it passes a REFER on, CUBE replaces the host in `Refer-To` by its own address, unless `referto-passing` is configured.
 
-**Concrete case.** Calls from the PSTN work, but a blind transfer from a voice menu to extension 2160 fails. CUBE has received `Refer-To: <sip:2160@example.com>` and passed the REFER to the provider. The provider doesn't know the internal extension 2160. CUBE must consume the REFER and have a dial peer for 2160 toward Unified CM.
+**Concrete case.** Calls from the PSTN work, but a blind transfer from a voice menu to extension 2160 fails. CUBE has received a REFER to 2160 and passed it to the provider. The provider doesn't know this extension. CUBE must consume the REFER, with a dial peer for 2160 toward Unified CM.
 
-> **Exam tip.** For a failed transfer, find the REFER, then the last NOTIFY. Its status line gives the reason of the new call: 404 the number, 486 busy, 488 the media.
+> **Exam tip.** For a failed transfer, find the last NOTIFY. Its status line gives the reason: 404 the number, 486 busy, 488 the media.
 
 <!-- section: key-points -->
 ## Key points

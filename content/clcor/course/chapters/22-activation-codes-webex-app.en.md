@@ -48,6 +48,8 @@ Phone                                   Unified CM
 
 The record that was called `BAT...` now has the name `SEP` and the real MAC address.
 
+During this exchange, the phone also uses the **Trust Verification Service** (TVS) of Unified CM, which confirms certificates for the phones. A firewall between them must permit TCP 2445.
+
 **Read the symptom:**
 
 | Symptom | Cause to check |
@@ -55,7 +57,7 @@ The record that was called `BAT...` now has the name `SEP` and the real MAC addr
 | The phone doesn't ask for a code, and gets a number by itself | The model is still set to Auto Registration in **Device Defaults** |
 | The phone doesn't ask for a code, and has no TFTP address | DHCP option 150 (chapter 18): the code doesn't replace this step |
 | The code is refused after a long holiday | The code has a limited life; the administrator must generate a new one |
-| The code is refused on another model | A code for a record with a dummy MAC address is linked to the **model** of the record |
+| The code is refused on another model | A code for a record with a dummy MAC address is linked to the **model** of the record. With the real address, it works only on that phone |
 | Every code fails, for all models | The Device Activation Service, or the Cisco manufacturing root certificates in the **CallManager-trust** store |
 
 > **Exam trap.** The record exists and the code is valid, but the phone never asks for it. Users then ask for new codes, which change nothing. The onboarding method in **Device Defaults** decides what an unknown phone does. The check box on the phone record isn't enough.
@@ -72,6 +74,9 @@ At home, there is no option 150 and the phone doesn't know the name of the compa
 5. It authenticates through Expressway to Unified CM, with its code and its MIC. Unified CM writes the MAC address, and the phone registers.
 
 Expressway-C must also **allow activation code onboarding**, with authorization by OAuth token (a temporary access pass, chapter 17). The publisher needs an outgoing HTTPS connection to the cloud.
+
+- The **Self-Care Portal** isn't available through MRA. Without a VPN, the user must receive the code in another way, for example by email after an export.
+- The activation domain is the same for the whole cluster. With several Expressway clusters, an **MRA Service Domain** in the device pool decides through which one the phones register afterwards.
 
 Find the step that failed. If no code can be generated for remote use, look at the first two steps: Cloud Onboarding and the second check box. If the cloud accepted the code but the phone doesn't register, look at the domain, the SRV record and Expressway.
 
@@ -128,7 +133,9 @@ In **softphone mode**, the app is a SIP phone of its own. Unified CM needs one d
 | Android phone | Cisco Dual Mode for Android | `BOT` + name |
 | Tablet | The tablet type of the same family | `TAB` + name |
 
-Then the administrator:
+With **auto-provisioning** in Control Hub, Unified CM creates the device at the user's first sign-in on a platform. It needs Cloud-Connected UC (chapter 59).
+
+For devices created by hand, the administrator:
 
 1. adds the user's directory number to each device. The devices share the line, so all of them ring;
 2. associates the user and the devices, in **both** directions: owner of the device, and controlled devices of the user;
@@ -154,6 +161,8 @@ On iPhone and Android, the system stops applications in the background. A **push
 | A colleague is called, but unanswered calls never reach the voicemail | The call went through the Webex cloud, not Unified CM: the colleague has no directory number |
 
 > **Exam trap.** "The Webex App works, I can send messages" proves nothing about calls. With Unified CM, messages and calls use two different systems and sometimes two passwords.
+
+The opposite is also true. During an outage of the Webex cloud, users who are already signed in can still call through Unified CM. A new sign-in or a call through the cloud isn't possible.
 
 **Webex Calling.** Here the app is the normal calling application. If a user can't call, check in Control Hub that the user has a calling license and that the desktop or mobile application is enabled for that user.
 

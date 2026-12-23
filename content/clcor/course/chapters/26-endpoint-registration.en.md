@@ -1,4 +1,4 @@
-A phone has power, but its screen says that it is registering, and this never ends. Forty other phones of the same model work. A phone goes through many steps before it registers, and each step leaves evidence. This chapter covers objective 2.3.1 on premises: SIP phones on Unified CM 15, then the two forms of registration on CUBE. Chapters 21 and 22 explain how a device is added, chapter 18 the network services, chapter 16 certificates and chapter 23 the SIP messages.
+A phone has power, but its screen says that it is registering, and this never ends. A phone goes through many steps before it registers, and each one leaves evidence. This chapter covers objective 2.3.1 on premises: SIP phones on Unified CM 15, then the two forms of registration on CUBE. See chapters 21 and 22 to add a device, 18 for network services, 16 for certificates and 23 for SIP.
 
 <!-- section: sequence | objectives: 2.3.1 -->
 ## What a phone does before it registers
@@ -47,7 +47,7 @@ Expires: 120
 ```
 
 - `To` is the address to register, and `Contact` is where the phone can be reached.
-- The phone asks for 3600 seconds, but **the server decides**: 120 seconds, the default keepalive interval of SIP phones on Unified CM. The phone must send a new REGISTER within this time.
+- The phone asks for 3600 seconds, but **the server decides**: 120 seconds, the default keepalive interval of SIP phones on Unified CM.
 - If no REGISTER arrives in time, Unified CM unregisters the phone. Calls to and from it are then impossible.
 - A REGISTER with `Expires: 0` removes the registration.
 
@@ -67,7 +67,7 @@ Expires: 120
 <!-- section: unified-cm-reasons | objectives: 2.3.1 -->
 ## What Unified CM says about a refused phone
 
-Unified CM writes an alarm when a phone fails, and its reason is the shortest way to the cause. Two alarms are easily confused:
+Unified CM writes an alarm when a phone fails, with a reason. Two alarms are easily confused:
 
 - **EndPointTransientConnection**: a connection started and was cut **before** the registration was complete. The phone never got in.
 - **EndPointUnregistered**: a phone that **was** registered isn't any more.
@@ -81,11 +81,13 @@ The most useful reasons of the first alarm:
 | ProtocolMismatch | SIP on one side, SCCP on the other | Protocol and firmware load of the device |
 | AuthenticationError | TLS or digest authentication failed | Digest user and credentials, certificate |
 | InvalidX509NameInCertificate | The name in the peer's certificate isn't the configured one | X.509 subject name |
-| SecurityMismatch | The security settings of the phone and of Unified CM differ | Security profile, then reset the phone so that it takes its new file |
+| SecurityMismatch | The security settings of the phone and of Unified CM differ | Security profile, then reset the phone so that it takes its new file. With a non-secure profile, a third-party phone must use UDP or TCP, not TLS |
+| UniqueDeviceForUserNotFound | Two third-party SIP devices have the same digest user. Unified CM finds such a device by this user, not by a MAC address | One digest user per device |
 | ExpiresTimeTooSmall | Duration under the minimum; answer 423 | Timer of the device |
 | ConnectivityError | The connection was cut before the end | Network, power, load of the server |
+| DBAccessError | Error while Unified CM built the registration profile of the device | Database replication: `utils dbreplication runtimestate` |
 
-If a server can't read a correct configuration from its database, several of these reasons can appear for good phones. Cisco's actions then begin with **database replication** between the nodes.
+A database problem can also give good phones other reasons of this table.
 
 For a phone that was registered, separate normal events from faults:
 
@@ -95,9 +97,9 @@ For a phone that was registered, separate normal events from faults:
 | DeviceInitiatedReset: the phone restarted | ConnectivityError: connection interrupted |
 | FallbackInitiated: the phone went back to a server with a higher priority | DuplicateRegistration, if it returns: check the phone's IP address |
 
-> **Exam trap.** The **number** of a reason depends on the alarm. In release 14, 28 is SecurityMismatch in EndPointTransientConnection, but FallbackInitiated in EndPointUnregistered. Read the name of the alarm first.
+> **Exam trap.** The **number** of a reason depends on the alarm. In release 15, 28 is SecurityMismatch in EndPointTransientConnection, but FallbackInitiated in EndPointUnregistered. Read the name of the alarm first.
 
-**Autoregistration** gives a number to an unknown phone automatically. If the first and the last number of its range are equal, it is disabled. When the range is used up, new phones can't register any more, although nothing has changed on the network. Cisco recommends enabling it only for short periods, for security reasons.
+**Autoregistration** (chapter 21) is disabled if the first and the last number of its range are equal. When the range is used up, new phones can't register any more, although nothing has changed on the network.
 
 <!-- section: trust-lists | objectives: 2.3.1 -->
 ## When the phone refuses the server
@@ -107,14 +109,19 @@ With a trust list, the phone checks the signature of its files. If it doesn't tr
 - the phone comes from **another cluster** and still has the ITL file of the old one;
 - both certificates, that of the CallManager and TFTP services and that of TVS, were regenerated **at the same time**. The phone can check neither the new signature nor the service that would confirm it.
 
-The classic symptom: an administrator changes a setting, and it never appears on the phone, because the phone refuses each new file.
+The classic symptom: a changed setting never appears on the phone, because the phone refuses each new file.
 
-Compare the list on the phone with that of the server, shown by `show itl` on the command line of Unified CM. If the phone really trusts neither of the two, delete the ITL file **on the phone**: Cisco's note gives no method to do it remotely. To avoid this, regenerate one certificate, restart TVS and TFTP, reset the phones, wait until they have returned, and only then regenerate the other.
+Compare the list on the phone with that of the server, shown by `show itl` on the command line of Unified CM. If the phone really trusts neither of the two, there are two ways out:
+
+- **Phones of this cluster**: `utils itl reset localkey` on the publisher signs the list again with the recovery key (*ITLRecovery*). Then reset the phones. Their old list must already contain this key.
+- **A phone from another cluster**, or without this key: delete the ITL file **on the phone**.
+
+To keep the trust, regenerate one certificate (CallManager first, chapter 16), restart TVS and TFTP, reset the phones, wait until they have returned, and only then regenerate the other.
 
 <!-- section: cube | objectives: 2.3.1 -->
 ## Registration and CUBE
 
-CUBE isn't the call control of the company, but registration concerns it in two ways.
+Registration concerns CUBE in two ways.
 
 **1. CUBE registers itself** with a provider that requires it. The router is the client:
 
@@ -126,25 +133,25 @@ voice class tenant 200
 ```
 
 - `registrar`: where to register. With 240 seconds and a ratio of 50 %, CUBE refreshes every 120 seconds.
-- `credentials`: the number to register, and the answer to the challenge of the registration.
+- `credentials`: the number to register, and the answer to the challenge of the registration. A number that belongs to no POTS (telephone port) dial peer needs this line.
 - `authentication`: the answer to the challenge of the **calls**.
 - `realm` must be the one in the server's 401. If it is different, CUBE has no credentials for this server.
 
 `show sip-ua register status` lists each number (`Line`), the seconds left (`expires(sec)`) and the state (`registered`). `no` says that the registration isn't active. `debug ccsip messages` shows why: no response, a repeated 401 or a 403.
 
-**2. Phones register through CUBE** with a hosted call control. This is **registration pass-through**, with two modes:
+**2. Phones register through CUBE** with a hosted call control: **registration pass-through**, with two modes:
 
 | | End-to-end | Peer-to-peer |
 | --- | --- | --- |
 | Address of the registrar | From the URI in the phone's request | From the configuration of CUBE |
 | Challenge 401 or 407 | Passed to the phone, which answers | Answered by CUBE with its own credentials |
 | CUBE can challenge the phone | No | Yes |
-| No registrar configured | No effect | The phone receives **503** |
+| No `registrar` command on CUBE | No effect | The phone receives **503** |
 
-This service needs the local registrar of CUBE (`registrar server` under `voice service voip` and `sip`), and dial peers, as calls do. The mode is part of `registration passthrough`. Two functions protect the hosted platform:
+This service needs the local registrar of CUBE (`registrar server` under `voice service voip` and `sip`), and dial peers, as calls do. The dial peer toward the phones has `session target registrar`: CUBE sends each call to the address that the phone has registered. The mode is part of `registration passthrough`. Two functions protect the hosted platform:
 
 - **`rate-limit`**: phones refresh often with CUBE, and CUBE refreshes less often with the registrar.
-- **`registration spike`**: a maximum of pending registrations. Above it, a phone receives 503 and tries again later, for example when a whole site restarts after a power cut.
+- **`registration spike`**: a maximum of pending registrations. Above it, a phone receives 503, for example when a whole site restarts after a power cut.
 
 `show sip-ua registration passthrough status` lists the registrations, with the mode and the duration on each side.
 
@@ -166,7 +173,7 @@ First question: **one phone, one site or all phones?** One phone: its port, its 
 
 On the phone, read the status messages and the network settings. On Unified CM, collect the CallManager and TFTP traces and the event log with RTMT, the monitoring tool (chapter 36).
 
-**Concrete case.** A technician replaces a broken phone by a newer model, on the same port. Autoregistration is disabled. The phone gets an address and an ITL file, but doesn't register. The alarm gives EndPointTransientConnection, reason DatabaseConfigurationError. DHCP, TFTP and the network work, because the phone reached Unified CM. The database still contains the MAC address of the old phone. The technician must add the new device; correcting only the MAC address of the old entry would then lead to DeviceTypeMismatch, because the model is different.
+**Concrete case.** A technician replaces a broken phone by a newer model, on the same port. Autoregistration is disabled. The new phone doesn't register, and the alarm gives the reason DatabaseConfigurationError. The network works, because the phone reached Unified CM, but the database still contains the MAC address of the old phone. The technician must add the new device; correcting only the MAC address of the old entry would then lead to DeviceTypeMismatch, because the model is different.
 
 <!-- section: key-points -->
 ## Key points
