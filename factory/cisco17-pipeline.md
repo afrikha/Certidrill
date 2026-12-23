@@ -39,6 +39,7 @@ Set up on 2026-12-23, during the correction passes of wave 16, on the owner's in
 | Cours WLSD | 31 chapitres, contrôle d'ensemble à 0 problème, durées de lecture calculées |
 | Q-aitech-2b | 44 questions, 0 problème ; relues en entier |
 | Q-aitech-6c | 33 questions, 0 problème ; relues en entier |
+| Q-aitech-3a, Q-aitech-6a | 42 et 34 questions, 0 problème ; relues en entier |
 
 ## Review / FIX notes
 - R-cisco-34 (AITECH) : aucun nom de modèle ou d'assistant du commerce ; MCP : outils, ressources et prompts seulement (roots, sampling, logging et sessions retirés ou obsolètes depuis la révision 2026-07-28) ; OWASP édition 2026, jamais de numéro ; aucune date de l'AI Act ; AI RMF 1.0 ; à revoir juste avant publication (aucun cycle de révision publié).
@@ -66,3 +67,4 @@ Set up on 2026-12-23, during the correction passes of wave 16, on the owner's in
 - WLSD 36, 37, 41, 42 : tunnel de données seul en panne : donner le symptôme ; port de redondance SSO : ne pas demander par quel switch il passe (deux pages divergent), seulement qu'une panne ne coupe pas RP et RMI ; pas de durée exacte de bascule ; contrôle de la passerelle : dire s'il est activé ; équilibrage RF : seulement « réseau neuf : site tags bien dessinés » ; en mode local, deux site tags voisins ne sont pas une faute ; LACP et 9800-CL : modèles physiques seulement ; PMTU : pas de seuil.
 - Q-aitech-2b : 44 questions lues, calculs refaits, aucune erreur ; contrôles hors du prompt et proximité avec 2a-rule-never-broken : décisions différentes, on garde ; inj-tuned-classifier (données empoisonnées contre injection) à comparer avec le lot de 3.3.1 à la passe de correction.
 - Q-aitech-6c : 33 questions lues, calculs refaits, aucune erreur ; agent coupé par la limite d'usage après son rapport ; à comparer à la passe de correction avec les questions MCP et orchestration de 6b.
+- Q-aitech-3a (42) et 6a (34) : lues, calculs refaits, aucune erreur ; paires à comparer à la passe de correction : ga-five-hundred-identical-runs et 6b-orch-same-four-agents-every-time (la plus proche), des-limit-reached-supplier et 6b-auto-forty-pages-updated, priv-taxi-booking et 6b-mcp-personal-data-in-a-search, priv-head-of-laboratory et 4a-ctl-comments-still-personal, fair-form-language et 4a-eth-part-time-column.
