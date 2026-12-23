@@ -1,0 +1,45 @@
+id: dcit-1a-ospf-table-map-filter
+objective: "1.1.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The prefix 10.60.7.0/24 is redistributed into OSPF by a border leaf. All leaves have the route in their routing table, except LEAF-4. LEAF-4 is FULL with both spines, and the type 5 LSA of the prefix is in its database. The exhibit shows the configuration of LEAF-4.
+
+    What is the cause?
+exhibits:
+  - id: ex1
+    title: { en: "Extract of the running configuration of LEAF-4" }
+    body: |
+      ```text
+      ip prefix-list LOOPBACKS seq 5 permit 10.0.0.0/24 le 32
+      route-map TO-RIB permit 10
+        match ip address prefix-list LOOPBACKS
+
+      router ospf UNDERLAY
+        router-id 10.0.0.14
+        table-map TO-RIB filter
+
+      interface Ethernet1/49
+        ip router ospf UNDERLAY area 0.0.0.0
+      interface Ethernet1/50
+        ip router ospf UNDERLAY area 0.0.0.0
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The border leaf applies a route map that denies the prefix" } }
+    - { id: b, text: { en: "The table map of LEAF-4 filters the prefix before the RIB" } }
+    - { id: c, text: { en: "The area of LEAF-4 doesn't accept external LSAs" } }
+    - { id: d, text: { en: "The routing table of LEAF-4 prefers a static route" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "A table map sets a policy for the routes that OSPF sends to the routing table. With the `filter` keyword, the routes that the route map doesn't permit aren't installed. LOOPBACKS permits only 10.0.0.0/24 and its longer prefixes, so 10.60.7.0/24 stays in OSPF and never reaches the routing table of LEAF-4."
+  options:
+    a: { en: "The LSA exists and the other leaves use the route, so the border leaf redistributes the prefix." }
+    c: { en: "The type 5 LSA is in the database of LEAF-4, so its area isn't a stub area." }
+    d: { en: "The configuration contains no static route, and the prefix would then still appear in the routing table." }
+references:
+  - title: "Cisco Nexus 9000 Series NX-OS Unicast Routing Configuration Guide, Release 10.6(x) - OSPFv2 [Cisco Nexus 9000 Series Switches] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/unicast-routing-configuration/cisco-nexus-9000-series-nx-os-unicast-routing-configuration-guide/m_configuring_ospfv2.html
