@@ -57,6 +57,7 @@ Set up on 2026-12-23, during the correction passes of wave 12, on the owner's in
 | Q-dcit-4b | 49 questions, 0 problème ; domaine automatisation complet (102 questions) ; cinq recoupements à comparer à la correction |
 | Q-dcit-2a | 58 questions, 0 problème ; domaine calcul complet (171 questions) ; tableau d'alimentation donné pour un châssis et appliqué à un serveur en rack : à vérifier ; une lecture de www.cisco.com à côté d'une recherche, sans effet |
 | Q-dcit-5c | 41 questions, 0 problème ; une question sur l'autorisation des commandes MDS à revoir à la correction ; règle d'une lecture par message manquée deux fois, sans effet |
+| Q-dcit-5b | 48 questions, 0 problème ; quelques réponses reposent sur une seule phrase du guide : à revoir à la correction ; deux lectures de www.cisco.com à côté d'un autre appel, sans effet |
 
 ## Review / FIX notes
 - DCID, points not settled, so no question may depend on them until a page settles them: Ethernet mode needed by an FCoE storage port; default resolution (global or local) of a UCS Central policy; a port channel in place of iSCSI multipathing; split brain and distance of synchronous replication (chapter 112 must cite a source); SCSI and NVMe sharing one Fibre Channel fabric.
