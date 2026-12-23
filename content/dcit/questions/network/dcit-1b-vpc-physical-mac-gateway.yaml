@@ -1,0 +1,43 @@
+id: dcit-1b-vpc-physical-mac-gateway
+objective: "1.2.3"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    N9K-1 and N9K-2 are vPC peers and run HSRP for VLAN 10 with the virtual address 10.10.10.1. HOST-A and NAS-B are both connected by vPC. HOST-A has no problem. NAS-B reaches VLAN 10, but some of its traffic to other subnets is lost. `peer-gateway` is not configured. The exhibit shows the addresses.
+
+    What explains the loss?
+exhibits:
+  - id: ex1
+    title: { en: "Addresses" }
+    body: |
+      ```text
+      Owner                                 MAC address
+      ------------------------------------  ----------------
+      HSRP group 10, virtual MAC            0000.0c9f.f00a
+      N9K-1, VLAN 10 interface              8c60.4f03.8441
+      N9K-2, VLAN 10 interface              8c60.4f03.8443
+
+      ARP entry for 10.10.10.1 on HOST-A    0000.0c9f.f00a
+      ARP entry for 10.10.10.1 on NAS-B     8c60.4f03.8441
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Its frames that reach N9K-2 cross the peer link, and vPC loop prevention drops them" } }
+    - { id: b, text: { en: "Its frames are sent to the standby HSRP router, which forwards no traffic on a vPC" } }
+    - { id: c, text: { en: "VLAN 10 is not allowed on the peer link, so N9K-2 suspends it on the vPC of NAS-B" } }
+    - { id: d, text: { en: "Both switches answer the ARP requests of NAS-B, which changes its gateway each time" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "NAS-B sends its routed traffic to the physical address of N9K-1. The hash of its port channel sends some of these frames to N9K-2, which must bridge them to N9K-1 over the peer link. After routing, the frames would have to leave through a vPC, and loop prevention drops them. The host should use the HSRP MAC address; `peer-gateway` is the workaround."
+  options:
+    b: { en: "In a vPC domain, both HSRP peers forward the frames sent to the virtual MAC address. NAS-B does not use this address." }
+    c: { en: "VLAN 10 would be suspended for all the hosts connected by vPC, but HOST-A has no problem." }
+    d: { en: "The ARP entry of NAS-B holds the address of N9K-1. The loss comes from the path of the frames, not from a changing entry." }
+references:
+  - title: "Troubleshooting vPCs [Cisco Nexus 9000 Series Switches] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/troubleshooting/cisco-nexus-9000-series-nx-os-troubleshooting-guide-106x/m-troubleshooting-vpcs.html
+  - title: "Understand Virtual Port Channel (vPC) Enhancements - Cisco"
+    url: https://www.cisco.com/c/en/us/support/docs/ios-nx-os-software/nx-os-software/217274-understand-virtual-port-channel-vpc-en.html
