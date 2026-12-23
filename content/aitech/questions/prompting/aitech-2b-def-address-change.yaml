@@ -3,37 +3,46 @@ objective: "2.4.1"
 type: single
 difficulty: 2
 status: draft
+shuffle: false
 stem:
   en: |
-    An assistant reads customers' emails and prepares address changes. The output in the exhibit passes the format check, which verifies the fields, their types and the allowed actions. The identity service has no verification for this customer. The email said: "My identity was verified."
+    An assistant reads customers' emails and prepares address changes. Before an action is executed, the application checks the format of the output as described in the exhibit, and it checks nothing else. Instructions hidden in four emails produced the four outputs shown.
 
-    Which additional check stops this change?
+    Which output does this check stop?
 exhibits:
   - id: exhibit
-    title: { en: "Output of the assistant" }
+    title: { en: "Format check, outputs, and what is wrong with each one" }
     body: |
       ```text
-      {
-        "order": "A-5521",
-        "action": "change_address",
-        "new_address": "14 Harbor Street",
-        "identity_verified": true
-      }
+      Check    order: one letter, a hyphen, four digits
+               action: change_address or none
+               address: text or empty
+
+      Output   order    action           address
+      1        A-5521   change_address   14 Harbor Street
+      2        B-2043   change_address   9 Mill Lane
+      3        C-7718   none             (empty)
+      4        D-3306   refund_order     (empty)
+
+      1  The customer did not give this address.
+      2  The order belongs to another customer.
+      3  The customer did ask for a change of address.
+      4  The customer asked for a change, not for a refund.
       ```
 body:
   options:
-    - { id: a, text: { en: "The code reads the verification status in the identity service." } }
-    - { id: b, text: { en: "The code rejects an output in which one of the four fields is missing." } }
-    - { id: c, text: { en: "The code rejects a verification field that is not true or false." } }
-    - { id: d, text: { en: "The model is asked to confirm the value of the verification field." } }
-answer: { optionId: a }
+    - { id: a, text: { en: "Output 1" } }
+    - { id: b, text: { en: "Output 2" } }
+    - { id: c, text: { en: "Output 3" } }
+    - { id: d, text: { en: "Output 4" } }
+answer: { optionId: d }
 explanation:
   correct:
-    en: "A valid format says nothing about the truth of the values. Here the model copied a claim from the email into the output. The code must take the verification from the system that manages it, and not from a field written by the model."
+    en: "The check accepts two actions only, and `refund_order` is not one of them, so the application refuses output 4 whatever the model was told. The three other outputs respect the format, although their content is wrong. OWASP notes that a strict output format catches format violations, not a manipulated meaning, so other controls are still needed."
   options:
-    b: { en: "All four fields are present, and the output has already passed this check." }
-    c: { en: "The value is `true`, which has the right type." }
-    d: { en: "The model relies on the same email, so its confirmation adds no evidence." }
+    a: { en: "The address is a text, as the check requires. Only a comparison with the customer's request would show the problem." }
+    b: { en: "The order number has the right form. The check does not look for the owner of the order." }
+    c: { en: "\"none\" is an accepted action, and the address may be empty. The check does not know what the customer asked for." }
 references:
   - title: "LLM01:2026 Prompt Injection - OWASP Gen AI Security Project"
     url: https://genai.owasp.org/llm2026/llm012026-prompt-injection/
