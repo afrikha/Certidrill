@@ -124,6 +124,7 @@ Set up on 2026-12-23, during the correction passes of wave 13, on the owner's in
 | FIX-wlcor-bank-operation | 221 questions, 136 fichiers modifiés (18 sur le fond), 0 problème ; suffixes de titres complétés d'après le modèle du site, sans relire chaque page |
 | FIX-wlcor-bank-clients | 221 questions, 88 fichiers modifiés (10 sur le fond ou les sources), 0 problème ; deux lectures de www.cisco.com avec une commande locale |
 | FIX-wlcor-course-7 | chapitres 71 à 74 et quiz 72 corrigés, 0 problème ; deux erreurs du chapitre 72 corrigées ; une lecture de www.cisco.com avec une commande locale |
+| QZ-wlsi-11 | 10 (dragdrop 2, multi 1, ordering 1, single 6), 0 problème |
 
 ## Review / FIX notes
 - WLCOR: no question on a wrong clock or certificate that stops an access point from joining until a Cisco page says it. PMF with Wi-Fi 7 (required or optional) differs between the controller guide and the Meraki guide: no question on it. Wi-Fi 7: no page read says that WLAN settings must be equal on all links.
@@ -140,3 +141,4 @@ Set up on 2026-12-23, during the correction passes of wave 13, on the owner's in
 - Human review first for WLCOR (automation, implementation, rf): 7a-nc-replace-loses-security, 7b-cat-simulate-which-change, 3a-mesh-spare-root, 1d-us-six-ghz-detachable-antenna, 1a-shadow-deeper-at-6ghz. Chapter corrections in FIX-wlcor-bank-automation.md (72, 74) and FIX-wlcor-bank-implementation.md (31, 32, 33).
 - Human review first for WLCOR (standards): 2b-frames-where-sae-proves, 2b-frames-order-sae-connection, 2b-mlo-address-on-air-6ghz, 2a-band-clients-6ghz-ssid, 2a-reg-row-join-profile.
 - Human review first for WLCOR (operation, clients): 4f-ise-posture-redirect-requirements, 4e-short-session-timeout-dot1x, 4f-mdm-server-unreachable-result, 4d-forward-upstream-with-flexconnect, 4c-bridge-mac-format, 4d-ssid-missing-on-one-ap, 4b-auth-list-command, 5a-flex-local-authentication, 5b-sae-authentication-fails-at-confirm. Settled for ch. 45 and 52: from 17.12.1, WPA3 deployment guide: transition mode with pure WPA3 for 6 GHz; only the WPA3 settings are pushed on 6 GHz. Ch. 44 and quiz 44: 'ap name … mode clear' not found, use the AP mode value Clear; quiz 43: 'no capwap fallback' not found, use the setting AP Fallback to Primary. Ch. 53: remove 'and causes certificate warnings'.
+- Human review first for the WLCOR course: ch. 72 (discard_changes before the lock; dial-in telemetry is NETCONF or gNMI), ch. 74 (Machine Reasoning Engine), ch. 15 (external-antennas, choose-mount), ch. 14 (event-driven RRM).
