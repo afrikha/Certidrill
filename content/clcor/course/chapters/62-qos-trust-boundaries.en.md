@@ -12,6 +12,8 @@ A voice packet that waits behind a file copy arrives too late to be heard. Quali
 | What the user notices | Missing words | Blocks, frozen picture | Slow dial tone, slow answer, call that fails |
 | Treatment | Strict priority, with a limit | Guaranteed bandwidth | A small guaranteed bandwidth |
 
+Early drop, which discards some packets before a queue is full, suits video, whose sender slows down. RFC 4594 advises against it for audio and signaling.
+
 Signaling uses very little bandwidth, so it is easily forgotten. If it stays in the default class of a full link, calls **in progress** remain perfect, but new calls take seconds to start.
 
 > **Exam trap.** "Users wait several seconds after dialing, but the voice is good." The audio class works. Look at the marking and the queue of the **signaling**, not at those of the voice.
@@ -43,9 +45,9 @@ DSCP is the reference: it crosses routers, while CoS and UP live on one link onl
 
 **Who writes the marking?**
 
-- **On premises**, Unified CM tells its phones which DSCP to use for audio, video and signaling, with clusterwide service parameters. A SIP profile can hold other values for some devices, and these replace the clusterwide ones.
-- **Webex Calling and the Webex App** mark audio EF and video AF41. Webex devices mark their signaling CS3, but the Webex App leaves its signaling at 0. If you want a treatment for it, the network must recognize it and mark it.
-- **Windows** is a special case: an application without administrator rights often can't mark its packets, and they leave with DSCP 0. The network classifies them by **UDP port**. For the Webex App, this requires separate port ranges for audio and video, an option of the organization in Control Hub.
+- **On premises**, Unified CM tells its phones which DSCP to use for audio, video and signaling, with clusterwide service parameters. A SIP profile can hold other values for some devices, and these replace the clusterwide ones. It can also give audio and video separate UDP ports, so that a switch can tell them apart.
+- **Webex Calling and the Webex App** mark audio EF and video AF41. Webex devices mark their signaling CS3, but the Webex App leaves its signaling at 0. If you want a treatment for it, the network must recognize it, by the TCP destination port 8934 for Webex Calling, and mark it.
+- **Windows** is a special case: an application without administrator rights often can't mark its packets, and they leave with DSCP 0. The network classifies them by **UDP port**. For the Webex App on Windows, this requires separate source ports for audio and video, which aren't always active. For Webex Calling, Cisco's account team enables them for the organization. For meetings, an administrator enables them on each computer.
 
 > **Exam trap.** The audio of a video call isn't marked like the picture. It is EF, like any audio, and the picture is AF41 or AF42.
 
@@ -58,15 +60,19 @@ Cisco's advice: put it **as close as possible to the source**, on the access swi
 
 | Device on the port | Trust? | What the access switch does |
 | --- | --- | --- |
-| Cisco IP phone | Yes, if it is **recognized** | Keeps the phone's markings, polices the amount |
+| Cisco IP phone | Yes, if it is **recognized**, or marked by the switch | Keeps the phone's markings, polices the amount |
 | Computer behind the phone | No | Reclassifies or resets to 0 |
 | Computer with a soft client | No | Recognizes the media by port or application, marks and polices |
 | Room system managed by IT | Yes, or marked by the switch | Keeps, or writes again |
 | Printer, guest, unknown device | No | DSCP 0 |
-| Uplink to another switch of the company | Yes | Keeps: the work is already done |
+| Uplink to another switch of the company | Yes | Keeps: the work is already done. A policy made for computers would erase the markings here |
 | Internet access | No | Marks again at the entry |
 
-> **Exam trap.** The boundary isn't always at the phone or always at the switch. A **recognized** phone extends it to itself. The computer plugged into this phone stays outside.
+> **Exam trap.** The boundary isn't always at the phone or always at the switch. A **recognized** phone extends it to itself. The computer plugged into this phone should stay outside, but the phone rewrites only the **CoS** of the computer's frames, not the DSCP. The port trusts this DSCP: only an input policy on the switch can correct it.
+
+For this reason, Cisco's Preferred Architecture doesn't use conditional trust for phones. One policy with access lists, the same on all access ports, recognizes the media by UDP port and DSCP and marks it again. The commands of conditional trust also differ between switch platforms. The architecture trusts gateways, CUBE and application servers.
+
+If the access layer can't mark, the next device does it: an input policy on the **LAN** interface of the WAN router.
 
 The internet has no QoS: markings may be erased or ignored there. For traffic that arrives from the internet, for example through Expressway, classify and mark again at the entry.
 
@@ -85,7 +91,7 @@ interface GigabitEthernet1/0/10
  trust device cisco-phone
 ```
 
-The switch learns through **CDP**, Cisco's discovery protocol, that a Cisco phone is connected. If the phone is there, its markings are accepted. If somebody unplugs the phone and connects a computer, the trust ends. Two consequences:
+The switch learns through **CDP**, Cisco's discovery protocol, that a Cisco phone is connected. If the phone is there, its markings are accepted. If somebody unplugs the phone and connects a computer, the trust ends. By default, the phone also writes CoS 0 in the tagged frames of the computer behind it (`switchport priority extend` changes this), but it doesn't touch their DSCP. Two other consequences:
 
 - If CDP is disabled on the port, the phone is never recognized, and its calls lose their marking.
 - A phone of another manufacturer isn't recognized as a Cisco phone. Classify its traffic by VLAN, address or port.
@@ -148,14 +154,18 @@ RFC 8325 gives the correspondence between DSCP and UP:
 | Signaling | CS3 (24) | 4 | Video |
 | Other | 0 | 0 | Best effort |
 
-**The classic fault.** Many devices build the UP from the first three bits of the DSCP. For EF, `101110` begins with `101`, thus UP 5: the **video** category. The voice is correctly marked in DSCP and loses its place in the air. The correct mapping gives UP 6.
+**The classic fault.** Many devices build the UP from the first three bits of the DSCP. For EF, `101110` begins with `101`, thus UP 5: the **video** category. The voice is correctly marked in DSCP and loses its place in the air. The correct mapping gives UP 6. In the same way, CS3 becomes UP 3, best effort: the signaling also loses its place.
 
 **The two directions are different:**
 
 - **Downstream** (to the client), the access point chooses the category from the DSCP that arrives from the network. If the wired side erased the marking, Wi-Fi sends voice as best effort.
 - **Upstream** (from the client), the operating system chooses. The access point can only decide what to do with the packet **after** it has crossed the air.
 
-The wireless edge is also a trust boundary. The network can keep the DSCP of the client's packet, or derive one from the UP, which loses precision: UP 4 doesn't say whether it was AF41, AF42 or CS3. On a network with unknown clients, recognize the application, then mark.
+The wireless edge is also a trust boundary. The network can keep the DSCP of the client's packet, or derive one from the UP, which loses precision: UP 4 doesn't say whether it was AF41, AF42 or CS3. Many access points multiply the UP by 8, so voice leaves with 48 instead of 46. On a network with unknown clients, recognize the application, then mark.
+
+On the cable, the switch should trust the **DSCP** toward the controller and the access points, not the CoS: a frame in the native VLAN has no tag, therefore no CoS.
+
+**Admission control** on the radio protects voice from voice: when a cell has no bandwidth left, a new call is refused. A small reserve can be kept for the phones that arrive from another cell (roaming).
 
 > **Exam tip.** Voice good on cable and bad on Wi-Fi, in one direction only? Toward the client: DSCP received by the access point. From the client: marking by the device itself.
 
@@ -186,7 +196,7 @@ The WAN router does its work: it receives 0, so it uses the default queue. The m
 
 - Audio EF (46), video AF41 or AF42, signaling CS3 (24) at Cisco; RFC 4594 says CS5 for signaling.
 - DSCP goes from end to end; CoS and UP live on one link.
-- Trust boundary: as close as possible to the source. Phone yes when recognized by CDP, computer no.
+- Trust boundary: as close as possible to the source. Phone yes when recognized by CDP, computer no: its DSCP needs an input policy, because the phone rewrites only the CoS.
 - A Catalyst 9000 port keeps the received DSCP until a policy says otherwise.
 - Classify and mark at the input, queue at the output.
 - Wi-Fi: EF must become UP 6; UP 5 is the video category.

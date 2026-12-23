@@ -66,7 +66,7 @@ Calls that leave need the mirror: an inbound dial peer for calls from Unified CM
 | `[ ]` | One digit in a list or a range | `[2-4]...` |
 | `T` | A variable number of digits, up to 32 | `9011T` |
 | `+` at the start | The plus sign of an E.164 number | `+1555.......` |
-| `$` | End of the number | `^1000$` matches 1000 only |
+| `$` | End of the number. Without it, longer numbers also match | `555` matches 5557000, `555$` doesn't |
 
 `T` makes the router wait when digits arrive one by one: the end is known only after the interdigit timeout, 10 seconds by default. The caller can end the wait with `#`. A SIP INVITE normally brings the whole number at once.
 
@@ -85,11 +85,11 @@ dial-peer voice 200 voip
 
 | Requirement | Command |
 | --- | --- |
-| Send all the digits | `no digit-strip` |
+| Send all the digits. Without it, the pattern `911` sends nothing | `no digit-strip` |
 | Send only the last 11 | `forward-digits 11` |
 | Add digits in front after the removal | `prefix 011` |
 
-In the other direction, `direct-inward-dial` on the inbound POTS dial peer makes the router use the called number that the circuit delivered. With `no direct-inward-dial`, the router works in two stages: it collects the digits that the caller dials afterwards.
+In the other direction, `direct-inward-dial` on the inbound POTS dial peer makes the router use the called number that the circuit delivered. With `no direct-inward-dial`, the router works in two stages: it collects the digits that the caller dials afterwards, and places the call at the **first** match, without waiting for a longer pattern.
 
 > **Exam trap.** Digit stripping belongs to POTS dial peers. A VoIP dial peer sends the whole called number. If a 9 must disappear on the way to a SIP provider, you need a translation rule (chapter 42).
 
@@ -110,10 +110,10 @@ For an ISDN call on a POTS leg, there is no URI: called number, then `answer-add
 
 Two consequences:
 
-- **A URI beats a number.** A dial peer with `incoming uri via 1` wins against one with a perfect `incoming called-number`, however long the number is.
+- **A URI beats a number.** A dial peer with `incoming uri via 1` wins against one with a perfect `incoming called-number`, however long the number is. Between two URI classes compared with the same header, a match on the host comes before one on the user, unless `voice class uri sip preference` changes this.
 - **Line 4 surprises people.** On the inbound side, `destination-pattern` is compared with the **calling** number, not the called one.
 
-The top Via entry is the neighbor that sent the request to the router, whatever the numbers look like.
+The top Via entry is the neighbor that sent the request to the router, whatever the numbers look like. If the router uses VRFs (separate routing tables), it first keeps only the inbound dial peers of the VRF where the call arrived (IOS XE 16.3.1 and later).
 
 **If nothing matches, the call isn't refused: it uses dial peer 0.** You can't configure this built-in dial peer. It accepts all voice codecs, has voice activity detection (VAD) on, has **no DTMF relay**, and doesn't support a VRF.
 
@@ -128,7 +128,7 @@ The outbound choice normally uses the called number, after the changes made on t
 2. For an equal length, the lowest **preference** wins. The values go from 0, the default and the best, to 10.
 3. If they are still equal, the choice is random.
 
-This is the default order, shown as `dial-peer hunt 0`. For a call to 2001:
+This is the default order, `dial-peer hunt 0`. With the value 2, the preference comes before the longest match. For a call to 2001:
 
 | Dial peer | Pattern | Preference | Rank |
 | --- | --- | --- | --- |
@@ -142,7 +142,7 @@ Unlike the inbound side, **there is no default outbound dial peer**: without a m
 
 Two commands take the decision away from the called number:
 
-- **Dial-peer group.** `destination dpg 1` on the *inbound* dial peer sends its calls to a fixed list of outbound dial peers. Their patterns are ignored, but each still needs one to be operational.
+- **Dial-peer group.** `destination dpg 1` on the *inbound* dial peer sends its calls to a fixed list of outbound dial peers. Their patterns are ignored, but each still needs one to be operational. If all the members are unavailable, the call is disconnected. If the group itself is in `shutdown`, the ordinary search returns.
 - **Destination URI.** `destination uri` routes on the SIP address instead of the number.
 
 ```text
@@ -171,7 +171,7 @@ voice service voip
   ipv4 203.0.113.0 255.255.255.0
 ```
 
-By default, a call from another address is dropped **silently**: the sender gets no answer. A typical case: the provider sends its INVITEs from an address that is in no `session target`, and says that you never answer. Check with `show ip address trusted list`, and add the address. `no ip address trusted authenticate` also makes the symptom disappear, but it opens the router to everybody.
+By default, a call from another address is dropped **silently**: the sender gets no answer. The command `no silent-discard untrusted` sends an error instead, but Cisco prefers silence, which tells an attacker nothing. A typical case: the provider sends its INVITEs from an address that is in no `session target`, and says that you never answer. Check with `show ip address trusted list`, and add the address. `no ip address trusted authenticate` also makes the symptom disappear, but it opens the router to everybody.
 
 An entry learned from a dial peer leaves the list when this dial peer is shut down, or when its keepalive fails.
 
@@ -214,6 +214,7 @@ ccCallSetupRequest:
 | Provider's calls use the dial peer made for Unified CM | A higher criterion, or a longer match, on the wrong dial peer |
 | No outgoing dial peer, but the pattern looks right | The number has a `+` or a prefix that the pattern doesn't have |
 | The provider's INVITEs get no answer at all | Source address not trusted |
+| CUBE itself answers 503 at busy hours | `max-conn`, the limit of calls on a dial peer, is reached |
 
 **Worked case.** A provider starts to send numbers in E.164 format, +15550123 instead of 5550123. All incoming calls fail. The inbound dial peer is still right, because it matches on Via. The debug shows no outgoing dial peer: the pattern is `55501..`, and the number now begins with `+1`. Two repairs are possible: change the pattern to `+155501..`, or translate the called number on the inbound leg.
 

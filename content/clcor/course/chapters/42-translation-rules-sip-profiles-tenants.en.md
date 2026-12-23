@@ -45,7 +45,7 @@ voice translation-rule 2
 
 The number 5123 matches rule 1 first and becomes +1555123, which is wrong. Rule 2 is never used for a number that starts with 5. The most specific rules go first.
 
-A rule can also ask for a numbering type or plan, information that ISDN carries next to the number, for example `type national unknown`. The number, the type and the plan must then **all** match.
+A rule can also ask for a numbering type or plan, information that ISDN carries next to the number, for example `type national unknown`: the type to match, then the new type. The number, the type and the plan must then **all** match. The rule `// // type unknown national` changes only the type and leaves the digits.
 
 <!-- section: profiles | objectives: 4.1.2, 4.2.2 -->
 ## From the rule to the call: the profile
@@ -66,7 +66,7 @@ dial-peer voice 300 voip
 - `translate calling`: the number of the caller.
 - `translate redirect-called`: the number that redirected the call, after a forward.
 
-The profile can be attached to a dial peer, a voice port, a trunk group of ISDN circuits, or globally for incoming VoIP calls. On a dial peer, the direction changes everything:
+The profile can be attached to a dial peer, a voice port, a trunk group of ISDN circuits, or globally for incoming VoIP calls. The incoming profile of a voice port overrides that of its trunk group. On a dial peer, the direction changes everything:
 
 | Direction | When it acts | Effect on routing |
 | --- | --- | --- |
@@ -104,6 +104,8 @@ CUBE1# test voice translation-rule 1 5723
 Didn't match with any of rules
 ```
 
+If the rule asks for a type, give it in the test too: `test voice translation-rule 5 5550142 type national`. Without it, `debug voice translation` shows `type didn't match`.
+
 This test proves that the **rule** is right, not that it is used. If calls still keep the old number, follow the chain:
 
 1. Is the rule called by the profile, for the right number (`called` or `calling`)? `show voice translation-profile`.
@@ -134,7 +136,7 @@ dial-peer voice 400 voip
  voice-class sip profiles 10
 ```
 
-Each rule says: request or response, which method, SIP header or SDP line, its name, then an action: `add`, `modify`, `remove` or `copy`. In a SIP profile, the parentheses that keep a part are written **without** a backslash, unlike in a translation rule.
+Each rule says: request or response, which method, SIP header or SDP line, its name, then an action: `add`, `modify`, `remove` or `copy`. `request ANY` covers all the requests but no response, such as 180 or 200: these need `response ANY`. `rule before 2` inserts a rule in position 2 and moves the next ones down. A profile can't mix rules with and without a number. In a SIP profile, the parentheses that keep a part are written **without** a backslash, unlike in a translation rule.
 
 **What a profile can't do.** Mandatory headers (To, From, Via, CSeq, Call-ID, Max-Forwards) and mandatory SDP lines can be modified, never added or removed. No syntax check is made after the change: a bad rule produces an invalid message, and the other side refuses the call.
 
@@ -194,7 +196,9 @@ dial-peer voice 400 voip
 | Not configured | Not configured | Gi0/0/0 | Gi0/0/0 |
 | Gi0/0/2, no tenant applied | Not used | Gi0/0/0 | Gi0/0/2 |
 
-On a dial peer, the keyword `system` means "take the value of the level above": the tenant, then global if the tenant also says `system`. Without any bind, the source address is that of the interface chosen by the routing table.
+On a dial peer, the keyword `system` means "take the value of the level above": the tenant, then global if the tenant also says `system`. Signaling and media have separate bind commands, and each follows this order. Without any bind, the source address is that of the interface chosen by the routing table. A bind changes the **source address**, not the way out: a capture on a bound loopback interface stays empty, because the packets leave through a physical interface.
+
+**Listen port.** From IOS XE 17.8.1a, a tenant can have its own SIP port (`listen-port`). It needs a bind, no active call on its dial peers, and a pair of port and interface that is unique on the router. A call that arrives there can match only the inbound dial peers of the same tenant.
 
 <!-- section: tenant-diagnosis | objectives: 4.2.4 -->
 ## Troubleshooting tenants

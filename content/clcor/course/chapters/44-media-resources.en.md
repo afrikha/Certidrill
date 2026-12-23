@@ -38,7 +38,7 @@ IOS XE offers three services.
 - **Trusted relay point**: the media must pass through a known point of the network. An MTP or a transcoder can have this role.
 - **IPv4 and IPv6**: one side of the call uses IPv4, the other IPv6.
 
-> **Exam trap.** Read what differs between the two sides. Different **codecs**: transcoder. Same codec, but different **digit methods**, or a trunk that must send an early offer: MTP. More than two people: conference bridge. If a call needs a codec conversion **and** the functions of an MTP, Unified CM allocates one transcoder, because it can do both.
+> **Exam trap.** Read what differs between the two sides. Different **codecs**: transcoder. Same codec, but different **digit methods**, or a trunk that must send an early offer: MTP. More than two people: conference bridge. If a call needs a codec conversion **and** the functions of an MTP, Unified CM allocates one transcoder, because it can do both. Even for a call that needs only an MTP, it can take a transcoder of the pool.
 
 <!-- section: mtp-types | objectives: 4.3.1 -->
 ## Software MTP and hardware MTP

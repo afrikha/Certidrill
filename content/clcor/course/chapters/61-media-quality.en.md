@@ -32,8 +32,13 @@ A Cisco IP phone shows the statistics of the call in progress. You need them **f
 | **Receiver lost packets** | Never arrived. The gaps in the RTP **sequence numbers** show them |
 | **Receiver discarded** | Arrived, but thrown away by the phone, for example too late |
 | Avg jitter, Max jitter | How irregular the arrival is |
-| **Severely conceal seconds** | Seconds with more than 5 % of concealed (invented) sound |
+| **Conceal ratio** | Share of the sound that the phone invented to fill holes |
+| **Severely conceal seconds** | Seconds with more than 5 % of concealed sound |
 | DSCP | The marking of the packets, sent and received |
+
+If the conceal ratio rises, the network loses or delays packets. If it stays near 0 and the sound is bad, look at the audio itself: headset, levels, echo.
+
+After the call, Unified CM can keep these values in a **CMR** (call management record), one for each phone. This is disabled by default: enable the service parameter **Call Diagnostics Enabled**.
 
 With 20 ms of voice in each packet, a phone sends **50 packets per second** (chapter 12). This gives a quick check:
 
@@ -56,6 +61,7 @@ Phone A sent, and B received everything: the direction A to B is good. B sent 15
 | **Firewall or access list** | SIP allowed, UDP ports of the media blocked in one direction | Allow the RTP port range |
 | **NAT** | A private address in the `c=` line of the SDP | Correct the address on the border element |
 | **Wrong interface on CUBE** | The `c=` line shows an address of the other side | `bind media` on the right dial peer or tenant |
+| **Bound interface changed** during calls | They become one-way when it is shut down or its address changes | Change it when no call is in progress |
 | **Direction in the SDP** | `sendonly`, `recvonly` or `inactive`, often after a hold | See chapters 24 and 25 |
 
 In order:
@@ -74,9 +80,11 @@ Leg to provider     tx:1502/240320  rx:0/0
 
 The phone's packets enter and leave toward the provider. Nothing comes back **from the provider**. Next, look at the address that CUBE announced to the provider, then at the firewall outside.
 
-> **Exam trap.** `show voip rtp connections` lists a connection, so the ports are allocated. Only the counters prove that packets flow.
+> **Exam trap.** `show voip rtp connections` lists a connection, so the ports are allocated. Only the counters prove that packets flow, and `tx` proves only that CUBE sent them. If a route is missing, they can follow the default route and be lost while `tx` rises.
 
-**When both sides wait.** A call arrives from the provider and is forwarded back to the PSTN through the same provider. Nobody hears anything, although normal calls work. Some providers send no media before they receive some. On a normal call, the phone speaks first. Here, no phone is left in the media path, and each side waits for the other. Cisco's answer is a **software MTP** on the trunk: Unified CM's MTP can send dummy packets that start the flow (MTP: chapter 44).
+**Wrong source.** In a call with sound in both directions, IOS XE drops the RTP that comes from an address or a port that the signaling didn't negotiate. This check can't be turned off; for SIP, `nat force-on` makes an exception. A capture outside CUBE then shows packets that CUBE doesn't relay. Compare their source with the SDP of the sender.
+
+**When both sides wait.** A call arrives from the provider and is forwarded back to the PSTN through the same provider. Nobody hears anything, although normal calls work. Some providers send no media before they receive some. On a normal call, the phone speaks first. Here, no phone is left in the media path, and each side waits for the other. Cisco's answer is a **software MTP** on the trunk: Unified CM's MTP can send dummy packets that start the flow (MTP: chapter 44). A hardware MTP can't, and the call must use G.711 from end to end.
 
 <!-- section: choppy-audio | objectives: 6.1.2 -->
 ## Choppy audio: loss, jitter, delay
@@ -88,7 +96,7 @@ The phone's packets enter and leave toward the provider. Nothing comes back **fr
 | Usual cause | Full queue, errors on a link, bad Wi-Fi | Queues that fill and empty | Distance, VPN, detour |
 | Target | 1 % at most | Less than 30 ms | Less than 150 ms suits most uses |
 
-Loss and jitter targets: a Cisco troubleshooting note. Delay: ITU-T Recommendation G.114, which also sets 400 ms as the planning limit.
+Loss and jitter targets: a Cisco troubleshooting note. Delay: ITU-T Recommendation G.114, which also sets 400 ms as the planning limit. The delay is a sum: codec, filling of the packet, links, queues and jitter buffer.
 
 **The jitter buffer** changes the problem. The receiver keeps some milliseconds of sound in reserve and plays it at a regular rate. Small variations disappear, but the reserve adds delay. A packet that arrives after its turn is **thrown away**. For the listener, strong jitter becomes loss.
 
@@ -131,7 +139,7 @@ Then look at the interfaces of the path:
 | Bad only on Wi-Fi | Weak signal, interference, roaming |
 | Bad on one computer only | CPU load, headset, VPN |
 
-A counter is useful only if it **moves**: note it, make a call, read it again.
+A counter is useful only if it **moves**: note it, make a call, read it again. On CUBE, loss and jitter stay at 0 without `media statistics` under `voice service voip`: this 0 proves nothing.
 
 Chapter 63 shows how to configure and read the priority queue.
 
@@ -162,7 +170,7 @@ Even 1 % of loss can be seen in a picture if nothing corrects it. The endpoints 
 | **FEC** (forward error correction) | Redundant data rebuilds the lost packets | More bandwidth, no waiting |
 | **Retransmission** | The lost packet is sent again | More delay: fits shared screens with few frames per second |
 
-> **Exam trap.** A blurred picture isn't proof of loss. The endpoint may have adapted correctly to a narrow link. Compare: a **damaged** picture suggests lost packets, a **soft but clean** picture suggests bandwidth.
+> **Exam trap.** A blurred picture isn't proof of loss. The endpoint may have adapted correctly to a narrow link. Compare: a **damaged** picture suggests lost packets, a **soft but clean** picture suggests bandwidth. A low resolution is also normal for a small picture, in a grid or beside shared content.
 
 Perfect sound and a bad picture during congestion: the QoS design works as intended (chapter 14). If the picture never appears, it isn't an artifact: read the `m=video` line (chapter 24).
 
@@ -172,8 +180,8 @@ Perfect sound and a bad picture during congestion: the QoS design works as inten
 You can't capture inside the Webex network. The **Troubleshooting** page of Control Hub gives the loss, the jitter and the latency of a call, hop by hop: from the user to the cloud, and from the cloud to the other side.
 
 - **Webex Calling.** If no media passed, the page says which side sent nothing. "Webex isn't receiving media from the Local Gateway" sends you to your own gateway.
-- **Meetings.** Loss in the **sending** direction of one participant is heard by **everybody**. Loss in the **receiving** direction of one participant bothers only that person.
-- **Transport.** Media should use **UDP**. If the page shows **TCP**, a firewall probably blocks the UDP ports. The meeting works, but the delay increases.
+- **Meetings.** Loss in the **sending** direction of one participant is heard by **everybody**. Loss in the **receiving** direction of one participant bothers only that person. The **end-to-end** loss is measured after concealment, so a good value can hide a bad connection: read the two directions too.
+- **Transport.** Media should use **UDP**. If the page shows **TCP**, a firewall probably blocks the UDP ports. The meeting works, but the delay increases. **Webex Calling has no such fallback**: its media never uses TCP, so with UDP blocked, the calls have no sound.
 - **Several users of one site** at the same time: site network or internet access. One user on Wi-Fi: that user's connection.
 
 > **Exam tip.** The latency of Control Hub for a Webex Calling hop is a **round trip**. The 150 ms of G.114 is **one way**. Don't compare them directly.
@@ -187,4 +195,4 @@ You can't capture inside the Webex network. The **Troubleshooting** page of Cont
 - Jitter becomes loss when it exceeds the buffer. Delay disturbs the conversation, not the words.
 - Good entry and bad exit: the fault is in that device.
 - Missing P-frames: stripes and blocks. Missing I-frame: frozen picture. Low bandwidth: blurred picture.
-- Webex media on TCP: check the UDP ports of the firewall.
+- Webex meeting on TCP, or Webex Calling without sound: check the UDP ports of the firewall.

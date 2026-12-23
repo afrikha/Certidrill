@@ -15,7 +15,7 @@ dial-peer voice 200 voip
  voice-class codec 10
 ```
 
-The number is the rank: 1 is the first choice. Note the spelling: `voice class codec` creates the list, and `voice-class codec` applies it to a dial peer. The inbound and outbound dial peers can have different lists. Such a list is for audio only.
+The number is the rank: 1 is the first choice. Note the spelling: `voice class codec` creates the list, and `voice-class codec` applies it to a dial peer. The inbound and outbound dial peers can have different lists. With a list, CUBE can't change the packetization, the amount of voice in each packet.
 
 > **Exam trap.** A new dial peer without any codec command isn't "open to everything". It accepts G.729 only. If the provider offers only G.711, the call fails, although the routing is right.
 
@@ -36,6 +36,8 @@ G.722 disappears, because it isn't in the outbound list. The two others keep the
 
 **offer-all.** With `voice-class codec 10 offer-all`, CUBE offers all the codecs of the outbound list, even those that the caller didn't offer. Then the provider can choose a codec that the caller doesn't have, and CUBE needs a **transcoder** to convert the audio (chapter 44). The keyword concerns calls with **early offer**, where the SDP is in the first INVITE. In a delayed-offer call, there is nothing to filter: CUBE offers all the codecs of the list.
 
+**transparent.** With `codec transparent` in the list, CUBE passes the received offer without filtering it. It still filters the answer.
+
 | Requirement | Configuration |
 | --- | --- |
 | One codec for the whole trunk | `codec g711ulaw` |
@@ -54,6 +56,8 @@ dial-peer voice 200 voip
  session protocol sipv2
  dtmf-relay rtp-nte sip-kpml
 ```
+
+The SIP keywords of `dtmf-relay` appear only after `session protocol sipv2`.
 
 | Keyword | Path of the digit | Remark |
 | --- | --- | --- |
@@ -77,7 +81,7 @@ The first is **in-band**, in the media. The others are **out-of-band**, in the s
 
 **Double digits.** In the second case, CUBE could send the digit twice: once in RTP, once in SIP. The command `dtmf-relay rtp-nte digit-drop` on the inbound dial peer removes the RTP events, and only the out-of-band digit leaves.
 
-**Tones in the audio.** To turn a sound into an event, CUBE needs the signal processors of a transcoder. The codec must be G.711, because a compressed codec damages the tones, and `digit-drop` must not be configured.
+**Tones in the audio.** To turn a sound into an event, CUBE needs the signal processors of a transcoder. The codec must be G.711, because a compressed codec damages the tones, and `digit-drop` must not be configured on either dial peer.
 
 **Payload type.** The named events have a payload type number in the SDP. If the two sides use different numbers, digits can get lost although both chose `rtp-nte`. Set the number with `rtp payload-type nte`, or allow a different number in each direction with `voice-class sip asymmetric payload dtmf`.
 
@@ -129,7 +133,7 @@ With preferences, the lowest value is tried first. With `hunt-scheme round-robin
 | `404`, `500`, `503` | Yes |
 | `480`, `486`, `600` (unavailable, busy) | No: the call ends |
 
-If the user is busy, another server would find the same busy user. To stop earlier, for example on 404, add `huntstop 1 resp-code 404` to the group. If all servers fail, the router goes to the next dial peer that matches.
+If the user is busy, another server would find the same busy user. To stop earlier, for example on 404, add `huntstop 1 resp-code 404` to the group. In this case, as when all the servers fail, the router goes to the next dial peer that matches.
 
 All servers of a group must be reachable from the interface to which the dial peer is bound. For servers in two different networks, use two dial peers.
 
@@ -144,7 +148,7 @@ Without monitoring, CUBE learns that a server is dead only when a call fails the
 | `down-interval` | 30 seconds | Between two OPTIONS while it is down |
 | `retry` | 5 | Failures before the state changes to down |
 
-**What counts as a failure:** no answer, `503 Service Unavailable` and `505 Version Not Supported`. Any other answer, even `400` or `404`, proves that the destination is alive.
+**What counts as a failure**, according to Cisco's IOS guide: no answer, `503 Service Unavailable` and `505 Version Not Supported`. Any other answer, even `400`, is valid: the destination is alive.
 
 There are two forms. The simple one watches the only target of a dial peer:
 

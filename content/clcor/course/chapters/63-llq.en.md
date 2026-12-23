@@ -95,9 +95,10 @@ Rules for combining commands:
 - If the priority class has no limit, IOS XE rejects `bandwidth` in the other classes: nothing can be guaranteed. Give the priority class a limit, or use `bandwidth remaining`, which only shares what is left.
 - The classes with `bandwidth` must all use the same unit: kbps or percent. The unit of `priority` can be different.
 - On IOS XE, the priority and bandwidth percentages can't add up to more than 99 percent of the interface.
+- `class-default` can't be a priority class.
 - If two classes have `priority` without levels, both feed **one** priority queue. A burst of video then delays voice. In Cisco's collaboration design, video stays in a `bandwidth` class.
 
-> **Exam trap.** `bandwidth` is a minimum, not a maximum: a class can use more when the others are quiet.
+> **Exam trap.** `bandwidth` is a minimum, not a maximum: a class can use more when the others are quiet. The rate of `priority` isn't lost either: with few calls, the other classes use what voice leaves.
 
 <!-- section: priority-size | objectives: 6.4.1 -->
 ## How much for the priority queue?
@@ -152,7 +153,7 @@ interface GigabitEthernet0/0/1.100
 
 > **Exam trap.** With a flat policy on this 1-Gbps interface, `priority percent 12` means 12 percent of the interface, so 120 Mbps, not 12 percent of the 20-Mbps service. The limit no longer protects anything.
 
-The other end needs the same work. If only the branch hears bad audio, look at the output policy of the **head office** router: it sends the voice that the branch receives.
+The other end needs the same work. A head office that sends to several branches needs one shaper for each branch, at the rate of that branch, with its own LLQ. With a single shaper at the rate of the head office, the provider still drops what exceeds the service of a branch. If only the branch hears bad audio, look at the output policy of the **head office** router: it sends the voice that the branch receives.
 
 <!-- section: verify-diagnose | objectives: 6.4.1 -->
 ## Checking the policy and finding the fault
