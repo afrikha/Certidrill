@@ -33,7 +33,7 @@ Two behaviors explain most odd results.
 
 **The first request says little.** The automatic connectivity check of Windows carries only `Microsoft NCSI`. The controller then answers "Microsoft-Workstation". A later HTTP request can refine this type. The type of a client can therefore change during its first minutes.
 
-The order of priority is OUI, then DHCP, then HTTP. A client that was classified with a richer combination, for example DHCP and HTTP, keeps its result.
+The order of priority is OUI, then DHCP, then HTTP. A client that was classified with a richer combination, for example DHCP and HTTP, keeps this result when it comes back with DHCP only.
 
 <!-- section: enable | objectives: 6.1.1 -->
 ## Turning classification on
@@ -63,7 +63,7 @@ Device Classification Information:
 
 The protocol map tells which sources spoke. Here the controller saw the OUI and DHCP, and no HTTP. The data arrived, but no known profile matches. This isn't a transport problem.
 
-For a device that Cisco doesn't know, you can load your own rules in a file that must be named `dc_user_profiles.XML`. Devices that were already classified keep their old type until they reconnect. If an old result stays, use `clear wireless client device cache`, then let the client join again.
+For a device that Cisco doesn't know, you can load your own rules in a file that must be named `dc_user_profiles.XML`. Each new file **erases** all the older user profiles, so it must contain the complete set of rules. No restart is needed. Devices that were already classified keep their old type until they reconnect. If an old result stays, use `clear wireless client device cache`, then let the client join again.
 
 <!-- section: native-policy | objectives: 6.1.1 -->
 ## Native profiling: a policy without ISE
@@ -108,6 +108,8 @@ The class map can compare the device type, the user name, the user role, the OUI
 
 A **parameter map** of type `attribute-to-service` can replace the class map. One table then ties several filters (device type, MAC address, user name) to service templates, each with a precedence.
 
+With several policies, the controller uses the **first match**: put the specific rule before the general one.
+
 To check, `show wireless client device summary` lists the classified clients. In the client details, the section of the local policies names the service template that was applied. `show class-map type control subscriber name` counts hits and misses.
 
 <!-- section: switching-modes | objectives: 6.1.1 -->
@@ -119,7 +121,7 @@ The controller must see DHCP and HTTP, or a copy, and it must be the one that au
 | --- | --- |
 | Local mode | Works; the policy profile has central switching |
 | FlexConnect, central authentication, local switching | Native and RADIUS profiling work |
-| The same AP in **standalone** mode | Profiling stops |
+| The same AP in **standalone** mode | Profiling stops, and no new client can connect |
 | FlexConnect, **local authentication** and local switching | Not supported for native profiling |
 
 In the last case, a connected AP still sends a copy of the DHCP packets to the controller. You may therefore see a device type on the screen. But the access point authenticated the client, so the type can't be used in a local policy or in a rule of RADIUS profiling.
@@ -156,7 +158,7 @@ WLC-1(config-wireless-policy)# no shutdown
 | `http-tlv=` | The User-Agent; a new value causes a new accounting packet |
 | `dc-profile-name=`, `dc-device-name=` | What the controller itself concluded |
 
-`dot11-tlv-accounting` (IOS XE 17.10.1 and later) adds device analytics: model, firmware or operating system version. Cisco documents it for **Apple, Intel and Samsung** devices, with 802.11ac Wave 2 or 802.11ax access points. ISE stores it in the dictionary **WiFi_Device_Analytics**.
+`dot11-tlv-accounting` (IOS XE 17.10.1 and later, with ISE 3.3 or later) adds device analytics: model, firmware or operating system version. Cisco documents it for **Apple, Intel and Samsung** devices, with 802.11ac Wave 2 or 802.11ax access points. ISE stores it in the dictionary **WiFi_Device_Analytics**. For this use, Cisco's procedure leaves the **Endpoint Attribute Filter** of the ISE profiler off: when it is on, the profiler keeps only the allowed attributes and discards the others.
 
 The profile details show in one place whether the data can leave:
 
@@ -179,7 +181,7 @@ WLAN Local Profiling
 3. An authorization rule uses the result: the endpoint policy, an endpoint identity group or an analytics attribute.
 4. The profiler sends a **CoA**, because the client was authorized before ISE knew its type.
 
-The fourth point decides many questions. The global **CoA Type** of the profiler is **No CoA** by default. ISE then learns the right type, but the client keeps its first access until its next authentication. For wireless clients, choose **Reauth**. With **Port Bounce**, there is no port to bounce: ISE ends the wireless session. The controller must accept the CoA (`aaa server radius dynamic-author`, chapter 62).
+The fourth point decides many questions. The global **CoA Type** of the profiler is **No CoA** by default. ISE then learns the right type, but the client keeps its first access until its next authentication. For wireless clients, choose **Reauth**. With **Port Bounce**, there is no port to bounce: ISE ends the wireless session. A profiling policy can have its own CoA type, which wins over the global one, except when the global type is No CoA. If the global type is Reauth or Port Bounce, the ISE guide asks for **No CoA** in the policies of mobile devices that register with BYOD, so that a CoA doesn't break their registration. The controller must accept the CoA (`aaa server radius dynamic-author`, chapter 62).
 
 The live log of a healthy client shows this sequence:
 

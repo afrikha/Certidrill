@@ -57,12 +57,17 @@ WLC-1(config-wireless-policy)# vlan 80
 WLC-1(config-wireless-policy)# no shutdown
 ```
 
-Two details are often forgotten:
+Some details are often forgotten:
 
 - **The key of the CoA.** Since 17.4, configure it explicitly. Use the shared secret of the RADIUS server: on ISE, both are the same by default.
 - **The policy tag.** The default policy tag maps only WLAN IDs 1 to 16. The WLAN above has ID 21, so it needs a tag of its own.
+- **The VLAN.** Set it in the policy profile. Without a VLAN there or from ISE, the guide gives the management VLAN in one place and VLAN 1 in another: neither is for visitors.
+- **No RADIUS load balancing.** Cisco's note says that CWA doesn't work if the controller itself balances the requests between several servers (no corrected release is given). Without `load-balance`, the group can keep two ISE nodes, and each one is a CoA client.
+- **The service port.** RADIUS and CoA can use it since 17.6.1. The CoA client then needs its VRF: `client 10.20.1.21 vrf Mgmt-intf server-key ExampleSharedSecret`.
 
 **No certificate is needed on the controller.** The browser sees only the certificate of the ISE portal. The controller needs one only if it intercepts HTTPS, which Cisco doesn't recommend: more processor load, and a certificate error anyway.
+
+**With a guest anchor**, the foreign controller sends the MAB request and the accounting. The anchor applies the redirect ACL to the traffic. The ACL must exist on both controllers with the same name. The policy profile of the anchor is the same as the foreign one, with two differences: **Export Anchor** is enabled, and there is no accounting list.
 
 <!-- section: redirect-acl | objectives: 6.2.1 -->
 ## The redirect ACL
@@ -85,7 +90,7 @@ WLC-1(config-ext-nacl)# permit tcp any any eq 80
 
 - **ISE on port 8443 only.** Many examples exempt all traffic to ISE. Cisco's note warns that guests could then reach the administration interface of ISE.
 - **HTTP only.** An ACL that ends with `permit ip any any` also redirects HTTPS, and the visitor sees certificate errors.
-- **Real filtering is elsewhere.** To limit a client before login, assign a restrictive ACL, then let ISE replace it with a per-user ACL after login.
+- **Real filtering is elsewhere.** To limit a client before login, Cisco's note advises a restrictive ACL, replaced by a per-user ACL after the login. The same note asks you not to configure an ACL in the policy profile.
 - **IPv6.** ISE returns one redirect ACL in an authorization profile, IPv4 or IPv6. For clients with both, the guide recommends a default IPv6 ACL that denies everything.
 
 > **Exam trap.** "The redirect ACL has `deny` for ISE, so guests can't reach the portal" is wrong. The `deny` is what lets them reach it.
@@ -105,7 +110,7 @@ What changes, and what doesn't:
 
 - **The meaning is inverted on the access point.** With `central-webauth`, the controller converts each `permit` to `deny` and each `deny` to `permit` when it pushes the ACL. Write the ACL once, with the logic of the controller. Don't invert it yourself.
 - **No object group.** The inversion isn't done for an ACL that contains an object group. The redirection can then fail.
-- **Both directions.** Write the lines to ISE and from ISE.
+- **Both directions.** Write the lines to ISE and from ISE. In local mode, the return lines aren't always necessary. Here they are: the ACL ends with an implicit deny.
 - **The controller still redirects.** The access point sends the HTTP packets that must be redirected inside CAPWAP, and the controller answers. The HTTP service of the controller is therefore needed here too.
 - **The right profile.** The flex profile must be the one of the site tag of the access point.
 
@@ -134,7 +139,7 @@ The order matters because the first match wins. After the CoA, the client sends 
 
 **A condition on the SSID.** The controller puts the SSID in the Called-Station-ID attribute, together with the MAC address of the access point. A rule that says "equals VISITORS" never matches. Use **contains**.
 
-**No VLAN change at the end.** Cisco advises against a new VLAN in the final Access-Accept. The client already has an IP address, and nothing on the network can force it to ask for another one. Give the final rule an ACL, and keep visitors in one VLAN from the start.
+**No VLAN change at the end.** Cisco advises against a new VLAN in the final Access-Accept. The controller can apply it: it disassociates the client, which should then send a new DHCP request, and the client details show `Vlan Override after L3 Auth`. But the network can't make every device renew its address reliably, so the result depends on the device. The portal option **VLAN DHCP Release** works for Windows devices only. Give the final rule an ACL, and keep visitors in one VLAN from the start.
 
 <!-- section: self-registration | objectives: 6.2.1 -->
 ## The self-registration portal
@@ -144,9 +149,11 @@ With this portal, the login page has a link to a form. The visitor creates the a
 | Need | Portal or guest type setting | Effect |
 | --- | --- | --- |
 | Only people in the building | **Registration code** | The form needs a code shown at the desk |
-| A host confirms each visitor | **Require guests to be approved** | No login before the approval |
+| Only some organizations | Allowed or blocked **email domains** | The form refuses the other addresses |
+| A host confirms each visitor | **Require guests to be approved** | No login before the approval. The request goes to fixed sponsor addresses or to the **person being visited** |
 | A real phone number or address | Send the credentials by **SMS** or **email** | The password isn't shown on the screen |
-| Access for one day | The **guest type** and the account duration | ISE returns the remaining time as a session timeout |
+| Access for one day | The **guest type** and the validity of the account | ISE returns the remaining time as a session timeout |
+| No password to type | Direct login from the **success page** | A Login button replaces the login page |
 | No portal tomorrow | **Register the device automatically**, with a rule on the endpoint group | The MAC address is known: access without the page |
 
 Two of these settings have a consequence for the time before login:
@@ -154,7 +161,7 @@ Two of these settings have a consequence for the time before login:
 - If the password arrives **by email**, the visitor must be able to read the email without this network, for example over the mobile network. SMS avoids the problem.
 - If a sponsor must approve, the client waits in Web Auth Pending. It isn't kept there forever: for CWA, the controller removes the client after **three times the init-state timeout plus five seconds**. With 120 seconds, that is 365 seconds. The visitor then associates again and logs in with the approved account.
 
-For the last line of the table, add a rule above the redirect: endpoint group **GuestEndpoints** gives guest access. A phone that uses a new random MAC address is unknown to this group, and sees the portal again.
+For the last line of the table, add a rule above the redirect: endpoint group **GuestEndpoints** gives guest access. The guest type sets the maximum number of devices: at the limit, automatic registration removes the oldest one. A phone that uses a new random MAC address is unknown to this group, and sees the portal again.
 
 > **Exam trap.** "Self-registered" doesn't mean "no account". There is an account, with an owner and an end date. If the requirement is only to accept conditions, the answer is a **hotspot** portal.
 
