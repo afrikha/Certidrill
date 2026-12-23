@@ -3,36 +3,39 @@ objective: "1.4.1"
 type: single
 difficulty: 2
 status: draft
+shuffle: false
 stem:
   en: |
-    Two VXLAN EVPN sites share a stretched subnet. Each site announces host routes to the external network with OSPF, so that users enter at the site of each server. Server 10.50.4.17 is in Site A, but half of its users enter through Site B.
+    A company has four pairs of VXLAN EVPN sites. The two sites of each pair are joined with Multi-Site and share stretched subnets. Where host routes are announced, users must enter at the site of each server. No border leaf filters the host routes that its site has learned from the other site.
 
-    Based on the exhibit, what is missing in the design?
+    Based on the exhibit, in which pair must the design add this filter?
 exhibits:
   - id: ex1
-    title: { en: "Route table of an external router" }
+    title: { en: "Announcements toward the external routers" }
     body: |
       ```text
-      Prefix             Protocol   Next hop         Cost
-      10.50.4.0/24       OSPF       Border Site A    20
-                                    Border Site B    20
-      10.50.4.17/32      OSPF       Border Site A    20
-                                    Border Site B    20
+      Pair   Protocol                    Announced by each site
+      1      eBGP, one AS per site,      Prefixes and host routes
+             default path selection
+      2      OSPF, same cost             Prefixes and host routes
+      3      OSPF, same cost             Prefixes only
+      4      eBGP, one AS per site,      Prefixes only
+             default path selection
       ```
 body:
   options:
-    - { id: a, text: { en: "In each site, host routes for the subnets that aren't stretched as well" } }
-    - { id: b, text: { en: "In each site, a filter for the host routes learned from the other site" } }
-    - { id: c, text: { en: "In each site, the anycast gateway of the stretched subnet on all the leaves" } }
-    - { id: d, text: { en: "In each site, the prefix of the stretched subnet with the same OSPF cost" } }
+    - { id: a, text: { en: "Pair 1" } }
+    - { id: b, text: { en: "Pair 2" } }
+    - { id: c, text: { en: "Pair 3" } }
+    - { id: d, text: { en: "Pair 4" } }
 answer: { optionId: b }
 explanation:
   correct:
-    en: "Site B has learned the host route of the server from Site A, and it announces this route to the external network too. Each site must announce only the hosts that it has discovered locally. The filter is optional with BGP, because the route from the remote site has a longer AS path, but it's necessary with the other routing protocols."
+    en: "Each site learns the host routes of the other one through Multi-Site. With OSPF, it announces them to the external routers at the same cost as the site of the server, so users can enter at the wrong site. Each site must announce only the hosts that it has discovered locally. Cisco's paper requires the filter with a protocol other than BGP."
   options:
-    a: { en: "A subnet that exists in one site needs only its prefix. The entry point of this server wouldn't change." }
-    c: { en: "The gateway serves the traffic that the servers send. It doesn't choose the entry of the users." }
-    d: { en: "The host routes are more specific than the prefix, so the external network would still use them." }
+    a: { en: "The filter is optional with BGP. The host route from the remote site has a longer AS path, so the external routers prefer the site of the server." }
+    c: { en: "This pair announces no host routes, so there is nothing to filter." }
+    d: { en: "This pair announces no host routes either. Its users can enter at both sites, with or without a filter." }
 references:
   - title: "Cisco VXLAN Multi-Site and Service Node Integration - Cisco"
     url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-vxlan-multi-site-and-service-node-integration.html
