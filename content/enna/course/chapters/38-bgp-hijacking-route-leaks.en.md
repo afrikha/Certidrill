@@ -100,9 +100,9 @@ V*>  203.0.113.0/24   192.0.2.1                0             0 64501 64500 i
 I*   203.0.113.0/25   192.0.2.9                0             0 64510 i
 ```
 
-By default, [IOS XE doesn't choose an Invalid route](https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_bgp/configuration/xe-16/irg-xe-16-book/bgp-origin-as-validation.html) as best path: the second line has no `>`. This protects the traffic that R1 sends. It doesn't protect your prefix in networks that don't validate.
+R1 doesn't choose the Invalid route as best path: the second line has no `>`. Cisco's documents disagree on the [default behavior of IOS XE](https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_bgp/configuration/xe-16/irg-xe-16-book/bgp-origin-as-validation.html), so check it in your release; `bgp bestpath prefix-validate allow-invalid` explicitly accepts these routes. The rejection keeps the /25 out of R1's own routing table, no more. Networks that don't validate still use it, and if R1's provider is one of them, R1's traffic is diverted there.
 
-> **Exam trap.** RPKI origin validation doesn't stop a route leak. To prevent leaks, networks filter by customer and peer, or use the BGP roles of [RFC 9234](https://www.rfc-editor.org/rfc/rfc9234), which mark a route as "only to customer".
+> **Exam trap.** RPKI origin validation doesn't stop a route leak. To prevent leaks, networks filter by customer and peer, or use the BGP roles of [RFC 9234](https://www.rfc-editor.org/rfc/rfc9234), which mark a route as "only to customer" (OTC). A route that arrives **from a customer** with this mark is a leak and isn't used.
 
 <!-- section: diagnosis-updates | objectives: 3.4.3 -->
 ## Diagnosing three events
@@ -148,7 +148,7 @@ Intention isn't visible in the data. Report the facts: which origin, which path,
 The responses differ:
 
 - **Hijack**: contact the providers of the wrong origin, so that they filter the announcement, and your own providers. For an exact prefix larger than /24, announcing more-specific prefixes brings the traffic back, but the ROA must authorize them first.
-- **Leak**: contact the leaking AS and the provider that accepted its routes. Changing your ROA has no effect. If you leaked the routes yourself, correct the outbound filter to your providers: only your own prefixes and those of your customers.
+- **Leak**: contact the leaking AS and the provider that accepted its routes. Changing your ROA has no effect. If you leaked the routes yourself, correct the outbound filter to your providers: only your own prefixes and those of your customers. On the provider's side, a [maximum-prefix limit](https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/25160-bgp-maximum-prefix.html) closes the session of a customer that suddenly sends too many routes.
 - **In both cases**, follow the correction: withdrawals of the wrong route, then the former path for all monitors.
 
 <!-- section: key-points -->

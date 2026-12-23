@@ -26,13 +26,13 @@ The [BGP alert page](https://docs.thousandeyes.com/product-documentation/tests/b
 
 | Condition | It triggers on | Typical use |
 | --- | --- | --- |
-| **Reachability** | A percentage above or below a value | Prefix withdrawn, provider outage |
+| **Reachability** | A percentage above or below a value | Prefix withdrawn, provider outage; above 0 % for a prefix that nobody should announce (squatting) |
 | **Path Changes** | A number of AS path changes in a round | Route flapping, instability |
 | **Prefix** | A prefix in or not in a list | Limit the rule to one prefix |
 | **Covered Prefix** | A more-specific prefix that exists, is in or is not in a list | More-specific hijack |
 | **BGP Origin** | The origin AS in or not in a list | Hijack with a wrong origin |
 | **Any BGP Hop** | An AS present anywhere in the path | Unwanted transit, leak |
-| **No BGP Hop** | An AS that must be absent from the whole path | Policy: never through this AS |
+| **No BGP Hop** | An AS that must be absent from the whole path | Policy on an AS; to detect a path **through** it, **Any BGP Hop** is clearer |
 | **BGP Hop #** | The AS at a position from the origin or the monitor | Wrong upstream provider |
 | **Path** | A match, or not, with a regular expression | A whole expected path |
 | **Path Length** | A number of ASes above a value | Detour, leak |
@@ -54,7 +54,7 @@ In a BGP test, the covered prefixes that are found are compared **only** with th
 | You never announce a more-specific prefix | **Covered Prefix** exists |
 | You announce two known /25 for load sharing | **Covered Prefix** not in the list of these two |
 
-Only BGP tests supply covered prefix data. Don't assign a rule with this condition to another test that collects BGP data, such as agent-to-server. Add a separate BGP test for the prefix, with its own rule.
+Only BGP tests supply covered prefix data. Don't assign a rule with this condition to another test that collects BGP data, such as agent-to-server. Add a separate [BGP test](https://docs.thousandeyes.com/product-documentation/tests/bgp-tests/monitoring-a-single-prefix) for the prefix, with **Include covered prefixes** enabled and its own rule.
 
 > **Exam trap.** "Covered Prefix exists" is right only if you announce no more-specific prefix yourself. With legitimate /25 routes, this rule stays active all the time; use **not in**.
 

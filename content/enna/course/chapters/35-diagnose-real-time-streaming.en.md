@@ -22,7 +22,7 @@ What users say points to a metric, but doesn't prove it:
 | "The sound is jumbled" | PDV or jitter, then discards |
 | "I can't join the meeting" | Signaling and web access, not the media path |
 
-Cisco's [QoS best practices](https://www.cisco.com/en/US/technologies/tk543/tk759/technologies_white_paper0900aecd80295aa1.pdf) give the usual targets for voice and for interactive video: at most **150 ms** of one-way delay, **30 ms** of jitter and **1 %** of loss. An alert threshold follows your own baseline (chapters 12 and 41).
+Cisco's [QoS best practices](https://www.cisco.com/en/US/technologies/tk543/tk759/technologies_white_paper0900aecd80295aa1.pdf) give the usual targets for voice and video: at most **150 ms** of one-way delay, **30 ms** of jitter and **1 %** of loss. An alert threshold follows your own baseline (chapters 12 and 41).
 
 > **Exam trap.** The 150 ms target is a one-way delay. An agent-to-server test and an Endpoint Agent test measure a round trip. A round trip of 180 ms doesn't break the target by itself.
 
@@ -41,7 +41,7 @@ Two points follow from the way a meeting service works.
 
 **The media server isn't the web address.** In [Webex Meetings](https://docs.thousandeyes.com/solution-guides/monitoring-applications-and-services/monitoring-webex-meeting-with-epa), the site address leads to the web zone, which serves scheduling and joining. Audio and video go to a media server in the meeting zone, often in another location. An HTTP server test to the site address explains "I can't join". It says nothing about choppy audio.
 
-**The media server changes.** It depends on the user's location and connection. That's why a [dynamic test](https://docs.thousandeyes.com/product-documentation/end-user-monitoring/viewing-data/endpoint-agent-dynamic-tests-view) detects the destination instead of using a fixed target. One agent can have several destinations in the same interval, so the timeline counts measurements, not agents.
+**The media server changes.** It depends on the user's location and connection. That's why a [dynamic test](https://docs.thousandeyes.com/product-documentation/end-user-monitoring/viewing-data/endpoint-agent-dynamic-tests-view) detects the destination instead of using a fixed target. One agent can have several destinations in the same interval, so the timeline counts measurements, not agents. In the **Table** tab, grouping by agent aggregates these destinations; group by agent and destination IP to find one bad server.
 
 > **Exam trap.** A green HTTP server test to the meeting site and poor audio aren't a contradiction. The two results describe two different servers.
 
@@ -139,7 +139,7 @@ The comparison is conclusive only on a network whose QoS policy you know, not ac
 ## Key points
 
 - Late packets are lost packets for a call. Loss happens in the network, discards happen at the de-jitter buffer.
-- Voice and interactive video targets: 150 ms one way, 30 ms jitter, 1 % loss.
+- Voice and video targets: 150 ms one way, 30 ms jitter, 1 % loss.
 - MOS ranks the calls; loss, discards, latency and PDV give the cause.
 - A web test to the meeting site doesn't measure the media server. A dynamic test follows the real destination during the meeting.
 - Walk outwards from the device: signal, gateway, VPN, then the path. The first segment with the full loss is the suspect.

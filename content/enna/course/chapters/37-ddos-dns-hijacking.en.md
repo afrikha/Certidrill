@@ -14,7 +14,7 @@ An attack exhausts one resource. The layer that fails tells you which.
 Some mechanisms are worth knowing:
 
 - **Amplification.** The attacker sends small requests to open DNS or NTP servers, with the victim's address as the spoofed source. The large answers go to the victim. [NIST SP 800-189](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-189.pdf) speaks of a multiplication of the traffic by 50 or more.
-- **SYN flood.** It targets the [backlog of half-open connections](https://www.rfc-editor.org/rfc/rfc4987), not the bandwidth. A link at 10 % load doesn't exclude an attack.
+- **SYN flood.** It targets the [backlog of half-open connections](https://www.rfc-editor.org/rfc/rfc4987), not the bandwidth. A link at 10 % load doesn't exclude an attack. A common defense is **SYN cookies**: the server keeps no state until the client completes the handshake.
 - **Side effects.** A saturated link can also lose routing packets and drop an adjacency. A BGP or OSPF failure can be the consequence of the flood, not the cause.
 
 > **Exam trap.** A clean path visualization doesn't exclude a DDoS attack. It excludes a volumetric one at that moment. For the two other kinds, look at the connect errors, the wait time and the HTTP codes.
@@ -63,12 +63,13 @@ The defense changes the data as well. Recognize it, or you will diagnose a secon
 | Measure | Effect in the tests |
 | --- | --- |
 | **Scrubbing by BGP diversion**: a provider announces the prefix, cleans the traffic and sends it back | New AS in the path or new origin AS; path changes; often more latency; loss and availability recover |
-| **Remotely triggered black hole** by destination | All traffic to the attacked address is dropped upstream: 100 % loss to this address, while the rest of the site recovers |
+| **Remotely triggered black hole** by destination | All traffic to the attacked address is dropped upstream: 100 % loss to this address, while the rest of the site recovers. The well-known [BLACKHOLE community](https://www.rfc-editor.org/rfc/rfc7999) 65535:666 requests it |
+| Black hole [by source](https://www.rfc-editor.org/rfc/rfc5635), with uRPF | All traffic from the chosen addresses is dropped, whatever its target |
 | **BGP Flowspec** | Upstream routers drop only the described traffic; the path doesn't need to change |
 
 With a diversion, three checks tell you whether it works:
 
-1. **BGP view**: do all monitors now see the path through the mitigation provider? Some monitors with the old path mean that part of the traffic still arrives directly.
+1. **BGP view**: do all monitors now see the path through the mitigation provider? Some monitors with the old path mean that part of the traffic still arrives directly, for example because the company still announces the same prefix itself.
 2. **RPKI status**: if the provider originates the prefix from its own AS, a ROA must authorize it. Otherwise the announcement is Invalid, and networks that filter reject it. [RFC 9319](https://www.rfc-editor.org/rfc/rfc9319) recommends to create this ROA in advance, because the RPKI spreads more slowly than BGP.
 3. **Network and HTTP views**: have loss and availability recovered? Accept the higher latency during the attack, and set a temporary threshold if necessary.
 
@@ -138,11 +139,11 @@ A different address isn't always an attack:
 | --- | --- |
 | CDN or geographic load balancing | Addresses vary by region and belong to your provider's known ranges |
 | Planned migration | A change record; old and new addresses coexist until the TTL expires |
-| Split DNS | Internal resolvers return private addresses by design |
+| Split DNS | Internal resolvers return private addresses by design: the answer depends on [the source of the query](https://www.rfc-editor.org/rfc/rfc9499) |
 
 An alert rule on **Mapping**, "not in" the list of expected addresses, is useful only if this list contains all the legitimate ones.
 
-**DNSSEC** results have three values. **Valid**: the signatures form a chain up to the root. **Invalid** (bogus): signature, key or chain is wrong, by attack or by a failed key change. **Insecure**: the domain or a parent isn't signed; this isn't an error, but nothing proves the answer. DNSSEC protects users only if their resolver validates it, and it doesn't encrypt the queries.
+**DNSSEC** results have three values. **Valid**: the signatures form a chain up to the root. **Invalid** (bogus): signature, key or chain is wrong, by attack or by a failed key change. **Insecure**: the domain or a parent isn't signed; this isn't an error, but nothing proves the answer. DNSSEC protects users only if their resolver validates it: this resolver then returns **SERVFAIL** for an Invalid answer. It doesn't encrypt the queries. And **Valid** doesn't exclude an attack: a record changed on the server that signs the zone gets a correct signature.
 
 **Confirm with the other layers:**
 

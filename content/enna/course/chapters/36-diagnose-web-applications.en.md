@@ -43,7 +43,7 @@ Two rules make the table reliable.
 
 **Divide the size by the receive time.** Throughput is the wire size divided by the receive time. A long receive phase with a normal throughput means a heavy object. The same phase with a low throughput means a slow transfer.
 
-An object that reuses an open connection shows no DNS, connect or SSL time. That's normal: usually only the first object of each domain pays for them.
+An object that reuses an open connection shows no DNS, connect or SSL time. That's normal: usually only the first object of each domain pays for them. A page with objects from 20 domains therefore pays them about 20 times, partly in parallel.
 
 > **Exam trap.** Blocked isn't a firewall. The browser holds the request back because the connections allowed for this domain are busy.
 
@@ -62,7 +62,7 @@ An insurance company tests its customer portal from the Enterprise Agent in Lyon
 1. **Find the longest object that delays the others.** It is the HTML: the browser can't request the other objects before it has read the page.
 2. **Find its longest phase.** Wait takes 1,840 ms of 1,920 ms.
 3. **Exclude the network.** Connect is 22 ms, so the server used about 1,840 − 22 = 1,818 ms.
-4. **Compare on the same server.** `app.css`, a static file on the same domain, waits only 24 ms. The web server and the path are healthy. What is slow is the generation of the page: application code, database or a call to another service.
+4. **Compare on the same server.** `app.css`, a static file on the same domain, waits only 24 ms. The web server and the path are healthy. What is slow is the generation of the page: application code, database or a call to another service. If static files wait as long as the page on a healthy path, suspect the web server itself.
 5. **Check the size.** `hero.jpg` takes 400 ms for 2,400 kB, or 6 MB/s. The transfer is correct and the image is heavy. That isn't the cause here.
 
 The ticket goes to the application team, with the object, the phase, the agent and the round. Adding WAN bandwidth would change nothing.
@@ -120,7 +120,7 @@ The waterfall also shows what fails:
 | --- | --- |
 | Code 404 on one object | The object is missing: broken link or incomplete release |
 | Code 500 or 503 on the HTML | The application or its front end answers, and reports a failure |
-| Code 504 | A gateway or proxy didn't get an answer in time from the server behind it |
+| Code 502 or 504 | A gateway or proxy got an invalid answer (502), or none in time (504), from the server behind it |
 | No code, **Cancelled** | The object is incomplete: there are no response headers to read |
 | DNS error on one domain only | This domain, not the resolver in general |
 | DOM load time but no page load time | The test reached its timeout before the page was complete |

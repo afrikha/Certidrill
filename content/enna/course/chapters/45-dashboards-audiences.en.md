@@ -42,6 +42,7 @@ For an HTTP server test, [**Availability**](https://docs.thousandeyes.com/produc
 | Median | Middle value | Typical experience |
 | nth percentile | Value under which n % of the measurements fall (98 by default) | Targets, slow experiences hidden by the mean |
 | Maximum | Worst value | Finding one incident |
+| Total, Active Time (alert metrics) | Number of alerts, time during which they were active | Service review |
 
 Claims portal, one Enterprise Agent per branch, HTTP server test every 5 minutes, last 7 days (2,016 rounds per agent):
 
@@ -50,7 +51,7 @@ Claims portal, one Enterprise Agent per branch, HTTP server test every 5 minutes
 | North | 2 | 99.9 % | 210 ms | 380 ms |
 | South | 4 | 99.8 % | 240 ms | 2,900 ms |
 
-**Reading.** With the mean, both branches look alike. The 98th percentile shows that some requests from South take about 3 seconds. A widget grouped by agent, with the percentile, reveals South. One mean for all branches hides it.
+**Reading.** With the mean, both branches look alike. The 98th percentile shows that some requests from South take about 3 seconds. A widget grouped by agent, with the percentile, reveals South. One mean for all branches hides it. To show progress, **Show Comparison to Previous Timespan** adds the difference from the period before.
 
 > **Exam trap.** "The average is good, but users of one site complain" calls for a breakdown by agent or location and a percentile, not for a longer time range.
 
@@ -69,10 +70,13 @@ A [dashboard](https://docs.thousandeyes.com/product-documentation/dashboards) is
 | Compare two dimensions, such as branches and applications | **Heatmap** |
 | Evolution over time | **Line** |
 | Spread of values over time: median, quartiles, minimum, maximum | **Box and Whiskers** |
-| Components of a total, such as the phases of the HTTP time | **Stacked Bar** or **Stacked Area** |
-| Exact values, several metrics | **Multi-Metric Table** |
+| Components of a total, such as the phases of the HTTP time | **Stacked Bar**, **Stacked Area** or **Pie** |
+| Exact values, one or several metrics | **Table** or **Multi-Metric Table** |
+| Values by country, continent or agent location | **Map** |
 
 In the **Tests** widget, red means that an alert is running and green that the test is healthy. **No color** means that no alert rule is assigned or that alerts are disabled on the test. A gray row is a disabled test.
+
+In a **Heatmap** with automatic scaling, the colors only compare the cells with each other: 27 ms can be red because it is the highest value. Set the bounds of the scale to give red a meaning.
 
 **From the widget to the cause.** A click on a data point opens the [drill-down](https://docs.thousandeyes.com/product-documentation/dashboards/troubleshooting-with-drill-down) panel, which lists the tests behind the value and opens the test view with the right context. Operations and support need this link, which a picture of the dashboard doesn't give.
 
@@ -86,7 +90,7 @@ In the **Tests** widget, red means that an alert is running and green that the t
 | Need | Template |
 |---|---|
 | Help desk: users or applications in difficulty, with alerts, CPU, memory, Experience Score, gateway and Wi-Fi | **End User Helpdesk Dashboard** |
-| Office users compared with remote users | **End User Office vs Remote** |
+| Office users compared with remote users | **End User Office vs Remote** (create the tags of the two groups first) |
 | Network tests | **Network Health Dashboard** |
 | SD-WAN overlay and underlay | **SD-WAN Health Dashboard** |
 | Traffic by device and application | **Traffic Insights Flows Dashboard** |
@@ -95,9 +99,10 @@ In the **Tests** widget, red means that an alert is running and green that the t
 
 If no template fits, start with a blank dashboard, or duplicate a built-in one: the built-in dashboards can't be changed.
 
-**One dashboard, several regions.** Don't build 40 copies for 40 branches. [Dashboard filters](https://docs.thousandeyes.com/product-documentation/dashboards/dashboard-filters) apply one selection of tests, agents or tags to the whole dashboard. A saved filter set can be reused, or become the default of a dashboard. Three details decide questions:
+**One dashboard, several regions.** Don't build 40 copies for 40 branches. [Dashboard filters](https://docs.thousandeyes.com/product-documentation/dashboards/dashboard-filters) apply one selection of tests, agents or tags to the whole dashboard. A saved filter set can be reused, or become the default of a dashboard. Four details decide questions:
 
-- A filter applies to widgets of its own data source. A filter on Cloud and Enterprise Agents doesn't change a BGP widget.
+- A filter applies to widgets of its own data source. A filter on Cloud and Enterprise Agents doesn't change a BGP widget: use **Add Data Source** to filter both.
+- A filter by **Key** follows a whole category, such as `Location`, with its future tags. A filter by **Tag** follows one exact tag.
 - **Lock Widget Filters** protects one widget, for example a global value shown beside the regional ones.
 - "No Data" after filtering isn't an error: the selected test doesn't suit the widget.
 
@@ -123,7 +128,7 @@ If no template fits, start with a blank dashboard, or duplicate a built-in one: 
 
 An external recipient can therefore receive the message and be unable to open the link. **Include a PDF attachment** and the option that anonymizes data identifying users complete the settings.
 
-**Embedded widget.** It updates every five minutes. Anyone who has the code can see it, without login and without restriction by IP address. Check first that it exposes no personal data of Endpoint Agent users.
+**Embedded widget.** It updates every five minutes. Anyone who has the code can see it, without login and without restriction by IP address. By default, a new embed is anonymized: the location of Endpoint Agents is removed, so a **Map** that depends on it shows no data. Check the exposed data before you clear this option.
 
 > **Exam trap.** A snapshot doesn't change after its creation. For an operations screen, use the live dashboard, which refreshes every two minutes while its browser tab is in focus.
 

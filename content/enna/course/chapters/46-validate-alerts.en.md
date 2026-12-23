@@ -40,7 +40,7 @@ So an alert problem is always in one link of a chain:
 
 Default rules are added automatically to new tests of the matching type. If you clear the **Default** option of a rule, new tests don't receive it, but the existing tests keep it. Look for duplicates: a custom rule and a default rule on one test are evaluated independently and can both trigger.
 
-**Agents behind a proxy.** They collect no loss, latency or jitter. They can neither trigger nor clear an alert based on these metrics. Separate their tests and rules from those of the other agents.
+**Agents behind a proxy.** They collect no loss, latency or jitter. They can neither trigger nor clear an alert based on these metrics. Separate their tests and rules from those of the other agents. To end an alert blocked in this way, unassign the rule from the test and wait for a round.
 
 <!-- section: replay-data | objectives: 4.4.1 -->
 ## Step 2: replay real data on paper
@@ -58,6 +58,8 @@ Before any live test, apply the rule to rounds already recorded. Rule: loss of 1
 | **any of** 2 agents, 2 of 3 rounds | Alert: A and C in round 1, B and C in round 2 |
 | **the same** 2 agents, 2 of 3 rounds | No alert: only C fails twice |
 | **the same** 1 agent, 2 of 3 rounds | Alert: C in rounds 1 and 2 |
+
+With "any of", the details of a new alert list only the agents that still fail when it starts. An agent that counted in an earlier round can be [missing from the list](https://docs.thousandeyes.com/product-documentation/alerts/creating-and-editing-alert-rules/global-and-location-alert-conditions).
 
 Three other calculations avoid surprises:
 
@@ -124,7 +126,7 @@ With [classic webhooks](https://docs.thousandeyes.com/product-documentation/aler
 ]
 ```
 
-`WEBHOOK_TEST` comes from the test, `ALERT_NOTIFICATION_TRIGGER` from the start and `ALERT_NOTIFICATION_CLEAR` from the end. Every `eventId` is unique. The receiver must therefore use **`alertId`** to associate the end with the start.
+`WEBHOOK_TEST` comes from the test, `ALERT_NOTIFICATION_TRIGGER` from the start and `ALERT_NOTIFICATION_CLEAR` from the end, or from a rule deleted or removed from the test during the alert. Every `eventId` is unique. The receiver must therefore use **`alertId`** to associate the end with the start.
 
 If a custom webhook can't be delivered, ThousandEyes retries for up to two hours after the first failure, then drops the notification. If the receiver filters by source address, allow the addresses that ThousandEyes publishes for your region.
 
@@ -133,7 +135,7 @@ If a custom webhook can't be delivered, ThousandEyes retries for up to two hours
 <!-- section: clearing-suppression | objectives: 4.4.1 -->
 ## Step 5: validate clearing and suppression
 
-**Clearing.** The [page about clearing](https://docs.thousandeyes.com/product-documentation/alerts/alert-clearing) says that an alert remains active as long as **one** of its agents still meets the location condition, even if the rule needed three agents to start. The general page on alerts gives a shorter rule, so rely only on the certain case: when no agent meets the condition any longer, the alert clears. If an agent stops sending data, ThousandEyes clears the alert automatically after 12 hours without data.
+**Clearing.** The [page about clearing](https://docs.thousandeyes.com/product-documentation/alerts/alert-clearing) says that an alert remains active as long as **one** of its agents still meets the location condition, even if the rule needed three agents to start. The general page on alerts gives a shorter rule, so rely only on the certain case: when no agent meets the condition any longer, the alert clears. If an agent stops sending data, ThousandEyes clears the alert automatically after 12 hours without data, and the history shows "N/A (No Longer Valid)".
 
 **Suppression windows.** There are [two kinds](https://docs.thousandeyes.com/product-documentation/alerts/alert-clearing/alert-suppression-windows):
 
@@ -144,7 +146,7 @@ If a custom webhook can't be delivered, ThousandEyes retries for up to two hours
 | Rules evaluated during the window | No | Yes, but without notification |
 | Active alert | Stays active: no data can clear it before the end | Moves to the history with the label **Suppressed** |
 
-A suppressed alert is announced as "cleared", with data showing that it was suppressed. That doesn't mean that the fault is repaired.
+A suppressed alert is announced as "cleared", with data showing that it was suppressed. That doesn't mean that the fault is repaired. If the alert is still active when a real-time window ends, it returns to **Active Alerts** with the same Alert ID and a new "triggered" notification.
 
 **Case.** A test runs every 5 minutes. The rule needs 2 of 2 rounds. A scheduled window ends at 02:00, and the service is still down.
 
@@ -169,7 +171,7 @@ Validation continues in production. After a few weeks, compare **Alerts History*
 | Alert long after the users' calls | Too slow | Fewer rounds, shorter test interval |
 | Same alert opened and closed many times | Flapping | "The same" agents, more rounds, or adaptive alerting |
 
-For an adaptive rule, there is no fixed threshold to replay. The details of a **cleared** alert explain the decision under **Why Did This Alert Trigger?**: agents with anomalies against the expected number, and probability against the threshold. The sensitivity (low, medium, high) is the setting to adjust. For manual rules on Network & App Synthetics tests, [**Alert Optimizations**](https://docs.thousandeyes.com/product-documentation/alerts/alert-optimizations) can recommend a change to adaptive alerting when alerts open and close rapidly.
+For an adaptive rule, there is no fixed threshold to replay. The details of a **cleared** alert explain the decision under **Why Did This Alert Trigger?**: agents with anomalies against the expected number, and probability against the threshold. The sensitivity (low, medium, high) is the setting to adjust. For manual rules on Network & App Synthetics tests, [**Alert Optimizations**](https://docs.thousandeyes.com/product-documentation/alerts/alert-optimizations) can recommend a change to adaptive alerting when alerts open and close rapidly. **Apply Changes** then changes the rule for all its tests.
 
 Change one parameter at a time, and replay the known incidents after each change: a rule that is quieter must still detect them.
 

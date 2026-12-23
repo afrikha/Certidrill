@@ -12,7 +12,7 @@ The first decision is the family, because each one has its own trigger and its o
 | **Scheduled tests** | Network and HTTP server tests run at intervals | Endpoint Agents |
 | **Event Detection**, Endpoint Experience | Failures correlated by the platform | Events, no agents or rounds |
 
-Real user tests need the **browser extension** and a monitored domain set. Without the extension, no data is recorded, so the rule stays silent. Scheduled tests run without the user.
+Real user tests need the **browser extension** and a monitored domain set. Without the extension, no data is recorded, so the rule stays silent. The notification summarizes what the rule counts: agents (Application) or sites (Endpoint). Scheduled tests run without the user.
 
 Page load and transaction tests of Cloud and Enterprise Agents complete the picture. They measure the application from a clean, constant machine, not from the user's computer.
 
@@ -34,7 +34,7 @@ Page load and transaction tests of Cloud and Enterprise Agents complete the pict
 
 The table follows the [alert metrics reference](https://docs.thousandeyes.com/product-documentation/alerts/creating-and-editing-alert-rules/alert-metrics-reference). The views show more metrics than the rules: gateway loss, DNS time, VPN loss or roaming events can be read in the local network view, but they aren't in the list of alert metrics.
 
-The metrics of real user tests have static thresholds only. In scheduled tests, latency, jitter and the HTTP times can use a dynamic baseline.
+The metrics of real user tests have static thresholds only. In scheduled tests, latency, jitter, the HTTP times and the HTTP throughput can use a dynamic baseline.
 
 <!-- section: cpu | objectives: 4.2.1 -->
 ## CPU and memory
@@ -94,15 +94,15 @@ Three sources measure a page, for three different questions:
 | Question | Source | Conditions |
 | --- | --- | --- |
 | Is the page correct and fast from a constant point? | **Page Load** test | **Page Load** has error, timed out or incomplete; **DOM Load Time**; **Page Load Time**; **Error Count** |
-| Does the user's task work, step by step? | **Transaction** test | **Marker** duration, **Assert Error**, **Page Load Time** of one page |
+| Does the user's task work, step by step? | **Transaction** test | **Marker** duration, **Assert Error**, **Page Load Time** of any page, or of one page chosen by URL, host or number |
 | What do real users get? | Real user tests | **Experience Score**, **Content Time**, **Page Load Time**, **Error Count** |
 
 Choose the metric from the symptom:
 
 - The page appears late: Response Time (first byte), then DOM Load Time or Content Time.
 - The page appears, but images or scripts arrive late: Page Load Time.
-- One third-party component slows the page: in a Page Load rule, **Any Component**, then **Domain** in `ads.example.net` and **Wait Time** ≥ a value.
-- The payment step takes too long: **Marker** around this step, with a duration ≥ a value.
+- One third-party component slows the page: in a Page Load rule, **Any Component**, then **Domain** in `ads.example.net` and **Wait Time** ≥ a value. If it never loads completely: **Component Load** is incomplete, with the same **Domain**.
+- The payment step takes too long: **Marker** around this step, with a duration ≥ a value. If the step is never reached: **Marker** is not present.
 - A global limit for the service desk: **Experience Score**, from 0 to 100, with ≤ because a high score is good.
 
 The predefined Page Load rule triggers when the page has an error, times out **or** is incomplete, for the same agent, 2 of 3 times. It has no time limit. A page that loads completely in 25 seconds doesn't trigger it: add a rule on Page Load Time.
@@ -120,14 +120,14 @@ The views show VPN loss and latency, and separate the **underlay** (computer to 
 - **Time** is **any**, or **at least** a number of minutes (5 is proposed).
 - Notifications go by email or custom webhook only. The rule has no severity.
 
-**Method 2: a test for connected users.** A dynamic tag on the VPN status assigns a scheduled test only while the VPN is connected. The rule on this test then speaks only of VPN users: Latency ≥ 200 ms for 10 agents and 20 % of agents, for example.
+**Method 2: a test for connected users.** A dynamic tag on the VPN status assigns a scheduled test only while the VPN is connected. The rule on this test then speaks only of VPN users: Latency ≥ 200 ms for 10 agents and 20 % of agents, for example. If nobody can connect, no computer has the tag: no results, no alert.
 
 | Requirement | Method |
 | --- | --- |
 | "Tell us when the VPN gateway itself has a problem" | Event VPN Issue |
 | "Tell us when the ERP is slower than 200 ms through the VPN" | Test limited to VPN users, static threshold |
 
-Two limits apply. With a full tunnel, the underlay may not be visible. And if the computers use a **proxy**, the network tests go to the proxy: loss and latency then describe the path to the proxy, not to the application. An HTTP server test still measures the application.
+Three limits apply. With a full tunnel, the underlay may not be visible. Some VPNs block ICMP, which looks like 100 % loss: ThousandEyes [recommends TCP-based tests](https://docs.thousandeyes.com/product-documentation/global-vantage-points/endpoint-agents/tests-and-network-integrations/endpoint-agent-vpn-support). And if the computers use a **proxy**, the network tests go to the proxy: loss and latency then describe the path to the proxy, not to the application. An HTTP server test still measures the application.
 
 > **Exam trap.** The platform decides what an event is, with its own thresholds. You can filter events, but not set "200 ms". For a precise limit, use method 2.
 

@@ -97,13 +97,14 @@ The site answers quickly to Jon and Kim, so it isn't the server. Inès reaches P
 
 502 and 504 can also come from a reverse proxy or load balancer on the website's side. If the users without a proxy get the same 504, your proxy isn't the author.
 
-**Who resolves the name?** With an Enterprise Agent, [web tests leave the DNS resolution to the proxy](https://docs.thousandeyes.com/product-documentation/tests/http-server-tests/proxy-metrics), while network tests use the agent's own resolver. So a network test can fail with a DNS error while the web test to the same name succeeds. The proxy knows how to resolve external names and the internal resolver doesn't: this is often a deliberate design.
+**Who resolves the name?** With an Enterprise Agent, [web tests leave the DNS resolution to the proxy](https://docs.thousandeyes.com/product-documentation/tests/http-server-tests/proxy-metrics), while network tests use the agent's own resolver. So a network test can fail with a DNS error while the web test to the same name succeeds. The proxy knows how to resolve external names and the internal resolver doesn't: this is often a deliberate design. For network data without this resolution, enable **Perform network measurements to the proxy** in the web test: it adds Proxy Loss, Latency and Jitter.
 
 **Which proxy is used?** Many "proxy failures" are selection errors:
 
 - For [scheduled tests of Endpoint Agents](https://docs.thousandeyes.com/product-documentation/global-vantage-points/endpoint-agents/configuring/endpoint-agent-proxy-configuration-for-scheduled-tests), the proxy of the **test** wins over the proxy configured for the **agent**, which wins over the proxy of the **host**. A test can thus succeed with one proxy while the browser fails with another.
 - A **PAC file** chooses a proxy, or none, for each request. If one site fails and the others work, check the rule that matches this site. If everything fails, check that the PAC file can be downloaded.
-- An entry missing from the **bypass list** sends an internal application to the Internet proxy, which can't reach it.
+- An entry missing from the **bypass list** sends an internal application to the Internet proxy, which can't reach it. An [Enterprise Agent](https://docs.thousandeyes.com/product-documentation/global-vantage-points/enterprise-agents/proxy/configuring-an-enterprise-agent-to-use-a-proxy-server) doesn't resolve the name before it compares the request with the list: 10.0.0.0/8 matches a request by IP address, not a request by name.
+- A proxy that **decrypts TLS** presents certificates signed by its own authority. A client or an agent without this CA certificate reports a certificate error on all https sites.
 
 <!-- section: vpn-gateway | objectives: 3.2.2 -->
 ## The VPN gateway
@@ -149,13 +150,13 @@ Limits to know before you conclude:
 | Mode | DNS queries |
 | --- | --- |
 | Tunnel all | Only through the tunnel |
-| Split include, no split DNS | First through the tunnel, then possibly through the public interface |
+| Split include, no split DNS | On Windows, first through the tunnel, then possibly through the public interface; other systems differ |
 | Split include with split DNS | Listed domains through the tunnel, the others through the physical adapter |
 | Tunnel all DNS | All through the tunnel, even with split tunneling |
 
 Typical diagnosis: Omar uses split DNS. `intranet.example.com` resolves, `wiki.corp.example.net` gives NXDOMAIN, and colleagues at the office resolve both. The second domain isn't in the split DNS list, so the query goes to the home provider's resolver, which rightly doesn't know it. Add the domain to the policy; don't touch the DNS server.
 
-The tunnel mode also decides which path a SaaS application takes. In full tunnel, it goes through the company, with the extra latency. With split tunneling, it can leave directly from home. Compare the paths before and after the connection to the VPN.
+The tunnel mode also decides which path a SaaS application takes. In full tunnel, it goes through the company, with the extra latency. With split tunneling, it can leave directly from home. Compare the paths before and after the connection to the VPN. With split tunneling and **Tunnel all DNS**, a service that chooses its site by the resolver's address can return a site far from the user. Split DNS for the internal domains avoids it.
 
 <!-- section: decide | objectives: 3.2.2 -->
 ## Decide from the data

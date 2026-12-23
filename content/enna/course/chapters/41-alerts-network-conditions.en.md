@@ -88,7 +88,7 @@ After each round, a model computes the probability of a real issue from the usua
 | Replaces | The static threshold | Agents and rounds |
 | Looks back | 24 hours | Several days |
 
-The two are independent: adaptive detection also works with a static metric such as Packet Loss. Choose **manual** when the requirement gives exact numbers ("three sites during two rounds"), because adaptive detection can't guarantee them.
+The two are independent: adaptive detection also works with a static metric such as Packet Loss. Used together, they need only one sensitivity, that of the adaptive detection. Choose **manual** when the requirement gives exact numbers ("three sites during two rounds"), because adaptive detection can't guarantee them.
 
 <!-- section: tcp-performance | objectives: 4.1.1 -->
 ## Rules for TCP behavior and performance
@@ -107,7 +107,7 @@ First choose the test that measures the symptom, then the metric. All fields bel
 | One link becomes slow | Path Trace | **Any Hop**, **Delay** ≥ a value |
 | Voice packets lose their marking | Path Trace | **Last Hop**, **DSCP** is not EF |
 
-The predefined network rule triggers at Packet Loss ≥ 10 % for the same 2 agents, 2 of 3 times. If a voice service can't accept more than 1 % of loss, this rule is silent too long: create your own.
+The predefined network rule triggers at Packet Loss ≥ 10 % for the same 2 agents, 2 of 3 times. If a voice service can't accept more than 1 % of loss, this rule is silent too long: create your own. In an agent-to-agent test in **both directions**, the loss combines the two one-way streams: 10 % each way gives 19 %. Set the threshold accordingly.
 
 By default, a new HTTP server test receives both the HTTP rule and the network rule. If both trigger, read the lower layer first.
 
@@ -127,7 +127,7 @@ No metric proves congestion alone. A useful rule combines two of them with **All
 | The interface drops outgoing packets | Device or Interface | **Discards**, out |
 | The link is damaged | Device or Interface | **Errors**, in, out or either |
 
-**Capacity** estimates the size of the link; **Available Bandwidth** estimates what is free. The last two rows read counters polled with SNMP (chapter 43). Their usual meaning:
+**Capacity** estimates the size of the link; **Available Bandwidth** estimates what is free. Only Enterprise Agents supply them. The last two rows read counters polled with SNMP (chapter 43). Their usual meaning:
 
 | Counter | Usual cause |
 | --- | --- |

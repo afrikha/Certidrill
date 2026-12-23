@@ -134,7 +134,7 @@ R1# show policy-map interface GigabitEthernet0/0/0
 
 **Shaping or policing?** A [shaper](https://www.cisco.com/c/en/us/support/docs/quality-of-service-qos/qos-policing/19645-policevsshape.html) holds the excess in a queue: fewer drops, more delay, outgoing only. A policer drops or re-marks it at once. Before a provider that polices at 200 Mbps, shape at 200 Mbps so that **your** queues choose what waits.
 
-**Don't oversize the priority queue.** It is served first. The [IOS XE guide](https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/qos/b-quality-of-service/m_qos-scheduling.html) recommends a check that other queues are not starved when priority and minimum guarantees reach 75 % of the bandwidth.
+**Don't oversize the priority queue.** It is served first. The [IOS XE guide](https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/qos/b-quality-of-service/m_qos-scheduling.html) recommends a check that other queues are not starved when priority and minimum guarantees reach 75 % of the bandwidth. A `bandwidth` value is a minimum, not a limit: by default, the classes share the unused bandwidth equally.
 
 **Verify with tests.** ThousandEyes network tests can set a [DSCP value](https://docs.thousandeyes.com/product-documentation/tests/network-tests). Run two identical tests on the path, one with EF and one with best effort:
 
@@ -157,6 +157,8 @@ Cisco's [planning targets for voice](https://www.cisco.com/en/US/technologies/tk
 | Quality below target on the default path, better on another for several days | Apply the WAN Insights path recommendation |
 | All paths are full or poor | More capacity or a new circuit: a path change can't help |
 | A single circuit or device carries a critical site | Second circuit, on a separate path |
+| Hub-and-spoke: branch-to-branch traffic fills the hub, where it [enters and leaves again](https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/network-topology/network-topology/hub-and-spoke-ref/hub-and-spoke-configuration.html) | [On-demand tunnels](https://www.cisco.com/c/en/us/td/docs/routers/sdwan/17-x/systems-interfaces/systems-interfaces-guide-17-x/dynamic-on-demand-tunnels.html): the first packets go through the hub, then the direct tunnel is used |
+| The hub sends more than a small spoke can receive | [Per-tunnel QoS](https://www.cisco.com/c/en/us/td/docs/routers/sdwan/26x-later/forwarding-qos/forwarding-qos-guide/per-tunnel-qos.html) on the hub, for each spoke |
 
 WAN Insights [recommends paths, not circuits](https://docs.thousandeyes.com/product-documentation/wan-insights/how-it-works/understanding-recommendations). When it knows the capacity, it doesn't recommend a path that would overflow; the card says **Capacity Check: Passed**. **Capacity Unknown** means that this check wasn't made. A recommendation concerns only the traffic **leaving** the site.
 

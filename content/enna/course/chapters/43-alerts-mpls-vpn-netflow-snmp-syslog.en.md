@@ -87,7 +87,7 @@ PE1(config)# snmp-server enable traps mpls vpn max-threshold mid-threshold vrf-d
 PE1(config)# snmp-server host 10.1.99.10 version 3 priv nocuser
 ```
 
-The limit is 10,000 routes and the warning comes at 80 %, so at 8,000 routes. The [IOS XE guide](https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/mpls/b-mpls/m_mp-vpn-snmp-notify.html) says that the threshold notification is sent only when the threshold is crossed. It isn't repeated while the number stays above: the monitoring platform must keep the alert open.
+The limit is 10,000 routes and the warning comes at 80 %, so at 8,000 routes. The [IOS XE guide](https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/mpls/b-mpls/m_mp-vpn-snmp-notify.html) says that the threshold notification is sent only when the threshold is crossed. It isn't repeated while the number stays above: the monitoring platform must keep the alert open. If no route may be refused, `maximum routes 10000 warning-only` only writes a syslog message above the limit.
 
 <!-- section: vpn | objectives: 4.1.3 -->
 ## Site-to-site VPN: state and quality
@@ -109,7 +109,7 @@ R1(config)# snmp-server host 10.1.99.10 version 3 priv nocuser
 
 In syslog, the change of a crypto session gives a message of **severity 5**: `%CRYPTO-5-SESSION_STATUS: Crypto session is DOWN`.
 
-In the Meraki dashboard, the network alert **A VPN connection comes up or goes down** has a limit: on an MX, only **Auto VPN** connections are monitored. For a tunnel to a non-Meraki peer, use a test through the tunnel. Meraki groups the alerts of the same type during 10 minutes in one email, so this delay is normal.
+In the Meraki dashboard, the network alert **A VPN connection comes up or goes down** has a limit: on an MX, only **Auto VPN** connections are monitored. For a tunnel to a non-Meraki peer, use a test through the tunnel. Meraki groups the alerts of the same type during 10 minutes in one email, so this delay is normal. Several types, VPN changes included, are also [limited to 25 alerts](https://documentation.meraki.com/Platform_Management/Product_Information/Network_Alerts_and_Notifications) per 10 minutes for each type and network, webhooks included; the event log keeps them all.
 
 For the quality, a rule on the test in the tunnel uses **Packet Loss**, **Latency** and, if large packets disappear, **Path MTU**. A second test, to the public address of the peer, follows the path outside the tunnel:
 
@@ -122,7 +122,7 @@ For the quality, a rule on the test in the tunnel uses **Packet Loss**, **Latenc
 <!-- section: netflow | objectives: 4.1.3 -->
 ## NetFlow: alerts on the traffic itself
 
-SNMP says that a link carries 95 Mbps. Flow records say **who** uses it. In ThousandEyes, **Traffic Insights** receives NetFlow v9 or IPFIX. The router exports its flows to an Enterprise Agent enabled as a **forwarder**, which sends them to the cloud platform. An SNMP discovery is recommended, to link the flows with the devices of the path visualization.
+SNMP says that a link carries 95 Mbps. Flow records say **who** uses it. In ThousandEyes, **Traffic Insights** receives NetFlow v9 or IPFIX. The router exports its flows to an Enterprise Agent enabled as a **forwarder**, which sends them to the cloud platform. The forwarder accepts only [allow-listed](https://docs.thousandeyes.com/product-documentation/traffic-insights/traffic-insights-management/allow-listing-managing-traffic-monitors) devices, and a device appears in the list only after its flows have reached the forwarder. An SNMP discovery is recommended, to link the flows with the devices of the path visualization.
 
 A flow record that lacks one mandatory field is **ignored**: addresses, ports, protocol, input and output interface, bytes. The application name isn't mandatory, but without application recognition a rule per application has nothing to compare.
 
@@ -157,7 +157,7 @@ R1(config)# logging trap warnings
 %CRYPTO-5-SESSION_STATUS: Crypto session is DOWN. Peer 198.51.100.7:500
 ```
 
-With `warnings` (4), the server receives only the first message. An alert on the tunnel or on the BGP neighbor will never trigger. `logging trap notifications` (5) corrects it.
+With `warnings` (4), the server receives only the first message. An alert on the tunnel or on the BGP neighbor will never trigger. `logging trap notifications` (5) corrects it. Log messages sent as [SNMP notifications](https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/snmp/configuration/xe-17-x/snmp-xe-17-book/nm-snmp-cfg-snmp-support.html) don't follow this command, but `logging history` and, on IOS XE 17, `logging snmp-trap` (0 to 4 by default).
 
 **2. The platform must search and decide.** In Splunk, an alert is a saved search with a trigger:
 
@@ -170,7 +170,7 @@ With `warnings` (4), the server receives only the first message. An alert on the
 
 For a link that goes up and down, trigger per result and throttle on the host and the interface for 10 minutes: one alert for each link, not two hundred.
 
-**3. Silence must not look like health.** Syslog often uses UDP, without acknowledgment. Add an alert when a device sends **no** message for a day, and keep the clocks on NTP so that events can be correlated.
+**3. Silence must not look like health.** Syslog often uses UDP, without acknowledgment. Add an alert when a device sends **no** message for a day (in Splunk, a search that [counts the events](https://help.splunk.com/en/splunk-enterprise/alert-and-respond/alerting-manual/10.0/manage-alert-trigger-conditions-and-throttling/configure-alert-trigger-conditions) and triggers at 0), and keep the clocks on NTP so that events can be correlated.
 
 On Meraki devices you choose **roles** to send: the MX can send its event log, flows, URLs and security events, an MS switch only its event log. Catalyst Center sends its events by REST, email, Webex, PagerDuty, syslog or SNMP, but its **assurance** events don't support SNMP.
 
