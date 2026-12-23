@@ -131,7 +131,7 @@ Wait twelve seconds, then send the same request. A second script with the same u
 
 A normal user must give `email` or `displayName`. An administrator can omit both and list everybody.
 
-An administrator also sees more fields, such as `licenses` and `roles`. They are complete when you read **one** person with `GET /people/{personId}`. So a safe change begins with this request, not with the result of a search.
+An administrator also sees more fields, such as `licenses` and `roles`. They appear when you read **one** person with `GET /people/{personId}`, but not with `GET /people?id=…`. To check the licences of ten people, send ten requests. A safe change also begins with this request, not with the result of a search.
 
 Don't use this API to follow presence. A script that asks the status of all users every minute quickly receives `429`.
 
@@ -185,14 +185,15 @@ The safe method has three steps:
 | `callingData=true` | The calling licence must be in `licenses` |
 | `extension` | Write it without the routing prefix of the location. The value `work_extension` seen in an answer contains the prefix |
 | `locationId` | You set it with the calling licence. This request doesn't move an existing calling user |
+| `nickName` | You can't write it: each update sets it to the first name |
 | `loginEnabled` set to `false` | The person can't sign in, and the account remains |
 | Error after a `PUT` | Some values may have changed: read again |
 
 `DELETE /people/{personId}` deletes the account. The answer is `204`, without a body.
 
-**Another way for licences.** `PATCH /licenses/users` adds or removes a licence for an existing user, and leaves the rest alone. You give the `email` or the `personId`, then each licence with the operation `add` or `remove`.
+**Another way for licences.** `PATCH /licenses/users` adds or removes a licence for an existing user, and leaves the rest alone. You give the `email` or the `personId`, then each licence with the operation `add` or `remove`. A calling licence also needs a `phoneNumber`, or an `extension` with a `locationId`. The status `206` means that only a part of the licences was assigned: compare the list in the answer with your request.
 
-**And synchronized accounts?** If a directory feeds Webex, the directory is the source. For example, the People API can't create or delete the users of Directory Connector (chapter 12). Correct the directory. For a new identity tool, the People page itself recommends the **SCIM 2.0** API to manage users.
+**And synchronized accounts?** If a directory feeds Webex, the directory is the source. For example, the People API can't create or delete the users of Directory Connector (chapter 12). Correct the directory. For a new identity tool, the People page itself recommends the **SCIM 2.0** API to manage users, then `PATCH /licenses/users` to license the accounts that SCIM created.
 
 > **Exam trap.** "Send a PUT with only the new title, because the other fields don't change." This is the behavior of a partial change. Here, a field that you forget is a field that you risk losing.
 
@@ -207,4 +208,4 @@ The safe method has three steps:
 - Calling user: number or extension, location and calling licence in the same request.
 - After an error of `POST` or `PUT`, read the person before you try again.
 - `PUT` on a person replaces everything: `GET`, change, `PUT`.
-- `PATCH /licenses/users` changes a licence without touching the rest.
+- `PATCH /licenses/users` changes a licence without touching the rest. `206`: some licences are missing.

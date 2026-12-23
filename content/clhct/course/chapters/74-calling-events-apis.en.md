@@ -30,15 +30,18 @@ Content-Type: application/json
 { "destination": "+15550142" }
 ```
 
-Only `destination` is required. It accepts digits, a number in E.164 format or a SIP address. What happens next surprises beginners: **the user's own devices ring first**. When the dispatcher answers, Webex calls the customer. The program never carries the voice. It gives orders, and the phone or the app of the user does the rest.
+Only `destination` is required. It accepts digits, a number in E.164 format or a SIP address. What happens next surprises beginners: **the user's own devices ring first**, all of them, unless `endpointId` names only one. When the dispatcher answers, this device calls the customer. The program never carries the voice. It gives orders, and the phone or the app of the user does the rest.
 
 The answer contains a `callId`. Keep it: the other actions need it.
 
 | Action | Request |
 | --- | --- |
 | List the active calls | `GET /telephony/calls` |
-| Hang up | `POST /telephony/calls/hangup`, with `callId` |
-| Read the personal history | `GET /telephony/calls/history` |
+| Hang up, or reject a call that is still ringing | `POST /telephony/calls/hangup`, with `callId` |
+| Send a *ringing* call elsewhere, or to voicemail (`toVoicemail`) | `POST /telephony/calls/divert`, with `callId` |
+| Connect two existing calls | `POST /telephony/calls/transfer`, with `callId1` and `callId2` |
+| Transfer an answered call, only if the new destination answers | `POST /telephony/calls/transfer`, with `callId1` and `destination` |
+| Read the personal history | `GET /telephony/calls/history`, with `type=missed` for the missed calls only |
 
 Reading needs the scope `spark:calls_read`, and acting needs `spark:calls_write`. These are scopes of a *user*. So the usual identity is an **integration**, authorized by each dispatcher.
 
@@ -96,7 +99,7 @@ Content-Type: application/json
 }
 ```
 
-The three first fields are required: **who** calls, of which type, and **to where**. For a call that arrives from the premises, `originatorType` is `TRUNK`, and `originatorNumber` gives the number of the caller. `includeAppliedServices` adds the translation patterns, permissions and call intercept that apply.
+The three first fields are required: **who** calls, of which type, and **to where**. For a call that arrives from the premises, `originatorType` is `TRUNK`, and `originatorNumber` gives the number of the caller. Only then does the answer contain `callSourceInfo`, which says how Webex classifies this caller. `includeAppliedServices` adds the translation patterns, permissions and call intercept that apply. In each of them, `configurationLevel` says where the setting is, for example on the location or on the person.
 
 An extract of the answer:
 
@@ -118,14 +121,14 @@ An extract of the answer:
 | `HOSTED_AGENT` | A user or a workspace of Webex Calling |
 | `HOSTED_FEATURE` | A service, such as an auto attendant or a call queue |
 | `PBX_USER` | The premises, through a **dial plan** |
-| `PSTN_NUMBER` | The public network |
+| `PSTN_NUMBER` | The public network. With premises-based PSTN, the object `pstnNumber` shows the trunk or the route group |
 | `UNKNOWN_EXTENSION`, `UNKNOWN_NUMBER` | No known destination |
 
 Read `isRejected` too. The destination can be correct and the call still refused, for example by a permission.
 
 This request changes nothing. But it needs the scope `spark-admin:telephony_config_write` and a full administrator. A read-only account that works everywhere else fails here.
 
-> **Exam trap.** The answer for `+15550175` says `PSTN_NUMBER`, and you expected the on-premises PBX. The trunk isn't the suspect: the call was never sent to it. The number matches no pattern of a dial plan.
+> **Exam trap.** The answer for `+15550175` says `PSTN_NUMBER`, and you expected the on-premises PBX. The trunk of the dial plan isn't the suspect: the dial plan never sent it this call. The number matches no pattern of a dial plan.
 
 <!-- section: call-history | objectives: 7.3.3 -->
 ## Detailed call history: another address, another right
@@ -139,7 +142,7 @@ Four details are different from the other APIs:
 
 1. **The host.** It isn't `webexapis.com` alone. It also depends on the region of the organization. A request to the wrong region receives `451`, and the body gives the correct address.
 2. **The times.** `startTime` and `endTime` are both required, in UTC, with milliseconds and a final `Z`. They concern the **end** of the calls. A long call that began before the period can therefore appear in it.
-3. **The right.** The scope is `spark-admin:calling_cdr_read`. The administrator also needs a role that contains the permission **Webex Calling Detailed Call History API access** (chapter 22).
+3. **The right.** The scope is `spark-admin:calling_cdr_read`. The administrator also needs a *custom role* that contains the permission **Webex Calling Detailed Call History API access** (chapter 22). An older role with the same name is obsolete, and works only until 31 December 2026.
 4. **The speed.** This API accepts few requests. Ask for one period, follow `rel="next"` to the end, and store the result. A loop every few seconds receives `429`.
 
 To limit the result to some sites, add `locations`, with the names as they appear in Control Hub.
@@ -150,11 +153,11 @@ The records use field names with spaces. Finance needs three of them:
 | --- | --- |
 | `Answered` | Whether this part of the call was answered |
 | `Call outcome` | `Success`, `Refusal` or `Failure` |
-| `Call outcome reason` | The detail, such as `NoAnswer`, `UnassignedNumber` or `SIP503` |
+| `Call outcome reason` | The detail. Examples: `Normal`, `NoAnswer`, `UserBusy` (`Success`); `UnassignedNumber`, `CallRejected` (`Refusal`); `NoRouteToDestination`, `SIP503` (`Failure`) |
 
 Don't count each unanswered record as a failed call. A call to a hunt group creates several records. The phones that nobody picked up show `No`, while a colleague answered. Likewise, `NoAnswer` and `UserBusy` belong to `Success`: the network did its work. Chapter 31 teaches how to read these records.
 
-> **Exam trap.** A full administrator with the right scope asks for the records and is refused, while requests for users and locations work. The permission for the detailed call history is separate. Add it to the role.
+> **Exam trap.** A full administrator with the right scope asks for the records and is refused, while requests for users and locations work. The permission for the detailed call history is separate. Assign a custom role that contains it.
 
 <!-- section: events-api | objectives: 7.3.5 -->
 ## Events: what people did in the organization
@@ -170,12 +173,12 @@ The scope is `spark-compliance:events_read`. It works only if the person who aut
 
 | Filter | Selects |
 | --- | --- |
-| `resource` | The object: `messages`, `memberships`, `meetings`, `call_records`… |
-| `type` | `created`, `updated`, `deleted` or `ended` |
+| `resource` | The object: `messages`, `memberships`, `meetings`, `call_records`, `attachmentActions` (the answers to cards)… |
+| `type` | `created`, `updated`, `deleted` or `ended`. The types depend on the resource: for `meetings`, only `ended` exists |
 | `actorId` | The person who acted |
-| `from`, `to` | The period. `to` can't be in the future |
+| `from`, `to` | The period. `to` can't be in the future. Without it, the period ends now |
 
-Each event has two levels. Outside: `id`, `resource`, `type`, `actorId` and `created` describe the *action*. Inside, `data` contains the *object* at the time of the action.
+Each event has two levels. Outside: `id`, `resource`, `type`, `actorId` and `created` describe the *action*. If an integration or a bot did it, `appId` identifies this application, and with an integration `actorId` still names the user who authorized it. Inside, `data` contains the *object* at the time of the action: after an edit, the event `created` still shows the first text.
 
 ```json
 {
